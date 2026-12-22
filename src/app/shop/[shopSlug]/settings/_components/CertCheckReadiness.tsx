@@ -7,7 +7,8 @@ import {
   requestPadiSession,
   useCertCheckExtensionPresence,
 } from "@/components/useCertCheckExtension";
-import { fill } from "@/i18n/fill";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   EXTENSION_STORE_URL,
   type ExtensionHello,
@@ -16,33 +17,17 @@ import {
 } from "@/lib/certifications/cert-check-extension";
 import { type CertCheckReadiness, certCheckReadiness } from "./cert-check-readiness";
 
-export type CertCheckReadinessCopy = {
-  /** A template: `{version}`. */
-  added: string;
-  notAdded: string;
-  /** A template: `{version}` and `{minimum}`. */
-  outdated: string;
-  /** A template: `{agencies}`. */
-  readyFor: string;
-  notReady: string;
-  /** A template: `{state}`. */
-  padiLine: string;
-  padiStates: Record<PadiSession | "off", string>;
-  silent: string;
-  /** A template: `{agency}`. */
-  allowSite: string;
-  padiSignIn: string;
-  padiOpen: string;
-  updateSteps: string;
-  install: string;
-};
-
 const PADI_SIGN_IN_URL = "https://pro.padi.com/";
 
-const ReadinessContext = createContext<{
-  readiness: CertCheckReadiness;
-  copy: CertCheckReadinessCopy;
-} | null>(null);
+const PADI_STATE_KEYS: Record<PadiSession | "off", StaffMessageKey> = {
+  signed_in: "settings.main.certCheck.padiStates.signedIn",
+  signed_out: "settings.main.certCheck.padiStates.signedOut",
+  no_tab: "settings.main.certCheck.padiStates.noTab",
+  no_access: "settings.main.certCheck.padiStates.noAccess",
+  off: "settings.main.certCheck.padiStates.off",
+};
+
+const ReadinessContext = createContext<CertCheckReadiness | null>(null);
 
 /**
  * **The Card checks row, worked out when Settings loads**: whether this
@@ -54,12 +39,10 @@ const ReadinessContext = createContext<{
 export function CertCheckReadinessProvider({
   agencies,
   padiOn,
-  copy,
   children,
 }: {
   agencies: readonly { key: string; name: string }[];
   padiOn: boolean;
-  copy: CertCheckReadinessCopy;
   children: ReactNode;
 }) {
   const presence = useCertCheckExtensionPresence();
@@ -84,36 +67,41 @@ export function CertCheckReadinessProvider({
   const readiness = certCheckReadiness({ presence, hello, padi, padiOn, agencies });
   return (
     <div className="hidden md:block">
-      <ReadinessContext.Provider value={{ readiness, copy }}>{children}</ReadinessContext.Provider>
+      <ReadinessContext.Provider value={readiness}>{children}</ReadinessContext.Provider>
     </div>
   );
 }
 
 /** The row's value: "Ready for NAUI, SDI, GUE, CMAS · PADI: signed in". */
 export function CertCheckReadinessLine() {
-  const context = useContext(ReadinessContext);
-  if (!context) return null;
-  const { readiness, copy } = context;
+  const t = useStaffTranslations();
+  const readiness = useContext(ReadinessContext);
+  if (!readiness) return null;
   switch (readiness.state) {
     case "absent":
-      return <>{copy.notAdded}</>;
+      return <>{t("settings.main.certCheck.notAdded")}</>;
     case "outdated":
       return (
-        <>{fill(copy.outdated, { version: readiness.version, minimum: MIN_EXTENSION_VERSION })}</>
+        <>
+          {t("settings.main.certCheck.outdated", {
+            version: readiness.version,
+            minimum: MIN_EXTENSION_VERSION,
+          })}
+        </>
       );
     case "asking":
-      return <>{fill(copy.added, { version: readiness.version })}</>;
+      return <>{t("settings.main.certCheck.added", { version: readiness.version })}</>;
     case "silent":
-      return <>{copy.silent}</>;
+      return <>{t("settings.main.certCheck.silent")}</>;
     case "current": {
       const agencies =
         readiness.ready.length > 0
-          ? fill(copy.readyFor, { agencies: readiness.ready.join(", ") })
-          : copy.notReady;
+          ? t("settings.main.certCheck.readyFor", { agencies: readiness.ready.join(", ") })
+          : t("settings.main.certCheck.notReady");
       const padi =
         readiness.padi === "unknown"
           ? null
-          : fill(copy.padiLine, { state: copy.padiStates[readiness.padi] });
+          : t("settings.main.certCheck.padiLine", { state: t(PADI_STATE_KEYS[readiness.padi]) });
       return <>{padi ? `${agencies} · ${padi}` : agencies}</>;
     }
   }
@@ -124,9 +112,9 @@ export function CertCheckReadinessLine() {
  * let it on an agency's site, or sign in to PADI. Nothing when all is ready.
  */
 export function CertCheckReadinessFixes() {
-  const context = useContext(ReadinessContext);
-  if (!context) return null;
-  const { readiness, copy } = context;
+  const t = useStaffTranslations();
+  const readiness = useContext(ReadinessContext);
+  if (!readiness) return null;
   if (readiness.state === "absent") {
     return EXTENSION_STORE_URL ? (
       <a
@@ -135,31 +123,31 @@ export function CertCheckReadinessFixes() {
         rel="noopener noreferrer"
         className={`${buttonClass({ variant: "secondary" })} mt-4`}
       >
-        {copy.install}
+        {t("settings.main.certCheck.install")}
       </a>
     ) : null;
   }
   if (readiness.state === "outdated") {
-    return <p className="mt-4 text-sm">{copy.updateSteps}</p>;
+    return <p className="mt-4 text-sm">{t("settings.main.certCheck.updateSteps")}</p>;
   }
   if (readiness.state !== "current") return null;
   const fixes: ReactNode[] = readiness.blocked.map((agency) => (
-    <li key={agency}>{fill(copy.allowSite, { agency })}</li>
+    <li key={agency}>{t("settings.certChecks.allowSite", { agency })}</li>
   ));
   if (readiness.padi === "no_access") {
-    fixes.push(<li key="padi">{fill(copy.allowSite, { agency: "PADI" })}</li>);
+    fixes.push(<li key="padi">{t("settings.certChecks.allowSite", { agency: "PADI" })}</li>);
   }
   if (readiness.padi === "signed_out" || readiness.padi === "no_tab") {
     fixes.push(
       <li key="padi">
-        {copy.padiSignIn}{" "}
+        {t("settings.main.certCheck.padiSignIn")}{" "}
         <a
           href={PADI_SIGN_IN_URL}
           target="_blank"
           rel="noopener noreferrer"
           className={proseLinkClass}
         >
-          {copy.padiOpen}
+          {t("settings.main.certCheck.padiOpen")}
         </a>
       </li>,
     );

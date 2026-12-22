@@ -9,6 +9,7 @@ import type { WhatsAppConnectRefusal } from "@/db/messages/whatsapp-accounts";
 import { getWhatsAppSettingsPage } from "@/features/messages/whatsapp-settings-page";
 import { whatsAppSignupConfigFromEnvironment } from "@/features/messages/whatsapp-signup";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
@@ -147,17 +148,18 @@ export async function WhatsAppSettingsPageBody({
             </ul>
 
             <div className="mt-5">
-              <EmbeddedSignupButton
-                appId={signupConfig.appId}
-                configId={signupConfig.configId}
-                action={completeWhatsAppSignupAction}
-                copy={{
-                  connect: account ? t("whatsapp.signup.reconnect") : t("whatsapp.signup.connect"),
-                  connecting: t("whatsapp.signup.connecting"),
-                  cancelled: t("whatsapp.signup.cancelled"),
-                  blocked: t("whatsapp.signup.blocked"),
-                }}
-              />
+              <StaffIntlProvider
+                locale={locale}
+                timeZone={shop.timezone}
+                namespaces={["whatsapp.signup"]}
+              >
+                <EmbeddedSignupButton
+                  appId={signupConfig.appId}
+                  configId={signupConfig.configId}
+                  action={completeWhatsAppSignupAction}
+                  connected={account !== null}
+                />
+              </StaffIntlProvider>
             </div>
           </SectionCard>
         ) : null}

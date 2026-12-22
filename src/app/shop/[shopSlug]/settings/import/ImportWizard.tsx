@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { useHydrated } from "@/components/use-hydrated";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
 import {
   type ImportAssist,
@@ -26,23 +26,10 @@ import {
   importContactsAction,
   previewContactImportAction,
 } from "./actions";
-import { ImportPreview, PREVIEW_LIMIT } from "./ImportPreview";
+import { ERROR_KEYS, ImportPreview, PREVIEW_LIMIT } from "./ImportPreview";
 import { ImportResult } from "./ImportResult";
-import type { ImportWizardCopy } from "./import-wizard-copy";
 
-/** The `import` assist's action and words (ADR 20261018-claude-assists); absent while dark. */
-export type ImportWizardAssist = {
-  map: (csv: string) => Promise<ImportAssist | null>;
-  words: {
-    map: string;
-    mapping: string;
-    mapHint: string;
-    mapNothing: string;
-    /** "{field}, suggested". */
-    suggested: string;
-    pendingCards: string;
-  };
-};
+export type ImportWizardAssist = (csv: string) => Promise<ImportAssist | null>;
 
 export function ImportWizard(props: ComponentProps<typeof ImportWizardVisit>) {
   return <ImportWizardVisit key={useRouter().bfcacheId} {...props} />;
@@ -51,7 +38,7 @@ export function ImportWizard(props: ComponentProps<typeof ImportWizardVisit>) {
 function ImportWizardVisit({
   diversHref,
   intro,
-  copy,
+  sourceSystem,
   locale,
   assist,
   timeZone,
@@ -59,7 +46,7 @@ function ImportWizardVisit({
   diversHref: string;
   /** Rendered on the server via `t.rich` for the embedded `contacts.csv` mono span. */
   intro: ReactNode;
-  copy: ImportWizardCopy;
+  sourceSystem?: string;
   /**
    * The reader's negotiated locale, for the one list this component joins
    * itself. Passed down rather than left to the runtime default, which in a
@@ -70,6 +57,7 @@ function ImportWizardVisit({
   /** The shop's timezone: a booking after the shop's today is listed, never filed as a visit. */
   timeZone: string;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState<ImportActionState, FormData>(importContactsAction, {
     status: "idle",
   });
@@ -134,7 +122,7 @@ function ImportWizardVisit({
     startMapping(async () => {
       let answer: ImportAssist | null = null;
       try {
-        answer = await assist.map(text);
+        answer = await assist(text);
       } catch {
         answer = null;
       }
@@ -209,10 +197,12 @@ function ImportWizardVisit({
   const hiddenRows = (prepared?.rows.length ?? 0) - previewRows.length;
 
   return (
-    <SectionCard padding="lg" title={copy.heading} description={intro}>
+    <SectionCard padding="lg" title={t("settings.import.wizard.heading")} description={intro}>
       <div className="flex flex-wrap items-center gap-3">
         <label className={buttonClass({ variant: "secondary", className: "cursor-pointer" })}>
-          {fileName ? copy.chooseDifferentFile : copy.chooseFile}
+          {fileName
+            ? t("settings.import.wizard.chooseDifferentFile")
+            : t("settings.import.wizard.chooseFile")}
           <input
             type="file"
             accept=".csv,text/csv"
@@ -226,14 +216,14 @@ function ImportWizardVisit({
 
       <FormStatus tone="danger" className="mt-3">
         {fileReadFailed
-          ? copy.fileReadFailed
+          ? t("settings.import.wizard.fileReadFailed")
           : prepared?.fatal
-            ? fill(copy.errors[prepared.fatal.code], prepared.fatal.params ?? {})
+            ? t(ERROR_KEYS[prepared.fatal.code], prepared.fatal.params ?? {})
             : undefined}
       </FormStatus>
 
       {columns.length > 0 ? (
-        <ChoiceFieldset className="mt-4" legend={copy.manualMapping}>
+        <ChoiceFieldset className="mt-4" legend={t("settings.import.wizard.manualMapping")}>
           <div className="grid gap-3 sm:grid-cols-2">
             {columns.map((header) => (
               <Field key={header} label={header}>
@@ -242,7 +232,7 @@ function ImportWizardVisit({
                   value={manual[header] ?? ""}
                   onChange={(event) => matchColumn(header, event.target.value)}
                 >
-                  <option value="">{copy.ignoreColumn}</option>
+                  <option value="">{t("settings.import.wizard.ignoreColumn")}</option>
                   {MANUAL_MAPPABLE_FIELDS.filter(
                     (field) =>
                       !prepared?.mapping.some(
@@ -250,7 +240,7 @@ function ImportWizardVisit({
                       ),
                   ).map((field) => (
                     <option key={field} value={field}>
-                      {copy.fieldLabels[field]}
+                      {t(`settings.import.wizard.fieldLabels.${field}`)}
                     </option>
                   ))}
                 </select>
@@ -259,18 +249,22 @@ function ImportWizardVisit({
           </div>
         </ChoiceFieldset>
       ) : null}
-      {hasManual ? <p className="mt-3 text-sm text-warning">{copy.manualEvidenceNotice}</p> : null}
+      {hasManual ? (
+        <p className="mt-3 text-sm text-warning">
+          {t("settings.import.wizard.manualEvidenceNotice")}
+        </p>
+      ) : null}
       {recovery ? (
         <a
           className={buttonClass({ variant: "ghost", className: "mt-3" })}
           href={`data:text/csv;charset=utf-8,${encodeURIComponent(recovery)}`}
           download="diveday-import-corrections.csv"
         >
-          {copy.recoveryDownload}
+          {t("settings.import.wizard.recoveryDownload")}
         </a>
       ) : null}
 
-      {canMap && assist ? (
+      {canMap ? (
         <div className="mt-4 grid gap-1">
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -280,13 +274,13 @@ function ImportWizardVisit({
               aria-busy={mapping || undefined}
               className={buttonClass({ variant: "ghost", size: "sm", busy: mapping })}
             >
-              {mapping ? assist.words.mapping : assist.words.map}
+              {mapping ? t("assistsFront.import.mapping") : t("assistsFront.import.map")}
             </button>
             {mapNothing ? (
-              <span className="text-sm text-muted">{assist.words.mapNothing}</span>
+              <span className="text-sm text-muted">{t("assistsFront.import.mapNothing")}</span>
             ) : null}
           </div>
-          <p className="text-xs text-muted">{assist.words.mapHint}</p>
+          <p className="text-xs text-muted">{t("assistsFront.import.mapHint")}</p>
         </div>
       ) : null}
 
@@ -298,11 +292,13 @@ function ImportWizardVisit({
             onClick={checkMatches}
             className={buttonClass({ variant: "secondary", busy: checkingMatches })}
           >
-            {checkingMatches ? copy.checkingMatches : copy.checkMatches}
+            {checkingMatches
+              ? t("settings.import.wizard.checkingMatches")
+              : t("settings.import.wizard.checkMatches")}
           </button>
-          <p className="text-xs text-muted">{copy.matchesStale}</p>
+          <p className="text-xs text-muted">{t("settings.import.wizard.matchesStale")}</p>
           <FormStatus tone="danger">
-            {matches?.status === "error" ? copy.matchFailed : undefined}
+            {matches?.status === "error" ? t("settings.import.wizard.matchFailed") : undefined}
           </FormStatus>
         </div>
       ) : null}
@@ -313,28 +309,20 @@ function ImportWizardVisit({
           outcomes={matches?.status === "ready" ? matches.rows : undefined}
           previewRows={previewRows}
           hiddenRows={hiddenRows}
-          copy={copy}
+          sourceSystem={sourceSystem ?? t("settings.import.wizard.oldSystem")}
           showResult={showResult}
           formAction={formAction}
           csvText={csvText}
           manual={manual}
           requestId={String(fileGeneration.current)}
           state={state}
-          assist={
-            assist && mapped
-              ? {
-                  json: JSON.stringify(mapped),
-                  suggested: assist.words.suggested,
-                  pendingCards: assist.words.pendingCards,
-                }
-              : undefined
-          }
+          assistJson={assist && mapped ? JSON.stringify(mapped) : undefined}
           locale={locale}
         />
       ) : null}
 
       {showResult && state.status === "done" ? (
-        <ImportResult state={state} copy={copy} locale={locale} diversHref={diversHref} />
+        <ImportResult state={state} locale={locale} diversHref={diversHref} />
       ) : null}
     </SectionCard>
   );

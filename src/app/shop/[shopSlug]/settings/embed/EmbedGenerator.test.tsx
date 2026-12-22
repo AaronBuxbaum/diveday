@@ -1,67 +1,36 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
+import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { EMBED_KINDS, PLATFORMS } from "@/lib/public-site/embed-snippets";
 import { DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
 import { rendersFlush } from "@/test/button-flush";
-import { EmbedGenerator, type EmbedGeneratorCopy } from "./EmbedGenerator";
+import { renderStaff } from "@/test/staff-intl";
+import { EmbedGenerator } from "./EmbedGenerator";
 
 vi.mock("qrcode", () => ({ toDataURL: vi.fn(async () => "data:image/png;base64,QUJD") }));
 
-const copy: EmbedGeneratorCopy = {
-  what: "What to embed",
-  moreFormats: "More formats",
-  sharingFormats: "Sharing formats",
-  showRequired: "Pick the departure this card is for.",
-  kinds: Object.fromEntries(
-    EMBED_KINDS.map((k) => [k, `kind ${k}`]),
-  ) as EmbedGeneratorCopy["kinds"],
-  kindHints: Object.fromEntries(
-    EMBED_KINDS.map((k) => [k, `hint ${k}`]),
-  ) as EmbedGeneratorCopy["kindHints"],
-  shows: "What it shows",
-  showEverything: "Everything",
-  showDeparture: "One departure",
-  showAllCourses: "Every course",
-  look: "Look",
-  lookSite: "Your site",
-  lookLight: "DiveDay",
-  lookNote: "Reads your page",
-  language: "Language",
-  languageAuto: "Follow the browser",
-  languages: { "en-US": "English", "es-ES": "Español" },
-  preview: "Preview",
-  openPreview: "Open the preview",
-  platform: "Where it goes",
-  platforms: Object.fromEntries(
-    PLATFORMS.map((p) => [p, `platform ${p}`]),
-  ) as EmbedGeneratorCopy["platforms"],
-  platformNotes: Object.fromEntries(
-    PLATFORMS.map((p) => [p, `note ${p}`]),
-  ) as EmbedGeneratorCopy["platformNotes"],
-  snippet: "Put it on your site",
-  code: "Embed code",
-  buttonText: "Book a dive",
-  partnerName: "Partner",
-  optional: "(optional)",
-  partnerPlaceholder: "e.g. hotel",
-  partnerLink: "Partner link",
-  partnerLinkField: "Referral link",
-  qrAlt: "QR code",
-  qrDownload: "Download PNG",
-  copy: "Copy",
-  copied: "Copied",
-  copyFailed: "Failed",
+const bundle = STAFF_MESSAGES["en-US"];
+const embed = bundle.settings.embed;
+const copy = {
+  ...embed,
+  copy: embed.snippetField.copy,
+  optional: bundle.settings.main.optionalHint,
 };
+
+const startsWith = (words: string) => new RegExp(`^${words}`);
+const kindRadio = (kind: (typeof EMBED_KINDS)[number]) => startsWith(embed.kinds[kind].name);
+const radiosOf = (group: "kind" | "platform") =>
+  screen.getAllByRole("radio").filter((radio) => radio.getAttribute("name")?.endsWith(`-${group}`));
 
 function renderGenerator(
   props: { kinds?: readonly (typeof EMBED_KINDS)[number][] } = {},
   expand = true,
 ) {
-  const rendered = render(
+  const rendered = renderStaff(
     <EmbedGenerator
       origin="https://diveday.example"
       shopSlug="blue-mantis"
@@ -70,7 +39,6 @@ function renderGenerator(
       courses={[{ id: "open-water", label: "Open Water Diver" }]}
       locales={["en-US", "es-ES"]}
       previewHost={{ brand: DIVEDAY_BRAND_COLOR, font: null }}
-      copy={copy}
     />,
   );
   if (expand) fireEvent.click(screen.getByText(copy.moreFormats));
@@ -86,8 +54,8 @@ afterEach(cleanup);
 describe("EmbedGenerator", () => {
   it("offers every kind and starts on the calendar", () => {
     renderGenerator();
-    expect(screen.getAllByRole("radio", { name: /kind / })).toHaveLength(EMBED_KINDS.length);
-    expect((screen.getByLabelText("Embed code") as HTMLTextAreaElement).value).toContain(
+    expect(radiosOf("kind")).toHaveLength(EMBED_KINDS.length);
+    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
       'data-diveday="calendar"',
     );
   });
@@ -99,9 +67,9 @@ describe("EmbedGenerator", () => {
   it("frames the reviews widget, with nothing to choose but its look and language", async () => {
     const user = userEvent.setup();
     renderGenerator();
-    await user.click(screen.getByRole("radio", { name: /kind reviews/ }));
-    expect(screen.queryByLabelText("What it shows")).toBeNull();
-    const snippet = screen.getByLabelText("Embed code") as HTMLTextAreaElement;
+    await user.click(screen.getByRole("radio", { name: kindRadio("reviews") }));
+    expect(screen.queryByLabelText(copy.shows)).toBeNull();
+    const snippet = screen.getByLabelText(copy.code) as HTMLTextAreaElement;
     expect(snippet.value).toContain('<div data-diveday="reviews" data-shop="blue-mantis"');
     expect(screen.getByTitle("Preview").getAttribute("src")).toContain(
       "/s/blue-mantis/embed/reviews",
@@ -110,8 +78,8 @@ describe("EmbedGenerator", () => {
 
   it("offers only the kinds the page hands it", () => {
     renderGenerator({ kinds: EMBED_KINDS.filter((kind) => kind !== "reviews") });
-    expect(screen.queryByRole("radio", { name: /kind reviews/ })).toBeNull();
-    expect(screen.getAllByRole("radio", { name: /kind / })).toHaveLength(EMBED_KINDS.length - 1);
+    expect(screen.queryByRole("radio", { name: kindRadio("reviews") })).toBeNull();
+    expect(radiosOf("kind")).toHaveLength(EMBED_KINDS.length - 1);
   });
 
   /**
@@ -121,7 +89,7 @@ describe("EmbedGenerator", () => {
   it("offers the framed widget full size in a new tab, at the frame's own URL", () => {
     renderGenerator();
     const frame = screen.getByTitle("Preview") as HTMLIFrameElement;
-    const open = screen.getByRole("link", { name: "Open the preview" });
+    const open = screen.getByRole("link", { name: copy.openPreview });
     expect(open.getAttribute("href")).toBe(frame.getAttribute("src"));
     expect(open.getAttribute("target")).toBe("_blank");
   });
@@ -129,11 +97,11 @@ describe("EmbedGenerator", () => {
   it("changes the snippet as the shop chooses", async () => {
     const user = userEvent.setup();
     renderGenerator();
-    await user.click(screen.getByRole("radio", { name: /kind departure/ }));
-    await user.selectOptions(screen.getByLabelText("What it shows"), "t1");
-    await user.click(screen.getByRole("radio", { name: "DiveDay" }));
-    await user.selectOptions(screen.getByLabelText("Language"), "es-ES");
-    const snippet = screen.getByLabelText("Embed code") as HTMLTextAreaElement;
+    await user.click(screen.getByRole("radio", { name: kindRadio("departure") }));
+    await user.selectOptions(screen.getByLabelText(copy.shows), "t1");
+    await user.click(screen.getByRole("radio", { name: copy.lookLight }));
+    await user.selectOptions(screen.getByLabelText(copy.language), "es-ES");
+    const snippet = screen.getByLabelText(copy.code) as HTMLTextAreaElement;
     expect(snippet.value).toContain('data-diveday="departure"');
     expect(snippet.value).toContain('data-show="t1"');
     expect(snippet.value).toContain('data-look="light"');
@@ -146,22 +114,22 @@ describe("EmbedGenerator", () => {
   it("offers the shop's courses when the widget is the course list", async () => {
     const user = userEvent.setup();
     renderGenerator();
-    await user.click(screen.getByRole("radio", { name: /kind courses/ }));
+    await user.click(screen.getByRole("radio", { name: kindRadio("courses") }));
 
-    const select = screen.getByLabelText("What it shows");
+    const select = screen.getByLabelText(copy.shows);
     // "Every course" rather than "Everything on the board": the catalogue is
     // still the default, and it is a valid answer rather than a missing one.
-    expect(within(select).getByRole("option", { name: "Every course" })).toBeInTheDocument();
-    expect(screen.queryByText("Pick the departure this card is for.")).toBeNull();
-    expect((screen.getByLabelText("Embed code") as HTMLTextAreaElement).value).not.toContain(
+    expect(within(select).getByRole("option", { name: copy.showAllCourses })).toBeInTheDocument();
+    expect(screen.queryByText(copy.showRequired)).toBeNull();
+    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).not.toContain(
       "data-show",
     );
 
     await user.selectOptions(select, "open-water");
-    expect((screen.getByLabelText("Embed code") as HTMLTextAreaElement).value).toContain(
+    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
       'data-diveday="courses"',
     );
-    expect((screen.getByLabelText("Embed code") as HTMLTextAreaElement).value).toContain(
+    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
       'data-show="open-water"',
     );
   });
@@ -175,28 +143,31 @@ describe("EmbedGenerator", () => {
     const user = userEvent.setup();
     renderGenerator();
 
-    await user.click(screen.getByRole("radio", { name: /kind departure/ }));
-    await user.selectOptions(screen.getByLabelText("What it shows"), "t1");
+    await user.click(screen.getByRole("radio", { name: kindRadio("departure") }));
+    await user.selectOptions(screen.getByLabelText(copy.shows), "t1");
     // Same namespace: the QR code points at the departure already chosen.
-    await user.click(screen.getByRole("radio", { name: /kind qr/ }));
-    expect(screen.getByLabelText("What it shows")).toHaveValue("t1");
+    await user.click(screen.getByRole("radio", { name: kindRadio("qr") }));
+    expect(screen.getByLabelText(copy.shows)).toHaveValue("t1");
 
-    await user.click(screen.getByRole("radio", { name: /kind courses/ }));
-    expect(screen.getByLabelText("What it shows")).toHaveValue("");
-    expect((screen.getByLabelText("Embed code") as HTMLTextAreaElement).value).not.toContain("t1");
+    await user.click(screen.getByRole("radio", { name: kindRadio("courses") }));
+    expect(screen.getByLabelText(copy.shows)).toHaveValue("");
+    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).not.toContain("t1");
   });
 
   it("draws the QR code from the target and offers the partner link attributed", async () => {
     const user = userEvent.setup();
     renderGenerator();
-    await user.click(screen.getByRole("radio", { name: /kind qr/ }));
-    expect(await screen.findByAltText("QR code")).toHaveAttribute(
+    await user.click(screen.getByRole("radio", { name: kindRadio("qr") }));
+    expect(await screen.findByAltText(copy.qrAlt)).toHaveAttribute(
       "src",
       "data:image/png;base64,QUJD",
     );
-    await user.click(screen.getByRole("radio", { name: /kind partner/ }));
-    await user.type(screen.getByLabelText("Partner (optional)"), "The Reef Hotel");
-    expect(screen.getByLabelText("Referral link")).toHaveValue(
+    await user.click(screen.getByRole("radio", { name: kindRadio("partner") }));
+    await user.type(
+      screen.getByLabelText(`${copy.partnerName} ${copy.optional}`),
+      "The Reef Hotel",
+    );
+    expect(screen.getByLabelText(copy.partnerLinkField)).toHaveValue(
       "https://diveday.example/s/blue-mantis?utm_source=partner&utm_medium=referral&utm_campaign=the-reef-hotel",
     );
   });
@@ -207,8 +178,8 @@ describe("EmbedGenerator", () => {
    */
   it("draws the look toggle from the segmented recipe, nested in its track's corner", () => {
     renderGenerator();
-    const site = screen.getByRole("radio", { name: "Your site" }).closest("label");
-    const light = screen.getByRole("radio", { name: "DiveDay" }).closest("label");
+    const site = screen.getByRole("radio", { name: copy.lookSite }).closest("label");
+    const light = screen.getByRole("radio", { name: copy.lookLight }).closest("label");
     const track = site?.parentElement;
     for (const token of segmentedTrackClass.split(" ")) expect(track).toHaveClass(token);
     for (const segment of [site, light]) {
@@ -224,7 +195,7 @@ describe("EmbedGenerator", () => {
   /** Each snippet's Copy is a secondary button in its box's corner, not a bare word under it. */
   it("draws each snippet's Copy as a small secondary button", () => {
     renderGenerator();
-    const triggers = screen.getAllByRole("button", { name: "Copy" });
+    const triggers = screen.getAllByRole("button", { name: copy.copy });
     expect(triggers.length).toBeGreaterThan(0);
     for (const trigger of triggers) expect(trigger.className).toContain("absolute");
     for (const trigger of triggers) expect(rendersFlush(trigger, "secondary", "sm")).toBe(false);
@@ -249,13 +220,16 @@ describe("EmbedGenerator", () => {
   it("captions the two looks as a group, each radio named by its own words", () => {
     const { container } = renderGenerator();
     expect(container.querySelector("label label")).toBeNull();
-    const group = screen.getByRole("group", { name: /^Look/ });
-    expect(within(group).getByRole("radio", { name: "Your site" })).toHaveAttribute(
+    const group = screen.getByRole("group", { name: startsWith(copy.look) });
+    expect(within(group).getByRole("radio", { name: copy.lookSite })).toHaveAttribute(
       "value",
       "site",
     );
-    expect(within(group).getByRole("radio", { name: "DiveDay" })).toHaveAttribute("value", "light");
-    expect(within(group).getByText("Look").closest("label")).toBeNull();
+    expect(within(group).getByRole("radio", { name: copy.lookLight })).toHaveAttribute(
+      "value",
+      "light",
+    );
+    expect(within(group).getByText(copy.look).closest("label")).toBeNull();
   });
 
   it("gives both look labels, the radios' tap targets, the 44px floor and not the 36px one", () => {
@@ -276,7 +250,7 @@ describe("EmbedGenerator", () => {
    */
   it("gives every platform chip the 44px floor, a gap apart", () => {
     renderGenerator();
-    const radios = screen.getAllByRole("radio", { name: /^platform / });
+    const radios = radiosOf("platform");
     expect(radios).toHaveLength(PLATFORMS.length);
     for (const radio of radios) {
       const chip = radio.closest("label");
@@ -293,7 +267,7 @@ describe("EmbedGenerator", () => {
    */
   it("starts every kind tile's title at its top", () => {
     renderGenerator();
-    for (const radio of screen.getAllByRole("radio", { name: /^kind / })) {
+    for (const radio of radiosOf("kind")) {
       const tile = radio.closest("label");
       expect(tile).toHaveClass("justify-start");
       expect(tile).not.toHaveClass("justify-center");
@@ -307,9 +281,9 @@ describe("EmbedGenerator", () => {
    */
   it("stacks Look and Language, each on a row of its own", () => {
     renderGenerator();
-    const language = screen.getByRole("combobox", { name: "Language" });
+    const language = screen.getByRole("combobox", { name: copy.language });
     const grid = language.closest(".row-span-2")?.parentElement;
-    expect(grid).toContainElement(screen.getByRole("radio", { name: "DiveDay" }));
+    expect(grid).toContainElement(screen.getByRole("radio", { name: copy.lookLight }));
     expect(grid).toHaveClass("grid", "grid-cols-1");
     expect(grid?.className).not.toMatch(/(?:^|\s)\w+:grid-cols-/);
   });
@@ -330,22 +304,22 @@ it("leads with Calendar and Button while every other allowed format remains reac
   renderGenerator({}, false);
   const secondaryFormats = screen.getByText(copy.moreFormats).closest("details");
   expect(secondaryFormats).not.toHaveAttribute("open");
-  expect(screen.getByRole("radio", { name: /kind calendar/ })).toBeChecked();
-  expect(screen.getByRole("radio", { name: /kind button/ }).closest("details")).toBeNull();
-  expect(screen.getByRole("radio", { name: /kind courses/ }).closest("details")).toBe(
+  expect(screen.getByRole("radio", { name: kindRadio("calendar") })).toBeChecked();
+  expect(screen.getByRole("radio", { name: kindRadio("button") }).closest("details")).toBeNull();
+  expect(screen.getByRole("radio", { name: kindRadio("courses") }).closest("details")).toBe(
     secondaryFormats,
   );
-  await userEvent.click(screen.getByRole("radio", { name: /kind button/ }));
-  expect((screen.getByLabelText("Embed code") as HTMLTextAreaElement).value).toContain(
+  await userEvent.click(screen.getByRole("radio", { name: kindRadio("button") }));
+  expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
     'data-diveday="button"',
   );
   await userEvent.click(screen.getByText(copy.moreFormats));
-  expect(screen.getAllByRole("radio", { name: /kind / })).toHaveLength(EMBED_KINDS.length);
+  expect(radiosOf("kind")).toHaveLength(EMBED_KINDS.length);
 });
 
 it("offers code to copy only after a required departure is selected", async () => {
   renderGenerator();
-  await userEvent.click(screen.getByRole("radio", { name: /kind departure/ }));
+  await userEvent.click(screen.getByRole("radio", { name: kindRadio("departure") }));
   const select = screen.getByLabelText(copy.shows);
   expect(screen.queryByLabelText(copy.code)).toBeNull();
   expect(screen.queryByRole("button", { name: copy.copy })).toBeNull();

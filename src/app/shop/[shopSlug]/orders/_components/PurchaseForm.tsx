@@ -11,13 +11,14 @@ import {
   FormStatus,
 } from "@/components/ui/form";
 import type { OrderableCustomer } from "@/db/money/orders";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
 import { purchaseFormTotal } from "@/lib/money/purchase-lines";
 import { formatMoneyCents } from "@/lib/time/format";
 import { type PurchaseActionState, recordPurchaseAction } from "../purchase-actions";
 import { CustomerPicker } from "./CustomerPicker";
 import { PurchaseLineFields } from "./PurchaseLineFields";
-import type { PurchaseRow, PurchaseWords } from "./purchase-form-types";
+import type { PurchaseRow } from "./purchase-form-types";
 
 export type PurchaseFormProps = {
   attemptId: string;
@@ -27,8 +28,8 @@ export type PurchaseFormProps = {
   /** The customer a link named (`?personId=`), chosen when the form opens. */
   customer: OrderableCustomer | null;
   canCreateDue: boolean;
-  words: PurchaseWords;
 };
+const METHODS = ["cash", "card_machine", "bank_transfer", "other"] as const;
 /** What the form sends with nobody chosen: a walk-in, for a received receipt only. */
 const WALK_IN = "walk-in";
 
@@ -40,8 +41,8 @@ export function PurchaseForm({
   step,
   customer,
   canCreateDue,
-  words,
 }: PurchaseFormProps) {
+  const t = useStaffTranslations();
   const [state, action, pending] = useActionState(recordPurchaseAction, {
     error: null,
   } as PurchaseActionState);
@@ -73,13 +74,16 @@ export function PurchaseForm({
     setRows((previous) => previous.map((row) => (row.id === id ? { ...row, [key]: value } : row)));
   const due = intent === "due";
   return (
-    <form action={action} aria-label={words.title}>
+    <form action={action} aria-label={t("orders.purchase.title")}>
       <input type="hidden" name="attemptId" value={attemptId} />
       <input type="hidden" name="currency" value={currency} />
       <input type="hidden" name="lineItemCount" value={rows.length} />
       <fieldset disabled={pending} className="space-y-6">
         {canCreateDue ? (
-          <ChoiceFieldset legend={words.entryType} bodyClassName="mt-2 flex flex-wrap gap-2">
+          <ChoiceFieldset
+            legend={t("orders.purchase.entryType")}
+            bodyClassName="mt-2 flex flex-wrap gap-2"
+          >
             <ChoicePill
               type="radio"
               name="intent"
@@ -87,7 +91,7 @@ export function PurchaseForm({
               checked={!due}
               onChange={() => setIntent("received")}
             >
-              {words.received}
+              {t("orders.purchase.received")}
             </ChoicePill>
             <ChoicePill
               type="radio"
@@ -96,7 +100,7 @@ export function PurchaseForm({
               checked={due}
               onChange={() => setIntent("due")}
             >
-              {words.due}
+              {t("orders.localDue.open")}
             </ChoicePill>
           </ChoiceFieldset>
         ) : (
@@ -107,15 +111,15 @@ export function PurchaseForm({
           initial={customer}
           emptyValue={WALK_IN}
           required={due}
-          description={due && payer === WALK_IN ? words.payerRequired : undefined}
+          description={due && payer === WALK_IN ? t("orders.localDue.payerRequired") : undefined}
           onChange={setPayer}
-          words={words.customer}
+          walkIn
         />
-        <ChoiceFieldset legend={words.itemsHeading} bodyClassName="mt-3 space-y-4">
+        <ChoiceFieldset legend={t("orders.purchase.itemsHeading")} bodyClassName="mt-3 space-y-4">
           {rows.map((row, index) => (
             <PurchaseLineFields
               key={row.id}
-              {...{ row, index, step, words, change }}
+              {...{ row, index, currency, step, change }}
               removable={rows.length > 1}
               descriptionRef={(node) => {
                 if (node) inputs.current.set(row.id, node);
@@ -142,7 +146,7 @@ export function PurchaseForm({
               setNextId((id) => id + 1);
             }}
           >
-            {words.add}
+            {t("orders.new.addItem")}
           </button>
         ) : null}
         {due ? (
@@ -151,26 +155,33 @@ export function PurchaseForm({
             <input type="hidden" name="tax" value="" />
             <input type="hidden" name="tip" value="" />
             <input type="hidden" name="receiptReference" value="" />
-            <p className="text-sm text-muted">{words.dueHelp}</p>
+            <p className="text-sm text-muted">{t("orders.purchase.dueHelp")}</p>
           </>
         ) : (
-          <ChoiceFieldset legend={words.paymentHeading} bodyClassName="mt-3 space-y-4">
-            <Field label={words.method}>
+          <ChoiceFieldset
+            legend={t("orders.purchase.paymentHeading")}
+            bodyClassName="mt-3 space-y-4"
+          >
+            <Field label={t("orders.purchase.method")}>
               <select
                 name="collection"
                 className={controlClass}
                 value={method}
                 onChange={(event) => setMethod(event.target.value)}
               >
-                {words.methods.map((entry) => (
-                  <option key={entry.value} value={entry.value}>
-                    {entry.label}
+                {METHODS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(`orders.collection.${value}`)}
                   </option>
                 ))}
               </select>
             </Field>
             <FieldGrid columns={2}>
-              <Field label={words.tax} description={words.taxHint} hint={words.optional}>
+              <Field
+                label={t("orders.purchase.tax")}
+                description={t("orders.purchase.taxHint")}
+                hint={t("orders.new.noteHint")}
+              >
                 <input
                   name="tax"
                   type="number"
@@ -182,7 +193,7 @@ export function PurchaseForm({
                   onChange={(event) => setTax(event.target.value)}
                 />
               </Field>
-              <Field label={words.tip} hint={words.optional}>
+              <Field label={t("orders.purchase.tip")} hint={t("orders.new.noteHint")}>
                 <input
                   name="tip"
                   type="number"
@@ -194,7 +205,7 @@ export function PurchaseForm({
                   onChange={(event) => setTip(event.target.value)}
                 />
               </Field>
-              <Field label={words.reference} hint={words.optional}>
+              <Field label={t("orders.purchase.reference")} hint={t("orders.new.noteHint")}>
                 <input
                   name="receiptReference"
                   type="text"
@@ -207,7 +218,7 @@ export function PurchaseForm({
             </FieldGrid>
           </ChoiceFieldset>
         )}
-        <Field label={words.note} hint={words.optional}>
+        <Field label={t("orders.new.noteLabel")} hint={t("orders.new.noteHint")}>
           <input
             name="description"
             type="text"
@@ -218,18 +229,24 @@ export function PurchaseForm({
           />
         </Field>
         <p className="text-base font-medium">
-          {due ? words.grossDue : words.gross}:{" "}
+          {due ? t("orders.localDue.gross") : t("orders.purchase.gross")}:{" "}
           <output className="tabular-nums">
-            {total === null ? words.totalInvalid : formatMoneyCents(total, currency, locale)}
+            {total === null
+              ? t("orders.purchase.totalInvalid")
+              : formatMoneyCents(total, currency, locale)}
           </output>
         </p>
-        {state.error ? <FormStatus tone="danger">{words.invalid}</FormStatus> : null}
+        {state.error ? <FormStatus tone="danger">{t("orders.purchase.invalid")}</FormStatus> : null}
         <button
           type="submit"
           disabled={pending || total === null || (due && (payer === "walk-in" || total === 0))}
           className={buttonClass()}
         >
-          {pending ? words.busy : due ? words.submitDue : words.submit}
+          {pending
+            ? t("words.busy.recording")
+            : due
+              ? t("orders.localDue.submit")
+              : t("orders.purchase.submit")}
         </button>
       </fieldset>
     </form>

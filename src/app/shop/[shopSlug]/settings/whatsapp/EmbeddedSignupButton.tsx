@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import type { FacebookSdk, SignupAction, SignupCopy } from "./signup-types";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import type { FacebookSdk, SignupAction } from "./signup-types";
 
 /**
  * Launches Meta's **Embedded Signup** popup (docs ADR 20260802-whatsapp-embedded-signup) and hands
@@ -27,15 +28,17 @@ const SDK_GRAPH_VERSION = "v23.0";
 export function EmbeddedSignupButton({
   appId,
   configId,
-  copy,
+  connected,
   action,
 }: {
   appId: string;
   configId: string;
-  copy: SignupCopy;
+  connected: boolean;
   /** Server action that exchanges the code; receives the three hidden fields. */
   action: SignupAction;
 }) {
+  const t = useStaffTranslations();
+  const connectLabel = t(connected ? "whatsapp.signup.reconnect" : "whatsapp.signup.connect");
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -96,7 +99,7 @@ export function EmbeddedSignupButton({
     setNotice(null);
     const sdk = window.FB;
     if (!sdk) {
-      setNotice(copy.blocked);
+      setNotice(t("whatsapp.signup.blocked"));
       return;
     }
     sdk.login(
@@ -106,7 +109,7 @@ export function EmbeddedSignupButton({
         // A shop that closes the popup gets no code — not an error, just a
         // decision, so it reads as cancelled rather than a failure.
         if (!code || !wabaId || !phoneNumberId) {
-          setNotice(copy.cancelled);
+          setNotice(t("whatsapp.signup.cancelled"));
           return;
         }
         const form = formRef.current;
@@ -131,12 +134,12 @@ export function EmbeddedSignupButton({
         <input type="hidden" name="code" />
         <input type="hidden" name="wabaId" />
         <input type="hidden" name="phoneNumberId" />
-        <SubmitButton pendingLabel={copy.connecting} className="hidden">
-          {copy.connect}
+        <SubmitButton pendingLabel={t("whatsapp.signup.connecting")} className="hidden">
+          {connectLabel}
         </SubmitButton>
       </form>
       <button type="button" onClick={launch} disabled={!ready} className={buttonClass()}>
-        {copy.connect}
+        {connectLabel}
       </button>
       {notice ? (
         <p className="mt-2 text-sm text-muted" role="status">

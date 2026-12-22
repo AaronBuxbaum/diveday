@@ -12,3 +12,5 @@ A copy type is the message bundle retyped: once in the type, once where a server
 4. Delete the type, the file that built it and any key nothing reads (`pnpm check:bundle-reach`).
 5. In tests, `renderStaff()` (`src/test/staff-intl.tsx`) replaces a fixture of made-up words.
 6. Render again, compare the HTML byte for byte, then bank the fall.
+
+A route with a budget in `scripts/perf-budget.mjs` must pass `pnpm build && pnpm perf:budget` before its conversion is kept: the first `useStaffTranslations()` on a route ships the translator to it.

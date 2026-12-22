@@ -133,20 +133,20 @@ describe("the system a file came from", () => {
   async function sourceSystem(from?: string) {
     const { ImportWizard } = await import("./ImportWizard");
     const [wizard] = elementsOf(await renderImport(undefined, from), ImportWizard) as ReactElement<{
-      copy: { sourceSystem: string };
+      sourceSystem?: string;
       timeZone: string;
     }>[];
     return wizard?.props;
   }
 
   it("names the guide's system", async () => {
-    expect((await sourceSystem("fareharbor"))?.copy.sourceSystem).toBe("FareHarbor");
-    expect((await sourceSystem("rezdy"))?.copy.sourceSystem).toBe("Rezdy");
+    expect((await sourceSystem("fareharbor"))?.sourceSystem).toBe("FareHarbor");
+    expect((await sourceSystem("rezdy"))?.sourceSystem).toBe("Rezdy");
   });
 
-  it("says “your old system” for no guide, or one it does not know", async () => {
+  it("names no system for no guide, or one it does not know", async () => {
     for (const from of [undefined, "", "<script>", "FareHarbor Inc"]) {
-      expect((await sourceSystem(from))?.copy.sourceSystem).toBe("your old system");
+      expect((await sourceSystem(from))?.sourceSystem).toBeUndefined();
     }
   });
 

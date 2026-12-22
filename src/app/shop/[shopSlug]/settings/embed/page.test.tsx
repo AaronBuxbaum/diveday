@@ -52,7 +52,7 @@ function findElements<P>(
 }
 
 describe("EmbedSettingsPage", () => {
-  it("hands the generator the origin, the shop, its departures and every word", async () => {
+  it("hands the generator the origin, the shop, its departures and its kinds", async () => {
     const { shop, personId } = await seededContext();
     await signInAsPerson(personId, { claims: { roles: ["owner"] } });
     const previousAppHost = process.env.APP_HOST;
@@ -64,19 +64,17 @@ describe("EmbedSettingsPage", () => {
         shopSlug: string;
         kinds: readonly string[];
         trips: { id: string; label: string }[];
-        copy: { kinds: Record<string, string>; code: string };
       }>(element, EmbedGenerator);
       expect(generator).toBeDefined();
       expect(generator?.props.origin).toBe("http://localhost:3000");
       expect(generator?.props.shopSlug).toBe(shop.slug);
       // The seeded shop has departures to pin a widget to.
       expect(generator?.props.trips.length).toBeGreaterThan(0);
-      // Nine kinds, each with a name (ADR 20260901-diveday-reimagined, 13d),
+      // Nine kinds (ADR 20260901-diveday-reimagined, 13d),
       // and the demo shop has reviews on, so the reviews widget is offered.
-      expect(Object.keys(generator?.props.copy.kinds ?? {})).toHaveLength(9);
+      expect(generator?.props.kinds).toHaveLength(9);
       expect(generator?.props.kinds).toContain("reviews");
       expect(generator?.props.kinds).toContain("partner");
-      expect(generator?.props.copy.code).toBe("Embed code");
     } finally {
       process.env.APP_HOST = previousAppHost;
     }

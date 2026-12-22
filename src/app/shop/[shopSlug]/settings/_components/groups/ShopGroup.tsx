@@ -7,6 +7,7 @@ import { InsetGroup } from "@/components/ui/ledger";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
 import { currencyOptions } from "@/i18n/currency-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money/money";
 import {
@@ -298,35 +299,30 @@ export function ShopGroup({
           activeSection={activeSection}
         >
           <SectionNotice banner={banner} section="address" active={activeSection} />
-          <AddressSearch
-            initial={{
-              addressStreet: shop.addressStreet ?? "",
-              addressLocality: shop.addressLocality ?? "",
-              addressRegion: shop.addressRegion ?? "",
-              addressPostalCode: shop.addressPostalCode ?? "",
-              addressCountry: shop.addressCountry ?? "",
-            }}
-            // No geocoder credentials is the ordinary local and self-hosted
-            // case: the card says so in a sentence rather than offering a box
-            // that answers nothing (src/lib/shop-setup/address-lookup.ts).
-            enabled={addressLookupEnabled}
-            copy={{
-              searchLabel: t("settings.main.address.searchLabel"),
-              optional: t("settings.main.optionalHint"),
-              searchPlaceholder: t("settings.main.address.searchPlaceholder"),
-              searching: t("settings.main.address.searching"),
-              saving: t("words.busy.saving"),
-              noMatches: t("settings.main.address.noMatches"),
-              lookupFailed: t("settings.main.address.lookupFailed"),
-              lookupResting: t("settings.main.address.lookupResting"),
-              notConfigured: t("settings.main.address.notConfigured"),
-              suggestionsLabel: t("settings.main.address.suggestionsLabel"),
-              currentLabel: t("settings.main.address.currentLabel"),
-              noneSet: t("settings.main.address.noneSet"),
-              removeLabel: t("settings.main.address.remove"),
-              removing: t("words.busy.removing"),
-            }}
-          />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={shop.timezone}
+            namespaces={[
+              "settings.main.address",
+              "settings.main.optionalHint",
+              "words.busy.saving",
+              "words.busy.removing",
+            ]}
+          >
+            <AddressSearch
+              initial={{
+                addressStreet: shop.addressStreet ?? "",
+                addressLocality: shop.addressLocality ?? "",
+                addressRegion: shop.addressRegion ?? "",
+                addressPostalCode: shop.addressPostalCode ?? "",
+                addressCountry: shop.addressCountry ?? "",
+              }}
+              // No geocoder credentials is the ordinary local and self-hosted
+              // case: the card says so in a sentence rather than offering a box
+              // that answers nothing (src/lib/shop-setup/address-lookup.ts).
+              enabled={addressLookupEnabled}
+            />
+          </StaffIntlProvider>
         </SettingsRow>
 
         {seasonRow(view)}

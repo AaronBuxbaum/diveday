@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { awayDatesText } from "@/i18n/away-labels";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { CrewPortrait } from "./CrewPortrait";
-import type { StaffingWeekWords } from "./StaffingWeek";
 import type { mobileDepartureGroups } from "./staffing-mobile-groups";
 import { WarningLine } from "./staffing-warning-line";
 
@@ -10,12 +9,12 @@ import { WarningLine } from "./staffing-warning-line";
 export function StaffingDepartureCrew({
   crew,
   href,
-  words,
+  t,
   locale,
 }: {
   crew: ReturnType<typeof mobileDepartureGroups>[number]["crew"];
   href: string;
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   locale: string;
 }) {
   return crew.length > 0 ? (
@@ -32,12 +31,12 @@ export function StaffingDepartureCrew({
             </span>
             {ownTrip.clashes.map((clash) => (
               <WarningLine key={clash.tripId} size="sm">
-                {fill(words.crewClash, { departure: clash.title })}
+                {t("staffing.week.crewClash", { departure: clash.title })}
               </WarningLine>
             ))}
             {ownTrip.awayBlocks.length > 0 ? (
               <WarningLine size="sm">
-                {fill(words.awayConflict, {
+                {t("staffing.week.awayConflict", {
                   dates: awayDatesText(ownTrip.awayBlocks, locale),
                 })}
               </WarningLine>
