@@ -5,7 +5,7 @@ import {
   type OfflineMedicalAlertWords,
 } from "@/lib/boarding/offline-medical-alerts";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
-import { beginOfflineTenantVerificationRound, saveOfflineMedicalAlerts } from "./storage";
+import { OfflineManifestError, saveOfflineMedicalAlerts } from "./storage";
 
 const ATTEMPTS = 2;
 
@@ -21,14 +21,16 @@ function parsed(body: unknown): OfflineMedicalAlertsResponse | null {
   return { words: read, savedBy };
 }
 
-export async function saveMissingMedicalAlertWords(copy: OfflineManifestEnvelope): Promise<void> {
+/** Written only under the background save's own round, so a sign-out that starts a newer one ends that save. */
+export async function saveMissingMedicalAlertWords(
+  copy: OfflineManifestEnvelope,
+  tenantRound: number,
+): Promise<void> {
   const tripId = copy.snapshot.manifests[0]?.trip.id;
   const bookingIds = bookingsNeedingMedicalAlertWords(copy.snapshot.manifests);
   if (!tripId || bookingIds.length === 0) return;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
-      // A sign-out starts a newer round, so an answer that arrives after it is never written.
-      const round = await beginOfflineTenantVerificationRound();
       const response = await fetch(`/api/offline-manifests/${tripId}/medical-alerts`, {
         method: "POST",
         credentials: "same-origin",
@@ -36,9 +38,10 @@ export async function saveMissingMedicalAlertWords(copy: OfflineManifestEnvelope
         body: JSON.stringify({ bookingIds }),
       });
       const answer = response.ok ? parsed(await response.json()) : null;
-      if (answer) await saveOfflineMedicalAlerts(tripId, answer.words, answer.savedBy, round);
+      if (answer) await saveOfflineMedicalAlerts(tripId, answer.words, answer.savedBy, tenantRound);
       return;
-    } catch {
+    } catch (error) {
+      if (error instanceof OfflineManifestError) throw error;
       if (!navigator.onLine) return;
     }
   }

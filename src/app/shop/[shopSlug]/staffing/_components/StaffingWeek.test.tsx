@@ -322,9 +322,17 @@ describe("StaffingWeek", () => {
     const gap = {
       ...GAP,
       gap: "cover_needed" as const,
-      cover: [{ personId: "person-9", fullName: "Rae Cole" }],
+      cover: [
+        {
+          personId: "person-9",
+          fullName: "Rae Cole",
+          tripRole: "divemaster" as const,
+          shopRoles: ["divemaster"],
+        },
+      ],
     };
-    const { container, unmount } = renderWeek({ gaps: [gap], requests: [ask] });
+    const people = [{ ...KEIKO, personId: "person-2", name: "Sal Moretti", roles: ["divemaster"] }];
+    const { container, unmount } = renderWeek({ people, gaps: [gap], requests: [ask] });
     expect(screen.getAllByText("Needs cover").length).toBe(2);
     expect(screen.getAllByText("Rae Cole can’t make it").length).toBe(2);
     expect(screen.getAllByText("Takes Rae Cole’s place").length).toBe(2);
@@ -333,7 +341,7 @@ describe("StaffingWeek", () => {
     );
     unmount();
 
-    renderWeek({ gaps: [gap], requests: [ask], canDecide: false });
+    renderWeek({ people, gaps: [gap], requests: [ask], canDecide: false });
     expect(screen.getAllByText("Rae Cole can’t make it").length).toBe(2);
     expect(screen.queryByText("Takes Rae Cole’s place")).toBeNull();
   });

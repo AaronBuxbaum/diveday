@@ -286,15 +286,16 @@ export const decideCrewRequestAction = defineAction({
     }
     const options = { actorPersonId: session.user.personId, requireScheduledShift: true };
     const { tripId, personId } = outcome;
-    const assigned = coverPersonId
-      ? (
-          await swapTripCrew(
-            db,
-            session.user.shopId,
-            { tripId, onPersonId: personId, offPersonId: coverPersonId },
-            options,
-          )
-        ).ok
+    const swap = coverPersonId
+      ? await swapTripCrew(
+          db,
+          session.user.shopId,
+          { tripId, onPersonId: personId, offPersonId: coverPersonId },
+          options,
+        )
+      : null;
+    const assigned = swap
+      ? swap.ok
       : await changeTripCrew(
           db,
           session.user.shopId,
@@ -330,7 +331,7 @@ export const decideCrewRequestAction = defineAction({
       reasonNotice(
         stillNeedsInstructor
           ? "request-approved-ratio-open"
-          : coverPersonId
+          : swap?.ok && swap.tookPlace
             ? "request-swapped"
             : "request-approved",
       ),

@@ -5,6 +5,7 @@ import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { personRoles, tripAssignments } from "@/db/schema";
+import { canTakePlaceOf } from "@/lib/crew-and-boats/crew-roles";
 import {
   applyTripCrewChange,
   type CrewChangeOptions,
@@ -18,26 +19,34 @@ class CrewSwapRefused extends Error {
   }
 }
 
+export type CrewSwapOutcome =
+  | { ok: true; tookPlace: boolean }
+  | Extract<TripCrewOutcome, { ok: false }>;
+
 export async function swapTripCrew(
   db: AppDb,
   shopId: string,
   input: { tripId: string; onPersonId: string; offPersonId: string },
   options: CrewChangeOptions = {},
-): Promise<TripCrewOutcome> {
+): Promise<CrewSwapOutcome> {
   const { tripId, onPersonId, offPersonId } = input;
   if (onPersonId === offPersonId) return { ok: false, refusal: "refused" };
+  let tookPlace: boolean;
   try {
-    await db.transaction(async (tx) => {
+    tookPlace = await db.transaction(async (tx) => {
       await lockBoardingCertificationEvidence(tx, shopId, "boarding");
       await lockCrewSchedule(tx, shopId, "crew");
       const change = async (one: TripCrewChange) => {
         const outcome = await applyTripCrewChange(tx, shopId, tripId, one, options);
         if (!outcome.ok) throw new CrewSwapRefused(outcome);
       };
-      const roles = await tx
-        .select({ role: personRoles.role })
-        .from(personRoles)
-        .where(eq(personRoles.personId, onPersonId));
+      const rolesOf = async (personId: string) =>
+        (
+          await tx
+            .select({ role: personRoles.role })
+            .from(personRoles)
+            .where(eq(personRoles.personId, personId))
+        ).map(({ role }) => role);
       const [stillAskingForCover] = await tx
         .select({ tripRole: tripAssignments.tripRole })
         .from(tripAssignments)
@@ -50,13 +59,21 @@ export async function swapTripCrew(
           ),
         )
         .limit(1);
-      const job = stillAskingForCover?.tripRole;
+      const shopRoles = await rolesOf(offPersonId);
+      const takesPlace =
+        stillAskingForCover !== undefined &&
+        canTakePlaceOf(
+          { tripRole: stillAskingForCover.tripRole, shopRoles },
+          await rolesOf(onPersonId),
+        );
+      const job = takesPlace ? stillAskingForCover.tripRole : null;
       await change({
         operation: "assign",
         personId: onPersonId,
-        ...(job && roles.some(({ role }) => role === job) ? { tripRole: job } : {}),
+        ...(job ? { tripRole: job } : {}),
       });
-      if (stillAskingForCover) await change({ operation: "unassign", personId: offPersonId });
+      if (takesPlace) await change({ operation: "unassign", personId: offPersonId });
+      return takesPlace;
     });
   } catch (error) {
     if (error instanceof CrewSwapRefused) return error.outcome;
@@ -64,5 +81,5 @@ export async function swapTripCrew(
   }
   await publishManifestEvent(db, shopId, tripId);
   await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId], now: options.now });
-  return { ok: true };
+  return { ok: true, tookPlace };
 }

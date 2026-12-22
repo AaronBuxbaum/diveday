@@ -119,7 +119,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
             return copy && mayHoldWords(payload) ? copy : null;
           }),
         );
-        for (const copy of copies) if (copy) await saveMissingMedicalAlertWords(copy);
+        for (const copy of copies) if (copy) await saveMissingMedicalAlertWords(copy, tenantRound);
         lastSuccessAt.current = nowMs();
         markInstalledSaved();
       } catch {

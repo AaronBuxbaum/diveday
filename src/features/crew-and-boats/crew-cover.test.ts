@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { crewNotices, personRoles } from "@/db/schema";
@@ -41,7 +41,16 @@ async function asking(tripId: string) {
   return crew.filter((entry) => entry.coverAsked).map((entry) => entry.personId);
 }
 
-async function crewed(options: { startsAt?: Date; job?: TripCrewRole } = {}) {
+type Role = (typeof personRoles.$inferInsert)["role"];
+
+async function holdsOnly(personId: string, roles: Role[]) {
+  await ctx.db.delete(personRoles).where(eq(personRoles.personId, personId));
+  await ctx.db.insert(personRoles).values(roles.map((role) => ({ personId, role })));
+}
+
+async function crewed(
+  options: { startsAt?: Date; job?: TripCrewRole; raeHolds?: Role[]; kitHolds?: Role[] } = {},
+) {
   const { db, shop } = ctx;
   const trip = await boat(options.startsAt);
   const free = (await listStaff(db, shop.id)).filter((entry) => !entry.roles.includes("owner"));
@@ -56,6 +65,8 @@ async function crewed(options: { startsAt?: Date; job?: TripCrewRole } = {}) {
   await setTripCrew(db, shop.id, trip.id, [
     { personId: rae.person.id, tripRole: options.job ?? null },
   ]);
+  await holdsOnly(rae.person.id, options.raeHolds ?? ["captain"]);
+  await holdsOnly(kit.person.id, options.kitHolds ?? ["captain"]);
   const ask = (asked: boolean, now?: Date) =>
     setCrewCoverAsked(db, {
       shopId: shop.id,
@@ -95,7 +106,7 @@ describe("a crew member who can't make it", () => {
     expect(await aboard()).toEqual([rae.id]);
     expect(await gapOf()).toMatchObject({
       gap: "cover_needed",
-      cover: [{ personId: rae.id, fullName: rae.fullName }],
+      cover: [{ personId: rae.id, fullName: rae.fullName, tripRole: null, shopRoles: ["captain"] }],
     });
     const [from, to] = window(trip);
     const [line] = await crewWeekFor(db, { shopId: shop.id, personId: rae.id, from, to });
@@ -146,7 +157,7 @@ describe("swapTripCrew", () => {
   it("puts one on and takes the other off, and both hear about it", async () => {
     const { db, trip, rae, kit, ask, swap, aboard } = await crewed();
     await ask(true);
-    expect(await swap()).toEqual({ ok: true });
+    expect(await swap()).toEqual({ ok: true, tookPlace: true });
     expect(await aboard()).toEqual([kit.id]);
     const notices = await db
       .select({ personId: crewNotices.personId, change: crewNotices.change })
@@ -160,23 +171,36 @@ describe("swapTripCrew", () => {
     );
   });
 
-  it("passes the job on only to someone who holds that role", async () => {
-    const { db, shop, trip, kit, ask, swap } = await crewed({ job: "captain" });
-    await db
-      .delete(personRoles)
-      .where(and(eq(personRoles.personId, kit.id), eq(personRoles.role, "captain")));
+  it.each<{ job?: TripCrewRole; raeHolds: Role[]; kitHolds: Role[] }>([
+    { job: "captain", raeHolds: ["captain"], kitHolds: ["captain"] },
+    { job: "divemaster", raeHolds: ["divemaster"], kitHolds: ["instructor"] },
+    { job: "crew", raeHolds: ["divemaster"], kitHolds: ["divemaster"] },
+  ])("hands over the job of $job to somebody holding $kitHolds", async (options) => {
+    const { db, shop, trip, kit, ask, swap } = await crewed(options);
     await ask(true);
-    expect(await swap()).toEqual({ ok: true });
+    expect(await swap()).toEqual({ ok: true, tookPlace: true });
     expect(await getTripCrewAssignments(db, shop.id, trip.id)).toEqual([
-      expect.objectContaining({ personId: kit.id, tripRole: null }),
+      expect.objectContaining({ personId: kit.id, tripRole: options.job }),
     ]);
+  });
+
+  it.each<{ job?: TripCrewRole; raeHolds: Role[]; kitHolds: Role[] }>([
+    { job: "captain", raeHolds: ["captain"], kitHolds: ["instructor"] },
+    { raeHolds: ["captain"], kitHolds: ["divemaster"] },
+    { job: "instructor", raeHolds: ["instructor"], kitHolds: ["divemaster"] },
+  ])("adds $kitHolds beside a $raeHolds, who still needs cover", async (options) => {
+    const { trip, rae, kit, ask, swap, aboard } = await crewed(options);
+    await ask(true);
+    expect(await swap()).toEqual({ ok: true, tookPlace: false });
+    expect(new Set(await aboard())).toEqual(new Set([rae.id, kit.id]));
+    expect(await asking(trip.id)).toEqual([rae.id]);
   });
 
   it("takes nobody off once they say they can make it after all", async () => {
     const { rae, kit, ask, swap, aboard } = await crewed();
     await ask(true);
     await ask(false);
-    expect(await swap()).toEqual({ ok: true });
+    expect(await swap()).toEqual({ ok: true, tookPlace: false });
     expect(new Set(await aboard())).toEqual(new Set([rae.id, kit.id]));
   });
 

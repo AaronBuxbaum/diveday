@@ -286,3 +286,16 @@ export function standingRatingsBesideJob(member: TripCrewAssignment): string[] {
     (rating) => rating !== job && member.shopRoles.includes(rating),
   );
 }
+
+const RATINGS_THAT_DO: Record<(typeof PROFESSIONAL_RATINGS)[number], readonly string[]> = {
+  instructor: ["instructor"],
+  assistant_instructor: ["instructor", "assistant_instructor"],
+  divemaster: ["instructor", "assistant_instructor", "divemaster"],
+  captain: ["captain"],
+};
+
+export function canTakePlaceOf(leaving: TripCrewAssignment, joiningRoles: readonly string[]) {
+  return PROFESSIONAL_RATINGS.filter((rating) =>
+    leaving.tripRole ? leaving.tripRole === rating : leaving.shopRoles.includes(rating),
+  ).every((rating) => RATINGS_THAT_DO[rating].some((role) => joiningRoles.includes(role)));
+}

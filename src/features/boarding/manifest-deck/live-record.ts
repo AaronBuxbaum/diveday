@@ -65,11 +65,21 @@ type HeardLater = {
   sentTogether: () => void;
 };
 
+function groupRefusal(reason: string | undefined): LiveRefusal {
+  return reason === "not_ready" || reason === "boat_full" ? reason : "error";
+}
+
 async function sendInOrder(tap: LiveTap, heard: HeardLater): Promise<void> {
   try {
     const sent = await syncOfflineManifest(tap.tripId, tap.shopSlug);
     const event = sent?.events.find((item) => item.clientEventId === tap.clientEventId);
-    if (event?.syncStatus === "rejected" || event?.reviewRequired) heard.refusedLate("error");
+    const cameBackUnsent = event?.syncStatus === "pending" && !event.reviewRequired;
+    if (cameBackUnsent) {
+      void requestBackgroundFlush();
+      return;
+    }
+    if (event && event.syncStatus !== "applied")
+      heard.refusedLate(groupRefusal(event.rejectionReason));
     heard.sentTogether();
   } catch {
     void requestBackgroundFlush();

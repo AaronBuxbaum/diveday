@@ -377,6 +377,7 @@ export function DeckFlow({
   exit,
   isDeparture = false,
   locale,
+  refusedTaps,
 }: {
   people: DeckPerson[];
   copy: DeckCopy;
@@ -392,15 +393,19 @@ export function DeckFlow({
   exit?: ReactNode;
   isDeparture?: boolean;
   locale: string;
+  refusedTaps?: ReadonlySet<string>;
 }) {
-  const [screen, setScreen] = useState<"home" | "person" | "receipt" | "find" | "attention">(
+  const [openScreen, setScreen] = useState<"home" | "person" | "receipt" | "find" | "attention">(
     "home",
   );
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [exception, setException] = useState(false);
   const [observation, setObservation] = useState("");
-  const [receipt, setReceipt] = useState<DeckReceipt | null>(null);
+  const [lastReceipt, setReceipt] = useState<DeckReceipt | null>(null);
+  const receipt =
+    lastReceipt?.eventId && refusedTaps?.has(lastReceipt.eventId) ? null : lastReceipt;
+  const screen = openScreen === "receipt" && !receipt ? "person" : openScreen;
   const [deviceNotice, setDeviceNotice] = useState<string | null>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [held, setHeld] = useState(false);

@@ -235,7 +235,7 @@ function GapChip({
             <DecideRequestForms
               layout="compact"
               requestId={request.id}
-              cover={gap.cover[0]}
+              cover={request.takesPlaceOf}
               words={words}
               decideRequestAction={decideRequestAction}
             />
@@ -630,7 +630,7 @@ export function StaffingWeek({
                               <DecideRequestForms
                                 layout="expanded"
                                 requestId={request.id}
-                                cover={gap.cover[0]}
+                                cover={request.takesPlaceOf}
                                 words={words}
                                 decideRequestAction={decideRequestAction}
                               />

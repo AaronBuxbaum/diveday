@@ -426,7 +426,7 @@ async function refreshSavedManifests(): Promise<void> {
       }).catch(() => undefined);
       if (copy && mayHoldWords) copies.push(copy);
     }
-    for (const copy of copies) await saveMissingMedicalAlertWords(copy);
+    for (const copy of copies) await saveMissingMedicalAlertWords(copy, tenantRound);
   } catch {
     // Offline, signed out, or the endpoint moved — all the same here.
   }

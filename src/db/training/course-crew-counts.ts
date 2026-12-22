@@ -18,6 +18,7 @@ import {
   lastDayOfDeparture,
   rungLostToLapse,
   rungLostToUnverified,
+  type TripCrewAssignment,
   unverifiedRungs,
 } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -136,7 +137,7 @@ export async function courseCrewCountsByTrip(
       ...supervision,
       roster,
       lapsed,
-      cover: askedForCover(tripRows),
+      cover: askedForCover(tripRows, members),
       ...(unverified.length ? { unverified } : {}),
     });
   }
@@ -145,13 +146,23 @@ export async function courseCrewCountsByTrip(
 
 function askedForCover(
   rows: readonly { personId: string; fullName: string; coverAskedAt: Date | null }[],
+  members: readonly (TripCrewAssignment & { personId: string })[],
 ): CrewCover[] {
   const asked = new Map<string, CrewCover & { at: number }>();
-  for (const { personId, fullName, coverAskedAt } of rows)
-    if (coverAskedAt) asked.set(personId, { personId, fullName, at: coverAskedAt.getTime() });
+  for (const { personId, fullName, coverAskedAt } of rows) {
+    const member = members.find((one) => one.personId === personId);
+    if (coverAskedAt && member)
+      asked.set(personId, {
+        personId,
+        fullName,
+        tripRole: member.tripRole ?? null,
+        shopRoles: member.shopRoles,
+        at: coverAskedAt.getTime(),
+      });
+  }
   return [...asked.values()]
     .sort((a, b) => a.at - b.at || byNameThenId(a, b))
-    .map(({ personId, fullName }) => ({ personId, fullName }));
+    .map(({ at: _at, ...cover }) => cover);
 }
 
 function byNameThenId(
@@ -162,7 +173,7 @@ function byNameThenId(
   return a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0;
 }
 
-export type CrewCover = { personId: string; fullName: string };
+export type CrewCover = TripCrewAssignment & { personId: string; fullName: string };
 
 /**
  * The supervision claim for one departure: the in-water counts with every

@@ -83,6 +83,12 @@ nobody off the boat. The departure then shows on the owner's Today and takes req
 Approving one there runs `swapTripCrew`: both `changeTripCrew` steps with every guard, in one
 transaction, so a refusal of either leaves the crew as it was.
 
+Only somebody who can do the leaving person's job takes their place: the job on that sailing, or
+every rating they hold when the roster names none. Anybody else approved is added, and the boat
+keeps "Needs cover". On a boat short of someone in the water, an in-water request is always added.
+Nobody but the person who asked is ever taken off. "Your week" starts with what is left of today, so
+a captain can say it on the morning itself.
+
 ### 4. Who may write what
 
 - A crew member writes **their own rows**: their blackouts, their requests, their withdrawals.

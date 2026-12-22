@@ -10,7 +10,11 @@ import {
   crewRequestRefusal,
   overlappingBlocks,
 } from "@/lib/crew-and-boats/crew-requests";
-import type { InWaterCrewCount } from "@/lib/crew-and-boats/crew-roles";
+import {
+  canTakePlaceOf,
+  type InWaterCrewCount,
+  type TripCrewAssignment,
+} from "@/lib/crew-and-boats/crew-roles";
 import { weekDates } from "@/lib/crew-and-boats/week-board";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
@@ -205,6 +209,15 @@ export function gapWithCover(gap: StaffGapCode | null, askedForCover: number): S
   return askedForCover > 0 && (gap === null || gap === "crew_below_target") ? "cover_needed" : gap;
 }
 
+function placeTakenBy(
+  request: CrewAssignmentRequest,
+  gap: WeekGap,
+  roles: readonly string[],
+): GapCover | undefined {
+  const fillsTheOtherGap = gap.gap !== "cover_needed" && request.inWaterRole !== "none";
+  return fillsTheOtherGap ? undefined : gap.cover?.find((asker) => canTakePlaceOf(asker, roles));
+}
+
 /** The gap codes only another instructor's seat closes. */
 function onlyAnInstructorCloses(code: StaffGapCode): boolean {
   return code === "over_intro_ratio" || code === "over_ratio_instructor";
@@ -243,7 +256,7 @@ export type WeekGap = {
   cover?: readonly GapCover[];
 };
 
-export type GapCover = { personId: string; fullName: string };
+export type GapCover = TripCrewAssignment & { personId: string; fullName: string };
 
 /** Another departure the same person crews at the same hours as this one. */
 type CrewClash = { tripId: string; title: string };
@@ -391,6 +404,7 @@ export type PlacedGap = PlacedTrip & {
 type PlacedGapRequest = CrewAssignmentRequest & {
   /** Pending, on an intro-ratio gap, from somebody who is not an instructor. */
   askWontClose: boolean;
+  takesPlaceOf?: GapCover;
 };
 
 /** One person's week, before it is placed into days. */
@@ -645,6 +659,7 @@ export function staffWeek(input: {
     isPast: date < input.today,
   }));
 
+  const rolesByPerson = new Map(input.people.map((person) => [person.personId, person.roles]));
   const people: StaffWeekPerson[] = input.people.map((person) => {
     const shiftsByDay = new Map<CalendarDate, WeekShift[]>();
     for (const shift of person.shifts) {
@@ -756,6 +771,7 @@ export function staffWeek(input: {
             request.state === "pending" &&
             onlyAnInstructorCloses(gap.gap) &&
             request.inWaterRole !== "instructor",
+          takesPlaceOf: placeTakenBy(request, gap, rolesByPerson.get(request.personId) ?? []),
         })),
         viewerMayRequest,
         viewerAskWontClose,

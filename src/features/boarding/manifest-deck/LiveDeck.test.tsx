@@ -10,9 +10,11 @@ import {
 } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import "@/test/client-navigation";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
+import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { LiveDeck } from "./LiveDeck";
 import type { RollCallAction, RollCallResult } from "./roll-call-answer";
@@ -30,6 +32,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   cleanup();
+  vi.unstubAllGlobals();
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase("diveday-offline-manifests");
     request.onsuccess = () => resolve();
@@ -373,5 +376,68 @@ describe("the live Deck", () => {
     await waitFor(() => expect(action).toHaveBeenCalled());
     expect(callArgs(action)[1].get("retractsEventId")).toBe("server-1");
     expect(callArgs(action)[1].get("status")).toBe("cleared");
+  });
+
+  it("sends the mark the crew just saw when they undo it", async () => {
+    const action = vi.fn<RollCallAction>(async (_prev, form) => ({
+      ok: true,
+      eventId: "server-1",
+      status: form.get("status") === "cleared" ? "cleared" : "boarded",
+    }));
+    render(
+      live(action, {
+        contexts: {
+          [nora]: {
+            meetingDay: 0,
+            conflict: false,
+            orderingUnknown: false,
+            unknownMeetingDay: false,
+            observedEvidenceIds: [],
+            evidence: [],
+          },
+        },
+      }),
+    );
+    openNora();
+    await click("Record Nora Quinn aboard");
+    await screen.findByText(t("manifest.deck.sentReceipt"));
+    await click("Undo Nora Quinn’s record");
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    const [mark, undo] = action.mock.calls.map(([, form]) => form);
+    const marked = mark.get("clientEventId");
+    expect(undo.get("retractsClientEventId")).toBe(marked);
+    expect(JSON.parse(String(undo.get("observedEvidenceIds")))).toEqual([`client:${marked}`]);
+  });
+
+  it("says why, not to recheck the connection, when a group's refusal names the blocker", async () => {
+    await appendOfflineRollCall(tripId, {
+      crewPersonId: payload.manifests[0].crew[0].id,
+      checkpoint: "departure",
+      status: "boarded",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const { events } = JSON.parse(String(init.body)) as { events: OfflineRollCallEvent[] };
+        return Response.json(
+          withRefreshedSyncFrame(
+            payload,
+            {
+              results: events.map(({ clientEventId, bookingId }) => ({
+                clientEventId,
+                ...(bookingId
+                  ? { status: "rejected" as const, reason: "not_ready" }
+                  : { status: "applied" as const }),
+              })),
+            },
+            { events },
+          ),
+        );
+      }),
+    );
+    render(live(refused("error")));
+    openNora();
+    await click("Record Nora Quinn aboard");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nora still needs a waiver.");
   });
 });
