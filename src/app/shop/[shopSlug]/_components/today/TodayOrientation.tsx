@@ -29,22 +29,15 @@ export function TodayOrientation({
     <RoleOrientationLine
       tourHref={tourHref}
       dismissAction={dismissOrientationAction}
-      copy={{
-        heading: t("shopHome.orientation.lineHeading"),
-        dismiss: t("shopHome.orientation.dismiss"),
-        tryThis: tourText.tryThis,
-      }}
+      tourText={tourText}
+      t={t}
     />
   ) : (
     <RoleOrientationCard
       tourHref={tourHref}
       dismissAction={dismissOrientationAction}
-      copy={{
-        heading: t("shopHome.orientation.heading"),
-        tryLabel: t("shopHome.orientation.tryLabel"),
-        dismiss: t("shopHome.orientation.dismiss"),
-        ...tourText,
-      }}
+      tourText={tourText}
+      t={t}
     />
   );
 }

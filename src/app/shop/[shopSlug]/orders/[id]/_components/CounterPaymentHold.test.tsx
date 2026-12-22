@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 
 vi.mock("@/app/actions/held-sends", () => ({
   releaseHeldSendAction: vi.fn(),
@@ -15,22 +16,13 @@ vi.mock("@/components/SendHold", () => ({
 
 const { CounterPaymentHold } = await import("./CounterPaymentHold");
 
-const COPY = {
-  label: "Record payment",
-  cash: "Cash",
-  cardMachine: "Card machine",
-  heldCash: "Recording cash",
-  heldCardMachine: "Recording card",
-  undo: "Undo",
-};
-
 function holdOnReload() {
   return (
     <StrictMode>
       <CounterPaymentHold
         orderId="order-1"
         hold={vi.fn()}
-        copy={COPY}
+        amount="$340.00"
         initialHold={{
           ticket: { id: "held-1", runAt: 0, holdMs: 8_000 },
           collection: "cash",
@@ -58,7 +50,7 @@ afterEach(() => {
 
 describe("CounterPaymentHold leaving", () => {
   it("records nothing when React mounts the draining hold twice", async () => {
-    render(holdOnReload());
+    renderStaff(holdOnReload());
     await act(async () => {
       await vi.runAllTimersAsync();
     });
@@ -66,7 +58,7 @@ describe("CounterPaymentHold leaving", () => {
   });
 
   it("records the held payment once the row really leaves", async () => {
-    const view = render(holdOnReload());
+    const view = renderStaff(holdOnReload());
     await act(async () => {
       await vi.runAllTimersAsync();
     });

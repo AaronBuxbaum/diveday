@@ -9,20 +9,7 @@ import {
   type InstallPlatform,
   installPlatform,
 } from "@/features/platform/home-screen-install";
-
-export type HomeScreenInstallCopy = {
-  body: string;
-  install: string;
-  dismiss: string;
-  stepsLabel: string;
-  openSafari: string;
-  share: string;
-  scroll: string;
-  add: string;
-  chromeMenu: string;
-  chromeAdd: string;
-  promptFailed: string;
-};
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 type InstallPrompt = Event & {
   prompt(): Promise<void>;
@@ -34,7 +21,8 @@ type InstallPrompt = Event & {
  * 19e). Native installation is offered only for an actual deferred browser event, never UA
  * inference.
  */
-export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
+export function HomeScreenInstall() {
+  const t = useStaffTranslations();
   const [platform, setPlatform] = useState<InstallPlatform | null>(null);
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [busy, setBusy] = useState(false);
@@ -128,19 +116,25 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
 
   if (!platform || (platform === "android-other" && !prompt && !busy)) return null;
   const ios = platform.startsWith("ios");
+  const share = t("shopHome.install.share");
   const steps = ios
-    ? [...(platform === "ios-other" ? [copy.openSafari] : []), copy.share, copy.scroll, copy.add]
-    : [copy.chromeMenu, copy.chromeAdd];
+    ? [
+        ...(platform === "ios-other" ? [t("shopHome.install.openSafari")] : []),
+        share,
+        t("shopHome.install.scroll"),
+        t("shopHome.install.add"),
+      ]
+    : [t("shopHome.install.chromeMenu"), t("shopHome.install.chromeAdd")];
   const stepsOpen = !prompt && showSteps;
   return (
     <aside
       data-home-screen-install
-      aria-label={copy.install}
+      aria-label={t("shopHome.install.action")}
       className={sectionCardClass({ className: "mt-10" })}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <p className="min-w-0 flex-1 basis-[24ch] text-base font-medium text-balance">
-          {copy.body}
+          {t("shopHome.install.body")}
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <button
@@ -150,28 +144,31 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
             className={buttonClass({ variant: "secondary", size: "sm" })}
             onClick={prompt || busy ? install : () => setShowSteps((open) => !open)}
           >
-            {copy.install}
+            {t("shopHome.install.action")}
           </button>
           <button
             type="button"
             className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
             onClick={dismiss}
           >
-            {copy.dismiss}
+            {t("shopHome.install.dismiss")}
           </button>
         </div>
       </div>
       {failed ? (
         <p role="status" className="mt-3 text-sm text-muted">
-          {copy.promptFailed}
+          {t("shopHome.install.promptFailed")}
         </p>
       ) : null}
       {stepsOpen ? (
         <div className="mt-4 border-t border-border pt-4">
-          <ul aria-label={copy.stepsLabel} className="list-disc space-y-2 ps-5 text-sm">
+          <ul
+            aria-label={t("shopHome.install.stepsLabel")}
+            className="list-disc space-y-2 ps-5 text-sm"
+          >
             {steps.map((step) => (
               <li key={step}>
-                {step === copy.share ? <ShareGlyph /> : null}
+                {step === share ? <ShareGlyph /> : null}
                 {step}
               </li>
             ))}

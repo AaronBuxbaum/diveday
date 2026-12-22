@@ -8,6 +8,7 @@ import { QueryForm } from "@/components/ui/QueryForm";
 import { SearchField } from "@/components/ui/search-field";
 import { useDebouncedCall } from "@/components/use-debounced-call";
 import { useHydrated } from "@/components/use-hydrated";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * **The ledger's toolbar** — ADR 20260827-clearwater-surface-language,
@@ -35,24 +36,6 @@ import { useHydrated } from "@/components/use-hydrated";
  * caption restating its heading that copy-restraint deletes — but the
  * accessible name is not the sighted reader's convenience and stays.
  */
-export type OrdersToolbarCopy = {
-  searchLabel: string;
-  searchPlaceholder: string;
-  statusLabel: string;
-  statusAll: string;
-  /** Every status the enum carries, already worded. */
-  statuses: ReadonlyArray<{ value: string; label: string }>;
-  rangeLabel: string;
-  rangeRecent: string;
-  rangeAll: string;
-  rangeCustom: string;
-  fromLabel: string;
-  toLabel: string;
-  clear: string;
-  /** "156 orders" — the whole filtered set, not this page's slice. */
-  count: string;
-};
-
 /** How long the search box waits after the last keystroke before it applies. */
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -68,7 +51,9 @@ export function OrdersToolbar({
   personId,
   tripId,
   clearHref,
-  copy,
+  statuses,
+  recentDays,
+  total,
 }: {
   q: string;
   status: string;
@@ -84,8 +69,11 @@ export function OrdersToolbar({
   tripId?: string;
   /** The way back out, or nothing when there is no filter to drop. */
   clearHref?: string;
-  copy: OrdersToolbarCopy;
+  statuses: ReadonlyArray<{ value: string; label: string }>;
+  recentDays: number;
+  total: number;
 }) {
+  const t = useStaffTranslations();
   const formRef = useRef<HTMLFormElement>(null);
   const search = useDebouncedCall(SEARCH_DEBOUNCE_MS);
   const hydrated = useHydrated();
@@ -111,9 +99,9 @@ export function OrdersToolbar({
       <SearchField
         id="orders-search"
         name="q"
-        label={copy.searchLabel}
+        label={t("orders.index.filters.searchLabel")}
         defaultValue={q}
-        placeholder={copy.searchPlaceholder}
+        placeholder={t("orders.index.filters.searchPlaceholder")}
         onInput={applySearchOnInput}
         // The e2e suite waits on this before relying on type-to-apply — the
         // deterministic signal that the handler above is live.
@@ -123,7 +111,7 @@ export function OrdersToolbar({
 
       <div className={FIELD_CLASS}>
         <label className="sr-only" htmlFor="orders-status">
-          {copy.statusLabel}
+          {t("orders.index.filters.statusLabel")}
         </label>
         <select
           id="orders-status"
@@ -132,8 +120,8 @@ export function OrdersToolbar({
           onChange={submit}
           className={controlClass}
         >
-          <option value="">{copy.statusAll}</option>
-          {copy.statuses.map((option) => (
+          <option value="">{t("orders.index.filters.statusAll")}</option>
+          {statuses.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -143,7 +131,7 @@ export function OrdersToolbar({
 
       <div className={FIELD_CLASS}>
         <label className="sr-only" htmlFor="orders-range">
-          {copy.rangeLabel}
+          {t("orders.index.filters.rangeLabel")}
         </label>
         <select
           id="orders-range"
@@ -152,9 +140,11 @@ export function OrdersToolbar({
           onChange={submit}
           className={controlClass}
         >
-          <option value="recent">{copy.rangeRecent}</option>
-          <option value="all">{copy.rangeAll}</option>
-          <option value="custom">{copy.rangeCustom}</option>
+          <option value="recent">
+            {t("orders.index.filters.rangeRecent", { days: recentDays })}
+          </option>
+          <option value="all">{t("orders.index.filters.rangeAll")}</option>
+          <option value="custom">{t("orders.index.filters.rangeCustom")}</option>
         </select>
       </div>
 
@@ -162,13 +152,13 @@ export function OrdersToolbar({
         <>
           <div className={FIELD_CLASS}>
             <label className="sr-only" htmlFor="orders-from">
-              {copy.fromLabel}
+              {t("orders.index.filters.fromLabel")}
             </label>
             <DateField id="orders-from" name="from" defaultValue={from} onChange={submit} />
           </div>
           <div className={FIELD_CLASS}>
             <label className="sr-only" htmlFor="orders-to">
-              {copy.toLabel}
+              {t("orders.index.filters.toLabel")}
             </label>
             <DateField id="orders-to" name="to" defaultValue={to} onChange={submit} />
           </div>
@@ -181,11 +171,13 @@ export function OrdersToolbar({
           scroll={false}
           className={buttonClass({ variant: "secondary", size: "sm" })}
         >
-          {copy.clear}
+          {t("orders.index.filters.clear")}
         </Link>
       ) : null}
 
-      <p className="ms-auto text-sm text-muted tabular-nums">{copy.count}</p>
+      <p className="ms-auto text-sm text-muted tabular-nums">
+        {t("orders.index.pagination.total", { count: total })}
+      </p>
     </QueryForm>
   );
 }

@@ -7,7 +7,6 @@ import {
   agencyCheckCopies,
 } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
 import { HelpRequestProvider } from "@/app/shop/[shopSlug]/_components/today/HelpRequestControl";
-import { helpRequestCopy } from "@/app/shop/[shopSlug]/_components/today/help-request-copy";
 import { DecompressionReminder } from "@/components/DecompressionReminder";
 import { ScrollToHash } from "@/components/ScrollToHash";
 import { buttonClass } from "@/components/ui/button";
@@ -178,7 +177,7 @@ export function RosterSection({
           <div className="space-y-10">
             {/* Mounted with the rows, so a deep link scrolls to a row that exists. */}
             <ScrollToHash />
-            <HelpRequestProvider copy={helpRequestCopy(t)}>
+            <HelpRequestProvider>
               <GuestFixList
                 sections={fixRows.sections}
                 guests={fixRows.guests}

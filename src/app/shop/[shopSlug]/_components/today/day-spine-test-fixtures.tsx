@@ -9,6 +9,7 @@ import {
   type SpineDeparture,
   type TodayAction,
 } from "@/features/day/today";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import type { DayLoadOut } from "@/lib/day/closeout-kinds";
 import { DaySpine, type EveningReading, type SpineDraft } from "./DaySpine";
@@ -136,21 +137,38 @@ export function renderSpine({
   blocked?: number;
   timeZone?: string;
 } = {}) {
-  return render(
-    <DaySpine
-      context={{
-        spine: assembleDaySpine({ departures, actions }, { departures: tomorrow, actions: [] }),
-        shopSlug: "blue-mantis",
-        mailShopName: "Blue Mantis",
-        // The source locale: these tests read the English bundle.
-        locale: DEFAULT_DIVER_LOCALE,
-        timeZone: "America/New_York",
-        currency: "usd",
-        now: NOW,
-        ...props,
-      }}
-    />,
+  const view = render(
+    <StaffIntlProvider
+      locale={DEFAULT_DIVER_LOCALE}
+      timeZone="America/New_York"
+      namespaces={["today", "shared.limits", "words"]}
+    >
+      <DaySpine
+        context={{
+          spine: assembleDaySpine({ departures, actions }, { departures: tomorrow, actions: [] }),
+          shopSlug: "blue-mantis",
+          mailShopName: "Blue Mantis",
+          // The source locale: these tests read the English bundle.
+          locale: DEFAULT_DIVER_LOCALE,
+          timeZone: "America/New_York",
+          currency: "usd",
+          now: NOW,
+          ...props,
+        }}
+      />
+    </StaffIntlProvider>,
   );
+  const rerender = (ui: React.ReactNode) =>
+    view.rerender(
+      <StaffIntlProvider
+        locale={DEFAULT_DIVER_LOCALE}
+        timeZone="America/New_York"
+        namespaces={["today", "shared.limits", "words"]}
+      >
+        {ui}
+      </StaffIntlProvider>,
+    );
+  return { ...view, rerender };
 }
 
 /** A crew's tap, at a fixed instant, for the stage-chip cases. */

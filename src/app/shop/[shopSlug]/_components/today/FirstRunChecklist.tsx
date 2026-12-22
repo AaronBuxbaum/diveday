@@ -4,7 +4,14 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { DoorChevron, LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import { SettledCheck } from "@/components/ui/SettledCheck";
+import { DIVE_AREAS } from "@/content/dive-areas";
+import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
+import type { Shop } from "@/db/schema";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { getMigrationGuide } from "@/lib/public-site/migration-guides";
+import { catalogAreasForShop } from "@/lib/shop-setup/curated-defaults";
+import { FIRST_RUN_STEP_COUNT } from "@/lib/shop-setup/onboarding";
 
 /**
  * A new, real shop's Today is otherwise an empty work queue. Each completion state comes from a
@@ -12,63 +19,6 @@ import { shopPath } from "@/lib/platform/staff-notices";
  * (ADR 20260827-first-light, decision 6, in the grammar ADR 20260827-clearwater-surface-language
  * gives every other surface).
  */
-
-export type FirstRunChecklistCopy = {
-  groupLabel: string;
-  subtitle: string;
-  progress: string;
-  contactTitle: string;
-  contactBody: string;
-  contactAction: string;
-  contactDone: string;
-  profileTitle: string;
-  profileBody: string;
-  profileAction: string;
-  profileDone: string;
-  unitsTitle: string;
-  unitsBody: string;
-  unitsAction: string;
-  unitsDone: string;
-  siteTitle: string;
-  siteBody: string;
-  siteAction: string;
-  siteDone: string;
-  releaseTitle: string;
-  releaseBody: string;
-  releaseAction: string;
-  releaseDone: string;
-  emergencyTitle: string;
-  emergencyBody: string;
-  emergencyAction: string;
-  emergencyDone: string;
-  tripTitle: string;
-  tripBody: string;
-  tripAction: string;
-  tripDone: string;
-  /** The private departure sign-up made: its own title, body and door. */
-  tripPrivateTitle: string;
-  tripPrivateBody: string;
-  tripPrivateAction: string;
-  diversTitle: string;
-  diversBody: string;
-  diversAction: string;
-  diversDone: string;
-  teamTitle: string;
-  teamBody: string;
-  teamAction: string;
-  teamDone: string;
-  hide: string;
-  scheduleTitle: string;
-  scheduleBody: string;
-  scheduleCopy: string;
-  scheduleCopied: string;
-  scheduleCopyFailed: string;
-  stripeTitle: string;
-  stripeBody: string;
-  stripeAction: string;
-  stripeDone: string;
-  doneBadge: string;
-};
 
 /**
  * The fix on the **one** step that cannot be the row itself: Stripe's, whose anchor has to do a
@@ -162,7 +112,9 @@ export function FirstRunChecklist({
   switchingFrom = null,
   stripeDone,
   hideAction,
-  copy,
+  shop,
+  doneCount,
+  t,
 }: {
   shopSlug: string;
   scheduleUrl: string;
@@ -188,9 +140,16 @@ export function FirstRunChecklist({
   stripeDone: boolean;
   /** Hides the group for the whole shop; absent for a reader who may not. */
   hideAction?: () => Promise<void>;
-  copy: FirstRunChecklistCopy;
+  shop: Shop;
+  doneCount: number;
+  t: StaffTranslator;
 }) {
   const siteDone = diveSiteCount > 0;
+  const leaving = switchingFrom ? getMigrationGuide(switchingFrom)?.competitor : null;
+  const localAreas = new Set(catalogAreasForShop(shop, DIVE_AREAS).map((area) => area.code));
+  const localTemplateCount = DIVE_SITE_TEMPLATES.filter((template) =>
+    localAreas.has(template.area),
+  ).length;
   // The one primary walks the steps in the order they are listed; Stripe's row
   // is a plain link of its own and never carries it.
   const order = [
@@ -209,69 +168,90 @@ export function FirstRunChecklist({
   // opens that departure's edit rather than a blank one beside it.
   const tripStep = privateTrip
     ? {
-        title: copy.tripPrivateTitle,
-        body: copy.tripPrivateBody,
+        title: t("shopHome.firstRun.tripPrivateTitle", { title: privateTrip.title }),
+        body: t("shopHome.firstRun.tripPrivateBody"),
         href: `${shopPath(shopSlug, "trips", privateTrip.id)}?view=edit`,
-        action: copy.tripPrivateAction,
+        action: t("shopHome.firstRun.tripPrivateAction"),
       }
     : {
-        title: copy.tripTitle,
-        body: copy.tripBody,
+        title: t("shopHome.firstRun.tripTitle"),
+        body: t("shopHome.firstRun.tripBody"),
         href: `/shop/${shopSlug}/schedule/board?add=1`,
-        action: copy.tripAction,
+        action: t("shopHome.firstRun.tripAction"),
       };
   const importHref = `${shopPath(shopSlug, "settings", "import")}${
     switchingFrom ? `?from=${encodeURIComponent(switchingFrom)}` : ""
   }`;
 
   return (
-    <LedgerGroup as="h2" id="first-run-heading" label={copy.groupLabel} meta={copy.progress}>
-      <p className="text-sm text-muted">{copy.subtitle}</p>
+    <LedgerGroup
+      as="h2"
+      id="first-run-heading"
+      label={t("shopHome.firstRun.groupLabel")}
+      meta={t("shopHome.firstRun.progress", { done: doneCount, total: FIRST_RUN_STEP_COUNT })}
+    >
+      <p className="text-sm text-muted">{t("shopHome.firstRun.subtitle")}</p>
       <ol className="mt-3">
         <ChecklistStep
-          title={copy.contactTitle}
-          body={copy.contactBody}
+          title={t("shopHome.firstRun.contactTitle")}
+          body={t("shopHome.firstRun.contactBody")}
           done={contactDone}
-          doneLabel={copy.contactDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.contactDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           // Straight to the open contact row — the settings hub keeps its forms behind summary
           // rows, and a link that promises a form must land on it open.
           href={`/shop/${shopSlug}/settings#contact`}
-          actionLabel={copy.contactAction}
+          actionLabel={t("shopHome.firstRun.contactAction")}
           primary={nextStep === "contact"}
         />
         <ChecklistStep
-          title={copy.profileTitle}
-          body={copy.profileBody}
+          title={t("shopHome.firstRun.profileTitle")}
+          body={t("shopHome.firstRun.profileBody")}
           done={profileDone}
-          doneLabel={copy.profileDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.profileDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={`/shop/${shopSlug}/settings/profile`}
-          actionLabel={copy.profileAction}
+          actionLabel={t("shopHome.firstRun.profileAction")}
           primary={nextStep === "profile"}
         />
         <ChecklistStep
-          title={copy.unitsTitle}
-          body={copy.unitsBody}
+          title={t("shopHome.firstRun.unitsTitle")}
+          body={t("shopHome.firstRun.unitsBody", {
+            currency: shop.currency.toUpperCase(),
+            depth: t(
+              shop.depthUnit === "feet"
+                ? "shopHome.firstRun.unitsFeet"
+                : "shopHome.firstRun.unitsMeters",
+            ),
+            temperature: t(
+              shop.temperatureUnit === "fahrenheit"
+                ? "shopHome.firstRun.unitsFahrenheit"
+                : "shopHome.firstRun.unitsCelsius",
+            ),
+          })}
           done={unitsDone}
-          doneLabel={copy.unitsDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.unitsDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={`/shop/${shopSlug}/settings#units`}
-          actionLabel={copy.unitsAction}
+          actionLabel={t("shopHome.firstRun.unitsAction")}
           primary={nextStep === "units"}
         />
         <ChecklistStep
-          title={copy.siteTitle}
-          body={copy.siteBody}
+          title={t("shopHome.firstRun.siteTitle")}
+          body={
+            localTemplateCount > 0
+              ? t("shopHome.firstRun.siteBody", { count: localTemplateCount })
+              : t("shopHome.firstRun.siteBodyOwn")
+          }
           done={siteDone}
-          doneLabel={copy.siteDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.siteDone", { count: diveSiteCount })}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           // The **library**, not its blank form (slice 10d). A shop with no sites is offered two
           // doors there — write one, or take one of the 34 published Florida templates — and a link
           // that lands straight on an empty form has quietly made that choice for them (ADR
           // 20260827-the-shops-shelves).
           href={`/shop/${shopSlug}/dive-sites`}
-          actionLabel={copy.siteAction}
+          actionLabel={t("shopHome.firstRun.siteAction")}
           primary={nextStep === "site"}
         />
         {/* **The one legal document, read before anyone can sign it.** Sign-up
@@ -281,31 +261,31 @@ export function FirstRunChecklist({
             done only when the live text is the shop's own (third UX review,
             item 30). The door lands on the editor open (`#release`). */}
         <ChecklistStep
-          title={copy.releaseTitle}
-          body={copy.releaseBody}
+          title={t("shopHome.firstRun.releaseTitle")}
+          body={t("shopHome.firstRun.releaseBody")}
           done={releaseDone}
-          doneLabel={copy.releaseDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.releaseDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={`${shopPath(shopSlug, "settings", "waivers")}#release`}
-          actionLabel={copy.releaseAction}
+          actionLabel={t("shopHome.firstRun.releaseAction")}
           primary={nextStep === "release"}
         />
         <ChecklistStep
-          title={copy.emergencyTitle}
-          body={copy.emergencyBody}
+          title={t("shopHome.firstRun.emergencyTitle")}
+          body={t("shopHome.firstRun.emergencyBody")}
           done={emergencyDone}
-          doneLabel={copy.emergencyDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.emergencyDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={shopPath(shopSlug, "settings", "emergency-reference")}
-          actionLabel={copy.emergencyAction}
+          actionLabel={t("shopHome.firstRun.emergencyAction")}
           primary={nextStep === "emergency"}
         />
         <ChecklistStep
           title={tripStep.title}
           body={tripStep.body}
           done={tripDone}
-          doneLabel={copy.tripDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.tripDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={tripStep.href}
           actionLabel={tripStep.action}
           primary={nextStep === "trip"}
@@ -316,15 +296,15 @@ export function FirstRunChecklist({
               layout="inline"
               flush
               value={scheduleUrl}
-              copyLabel={copy.scheduleCopy}
-              copiedLabel={copy.scheduleCopied}
-              failedLabel={copy.scheduleCopyFailed}
+              copyLabel={t("shopHome.firstRun.scheduleCopy")}
+              copiedLabel={t("words.did.copied")}
+              failedLabel={t("shopHome.firstRun.scheduleCopyFailed")}
             />
           }
         >
           <div className="min-w-0">
-            <p className="font-medium">{copy.scheduleTitle}</p>
-            <p className="mt-0.5 text-sm text-muted">{copy.scheduleBody}</p>
+            <p className="font-medium">{t("shopHome.firstRun.scheduleTitle")}</p>
+            <p className="mt-0.5 text-sm text-muted">{t("shopHome.firstRun.scheduleBody")}</p>
             <a
               href={scheduleUrl}
               target="_blank"
@@ -336,43 +316,47 @@ export function FirstRunChecklist({
           </div>
         </LedgerRow>
         <ChecklistStep
-          title={copy.diversTitle}
-          body={copy.diversBody}
+          title={t("shopHome.firstRun.diversTitle")}
+          body={
+            leaving
+              ? t("shopHome.firstRun.diversBodyFrom", { system: leaving })
+              : t("shopHome.firstRun.diversBody")
+          }
           done={diversDone}
-          doneLabel={copy.diversDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.diversDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={importHref}
-          actionLabel={copy.diversAction}
+          actionLabel={t("shopHome.firstRun.diversAction")}
           primary={nextStep === "divers"}
         />
         <ChecklistStep
-          title={copy.teamTitle}
-          body={copy.teamBody}
+          title={t("shopHome.firstRun.teamTitle")}
+          body={t("shopHome.firstRun.teamBody")}
           done={teamDone}
-          doneLabel={copy.teamDone}
-          doneBadge={copy.doneBadge}
+          doneLabel={t("shopHome.firstRun.teamDone")}
+          doneBadge={t("shopHome.firstRun.doneBadge")}
           href={shopPath(shopSlug, "settings", "team")}
-          actionLabel={copy.teamAction}
+          actionLabel={t("shopHome.firstRun.teamAction")}
           primary={nextStep === "team"}
         />
         <LedgerRow
           trailing={
             stripeDone ? (
-              <SettledCheck settled label={copy.doneBadge} />
+              <SettledCheck settled label={t("shopHome.firstRun.doneBadge")} />
             ) : (
               <a
                 href={`/shop/${shopSlug}/settings/connect`}
                 className={`${tapTargetLinkClass} hover:underline`}
               >
-                <StepDoorLabel label={copy.stripeAction} />
+                <StepDoorLabel label={t("shopHome.firstRun.stripeAction")} />
               </a>
             )
           }
         >
           <div className="min-w-0">
-            <p className="font-medium">{copy.stripeTitle}</p>
+            <p className="font-medium">{t("shopHome.firstRun.stripeTitle")}</p>
             <p className="mt-0.5 text-sm text-muted">
-              {stripeDone ? copy.stripeDone : copy.stripeBody}
+              {stripeDone ? t("shopHome.firstRun.stripeDone") : t("shopHome.firstRun.stripeBody")}
             </p>
           </div>
         </LedgerRow>
@@ -380,10 +364,10 @@ export function FirstRunChecklist({
       {hideAction ? (
         <form action={hideAction} className="mt-2 flex justify-end">
           <SubmitButton
-            pendingLabel={copy.hide}
+            pendingLabel={t("shopHome.firstRun.hide")}
             className={buttonClass({ size: "sm", variant: "ghost" })}
           >
-            {copy.hide}
+            {t("shopHome.firstRun.hide")}
           </SubmitButton>
         </form>
       ) : null}

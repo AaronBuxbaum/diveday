@@ -38,6 +38,7 @@ import {
 import type { NoticeOf } from "@/features/platform/server-action";
 import { orientationRoleFor } from "@/i18n/orientation-labels";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { sendLimitWords } from "@/i18n/shared-sentences";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { daySpineSummaryText } from "@/i18n/today-labels";
@@ -86,6 +87,18 @@ const EVENING_NOTICES: EveningNoticeMap = {
   // shop is not a cross-tenant oracle: it confirms membership nowhere else.
   "unknown-person": { key: "closeout.notice.unknownPerson", tone: "danger" },
 };
+
+const TODAY_WORDS = [
+  "today.helpRequest",
+  "today.paymentAction",
+  "today.resendConfirmation",
+  "shared.limits.sendLimit",
+  "shopHome.install",
+  "shopHome.arrivals.label",
+  "shopHome.arrivals.placeholder",
+  "words.busy.saving",
+  "words.busy.restoring",
+] as const;
 
 export async function TodayBody({
   session,
@@ -268,7 +281,7 @@ export async function TodayBody({
   const hasWorkToShow = hasTodayWorkToShow(spine, eveningClose, lens, crewedSessions.length > 0);
 
   return (
-    <>
+    <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={TODAY_WORDS}>
       <DayHeader
         summaryHref={!firstMorning && needsYou.count > 0 ? "#needs-you" : undefined}
         weekday={formatWeekday(now, locale, shop.timezone)}
@@ -427,7 +440,7 @@ export async function TodayBody({
           />
         </Suspense>
       ) : null}
-      <HomeScreenInstallSlot roles={session.user.roles} t={t} />
-    </>
+      <HomeScreenInstallSlot roles={session.user.roles} />
+    </StaffIntlProvider>
   );
 }

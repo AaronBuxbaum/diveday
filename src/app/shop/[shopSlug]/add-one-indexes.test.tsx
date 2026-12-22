@@ -8,7 +8,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { findElements } from "@/test/jsx-inspect";
 import { DiverList } from "./divers/_components/DiverList";
 import { RegisterRentOutPanel } from "./gear/rentals/_components/RentOutPanel";
-import { OrdersAddPanel } from "./orders/_components/NewOrderPanel";
+import { OrdersAddPanel } from "./orders/_components/OrdersAddPanel";
 
 /*
  * "Add one" is one grammar: each object's index opens its add panel on `?add=` and draws nothing

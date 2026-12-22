@@ -7,38 +7,18 @@ import { ActionResultNotice } from "@/app/shop/[shopSlug]/_components/today/Acti
 import { Copyable } from "@/components/Copyable";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
-export type PaymentActionCopy = {
-  copyLink: string;
-  linkCopied: string;
-  copyFailed: string;
-  resendInvoice: string;
-  resending: string;
-  invoiceResent: string;
-  errors: {
-    notFound: string;
-    notOpen: string;
-    notConfigured: string;
-    failed: string;
-    rateLimited: string;
-  };
-};
-
-function CopyLinkButton({
-  hostedInvoiceUrl,
-  copy,
-}: {
-  hostedInvoiceUrl: string;
-  copy: PaymentActionCopy;
-}) {
+function CopyLinkButton({ hostedInvoiceUrl }: { hostedInvoiceUrl: string }) {
+  const t = useStaffTranslations();
   return (
     <Copyable
       layout="inline"
       className="shrink-0"
       value={hostedInvoiceUrl}
-      copyLabel={copy.copyLink}
-      copiedLabel={copy.linkCopied}
-      failedLabel={copy.copyFailed}
+      copyLabel={t("today.paymentAction.copyLink")}
+      copiedLabel={t("today.paymentAction.linkCopied")}
+      failedLabel={t("today.paymentAction.copyFailed")}
     />
   );
 }
@@ -55,40 +35,37 @@ function CopyLinkButton({
 export function PaymentActionControl({
   orderId,
   hostedInvoiceUrl,
-  copy,
 }: {
   orderId: string;
   hostedInvoiceUrl: string | null;
-  copy: PaymentActionCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(resendInvoiceAction, IDLE_INVOICE_RESEND_STATE);
   const errorCopy = {
-    not_found: copy.errors.notFound,
-    not_open: copy.errors.notOpen,
-    not_configured: copy.errors.notConfigured,
-    failed: copy.errors.failed,
-    rate_limited: copy.errors.rateLimited,
+    not_found: t("today.paymentAction.errors.notFound"),
+    not_open: t("today.paymentAction.errors.notOpen"),
+    not_configured: t("today.paymentAction.errors.notConfigured"),
+    failed: t("today.paymentAction.errors.failed"),
+    rate_limited: t("shared.limits.sendLimit", { thing: "invoices" }),
   } as const;
 
   return (
     <div className="flex flex-col items-end gap-1 sm:text-end">
       <div className="flex flex-wrap justify-end gap-2">
-        {hostedInvoiceUrl ? (
-          <CopyLinkButton hostedInvoiceUrl={hostedInvoiceUrl} copy={copy} />
-        ) : null}
+        {hostedInvoiceUrl ? <CopyLinkButton hostedInvoiceUrl={hostedInvoiceUrl} /> : null}
         <form action={formAction} className="flex sm:inline-flex">
           <input type="hidden" name="orderId" value={orderId} />
           <SubmitButton
-            pendingLabel={copy.resending}
+            pendingLabel={t("today.paymentAction.resending")}
             className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
           >
-            {copy.resendInvoice}
+            {t("today.paymentAction.resendInvoice")}
           </SubmitButton>
         </form>
       </div>
       <ActionResultNotice
         status={state.status}
-        sentMessage={copy.invoiceResent}
+        sentMessage={t("today.paymentAction.invoiceResent")}
         errorMessage={state.status === "error" ? errorCopy[state.reason] : undefined}
       />
     </div>

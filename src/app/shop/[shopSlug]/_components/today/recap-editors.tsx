@@ -10,6 +10,7 @@ import type { AppDb } from "@/db/client";
 import { recapAutoSendAt } from "@/features/after-the-dive/recap";
 import { assistsAvailable } from "@/features/ai/assists";
 import type { getDayCloseout } from "@/features/day/today";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { draftRecapLineAction } from "../../recap-assist-action";
@@ -56,34 +57,38 @@ export async function recapEditorsFor({
     const recapStatusSummary = recapStatusLine(t, departure, autoSendAt, now);
     recapEditors.set(
       departure.tripId,
-      <RecapNoteEditor
-        context={{
-          action: saveRecapNoteAction.bind(null, departure.tripId),
-          shoutout: departure.recapShoutout,
-          saved: noted === departure.tripId,
-          t,
-          photos: departure.photos,
-          deletePhotoAction: deleteRecapPhotoAction.bind(null, departure.tripId),
-          crewPhotos: departure.crewPhotos,
-          crewPhotoInputId: `crew-recap-photo-${departure.tripId}`,
-          uploadCrewPhotoAction: uploadCrewRecapPhotoAction.bind(null, departure.tripId),
-          deleteCrewPhotoAction: deleteCrewRecapPhotoAction.bind(null, departure.tripId),
-          photosOn: shop.diverPhotosEnabled,
-          tripId: departure.tripId,
-          recapSendAction: sendRecapAction.bind(null, departure.tripId),
-          toggleRecapAutoSendPauseAction,
-          recapAutoSendAt: autoSendAt,
-          recapAutoSendAtLabel: autoSendAt
-            ? formatDateTimeTz(autoSendAt, locale, timeZone)
-            : undefined,
-          recapAutoSendPaused: departure.recapAutoSendPaused,
-          recapFailed: departure.recapFailed,
-          recapNowMs: now.getTime(),
-          recapSentAt: departure.recapSentAt,
-          recapStatusSummary,
-          draftShoutout: canAssist ? draftRecapLineAction.bind(null, departure.tripId) : undefined,
-        }}
-      />,
+      <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={["closeout.recap"]}>
+        <RecapNoteEditor
+          context={{
+            action: saveRecapNoteAction.bind(null, departure.tripId),
+            shoutout: departure.recapShoutout,
+            saved: noted === departure.tripId,
+            t,
+            photos: departure.photos,
+            deletePhotoAction: deleteRecapPhotoAction.bind(null, departure.tripId),
+            crewPhotos: departure.crewPhotos,
+            crewPhotoInputId: `crew-recap-photo-${departure.tripId}`,
+            uploadCrewPhotoAction: uploadCrewRecapPhotoAction.bind(null, departure.tripId),
+            deleteCrewPhotoAction: deleteCrewRecapPhotoAction.bind(null, departure.tripId),
+            photosOn: shop.diverPhotosEnabled,
+            tripId: departure.tripId,
+            recapSendAction: sendRecapAction.bind(null, departure.tripId),
+            toggleRecapAutoSendPauseAction,
+            recapAutoSendAt: autoSendAt,
+            recapAutoSendAtLabel: autoSendAt
+              ? formatDateTimeTz(autoSendAt, locale, timeZone)
+              : undefined,
+            recapAutoSendPaused: departure.recapAutoSendPaused,
+            recapFailed: departure.recapFailed,
+            recapNowMs: now.getTime(),
+            recapSentAt: departure.recapSentAt,
+            recapStatusSummary,
+            draftShoutout: canAssist
+              ? draftRecapLineAction.bind(null, departure.tripId)
+              : undefined,
+          }}
+        />
+      </StaffIntlProvider>,
     );
   }
   return recapEditors;

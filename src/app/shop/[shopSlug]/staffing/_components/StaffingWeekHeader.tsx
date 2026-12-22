@@ -1,20 +1,21 @@
 import { groupLabelClass } from "@/components/ui/group-label";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** The week's column heads: an unnamed person column, then the seven days. */
 export function StaffingWeekHeader({
   days,
-  words,
+  t,
   grid,
 }: {
   days: { date: string; label: string; weekday: string; day: string; isToday: boolean }[];
-  words: { person: string; today: string };
+  t: StaffTranslator;
   grid: { row: string; personHead: string; dayHead: string };
 }) {
   return (
     <thead className="block">
       <tr className={grid.row}>
         <th scope="col" className={`${grid.personHead} text-start font-normal`}>
-          <span className="sr-only">{words.person}</span>
+          <span className="sr-only">{t("staffing.week.person")}</span>
         </th>
         {days.map((day) => (
           <th key={day.date} scope="col" className={`${grid.dayHead} text-start font-normal`}>
@@ -25,7 +26,9 @@ export function StaffingWeekHeader({
                   {day.weekday} {day.day}
                 </span>
                 {day.isToday ? (
-                  <span className="text-xs font-semibold text-primary">{words.today}</span>
+                  <span className="text-xs font-semibold text-primary">
+                    {t("staffing.week.today")}
+                  </span>
                 ) : null}
               </span>
             </h2>

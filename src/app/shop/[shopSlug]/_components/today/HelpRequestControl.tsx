@@ -16,58 +16,33 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { LedgerRow, type LedgerRowKindTone } from "@/components/ui/ledger";
-
-export type HelpRequestCopy = {
-  complete: string;
-  confirm: string;
-  cancel: string;
-  selector: string;
-  speakFirst: string;
-  saving: string;
-  assigned: string;
-  completed: string;
-  undone: string;
-  reopened: string;
-  stale: string;
-  invalidHelper: string;
-  failed: string;
-  undoRefused: string;
-  undo: string;
-  undoPending: string;
-  dismiss: string;
-};
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 type HelpRequestContextValue = {
   result: HelpRequestActionResult | null;
   run: (formData: FormData) => void;
-  copy: HelpRequestCopy;
 };
 
 const HelpRequestContext = createContext<HelpRequestContextValue | null>(null);
 
 /** Keep outcomes above the active list so completion can leave it and still offer Undo. */
-export function HelpRequestProvider({
-  children,
-  copy,
-}: {
-  children: React.ReactNode;
-  copy: HelpRequestCopy;
-}) {
+export function HelpRequestProvider({ children }: { children: React.ReactNode }) {
+  const t = useStaffTranslations();
   const [result, run] = useActionState(helpRequestAction, null);
   const completed = result?.ok && result.effect === "completed" ? result : null;
   // A handled request has no row on Today, so a refused undo is said here, where its toast was.
   const refusedUndo =
     result && !result.ok && result.intent === "undo"
       ? result.reason === "stale"
-        ? copy.undoRefused
-        : copy.failed
+        ? t("today.helpRequest.undoRefused")
+        : t("today.helpRequest.failed")
       : null;
   return (
-    <HelpRequestContext.Provider value={{ result, run, copy }}>
+    <HelpRequestContext.Provider value={{ result, run }}>
       {refusedUndo ? <ErrorToast message={refusedUndo} /> : null}
       {completed ? (
         <UndoToast
-          message={copy.completed}
+          message={t("today.helpRequest.completed")}
           action={run}
           fields={{
             requestId: completed.requestId,
@@ -75,9 +50,9 @@ export function HelpRequestProvider({
             intent: "undo",
             expectedRevision: String(completed.revision),
           }}
-          pendingLabel={copy.undoPending}
-          undoLabel={copy.undo}
-          dismissLabel={copy.dismiss}
+          pendingLabel={t("words.busy.restoring")}
+          undoLabel={t("today.helpRequest.undo")}
+          dismissLabel={t("today.helpRequest.dismiss")}
         />
       ) : null}
       {children}
@@ -122,7 +97,8 @@ export function HelpRequestControl({
   meetingLine: string | null;
   row?: HelpRequestRowFace;
 }) {
-  const { result, run, copy } = useHelpRequest();
+  const t = useStaffTranslations();
+  const { result, run } = useHelpRequest();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
@@ -149,21 +125,21 @@ export function HelpRequestControl({
   }, [ownResult]);
   const success = ownResult?.ok
     ? ownResult.effect === "assigned"
-      ? copy.assigned
+      ? t("today.helpRequest.assigned")
       : ownResult.effect === "undone"
-        ? copy.undone
+        ? t("today.helpRequest.undone")
         : ownResult.effect === "reopened"
-          ? copy.reopened
+          ? t("today.helpRequest.reopened")
           : null
     : null;
   // A refused undo is the provider's to say (`HelpRequestProvider`).
   const error =
     ownResult && !ownResult.ok && ownResult.intent !== "undo"
       ? ownResult.reason === "helper"
-        ? copy.invalidHelper
+        ? t("today.helpRequest.invalidHelper")
         : ownResult.reason === "stale"
-          ? copy.stale
-          : copy.failed
+          ? t("today.helpRequest.stale")
+          : t("today.helpRequest.failed")
       : null;
 
   const actions = (
@@ -182,7 +158,7 @@ export function HelpRequestControl({
               className: "shrink-0",
             })}
           >
-            {open ? copy.cancel : label}
+            {open ? t("today.helpRequest.cancel") : label}
           </button>
           <form action={run}>
             <input type="hidden" name="requestId" value={requestId} />
@@ -190,14 +166,14 @@ export function HelpRequestControl({
             <input type="hidden" name="helperPersonId" value={helperPersonId ?? ""} />
             <input type="hidden" name="intent" value="complete" />
             <SubmitButton
-              pendingLabel={copy.saving}
+              pendingLabel={t("words.busy.saving")}
               className={buttonClass({
                 variant: "secondary",
                 size: "sm",
                 className: "shrink-0",
               })}
             >
-              {copy.complete}
+              {t("today.helpRequest.markHandled")}
             </SubmitButton>
           </form>
         </div>
@@ -214,7 +190,7 @@ export function HelpRequestControl({
             className: "shrink-0",
           })}
         >
-          {open ? copy.cancel : label}
+          {open ? t("today.helpRequest.cancel") : label}
         </button>
       )}
     </>
@@ -239,7 +215,7 @@ export function HelpRequestControl({
           <input type="hidden" name="expectedStatus" value={status} />
           <input type="hidden" name="intent" value="assign" />
           <label className="block text-sm font-medium sm:max-w-sm">
-            <span className="mb-1 block">{copy.selector}</span>
+            <span className="mb-1 block">{t("today.helpRequest.crewSelector")}</span>
             <select
               ref={picker}
               name="helperPersonId"
@@ -248,7 +224,7 @@ export function HelpRequestControl({
               className={controlClass}
             >
               <option value="" disabled>
-                {copy.selector}
+                {t("today.helpRequest.crewSelector")}
               </option>
               {crew.map((member) => (
                 <option key={member.personId} value={member.personId}>
@@ -257,15 +233,15 @@ export function HelpRequestControl({
               ))}
             </select>
           </label>
-          <p className="text-sm text-muted">{copy.speakFirst}</p>
+          <p className="text-sm text-muted">{t("today.helpRequest.speakFirst")}</p>
           {meetingLine ? <p className="text-sm text-muted">{meetingLine}</p> : null}
           <div className="flex flex-wrap gap-2">
             <SubmitButton
-              pendingLabel={copy.saving}
+              pendingLabel={t("words.busy.saving")}
               disabled={crew.length === 0}
               className={buttonClass({ variant: "primary", size: "sm" })}
             >
-              {copy.confirm}
+              {t("today.helpRequest.confirmHelper")}
             </SubmitButton>
           </div>
         </form>
@@ -315,7 +291,8 @@ export function HandledHelpRequests({
   summary: string;
   rows: readonly HandledHelpRow[];
 }) {
-  const { run, copy } = useHelpRequest();
+  const t = useStaffTranslations();
+  const { run } = useHelpRequest();
   if (rows.length === 0) return null;
   return (
     <details className="rounded-inset border border-border bg-surface-sunken px-3 py-2">
@@ -330,7 +307,7 @@ export function HandledHelpRequests({
               <input type="hidden" name="helperPersonId" value={row.helperPersonId} />
               <input type="hidden" name="intent" value="undo" />
               <SubmitButton
-                pendingLabel={copy.saving}
+                pendingLabel={t("words.busy.saving")}
                 ariaLabel={row.reopenAriaLabel}
                 className={buttonClass({
                   variant: "secondary",

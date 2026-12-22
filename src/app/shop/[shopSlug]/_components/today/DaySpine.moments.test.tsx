@@ -4,6 +4,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import { prerender } from "react-dom/static";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assembleDaySpine, type TodayAction } from "@/features/day/today";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 
 // The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
 // which statically imports its own `"use server"` action file.
@@ -62,21 +63,23 @@ describe("the good-news moments, beside a forecast still arriving", () => {
     signal?: AbortSignal,
   ) {
     const { prelude } = await prerender(
-      <DaySpine
-        context={{
-          spine: assembleDaySpine(
-            { departures: [departure()], actions },
-            { departures: [], actions: [] },
-          ),
-          highWind,
-          shopSlug: "blue-mantis",
-          mailShopName: "Blue Mantis",
-          locale: "en-US",
-          timeZone: "America/New_York",
-          currency: "usd",
-          now: NOW,
-        }}
-      />,
+      <StaffIntlProvider locale="en-US" timeZone="America/New_York" namespaces={["today", "words"]}>
+        <DaySpine
+          context={{
+            spine: assembleDaySpine(
+              { departures: [departure()], actions },
+              { departures: [], actions: [] },
+            ),
+            highWind,
+            shopSlug: "blue-mantis",
+            mailShopName: "Blue Mantis",
+            locale: "en-US",
+            timeZone: "America/New_York",
+            currency: "usd",
+            now: NOW,
+          }}
+        />
+      </StaffIntlProvider>,
       { progressiveChunkSize: Number.POSITIVE_INFINITY, signal, onError: () => {} },
     );
     return new Response(prelude).text();

@@ -1,11 +1,11 @@
-import { AddPanel } from "@/components/AddPanel";
 import { keptTypedScope } from "@/components/kept-typed-scope";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import type { ShopSurface } from "@/features/accounts/session";
 import { getOrderNewPage } from "@/features/money/order-new-page";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { currencyFractionDigits, minorToMajor, toShopCurrency } from "@/lib/money/money";
-import { addPanelCloseHref, addPanelHref, addPanelOpen } from "@/lib/platform/add-panel";
+import { addPanelHref, addPanelOpen } from "@/lib/platform/add-panel";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatShortDate } from "@/lib/time/format";
@@ -27,6 +27,13 @@ const LINE_ITEM_KINDS = [
   { value: "merchandise", key: "orders.new.kind.merchandise" },
   { value: "other", key: "orders.new.kind.other" },
 ] as const satisfies { value: string; key: StaffMessageKey }[];
+
+const NEW_ORDER_WORDS = [
+  "orders.new",
+  "orders.localDue.payerRequired",
+  "orders.purchase.walkInPlaceholder",
+  "words.busy.sending",
+] as const;
 
 type LineItemKind = (typeof LINE_ITEM_KINDS)[number]["value"];
 
@@ -50,9 +57,6 @@ export type NewOrderSearch = {
   bookingId?: string;
 };
 
-/** The panel's own URL key, which closing it drops; `personId` is the index's filter too. */
-const NEW_ORDER_KEYS = ["bookingId"] as const;
-
 /** The Orders index's add door. */
 export function newOrderDoorFor(
   shopSlug: string,
@@ -72,31 +76,13 @@ export function newOrderDoorFor(
   return { adding, refusal, href };
 }
 
-type PanelProps = {
+export type PanelProps = {
   surface: Pick<ShopSurface, "db" | "shop" | "session">;
   shopSlug: string;
   search: NewOrderSearch;
   t: StaffTranslator;
   locale: string;
 };
-
-/** The new-order form in the add panel's shell; closed, it reads nothing. */
-export function OrdersAddPanel({ open, ...props }: PanelProps & { open: boolean }) {
-  return (
-    <AddPanel
-      open={open}
-      title={props.t("orders.new.title")}
-      closeHref={addPanelCloseHref(
-        shopPath(props.shopSlug, "orders"),
-        props.search,
-        NEW_ORDER_KEYS,
-      )}
-      closeLabel={props.t("shared.addPanel.close")}
-    >
-      <NewOrderPanel {...props} />
-    </AddPanel>
-  );
-}
 
 /** **A new order**: the Orders index's add panel. */
 export async function NewOrderPanel({
@@ -168,79 +154,60 @@ export async function NewOrderPanel({
         </p>
       ) : null}
 
-      <InvoiceForm
-        identity={`${invoiceScope}:${target}`}
-        aria-label={t("orders.new.title")}
-        action={createOrderAction}
-        className="flex flex-col gap-6"
-      >
-        <FieldGrid columns={1} className="gap-y-6">
-          <CustomerPicker
-            name="personId"
-            initial={
-              customer ??
-              (bookingContext
-                ? {
-                    id: bookingContext.person.id,
-                    fullName: bookingContext.person.fullName,
-                    email: bookingContext.person.email,
-                  }
-                : null)
-            }
-            required
-            keep={{ scope: invoiceScope, restore: Boolean(noticeKey) }}
-            words={{
-              label: t("orders.new.customerLabel"),
-              placeholder: t("orders.new.customerPlaceholder"),
-              choose: t("orders.new.chooseCustomer"),
-              change: t("orders.new.changeCustomer"),
-              noMatches: t("orders.new.noCustomerMatches"),
-              more: t("orders.new.moreCustomerMatches"),
-            }}
-          />
-          <Field label={t("orders.new.noteLabel")} hint={t("orders.new.noteHint")}>
-            <input
-              type="text"
-              name="description"
-              maxLength={200}
-              placeholder={t("orders.new.notePlaceholder")}
-              className={controlClass}
+      <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={NEW_ORDER_WORDS}>
+        <InvoiceForm
+          identity={`${invoiceScope}:${target}`}
+          aria-label={t("orders.new.title")}
+          action={createOrderAction}
+          className="flex flex-col gap-6"
+        >
+          <FieldGrid columns={1} className="gap-y-6">
+            <CustomerPicker
+              name="personId"
+              initial={
+                customer ??
+                (bookingContext
+                  ? {
+                      id: bookingContext.person.id,
+                      fullName: bookingContext.person.fullName,
+                      email: bookingContext.person.email,
+                    }
+                  : null)
+              }
+              required
+              keep={{ scope: invoiceScope, restore: Boolean(noticeKey) }}
             />
-          </Field>
-        </FieldGrid>
+            <Field label={t("orders.new.noteLabel")} hint={t("orders.new.noteHint")}>
+              <input
+                type="text"
+                name="description"
+                maxLength={200}
+                placeholder={t("orders.new.notePlaceholder")}
+                className={controlClass}
+              />
+            </Field>
+          </FieldGrid>
 
-        {shop.taxEnabled ? (
-          <InvoiceAddressFields t={t} demoAddress={demoAddress} className={INSET_BOX_CLASS} />
-        ) : null}
+          {shop.taxEnabled ? (
+            <InvoiceAddressFields t={t} demoAddress={demoAddress} className={INSET_BOX_CLASS} />
+          ) : null}
 
-        <OrderEditor
-          defaults={lineDefaults}
-          bookingId={prefillBookingId ?? null}
-          target={target}
-          kinds={LINE_ITEM_KINDS.map((kind) => ({ value: kind.value, label: t(kind.key) }))}
-          currency={currency}
-          locale={locale}
-          step={unitAmountStep}
-          scope={invoiceScope}
-          restore={Boolean(notice)}
-          notice={notice ? (noticeKey ? t(noticeKey) : t("orders.new.notice.fallback")) : undefined}
-          words={{
-            legend: t("orders.new.lineItemsLegend"),
-            item: t("orders.new.lineItemGroup", { number: "#" }),
-            kind: t("orders.new.lineItemKindLabel"),
-            description: t("orders.new.lineItemDescriptionLabel"),
-            descriptionPlaceholder: t("orders.new.lineItemDescriptionPlaceholder"),
-            quantity: t("orders.new.quantityLabel"),
-            unitPrice: t("orders.new.unitPriceLabel", { currency: currency.toUpperCase() }),
-            add: t("orders.new.addItem"),
-            remove: t("orders.new.removeItem"),
-            removeAria: t("orders.new.removeItemAria", { number: "#" }),
-            subtotal: t("orders.new.subtotal"),
-            submit: t("orders.new.submit"),
-            sending: t("words.busy.sending"),
-          }}
-        />
-      </InvoiceForm>
+          <OrderEditor
+            defaults={lineDefaults}
+            bookingId={prefillBookingId ?? null}
+            target={target}
+            kinds={LINE_ITEM_KINDS.map((kind) => ({ value: kind.value, label: t(kind.key) }))}
+            currency={currency}
+            locale={locale}
+            step={unitAmountStep}
+            scope={invoiceScope}
+            restore={Boolean(notice)}
+            notice={
+              notice ? (noticeKey ? t(noticeKey) : t("orders.new.notice.fallback")) : undefined
+            }
+          />
+        </InvoiceForm>
+      </StaffIntlProvider>
     </>
   );
 }

@@ -6,19 +6,7 @@ import { resendConfirmationAction } from "@/app/actions/notifications";
 import { ActionResultNotice } from "@/app/shop/[shopSlug]/_components/today/ActionResultNotice";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-
-export type ResendConfirmationCopy = {
-  resending: string;
-  confirmationResent: string;
-  /** The same, for a batched row that resent several. */
-  confirmationsResent: string;
-  errors: {
-    invalid: string;
-    noEmail: string;
-    notConfigured: string;
-    failed: string;
-  };
-};
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 /**
  * One-tap re-send of a failed booking confirmation on the Today queue. Falls back to a plain form
@@ -27,19 +15,18 @@ export type ResendConfirmationCopy = {
 export function ResendConfirmationControl({
   bookingIds,
   label,
-  copy,
 }: {
   /** One booking, or every one a batched row stands for. */
   bookingIds: readonly string[];
   label: string;
-  copy: ResendConfirmationCopy;
 }) {
+  const t = useStaffTranslations();
   const [state, formAction] = useActionState(resendConfirmationAction, IDLE_RESEND_STATE);
   const errorCopy = {
-    invalid: copy.errors.invalid,
-    no_email: copy.errors.noEmail,
-    not_configured: copy.errors.notConfigured,
-    failed: copy.errors.failed,
+    invalid: t("today.resendConfirmation.errors.invalid"),
+    no_email: t("today.resendConfirmation.errors.noEmail"),
+    not_configured: t("today.resendConfirmation.errors.notConfigured"),
+    failed: t("today.resendConfirmation.errors.failed"),
   } as const;
 
   return (
@@ -49,7 +36,7 @@ export function ResendConfirmationControl({
           <input key={id} type="hidden" name="bookingId" value={id} />
         ))}
         <SubmitButton
-          pendingLabel={copy.resending}
+          pendingLabel={t("today.resendConfirmation.resending")}
           className={buttonClass({
             variant: "secondary",
             size: "sm",
@@ -61,7 +48,11 @@ export function ResendConfirmationControl({
       </form>
       <ActionResultNotice
         status={state.status}
-        sentMessage={bookingIds.length > 1 ? copy.confirmationsResent : copy.confirmationResent}
+        sentMessage={
+          bookingIds.length > 1
+            ? t("today.resendConfirmation.confirmationsResent")
+            : t("today.resendConfirmation.confirmationResent")
+        }
         errorMessage={state.status === "error" ? errorCopy[state.reason] : undefined}
       />
     </div>
