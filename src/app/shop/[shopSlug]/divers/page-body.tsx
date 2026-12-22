@@ -11,6 +11,7 @@ import type { NoticeTone } from "@/components/ui/tone";
 import { getDiversPage } from "@/features/people/divers-page";
 import { readUndoOffer, UNDO_PARAMS } from "@/features/platform/undo";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import type { AboardBlockerKind } from "@/lib/boarding/readiness";
 import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
@@ -45,6 +46,31 @@ const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   "not-authorized": { tone: "danger", key: "divers.page.noticeNotAuthorized" },
   invalid: { tone: "danger", key: "divers.page.noticeInvalid" },
 };
+
+const ROSTER_WORDS = [
+  "divers.list.addDiverAction",
+  "divers.list.viewAllDivers",
+  "divers.list.viewDivingToday",
+  "divers.list.viewNeedsAttention",
+  "divers.list.viewMissingContact",
+  "divers.list.viewNotBack",
+  "divers.list.viewLapsedRegulars",
+  "divers.list.viewRemoved",
+  "divers.list.lastDivedGroup",
+  "divers.list.viewsAriaLabel",
+  "divers.list.removedNote",
+  "divers.list.pagination.total",
+  "divers.list.searchDiversLabel",
+  "divers.list.searchPlaceholder",
+  "divers.list.noDiversMatchView",
+  "divers.list.noDiversOnFile",
+  "divers.list.addOneHere",
+  "divers.list.emptyShowAll",
+  "divers.list.emptyImportBody",
+  "divers.list.emptyImportAction",
+  "divers.list.letterOther",
+  "divers.page.matchingCount",
+] as const;
 
 export async function DiversPageBody({
   surface,
@@ -218,61 +244,36 @@ export async function DiversPageBody({
         </ShopNotice>
       ) : null}
 
-      <DiverList
-        rows={rows}
-        total={diverPage.total}
-        shopSlug={shopSlug}
-        query={query}
-        filter={filter}
-        sort={sort}
-        orderLine={
-          rows.length > 0 ? (
-            <RosterOrderLine roster={roster} query={query} filter={filter} sort={sort} t={t} />
-          ) : null
-        }
-        importHref={canImport ? `/shop/${shopSlug}/settings/import` : null}
-        canRestore={canDelete}
-        // The open panel is the add; the toolbar draws no second door to it.
-        quickAddAction={adding ? null : createDiverFromSearchAction}
-        pager={
-          <div>
-            <Pager
-              page={diverPage.page}
-              pageCount={diverPage.pageCount}
-              href={pageHref}
-              total={t("divers.list.pagination.total", { count: diverPage.total })}
-              words={staffPagerWords(t)}
-            />
-          </div>
-        }
-        copy={{
-          addDiverLabel: t("divers.list.addDiverAction"),
-          viewAllDivers: t("divers.list.viewAllDivers"),
-          viewDivingToday: t("divers.list.viewDivingToday"),
-          viewNeedsAttention: t("divers.list.viewNeedsAttention"),
-          viewMissingContact: t("divers.list.viewMissingContact"),
-          viewNotBack: t("divers.list.viewNotBack"),
-          viewLapsedRegulars: t("divers.list.viewLapsedRegulars"),
-          lastDivedGroup: t("divers.list.lastDivedGroup"),
-          viewRemoved: t("divers.list.viewRemoved"),
-          viewsAriaLabel: t("divers.list.viewsAriaLabel"),
-          removedNote: t("divers.list.removedNote"),
-          // How many people the list below holds, under whichever view is on — and while a search
-          // is on, how many of them matched it.
-          countLabel: query
-            ? t("divers.page.matchingCount", { count: diverPage.total })
-            : t("divers.list.pagination.total", { count: diverPage.total }),
-          searchDiversLabel: t("divers.list.searchDiversLabel"),
-          searchPlaceholder: t("divers.list.searchPlaceholder"),
-          noDiversMatchView: t("divers.list.noDiversMatchView"),
-          noDiversOnFile: t("divers.list.noDiversOnFile"),
-          addOneHere: t("divers.list.addOneHere"),
-          emptyShowAll: t("divers.list.emptyShowAll"),
-          emptyImportBody: t("divers.list.emptyImportBody"),
-          emptyImportAction: t("divers.list.emptyImportAction"),
-          letterOther: t("divers.list.letterOther"),
-        }}
-      />
+      <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={ROSTER_WORDS}>
+        <DiverList
+          rows={rows}
+          total={diverPage.total}
+          shopSlug={shopSlug}
+          query={query}
+          filter={filter}
+          sort={sort}
+          orderLine={
+            rows.length > 0 ? (
+              <RosterOrderLine roster={roster} query={query} filter={filter} sort={sort} t={t} />
+            ) : null
+          }
+          importHref={canImport ? `/shop/${shopSlug}/settings/import` : null}
+          canRestore={canDelete}
+          // The open panel is the add; the toolbar draws no second door to it.
+          quickAddAction={adding ? null : createDiverFromSearchAction}
+          pager={
+            <div>
+              <Pager
+                page={diverPage.page}
+                pageCount={diverPage.pageCount}
+                href={pageHref}
+                total={t("divers.list.pagination.total", { count: diverPage.total })}
+                words={staffPagerWords(t)}
+              />
+            </div>
+          }
+        />
+      </StaffIntlProvider>
     </StaffPage>
   );
 }

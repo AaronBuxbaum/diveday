@@ -4,8 +4,9 @@ import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { controlClass, Field } from "@/components/ui/form";
 import { useHydrated } from "@/components/use-hydrated";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { GearItemKind } from "@/lib/gear/gear";
-import type { CartWords, PickerUnit } from "./CounterRentalCart";
+import type { PickerUnit } from "./CounterRentalCart";
 
 function lookupText(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -15,13 +16,12 @@ export function CounterRentalPicker({
   groups,
   pickedIds,
   toggle,
-  words,
 }: {
   groups: { kind: GearItemKind; kindLabel: string; units: PickerUnit[] }[];
   pickedIds: readonly string[];
   toggle: (id: string) => void;
-  words: CartWords;
 }) {
+  const t = useStaffTranslations();
   const searchInput = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<GearItemKind | undefined>(groups[0]?.kind);
   const [query, setQuery] = useState("");
@@ -34,9 +34,9 @@ export function CounterRentalPicker({
       return terms.every((term) => text.includes(term));
     }) ?? [];
   return (
-    <SectionCard title={words.gearHeading}>
+    <SectionCard title={t("counterRentals.new.gearHeading")}>
       <fieldset
-        aria-label={words.kindsAria}
+        aria-label={t("counterRentals.new.kindsAria")}
         // Publish readiness for browser journeys: a kind pressed before
         // hydration has no handler and the list stays on the first kind.
         data-hydrated={hydrated ? "true" : undefined}
@@ -75,7 +75,7 @@ export function CounterRentalPicker({
         })}
       </fieldset>
       <div className="mt-4 flex items-end gap-2">
-        <Field label={words.filterLabel} className="min-w-0 flex-1">
+        <Field label={t("counterRentals.new.filterLabel")} className="min-w-0 flex-1">
           <input
             ref={searchInput}
             type="search"
@@ -96,7 +96,7 @@ export function CounterRentalPicker({
             }}
             className={buttonClass({ variant: "secondary" })}
           >
-            {words.clearFilter}
+            {t("counterRentals.new.clearFilter")}
           </button>
         ) : null}
       </div>
@@ -164,7 +164,7 @@ export function CounterRentalPicker({
       ) : null}
       {matching.length === 0 ? (
         <p role="status" className="mt-4 text-base text-muted">
-          {words.noMatches}
+          {t("counterRentals.new.noMatches")}
         </p>
       ) : null}
     </SectionCard>

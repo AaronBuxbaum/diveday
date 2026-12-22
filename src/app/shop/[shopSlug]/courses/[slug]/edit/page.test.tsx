@@ -60,7 +60,8 @@ vi.mock("@/lib/platform/image-limits", async (importOriginal) => ({
   MAX_IMAGE_MB: 5,
   MAX_NEW_GALLERY_IMAGES_PER_SUBMISSION: 8,
 }));
-vi.mock("@/i18n/staff-messages", () => ({
+vi.mock("@/i18n/staff-messages", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/i18n/staff-messages")>()),
   staffTranslator: () => {
     return Object.assign((key: string) => key, {
       raw: (key: string) => key,

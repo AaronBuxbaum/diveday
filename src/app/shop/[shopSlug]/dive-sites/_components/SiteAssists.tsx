@@ -5,7 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { translationBoxId } from "@/lib/ai/assists/shop-translate";
 import { loadTranslationBox, type TranslationBox } from "../../_components/ShopTextTranslation";
 import { draftSiteBriefAction, draftTranslationAction } from "../../content-assist-actions";
-import { type SpanishBoxCopy, SpanishBoxField } from "./SpanishBoxField";
+import { SpanishBoxField } from "./SpanishBoxField";
 
 /**
  * A dive site's Claude assists: "Draft from these fields" inside the briefing
@@ -44,29 +44,16 @@ export function siteBriefAssist(canAssist: boolean, t: StaffTranslator) {
   ) : undefined;
 }
 
-/** The words every Spanish box in an editor's form says. */
-function spanishBoxCopy(t: StaffTranslator, label?: string): SpanishBoxCopy {
-  return {
-    label: label ?? t("deskAssists.translate.label"),
-    draft: t("deskAssists.translate.draft"),
-    drafting: t("deskAssists.drafting"),
-    nothing: t("deskAssists.nothing"),
-    stale: t("deskAssists.translate.stale"),
-  };
-}
-
 /** One Spanish box as a field of the editor's form, or nothing when there is none to draw. */
 export function SpanishBox({
   box,
   canAssist,
   maxLength,
-  t,
   label,
 }: {
   box: TranslationBox | null;
   canAssist: boolean;
   maxLength: number;
-  t: StaffTranslator;
   label?: string;
 }) {
   if (!box) return null;
@@ -80,7 +67,7 @@ export function SpanishBox({
       stale={box.stale}
       maxLength={maxLength}
       draft={canAssist ? draftTranslationAction.bind(null, { kind, id, field }) : undefined}
-      copy={spanishBoxCopy(t, label)}
+      label={label}
     />
   );
 }
@@ -93,11 +80,10 @@ export function siteSpanishFields(assists: SiteAssists, t: StaffTranslator) {
   if (!assists.description && !assists.marineLife) return null;
   return (
     <div className="flex flex-col gap-6">
-      <SpanishBox box={assists.description} canAssist={assists.canAssist} t={t} maxLength={1200} />
+      <SpanishBox box={assists.description} canAssist={assists.canAssist} maxLength={1200} />
       <SpanishBox
         box={assists.marineLife}
         canAssist={assists.canAssist}
-        t={t}
         maxLength={1200}
         label={t("deskAssists.translate.marineLifeLabel")}
       />

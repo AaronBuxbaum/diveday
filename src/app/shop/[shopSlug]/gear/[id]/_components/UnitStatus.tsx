@@ -61,18 +61,7 @@ export function StatusControls({ item, t }: { item: GearItemDetail["item"]; t: S
   return (
     <div>
       {item.status === "in_service" ? (
-        <PullForServiceButton
-          gearItemId={item.id}
-          action={setGearItemStatusAction}
-          copy={{
-            trigger: t("gear.unit.status.pull"),
-            noteLabel: t("gear.unit.status.pullNote"),
-            noteHint: t("gear.form.optionalHint"),
-            notePlaceholder: t("gear.unit.status.pullNotePlaceholder"),
-            cancel: t("words.dismiss.neverMind"),
-            pending: t("gear.unit.status.pulling"),
-          }}
-        />
+        <PullForServiceButton gearItemId={item.id} action={setGearItemStatusAction} />
       ) : (
         <form action={setGearItemStatusAction}>
           <input type="hidden" name="gearItemId" value={item.id} />

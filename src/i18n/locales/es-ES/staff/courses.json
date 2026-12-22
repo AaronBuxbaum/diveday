@@ -179,10 +179,8 @@
     "timeNotePlaceholder": "unas 3 horas",
     "whatHappens": "Día {number} — qué sucede",
     "itemsPlaceholder": "Aula: repaso de conocimientos 1–2\nPiscina: habilidades en aguas confinadas\nLavado del equipo y puesta en común",
-    "itemsOverMaxOne": "Máximo {max} elemento por día. Quita una línea antes de guardar.",
-    "itemsOverMaxOther": "Máximo {max} elementos por día. Quita una línea antes de guardar.",
-    "daysMaxOne": "Máximo {max} día",
-    "daysMaxOther": "Máximo {max} días",
+    "itemsOverMax": "{max, plural, one {Máximo # elemento por día. Quita una línea antes de guardar.} other {Máximo # elementos por día. Quita una línea antes de guardar.}}",
+    "daysMax": "{max, plural, one {Máximo # día} other {Máximo # días}}",
     "addDay": "Agregar día",
     "meetingPlaceLabel": "Punto de encuentro del día {number}",
     "meetingPlacePlaceholder": "Aula del centro"
@@ -194,8 +192,7 @@
     "answerPlaceholder": "Sí: máscara, aletas, neopreno y tanques entran en el precio del curso.",
     "removeFaq": "Eliminar la pregunta {number}",
     "addFaq": "Agregar una pregunta",
-    "faqsMaxOne": "{max} pregunta es el máximo que admite una página de curso.",
-    "faqsMaxOther": "{max} preguntas es el máximo que admite una página de curso.",
+    "faqsMax": "{max, plural, one {# pregunta es el máximo que admite una página de curso.} other {# preguntas es el máximo que admite una página de curso.}}",
     "empty": "Aún no hay preguntas. Agrega las que te hacen los buceadores en el mostrador."
   },
   "materials": {

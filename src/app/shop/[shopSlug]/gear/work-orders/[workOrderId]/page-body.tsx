@@ -15,6 +15,7 @@ import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { getWorkOrderPage } from "@/features/gear/work-order-page";
 import { gearItemKindLabel } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import { workOrderStatusLabel, workOrderStatusTone } from "@/i18n/work-order-labels";
 import { isCustomerRegulatorServiceMonths } from "@/lib/gear/work-orders";
@@ -65,6 +66,15 @@ const NOTICES: Record<string, { tone: NoticeTone; key: StaffMessageKey }> = {
   "not-found": { tone: "danger", key: "workOrders.notice.notFound" },
   invalid: { tone: "danger", key: "workOrders.notice.invalid" },
 };
+
+const LINE_MENU_WORDS = [
+  "workOrders.detail.editLine",
+  "workOrders.detail.deleteLine",
+  "workOrders.form",
+  "workOrders.lineKinds",
+  "words.busy.deleting",
+  "words.busy.saving",
+] as const;
 
 /**
  * **One ticket, whole** (ADR 20261008-gear-work-orders): where it goes next,
@@ -211,18 +221,20 @@ export async function WorkOrderPageBody({
           t={t}
         />
 
-        <WorkOrderLinesCard
-          workOrderId={workOrder.id}
-          scope={`${keptTypedScope(shopSlug, session.user.personId)}.${workOrder.id}`}
-          notice={localLineRefusal || notice === "line-added" ? notice : undefined}
-          lines={detail.lines}
-          editFeedback={editFeedback}
-          totalCents={detail.totalCents}
-          readOnly={deleted}
-          currency={currency}
-          locale={locale}
-          t={t}
-        />
+        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={LINE_MENU_WORDS}>
+          <WorkOrderLinesCard
+            workOrderId={workOrder.id}
+            scope={`${keptTypedScope(shopSlug, session.user.personId)}.${workOrder.id}`}
+            notice={localLineRefusal || notice === "line-added" ? notice : undefined}
+            lines={detail.lines}
+            editFeedback={editFeedback}
+            totalCents={detail.totalCents}
+            readOnly={deleted}
+            currency={currency}
+            locale={locale}
+            t={t}
+          />
+        </StaffIntlProvider>
         <BillAndPickupCard
           db={db}
           shop={shop}

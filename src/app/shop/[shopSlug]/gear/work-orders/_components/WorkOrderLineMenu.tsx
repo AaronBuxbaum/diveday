@@ -8,23 +8,9 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import { menuRowClass } from "@/components/ui/menu";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { deleteWorkOrderLineAction, updateWorkOrderLineAction } from "../actions";
 import { WorkOrderLineFields } from "./WorkOrderLineFields";
-
-/** Every word the menu renders, translated on the server ahead of it. */
-export type WorkOrderLineMenuCopy = {
-  edit: string;
-  delete: string;
-  deleting: string;
-  save: string;
-  saving: string;
-  kind: string;
-  part: string;
-  labor: string;
-  description: string;
-  quantity: string;
-  unitAmount: string;
-};
 
 const MENU_ROW_CLASS = `${menuRowClass("quiet", { gutter: false })} whitespace-nowrap`;
 const MENU_DANGER_CLASS = `${menuRowClass("danger", { gutter: false })} whitespace-nowrap`;
@@ -37,7 +23,6 @@ export function WorkOrderLineMenu({
   line,
   label,
   maxDescription,
-  copy,
   scope,
   notice,
   refusal,
@@ -53,11 +38,11 @@ export function WorkOrderLineMenu({
   /** The "⋯" button's accessible name, naming the line. */
   label: string;
   maxDescription: number;
-  copy: WorkOrderLineMenuCopy;
   scope: string;
   notice: string | undefined;
   refusal: { field: "description" | "quantity" | "unitAmount"; message: string } | undefined;
 }) {
+  const t = useStaffTranslations();
   const [editing, setEditing] = useState(Boolean(refusal));
   const [open, setOpen] = useState(Boolean(refusal));
   useEffect(() => {
@@ -84,19 +69,19 @@ export function WorkOrderLineMenu({
             <input type="hidden" name="workOrderId" value={workOrderId} />
             <input type="hidden" name="workOrderLineId" value={line.id} />
             <WorkOrderLineFields label={label} className="flex flex-col gap-3">
-              <Field label={copy.kind} htmlFor={id("kind")}>
+              <Field label={t("workOrders.form.kind")} htmlFor={id("kind")}>
                 <select
                   id={id("kind")}
                   name="kind"
                   defaultValue={line.kind}
                   className={controlClass}
                 >
-                  <option value="part">{copy.part}</option>
-                  <option value="labor">{copy.labor}</option>
+                  <option value="part">{t("workOrders.lineKinds.part")}</option>
+                  <option value="labor">{t("workOrders.lineKinds.labor")}</option>
                 </select>
               </Field>
               <Field
-                label={copy.description}
+                label={t("workOrders.form.description")}
                 htmlFor={id("description")}
                 required
                 error={refusal?.field === "description" ? refusal.message : undefined}
@@ -112,7 +97,7 @@ export function WorkOrderLineMenu({
               </Field>
               <div className="grid grid-cols-2 gap-x-4">
                 <Field
-                  label={copy.quantity}
+                  label={t("workOrders.form.quantity")}
                   htmlFor={id("quantity")}
                   required
                   error={refusal?.field === "quantity" ? refusal.message : undefined}
@@ -127,7 +112,7 @@ export function WorkOrderLineMenu({
                   />
                 </Field>
                 <Field
-                  label={copy.unitAmount}
+                  label={t("workOrders.form.unitAmount")}
                   htmlFor={id("amount")}
                   required
                   error={refusal?.field === "unitAmount" ? refusal.message : undefined}
@@ -143,10 +128,10 @@ export function WorkOrderLineMenu({
                 </Field>
               </div>
               <SubmitButton
-                pendingLabel={copy.saving}
+                pendingLabel={t("words.busy.saving")}
                 className={buttonClass({ variant: "secondary" })}
               >
-                {copy.save}
+                {t("workOrders.form.save")}
               </SubmitButton>
             </WorkOrderLineFields>
             <KeepTypedOnRefusal
@@ -159,13 +144,13 @@ export function WorkOrderLineMenu({
         ) : (
           <>
             <button type="button" className={MENU_ROW_CLASS} onClick={() => setEditing(true)}>
-              {copy.edit}
+              {t("workOrders.detail.editLine")}
             </button>
             <form action={deleteWorkOrderLineAction}>
               <input type="hidden" name="workOrderId" value={workOrderId} />
               <input type="hidden" name="workOrderLineId" value={line.id} />
-              <SubmitButton pendingLabel={copy.deleting} className={MENU_DANGER_CLASS}>
-                {copy.delete}
+              <SubmitButton pendingLabel={t("words.busy.deleting")} className={MENU_DANGER_CLASS}>
+                {t("workOrders.detail.deleteLine")}
               </SubmitButton>
             </form>
           </>

@@ -22,18 +22,14 @@ import { parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
 import { parseDockDayRhythm } from "@/lib/sites/diver-planning";
 import { formatCalendarDateRange, formatTime } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
-import { routeEditorCopy } from "../_components/route-editor-copy";
+import { marineLifeCatalogEntries } from "../_components/marine-life-catalog-entries";
 import { loadSiteAssists, siteBriefAssist, siteSpanishFields } from "../_components/SiteAssists";
 import { SiteClosureForm } from "../_components/SiteClosureForm";
+import { SiteEditorWords } from "../_components/SiteEditorWords";
 import { SiteFields } from "../_components/SiteFields";
 import { SiteFormShell } from "../_components/SiteFormShell";
 import { SiteReadOnly } from "../_components/SiteReadOnly";
 import { ERROR_KEYS, NOTICE_KEYS } from "../_components/site-edit-notices";
-import {
-  fieldGuideEditorCopy,
-  landmarkEditorCopy,
-  marineLifeCatalogEntries,
-} from "../_components/site-editor-copy";
 import { siteFormErrorMessages } from "../_components/site-form-errors";
 import { siteFormSections, siteFormUnsavedCopy } from "../_components/site-form-sections";
 import { UpcomingSiteTrips } from "../_components/UpcomingSiteTrips";
@@ -191,47 +187,48 @@ export async function EditDiveSitePageBody({
       />
       {mayEdit ? (
         <div className="mt-8">
-          <SiteFormShell
-            action={saveDiveSiteAction.bind(null, id)}
-            errorMessages={siteFormErrorMessages(t, "diveSites.edit.errorInvalid")}
-            savedMessage={notice === "saved" ? t("diveSites.edit.savedNotice") : undefined}
-            actions={
-              <>
-                <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
-                  {t("diveSites.form.save")}
-                </SubmitButton>
-                <UnsavedSections
-                  sections={sections}
-                  copy={siteFormUnsavedCopy(t, shop.fieldGuideEnabled)}
-                />
-              </>
-            }
-          >
-            <input type="hidden" name="expectedVersion" value={String(site.rowVersion)} />
-            <SiteFields
-              fieldGuideOn={shop.fieldGuideEnabled}
-              t={t}
-              depthUnit={depthUnit}
-              tideStation={tideStationEcho(station, site)}
-              values={{
-                ...site,
-                // The guide lives in its own table.
-                landmarks: parseDiveSiteLandmarks(site.landmarks),
-                creatures: creatures.map((creature) => creature.catalogSlug ?? "").filter(Boolean),
-              }}
-              routeCopy={routeEditorCopy(t)}
-              landmarkCopy={landmarkEditorCopy(t)}
-              fieldGuideCopy={fieldGuideEditorCopy(t)}
-              marineLifeCatalog={marineLifeCatalogEntries(diverT)}
-              locale={locale}
-              timezone={shop.timezone}
-              siteId={site.id}
-              certificationDescription={t("diveSites.edit.certificationDescription")}
-              requiredSpecialtiesLabel={t("diveSites.edit.requiredSpecialties")}
-              briefAssist={siteBriefAssist(assists.canAssist, t)}
-              spanish={siteSpanishFields(assists, t)}
-            />
-          </SiteFormShell>
+          <SiteEditorWords locale={locale} timeZone={shop.timezone}>
+            <SiteFormShell
+              action={saveDiveSiteAction.bind(null, id)}
+              errorMessages={siteFormErrorMessages(t, "diveSites.edit.errorInvalid")}
+              savedMessage={notice === "saved" ? t("diveSites.edit.savedNotice") : undefined}
+              actions={
+                <>
+                  <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+                    {t("diveSites.form.save")}
+                  </SubmitButton>
+                  <UnsavedSections
+                    sections={sections}
+                    copy={siteFormUnsavedCopy(t, shop.fieldGuideEnabled)}
+                  />
+                </>
+              }
+            >
+              <input type="hidden" name="expectedVersion" value={String(site.rowVersion)} />
+              <SiteFields
+                fieldGuideOn={shop.fieldGuideEnabled}
+                t={t}
+                depthUnit={depthUnit}
+                tideStation={tideStationEcho(station, site)}
+                values={{
+                  ...site,
+                  // The guide lives in its own table.
+                  landmarks: parseDiveSiteLandmarks(site.landmarks),
+                  creatures: creatures
+                    .map((creature) => creature.catalogSlug ?? "")
+                    .filter(Boolean),
+                }}
+                marineLifeCatalog={marineLifeCatalogEntries(diverT)}
+                locale={locale}
+                timezone={shop.timezone}
+                siteId={site.id}
+                certificationDescription={t("diveSites.edit.certificationDescription")}
+                requiredSpecialtiesLabel={t("diveSites.edit.requiredSpecialties")}
+                briefAssist={siteBriefAssist(assists.canAssist, t)}
+                spanish={siteSpanishFields(assists, t)}
+              />
+            </SiteFormShell>
+          </SiteEditorWords>
         </div>
       ) : (
         <SiteReadOnly site={site} shopDepthUnit={depthUnit} t={t} diverT={diverT} />

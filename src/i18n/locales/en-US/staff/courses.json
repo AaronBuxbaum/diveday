@@ -179,10 +179,8 @@
     "timeNotePlaceholder": "about 3 hours",
     "whatHappens": "Day {number} — what happens",
     "itemsPlaceholder": "Classroom: knowledge review 1–2\nPool: confined water skills\nGear wash and debrief",
-    "itemsOverMaxOne": "Up to {max} item a day. Take a line out before saving.",
-    "itemsOverMaxOther": "Up to {max} items a day. Take a line out before saving.",
-    "daysMaxOne": "{max} day max",
-    "daysMaxOther": "{max} days max",
+    "itemsOverMax": "{max, plural, one {Up to # item a day. Take a line out before saving.} other {Up to # items a day. Take a line out before saving.}}",
+    "daysMax": "{max, plural, one {# day max} other {# days max}}",
     "addDay": "Add day",
     "meetingPlaceLabel": "Day {number} meeting place",
     "meetingPlacePlaceholder": "Shop classroom"
@@ -194,8 +192,7 @@
     "answerPlaceholder": "Yes. Mask, fins, wetsuit, and tanks are all part of the course fee.",
     "removeFaq": "Remove question {number}",
     "addFaq": "Add a question",
-    "faqsMaxOne": "{max} question is the most a course page holds.",
-    "faqsMaxOther": "{max} questions is the most a course page holds.",
+    "faqsMax": "{max, plural, one {# question is the most a course page holds.} other {# questions is the most a course page holds.}}",
     "empty": "No questions yet. Add the ones divers ask you at the counter."
   },
   "materials": {

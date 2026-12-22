@@ -14,13 +14,9 @@ import { DEFAULT_ROUTE_ZOOM, type RoutePoint } from "@/lib/sites/dive-site-route
 import type { TidePreference } from "@/lib/sites/tides";
 import { formatDateWithYear } from "@/lib/time/format";
 import { ClosedEditorSection, OpenEditorSection } from "./EditorSections";
-import {
-  type FieldGuideCatalogEntry,
-  FieldGuideEditor,
-  type FieldGuideEditorCopy,
-} from "./FieldGuideEditor";
-import { LandmarkEditor, type LandmarkEditorCopy } from "./LandmarkEditor";
-import { RouteEditor, type RouteEditorCopy } from "./RouteEditor";
+import { type FieldGuideCatalogEntry, FieldGuideEditor } from "./FieldGuideEditor";
+import { LandmarkEditor } from "./LandmarkEditor";
+import { RouteEditor } from "./RouteEditor";
 import { SiteDiveFields } from "./SiteDiveFields";
 import { SiteForecastFields } from "./SiteForecastFields";
 import { SitePhotoFields } from "./SitePhotoFields";
@@ -89,7 +85,7 @@ type SectionParts = {
  * The dive-site briefing, shared between the blank `new/` form and the
  * prefilled `[id]/` edit form — the only difference between the two pages was
  * every field repeated with (or without) a `defaultValue`. Rendered on the
- * server (staff copy is server-side) and handed to `SiteFormShell` as children,
+ * server and handed to `SiteFormShell` as children,
  * so a refused submit re-renders nothing here and every value the staffer typed
  * survives.
  *
@@ -114,9 +110,6 @@ export function SiteFields({
   tideStation,
   certificationDescription,
   requiredSpecialtiesLabel,
-  routeCopy,
-  landmarkCopy,
-  fieldGuideCopy,
   marineLifeCatalog,
   siteId,
   locale,
@@ -136,11 +129,6 @@ export function SiteFields({
   certificationDescription: string;
   /** Edit-only heading above the specialty checkboxes; the new form has none. */
   requiredSpecialtiesLabel?: string;
-  /** Every word the route editor renders, resolved here (it is a Client Component). */
-  routeCopy: RouteEditorCopy;
-  /** Same for the landmark and field-guide editors, which are Client Components too. */
-  landmarkCopy: LandmarkEditorCopy;
-  fieldGuideCopy: FieldGuideEditorCopy;
   /** DiveDay's species catalog, as the field-guide picker's autocomplete source. */
   marineLifeCatalog: FieldGuideCatalogEntry[];
   /** The site being edited, so a species request carries what they were writing. */
@@ -223,7 +211,6 @@ export function SiteFields({
           initialZoom={values?.routeZoom ?? DEFAULT_ROUTE_ZOOM}
           latitude={values?.forecastLatitude ?? null}
           longitude={values?.forecastLongitude ?? null}
-          copy={routeCopy}
         />
       ),
     },
@@ -332,7 +319,7 @@ export function SiteFields({
     landmarks: {
       grouped: true,
       description: t("diveSites.form.landmarks.description"),
-      body: <LandmarkEditor initialLandmarks={values?.landmarks ?? []} copy={landmarkCopy} />,
+      body: <LandmarkEditor initialLandmarks={values?.landmarks ?? []} />,
     },
 
     fieldGuide: {
@@ -343,7 +330,6 @@ export function SiteFields({
           <FieldGuideEditor
             initialSlugs={values?.creatures ?? []}
             catalog={marineLifeCatalog}
-            copy={fieldGuideCopy}
             siteId={siteId}
           />
           <FieldGrid columns={1}>

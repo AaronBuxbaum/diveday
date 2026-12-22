@@ -6,7 +6,8 @@ import { SectionCard } from "@/components/ui/card";
 import { FormStatus } from "@/components/ui/form";
 import type { ShopSurface } from "@/features/accounts/session";
 import { getCounterRentalNewPage } from "@/features/gear/counter-rental-new-page";
-import { gearItemKindLabel } from "@/i18n/gear-labels";
+import { gearItemKindLabel, tankFillOptions } from "@/i18n/gear-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import {
@@ -33,11 +34,33 @@ import { createCounterRentalAction } from "../actions";
 import { RENT_OUT_NOTICES as NOTICES } from "../rent-out-notices";
 import { COUNTER_RENTAL_FORM, counterRentalDraftScope, RENT_OUT_PANEL } from "../rental-form";
 import { CounterRentalCart, type PaymentChoice, type PickerUnit } from "./CounterRentalCart";
-import { counterRentalCartWords, o2CleanWarning } from "./counter-rental-cart-words";
+import { o2CleanWarning } from "./counter-rental-cart-words";
 import { RentalCardSeen } from "./RentalCardSeen";
 import { RentalPersonStep } from "./RentalPersonStep";
 import { RentalWindowFields } from "./RentalWindowFields";
 import { rentalWindowStatus } from "./rental-window-status";
+
+const CART_WORDS = [
+  "counterRentals.new.gearHeading",
+  "counterRentals.new.kindsAria",
+  "counterRentals.new.filterLabel",
+  "counterRentals.new.clearFilter",
+  "counterRentals.new.noMatches",
+  "counterRentals.new.pickedHeading",
+  "counterRentals.new.billEmpty",
+  "counterRentals.new.inSet",
+  "counterRentals.new.setPrice",
+  "counterRentals.new.total",
+  "counterRentals.new.pay.heading",
+  "counterRentals.new.items",
+  "counterRentals.new.submit",
+  "counterRentals.new.submitting",
+  "counterRentals.new.review",
+  "counterRentals.new.fillLabel",
+  "counterRentals.new.fillHint",
+  "counterRentals.new.fillUnavailable",
+  "counterRentals.new.fillRetained",
+] as const;
 
 /** What the register's URL carries into its rent-out panel (`/gear?add=rental`). */
 export type RentOutSearch = {
@@ -325,40 +348,43 @@ async function RentOutPanel({
               <FormStatus tone="danger">{rentNotice}</FormStatus>
             </SectionCard>
           ) : (
-            <CounterRentalCart
-              key={person.id}
-              canUseNitrox={nitroxCard}
-              groups={byKind}
-              coreKinds={counterRentalCoreKinds(shop.rentalItems)}
-              nitroxFillMethod={shop.nitroxFillMethod}
-              setPrice={setPrice}
-              currency={currency}
-              locale={locale}
-              step={step}
-              payments={payments}
-              paymentNote={paymentNote}
-              invoiceExtras={
-                shop.taxEnabled ? (
-                  <InvoiceAddressFields
-                    t={t}
-                    demoAddress={shop.isDemo ? shop : null}
-                    className="rounded-lg border border-border p-4"
-                  />
-                ) : null
-              }
-              notice={<FormStatus tone="danger">{rentNotice}</FormStatus>}
-              restoreKept={rentRefused ? keptScope : null}
-              refusal={
-                rentRefused
-                  ? {
-                      code: search.notice ?? "",
-                      unitId: noticeUnitId ?? null,
-                      message: noticeText ?? "",
-                    }
-                  : null
-              }
-              words={counterRentalCartWords(t, days)}
-            />
+            <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={CART_WORDS}>
+              <CounterRentalCart
+                key={person.id}
+                canUseNitrox={nitroxCard}
+                groups={byKind}
+                coreKinds={counterRentalCoreKinds(shop.rentalItems)}
+                nitroxFillMethod={shop.nitroxFillMethod}
+                setPrice={setPrice}
+                days={days}
+                fillOptions={tankFillOptions(t, t("counterRentals.new.fillChoose"))}
+                currency={currency}
+                locale={locale}
+                step={step}
+                payments={payments}
+                paymentNote={paymentNote}
+                invoiceExtras={
+                  shop.taxEnabled ? (
+                    <InvoiceAddressFields
+                      t={t}
+                      demoAddress={shop.isDemo ? shop : null}
+                      className="rounded-lg border border-border p-4"
+                    />
+                  ) : null
+                }
+                notice={<FormStatus tone="danger">{rentNotice}</FormStatus>}
+                restoreKept={rentRefused ? keptScope : null}
+                refusal={
+                  rentRefused
+                    ? {
+                        code: search.notice ?? "",
+                        unitId: noticeUnitId ?? null,
+                        message: noticeText ?? "",
+                      }
+                    : null
+                }
+              />
+            </StaffIntlProvider>
           )}
         </form>
       ) : null}

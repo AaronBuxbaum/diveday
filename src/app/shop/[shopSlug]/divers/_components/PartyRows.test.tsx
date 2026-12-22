@@ -1,35 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/KeepTypedOnRefusal";
 import { PARTY_FORM, partyMemberField } from "@/lib/bookings/seat-party-form";
+import { renderStaff } from "@/test/staff-intl";
 import { PartyRows } from "./PartyRows";
 
 const SCOPE = "blue-mantis.p-desk";
 
-const COPY = {
-  add: "Add another person",
-  person: "Person {n}",
-  name: "Full name",
-  email: "Email",
-  phone: "Phone",
-  remove: "Remove",
-  removeFor: "Remove person {n}",
-  extras: {
-    comingAs: "Coming as",
-    types: { diver: "Diver", snorkeler: "Snorkeler", rider: "Rider" },
-    under18: "Under 18",
-    under18Hint: "A parent or legal guardian signs the release with them.",
-    dob: "Date of birth",
-    dobHint: "Optional. It sets a junior diver’s depth limit.",
-  },
-};
-
 function renderRows(restore: boolean) {
-  return render(
+  return renderStaff(
     <form>
-      <PartyRows copy={COPY} keptScope={SCOPE} restore={restore} dobMax="2026-10-17" />
+      <PartyRows keptScope={SCOPE} restore={restore} dobMax="2026-10-17" />
     </form>,
   );
 }

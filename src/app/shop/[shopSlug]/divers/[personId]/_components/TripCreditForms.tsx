@@ -4,37 +4,21 @@ import { useActionState, useState } from "react";
 import { PriceField } from "@/components/PriceField";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
-import type { ForgivingCopy } from "@/components/ui/ForgivingInput";
+import { forgivingCopy } from "@/components/ui/forgiving-copy";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { formatMoneyCents } from "@/lib/time/format";
 import { tripCreditAction } from "../trip-credit-actions";
 
-export type TripCreditWords = {
-  grant: string;
-  more: string;
-  amount: string;
-  reason: string;
-  goodwill: string;
-  promotion: string;
-  busy: string;
-  apply: string;
-  eligible: string;
-  noEligible: string;
-  policy: string;
-  granted: string;
-  applied: string;
-  errors: Record<
-    | "invalid"
-    | "not_authorized"
-    | "not_found"
-    | "unavailable"
-    | "insufficient"
-    | "changed"
-    | "busy",
-    string
-  >;
-};
+const ERROR_KEYS = {
+  invalid: "divers.tripCredit.errors.invalid",
+  not_authorized: "divers.tripCredit.errors.notAuthorized",
+  not_found: "divers.tripCredit.errors.notFound",
+  unavailable: "divers.tripCredit.errors.unavailable",
+  insufficient: "divers.tripCredit.errors.insufficient",
+  changed: "divers.tripCredit.errors.changed",
+  busy: "divers.tripCredit.errors.busy",
+} as const;
 
 type Option = {
   bookingId: string;
@@ -53,8 +37,6 @@ export function TripCreditForms({
   canGrant,
   grantAttemptId,
   options,
-  words,
-  forgiving,
 }: {
   personId: string;
   currency: string;
@@ -63,9 +45,8 @@ export function TripCreditForms({
   canGrant: boolean;
   grantAttemptId: string;
   options: Option[];
-  words: TripCreditWords;
-  forgiving: ForgivingCopy;
 }) {
+  const t = useStaffTranslations();
   const [grantId, setGrantId] = useState(grantAttemptId);
   const [grantComplete, setGrantComplete] = useState(false);
   const [state, action, pending] = useActionState(
@@ -88,17 +69,17 @@ export function TripCreditForms({
   }
   return (
     <div className="space-y-5 pt-2">
-      <p className="text-sm text-muted">{words.policy}</p>
+      <p className="text-sm text-muted">{t("divers.tripCredit.policy")}</p>
       {state?.ok ? (
         <p className="text-sm font-medium">
-          {fill(state.kind === "grant" ? words.granted : words.applied, {
+          {t(state.kind === "grant" ? "divers.tripCredit.granted" : "divers.tripCredit.applied", {
             amount: formatMoneyCents(state.amountCents, state.currency, locale),
             balance: formatMoneyCents(state.balanceCents, state.currency, locale),
           })}
         </p>
       ) : null}
       <FormStatus tone="danger">
-        {state && !state.ok ? words.errors[state.reason] : undefined}
+        {state && !state.ok ? t(ERROR_KEYS[state.reason]) : undefined}
       </FormStatus>
       {canGrant ? (
         grantComplete ? (
@@ -110,41 +91,41 @@ export function TripCreditForms({
               setGrantComplete(false);
             }}
           >
-            {words.more}
+            {t("divers.tripCredit.more")}
           </button>
         ) : (
           <form key={grantId} action={action} className="space-y-3">
             {scope(grantId, "grant")}
-            <ChoiceFieldset legend={words.grant}>
+            <ChoiceFieldset legend={t("divers.tripCredit.grant")}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <PriceField
                   name="amount"
-                  label={words.amount}
+                  label={t("divers.tripCredit.amount", { currency: currency.toUpperCase() })}
                   cents={null}
                   currency={currency}
                   locale={locale}
-                  copy={forgiving}
+                  copy={forgivingCopy(t)}
                 />
-                <Field label={words.reason}>
+                <Field label={t("divers.tripCredit.reason")}>
                   <select name="reason" className={controlClass}>
-                    <option value="goodwill">{words.goodwill}</option>
-                    <option value="promotion">{words.promotion}</option>
+                    <option value="goodwill">{t("divers.tripCredit.goodwill")}</option>
+                    <option value="promotion">{t("divers.tripCredit.promotion")}</option>
                   </select>
                 </Field>
               </div>
             </ChoiceFieldset>
             <SubmitButton
-              pendingLabel={words.busy}
+              pendingLabel={t("words.busy.saving")}
               disabled={pending}
               className={buttonClass({ variant: "secondary" })}
             >
-              {words.grant}
+              {t("divers.tripCredit.grant")}
             </SubmitButton>
           </form>
         )
       ) : null}
       <div className="space-y-3">
-        <p className="text-sm font-medium">{words.eligible}</p>
+        <p className="text-sm font-medium">{t("divers.tripCredit.eligible")}</p>
         {options.length ? (
           <ul className="divide-y divide-border">
             {options.map((option) => (
@@ -161,11 +142,11 @@ export function TripCreditForms({
                   <input type="hidden" name="bookingId" value={option.bookingId} />
                   <input type="hidden" name="expectedFareCents" value={option.fareCents} />
                   <SubmitButton
-                    pendingLabel={words.busy}
+                    pendingLabel={t("words.busy.saving")}
                     disabled={pending || balanceCents < option.fareCents}
                     className={buttonClass({ variant: "secondary" })}
                   >
-                    {fill(words.apply, {
+                    {t("divers.tripCredit.apply", {
                       amount: formatMoneyCents(option.fareCents, currency, locale),
                     })}
                   </SubmitButton>
@@ -174,7 +155,7 @@ export function TripCreditForms({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">{words.noEligible}</p>
+          <p className="text-sm text-muted">{t("divers.tripCredit.noEligible")}</p>
         )}
       </div>
     </div>

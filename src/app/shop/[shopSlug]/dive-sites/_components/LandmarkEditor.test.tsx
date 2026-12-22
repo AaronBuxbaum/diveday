@@ -1,50 +1,28 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   REPEATING_ITEM_CARD_CLASS,
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
-import { LandmarkEditor, type LandmarkEditorCopy } from "./LandmarkEditor";
+import { renderStaff } from "@/test/staff-intl";
+import { LandmarkEditor } from "./LandmarkEditor";
 
 afterEach(cleanup);
 
-const copy: LandmarkEditorCopy = {
+const copy = {
   nameLabel: "Landmark",
-  namePlaceholder: "Molasses Reef Light",
   kindLabel: "What kind",
-  kindLabels: {
-    pointOfInterest: "Point of interest",
-    navigationMark: "Navigation mark",
-    reefFormation: "Reef formation",
-    reefHistory: "Reef history",
-    wreckFeature: "Wreck feature",
-    underwaterMonument: "Underwater monument",
-  },
   noteLabel: "What to say about it",
-  optional: "(optional)",
-  notePlaceholder: "The easiest above-water reference.",
-  photoLabel: "Photo",
-  removePhoto: "Remove photo",
-  imageInput: {
-    choose: "Choose a photo",
-    chooseAnother: "Choose a different photo",
-    wrongTypeSuffix: ": use a photo.",
-    tooBigSuffix: ": too big.",
-  },
   add: "Add a landmark",
-  remove: "Remove",
-  removeAriaLabel: "Remove the landmark {name}",
-  empty: "No landmarks yet.",
-  full: "That's the most landmarks one site can carry.",
+  removePhoto: "Remove photo",
 };
 
 function renderOne() {
-  render(
+  renderStaff(
     <LandmarkEditor
       initialLandmarks={[{ name: "Molasses Reef Light", kind: "navigationMark", note: "" }]}
-      copy={copy}
     />,
   );
   const row = screen.getByRole("listitem");
@@ -101,13 +79,12 @@ describe("LandmarkEditor", () => {
   });
 
   it("names each row's photo input by its row, and keeps a picked file with its row", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <LandmarkEditor
         initialLandmarks={[
           { name: "Light", kind: "navigationMark", note: "" },
           { name: "Anchor", kind: "reefHistory", note: "" },
         ]}
-        copy={copy}
       />,
     );
     const inputs = () => [...container.querySelectorAll<HTMLInputElement>('input[type="file"]')];
@@ -124,12 +101,11 @@ describe("LandmarkEditor", () => {
   });
 
   it("shows a stored photo, and takes it off the posted list when removed", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <LandmarkEditor
         initialLandmarks={[
           { name: "Light", kind: "navigationMark", note: "", photoUrl: "/dive-sites/light.jpg" },
         ]}
-        copy={copy}
       />,
     );
     const posted = () =>

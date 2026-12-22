@@ -1,31 +1,20 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   REPEATING_ITEM_CARD_CLASS,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
-import { FieldGuideEditor, type FieldGuideEditorCopy } from "./FieldGuideEditor";
+import { renderStaff } from "@/test/staff-intl";
+import { FieldGuideEditor } from "./FieldGuideEditor";
 
 vi.mock("@/app/actions/marine-life-request", () => ({ requestMarineLifeSpecies: vi.fn() }));
 
 afterEach(cleanup);
 
-const copy: FieldGuideEditorCopy = {
+const copy = {
   searchLabel: "Find a species",
-  searchPlaceholder: "Stoplight parrotfish, or Sparisoma viride",
   add: "Add",
-  empty: "No species yet",
-  full: "That's the most species one guide can hold ({max}).",
-  notFound: "Not in the catalog",
-  requestSpecies: "Ask for it",
-  requestSent: "Asked for {name}",
-  remove: "Remove",
-  removeAriaLabel: "Remove {name}",
-  moveUp: "Up",
-  moveUpAriaLabel: "Move {name} up",
-  moveDown: "Down",
-  moveDownAriaLabel: "Move {name} down",
 };
 
 /**
@@ -34,7 +23,7 @@ const copy: FieldGuideEditorCopy = {
  */
 describe("FieldGuideEditor", () => {
   it("gives the species box and Add the md height and 16px type, and neither the sm or field size", () => {
-    render(<FieldGuideEditor initialSlugs={[]} catalog={[]} copy={copy} />);
+    renderStaff(<FieldGuideEditor initialSlugs={[]} catalog={[]} />);
     const box = screen.getByRole("combobox", { name: copy.searchLabel });
     const add = screen.getByRole("button", { name: copy.add });
     expect(box).toHaveClass("min-h-12", "text-base");
@@ -46,7 +35,7 @@ describe("FieldGuideEditor", () => {
   it("draws each chosen species on the repeating-item card, its name and Remove at its head", () => {
     // It was a grey card at 12px of padding with a grey Remove at the end of
     // the Up/Down row, the fourth way the editors drew a repeating item.
-    render(
+    renderStaff(
       <FieldGuideEditor
         initialSlugs={["stoplight-parrotfish"]}
         catalog={[
@@ -59,26 +48,27 @@ describe("FieldGuideEditor", () => {
             imageUrl: "/marine-life/stoplight-parrotfish.jpg",
           },
         ]}
-        copy={copy}
       />,
     );
     const card = screen.getByRole("listitem");
     const header = card.firstElementChild;
-    const remove = screen.getByRole("button", { name: "Remove Stoplight parrotfish" });
+    const remove = screen.getByRole("button", {
+      name: "Remove Stoplight parrotfish from the field guide",
+    });
     expect(card).toHaveClass(...REPEATING_ITEM_CARD_CLASS.split(" "));
     expect(header?.lastElementChild).toBe(remove);
     expect(header).toHaveTextContent("Stoplight parrotfish");
     expect(remove).toHaveClass(...repeatingItemRemoveClass.split(" "));
     // Up and Down stay together, in the card's body.
     expect(header).not.toContainElement(
-      screen.getByRole("button", { name: "Move Stoplight parrotfish up" }),
+      screen.getByRole("button", { name: "Move Stoplight parrotfish earlier in the guide" }),
     );
   });
 
   it("captions the box with a label of its own, which does not wrap the box", () => {
     // A label wrapping caption and box stood in the row as one tall block of
     // text beside Add, and the probe flagged it `text-beside-control`.
-    render(<FieldGuideEditor initialSlugs={[]} catalog={[]} copy={copy} />);
+    renderStaff(<FieldGuideEditor initialSlugs={[]} catalog={[]} />);
     const box = screen.getByRole("combobox", { name: copy.searchLabel });
     const caption = screen.getByText(copy.searchLabel);
     expect(caption.tagName).toBe("LABEL");

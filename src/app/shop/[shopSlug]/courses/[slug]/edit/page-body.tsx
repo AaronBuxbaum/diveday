@@ -13,6 +13,7 @@ import { FormStatus, StickyFormActions } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import { getCourseEditPage } from "@/features/training/course-edit-page";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { translationBoxId } from "@/lib/ai/assists/shop-translate";
 import { toShopCurrency } from "@/lib/money/money";
@@ -52,6 +53,19 @@ import {
   COURSE_EDITOR_CLOSED_SECTIONS,
   COURSE_EDITOR_OPEN_SECTIONS,
 } from "./course-editor-sections";
+
+const EDITOR_WORDS = [
+  "courses.dayByDay",
+  "courses.faq",
+  "courses.materials",
+  "courses.edit.optionalHint",
+  "courses.edit.oneItemPerLine",
+  "deskAssists.translate.label",
+  "deskAssists.translate.draft",
+  "deskAssists.translate.stale",
+  "deskAssists.drafting",
+  "deskAssists.nothing",
+] as const;
 
 export async function EditCoursePageBody({
   surface: { session, db, shop },
@@ -238,94 +252,95 @@ export async function EditCoursePageBody({
       ) : null}
 
       <div className="mt-6">
-        <UnsavedChangesGuard storageKey={`course-draft:${course.id}`}>
-          <ConflictGuardedForm
-            action={saveAction}
-            conflictMessage={t("courses.edit.conflictMessage")}
-            reloadLabel={t("courses.edit.conflictReload")}
-            className="min-w-0"
-          >
-            <input type="hidden" name="expectedVersion" value={String(course.rowVersion)} />
-            <div className="flex flex-col gap-6">
-              <CoursePitchPricingSections
-                course={course}
-                pitch={pitch}
-                pricing={pricing}
-                currency={currency}
-                locale={locale}
-                t={t}
-                summaryTranslation={
-                  summaryTranslation ? (
-                    <div id="course-spanish" className="scroll-mt-24">
-                      <SpanishBox
-                        box={summaryTranslation}
-                        canAssist={canAssist}
-                        t={t}
-                        label={t("courses.edit.summarySpanishLabel")}
-                        maxLength={200}
+        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={EDITOR_WORDS}>
+          <UnsavedChangesGuard storageKey={`course-draft:${course.id}`}>
+            <ConflictGuardedForm
+              action={saveAction}
+              conflictMessage={t("courses.edit.conflictMessage")}
+              reloadLabel={t("courses.edit.conflictReload")}
+              className="min-w-0"
+            >
+              <input type="hidden" name="expectedVersion" value={String(course.rowVersion)} />
+              <div className="flex flex-col gap-6">
+                <CoursePitchPricingSections
+                  course={course}
+                  pitch={pitch}
+                  pricing={pricing}
+                  currency={currency}
+                  locale={locale}
+                  t={t}
+                  summaryTranslation={
+                    summaryTranslation ? (
+                      <div id="course-spanish" className="scroll-mt-24">
+                        <SpanishBox
+                          box={summaryTranslation}
+                          canAssist={canAssist}
+                          label={t("courses.edit.summarySpanishLabel")}
+                          maxLength={200}
+                        />
+                      </div>
+                    ) : undefined
+                  }
+                  summaryAssist={
+                    canAssist ? (
+                      <AssistFillButton
+                        draft={draftCourseSummaryAction.bind(null, course.id)}
+                        label={t("deskAssists.draft")}
+                        pendingLabel={t("deskAssists.drafting")}
+                        emptyLabel={t("deskAssists.nothing")}
                       />
-                    </div>
-                  ) : undefined
-                }
-                summaryAssist={
-                  canAssist ? (
-                    <AssistFillButton
-                      draft={draftCourseSummaryAction.bind(null, course.id)}
-                      label={t("deskAssists.draft")}
-                      pendingLabel={t("deskAssists.drafting")}
-                      emptyLabel={t("deskAssists.nothing")}
-                    />
-                  ) : undefined
-                }
-              />
-              <CourseGlanceSection
-                course={course}
-                glance={glance}
-                rentalItems={shop.rentalItems}
-                t={t}
-              />
-              <CourseDayByDaySection course={course} dayByDay={dayByDay} t={t} />
-
-              <DisclosureRowList>
-                <CoursePhotosSection course={course} photos={photos} t={t} />
-                <CourseEnrollSection course={course} enroll={enroll} levelAge={levelAge} t={t} />
-                <CourseFeeCoversSection course={course} feeCovers={feeCovers} t={t} />
-                <LearningMaterialsSection
-                  section={materials}
-                  stored={course.learningMaterials}
-                  storageKey={`course-draft:${course.id}`}
+                    ) : undefined
+                  }
+                />
+                <CourseGlanceSection
+                  course={course}
+                  glance={glance}
+                  rentalItems={shop.rentalItems}
                   t={t}
                 />
-                <ElearningCodesSection section={codes} counts={page.elearningCodes} t={t} />
-                <CourseFaqSection course={course} faq={faq} t={t} />
-                <CourseFormsRequirement
-                  {...formsPanel}
-                  {...formsSection}
-                  waiversPath={shopPath(shopSlug, "settings", "waivers")}
-                  t={t}
-                />
-              </DisclosureRowList>
-            </div>
+                <CourseDayByDaySection course={course} dayByDay={dayByDay} />
 
-            <StickyFormActions className="mt-8">
-              <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
-                {t("courses.edit.save")}
-              </SubmitButton>
-              <UnsavedChangesNote
-                unsavedLabel={t("courses.edit.unsavedChanges")}
-                restoredLabel={t("courses.edit.draftRestored")}
-                sections={noteSections.map((section) => ({
-                  id: section.id,
-                  unsavedSentence: t("courses.edit.unsavedInSection", { section: section.label }),
-                }))}
-                countSentences={noteSections.map((_, index) =>
-                  t("courses.edit.unsavedInSections", { count: index + 1 }),
-                )}
-              />
-              <FormStatus tone="danger">{errorText}</FormStatus>
-            </StickyFormActions>
-          </ConflictGuardedForm>
-        </UnsavedChangesGuard>
+                <DisclosureRowList>
+                  <CoursePhotosSection course={course} photos={photos} t={t} />
+                  <CourseEnrollSection course={course} enroll={enroll} levelAge={levelAge} t={t} />
+                  <CourseFeeCoversSection course={course} feeCovers={feeCovers} t={t} />
+                  <LearningMaterialsSection
+                    section={materials}
+                    stored={course.learningMaterials}
+                    storageKey={`course-draft:${course.id}`}
+                    t={t}
+                  />
+                  <ElearningCodesSection section={codes} counts={page.elearningCodes} t={t} />
+                  <CourseFaqSection course={course} faq={faq} />
+                  <CourseFormsRequirement
+                    {...formsPanel}
+                    {...formsSection}
+                    waiversPath={shopPath(shopSlug, "settings", "waivers")}
+                    t={t}
+                  />
+                </DisclosureRowList>
+              </div>
+
+              <StickyFormActions className="mt-8">
+                <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+                  {t("courses.edit.save")}
+                </SubmitButton>
+                <UnsavedChangesNote
+                  unsavedLabel={t("courses.edit.unsavedChanges")}
+                  restoredLabel={t("courses.edit.draftRestored")}
+                  sections={noteSections.map((section) => ({
+                    id: section.id,
+                    unsavedSentence: t("courses.edit.unsavedInSection", { section: section.label }),
+                  }))}
+                  countSentences={noteSections.map((_, index) =>
+                    t("courses.edit.unsavedInSections", { count: index + 1 }),
+                  )}
+                />
+                <FormStatus tone="danger">{errorText}</FormStatus>
+              </StickyFormActions>
+            </ConflictGuardedForm>
+          </UnsavedChangesGuard>
+        </StaffIntlProvider>
 
         <form action={visibilityAction} className="mt-8 border-t border-border pt-6">
           <SubmitButton

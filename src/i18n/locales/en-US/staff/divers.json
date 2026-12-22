@@ -263,8 +263,7 @@
     "photoSaved": "Photo saved.",
     "photoError": "Could not save the photo. Try again.",
     "photoConfirm": "Remove this photo?",
-    "photoRemoved": "Photo removed.",
-    "photoAdding": "Adding photo…"
+    "photoRemoved": "Photo removed."
   },
   "bookActivity": {
     "courseOrDiveLabel": "Departure",

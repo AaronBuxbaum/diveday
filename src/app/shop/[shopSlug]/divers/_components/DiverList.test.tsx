@@ -1,23 +1,21 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiverFilter, DiverSort } from "@/features/people/divers/roster";
-import { staffTranslator } from "@/i18n/staff-messages";
 
 // The list drives the URL as you type, so it reaches for the app router.
 
 import { navigateTo, router } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { DiverList, type RosterRow } from "./DiverList";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/divers"));
 
 afterEach(cleanup);
 beforeEach(() => {});
-
-const t = staffTranslator("en-US");
 
 /** One live diver, so a test can tap the row the roster is made of. */
 function rosterRow(overrides: Partial<RosterRow> = {}): RosterRow {
@@ -33,30 +31,6 @@ function rosterRow(overrides: Partial<RosterRow> = {}): RosterRow {
   };
 }
 
-const copy = {
-  addDiverLabel: t("divers.list.addDiverAction"),
-  viewAllDivers: t("divers.list.viewAllDivers"),
-  viewDivingToday: t("divers.list.viewDivingToday"),
-  viewNeedsAttention: t("divers.list.viewNeedsAttention"),
-  viewMissingContact: t("divers.list.viewMissingContact"),
-  viewNotBack: t("divers.list.viewNotBack"),
-  viewLapsedRegulars: t("divers.list.viewLapsedRegulars"),
-  lastDivedGroup: t("divers.list.lastDivedGroup"),
-  viewRemoved: t("divers.list.viewRemoved"),
-  viewsAriaLabel: t("divers.list.viewsAriaLabel"),
-  removedNote: t("divers.list.removedNote"),
-  countLabel: t("divers.list.pagination.total", { count: 0 }),
-  searchDiversLabel: t("divers.list.searchDiversLabel"),
-  searchPlaceholder: t("divers.list.searchPlaceholder"),
-  noDiversMatchView: t("divers.list.noDiversMatchView"),
-  noDiversOnFile: t("divers.list.noDiversOnFile"),
-  addOneHere: t("divers.list.addOneHere"),
-  emptyShowAll: t("divers.list.emptyShowAll"),
-  emptyImportBody: t("divers.list.emptyImportBody"),
-  emptyImportAction: t("divers.list.emptyImportAction"),
-  letterOther: t("divers.list.letterOther"),
-};
-
 function renderList({
   query = "",
   filter = "all" as DiverFilter,
@@ -69,12 +43,11 @@ function renderList({
   // Owner/manager by default — the only staffer the Deleted view exists for.
   canRestore = true,
   quickAddAction = (() => {}) as ((formData: FormData) => void) | null,
-  copyOverrides = {} as Partial<typeof copy>,
   // Null by default so no existing test's markup shifts; the pager arrives as
   // a rendered element in production too (it is a Server Component).
   pager = null as ReactNode,
 } = {}) {
-  return render(
+  return renderStaff(
     <DiverList
       rows={rows}
       total={total}
@@ -85,7 +58,6 @@ function renderList({
       importHref={importHref}
       canRestore={canRestore}
       quickAddAction={quickAddAction}
-      copy={{ ...copy, ...copyOverrides }}
       pager={pager}
     />,
   );
@@ -374,7 +346,6 @@ describe("DiverList ledger", () => {
     renderList({
       rows: [rosterRow()],
       total: 312,
-      copyOverrides: { countLabel: "312 divers" },
     });
     const count = screen.getByText("312 divers");
     expect(count.closest(".rounded-full")).toBeNull();
@@ -616,9 +587,8 @@ describe("DiverList removed view", () => {
         filter: "needs_attention" as DiverFilter,
         importHref: null,
         canRestore: false,
-        copy,
       };
-      const view = render(<DiverList {...props} query="" />);
+      const view = renderStaff(<DiverList {...props} query="" />);
       const input = screen.getByRole("searchbox", { name: "Search divers" });
 
       // The staffer searches; the debounce fires and commits `?q=mateo` to

@@ -7,6 +7,7 @@ import { RouteWaypoint } from "@/components/RouteWaypoint";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   DEFAULT_ROUTE_ZOOM,
   hasRoute,
@@ -17,24 +18,6 @@ import {
   routePathD,
 } from "@/lib/sites/dive-site-route";
 
-export type RouteEditorCopy = {
-  /** Shown instead of the map when the site has no coordinates yet. */
-  needsCoordinates: string;
-  labelLabel: string;
-  labelPlaceholder: string;
-  noteLabel: string;
-  notePlaceholder: string;
-  optional: string;
-  zoomLabel: string;
-  zoomIn: string;
-  zoomOut: string;
-  undo: string;
-  clear: string;
-  /** Live status, one resolved sentence per waypoint count (index 0 through `MAX_ROUTE_POINTS`). */
-  status: string[];
-  mapAriaLabel: string;
-};
-
 /** Draw a route on the site's terrain view. */
 export function RouteEditor({
   initialPoints,
@@ -43,7 +26,6 @@ export function RouteEditor({
   initialZoom,
   latitude,
   longitude,
-  copy,
 }: {
   initialPoints: RoutePoint[];
   initialLabel: string;
@@ -52,8 +34,8 @@ export function RouteEditor({
   /** The site's stored coordinates; null on a brand-new site with none typed yet. */
   latitude: number | null;
   longitude: number | null;
-  copy: RouteEditorCopy;
 }) {
+  const t = useStaffTranslations();
   const [points, setPoints] = useState<RoutePoint[]>(initialPoints);
   const [zoom, setZoom] = useState(initialZoom || DEFAULT_ROUTE_ZOOM);
   const [coordinates, setCoordinates] = useState<{ lat: number; lng: number } | null>(
@@ -103,7 +85,15 @@ export function RouteEditor({
     ]);
   }
 
-  const status = copy.status[points.length] ?? copy.status[copy.status.length - 1];
+  const count = Math.min(points.length, MAX_ROUTE_POINTS);
+  const status =
+    count === MAX_ROUTE_POINTS
+      ? t("diveSites.form.route.status.full", { count })
+      : count === 0
+        ? t("diveSites.form.route.status.empty")
+        : count === 1
+          ? t("diveSites.form.route.status.one")
+          : t("diveSites.form.route.status.some", { count });
 
   return (
     // The form's route section supplies the legend (ADR 20260827-the-shops-shelves).
@@ -115,7 +105,7 @@ export function RouteEditor({
         <>
           <div className="overflow-hidden rounded-lg border border-border">
             <MapEmbed
-              title={copy.mapAriaLabel}
+              title={t("diveSites.form.route.mapAriaLabel")}
               latitude={coordinates.lat}
               longitude={coordinates.lng}
               zoom={zoom}
@@ -123,7 +113,7 @@ export function RouteEditor({
             >
               <button
                 type="button"
-                aria-label={copy.mapAriaLabel}
+                aria-label={t("diveSites.form.route.mapAriaLabel")}
                 onClick={addPoint}
                 className="absolute inset-0 h-full w-full cursor-crosshair rounded-t-lg focus-visible:focus-ring-inset"
               />
@@ -165,14 +155,16 @@ export function RouteEditor({
               {status}
             </p>
             <span className="flex items-center gap-2">
-              <span className="text-sm font-medium text-muted">{copy.zoomLabel}</span>
+              <span className="text-sm font-medium text-muted">
+                {t("diveSites.form.route.zoomLabel")}
+              </span>
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(MIN_ROUTE_ZOOM, z - 1))}
                 disabled={zoom <= MIN_ROUTE_ZOOM}
                 className={buttonClass({ variant: "secondary", size: "sm" })}
               >
-                {copy.zoomOut}
+                {t("diveSites.form.route.zoomOut")}
               </button>
               <button
                 type="button"
@@ -180,7 +172,7 @@ export function RouteEditor({
                 disabled={zoom >= MAX_ROUTE_ZOOM}
                 className={buttonClass({ variant: "secondary", size: "sm" })}
               >
-                {copy.zoomIn}
+                {t("diveSites.form.route.zoomIn")}
               </button>
             </span>
             <span className="flex items-center gap-5">
@@ -190,7 +182,7 @@ export function RouteEditor({
                 disabled={points.length === 0}
                 className={buttonClass({ variant: "secondary", size: "sm" })}
               >
-                {copy.undo}
+                {t("diveSites.form.route.undo")}
               </button>
               <button
                 type="button"
@@ -198,32 +190,32 @@ export function RouteEditor({
                 disabled={points.length === 0}
                 className={buttonClass({ variant: "ghost", size: "sm", flush: true })}
               >
-                {copy.clear}
+                {t("diveSites.form.route.clear")}
               </button>
             </span>
           </div>
         </>
       ) : (
         // Nested in a section, so use the compact shared empty state.
-        <EmptyState title={copy.needsCoordinates} icon={false} />
+        <EmptyState title={t("diveSites.form.route.needsCoordinates")} icon={false} />
       )}
 
       <FieldGrid columns={2} className="mt-4">
-        <Field label={copy.labelLabel} hint={copy.optional}>
+        <Field label={t("diveSites.form.route.labelLabel")} hint={t("diveSites.form.optionalHint")}>
           <input
             name="routeLabel"
             maxLength={80}
             defaultValue={initialLabel}
-            placeholder={copy.labelPlaceholder}
+            placeholder={t("diveSites.form.route.labelPlaceholder")}
             className={controlClass}
           />
         </Field>
-        <Field label={copy.noteLabel} hint={copy.optional}>
+        <Field label={t("diveSites.form.route.noteLabel")} hint={t("diveSites.form.optionalHint")}>
           <input
             name="routeNote"
             maxLength={240}
             defaultValue={initialNote}
-            placeholder={copy.notePlaceholder}
+            placeholder={t("diveSites.form.route.notePlaceholder")}
             className={controlClass}
           />
         </Field>

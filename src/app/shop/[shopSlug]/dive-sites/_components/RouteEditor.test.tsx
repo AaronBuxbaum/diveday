@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { RouteEditor } from "./RouteEditor";
-import { routeEditorCopy } from "./route-editor-copy";
 
 afterEach(cleanup);
 
-const copy = routeEditorCopy(staffTranslator("en-US"));
+const t = staffTranslator("en-US");
+const copy = {
+  undo: t("diveSites.form.route.undo"),
+  clear: t("diveSites.form.route.clear"),
+  zoomIn: t("diveSites.form.route.zoomIn"),
+};
 
 const POINTS = [
   { x: 20, y: 30 },
@@ -18,7 +23,7 @@ const POINTS = [
 ];
 
 function renderEditor(points = POINTS) {
-  return render(
+  return renderStaff(
     <RouteEditor
       initialPoints={points}
       initialLabel=""
@@ -26,7 +31,6 @@ function renderEditor(points = POINTS) {
       initialZoom={15}
       latitude={25.0106}
       longitude={-80.3764}
-      copy={copy}
     />,
   );
 }
@@ -71,7 +75,10 @@ describe("RouteEditor's toolbar", () => {
     expect(zoomIn.parentElement?.parentElement).toBe(row);
     // A wrapped line with no status on it ends where the first line does.
     expect(row).toHaveClass("flex-wrap", "justify-end");
-    expect(screen.getByText(copy.status[POINTS.length]).parentElement).toBe(row);
+    expect(
+      screen.getByText(t("diveSites.form.route.status.some", { count: POINTS.length }))
+        .parentElement,
+    ).toBe(row);
   });
 
   it("sets Clear route's label on the column's edge: a flush quiet button", () => {

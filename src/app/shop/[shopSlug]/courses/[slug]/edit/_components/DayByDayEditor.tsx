@@ -8,40 +8,10 @@ import {
 } from "@/components/editor/RepeatingItemCard";
 import { byPlace } from "@/components/ui/by-place";
 import { controlClass, DateField, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
-import { fill, pluralForm } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_SCHEDULE_DAY_ITEMS, MAX_SCHEDULE_DAYS } from "@/lib/training/course-limits";
 import type { CourseScheduleDay } from "@/lib/training/courses";
 import { draftFieldValue } from "./UnsavedChangesGuard";
-
-/**
- * Every value is a plain ICU-style template string (e.g. "Day {number}"), never a function — the
- * day/item counts are unbounded and change purely client-side (add/remove row), so there is no
- * fixed set of server-rendered strings to hand down.
- */
-export interface DayByDayEditorCopy {
-  dayLabel: string;
-  removeDay: string;
-  dayTitleLabel: string;
-  dayTitlePlaceholder: string;
-  startTimeLabel: string;
-  endTimeLabel: string;
-  meetingPlaceLabel: string;
-  meetingPlacePlaceholder: string;
-  timeNoteLabel: string;
-  timeNoteDescription: string;
-  timeNoteTitle: string;
-  timeNotePlaceholder: string;
-  whatHappens: string;
-  /** "One item per line." — the same line the Included/Not included boxes carry. */
-  whatHappensHint: string;
-  itemsPlaceholder: string;
-  itemsOverMaxOne: string;
-  itemsOverMaxOther: string;
-  daysMaxOne: string;
-  daysMaxOther: string;
-  addDay: string;
-  optionalHint: string;
-}
 
 /**
  * Items that would actually be stored — blank lines don't count, because `sanitizeScheduleDays`
@@ -58,13 +28,12 @@ function countItems(items: string[]): number {
 export function DayByDayEditor({
   initialDays,
   storageKey,
-  copy,
 }: {
   initialDays: CourseScheduleDay[];
   /** The unsaved-work draft these rows are part of; see `draftFieldValue`. */
   storageKey: string;
-  copy: DayByDayEditorCopy;
 }) {
+  const t = useStaffTranslations();
   const [days, setDays] = useState<CourseScheduleDay[]>(initialDays);
   const hidden = useRef<HTMLInputElement>(null);
 
@@ -119,32 +88,36 @@ export function DayByDayEditor({
         );
         return (
           <RepeatingItemCard
-            title={<h4 className="font-medium">{fill(copy.dayLabel, { number: dayNumber })}</h4>}
+            title={
+              <h4 className="font-medium">
+                {t("courses.dayByDay.dayLabel", { number: dayNumber })}
+              </h4>
+            }
             remove={
               <button
                 type="button"
                 onClick={() => removeDay(dayIndex)}
                 className={repeatingItemRemoveClass}
               >
-                {copy.removeDay}
+                {t("courses.dayByDay.removeDay")}
               </button>
             }
           >
             <FieldGrid columns={1}>
-              <Field label={fill(copy.dayTitleLabel, { number: dayNumber })}>
+              <Field label={t("courses.dayByDay.dayTitleLabel", { number: dayNumber })}>
                 <input
                   required={started}
                   value={day.title}
                   onChange={(event) => updateDay(dayIndex, { title: event.target.value })}
                   maxLength={160}
-                  placeholder={copy.dayTitlePlaceholder}
+                  placeholder={t("courses.dayByDay.dayTitlePlaceholder")}
                   className={controlClass}
                 />
               </Field>
               <FieldGrid columns={2}>
                 <Field
-                  label={fill(copy.startTimeLabel, { number: dayNumber })}
-                  hint={copy.optionalHint}
+                  label={t("courses.dayByDay.startTimeLabel", { number: dayNumber })}
+                  hint={t("courses.edit.optionalHint")}
                 >
                   <DateField
                     type="time"
@@ -153,8 +126,8 @@ export function DayByDayEditor({
                   />
                 </Field>
                 <Field
-                  label={fill(copy.endTimeLabel, { number: dayNumber })}
-                  hint={copy.optionalHint}
+                  label={t("courses.dayByDay.endTimeLabel", { number: dayNumber })}
+                  hint={t("courses.edit.optionalHint")}
                 >
                   <DateField
                     type="time"
@@ -164,28 +137,28 @@ export function DayByDayEditor({
                 </Field>
               </FieldGrid>
               <Field
-                label={fill(copy.meetingPlaceLabel, { number: dayNumber })}
-                hint={copy.optionalHint}
+                label={t("courses.dayByDay.meetingPlaceLabel", { number: dayNumber })}
+                hint={t("courses.edit.optionalHint")}
               >
                 <input
                   value={day.meetingPlace ?? ""}
                   onChange={(event) => updateDay(dayIndex, { meetingPlace: event.target.value })}
                   maxLength={240}
-                  placeholder={copy.meetingPlacePlaceholder}
+                  placeholder={t("courses.dayByDay.meetingPlacePlaceholder")}
                   className={controlClass}
                 />
               </Field>
               <Field
-                label={fill(copy.timeNoteLabel, { number: dayNumber })}
-                hint={copy.optionalHint}
-                description={copy.timeNoteDescription}
+                label={t("courses.dayByDay.timeNoteLabel", { number: dayNumber })}
+                hint={t("courses.edit.optionalHint")}
+                description={t("courses.dayByDay.timeNoteDescription")}
               >
                 <input
                   value={day.timeNote ?? ""}
                   onChange={(event) => updateDay(dayIndex, { timeNote: event.target.value })}
                   maxLength={120}
-                  placeholder={copy.timeNotePlaceholder}
-                  title={copy.timeNoteTitle}
+                  placeholder={t("courses.dayByDay.timeNotePlaceholder")}
+                  title={t("courses.dayByDay.timeNoteTitle")}
                   className={controlClass}
                 />
               </Field>
@@ -193,18 +166,12 @@ export function DayByDayEditor({
 
             <FieldGrid columns={1} className="mt-4">
               <Field
-                label={fill(copy.whatHappens, { number: dayNumber })}
-                hint={copy.optionalHint}
-                description={copy.whatHappensHint}
+                label={t("courses.dayByDay.whatHappens", { number: dayNumber })}
+                hint={t("courses.edit.optionalHint")}
+                description={t("courses.edit.oneItemPerLine")}
                 error={
                   countItems(day.items) > MAX_SCHEDULE_DAY_ITEMS
-                    ? fill(
-                        pluralForm(MAX_SCHEDULE_DAY_ITEMS, {
-                          one: copy.itemsOverMaxOne,
-                          other: copy.itemsOverMaxOther,
-                        }),
-                        { max: MAX_SCHEDULE_DAY_ITEMS },
-                      )
+                    ? t("courses.dayByDay.itemsOverMax", { max: MAX_SCHEDULE_DAY_ITEMS })
                     : undefined
                 }
               >
@@ -213,7 +180,7 @@ export function DayByDayEditor({
                   onChange={(event) => updateItems(dayIndex, event.target.value)}
                   rows={6}
                   maxLength={MAX_SCHEDULE_DAY_ITEMS * 200}
-                  placeholder={copy.itemsPlaceholder}
+                  placeholder={t("courses.dayByDay.itemsPlaceholder")}
                   className={textareaClassFor(6)}
                 />
               </Field>
@@ -228,11 +195,8 @@ export function DayByDayEditor({
         className={`${repeatingItemAddClass} self-start`}
       >
         {days.length >= MAX_SCHEDULE_DAYS
-          ? fill(
-              pluralForm(MAX_SCHEDULE_DAYS, { one: copy.daysMaxOne, other: copy.daysMaxOther }),
-              { max: MAX_SCHEDULE_DAYS },
-            )
-          : copy.addDay}
+          ? t("courses.dayByDay.daysMax", { max: MAX_SCHEDULE_DAYS })
+          : t("courses.dayByDay.addDay")}
       </button>
     </div>
   );

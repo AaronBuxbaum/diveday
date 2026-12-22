@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { LazySiteMap } from "@/components/map/LazySiteMap";
 import { MapWheelHint } from "@/components/map/MapWheelHint";
 import type { MapPin, MapPinDetails, ShopAnchor } from "@/components/map/SiteMap";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 import type { CatalogMapPin } from "../catalog-map-pins";
 import { FilterByMapSwitch, useMapFollow } from "./useMapFollow";
@@ -13,13 +14,8 @@ export function CatalogMapLayout({
   viewportStorageKey,
   pins: compactPins,
   catalogPageHref,
-  openSiteLabel,
   loadDetails,
-  detailWords,
-  clusterLabel,
-  zoomHint,
   views,
-  followLabel,
   areaCount,
   scoped,
   baseHref,
@@ -29,19 +25,18 @@ export function CatalogMapLayout({
   viewportStorageKey?: string;
   pins: CatalogMapPin[];
   catalogPageHref: string;
-  openSiteLabel: string;
   loadDetails: (slug: string) => Promise<MapPinDetails | null>;
-  detailWords: { loading: string; unavailable: string };
-  clusterLabel: string;
-  zoomHint: string;
   views?: ReactNode;
-  /** The words on the map's switch, and the count it shows while on. */
-  followLabel: string;
   areaCount: string;
   scoped: boolean;
   baseHref: string;
   children: ReactNode;
 }) {
+  const t = useStaffTranslations();
+  const openSiteLabel = t("diveSites.map.openSite");
+  const loading = t("diveSites.map.loadingDetails");
+  const unavailable = t("diveSites.map.detailsUnavailable");
+  const pinDetailsWords = useMemo(() => ({ loading, unavailable }), [loading, unavailable]);
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const follow = useMapFollow({ scoped, baseHref });
 
@@ -92,7 +87,7 @@ export function CatalogMapLayout({
         data-testid="map-container"
         className="relative isolate h-[440px] w-full overflow-hidden rounded-xl border border-border bg-surface shadow-sm sm:h-[540px] lg:h-[620px]"
       >
-        <MapWheelHint hint={zoomHint}>
+        <MapWheelHint hint={t("diveSites.map.zoomHint")}>
           <LazySiteMap
             viewportStorageKey={viewportStorageKey}
             center={defaultCenter}
@@ -100,8 +95,8 @@ export function CatalogMapLayout({
             shopAnchor={shopAnchor}
             pins={pins}
             loadPinDetails={loadPinDetails}
-            pinDetailsWords={detailWords}
-            clusterLabel={clusterLabel}
+            pinDetailsWords={pinDetailsWords}
+            clusterLabel={t("diveSites.map.clusterLabel")}
             selectedPinId={selectedPinId}
             onSelectPin={setSelectedPinId}
             onViewChange={follow.onViewChange}
@@ -116,7 +111,7 @@ export function CatalogMapLayout({
         <FilterByMapSwitch
           following={follow.following}
           onToggle={follow.toggle}
-          label={followLabel}
+          label={t("diveSites.list.followMap")}
           count={areaCount}
         />
       </div>

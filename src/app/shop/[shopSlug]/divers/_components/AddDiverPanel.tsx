@@ -15,9 +15,8 @@ import { FieldActions } from "@/components/ui/form";
 import { ShopNotice } from "@/components/ui/outcome";
 import type { ShopSurface } from "@/features/accounts/session";
 import { getNewDiverPage } from "@/features/people/new-diver-page";
-import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { PARTY_FIRST_ROW, PARTY_FORM, PARTY_MAX } from "@/lib/bookings/seat-party-form";
 import { maxPlausibleBirthDate } from "@/lib/people/age";
 import { noDiveDayNeedsSaying } from "@/lib/people/name-match-evidence";
@@ -29,7 +28,23 @@ import { createDiverFormAction } from "../add-diver-actions";
 import { NOTICES } from "./add-diver-notices";
 import { PartyOnFileChoices } from "./PartyOnFileChoices";
 import { PartyRows } from "./PartyRows";
-import { type ExtrasCopy, PersonExtras } from "./PersonExtras";
+import { PersonExtras } from "./PersonExtras";
+
+const PARTY_WORDS = [
+  "divers.page.party.add",
+  "divers.page.party.person",
+  "divers.page.party.remove",
+  "divers.page.party.removeFor",
+  "divers.page.party.under18",
+  "divers.page.party.under18Hint",
+  "divers.page.party.dob",
+  "divers.page.party.dobHint",
+  "divers.page.fullNameLabel",
+  "divers.page.emailLabel",
+  "divers.page.phoneLabel",
+  "participants.roster.typeLabel",
+  "manifest.participantType",
+] as const;
 
 /** What the roster's URL carries into its add panel (`/divers?add=1`). */
 export type AddDiverSearch = {
@@ -169,16 +184,6 @@ export async function AddDiverPanel({
   const banner = noticeFromParam(notice, NOTICES);
   const noticeText = banner ? t(banner.key) : null;
   const noticeIsError = banner?.tone === "danger";
-  const extrasCopy: ExtrasCopy = {
-    comingAs: t("participants.roster.typeLabel"),
-    types: Object.fromEntries(
-      PARTICIPANT_TYPES.map((type) => [type, staffParticipantTypeLabel(t, type)]),
-    ) as ExtrasCopy["types"],
-    under18: t("divers.page.party.under18"),
-    under18Hint: t("divers.page.party.under18Hint"),
-    dob: t("divers.page.party.dob"),
-    dobHint: t("divers.page.party.dobHint"),
-  };
   const dobMax = maxPlausibleBirthDate();
 
   // A wait-list entry is the one form that needs a way to reach the diver when
@@ -302,15 +307,10 @@ export async function AddDiverPanel({
         <input type="hidden" name="waitlist" value={waitlistParam ?? ""} />
         <input type="hidden" name="request" value={requestParam ?? ""} />
         {party ? (
-          <>
+          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={PARTY_WORDS}>
             <KeepTypedOnRefusal form={PARTY_FORM} scope={keptScope} restore={noticeIsError} />
             <div className="col-span-full">
-              <PersonExtras
-                row={PARTY_FIRST_ROW}
-                typeField="participantType"
-                copy={extrasCopy}
-                dobMax={dobMax}
-              />
+              <PersonExtras row={PARTY_FIRST_ROW} typeField="participantType" dobMax={dobMax} />
             </div>
             {onFileRows.length > 0 ? (
               <PartyOnFileChoices
@@ -320,22 +320,8 @@ export async function AddDiverPanel({
                 timeZone={shop.timezone}
               />
             ) : null}
-            <PartyRows
-              keptScope={keptScope}
-              restore={noticeIsError}
-              dobMax={dobMax}
-              copy={{
-                add: t("divers.page.party.add"),
-                person: t.raw("divers.page.party.person"),
-                name: t("divers.page.fullNameLabel"),
-                email: t("divers.page.emailLabel"),
-                phone: t("divers.page.phoneLabel"),
-                extras: extrasCopy,
-                remove: t("divers.page.party.remove"),
-                removeFor: t.raw("divers.page.party.removeFor"),
-              }}
-            />
-          </>
+            <PartyRows keptScope={keptScope} restore={noticeIsError} dobMax={dobMax} />
+          </StaffIntlProvider>
         ) : null}
         <FieldActions>
           <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
