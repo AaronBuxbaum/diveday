@@ -65,6 +65,8 @@ cannot see it.
 | Adding a seat from the readiness link | `src/app/(token)/ready/[token]/booking-actions.ts` `addSeatFromReady` | IP, **and** the booking the seats join (spent only once the page has decided the lead may add one) | `RATE_LIMITS.booking` (30/hour) + `RATE_LIMITS.readyAddSeatByBooking` (10/hour) — the link is shared by design, so the booking bucket stops one link sprayed from many addresses from filling the boat |
 | Emailing a fresh trip-prep link from a dead one | `src/app/(token)/ready/[token]/booking-actions.ts` | IP, **and** the booking whose inbox receives it | `RATE_LIMITS.capabilityAction` (60/hour) + `RATE_LIMITS.readinessLinkResendByBooking` (5/hour) |
 | Opening one of the diver's other days from "Your days" on `/ready` | `src/app/(token)/ready/[token]/your-days-actions.ts` | IP; it mails nothing (#4059) | `RATE_LIMITS.capabilityAction` (60/hour) |
+| Files a link opens: a Wallet pass, the diver's photo, the boat list's CSV | `src/app/(token)/ready/[token]/wallet/`, `ready/[token]/photo/[assetId]/route.ts`, `boat-list/[token]/csv/route.ts` | IP, checked before the token is looked up (`tokenRoute`) | `RATE_LIMITS.capabilityDownload` (300/hour) per bucket: a page draws them, and a dock shares one IP |
+| Staff calendar feed | `src/app/calendar/[token]/route.ts` | feed token, not IP: one calendar provider polls for every subscriber | `RATE_LIMITS.calendarFeed` (120/hour) |
 | Seat-claim link | `src/app/(token)/claim/[token]/actions.ts` | IP | `RATE_LIMITS.capabilityAction` (60/hour) |
 | Address autocomplete in shop settings | `src/app/shop/[shopSlug]/settings/shop-actions.ts` | signed-in staff member | `RATE_LIMITS.addressLookup` (120/hour) |
 | A fresh waiver link from the roster | `src/app/shop/[shopSlug]/trips/[id]/roster-waiver-actions.ts` `sendNewWaiverAction` | signed-in staff member | `RATE_LIMITS.staffSendByActor` (60/hour) — refused with the `send-limit` notice |
@@ -75,6 +77,7 @@ cannot see it.
 | A note to everyone on a departure | `src/app/shop/[shopSlug]/trips/[id]/departure-note-actions.ts` `holdDepartureNoteAction` | signed-in staff member | `RATE_LIMITS.staffSendByActor` (60/hour) — refused with the `rate_limited` reason |
 | Core Web Vitals beacon | `src/app/api/vitals/route.ts` | IP | `RATE_LIMITS.webVitalsBeacon` (300/hour) |
 | CSP violation report | `src/app/api/csp-report/route.ts` | IP | `RATE_LIMITS.cspReport` (120/hour) |
+| Apple Wallet's device log | `src/app/api/wallet/v1/log/route.ts` | IP | `RATE_LIMITS.walletDeviceLog` (60/hour) |
 | Failed cert check's page-shape report | `src/app/actions/agency-check-report.ts` | staffer, shop | `RATE_LIMITS.agencyCheckReportByPerson` (30/hour), `RATE_LIMITS.agencyCheckReportByShop` (120/hour) |
 
 Five notes the table can't carry:

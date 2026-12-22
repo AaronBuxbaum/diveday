@@ -1,81 +1,55 @@
-import { auth } from "@/db/accounts/auth";
-import { loadActiveStaffRoles } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
-import { getShopById } from "@/db/shop-setup/shops";
 import {
   paletteAnswerFacts,
   paletteAnswerView,
   paletteQueryNames,
 } from "@/features/day/palette-answer";
-import { EMPTY_RESULTS, resolveRecentRecords, searchShop } from "@/features/platform/search";
+import { resolveRecentRecords, searchShop } from "@/features/platform/search";
+import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { isStaff } from "@/lib/accounts/authz";
 import { parseRecentParam } from "@/lib/platform/recent-refs";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-
-const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
 /**
  * The command palette's only data source. A GET so the browser can fire one per keystroke without
  * queuing behind Server Actions' per-client POST serialization (or behind an in-flight mutation
  * action).
  */
-export async function GET(request: Request) {
-  const session = await auth();
-  // A pre-filter, not the gate.
-  if (!session?.user || !isStaff(session.user.roles)) {
-    return Response.json({ error: "authentication_required" }, { status: 401, headers: NO_STORE });
-  }
+export const GET = staffApiRoute({
+  run: async ({ request, db, shop }) => {
+    const { searchParams } = new URL(request.url);
+    const query = searchParams.get("q") ?? "";
 
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.get("q") ?? "";
+    const locale = await requestLocale(shop.defaultLocale);
+    // ⌘K opening on its recents: the device holds ids, the words are read here.
+    if (searchParams.has("recent")) {
+      const refs = parseRecentParam(searchParams.get("recent"));
+      const recent = await resolveRecentRecords(db, shop.id, refs, shop.timezone, locale);
+      return Response.json({ ...recent, answer: null }, { headers: STAFF_API_NO_STORE });
+    }
+    const results = await searchShop(db, shop.id, query, shop.timezone, locale);
+    // **Ask it, and it answers** (ADR 20260906-before-you-ask, decision 3).
+    const now = nowDate();
+    const naming = paletteQueryNames({
+      query,
+      today: calendarDateInTimezone(now, shop.timezone),
+      locale,
+      divers: results.divers,
+      trips: results.trips,
+    });
+    const facts = naming
+      ? await paletteAnswerFacts(db, { shopId: shop.id, naming, timeZone: shop.timezone, now })
+      : null;
+    const answer = facts
+      ? paletteAnswerView(facts, {
+          shopSlug: shop.slug,
+          locale,
+          timeZone: shop.timezone,
+          t: staffTranslator(locale),
+        })
+      : null;
 
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  // The tenant could not be established.
-  if (!shop) {
-    return Response.json(EMPTY_RESULTS, { headers: NO_STORE });
-  }
-
-  // The gate that decides: live roles, re-read on every keystroke's request. `loadActiveStaffRoles`
-  // exists for that window (ADR 20260724-role-authorization): it is null for a deleted person, a
-  // disabled account, or someone who was never this shop's, and the roles it does return are the
-  // `person_roles` of right now.
-  const roles = await loadActiveStaffRoles(db, shop.id, session.user.personId);
-  if (!roles || !isStaff(roles)) {
-    return Response.json({ error: "authentication_required" }, { status: 401, headers: NO_STORE });
-  }
-
-  const locale = await requestLocale(shop.defaultLocale);
-  // ⌘K opening on its recents: the device holds ids, the words are read here.
-  if (searchParams.has("recent")) {
-    const refs = parseRecentParam(searchParams.get("recent"));
-    const recent = await resolveRecentRecords(db, shop.id, refs, shop.timezone, locale);
-    return Response.json({ ...recent, answer: null }, { headers: NO_STORE });
-  }
-  const results = await searchShop(db, session.user.shopId, query, shop.timezone, locale);
-  // **Ask it, and it answers** (ADR 20260906-before-you-ask, decision 3).
-  const now = nowDate();
-  const naming = paletteQueryNames({
-    query,
-    today: calendarDateInTimezone(now, shop.timezone),
-    locale,
-    divers: results.divers,
-    trips: results.trips,
-  });
-  const facts = naming
-    ? await paletteAnswerFacts(db, { shopId: shop.id, naming, timeZone: shop.timezone, now })
-    : null;
-  const answer = facts
-    ? paletteAnswerView(facts, {
-        shopSlug: shop.slug,
-        locale,
-        timeZone: shop.timezone,
-        t: staffTranslator(locale),
-      })
-    : null;
-
-  return Response.json({ ...results, answer }, { headers: NO_STORE });
-}
+    return Response.json({ ...results, answer }, { headers: STAFF_API_NO_STORE });
+  },
+});

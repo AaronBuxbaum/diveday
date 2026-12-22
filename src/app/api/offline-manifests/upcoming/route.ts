@@ -1,11 +1,7 @@
-import {
-  authorizeOfflineManifestStaff,
-  OFFLINE_MANIFEST_NO_STORE,
-} from "@/app/api/offline-manifests/staff-context";
 import { listTripIdsInOfflineManifestWindow } from "@/db/trips/trips";
 import { buildOfflineManifestCopies } from "@/features/boarding/offline-manifest-snapshots";
+import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
-import { withE2EApiTiming } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 
 // See ADR 20260726-shopwide-offline-manifest-priming: 48 hours covers "today
@@ -39,29 +35,23 @@ const AUTO_SAVE_WINDOW_MS = 48 * 60 * 60 * 1000;
  * asks `GET /api/offline-manifests/identity` instead, which answers with one
  * string and none of this.
  */
-async function getUpcomingManifests(request: Request) {
-  const access = await authorizeOfflineManifestStaff();
-  if (access.ok === false) return access.response;
-  if (!speaksRollCallProtocol(request))
-    return Response.json(
-      { error: "offline_update_required" },
-      { status: 426, headers: OFFLINE_MANIFEST_NO_STORE },
+export const GET = staffApiRoute({
+  timedAs: "/api/offline-manifests/upcoming GET",
+  run: async ({ request, db, shop, user }) => {
+    if (!speaksRollCallProtocol(request))
+      return Response.json(
+        { error: "offline_update_required" },
+        { status: 426, headers: STAFF_API_NO_STORE },
+      );
+
+    const now = nowDate();
+    const tripIds = await listTripIdsInOfflineManifestWindow(
+      db,
+      shop.id,
+      now,
+      new Date(now.getTime() + AUTO_SAVE_WINDOW_MS),
     );
-  const { db, shop, user } = access;
-
-  const now = nowDate();
-  const tripIds = await listTripIdsInOfflineManifestWindow(
-    db,
-    shop.id,
-    now,
-    new Date(now.getTime() + AUTO_SAVE_WINDOW_MS),
-  );
-  const body = await buildOfflineManifestCopies(db, shop, user.personId, tripIds);
-  return Response.json(body, { headers: OFFLINE_MANIFEST_NO_STORE });
-}
-
-export function GET(request: Request) {
-  return withE2EApiTiming("/api/offline-manifests/upcoming GET", () =>
-    getUpcomingManifests(request),
-  );
-}
+    const body = await buildOfflineManifestCopies(db, shop, user.personId, tripIds);
+    return Response.json(body, { headers: STAFF_API_NO_STORE });
+  },
+});

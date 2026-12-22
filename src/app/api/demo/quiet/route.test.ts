@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
 import {
   DEV_DEMO_QUIET_KEY,
@@ -6,8 +7,11 @@ import {
 } from "@/features/demo/quiet-demo-device";
 import { GET } from "./route";
 
-function open(query: string) {
-  return GET(new Request(`http://localhost:3000/api/demo/quiet${query}`));
+async function open(query: string) {
+  const response = await GET(new Request(`http://localhost:3000/api/demo/quiet${query}`), {
+    params: Promise.resolve({}),
+  });
+  return new NextResponse(null, response);
 }
 
 describe("GET /api/demo/quiet", () => {

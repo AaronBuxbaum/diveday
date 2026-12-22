@@ -1,12 +1,4 @@
-import { getDb } from "@/db/client";
-import {
-  configuredWalletPlatforms,
-  walletDepartureResponse,
-} from "@/features/boarding/wallet-pass";
-import { connectionForRoute } from "@/features/platform/render-connection";
+import { walletDeparture } from "@/features/boarding/wallet-pass";
+import { tokenRoute } from "@/features/platform/token-route";
 
-export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
-  await connectionForRoute("/ready/[token]/wallet");
-  if (!configuredWalletPlatforms().length) return new Response(null, { status: 404 });
-  return walletDepartureResponse(await getDb(), request, (await params).token);
-}
+export const GET = tokenRoute(walletDeparture("/ready/[token]/wallet"));

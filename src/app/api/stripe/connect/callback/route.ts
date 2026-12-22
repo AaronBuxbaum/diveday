@@ -1,91 +1,70 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { canPerson } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { getShopById } from "@/db/shop-setup/shops";
-import { requireStaffSession } from "@/features/accounts/session";
+import { staffCallbackRoute } from "@/features/platform/staff-callback-route";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import {
   connectProviderFromEnvironment,
   STRIPE_CONNECT_STATE_COOKIE,
   stripeConnectCallbackUrl,
 } from "@/lib/money/payments/connect";
-import { type NoticeArg, noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 
 /**
  * Stripe's one fixed OAuth redirect target. The signed-in staff session and
  * state cookie identify the initiating shop after Stripe returns.
  */
-export async function GET(request: Request) {
-  const session = await requireStaffSession();
-  const landOnSettings = <Code extends string>(notice: NoticeArg<Code>) =>
-    NextResponse.redirect(
-      new URL(noticeUrl(shopPath(session.user.shopSlug, "settings"), notice), request.url),
-    );
-  const url = new URL(request.url);
+export const GET = staffCallbackRoute({
+  allow: "managePaymentSettings",
+  refusal: "not-authorized",
+  landing: ["settings"],
+  run: async ({ request, db, session, land }) => {
+    const url = new URL(request.url);
 
-  const cookieStore = await cookies();
-  const expectedState = cookieStore.get(STRIPE_CONNECT_STATE_COOKIE)?.value;
-  cookieStore.delete(STRIPE_CONNECT_STATE_COOKIE);
+    const cookieStore = await cookies();
+    const expectedState = cookieStore.get(STRIPE_CONNECT_STATE_COOKIE)?.value;
+    cookieStore.delete(STRIPE_CONNECT_STATE_COOKIE);
 
-  const dbForShop = await getDb();
+    // A demo shop is never connected through OAuth: anyone can own one, and a
+    // real connection would let it manage genuine money it can't reconcile. The
+    // one Stripe account a demo ever holds is the canonical demo's test-mode
+    // account, written from configuration by `syncDemoStripeAccount` and only
+    // ever called with the test-mode key (ADR 20261009-demo-test-mode-payments);
+    // every other demo stays "not connected", and `getShopStripeAccount` hides
+    // any demo account a live key would reach.
+    const shop = await getShopById(db, session.user.shopId);
+    if (shop?.isDemo) {
+      return land("connect-failed");
+    }
 
-  // Re-check against live roles, not just the session that started the OAuth
-  // round trip (H-20260724-staff-role-reach, ADR 20260724-role-authorization): the state cookie is
-  // valid for up to ten minutes, long enough for the initiator to be
-  // demoted or disabled before Stripe redirects back.
-  const canPayments = await canPerson(
-    dbForShop,
-    session.user.shopId,
-    session.user.personId,
-    "managePaymentSettings",
-  );
-  if (!canPayments) {
-    return landOnSettings("not-authorized");
-  }
+    const error = url.searchParams.get("error");
+    const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    if (error || !code || !state || !expectedState || state !== expectedState) {
+      return land("connect-failed");
+    }
 
-  // A demo shop is never connected through OAuth: anyone can own one, and a
-  // real connection would let it manage genuine money it can't reconcile. The
-  // one Stripe account a demo ever holds is the canonical demo's test-mode
-  // account, written from configuration by `syncDemoStripeAccount` and only
-  // ever called with the test-mode key (ADR 20261009-demo-test-mode-payments);
-  // every other demo stays "not connected", and `getShopStripeAccount` hides
-  // any demo account a live key would reach.
-  const shop = await getShopById(dbForShop, session.user.shopId);
-  if (shop?.isDemo) {
-    return landOnSettings("connect-failed");
-  }
+    const appHost = publicAppUrl();
+    if (!appHost) {
+      return land("not-configured");
+    }
 
-  const error = url.searchParams.get("error");
-  const code = url.searchParams.get("code");
-  const state = url.searchParams.get("state");
-  if (error || !code || !state || !expectedState || state !== expectedState) {
-    return landOnSettings("connect-failed");
-  }
+    const provider = connectProviderFromEnvironment();
+    const result = await provider.exchangeCode(code, stripeConnectCallbackUrl(appHost));
+    if (result.status !== "connected") {
+      return land("connect-failed");
+    }
 
-  const appHost = publicAppUrl();
-  if (!appHost) {
-    return landOnSettings("not-configured");
-  }
+    await upsertShopStripeAccount(db, session.user.shopId, result.stripeAccountId);
+    const status = await provider.retrieveAccountStatus(result.stripeAccountId);
+    if (status.status === "ok") {
+      await setShopStripeAccountStatus(db, result.stripeAccountId, {
+        chargesEnabled: status.account.chargesEnabled,
+        payoutsEnabled: status.account.payoutsEnabled,
+        detailsSubmitted: status.account.detailsSubmitted,
+        defaultCurrency: status.account.defaultCurrency,
+      });
+    }
 
-  const provider = connectProviderFromEnvironment();
-  const result = await provider.exchangeCode(code, stripeConnectCallbackUrl(appHost));
-  if (result.status !== "connected") {
-    return landOnSettings("connect-failed");
-  }
-
-  const db = await getDb();
-  await upsertShopStripeAccount(db, session.user.shopId, result.stripeAccountId);
-  const status = await provider.retrieveAccountStatus(result.stripeAccountId);
-  if (status.status === "ok") {
-    await setShopStripeAccountStatus(db, result.stripeAccountId, {
-      chargesEnabled: status.account.chargesEnabled,
-      payoutsEnabled: status.account.payoutsEnabled,
-      detailsSubmitted: status.account.detailsSubmitted,
-      defaultCurrency: status.account.defaultCurrency,
-    });
-  }
-
-  return landOnSettings("connected");
-}
+    return land("connected");
+  },
+});

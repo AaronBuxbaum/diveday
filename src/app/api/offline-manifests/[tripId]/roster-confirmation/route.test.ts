@@ -1,17 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
+import { auth } from "@/db/accounts/auth";
+import { getDb } from "@/db/client";
+import "@/test/harness";
 import { signRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { aShop } from "@/test/shop";
 import { staffSession } from "@/test/staff-session";
 
-vi.mock("@/app/api/offline-manifests/staff-context", () => ({
-  authorizeOfflineManifestStaff: vi.fn(),
-  OFFLINE_MANIFEST_NO_STORE: { "Cache-Control": "private, no-store" },
+vi.mock("@/db/shop-setup/shops", () => ({
+  getShopById: vi.fn(),
+  getShopOfflineErasureEpoch: vi.fn(),
 }));
-vi.mock("@/db/shop-setup/shops", () => ({ getShopOfflineErasureEpoch: vi.fn() }));
-const { getShopOfflineErasureEpoch } = await import("@/db/shop-setup/shops");
-const { authorizeOfflineManifestStaff } = await import("@/app/api/offline-manifests/staff-context");
+vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn(), loadActiveStaffRoles: vi.fn() }));
+const { getShopById, getShopOfflineErasureEpoch } = await import("@/db/shop-setup/shops");
+const { loadActiveStaffRoles } = await import("@/db/accounts/authz");
 const { POST } = await import("./route");
 const tripId = "11111111-1111-4111-8111-111111111111";
 const nonce = "22222222-2222-4222-8222-222222222222";
@@ -36,19 +38,17 @@ const request = (value: unknown) =>
     body: JSON.stringify({ checkpoint: "departure", readCompletedAt, ...(value as object) }),
   });
 
-const staffer = (liveSessionId?: string): DiveDaySession["user"] => ({
-  ...staffSession({ shopId, shopSlug: "reef-divers", personId: "staff-1" }).user,
-  sessionId: liveSessionId,
-});
+const signIn = (liveSessionId?: string) => {
+  const { user } = staffSession({ shopId, shopSlug: "reef-divers", personId: "staff-1" });
+  vi.mocked(auth).mockResolvedValue({ user: { ...user, sessionId: liveSessionId } });
+};
 
 beforeEach(() => {
   vi.mocked(getShopOfflineErasureEpoch).mockResolvedValue(4);
-  vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
-    ok: true,
-    db: EMPTY_DB,
-    shop: aShop({ id: shopId }),
-    user: staffer(sessionId),
-  });
+  vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
+  vi.mocked(getShopById).mockResolvedValue(aShop({ id: shopId }));
+  vi.mocked(loadActiveStaffRoles).mockResolvedValue(["captain"]);
+  signIn(sessionId);
 });
 
 it("refuses a rendered roster if an erasure occurred before confirmation", async () => {
@@ -117,20 +117,17 @@ it("refuses a different or absent completed read time", async () => {
 });
 
 it("refuses a different session in the same shop", async () => {
-  vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
-    ok: true,
-    db: EMPTY_DB,
-    shop: aShop({ id: shopId }),
-    user: staffer("session-two"),
-  });
+  signIn("session-two");
   expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(403);
 });
 
 it("does not accept an old proof after session revocation", async () => {
-  vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
-    ok: false,
-    response: new Response(null, { status: 401 }),
-  });
+  vi.mocked(auth).mockResolvedValue(null);
+  expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(401);
+});
+
+it("refuses a staffer whose live roles are gone", async () => {
+  vi.mocked(loadActiveStaffRoles).mockResolvedValue(null);
   expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(401);
 });
 
@@ -143,12 +140,7 @@ it("refuses tampered challenges and missing session identity", async () => {
       })
     ).status,
   ).toBe(403);
-  vi.mocked(authorizeOfflineManifestStaff).mockResolvedValue({
-    ok: true,
-    db: EMPTY_DB,
-    shop: aShop({ id: shopId }),
-    user: staffer(),
-  });
+  signIn();
   expect((await POST(request({ nonce, proof, renderId }), { params })).status).toBe(403);
 });
 

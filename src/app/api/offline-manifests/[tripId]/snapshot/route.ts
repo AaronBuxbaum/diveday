@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { issueOfflineManifestSnapshotAtSchedule } from "@/features/boarding/offline-manifest-snapshots";
-import { isCrossSiteHeaders } from "@/features/platform/same-origin";
+import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
 import type {
   OfflineManifestSnapshotRequest,
   OfflineManifestSnapshotResponse,
 } from "@/lib/boarding/offline-manifests";
 import { speaksRollCallProtocol } from "@/lib/boarding/roll-call-protocol";
 import { uuidParam } from "@/lib/platform/uuid";
-import { authorizeOfflineManifestStaff, OFFLINE_MANIFEST_NO_STORE } from "../../staff-context";
 
 const counter = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const instant = z
@@ -41,53 +40,41 @@ const bodySchema = z.object({
  * proxy the handler's own `request.url` need not carry the page's origin, and
  * the page's own save sends an `Origin`.
  */
-export async function POST(request: Request, { params }: { params: Promise<{ tripId: string }> }) {
-  if (isCrossSiteHeaders(request.headers)) {
-    return Response.json(
-      { error: "forbidden" },
-      { status: 403, headers: OFFLINE_MANIFEST_NO_STORE },
+export const POST = staffApiRoute<{ tripId: string }>({
+  run: async ({ request, params, db, shop }) => {
+    if (!speaksRollCallProtocol(request))
+      return Response.json(
+        { error: "offline_update_required" },
+        { status: 426, headers: STAFF_API_NO_STORE },
+      );
+    const tripId = uuidParam(params.tripId);
+    if (!tripId) {
+      return Response.json({ error: "not_found" }, { status: 404, headers: STAFF_API_NO_STORE });
+    }
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return Response.json(
+        { error: "invalid_request" },
+        { status: 400, headers: STAFF_API_NO_STORE },
+      );
+    }
+    const readAt: OfflineManifestSnapshotRequest = parsed.data;
+    const issued = await issueOfflineManifestSnapshotAtSchedule(
+      db,
+      shop.id,
+      tripId,
+      readAt,
+      parsed.data.schedule,
     );
-  }
-  const access = await authorizeOfflineManifestStaff();
-  if (!access.ok) return access.response;
-  if (!speaksRollCallProtocol(request))
-    return Response.json(
-      { error: "offline_update_required" },
-      { status: 426, headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  const tripId = uuidParam((await params).tripId);
-  if (!tripId) {
-    return Response.json(
-      { error: "not_found" },
-      { status: 404, headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  }
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
-    return Response.json(
-      { error: "invalid_request" },
-      { status: 400, headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  }
-  const readAt: OfflineManifestSnapshotRequest = parsed.data;
-  const issued = await issueOfflineManifestSnapshotAtSchedule(
-    access.db,
-    access.shop.id,
-    tripId,
-    readAt,
-    parsed.data.schedule,
-  );
-  if (!issued.ok) {
-    return issued.reason === "not_found"
-      ? Response.json({ error: "not_found" }, { status: 404, headers: OFFLINE_MANIFEST_NO_STORE })
-      : Response.json(
-          { error: issued.reason },
-          { status: 409, headers: OFFLINE_MANIFEST_NO_STORE },
-        );
-  }
-  const body: OfflineManifestSnapshotResponse = {
-    snapshotId: issued.snapshotId,
-    erasureEpochToken: issued.erasureEpochToken,
-  };
-  return Response.json(body, { headers: OFFLINE_MANIFEST_NO_STORE });
-}
+    if (!issued.ok) {
+      return issued.reason === "not_found"
+        ? Response.json({ error: "not_found" }, { status: 404, headers: STAFF_API_NO_STORE })
+        : Response.json({ error: issued.reason }, { status: 409, headers: STAFF_API_NO_STORE });
+    }
+    const body: OfflineManifestSnapshotResponse = {
+      snapshotId: issued.snapshotId,
+      erasureEpochToken: issued.erasureEpochToken,
+    };
+    return Response.json(body, { headers: STAFF_API_NO_STORE });
+  },
+});

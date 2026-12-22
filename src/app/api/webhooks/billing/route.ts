@@ -6,14 +6,14 @@ import {
   billingKeyIsLive,
   readBillingEvent,
 } from "@/features/money/billing";
-import { verifyStripeWebhook } from "@/features/money/payments";
+import { STRIPE_MAX_BODY_BYTES, verifyStripeWebhook } from "@/features/money/payments";
 import { applyBillingEffect } from "@/features/money/shop-subscriptions";
 import { sentry } from "@/features/platform/sentry-server";
 import {
   claimStripeWebhookEvent,
   releaseStripeWebhookEventClaim,
 } from "@/features/platform/webhook-events";
-import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
+import { WebhookRefusal, webhookRoute } from "@/features/platform/webhook-route";
 import { type LogContext, log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -37,72 +37,70 @@ import { nowDate } from "@/lib/time/clock";
  *    500, so Stripe's retry really retries.
  * 5. Every outcome, including every refusal, is one log line.
  */
-export async function POST(request: Request) {
-  const config = billingConfigFromEnvironment();
-  if (!config) {
-    logWebhookRefusal("billing", "not_configured");
-    return new Response(null, { status: 503 });
-  }
+export const POST = webhookRoute({
+  webhook: "billing",
+  maxBytes: STRIPE_MAX_BODY_BYTES,
+  verify: ({ payload, headers }) => {
+    const config = billingConfigFromEnvironment();
+    if (!config) return new WebhookRefusal("not_configured");
+    const verification = verifyStripeWebhook(
+      payload,
+      headers.get("stripe-signature"),
+      config.webhookSecret,
+    );
+    return verification.status === "verified"
+      ? { event: verification.event, config }
+      : new WebhookRefusal(verification.status);
+  },
+  run: async ({ event, config }) => {
+    log("billing_webhook.event_received", "info", { eventId: event.id, eventType: event.type });
+    const logOutcome = (outcome: string, extra: LogContext = {}) =>
+      log("billing_webhook.handler_outcome", "info", {
+        eventId: event.id,
+        eventType: event.type,
+        outcome,
+        ...extra,
+      });
 
-  const payload = await request.text();
-  const verification = verifyStripeWebhook(
-    payload,
-    request.headers.get("stripe-signature"),
-    config.webhookSecret,
-  );
-  if (verification.status !== "verified") {
-    logWebhookRefusal("billing", verification.status);
-    return new Response(null, { status: verification.status === "not_configured" ? 503 : 400 });
-  }
+    if (event.livemode !== billingKeyIsLive(config)) {
+      logOutcome("livemode_mismatch", { livemode: event.livemode ?? null });
+      return new Response(null, { status: 200 });
+    }
 
-  const { event } = verification;
-  log("billing_webhook.event_received", "info", { eventId: event.id, eventType: event.type });
-  const logOutcome = (outcome: string, extra: LogContext = {}) =>
-    log("billing_webhook.handler_outcome", "info", {
-      eventId: event.id,
-      eventType: event.type,
-      outcome,
-      ...extra,
+    const db = await getDb();
+    const receivedAt = nowDate();
+    const ledgerId = `${BILLING_LEDGER_PREFIX}${event.id}`;
+    const claimed = await claimStripeWebhookEvent(db, {
+      id: ledgerId,
+      type: event.type,
+      account: null,
+      occurredAt: event.created !== undefined ? new Date(event.created * 1000) : receivedAt,
     });
+    if (!claimed) {
+      logOutcome("duplicate_event");
+      return new Response(null, { status: 200 });
+    }
 
-  if (event.livemode !== billingKeyIsLive(config)) {
-    logOutcome("livemode_mismatch", { livemode: event.livemode ?? null });
+    let outcome: string;
+    try {
+      outcome = await handle(db, event, receivedAt, logOutcome);
+    } catch (error) {
+      const released = await releaseClaim(db, ledgerId, event);
+      await reportBillingFailure(error, event, "handler");
+      logOutcome("handler_failed", { claimReleased: released });
+      return new Response(null, { status: 500 });
+    }
+    if (outcome === "subscription_not_linked") {
+      // A paid invoice that beat its own subscription's events here. Not an
+      // error: give the claim back and ask Stripe to deliver it again later,
+      // by which time the subscription is linked and the invoice can count.
+      const released = await releaseClaim(db, ledgerId, event);
+      logOutcome("retry_later", { claimReleased: released });
+      return new Response(null, { status: 503 });
+    }
     return new Response(null, { status: 200 });
-  }
-
-  const db = await getDb();
-  const receivedAt = nowDate();
-  const ledgerId = `${BILLING_LEDGER_PREFIX}${event.id}`;
-  const claimed = await claimStripeWebhookEvent(db, {
-    id: ledgerId,
-    type: event.type,
-    account: null,
-    occurredAt: event.created !== undefined ? new Date(event.created * 1000) : receivedAt,
-  });
-  if (!claimed) {
-    logOutcome("duplicate_event");
-    return new Response(null, { status: 200 });
-  }
-
-  let outcome: string;
-  try {
-    outcome = await handle(db, event, receivedAt, logOutcome);
-  } catch (error) {
-    const released = await releaseClaim(db, ledgerId, event);
-    await reportBillingFailure(error, event, "handler");
-    logOutcome("handler_failed", { claimReleased: released });
-    return new Response(null, { status: 500 });
-  }
-  if (outcome === "subscription_not_linked") {
-    // A paid invoice that beat its own subscription's events here. Not an
-    // error: give the claim back and ask Stripe to deliver it again later,
-    // by which time the subscription is linked and the invoice can count.
-    const released = await releaseClaim(db, ledgerId, event);
-    logOutcome("retry_later", { claimReleased: released });
-    return new Response(null, { status: 503 });
-  }
-  return new Response(null, { status: 200 });
-}
+  },
+});
 
 /**
  * Give the claim back so Stripe's retry is handled, not read as a duplicate. A

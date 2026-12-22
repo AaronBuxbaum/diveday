@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
 import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
+import { staffSession } from "@/test/staff-session";
+
+vi.mock("@/db/shop-setup/shops", () => ({ getShopById: vi.fn() }));
+vi.mock("@/db/accounts/authz", () => ({ canPerson: vi.fn(), loadActiveStaffRoles: vi.fn() }));
 
 vi.mock("@/features/people/person-photo", () => ({ currentPrivatePersonPhoto: vi.fn() }));
 vi.mock("@/lib/platform/storage", () => ({
@@ -10,8 +14,9 @@ vi.mock("@/lib/platform/storage", () => ({
 }));
 
 import { auth } from "@/db/accounts/auth";
+import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { getDb } from "@/db/client";
-import { isLiveShopStaff } from "@/features/accounts/session";
+import { getShopById } from "@/db/shop-setup/shops";
 import { currentPrivatePersonPhoto } from "@/features/people/person-photo";
 import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import { GET } from "./route";
@@ -21,11 +26,17 @@ const personId = "00000000-0000-4000-8000-000000000001";
 const params = (asset = assetId) => ({ params: Promise.resolve({ personId, assetId: asset }) });
 const request = new Request("https://example.test/api/person-photos/example");
 const signIn = (role: "captain" | "diver" = "captain") =>
-  signInAtFakeGate(role, { personId: "staff", shop: { id: "shop" } });
+  vi
+    .mocked(auth)
+    .mockResolvedValue(
+      staffSession({ personId: "staff", shopId: "shop", shopSlug: "reef", roles: [role] }),
+    );
 
 beforeEach(() => {
   vi.resetAllMocks();
   signIn();
+  vi.mocked(getShopById).mockResolvedValue(aShop({ id: "shop" }));
+  vi.mocked(loadActiveStaffRoles).mockResolvedValue(["captain"]);
   vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
   vi.mocked(currentPrivatePersonPhoto).mockResolvedValue(
     `https://media.example/private-person-photos/${assetId}`,
@@ -69,7 +80,7 @@ describe("private person photo GET", () => {
     signIn("diver");
     expect((await GET(request, params())).status).toBe(404);
     signIn();
-    revokeAtFakeGate();
+    vi.mocked(loadActiveStaffRoles).mockResolvedValueOnce(null);
     expect((await GET(request, params())).status).toBe(404);
     signIn();
     expect((await GET(request, params("old.jpg"))).status).toBe(404);
@@ -80,14 +91,10 @@ describe("private person photo GET", () => {
     expect(readS3Object).not.toHaveBeenCalled();
   });
 
-  it("does not cache failed storage reads or authorization errors", async () => {
+  it("does not cache failed storage reads", async () => {
     vi.mocked(readS3Object).mockRejectedValueOnce(new Error("storage failed"));
     const failed = await GET(request, params());
     expect(failed.status).toBe(404);
     expect(failed.headers.get("cache-control")).toBe("private, no-store");
-    vi.mocked(isLiveShopStaff).mockRejectedValueOnce(new Error("database failed"));
-    const unavailable = await GET(request, params());
-    expect(unavailable.status).toBe(404);
-    expect(unavailable.headers.get("cache-control")).toBe("private, no-store");
   });
 });

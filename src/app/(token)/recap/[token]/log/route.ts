@@ -8,56 +8,44 @@ import {
   diveLogUddf,
 } from "@/features/after-the-dive/dive-log-export";
 import { recapPageStateCached } from "@/features/after-the-dive/recap";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { tokenRoute } from "@/features/platform/token-route";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { nowDate } from "@/lib/time/clock";
 
 /**
  * **The diver's log entry as a file**: `?format=csv` or `?format=uddf`, for the departure this
  * signed recap link belongs to.
  */
-export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
-  if (
-    !(
-      await checkRateLimit(
-        rateLimitKey("recap-log", await clientIp()),
-        RATE_LIMITS.capabilityAction,
-      )
-    ).allowed
-  ) {
-    return new Response("Too many requests", {
-      status: 429,
-      headers: { "Cache-Control": "no-store", "Retry-After": "60" },
+export const GET = tokenRoute({
+  throttle: [{ bucket: "recap-log", limit: RATE_LIMITS.capabilityAction, by: "address" }],
+  open: async ({ request, token }) => {
+    const format = diveLogFormat(new URL(request.url).searchParams.get("format"));
+    const bookingId = await openRecapLink(await getDb(), token);
+    const state = format && bookingId ? await recapPageStateCached(bookingId) : null;
+    return format && state?.kind === "recap" ? { format, data: state.data } : null;
+  },
+  run: async ({ opened: { format, data } }) => {
+    const entry: DiveLogEntry = {
+      shopName: data.shop.name,
+      tripTitle: data.trip.title,
+      startsAt: data.trip.startsAt,
+      timeZone: data.shop.timezone,
+      siteNames: data.diveRecord
+        ? data.diveRecord.actualSiteNames
+        : data.sites.map((site) => site.name),
+      waterTemperatureC: data.trip.waterTemperatureC,
+      visibilityMeters: data.trip.visibilityMeters,
+      surfaceConditions: data.trip.surfaceConditions,
+    };
+    const body = format === "csv" ? diveLogCsv(entry) : diveLogUddf(entry, nowDate());
+    return new Response(body, {
+      headers: {
+        "Content-Type":
+          format === "csv" ? "text/csv; charset=utf-8" : "application/xml; charset=utf-8",
+        "Content-Disposition": diveLogDisposition(entry, format),
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex",
+      },
     });
-  }
-  const format = diveLogFormat(new URL(request.url).searchParams.get("format"));
-  const bookingId = await openRecapLink(await getDb(), token);
-  const state = format && bookingId ? await recapPageStateCached(bookingId) : null;
-  if (!format || state?.kind !== "recap") {
-    return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
-  }
-  const { data } = state;
-  const entry: DiveLogEntry = {
-    shopName: data.shop.name,
-    tripTitle: data.trip.title,
-    startsAt: data.trip.startsAt,
-    timeZone: data.shop.timezone,
-    siteNames: data.diveRecord
-      ? data.diveRecord.actualSiteNames
-      : data.sites.map((site) => site.name),
-    waterTemperatureC: data.trip.waterTemperatureC,
-    visibilityMeters: data.trip.visibilityMeters,
-    surfaceConditions: data.trip.surfaceConditions,
-  };
-  const body = format === "csv" ? diveLogCsv(entry) : diveLogUddf(entry, nowDate());
-  return new Response(body, {
-    headers: {
-      "Content-Type":
-        format === "csv" ? "text/csv; charset=utf-8" : "application/xml; charset=utf-8",
-      "Content-Disposition": diveLogDisposition(entry, format),
-      "Cache-Control": "no-store",
-      "X-Robots-Tag": "noindex",
-    },
-  });
-}
+  },
+});
