@@ -69,7 +69,12 @@
     "closingTitle": "Try a departure before you move your records",
     "closingSupport": "Send us a sample of your records and we’ll review the move with you. You can also write to {email}.",
     "alongsideTitle": "Keep your tools, add DiveDay",
-    "alongsideDescription": "Start with one departure while your booking site, register, and sheet keep doing their jobs, then decide what to move."
+    "alongsideDescription": "Start with one departure while your booking site, register, and sheet keep doing their jobs, then decide what to move.",
+    "meta": {
+      "title": "Switching guides — DiveDay",
+      "description": "On a spreadsheet, or leaving {competitors}? Compare the dive-day workflow, what can stay where it is, and the records you can bring into DiveDay.",
+      "shareDescription": "Compare the dive-day workflow, what can stay where it is, and the records you can bring into DiveDay."
+    }
   },
   "competitor": {
     "keepOrLeaveEyebrow": "Keep it, or leave it",
@@ -175,7 +180,12 @@
     "parallelRunNote": "Keep the sheet going as long as you like. A re-import matches divers by email and updates them instead of duplicating, so the day you stop keeping it is yours to pick.",
     "closingTitle": "The demo is the shop your sheet would land in",
     "closingDescription": "Open it as the owner, the captain or a diver. No sign-up, and nothing in it is yours to break.",
-    "otherSystems": "Switching from other software"
+    "otherSystems": "Switching from other software",
+    "meta": {
+      "title": "Move your dive shop off spreadsheets — DiveDay",
+      "description": "Running your dive shop from a spreadsheet? DiveDay reads the sheet you already keep (your divers, their certification records, and their sizes) and adds what a spreadsheet cannot: readiness checked at the dock, the day’s blocker queue, and booking and waivers your divers do themselves.",
+      "shareDescription": "Bring the sheet you already keep (divers, certification records, sizes) and add what a spreadsheet cannot: readiness checked at the dock, the day’s blocker queue, and booking and waivers your divers do themselves."
+    }
   },
   "concierge": {
     "eyebrow": "A person does the import with you",
@@ -230,6 +240,10 @@
       }
     },
     "closingTitle": "Try one departure alongside what you have",
-    "closingDescription": "Look around the demo, or send us a sample of your records and we’ll review the move with you."
+    "closingDescription": "Look around the demo, or send us a sample of your records and we’ll review the move with you.",
+    "meta": {
+      "title": "Keep your tools, add DiveDay — DiveDay",
+      "description": "Run one departure in DiveDay while your booking site, register and spreadsheet keep doing their jobs. What DiveDay connects to, what it doesn’t, and how to decide what to move."
+    }
   }
 }

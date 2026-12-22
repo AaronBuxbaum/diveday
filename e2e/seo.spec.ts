@@ -263,3 +263,20 @@ test("the shop schedule page carries its own per-shop og:image", { tag: READ_ONL
   expect(content).toMatch(/^https?:\/\//);
   expect(content).toContain(`/s/${DEMO_SHOP_SLUG}/opengraph-image`);
 });
+
+test("a Spanish search result opens in Spanish and stays Spanish on the next page", async ({
+  page,
+}) => {
+  await page.goto("/product?lang=es");
+  await expect(page).toHaveTitle("Funciones de DiveDay para tu centro de buceo");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/product\?lang=es$/,
+  );
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    "href",
+    /\/product$/,
+  );
+  await page.goto("/about");
+  await expect(page).toHaveTitle("Por qué existe DiveDay — DiveDay");
+});

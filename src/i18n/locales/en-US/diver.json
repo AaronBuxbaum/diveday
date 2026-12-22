@@ -586,7 +586,11 @@
     "searchLabel": "Search by shop or town",
     "searchPlaceholder": "Shop or town",
     "searchSubmit": "Search",
-    "noMatch": "No shop matches that. Try fewer letters, or check the email from your booking."
+    "noMatch": "No shop matches that. Try fewer letters, or check the email from your booking.",
+    "meta": {
+      "title": "Find your booking — DiveDay",
+      "description": "Booked a dive with a shop that uses DiveDay? Pick the shop and get your booking link again."
+    }
   },
   "courtesyEmailUnsubscribe": {
     "title": "Stop these emails?",

@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { EMBED_LOCALE_HEADER } from "@/lib/public-site/embed-routes";
+import { ADDRESS_LOCALE_HEADER } from "./address-locale";
 import { type LanguageFallback, languageEndonym, languageNameIn } from "./language-labels";
 import { LOCALE_COOKIE } from "./locale-cookie";
 import { diverTranslator } from "./messages";
@@ -22,8 +23,8 @@ async function chosenLocale(): Promise<DiverLocale | null> {
 
 /**
  * Resolve the request's display language. An explicit reader choice in the
- * `diveday_locale` cookie wins, then the embed's fixed language, then
- * `Accept-Language`; `negotiateLocale` uses the shop default when the header
+ * `diveday_locale` cookie wins, then the embed's fixed language or the address's
+ * (`?lang=es`), then `Accept-Language`; `negotiateLocale` uses the shop default when the header
  * has no supported match. Reading request cookies and headers is request
  * scoped; callers that need a static shell keep this read behind the route's
  * appropriate Suspense boundary (Cache Components are enabled).
@@ -38,6 +39,8 @@ export async function requestLocale(shopDefaultLocale?: string | null): Promise<
   // DiveDay speaks; anything else falls through to the usual order.
   const fixed = requestHeaders.get(EMBED_LOCALE_HEADER);
   if (isDiverLocale(fixed)) return fixed;
+  const address = requestHeaders.get(ADDRESS_LOCALE_HEADER);
+  if (isDiverLocale(address)) return address;
   const header = requestHeaders.get("accept-language");
   return negotiateLocale(header, shopDefaultLocale);
 }
@@ -100,7 +103,9 @@ export async function requestLanguageFallback(
   // reading what they asked for, and telling them otherwise would be the app
   // arguing with a choice it just honoured.
   if (await chosenLocale()) return null;
-  const unsupported = unsupportedLanguage((await headers()).get("accept-language"));
+  const requestHeaders = await headers();
+  if (requestHeaders.get(ADDRESS_LOCALE_HEADER)) return null;
+  const unsupported = unsupportedLanguage(requestHeaders.get("accept-language"));
   if (!unsupported) return null;
   const shownLanguage = shownLocale.split("-")[0];
   return {

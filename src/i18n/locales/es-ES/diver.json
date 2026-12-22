@@ -586,7 +586,11 @@
     "searchLabel": "Buscar por centro o ciudad",
     "searchPlaceholder": "Centro o ciudad",
     "searchSubmit": "Buscar",
-    "noMatch": "Ningún centro coincide. Prueba con menos letras o mira el correo de tu reserva."
+    "noMatch": "Ningún centro coincide. Prueba con menos letras o mira el correo de tu reserva.",
+    "meta": {
+      "title": "Encuentra tu reserva — DiveDay",
+      "description": "¿Reservaste con un centro que usa DiveDay? Elige el centro y recibe otra vez el enlace de tu reserva."
+    }
   },
   "courtesyEmailUnsubscribe": {
     "title": "¿Dejar de recibir estos correos?",

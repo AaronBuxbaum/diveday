@@ -3,11 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { WATER_AREAS, WATER_REGIONS } from "@/features/public-site/water-areas";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { WATER_INDEX_PATH, waterAreaPath } from "@/lib/public-site/public-routes";
-import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 export const instant = true;
 
@@ -15,12 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = diverTranslator(await requestLocale());
   const title = `${t("waterToday.title")} — DiveDay`;
   const description = t("waterToday.indexDescription");
-  return {
-    title,
-    description,
-    alternates: { canonical: WATER_INDEX_PATH },
-    openGraph: { ...openGraphSite, title, description, url: WATER_INDEX_PATH },
-  };
+  return publicPageMetadata({ path: WATER_INDEX_PATH, title, description, card: "summary" });
 }
 
 /** **The water today** (glossary): the list of areas, by region. */

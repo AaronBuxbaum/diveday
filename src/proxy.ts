@@ -25,6 +25,8 @@ import {
   COURSE_PREVIEW_PARAM,
   coursePreviewIsValid,
 } from "@/features/training/course-preview-gate";
+import { ADDRESS_LOCALE_HEADER, addressLocale } from "@/i18n/address-locale";
+import { LOCALE_COOKIE } from "@/i18n/locale-cookie";
 import { isStaff } from "@/lib/accounts/authz";
 import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { readEnv } from "@/lib/platform/env";
@@ -164,6 +166,21 @@ function rememberPartnerReferral(req: NextRequest, res: Response): void {
     secure: runtimeMode().secureSessionCookies,
     path: REFERRAL_COOKIE_PATH,
     maxAge: REFERRAL_COOKIE_MAX_AGE,
+  });
+  res.headers.set("Cache-Control", "private, no-store");
+}
+
+function keepAddressLanguageForThisVisit(req: NextRequest, res: Response): void {
+  if (!(res instanceof NextResponse)) return;
+  const locale = addressLocale(req.nextUrl.pathname, req.nextUrl.searchParams);
+  if (!locale || req.cookies.has(LOCALE_COOKIE)) return;
+  if (req.headers.get("sec-fetch-dest") !== "document") return;
+  if (req.headers.get("sec-fetch-mode") !== "navigate") return;
+  res.cookies.set(LOCALE_COOKIE, locale, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: runtimeMode().secureCookies,
+    path: "/",
   });
   res.headers.set("Cache-Control", "private, no-store");
 }
@@ -320,12 +337,13 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   const embedLocale = isEmbedRequest ? (req.nextUrl.searchParams.get("lang") ?? "") : "";
 
   // **Nothing here writes a session cookie**; the only cookies set are the
-  // referrals, which carry nothing about who the reader is.
+  // referrals and the language, which carry nothing about who the reader is.
   const forwardedHeaders = requestHeaders(req, {
     [EMBED_REQUEST_HEADER]: isEmbedRequest ? "1" : "",
     [EMBED_BRAND_HEADER]: embedBrand ?? "",
     [EMBED_FONT_HEADER]: embedFont ?? "",
     [EMBED_LOCALE_HEADER]: embedLocale,
+    [ADDRESS_LOCALE_HEADER]: addressLocale(publicPath, req.nextUrl.searchParams) ?? "",
     [REQUEST_PATH_HEADER]: isRefusalRender
       ? (req.headers.get(REQUEST_PATH_HEADER) ?? req.nextUrl.pathname)
       : publicPath,
@@ -344,6 +362,7 @@ export async function proxy(req: NextRequest, _ctx: unknown): Promise<Response |
   // goes live would go on answering 404. Stamped before the referral cookies
   // so their stronger `private, no-store` wins.
   if (refused || isRefusalRender) res.headers.set("Cache-Control", "no-store");
+  keepAddressLanguageForThisVisit(req, res);
   rememberPartnerReferral(req, res);
   rememberBuddyReferral(req, res);
   keepBookingConfirmationPrivate(req, res);

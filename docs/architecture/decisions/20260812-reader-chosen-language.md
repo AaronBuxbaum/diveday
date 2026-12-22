@@ -53,10 +53,23 @@ public pages are a shop's storefront.
    behalf. It `revalidatePath("/", "layout")` afterwards, because every rendered page holds words in
    the old language and the words are chosen on the server.
 
+6. **DiveDay's own public pages have a Spanish address, `?lang=es`** (Aaron on
+   [#5095](https://github.com/AaronBuxbaum/diveday/issues/5095), 2026-12-19: "index Spanish"). A
+   search engine sends no `Accept-Language`, so without one the Spanish pages could not be found.
+   - The bare address stays the English page. Each address is its own canonical, and the pair name
+     each other in `hreflang` and in the sitemap (`src/i18n/address-locale.ts`). Titles and
+     descriptions come from the bundle (each page's own `meta`).
+   - Precedence becomes: the reader's own choice → the address → `Accept-Language` → the shop's
+     default.
+   - Opening a Spanish address with no choice made keeps Spanish until the browser closes, so the
+     next link does not turn English. Only a top-level navigation does this, and it never replaces a
+     choice.
+   - A shop's storefront keeps one address in every language; point 1 stands there.
+
 ## Alternatives considered
 
-- **An `/es/` route segment or `?lang=`.** The original ADR's objection, unchanged: it forks every
-  public URL and every canonical link for a storefront.
+- **An `/es/` route segment or `?lang=` on a storefront.** The original ADR's objection, unchanged:
+  it forks every public URL and every canonical link. DiveDay's own pages take `?lang=es` (point 6).
 - **Store it on the person row.** Only works for someone we have identified, which excludes the
   anonymous diver comparing two shops — the exact reader this exists for. The per-person column
   still exists and still governs *notifications*; this governs *rendering*.

@@ -9,37 +9,29 @@ import {
   COMPANY_LEGAL_NAME,
   COMPANY_POSTAL_ADDRESS,
 } from "@/features/public-site/company-identity";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { openGraphSite } from "@/lib/public-site/site-metadata";
 
 // `instant = true`: navigating here paints immediately, with this segment's `loading.tsx` standing
 // in while the request-scoped locale read streams. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "How DiveDay handles data — DiveDay",
-  description:
-    "What DiveDay stores on a shop’s behalf, where it is processed, who else touches it, how long it is kept, and how a shop takes it back out.",
-  alternates: { canonical: "/privacy" },
-  openGraph: {
-    // `openGraphSite` rather than `sharedLinkCard`: this page has no link-preview image of its own
-    // and does not want the marketing card, so it spreads only the site-level fields.
-    ...openGraphSite,
-    title: "How DiveDay handles data",
-    description: "What we hold, where it lives, and how it leaves.",
-    url: "/privacy",
-  },
-  // `summary`, not `summary_large_image`: there is no image behind this card, and a large card with
-  // nothing to fill it renders as a blank slab (docs/product/marketing.md, Twitter-card policy).
-  twitter: {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/privacy",
+    title: t("marketing.privacy.meta.title"),
+    description: t("marketing.privacy.meta.description"),
+    share: {
+      title: t("marketing.privacy.meta.shareTitle"),
+      description: t("marketing.privacy.meta.shareDescription"),
+    },
     card: "summary",
-    title: "How DiveDay handles data",
-    description: "What we hold, where it lives, and how it leaves.",
-  },
-};
+  });
+}
 
 /**
  * The data-handling page.
