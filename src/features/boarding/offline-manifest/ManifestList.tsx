@@ -5,7 +5,15 @@ import { buttonClass } from "@/components/ui/button";
 import { sectionCardClass } from "@/components/ui/card";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { useOnline } from "@/components/use-online";
-import { freshnessInkClass, OfflineFreshnessPill } from "@/features/boarding/manifest-deck";
+import {
+  deviceLocale,
+  freshnessInkClass,
+  OFFLINE_NOTICE_CLASS,
+  OfflineFreshnessPill,
+  PendingRollCallWarning,
+  relativeAge,
+  StatusMessage,
+} from "@/features/boarding/manifest-deck";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import {
   isOfflineManifestExpired,
@@ -16,10 +24,6 @@ import {
 } from "@/lib/boarding/offline-manifests";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
-import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
-import { PendingRollCallWarning } from "./PendingRollCallWarning";
-import { StatusMessage } from "./StatusMessage";
-import { deviceLocale, relativeAge } from "./shared";
 
 /** Every copy saved on this device: `/offline-manifest` with no `?trip=`. */
 export function OfflineManifestList({

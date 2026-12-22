@@ -50,10 +50,8 @@ describe("crew-clash copy, on every surface that says it", () => {
       ["the staffing week's chip", messages.staffing.week.crewClash, ["{departure}"]],
       // The roster's refusal: the panel knows who was picked, not which boat.
       ["the roster's refusal", messages.trips.crew.assignClash, ["{name}"]],
-      // The boat manifest's crew row: the other boat and the hours. The live
-      // manifest says "confirm who sails" once over the crew list; the row
-      // itself is also what the offline viewer and the printed sheet show, so
-      // it carries the hours and never reads like an ordinary two-boat day.
+      // The boat manifest's crew row: the other boat and the hours, so it
+      // never reads like an ordinary two-boat day.
       ["the boat manifest", messages.manifest.crewClashDetail, ["{departures}"]],
       // Today's queue, before the boat sails and after.
       ["Today, before it sails", messages.today.detail.crewClash, ["{names}", "{departure}"]],
@@ -69,12 +67,8 @@ describe("crew-clash copy, on every surface that says it", () => {
     }
 
     it(`keeps the hours on the boat manifest's row in ${locale}, which stands alone offline and on paper`, () => {
-      // The row's instruction is said once over the live crew list.
-      // `OfflineManifestView` renders this same
-      // key with no such header (dive-domain review of that change), so the
-      // row must still say it is the same hours, not merely another boat.
+      // No header explains it, so the row itself says it is the same hours.
       expect(messages.manifest.crewClashDetail, locale).toMatch(HOURS[locale]);
-      expect(messages.manifest.crewClashConfirm, locale).toMatch(HOURS[locale]);
     });
 
     it(`does not read like the blackout line in ${locale}`, () => {

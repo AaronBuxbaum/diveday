@@ -12,9 +12,9 @@
   "src/app/shop/[shopSlug]/trips/[id]/_components/GuestFixList.tsx": "a4ab035dc9fc9b9b",
   "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.tsx": "11419aba49024b2a",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointSwitch.tsx": "b6a586ebbc2cb259",
-  "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverRollCallRow.tsx": "3aba394aa0cf0dc5",
   "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HeadCount.tsx": "23e7c7008598b513",
   "src/components/IdentityCheck.tsx": "ffe5d54d12eb3329",
   "src/components/RollCallMark.tsx": "20a5dcbc5bf775d4",
-  "src/components/row-tones.ts": "f8a5a473435d0013"
+  "src/components/row-tones.ts": "f8a5a473435d0013",
+  "src/features/boarding/manifest-deck/DiverRollCall.tsx": "d78003ffbfff5291"
 }

@@ -1,6 +1,5 @@
-import type { OfflineTripControls } from "./controls";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import { ReviewObservation } from "./ReviewObservation";
-import type { OfflineTripView } from "./trip-view";
 
 /** Each refused or unsent mark by name and checkpoint; its references wait behind Details. */
 export function MissingRollCallRefusals({

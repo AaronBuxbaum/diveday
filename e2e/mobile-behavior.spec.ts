@@ -275,7 +275,7 @@ test.describe("touch manifest", () => {
     await expect(
       receipt.getByText(staff("manifest.deck.pendingReceipt"), { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(staff("trips.rollCall.errorRefusal"))).toHaveCount(0);
+    await expect(page.getByText(staff("manifest.tapRefused.error"))).toHaveCount(0);
     await context.setOffline(false);
     await expect
       .poll(async () => {

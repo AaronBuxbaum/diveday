@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { OfflineTripControls } from "@/features/boarding/manifest-deck/controls";
 import type {
   OfflineManifestPayload,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
-import type { OfflineTripControls } from "./controls";
 import { ReviewObservation } from "./ReviewObservation";
 import { controls, savedCopy } from "./section-fixtures.test-support";
 

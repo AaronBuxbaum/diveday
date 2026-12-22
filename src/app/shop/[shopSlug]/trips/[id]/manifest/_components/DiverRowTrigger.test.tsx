@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { DiverRollCall } from "./DiverRollCall";
@@ -10,22 +10,13 @@ import {
   diver,
   diverContext,
   renderList,
+  renderOnDeck,
   type TestLocale,
-  TRANSLATORS,
   t,
 } from "./diver-roll-call-test-fixtures";
 
 afterEach(cleanup);
 
-/**
- * **The capsule has the whole row's width**. A Badge never wraps,
- * and the longest capsule ("Buddy not back aboard", "Compañero sin
- * regresar a bordo") is wider than the name column at 390px, so beside the name it
- * would spill over the caret and the mark. It takes its own line under the
- * row, from the index's edge to the caret's, still inside the name button:
- * the tap target and what the button opens are unchanged. jsdom has no
- * layout, so this pins the structure that gives it the room.
- */
 /**
  * **A rider boarding under a medical hold, riding only** (H-20261009-rider-snorkeler-medical). The hold is
  * never a blocker, so the row's capsule says it: below a desk blocker and a
@@ -54,7 +45,7 @@ describe("the rider's riding-only capsule", () => {
     });
 
   function capsuleOf(container: HTMLElement) {
-    return container.querySelector(".basis-full");
+    return container.querySelector("[data-person-row-flags]");
   }
 
   it("says an open referral on the row, and in the dated sentence the details and paper both carry", () => {
@@ -63,14 +54,13 @@ describe("the rider's riding-only capsule", () => {
     const sentence =
       /Referred to a physician on Aug\s20,\s2026 with no answer on file: riding only, not in the water/;
     const paper = render(
-      <DiverRollCall
-        context={diverContext({ divers: [rider({ riderMedicalHold: referral })], paper: true })}
-      />,
+      <DiverRollCall context={diverContext({ divers: [rider({ riderMedicalHold: referral })] })} />,
     );
     expect(paper.container).toHaveTextContent(sentence);
     paper.unmount();
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
-    expect(within(screen.getByRole("dialog")).getByText(sentence)).toBeDefined();
+    cleanup();
+    const deck = renderOnDeck({ divers: [rider({ riderMedicalHold: referral })] });
+    expect(deck.container).toHaveTextContent(sentence);
   });
 
   it("yields to Blocked at the dock", () => {
@@ -137,32 +127,19 @@ describe("the rider's riding-only capsule", () => {
   });
 });
 
-describe("the exception capsule's line", () => {
-  function capsuleLine(row: HTMLElement, text: string) {
-    const pill = within(row).getByText(text);
-    const line = pill.parentElement;
-    if (!line) throw new Error("no line around the capsule");
-    return { pill, line };
-  }
-
+describe("the exception's line", () => {
   it.each([
     ["a birthday", diver({ birthday: { status: "today" } }), "Birthday today"],
     ["a seat the desk wrote off", diver({ notHere: true }), "Not here"],
-  ] as const)("puts %s on a full-width line inside the name button", (_label, row, text) => {
+  ] as const)("carries %s beside the name, never inside its column", (_label, row, text) => {
     const { container } = renderList({ divers: [row] });
-    const { pill, line } = capsuleLine(container, text);
-    const button = line.parentElement;
-    expect(button?.tagName).toBe("BUTTON");
-    expect(button?.className).toContain("flex-wrap");
-    expect(line.className).toContain("basis-full");
-    // Not inside the name's own column, whose width is what ran out.
-    const name = within(container).getByText("Meera Iyer");
-    expect(name.closest(".flex-1")?.contains(pill)).toBe(false);
+    expect(container.querySelector("[data-person-row-flags]")).toHaveTextContent(text);
+    expect(container.querySelector("[data-person-row-name]")).not.toHaveTextContent(text);
   });
 
-  it("renders no empty line for a row with no exception", () => {
+  it("draws nothing for a row with no exception", () => {
     const { container } = renderList({ divers: [diver()] });
-    expect(container.querySelector(".basis-full")).toBeNull();
+    expect(container.querySelector("[data-person-row-flags]")).toBeNull();
   });
 });
 
@@ -239,22 +216,15 @@ describe("the counter's write-off is on the row", () => {
   it.each(["en-US", "es-ES"] as const)(
     "shows it without opening the sheet, in %s",
     (locale: TestLocale) => {
-      renderList({
+      const { container } = renderOnDeck({
         locale,
         checkpoint: "departure",
         divers: [diver({ notHere: true, checkedIn: true })],
       });
-      const row = screen.getByRole("listitem");
-      const trigger = within(row).getByRole("button", { name: /Meera Iyer/ });
-      expect(within(trigger).getByText(NOT_HERE[locale])).toBeVisible();
-      // Quiet, not an alarm: it is the absence of an exception, and the row a
-      // crew most wants calm is not the place for a second loud thing.
-      expect(dangerToned(trigger)).toEqual([]);
-      // And it never becomes a gate — the boarding tap is exactly where it was,
-      // because a crew member looking at a body outrules the desk.
-      expect(
-        within(row).getByRole("button", { name: TRANSLATORS[locale]("manifest.markBoarded") }),
-      ).toBeVisible();
+      const flags = container.querySelector<HTMLElement>("[data-deck-flags]") as HTMLElement;
+      expect(within(flags).getByText(NOT_HERE[locale])).toBeVisible();
+      // Quiet, not an alarm: it is why a crew member should stop looking.
+      expect(dangerToned(flags)).toEqual([]);
     },
   );
 
@@ -271,47 +241,11 @@ describe("DiverRowTrigger, drawn on its own", () => {
     const { container } = render(
       <DiverRowTrigger diver={diver()} index={4} capsule={null} typeBadge={null} {...at} t={t} />,
     );
-    expect(container.textContent).toMatch(/^05MIMeera Iyer/);
-    expect(container.querySelector(".basis-full")).toBeNull();
+    expect(container.textContent).toMatch(/^05Meera Iyer/);
+    expect(container.querySelector("[data-person-row-flags]")).toBeNull();
   });
 
-  it("draws a photo on screen and none on a printed sheet", () => {
-    const photo = diver({ photoPath: "/demo-staff/dana-reyes.webp" });
-    const screenRow = render(
-      <DiverRowTrigger diver={photo} index={0} capsule={null} typeBadge={null} {...at} t={t} />,
-    );
-    expect(screenRow.container.querySelector("img")).not.toBeNull();
-    screenRow.unmount();
-    const paper = render(
-      <DiverRowTrigger
-        diver={photo}
-        index={0}
-        capsule={null}
-        typeBadge={null}
-        {...at}
-        t={t}
-        paper
-      />,
-    );
-    expect(paper.container.querySelector("img")).toBeNull();
-    expect(paper.container.textContent).not.toMatch(/MI/);
-  });
-
-  it("gives the capsule its own full-width line", () => {
-    const { container } = render(
-      <DiverRowTrigger
-        diver={diver()}
-        index={0}
-        capsule={<span>Blocked</span>}
-        typeBadge={null}
-        {...at}
-        t={t}
-      />,
-    );
-    expect(container.querySelector(".basis-full")).toHaveTextContent("Blocked");
-  });
-
-  it("says the diver's running-late word under the name, and lifts the capsule line beside it", () => {
+  it("says the diver's running-late word under the name", () => {
     const { container } = render(
       <DiverRowTrigger
         diver={diver()}
@@ -324,15 +258,13 @@ describe("DiverRowTrigger, drawn on its own", () => {
       />,
     );
     expect(container.textContent?.replace(/\s/g, " ")).toContain("Running late, said 7:42 AM");
-    expect(container.querySelector(".basis-full")?.className).toContain("sm:self-start");
   });
 });
 
 /**
  * **"Checked in at the desk" on the row**: the two
  * the desk checked in read apart from the eight still to come without a tap
- * on each name, in the welcome word's quiet clothes, and the boarding tap is
- * exactly where it was.
+ * on each name, in the welcome word's quiet clothes.
  */
 describe("the desk's check-in is on the dock row", () => {
   const CHECKED_IN: Record<TestLocale, string> = {
@@ -343,15 +275,15 @@ describe("the desk's check-in is on the dock row", () => {
   it.each(["en-US", "es-ES"] as const)(
     "shows it under the name without opening the sheet, in %s",
     (locale: TestLocale) => {
-      renderList({ locale, checkpoint: "departure", divers: [diver({ checkedIn: true })] });
-      const row = screen.getByRole("listitem");
-      const trigger = within(row).getByRole("button", { name: /Meera Iyer/ });
-      const line = within(trigger).getByText(CHECKED_IN[locale]);
+      const { container } = renderOnDeck({
+        locale,
+        checkpoint: "departure",
+        divers: [diver({ checkedIn: true })],
+      });
+      const flags = container.querySelector<HTMLElement>("[data-deck-flags]") as HTMLElement;
+      const line = within(flags).getByText(CHECKED_IN[locale]);
       expect(line.className).toContain("text-muted");
       expect(line.className).not.toMatch(/rounded-full|bg-\w+-tint|border/);
-      expect(
-        within(row).getByRole("button", { name: TRANSLATORS[locale]("manifest.markBoarded") }),
-      ).toBeVisible();
     },
   );
 

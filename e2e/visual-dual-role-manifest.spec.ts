@@ -1,8 +1,8 @@
 /** One physical person keeps passenger and crew evidence on screen and paper. */
 import { staffSoulsOnBoardLine } from "../src/i18n/participant-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import { crewRowId } from "../src/lib/trips/element-id";
 import { expect, test } from "./fixtures";
+import { personPanel } from "./helpers";
 import { seedFacts } from "./shop-facts";
 import {
   capture,
@@ -88,7 +88,10 @@ test.describe("light mode", () => {
       .click();
     await page.getByRole("button", { name: t("manifest.deck.exception"), exact: true }).click();
     await expect(
-      page.locator(`#${crewRowId(fact.personId)} [data-mark-state="aboard"]`),
+      personPanel(page).getByRole("button", {
+        name: t("manifest.crewAboardCheckAriaLabel"),
+        exact: true,
+      }),
     ).toBeVisible();
     await page.getByRole("button", { name: t("manifest.deck.attention"), exact: true }).click();
     // Compact Deck omits routine confirmation copy; wait for the same live check's 204 receipt.

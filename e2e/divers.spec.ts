@@ -16,6 +16,7 @@ import {
   openRosterDetails,
   openTripFromBoard,
   openTripTab,
+  personPanel,
   rosterRow,
   tripPathByTitle,
 } from "./helpers";
@@ -176,8 +177,8 @@ test("a diver note is shared with the live boat manifest", async ({ page }) => {
   // The desk's note reads in the person's own panel, one tap from the row.
   const row = await manifestRow(page, "Priya Sharma");
   await openManifestPerson(row);
-  await expect(page.getByRole("dialog").getByText("Diver notes", { exact: true })).toBeVisible();
-  await expect(page.getByRole("dialog")).toContainText(note);
+  await expect(personPanel(page).getByText("Diver notes", { exact: true })).toBeVisible();
+  await expect(personPanel(page)).toContainText(note);
 });
 
 // This prints on the manifest. Both entry points, the incomplete-entry failure, and the diver's record
@@ -255,8 +256,8 @@ test("staff record and correct a diver's emergency contact from the roster and t
   await page.goto(`${tripPath}/manifest`);
   const manifestDiverRow = await manifestRow(page, diverName);
   await openManifestPerson(manifestDiverRow);
-  await expect(page.getByRole("dialog").getByText("Casey Diver ·")).toBeVisible();
-  await expect(page.getByRole("dialog").locator('a[href^="tel:"]')).toHaveCount(0);
+  await expect(personPanel(page).getByText("Casey Diver ·")).toBeVisible();
+  await expect(personPanel(page).locator('a[href^="tel:"]')).toHaveCount(0);
 });
 
 /**

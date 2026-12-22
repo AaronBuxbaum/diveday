@@ -6,6 +6,7 @@ export {
   appendOfflineArrival,
   appendOfflineChecklistCheck,
   appendOfflineRollCall,
+  settleOfflineRollCall,
   syncOfflineManifest,
 } from "./queue";
 export {

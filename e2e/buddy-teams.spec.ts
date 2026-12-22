@@ -9,6 +9,7 @@ import {
   openTripFromBoard,
   openTripPhase,
   openTripTab,
+  personPanel,
 } from "./helpers";
 
 const t = staffTranslator("en-US");
@@ -98,13 +99,13 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
   // Each exception is opened for its named person. A cached row belonging to
   // the previous person is never used after navigation.
   await openManifestPerson(await manifestRow(page, "Sam Whitfield"));
-  const samNotBack = page.getByRole("dialog").getByRole("button", { name: "Mark not back aboard" });
+  const samNotBack = personPanel(page).getByRole("button", { name: "Mark not back aboard" });
   await samNotBack.click();
   const receipt = page.locator('[data-deck-screen="receipt"]');
   await expect(receipt.getByRole("heading", { name: "Sam Whitfield", exact: true })).toBeVisible();
   await expect(receipt.getByText(t("manifest.deck.savedMissing"), { exact: true })).toBeVisible();
   await openManifestPerson(await manifestRow(page, "Omar Haddad"));
-  await expect(page.getByRole("dialog").getByRole("region", { name: "Buddy team" })).toContainText(
+  await expect(personPanel(page).getByRole("region", { name: "Buddy team" })).toContainText(
     "Sam Whitfield",
   );
   await expect(
@@ -113,17 +114,18 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
 
   // Explicit correction is still made inside Sam's own evidence panel.
   await openManifestPerson(await manifestRow(page, "Sam Whitfield"));
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /^Mark back aboard/ })
+  await personPanel(page)
+    .getByRole("button", {
+      name: t("shared.offlineManifest.single.confirmAboard", { name: "Sam Whitfield" }),
+    })
     .click();
   await expect(receipt.getByRole("heading", { name: "Sam Whitfield", exact: true })).toBeVisible();
   await expect(receipt.getByText(t("manifest.deck.savedAboard"), { exact: true })).toBeVisible();
   await openManifestPerson(await manifestRow(page, "Omar Haddad"));
-  await expect(page.getByRole("dialog").getByRole("region", { name: "Buddy team" })).toContainText(
+  await expect(personPanel(page).getByRole("region", { name: "Buddy team" })).toContainText(
     "Sam Whitfield",
   );
-  await expect(page.getByRole("dialog").getByText("Sam not back aboard")).toHaveCount(0);
+  await expect(personPanel(page).getByText("Sam not back aboard")).toHaveCount(0);
   await expect(
     page.getByText("buddy team is split", { exact: false }).filter({ visible: true }),
   ).toHaveCount(0);
@@ -196,5 +198,5 @@ test("a team grows, a member leaves, and dissolving is the explicit act", async 
   // found via some other row's chip text.
   const tomRow = await manifestRow(page, "Tom Okafor");
   await openManifestPerson(tomRow);
-  await expect(page.getByRole("dialog").getByText("Buddy team:", { exact: false })).toHaveCount(0);
+  await expect(personPanel(page).getByText("Buddy team:", { exact: false })).toHaveCount(0);
 });

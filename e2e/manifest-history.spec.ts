@@ -3,7 +3,7 @@ import { readManifestHistoryCookie } from "../src/app/shop/[shopSlug]/trips/[id]
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
-import { manifestRow, openDeckDetails } from "./helpers";
+import { manifestRow, openDeckDetails, openManifestPerson, personPanel } from "./helpers";
 
 /**
  * The first visit's device copy, claimed and saved: the snapshot POST answered. A return
@@ -194,6 +194,9 @@ for (const width of [390, 1280]) {
   }
 }
 
+const openPriya = (page: Page) =>
+  personPanel(page).filter({ hasText: "Priya Sharma" }).locator("details[open]").first();
+
 test("a roster refresh preserves an open person sheet without a document navigation", async ({
   page,
 }) => {
@@ -240,19 +243,16 @@ test("a roster refresh preserves an open person sheet without a document navigat
       ).toBeVisible();
       await expect.poll(() => reads.prefetchInFlight).toBe(0);
       expect(await manifestReadCounter(page, "read")).toEqual({ count: 0 });
-      const trigger = (await manifestRow(page, "Priya Sharma")).locator(
-        'button[aria-haspopup="dialog"]',
-      );
-      await expect(trigger).toHaveAttribute("data-hydrated", "true");
-      await trigger.click();
-      await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
+      const priya = await manifestRow(page, "Priya Sharma");
+      await openManifestPerson(priya);
+      await expect(openPriya(page)).toBeVisible();
     } finally {
       release();
     }
     await expect(
       page.getByText(copy("manifest.rosterUnconfirmed"), { exact: true }),
     ).not.toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
+    await expect(openPriya(page)).toBeVisible();
     await expect.poll(() => reads.prefetchInFlight).toBe(0);
     expect(challengedRefreshes(reads), JSON.stringify(reads)).toBe(1);
     expect(reads.missingChallenge).toBe(0);
@@ -265,7 +265,7 @@ test("a roster refresh preserves an open person sheet without a document navigat
   }
 });
 
-test("a superseded snapshot and roster refresh preserve an open person sheet", async ({ page }) => {
+test("a superseded snapshot and roster refresh preserve an open person", async ({ page }) => {
   const trip = `/shop/blue-mantis/trips/${DEMO_TODAY_TRIP_ID}`;
   const manifest = `${trip}/manifest`;
   const copy = staffTranslator("en-US");
@@ -331,12 +331,9 @@ test("a superseded snapshot and roster refresh preserve an open person sheet", a
     });
     await page.goBack();
     await expect.poll(() => reads).toBeGreaterThanOrEqual(1);
-    const trigger = (await manifestRow(page, "Priya Sharma")).locator(
-      'button[aria-haspopup="dialog"]',
-    );
-    await expect(trigger).toHaveAttribute("data-hydrated", "true");
-    await trigger.click();
-    const dialog = page.getByRole("dialog", { name: "Priya Sharma", exact: true });
+    const priya = await manifestRow(page, "Priya Sharma");
+    await openManifestPerson(priya);
+    const dialog = openPriya(page);
     await expect(dialog).toBeVisible();
     releaseClaim();
     releaseRead();
@@ -440,19 +437,16 @@ test("a person sheet survives a held roster read alongside route prefetch", asyn
     await expect.poll(() => reads).toBe(1);
     await expect(await manifestRow(page, "Priya Sharma")).toBeVisible();
     await expect(page.getByText(copy("manifest.rosterUnconfirmed"), { exact: true })).toBeVisible();
-    const trigger = (await manifestRow(page, "Priya Sharma")).locator(
-      'button[aria-haspopup="dialog"]',
-    );
-    await expect(trigger).toHaveAttribute("data-hydrated", "true");
-    await trigger.click();
-    await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
+    const priya = await manifestRow(page, "Priya Sharma");
+    await openManifestPerson(priya);
+    await expect(openPriya(page)).toBeVisible();
   } finally {
     release();
   }
   await expect(
     page.getByText(copy("manifest.rosterUnconfirmed"), { exact: true }),
   ).not.toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
+  await expect(openPriya(page)).toBeVisible();
   expect(reads).toBe(1);
   expect(documentNavigations).toBe(0);
 });
@@ -556,19 +550,16 @@ test("a cached return observes one roster read through confirmation with route p
         await counter("read"),
         `server reads before refresh release: ${JSON.stringify(shapes)}`,
       ).toEqual({ count: 0 });
-      const trigger = (await manifestRow(page, "Priya Sharma")).locator(
-        'button[aria-haspopup="dialog"]',
-      );
-      await expect(trigger).toHaveAttribute("data-hydrated", "true");
-      await trigger.click();
-      await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
+      const priya = await manifestRow(page, "Priya Sharma");
+      await openManifestPerson(priya);
+      await expect(openPriya(page)).toBeVisible();
     } finally {
       release();
     }
     await expect(
       page.getByText(copy("manifest.rosterUnconfirmed"), { exact: true }),
     ).not.toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Priya Sharma", exact: true })).toBeVisible();
+    await expect(openPriya(page)).toBeVisible();
     await expect.poll(() => prefetchRequests - prefetchCompleted).toBe(0);
     expect(refreshRequests, JSON.stringify(shapes)).toBe(1);
     expect(documentNavigations).toBe(0);

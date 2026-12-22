@@ -15,6 +15,7 @@ import {
   openManifestPerson,
   openOnThisPhone,
   openTripAboutRow,
+  personPanel,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 
@@ -77,7 +78,7 @@ async function openBuddyBuilder(page: Page, trip: string) {
 
 async function openBuddyReference(page: Page, name: string) {
   await openManifestPerson(await manifestRow(page, name));
-  return page.getByRole("dialog");
+  return personPanel(page);
 }
 
 async function expectReceipt(
@@ -220,14 +221,20 @@ test("a manual junior team retains blocked readiness and ashore advice clears wh
     .click();
   await expectReceipt(page, "Bea Quill", "savedAboard");
   await (await openBuddyReference(page, "Ari Vale"))
-    .getByRole("button", { name: copy("manifest.markNotBoarded"), exact: true })
+    .getByRole("button", {
+      name: copy("shared.offlineManifest.single.markNotBoarded"),
+      exact: true,
+    })
     .click();
   await expectReceipt(page, "Ari Vale", "savedAshore");
   const ashore = copy("shared.buddyTeam.ashoreNamed", { name: "Ari" });
   let adult = await manifestRow(page, "Bea Quill");
   await expect(adult.getByText(ashore, { exact: true })).toBeVisible();
   await (await openBuddyReference(page, "Bea Quill"))
-    .getByRole("button", { name: copy("manifest.markNotBoarded"), exact: true })
+    .getByRole("button", {
+      name: copy("shared.offlineManifest.single.markNotBoarded"),
+      exact: true,
+    })
     .click();
   await expectReceipt(page, "Bea Quill", "savedAshore");
   adult = await manifestRow(page, "Bea Quill");

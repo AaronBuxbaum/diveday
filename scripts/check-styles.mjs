@@ -239,7 +239,7 @@ const BOAT_MODE_FILES = new Set(
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverRowPanel.tsx",
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverRowPrint.tsx",
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/DiverFacts.tsx",
-    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/SharedDepthAdvisories.tsx",
+    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/live-people.tsx",
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CrewRollCall.tsx",
     "src/features/boarding/offline-manifest/OfflineManifestView.tsx",
   ].map((file) => path.normalize(file)),

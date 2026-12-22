@@ -2,10 +2,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { OfflineCounter } from "./Counter";
 import { controls, savedCopy } from "./section-fixtures.test-support";
-import { offlineTripView } from "./trip-view";
 
 /**
  * **One counter row at a time**, drawn from a saved copy: what the row says,

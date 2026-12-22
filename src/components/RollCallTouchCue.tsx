@@ -3,7 +3,7 @@
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BOAT_MODE_CLASS } from "@/lib/platform/boat-mode";
-import { TOUCH_REFUSED_EVENT } from "./roll-call-touch-guard";
+import { TOUCH_REFUSED_EVENT, watchRollCallTouches } from "./roll-call-touch-guard";
 
 /** How long the line stays: read at a glance, gone before the next name. */
 export const ROLL_CALL_TOUCH_CUE_MS = 2500;
@@ -77,6 +77,7 @@ export function RollCallTouchCue({ message }: { message: string }) {
   } | null>(null);
   const [showing, setShowing] = useState(false);
   useEffect(() => {
+    watchRollCallTouches();
     mounted.push(id);
     const heard = (event: Event) => {
       if (mounted[0] !== id) return;

@@ -1,13 +1,13 @@
 import { buddyBuilderView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/buddy-builder-view";
 import type { DeckRollCall } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/DeckRollCall";
 import { emergencyReferenceCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
+import { offlineManifestPayload } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/offline-payload";
 import {
   printedBoatProcedureCopy,
   printedKitRegister,
 } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/PrintedBoatProcedure";
 import { manifestPaperIdentity } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/paper-identity";
 import { preDepartureCheckView } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/pre-departure-check-view";
-import { rollCallCopies } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/roll-call-copy";
 import { manifestRollCallProps } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/roll-call-props";
 import { stageStripProps } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/stage-strip-props";
 import { boatSafetySection } from "@/i18n/boat-safety-labels";
@@ -18,8 +18,10 @@ import {
   type RollCallCheckpoint,
   type RollCallRecord,
 } from "@/lib/boarding/manifests";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { emergencyReferenceForDeparture } from "@/lib/safety/emergency-reference";
 import { aTripManifest } from "@/test/manifest";
+import { withSavedEvidence } from "@/test/saved-roll-call-evidence";
 import { aShop } from "@/test/shop";
 
 type DeckView = Parameters<typeof DeckRollCall>[0]["view"];
@@ -202,7 +204,6 @@ export function aDeckView({
       todayTrailBySubject: new Map(),
       rollCallClosed: cancelled === "closed",
       actions,
-      copies: rollCallCopies(t, shop.slug, trip.id),
       buddyTeamLabel: buddy.buddyTeamLabel,
       shopName: shop.name,
       diveParticipation,
@@ -240,4 +241,19 @@ export function aDeckView({
     },
     paperIdentity: manifestPaperIdentity(shop, trip, null, checkpoint, LOCALE, t, "Keiko Tanaka"),
   };
+}
+
+export function aDeckPayload(view: DeckView): OfflineManifestPayload {
+  const shop = aShop({ slug: "blue-mantis" });
+  return withSavedEvidence(
+    offlineManifestPayload({
+      roster: view.offlineRoster,
+      shop: { ...shop, emergencyReference: view.emergencyReference },
+      ...view.boatCheck,
+      boatSafety: view.boatSafety,
+      meetingWindows: undefined,
+      locale: LOCALE,
+      t,
+    }),
+  );
 }

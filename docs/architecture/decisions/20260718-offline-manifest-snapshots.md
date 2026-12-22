@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-07-18
+- **Amended by:** [20261222-one-local-first-deck](20261222-one-local-first-deck.md): a live tap is
+  written to this queue before it is sent
 
 ## Context
 

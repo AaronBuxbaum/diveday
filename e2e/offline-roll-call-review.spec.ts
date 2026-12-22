@@ -8,6 +8,7 @@ import {
   openDeckDetails,
   openDeckPerson,
   openManifestPerson,
+  personPanel,
 } from "./helpers";
 
 const staff = staffTranslator("en-US");
@@ -63,8 +64,7 @@ test("a conflict stays for review while an independent observation syncs", async
     await markAboard(page, "Tom Okafor");
     const liveRow = await manifestRow(live, "Diego Alvarez");
     await openManifestPerson(liveRow);
-    await live
-      .getByRole("dialog")
+    await personPanel(live)
       .getByRole("button", { name: "Mark not back aboard", exact: true })
       .click();
     await expect(live.locator('[data-deck-screen="receipt"]')).toContainText(

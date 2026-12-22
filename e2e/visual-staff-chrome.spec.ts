@@ -14,6 +14,7 @@ import {
   openDeckPerson,
   openManifestPerson,
   openOnThisPhone,
+  personPanel,
 } from "./helpers";
 import { seedFacts } from "./shop-facts";
 import {
@@ -344,7 +345,7 @@ for (const scheme of ["light", "dark"] as const) {
           );
           await tomConfirmed;
           await openManifestPerson(await manifestRow(page, "Lena Fischer", SPANISH));
-          const dialog = page.getByRole("dialog");
+          const dialog = personPanel(page);
           const lenaNotBack = dialog.getByRole("button", { name: "Marcar sin regresar a bordo" });
           await lenaNotBack.evaluate((button) => button.scrollIntoView({ block: "center" }));
           const lenaConfirmed = liveRosterConfirmation(

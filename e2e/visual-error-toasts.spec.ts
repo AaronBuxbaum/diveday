@@ -4,7 +4,13 @@ import {
   DEMO_MEDICAL_ALERT_TRIP,
 } from "../src/db/seed/medical-alert";
 import { expect, signedInAs, test } from "./fixtures";
-import { manifestRow, openManifestPerson, openTripFromBoard, openTripTab } from "./helpers";
+import {
+  manifestRow,
+  openManifestPerson,
+  openTripFromBoard,
+  openTripTab,
+  personPanel,
+} from "./helpers";
 import {
   capture,
   installVisualBuildGuard,
@@ -49,7 +55,7 @@ for (const scheme of ["light", "dark"] as const) {
         await openTripFromBoard(page, DEMO_MEDICAL_ALERT_TRIP);
         await openTripTab(page, "Manifest");
         await openManifestPerson(await manifestRow(page, DEMO_MEDICAL_ALERT_DIVER));
-        const sheet = page.getByRole("dialog");
+        const sheet = personPanel(page);
         await sheet
           .getByRole("button", { name: staffCopy("manifest.medicalAlertEmergencyOffer") })
           .click();

@@ -3,22 +3,9 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 /**
- * The custom property the pinned count card publishes its height on, and the one
- * `rollCallScrollMargin` (`RollCallControls.tsx`) reads.
- */
-export const ROLL_CALL_PANEL_HEIGHT_VAR = "--roll-call-panel-h";
-
-/**
- * Publishes the pinned count card's measured height on the rows' common parent
- * so roll-call targets can clear it.
- *
- * The card's content determines its height, so a `ResizeObserver` writes its
- * border-box height as `--roll-call-panel-h` on the shared parent. Rows use a
- * CSS fallback before observation and in browsers without `ResizeObserver`.
- *
- * It renders the `<section>` directly because a wrapper breaks sticky
- * positioning. `SummaryPanel` stays flat, and its children remain
- * server-rendered.
+ * The pinned count card, or a card in ordinary page flow while it is too tall to leave room for a
+ * boat target under it. It renders the `<section>` directly because a wrapper breaks sticky
+ * positioning.
  */
 export function PanelHeight({
   labelledBy,
@@ -33,8 +20,7 @@ export function PanelHeight({
 
   useEffect(() => {
     const card = ref.current;
-    const column = card?.parentElement;
-    if (!card || !column || typeof ResizeObserver === "undefined") return;
+    if (!card || typeof ResizeObserver === "undefined") return;
     const write = (observedHeight = card.getBoundingClientRect().height) => {
       const naturalHeight = Math.max(observedHeight, card.scrollHeight);
       const viewport = Math.min(
@@ -53,10 +39,6 @@ export function PanelHeight({
       card.style.position = flows ? "static" : "";
       if (flows) card.setAttribute("data-roll-call-panel-flow", "true");
       else card.removeAttribute("data-roll-call-panel-flow");
-      column.style.setProperty(
-        ROLL_CALL_PANEL_HEIGHT_VAR,
-        flows ? "0px" : `${Math.ceil(observedHeight)}px`,
-      );
     };
     const observer = new ResizeObserver((entries) => {
       const entry = entries[entries.length - 1];
@@ -72,7 +54,6 @@ export function PanelHeight({
       window.visualViewport?.removeEventListener("resize", resize);
       card.style.removeProperty("position");
       card.removeAttribute("data-roll-call-panel-flow");
-      column.style.removeProperty(ROLL_CALL_PANEL_HEIGHT_VAR);
     };
   }, []);
 

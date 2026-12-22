@@ -13,7 +13,6 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { shopPath } from "@/lib/platform/staff-notices";
 import type { StaffPageBodyProps } from "../../../_components/declare-staff-page";
 import { DeparturePaperIdentity } from "../_components/DeparturePaperIdentity";
-import { RollCallCausalProvider } from "../_components/roll-call-causal-context";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
 import { CancelledRollCallBanner } from "./_components/CancelledRollCallBanner";
 import { CatchUpStrip } from "./_components/CatchUpStrip";
@@ -25,7 +24,6 @@ import { deckAttentionNeeded } from "./_components/deck-attention";
 import { deckCountView } from "./_components/deck-count-view";
 import { executedDiveLogView } from "./_components/executed-dive-copy";
 import { headCountView } from "./_components/head-count-view";
-import { LiveRollCallConflicts } from "./_components/LiveRollCallConflicts";
 import { ManifestDeviceSettings } from "./_components/ManifestDeviceSettings";
 import { ManifestMilestones } from "./_components/ManifestMilestones";
 import { ManifestRosterCommit } from "./_components/ManifestRosterCommit";
@@ -143,18 +141,17 @@ export async function TripManifestPageBody({
       });
 
   const renderId = randomUUID();
+  const payload = offlineManifestPayload({
+    roster: offlineRoster,
+    shop: { ...shop, emergencyReference },
+    ...boatCheck,
+    boatSafety,
+    meetingWindows: view.stageStrip.meetingWindows,
+    locale,
+    t,
+  });
   return (
-    <RollCallCausalProvider
-      trip={{ tripId, checkpoint }}
-      contexts={Object.fromEntries([
-        ...manifest.divers.flatMap((row) =>
-          row.rollCallContext ? [[`bookingId:${row.bookingId}`, row.rollCallContext]] : [],
-        ),
-        ...manifest.crew.flatMap((row) =>
-          row.rollCallContext ? [[`personId:${row.id}`, row.rollCallContext]] : [],
-        ),
-      ])}
-    >
+    <>
       <DeparturePaperIdentity {...paperIdentity}>
         <BoatTabPaper
           {...{ tripId, shop, shopSlug, checkpoint, paperIdentity, diveLog, cancelled, manifest }}
@@ -175,6 +172,7 @@ export async function TripManifestPageBody({
               </Link>
             }
             view={view}
+            payload={payload}
             buddiesEnabled={shop.buddyTeamsEnabled}
             status={
               <>
@@ -217,24 +215,15 @@ export async function TripManifestPageBody({
             }
             attention={
               deckAttentionNeeded({ manifest, checkpoint, alerted: reader.alerted, headCount }) ? (
-                <>
-                  <SummaryPanel
-                    checkpoint={checkpoint}
-                    isDeparture={isDeparture}
-                    rollCallComplete={completeness.complete}
-                    completeness={completeness}
-                    summary={manifest.summary}
-                    {...headCount}
-                    t={t}
-                  />
-                  <LiveRollCallConflicts
-                    manifest={manifest}
-                    actions={actions}
-                    t={t}
-                    locale={locale}
-                    timeZone={shop.timezone}
-                  />
-                </>
+                <SummaryPanel
+                  checkpoint={checkpoint}
+                  isDeparture={isDeparture}
+                  rollCallComplete={completeness.complete}
+                  completeness={completeness}
+                  summary={manifest.summary}
+                  {...headCount}
+                  t={t}
+                />
               ) : undefined
             }
             details={
@@ -267,15 +256,7 @@ export async function TripManifestPageBody({
                 {!isDeparture && seen ? <SeenGroup {...seen} /> : null}
                 <OfflineManifestManager
                   locale={locale}
-                  payload={offlineManifestPayload({
-                    roster: offlineRoster,
-                    shop: { ...shop, emergencyReference },
-                    ...boatCheck,
-                    boatSafety,
-                    meetingWindows: view.stageStrip.meetingWindows,
-                    locale,
-                    t,
-                  })}
+                  payload={payload}
                   copy={offlineManifestManagerCopy(t)}
                 >
                   <ManifestDeviceSettings tripId={tripId} t={t} reader={reader} />
@@ -299,6 +280,6 @@ export async function TripManifestPageBody({
         renderToken={rosterRead}
         checkpoint={checkpoint}
       />
-    </RollCallCausalProvider>
+    </>
   );
 }
