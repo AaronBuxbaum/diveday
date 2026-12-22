@@ -12,6 +12,14 @@ pattern public_action_file() {
 
 pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }
 
+pattern public_declarator() {
+  JsVariableDeclarator() as $declarator where {
+    $declarator <: r"(?s)\w+\s*=\s*definePublic(?:Action|Answer)\(.*"
+  }
+}
+
+pattern declaring_name() { r"define(?:Token|Public)?(?:Action|Answer)" }
+
 or {
   JsExport() as $export where {
     $program <: use_server_file(),
@@ -31,16 +39,34 @@ or {
   JsExport() as $public where {
     $program <: use_server_file(),
     not $filename <: public_action_file(),
-    $public <: r"(?s)export\s+const\s+\w+\s*=\s*definePublic(?:Action|Answer)\(.*",
+    $public <: contains public_declarator(),
     register_diagnostic(span=$public, message="serverExport: definePublicAction and definePublicAnswer ask for no session and no link, so only the files this rule names hold one. A staff action is defineAction or defineAnswer (src/features/platform/server-action.ts); one behind a link or on a shop's public pages is defineTokenAction or defineTokenAnswer (src/features/platform/token-action.ts). An action that truly runs with neither adds its file to public_action_file in scripts/lint-rules/serverExport.grit.", severity="error")
   },
-  JsArrowFunctionExpression(parameters=$params) as $fn where {
+  or {
+    JsArrowFunctionExpression(parameters=$params),
+    JsFunctionExpression(parameters=$params),
+    JsFunctionDeclaration(parameters=$params),
+    JsMethodObjectMember(parameters=$params)
+  } as $fn where {
     $filename <: public_action_file(),
+    $program <: use_server_file(),
     $params <: r"(?s).*\bshopSlug\b.*",
-    $fn <: within JsExport() as $slugged where {
-      $slugged <: r"(?s)export\s+const\s+\w+\s*=\s*definePublic(?:Action|Answer)\(.*"
-    },
+    $fn <: within public_declarator() as $slugged where { $slugged <: within JsExport() },
     register_diagnostic(span=$params, message="serverExport: this action runs with no session and takes a shopSlug from the browser, which can name any shop. Move the slug-taking work behind a defineTokenAction or defineTokenAnswer with publicDoor (src/features/platform/token-action.ts), which looks the shop up from the bound slug, or a staff declaration that reads it from the session.", severity="error")
+  },
+  or {
+    JsFunctionDeclaration(id=$name),
+    JsVariableDeclarator(id=$name)
+  } where {
+    $program <: use_server_file(),
+    $name <: declaring_name(),
+    register_diagnostic(span=$name, message="serverExport: a 'use server' file that writes its own declaring function skips the session, link and limit checks the real one makes. Import it from src/features/platform/server-action.ts, token-action.ts or public-action.ts.", severity="error")
+  },
+  JsImport() as $borrowed where {
+    $program <: use_server_file(),
+    $borrowed <: r"(?s).*\bdefine(?:Token|Public)?(?:Action|Answer)\b.*",
+    not $borrowed <: r"(?s).*from\s*[\"']@/features/platform/(?:server|token|public)-action[\"'];?\s*",
+    register_diagnostic(span=$borrowed, message="serverExport: a declaring function comes from its own module, src/features/platform/server-action.ts, token-action.ts or public-action.ts; another of the same name skips the session, link and limit checks.", severity="error")
   },
   JsDirective() as $inline where {
     $inline <: r"[\"']use server[\"'];?",

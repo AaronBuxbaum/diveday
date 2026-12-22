@@ -116,6 +116,8 @@ describe("serverExport", () => {
     ["a slug in its input", "async ({ shopSlug }) => shopSlug"],
     ["a slug renamed while destructuring", "async ({ shopSlug: s }) => s"],
     ["a slug in its tuple", "async ([shopSlug]) => shopSlug"],
+    ["a slug in a function expression", "async function ({ shopSlug }) { return shopSlug; }"],
+    ["a slug in a nested function", "async () => { function go(shopSlug) {} }"],
   ])("refuses a public declaration whose run takes %s", (_name, run) => {
     expect(
       lint({
@@ -128,5 +130,36 @@ describe("serverExport", () => {
     const file = "src/app/actions/riders.ts";
     const body = `"use server";\n\nexport const ok = defineAnswer({ run: async () => true }),\n  rider = async (fd) => fd;\n`;
     expect(refusals({ [file]: body }, "serverExport")).not.toEqual([]);
+  });
+
+  it("refuses a slug in a run written as a method, and in a second declarator", () => {
+    const file = "src/app/sign-in/actions.ts";
+    const method = "definePublicAnswer({ async run({ shopSlug }) { return shopSlug; } })";
+    expect(lint({ [file]: `"use server";\n\nexport const act = ${method};\n` })).toEqual([
+      `${file}:3`,
+    ]);
+    expect(
+      lint({
+        [file]: `"use server";\n\nexport const ok = definePublicAnswer({ run }),\n  act = ${method};\n`,
+      }),
+    ).toEqual([`${file}:4`]);
+  });
+
+  it("refuses a public declaration riding second on an export outside the listed files", () => {
+    const body = `"use server";\n\nexport const ok = defineAnswer({ run }),\n  rider = definePublicAnswer({ run });\n`;
+    const file = "src/app/actions/riders.ts";
+    expect(lint({ [file]: body })).toEqual([`${file}:3`]);
+    expect(lint({ "src/app/actions/demo.ts": body })).toEqual([]);
+  });
+
+  it.each([
+    ["a function", "async function defineAction(spec) {}"],
+    ["a constant", "const definePublicAction = (spec) => spec.run;"],
+    ["an import from elsewhere", 'import { defineAnswer } from "./mine";'],
+    ["an alias", 'import { loose as defineTokenAction } from "./mine";'],
+  ])("refuses a declaring function that is really %s", (_name, body) => {
+    const file = "src/app/actions/riders.ts";
+    expect(lint({ [file]: `"use server";\n\n${body}\n` })).toEqual([`${file}:3`]);
+    expect(lint({ [file]: `${body}\n` })).toEqual([]);
   });
 });
