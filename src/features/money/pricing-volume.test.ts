@@ -19,6 +19,7 @@ import {
   markPricingStatementReported,
   pricingMonthsToClose,
   processedVolumeCents,
+  statementCoverage,
 } from "./pricing-volume";
 
 const JUNE = { year: 2031, month: 6 };
@@ -110,7 +111,7 @@ describe("recorded collection volume", () => {
     expect(
       await processedVolumeCents(f.db, f.shop.id, JUNE, ZONE, new Date("2031-06-16T00:00:00Z")),
     ).toBe(2_000);
-    expect(billableWindow(JUNE, ZONE, null)).toEqual({
+    expect(billableWindow(statementCoverage(JUNE, ZONE), null)).toEqual({
       from: new Date("2031-06-01T04:00:00Z"),
       to: new Date("2031-07-01T04:00:00Z"),
     });
@@ -277,6 +278,8 @@ describe("original-rate refund fee credits", () => {
         await f.db.insert(pricingVolumeStatements).values({
           shopId: f.shop.id,
           month: key,
+          coversFrom: new Date(Date.UTC(year, month - 1, 1)),
+          coversTo: new Date(Date.UTC(year, month, 1)),
           currency: "jpy",
           volumeCents: 100,
           basisPoints: 300,

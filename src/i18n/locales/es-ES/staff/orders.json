@@ -171,6 +171,7 @@
       "owedRefundNotByCard": "Ese pago no fue con tarjeta. Devuélvelo en mano y luego toca Ya se lo devolví.",
       "owedRefundMarked": "Marcado como reembolsado",
       "owedRefundKept": "El centro se queda con ese dinero",
+      "paymentHoldHandled": "Marcado como resuelto",
       "owedMoneyGone": "Eso ya está resuelto."
     },
     "filters": {
@@ -252,6 +253,9 @@
       },
       "paidAfterCancel": "Hay {amount} retenidos por una plaza cancelada, pagados el {date}. Reembólsalo o muévelo a otra plaza.",
       "reference": "Referencia de Stripe",
+      "markHandled": "Marcar como resuelto",
+      "markingHandled": "Marcando…",
+      "openOrder": "Abrir pedido",
       "openTrip": "Abrir salida"
     },
     "owedRefunds": {
@@ -294,6 +298,7 @@
       "sectionLabel": "Reembolsos hechos en Stripe",
       "heading": "{count, plural, one {# reembolso hecho en Stripe cubrió} other {# reembolsos hechos en Stripe cubrieron}} el pago de un grupo. Elige la plaza de cada uno.",
       "seat": "{diver} · {held} pagado",
+      "cancelledSeat": "{diver} · plaza cancelada, {held} retenidos",
       "matching": "Asignando…",
       "openTrip": "Abrir salida"
     },

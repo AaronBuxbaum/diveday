@@ -147,6 +147,7 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
   payment_balance_written_off: "money",
   party_marked_paid: "money",
   dashboard_refund_matched: "money",
+  payment_hold_handled: "money",
   note_added: "records",
   note_deleted: "records",
   note_restored: "records",

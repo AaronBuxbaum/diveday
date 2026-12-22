@@ -79,6 +79,7 @@ export function registerStaffAuditCaptures(capture: AuditCapture, flowTimeout: n
       await page.getByLabel("Price each").last().fill("42");
       await page.getByRole("button", { name: "Add", exact: true }).click();
       await expect(page.getByText("Line added")).toBeVisible();
+      await expect(page.getByText("Line added")).toBeHidden();
       await page.getByRole("button", { name: "Change Second-stage service kit" }).last().click();
       await page.getByRole("button", { name: "Edit", exact: true }).waitFor();
       await capture(page, "work-order-line-menu", "light");

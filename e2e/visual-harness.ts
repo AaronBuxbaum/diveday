@@ -36,6 +36,7 @@ import {
 import { assertPrintInk } from "./print-ink";
 import { capturePrintPdfs } from "./print-pdf";
 import { E2E_FROZEN_CLOCK } from "./servers";
+import { ignoreShutterViewport } from "./shutter-viewport";
 import { auditInitialPaint, INITIAL_PAINT_FALLBACK } from "./visual-audit-initial-paint";
 import { clientFillsSettled } from "./visual-client-fills";
 import { PHONE_VIEWPORT, schemeViewports, VIEWPORTS } from "./visual-viewports";
@@ -725,19 +726,18 @@ const visualBuild = captureBuildBoundary(requireFreshBuild);
 export function installVisualBuildGuard() {
   test.beforeAll(() => visualBuild.begin());
   test.afterAll(() => visualBuild.end());
+  test.beforeEach(({ context }) => context.addInitScript(ignoreShutterViewport));
   test.beforeEach(({ context }) => tileShopPhotos(context));
 }
 
 /**
  * **A shop photo is one flat tile in every capture** (H-20261023-shop-photo-tile-in): the strip's
- * JPEG decode and resample noise kept reporting changes. `e2e/storefront-brand.spec.ts` proves the
- * real photos load. Pages from a context a spec opens itself still load the real files.
+ * JPEG decode noise kept reporting changes. `e2e/storefront-brand.spec.ts` proves the real ones load.
  */
 export const SHOP_PHOTO_TILE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAGCAIAAABxZ0isAAAAEUlEQVR42mOIrurBihgGUgIAXJNCMW/U1hoAAAAASUVORK5CYII=",
   "base64",
 );
-/** Compared decoded, so a browser's own escaping of a space or a comma cannot miss a photo. */
 function decodedPath(path: string): string {
   try {
     return decodeURIComponent(path);
@@ -1343,9 +1343,9 @@ export async function capturePrint(page: Page, name: string) {
 /** The demo's first-light boat: 5:30–8:30 AM against a 9:30 AM clock, so it is home. */
 export const SAILED_TRIP = "Dawn Two-Tank — Molasses Reef";
 
-/** The seeded reef charter's card on the public schedule, once it is real. */
+/** The seeded reef charter's card on the public schedule; by role, so React's hidden streaming buffer never counts. */
 export function publicReefCard(page: Page) {
-  return page.locator("li").filter({ hasText: REEF_TRIP });
+  return page.getByRole("listitem").filter({ hasText: REEF_TRIP });
 }
 
 /** A seat's dispute sheet, reached as an owner does, waiting on its last section's heading. */

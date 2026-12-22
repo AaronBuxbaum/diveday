@@ -94,7 +94,7 @@ export function registerAdditionalAuditCaptures(capture: AuditCapture) {
     });
 
     test("a payment needing a check opens its Stripe reference", async ({ page, request }) => {
-      await seedFacts(request, ["troublePanels", "owedRefund"]);
+      await seedFacts(request, ["troublePanels", "owedRefund", "heldForCancelledSeat"]);
       await page.goto("/shop/blue-mantis/orders");
       const checks = page.getByRole("region", { name: "Payments that need a check" });
       const reference = checks
@@ -103,6 +103,9 @@ export function registerAdditionalAuditCaptures(capture: AuditCapture) {
         .first();
       await reference.locator("> summary").click();
       await reference.locator("code").waitFor();
+      await checks
+        .getByRole("button", { name: staff("orders.index.paymentOps.markHandled") })
+        .waitFor();
       await capture(page, "payment-check-stripe-reference", "light");
     });
 

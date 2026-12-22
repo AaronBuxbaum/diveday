@@ -1058,9 +1058,7 @@ export const paymentOperationIntents = pgTable(
      */
     bookingId: uuid("booking_id"),
     orderId: uuid("order_id"),
-    /**
-     * A refund against a whole checkout: an unmatched Stripe reversal or paid-after-close money.
-     */
+    /** A refund against a whole checkout: an unmatched Stripe reversal or paid-after-close money. */
     checkoutId: uuid("checkout_id"),
     /**
      * The capped discount this attempt spends, written under the promo's advisory lock: a
@@ -1076,6 +1074,7 @@ export const paymentOperationIntents = pgTable(
     errorMessage: text("error_message"),
     startedAt: appNowTimestamp("started_at").notNull(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    markedHandledByPersonId: uuid("marked_handled_by_person_id"),
   },
   (table) => [
     index("payment_operation_intents_shop_status_idx").on(table.shopId, table.status),
@@ -1102,6 +1101,7 @@ export const paymentOperationIntents = pgTable(
     sameShopKey(table.shopId, table.checkoutId, checkoutsOfEitherPurpose),
     sameShopKey(table.shopId, table.dealId, deals),
     sameShopKey(table.shopId, table.orderId, orders),
+    sameShopKey(table.shopId, table.markedHandledByPersonId, peopleWithRemoved),
   ],
 );
 

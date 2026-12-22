@@ -13,6 +13,7 @@
  */
 
 import { CARD_ACTOR_COLUMNS } from "./person-columns-card-actors";
+import { MONEY_ACTOR_COLUMNS } from "./person-columns-money-actors";
 
 type PersonColumnKind = "subject" | "actor" | "crew" | "login";
 type PersonColumnMerge = "move" | "refuse" | "leave" | "delete";
@@ -733,6 +734,7 @@ const rows = [
     why: "which instructor took responsibility for this session’s preparation follow-up",
     export: "withheld",
   },
+  ...MONEY_ACTOR_COLUMNS,
   // Who marked a referral student, and who collected each paper.
   {
     table: "bookings",
@@ -841,13 +843,6 @@ const rows = [
     kind: "actor",
     merge: "leave",
     why: "who checked the diver in at the counter",
-  },
-  {
-    table: "booking_payment_events",
-    column: "recorded_by_person_id",
-    kind: "actor",
-    merge: "leave",
-    why: "who marked the payment by hand",
   },
   {
     table: "boat_snags",

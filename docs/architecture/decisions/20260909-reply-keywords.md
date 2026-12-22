@@ -170,6 +170,11 @@ soonest held seat; a phone with neither files nothing. `CANCEL` stays a carrier 
 text through `sendStaffReply`, which takes SMS only with no staffer behind it, and each starts
 with the shop's name, because every shop texts from one number. The SMS reminder ends with the
 offer line when it carries the readiness link; one without (a minor's seat whose contact the lead
-typed, which a `C` can never release) leaves it off and stays within three parts. A diver with two
-departures at one shop gets "ambiguous" by text, since a text has no thread: issue #5426.
+typed, which a `C` can never release) leaves it off and stays within three parts. A text
+carries no thread, so for a diver with two departures at one shop the last reminder texted to that
+phone from that shop, inside its own lead window, stands in for one (Aaron, 2026-12-20). The reply
+names the departure in full and releases nothing until its code comes back. With no such reminder,
+two departures' reminders sent within five minutes of each other (one reminder run texts both boats
+of a weekend moments apart), or a last reminder for a departure the diver can no longer cancel, the
+answer stays "ambiguous".
 

@@ -48,6 +48,7 @@ const COPY: PaperWaiverCopy = {
       text: "This seat is held until somebody confirms who this diver is.",
       tone: "danger",
     },
+    awaits_physician: { text: "Waiting on a physician.", tone: "danger" },
     error: { text: "That paper waiver couldn’t be recorded.", tone: "danger" },
   },
 };

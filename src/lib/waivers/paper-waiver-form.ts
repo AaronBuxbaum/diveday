@@ -54,6 +54,7 @@ export type PaperWaiverRefusal =
   | "medical_attestation"
   | "guardian_name"
   | "identity_unconfirmed"
+  | "awaits_physician"
   | "error";
 
 /**

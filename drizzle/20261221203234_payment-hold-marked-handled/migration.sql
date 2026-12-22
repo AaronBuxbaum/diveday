@@ -1,0 +1,2 @@
+ALTER TABLE "payment_operation_intents" ADD COLUMN "marked_handled_by_person_id" uuid;--> statement-breakpoint
+ALTER TABLE "payment_operation_intents" ADD CONSTRAINT "payment_operation_intents_marked_handled_by_person_id_fk" FOREIGN KEY ("shop_id","marked_handled_by_person_id") REFERENCES "people"("shop_id","id");

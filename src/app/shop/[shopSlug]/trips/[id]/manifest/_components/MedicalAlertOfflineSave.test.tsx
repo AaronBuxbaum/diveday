@@ -9,6 +9,7 @@ vi.mock("@/features/boarding/offline", () => ({
   saveOfflineMedicalAlerts: vi.fn(async () => null),
 }));
 const store = await import("@/features/boarding/offline");
+const { SAFETY_TOAST_MS } = await import("@/components/Toast");
 const { MedicalAlertOfflineSave } = await import("./MedicalAlertOfflineSave");
 
 const copy = {
@@ -29,6 +30,7 @@ const copyOnPhone = (savedBy?: typeof SAVED_BY) =>
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.mocked(store.loadOfflineManifest).mockReset();
   vi.mocked(store.loadOfflineManifest).mockResolvedValue(null);
@@ -86,6 +88,21 @@ describe("MedicalAlertOfflineSave", () => {
     await tapSave();
     expect(await screen.findByRole("alert")).toHaveTextContent(copy.failed);
     expect(store.saveOfflineMedicalAlerts).not.toHaveBeenCalled();
+  });
+
+  it("says a second refusal again after the first toast has gone", async () => {
+    vi.useFakeTimers();
+    render(<MedicalAlertOfflineSave tripId="trip-1" copy={copy} />);
+    await tapSave();
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.noCopy);
+    for (const wait of [SAFETY_TOAST_MS + 1000, 1000]) {
+      await act(async () => {
+        vi.advanceTimersByTime(wait);
+      });
+    }
+    expect(screen.queryByRole("alert")).toBeNull();
+    await tapSave();
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.noCopy);
   });
 
   it("says so when this phone's copy already has the words", async () => {

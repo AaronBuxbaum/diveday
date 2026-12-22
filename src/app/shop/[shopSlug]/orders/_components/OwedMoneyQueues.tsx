@@ -354,6 +354,21 @@ export function UnattributedRefundsQueue({
                   </SubmitButton>
                 </form>
               ))}
+              {held.cancelledSeats.map((seat) => (
+                <form key={seat.holdId} action={matchStripeRefundAction}>
+                  <input type="hidden" name="intentId" value={held.intentId} />
+                  <input type="hidden" name="holdId" value={seat.holdId} />
+                  <SubmitButton
+                    pendingLabel={t("orders.index.unattributedRefunds.matching")}
+                    className={buttonClass({ variant: "secondary" })}
+                  >
+                    {t("orders.index.unattributedRefunds.cancelledSeat", {
+                      diver: seat.diverName,
+                      held: formatMoneyCents(seat.heldCents, held.currency, locale),
+                    })}
+                  </SubmitButton>
+                </form>
+              ))}
             </div>
           </li>
         ))}

@@ -17,6 +17,8 @@ import {
   installVisualBuildGuard,
   openDiverProfile,
   PHONE_VIEWPORT,
+  publicReefCard,
+  REEF_TRIP,
   SURFACE_TIMEOUT_MS,
   screenshotFailure,
   settleCaptureFonts,
@@ -289,6 +291,53 @@ test.describe("capture harness", () => {
         }
       });
     }
+  });
+
+  test("the reef card is one card while React's streaming buffer still holds its copy", async ({
+    page,
+  }) => {
+    const list = `<ul aria-label="Trips"><li><a href="#">${REEF_TRIP}</a><p data-schedule-fact>81 °F</p></li></ul>`;
+    await page.setContent(`<main>${list}</main><div hidden id="S:8">${list}</div>`);
+    await expect(page.locator("[data-schedule-fact]")).toHaveCount(2);
+    await expect(publicReefCard(page).locator("[data-schedule-fact]")).toHaveCount(1);
+    await expect(publicReefCard(page).getByRole("link")).toHaveCount(1);
+  });
+
+  test("the page never hears of the 1×1 viewport the shutter opens on", async ({ page }) => {
+    await page.route("**/shutter-fixture", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<!doctype html><title>Tall</title><main style='height: 3000px'>Tall</main>",
+      }),
+    );
+    await page.goto("/shutter-fixture");
+    await page.evaluate(() => {
+      const heard: string[] = [];
+      Object.assign(window, { heard });
+      const main = document.querySelector("main");
+      if (!main) throw new Error("fixture is missing");
+      const hear = (name: string) => () => heard.push(`${name} at ${window.innerWidth}`);
+      window.addEventListener("resize", hear("resize"));
+      window.matchMedia("(max-width: 100px)").addEventListener("change", hear("media"));
+      new ResizeObserver(hear("box")).observe(main);
+      new IntersectionObserver(hear("view")).observe(main);
+    });
+    const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+    const nextFrames = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+    await expect.poll(heard).toContain("view at 1280");
+    await page.setViewportSize({ width: 1, height: 1 });
+    await nextFrames();
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const name of ["resize", "media", "box"]) {
+      await expect.poll(heard).toContain(`${name} at 390`);
+    }
+    expect((await heard()).filter((entry) => entry.endsWith(" at 1"))).toEqual([]);
   });
 
   test("a pass that never settles is bounded, reported, and degraded", async ({ page }) => {

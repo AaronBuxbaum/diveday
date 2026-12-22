@@ -120,6 +120,32 @@ async function expectFocusedTabWithinRail(page: Parameters<typeof capture>[0]) {
     .toBe("whole");
 }
 
+async function tabOffsetInRail(page: Parameters<typeof capture>[0], label: string) {
+  return page.locator("[data-staff-tab-scroll]").evaluate((rail, text) => {
+    const tab = [...rail.querySelectorAll("a")].find((link) => link.textContent?.includes(text));
+    if (!tab) throw new Error(`${text} tab is missing`);
+    if (rail.clientWidth === 0) return null;
+    return tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+  }, label);
+}
+
+async function scrollTabToRailStart(page: Parameters<typeof capture>[0], label: string) {
+  await expectScrollCueMatchesRail(page);
+  const offset = await tabOffsetInRail(page, label);
+  if (offset === null) return;
+  await page.locator("[data-staff-tab-scroll]").evaluate((rail, by) => {
+    rail.scrollLeft += by;
+  }, offset);
+  await expectTabAtRailStart(page, label);
+}
+
+async function expectTabAtRailStart(page: Parameters<typeof capture>[0], label: string) {
+  await expectScrollCueMatchesRail(page);
+  await expect
+    .poll(async () => Math.abs((await tabOffsetInRail(page, label)) ?? 0))
+    .toBeLessThanOrEqual(0.5);
+}
+
 async function expectTabletTabsFillRail(page: Parameters<typeof capture>[0]) {
   const geometry = await page.evaluate(() => {
     if (innerWidth !== 820) return null;
@@ -348,37 +374,11 @@ test.describe("staff navigation", () => {
       });
       await capture(page, "staff-navigation-spanish-enlarged-text-divers", "light", {
         locale: SPANISH,
-        beforeScreenshot: async () => {
-          const divers = page
-            .locator("[data-staff-tab-scroll] a")
-            .filter({ hasText: "Buceadores" });
-          if (await divers.isVisible()) {
-            await expect
-              .poll(() =>
-                divers.evaluate((tab) => {
-                  const rail = tab.closest("[data-staff-tab-scroll]");
-                  if (!rail) throw new Error("Buceadores tab has no scroll rail");
-                  const bounds = rail.getBoundingClientRect();
-                  const box = tab.getBoundingClientRect();
-                  return box.left >= bounds.left - 0.5 && box.right <= bounds.right + 0.5;
-                }),
-              )
-              .toBe(true);
-          }
-          await expectNavigationDoesNotExpandPage(page);
-          await expectScrollCueMatchesRail(page);
-        },
         beforeShot: async () => {
-          await page.locator("[data-staff-tab-scroll]").evaluate((element) => {
-            const links = [...element.querySelectorAll<HTMLAnchorElement>("a")];
-            const divers = links.find((link) => link.textContent?.includes("Buceadores"));
-            if (!divers) throw new Error("Buceadores tab is missing");
-            element.scrollLeft +=
-              divers.getBoundingClientRect().left - element.getBoundingClientRect().left;
-          });
+          await scrollTabToRailStart(page, "Buceadores");
           await expectNavigationDoesNotExpandPage(page);
-          await expectScrollCueMatchesRail(page);
         },
+        beforeScreenshot: () => expectTabAtRailStart(page, "Buceadores"),
       });
     });
 

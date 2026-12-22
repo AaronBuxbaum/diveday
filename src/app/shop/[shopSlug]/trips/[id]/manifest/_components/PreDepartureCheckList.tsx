@@ -1,6 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { cardSummaryClass, sectionCardClass } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
@@ -15,6 +14,7 @@ import {
   SnagNoteForm,
   type SnagViewItem,
 } from "./BoatSnagControls";
+import { useCountedAction } from "./use-counted-action";
 
 export type PreDepartureCheckAction = (
   prev: PreDepartureCheckResult,
@@ -63,7 +63,7 @@ function PreDepartureCheckRow({
   /** Present when the departure has a boat: a note has a next crew to reach. */
   snagActions?: SnagActions;
 }) {
-  const [result, formAction, isPending] = useActionState(action, null);
+  const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   const checked = item.checkedByLine !== undefined;
   // **Checking is one tap; clearing is two**. The confirmation mechanics are shared with the saved
   // offline checklist; this row retains its native form submission and server action.
@@ -108,7 +108,7 @@ function PreDepartureCheckRow({
         </span>
       </form>
       {result && !result.ok ? (
-        <ErrorToast message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} />
+        <ErrorToast key={attempts} message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} />
       ) : null}
       {(item.snags ?? []).map((snag) => (
         <div key={snag.id} className="mx-4 mb-3 border-s-2 border-warning ps-3 text-sm">

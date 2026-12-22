@@ -25,6 +25,6 @@ The offline manifest carries the warning too, as the physician's evaluation day 
 
 ## Amendment 2026-12-19: paper over a live refusal (issue #5287)
 
-**Decided 2026-12-19 (Aaron Buxbaum, in the project thread):** "Any staffer". Paper recorded at the desk over a live physician refusal no longer needs an owner or manager to tap "Send a new waiver" first. Any staffer's paper retires the refusal and clears the diver, and the "a physician did not clear this diver" warning keeps showing (`recordInPersonWaiver` in `src/db/waivers/waivers-in-person.ts`). Paper recorded while a referral is still unanswered is unchanged: it is not stored and the form says the diver has already signed.
+**Decided 2026-12-19 (Aaron Buxbaum, in the project thread):** "Any staffer". Paper recorded at the desk over a live physician refusal no longer needs an owner or manager to tap "Send a new waiver" first. Any staffer's paper retires the refusal and clears the diver, and the "a physician did not clear this diver" warning keeps showing (`recordInPersonWaiver` in `src/db/waivers/waivers-in-person.ts`). Paper recorded while a referral is still unanswered is unchanged: it is not stored, and the diver record says it was not recorded because a referral still waits on a physician.
 
 Part of the [human decision log](README.md#decision-register).

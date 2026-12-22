@@ -233,6 +233,7 @@ type ActivityParamShapes = {
   party_marked_paid: { actor: string; diver: string };
   /** A Stripe-dashboard refund on a party checkout matched to this seat. */
   dashboard_refund_matched: { actor: string; diver: string };
+  payment_hold_handled: { actor: string; diver: string };
   /** Who changed the board: the schedule builder's four acts; a repeating departure is one line on its first instance. */
   departure_added: { actor: string };
   series_added: { actor: string };
@@ -401,6 +402,7 @@ export const ACTIVITY_CODES = [
   "payment_balance_written_off",
   "party_marked_paid",
   "dashboard_refund_matched",
+  "payment_hold_handled",
   "departure_added",
   "series_added",
   "departure_moved",

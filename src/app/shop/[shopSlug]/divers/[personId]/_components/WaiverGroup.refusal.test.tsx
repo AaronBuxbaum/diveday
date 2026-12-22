@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { buildDiverStatus, type DiverStatusRow } from "@/features/people/diver-status";
@@ -160,12 +160,30 @@ describe("a diver a physician refused (H-20261007-after-physician-says-no)", () 
     expect(screen.queryByRole("link", { name: "Open the physician’s evaluation" })).toBeNull();
   });
 
-  it("offers no route to a fresh signature that would answer the questionnaire again", () => {
+  it("offers paper, and no link that would answer the questionnaire again", () => {
     const { profile, gap } = onTomorrowsBoat([refused], refused);
     renderCard(profile, true, gap);
     expect(document.getElementById("waiver-send")).toBeNull();
     expect(screen.queryByRole("button", { name: "Email waiver" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Text waiver" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy link" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mark signed on paper" }));
+    expect(
+      within(screen.getByTestId("diver-file-group-waiver")).getByRole("button", {
+        name: "Record paper signature",
+      }),
+    ).toBeVisible();
+  });
+
+  it("offers no paper while the physician's answer is still awaited", () => {
+    const waiting = aWaiverRecord({
+      id: "w-waiting",
+      status: "medical_review",
+      signedAt: new Date("2026-07-14T15:00:00.000Z"),
+      createdAt: new Date("2026-07-14T14:00:00.000Z"),
+    });
+    const { profile, gap } = onTomorrowsBoat([waiting], waiting);
+    renderCard(profile, true, gap);
     expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
   });
 
