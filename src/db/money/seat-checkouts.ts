@@ -94,6 +94,7 @@ async function invoicesThatPaidSeat(
   shopId: string,
   bookingId: string,
   besides: ReceiptSource,
+  onlyInvoiceIds?: string[],
 ): Promise<HeldElsewhere> {
   const [row] = await db
     .select({
@@ -107,6 +108,7 @@ async function invoicesThatPaidSeat(
         eq(orders.bookingId, bookingId),
         inArray(orders.status, ["paid", "partly_refunded", "refunded"]),
         "orderId" in besides ? ne(orders.id, besides.orderId) : undefined,
+        onlyInvoiceIds ? inArray(orders.stripeInvoiceId, onlyInvoiceIds) : undefined,
       ),
     );
   return { heldCents: row?.heldCents ?? 0, refundedCents: row?.refundedCents ?? 0 };
@@ -117,12 +119,13 @@ export async function heldOnOtherSources(
   shopId: string,
   bookingId: string,
   besides: ReceiptSource,
+  onSeat?: SeatSources,
 ): Promise<HeldElsewhere> {
-  const paidBy = await checkoutsThatPaidSeat(db, shopId, bookingId);
+  const paidBy = onSeat?.checkouts ?? (await checkoutsThatPaidSeat(db, shopId, bookingId));
   const others = paidBy.filter(
     (checkout) => !("checkoutId" in besides) || checkout.id !== besides.checkoutId,
   );
-  const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides);
+  const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides, onSeat?.invoiceIds);
   let heldCents = invoices.heldCents;
   for (const checkout of others)
     heldCents += await heldForSeatByCheckout(db, shopId, bookingId, checkout.id);
@@ -165,9 +168,10 @@ export async function seatHeldFromCheckout(
     );
   if (!seat) return null;
   const stripeHeldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
-  if (seat.providerRef === checkout.stripeSessionId) return { seat, heldCents: stripeHeldCents };
-  const paidBy = await sourcesThatPaidSeat(db, shopId, bookingId);
-  if (!paidAlongsidePointer(paidBy, checkout.id, seat.providerRef)) return { seat, heldCents: 0 };
+  if (seat.providerRef !== checkout.stripeSessionId) {
+    const paidBy = await sourcesThatPaidSeat(db, shopId, bookingId);
+    if (!paidAlongsidePointer(paidBy, checkout.id, seat.providerRef)) return { seat, heldCents: 0 };
+  }
   const shareCents = await shareNotReturnedToSeat(db, shopId, bookingId, checkout.id);
   return { seat, heldCents: Math.min(stripeHeldCents, shareCents) };
 }
@@ -180,6 +184,7 @@ export async function stripeHeldAfterRefund(
   refundCents: number,
 ): Promise<number> {
   const heldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
-  const elsewhere = await heldOnOtherSources(db, shopId, seat.bookingId, { checkoutId });
+  const onSeat = await sourcesThatPaidSeat(db, shopId, seat.bookingId);
+  const elsewhere = await heldOnOtherSources(db, shopId, seat.bookingId, { checkoutId }, onSeat);
   return Math.max(heldCents - refundCents, Math.min(heldCents, elsewhere.heldCents));
 }
