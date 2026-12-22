@@ -125,6 +125,8 @@ export function aReadyPageData(overrides: ReadyPageDataOverrides = {}): ReadyPag
     seatReleased: false,
     canAddSeat: false,
     canPayPartySeats: false,
+    payment: null,
+    depositBalanceCents: null,
     payableBalanceCents: null,
     runningLate: { open: false, saidAt: null },
     moveAsk: null,
