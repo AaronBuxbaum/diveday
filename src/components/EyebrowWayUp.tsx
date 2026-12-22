@@ -22,21 +22,15 @@ import { wayUpHref } from "@/lib/platform/staff-routes";
  */
 export function EyebrowWayUp({
   children,
-  className = "",
   returnTo,
 }: {
   children: ReactNode;
-  className?: string;
   returnTo?: string | null;
 }) {
   const pathname = usePathname();
   const href = returnTo === undefined ? wayUpHref(pathname ?? "") : returnTo;
   if (href === null) {
-    return <p className={`${EYEBROW_CLASS} ${className}`.trim()}>{children}</p>;
+    return <p className={EYEBROW_CLASS}>{children}</p>;
   }
-  return (
-    <EyebrowBackLink href={href} className={className}>
-      {children}
-    </EyebrowBackLink>
-  );
+  return <EyebrowBackLink href={href}>{children}</EyebrowBackLink>;
 }

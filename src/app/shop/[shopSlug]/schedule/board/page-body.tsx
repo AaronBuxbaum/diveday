@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { getScheduleBoardPage } from "@/features/trips/schedule-board-page";
 import { requestTranslator } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
 import { minorToMajor, toShopCurrency } from "@/lib/money/money";
@@ -18,12 +19,8 @@ import { ScheduleViews, scheduleViewsCopy } from "../_components/ScheduleViews";
 import { BoardPageShell } from "./_components/BoardPageShell";
 import type { BoardSearchParams } from "./_components/board-search-params";
 import { boardWeekView } from "./_components/board-week-view";
-import {
-  builderPriceInput,
-  scheduleBuilderCopy,
-  scheduleBuilderMore,
-} from "./_components/builder-copy";
 import { builderCoursePriceLabel } from "./_components/builder-course-options";
+import { builderPriceInput, builderReader } from "./_components/builder-inputs";
 import { builderRequestPlan } from "./_components/builder-request-plan";
 import { ScheduleBoardNoticeView } from "./_components/ScheduleBoardNoticeView";
 import {
@@ -44,6 +41,37 @@ import {
   loadTideWindowAction,
   loadWeekdayPatternAction,
 } from "./loader-actions";
+
+const BUILDER_WORDS = [
+  "schedule.builder",
+  "schedule.week.asked",
+  "schedule.week.next",
+  "schedule.week.noBoats",
+  "schedule.week.previous",
+  "schedule.week.quietDays",
+  "schedule.week.thisWeek",
+  "schedule.notices.alreadySailed",
+  "schedule.notices.notScheduled",
+  "shared.tripDiveFields",
+  "shared.forgiving.typedAs",
+  "shared.formDraft.pickedUp",
+  "shared.formDraft.startOver",
+  "boats.boatSelectLabel",
+  "boats.diveModeLabel",
+  "boats.modeBoat",
+  "boats.modePool",
+  "boats.modeShore",
+  "boats.requestPlanBoatExceeded",
+  "boats.requestPlanBoatRecommendation",
+  "boats.requestPlanCrewSuggestion",
+  "boats.unassignedBoat",
+  "lenses.tripFieldLabel",
+  "lenses.tripFieldNone",
+  "requests.addDeparture",
+  "trips.rehearsal.label",
+  "words.busy.adding",
+  "words.dismiss.neverMind",
+] as const;
 
 /** The staff operations board — KPI tiles and the add/move/copy/remove departure builder. */
 export async function ScheduleBoardPageBody({
@@ -123,9 +151,6 @@ export async function ScheduleBoardPageBody({
         })
       : null;
   const gearNotice = builder === "moved" ? verifiedGearMoveNotice(query.result, shop.id, st) : null;
-  const builderCopy = scheduleBuilderCopy(st, shop.timezone, locale);
-
-  const builderMore = scheduleBuilderMore(st, locale);
 
   // `?course=` always implies an open panel: it would otherwise land on a board
   // that silently swallowed the course the link named.
@@ -246,42 +271,42 @@ export async function ScheduleBoardPageBody({
         />
       ) : null}
 
-      <ScheduleBuilder
-        key={draftBinding.scope}
-        context={{
-          shopSlug,
-          locale,
-          addDraft,
-          loadPattern: loadWeekdayPatternAction,
-          loadTideWindow: loadTideWindowAction,
-          loadOptions: loadBuilderOptionsAction,
-          initialOptions:
-            addPanelState !== "closed" && canConfigure ? await loadBuilderOptionsAction() : null,
-          loadMovePreflight: loadMovePreflightAction,
-          price: priceInput,
-          // Only a real `YYYY-MM-DD` from `?date=` is honoured; anything else
-          // falls back to the soonest day already on the board.
-          defaultDateIso:
-            date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : (firstUpcomingDateIso ?? todayIso),
-          canConfigure,
-          copy: builderCopy,
-          more: builderMore,
-          initialCourse,
-          initialSite,
-          requestPlan,
-          carryFrom,
-          openAdd: addPanelState,
-          returnWeek,
-          week: builderWeek,
-          actions: {
-            add: addDepartureAction,
-            move: moveDepartureAction,
-            duplicate: duplicateDepartureAction,
-            remove: removeDepartureAction,
-            draft: draftBinding.actions,
-          },
-        }}
-      />
+      <StaffIntlProvider locale={locale} timeZone={tz} namespaces={BUILDER_WORDS}>
+        <ScheduleBuilder
+          key={draftBinding.scope}
+          context={{
+            shopSlug,
+            ...builderReader(locale, tz),
+            addDraft,
+            loadPattern: loadWeekdayPatternAction,
+            loadTideWindow: loadTideWindowAction,
+            loadOptions: loadBuilderOptionsAction,
+            initialOptions:
+              addPanelState !== "closed" && canConfigure ? await loadBuilderOptionsAction() : null,
+            loadMovePreflight: loadMovePreflightAction,
+            price: priceInput,
+            // Only a real `YYYY-MM-DD` from `?date=` is honoured; anything else
+            // falls back to the soonest day already on the board.
+            defaultDateIso:
+              date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : (firstUpcomingDateIso ?? todayIso),
+            canConfigure,
+            initialCourse,
+            initialSite,
+            requestPlan,
+            carryFrom,
+            openAdd: addPanelState,
+            returnWeek,
+            week: builderWeek,
+            actions: {
+              add: addDepartureAction,
+              move: moveDepartureAction,
+              duplicate: duplicateDepartureAction,
+              remove: removeDepartureAction,
+              draft: draftBinding.actions,
+            },
+          }}
+        />
+      </StaffIntlProvider>
     </BoardPageShell>
   );
 }

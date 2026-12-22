@@ -30,18 +30,9 @@ const EYEBROW_TAP_WRAPPER = `${tapTargetOverhangClass.up.line} h-4`;
 const EYEBROW_TAP_TARGET = tapTargetOverhangClass.up.target;
 
 /** The eyebrow-as-breadcrumb for `TripPageHeader`, shared so the back link stays one decision. */
-export function EyebrowBackLink({
-  href,
-  children,
-  className = "",
-}: {
-  href: string;
-  children: ReactNode;
-  /** Layout classes land on the wrapper, which is what the parent lays out; on the link they do nothing. */
-  className?: string;
-}) {
+export function EyebrowBackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <span className={`${EYEBROW_TAP_WRAPPER} ${className}`.trim()}>
+    <span className={EYEBROW_TAP_WRAPPER}>
       <Link
         href={href}
         className={`${EYEBROW_TAP_TARGET} ${EYEBROW_SHAPE} text-primary hover:underline`}
@@ -419,11 +410,11 @@ function statDetail({
   linkHref,
   linkLabel,
 }: {
-  detail?: string;
-  comparison?: string;
+  detail: string | undefined;
+  comparison: string | undefined;
   celebrate: boolean;
-  linkHref?: string;
-  linkLabel?: string;
+  linkHref: string | undefined;
+  linkLabel: string | undefined;
 }) {
   return (
     <>

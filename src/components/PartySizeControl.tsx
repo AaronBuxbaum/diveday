@@ -84,7 +84,7 @@ export function PartySizeControl({
   limit: number;
   hydrated: boolean;
   increasedToLimit: boolean;
-  groupRequestHref?: string;
+  groupRequestHref: string | undefined;
   onChange: (size: number) => void;
 }) {
   const t = useTranslations();

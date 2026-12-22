@@ -44,7 +44,7 @@ function timelineStepKey(step: DockDayStep, diveMode: DiveMode): DiverMessageKey
   return `trip.timeline.${step}` as DiverMessageKey;
 }
 
-function StepIcon({ step, className }: { step: DockDayStep; className?: string }) {
+function StepIcon({ step, className }: { step: DockDayStep; className: string }) {
   switch (step) {
     case "arrive":
       return (
@@ -219,7 +219,7 @@ export function PackingLists({
 }: {
   shop: Shop;
   trip: Trip;
-  rentalFit?: RentalFit;
+  rentalFit: RentalFit | undefined;
   holdsCertification: boolean;
   locale: string;
 }) {
@@ -298,9 +298,6 @@ export function PackingSection({
   shop,
   trip,
   rentalFit,
-  day,
-  days,
-  multiDay,
   siteBottomTimes,
   legTravelTimes,
   holdsCertification,
@@ -309,17 +306,6 @@ export function PackingSection({
   shop: Shop;
   trip: Trip;
   rentalFit?: RentalFit;
-  /**
-   * The one meeting day this rhythm is laid over. It is emphatically *not* the same thing on a
-   * course weekend: `trip.endsAt` on a three-day Open Water is the last day's 5:00 PM, so laying
-   * the rhythm over the trip row printed a day that departed at day one's 8:00 AM and came home at
-   * day three's 5:00 PM — a nine-hour morning nobody sells.
-   */
-  day?: { startsAt: Date; endsAt: Date };
-  /** All meeting windows when the departure repeats its dock rhythm. */
-  days?: { startsAt: Date; endsAt: Date }[];
-  /** Whether this departure meets on more than one day — the rhythm repeats. */
-  multiDay: boolean;
   /**
    * Each planned dive's own time in the water, dive 1 first, where the site it visits names one.
    */
@@ -330,7 +316,6 @@ export function PackingSection({
   holdsCertification: boolean;
   locale: string;
 }) {
-  const rhythmDays = days?.length ? days : [day ?? trip];
   const t = diverTranslator(locale);
   return (
     // No outer card: this is pre-trip reading, not a decision, and the three columns plus the
@@ -349,73 +334,61 @@ export function PackingSection({
         <>
           <h3 className="mt-6 font-semibold">{t("trip.dockDayRhythm")}</h3>
           <div className="mt-3 space-y-5">
-            {rhythmDays.map((window, dayIndex) => {
-              const baseDives = Math.floor(trip.plannedDives / rhythmDays.length);
-              const divesThisDay =
-                baseDives + (dayIndex < trip.plannedDives % rhythmDays.length ? 1 : 0);
-              return (
-                <div key={`${window.startsAt.toISOString()}-${window.endsAt.toISOString()}`}>
-                  {multiDay ? (
-                    <h4 className="font-medium">
-                      {t("trip.dockDayLabel", { number: dayIndex + 1 })}
-                    </h4>
-                  ) : null}
-                  <ol className="relative mt-4 space-y-0 text-sm">
-                    {(() => {
-                      const timeline = dockDayTimeline(
-                        window.startsAt,
-                        shop,
-                        window.endsAt,
-                        divesThisDay,
-                        siteBottomTimes,
-                        legTravelTimes,
-                        trip.diveMode,
-                      );
-                      return timeline.map((entry, entryIndex) => (
-                        <li
-                          key={`${entry.step}-${entry.number ?? 0}`}
-                          className="relative flex items-start ps-8 pb-5 last:pb-0"
-                        >
-                          {entryIndex < timeline.length - 1 ? (
-                            <div
-                              className="absolute start-[11px] top-6 bottom-0 w-0.5 bg-border"
-                              aria-hidden="true"
-                            />
-                          ) : null}
-                          <div className="absolute start-0 top-0 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted z-10">
-                            <StepIcon step={entry.step} className="size-3.5" />
-                          </div>
-                          <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-4">
-                            <span className="font-semibold tabular-nums text-foreground text-base leading-6 sm:w-20 sm:shrink-0">
-                              {formatTime(entry.at, locale, shop.timezone)}
-                            </span>
-                            <span className="text-muted text-base leading-6">
-                              {entry.rideMinutes
-                                ? t("trip.timeline.departureWithRide", {
-                                    minutes: entry.rideMinutes,
+            <div>
+              <ol className="relative mt-4 space-y-0 text-sm">
+                {(() => {
+                  const timeline = dockDayTimeline(
+                    trip.startsAt,
+                    shop,
+                    trip.endsAt,
+                    trip.plannedDives,
+                    siteBottomTimes,
+                    legTravelTimes,
+                    trip.diveMode,
+                  );
+                  return timeline.map((entry, entryIndex) => (
+                    <li
+                      key={`${entry.step}-${entry.number ?? 0}`}
+                      className="relative flex items-start ps-8 pb-5 last:pb-0"
+                    >
+                      {entryIndex < timeline.length - 1 ? (
+                        <div
+                          className="absolute start-[11px] top-6 bottom-0 w-0.5 bg-border"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <div className="absolute start-0 top-0 flex size-6 items-center justify-center rounded-full border border-border bg-surface text-muted z-10">
+                        <StepIcon step={entry.step} className="size-3.5" />
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-4">
+                        <span className="font-semibold tabular-nums text-foreground text-base leading-6 sm:w-20 sm:shrink-0">
+                          {formatTime(entry.at, locale, shop.timezone)}
+                        </span>
+                        <span className="text-muted text-base leading-6">
+                          {entry.rideMinutes
+                            ? t("trip.timeline.departureWithRide", {
+                                minutes: entry.rideMinutes,
+                              })
+                            : t(timelineStepKey(entry.step, trip.diveMode), {
+                                number: entry.number ?? 1,
+                              })}
+                          {entry.step === "arrive" && trip.meetingPointLabel ? (
+                            <span className="block text-xs">
+                              {trip.meetingPointAddress
+                                ? t("trip.meetingPointWithAddress", {
+                                    label: trip.meetingPointLabel,
+                                    address: trip.meetingPointAddress,
                                   })
-                                : t(timelineStepKey(entry.step, trip.diveMode), {
-                                    number: entry.number ?? 1,
-                                  })}
-                              {entry.step === "arrive" && trip.meetingPointLabel ? (
-                                <span className="block text-xs">
-                                  {trip.meetingPointAddress
-                                    ? t("trip.meetingPointWithAddress", {
-                                        label: trip.meetingPointLabel,
-                                        address: trip.meetingPointAddress,
-                                      })
-                                    : trip.meetingPointLabel}
-                                </span>
-                              ) : null}
+                                : trip.meetingPointLabel}
                             </span>
-                          </div>
-                        </li>
-                      ));
-                    })()}
-                  </ol>
-                </div>
-              );
-            })}
+                          ) : null}
+                        </span>
+                      </div>
+                    </li>
+                  ));
+                })()}
+              </ol>
+            </div>
           </div>
         </>
       )}

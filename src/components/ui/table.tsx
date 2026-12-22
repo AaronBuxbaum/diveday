@@ -58,14 +58,12 @@ export function Table({
   stack = false,
   flush = false,
   shellClassName = "",
-  className = "",
   children,
 }: {
   minWidth?: TableMinWidth;
   stack?: boolean;
   flush?: boolean;
   shellClassName?: string;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -79,7 +77,7 @@ export function Table({
       {/* `table-scroll-shell` fades the far edge while more table lies past it. */}
       <div className="table-scroll-shell overflow-x-auto">
         <table
-          className={`w-full table-layout-fixed text-sm ${minWidth ? MIN_WIDTH[minWidth] : ""} ${className}`.trim()}
+          className={`w-full table-layout-fixed text-sm ${minWidth ? MIN_WIDTH[minWidth] : ""}`.trim()}
           style={{ tableLayout: "fixed" }}
         >
           {children}
@@ -167,19 +165,16 @@ export function Tr({ className = "", children, ...rest }: React.ComponentPropsWi
  */
 export function RowLink({
   href,
-  onClick,
   className = "",
   children,
 }: {
   href: string;
-  onClick?: () => void;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
-      onClick={onClick}
       data-row-link=""
       className={`${tapTargetLinkClass} after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:focus-ring-inset ${className}`.trim()}
     >
@@ -213,7 +208,7 @@ export function Td({
    */
   clip?: boolean;
   className?: string;
-  children?: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
     <td

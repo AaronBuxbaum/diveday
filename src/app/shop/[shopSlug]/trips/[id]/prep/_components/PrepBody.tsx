@@ -58,7 +58,7 @@ export function PrepBody({
   noticeCount,
   grouping,
   groupPath,
-  cancelled = false,
+  cancelled,
   sailed = false,
   home = false,
   backFromBoat = [],
@@ -88,7 +88,7 @@ export function PrepBody({
    * A cancelled trip leaves bookings active, but derived pack/pick instructions no longer apply.
    * Centralize this rule so screen and paper agree; printed sheets cannot be corrected later.
    */
-  cancelled?: boolean;
+  cancelled: boolean;
   /**
    * **A boat at sea packs nothing more**. Once it has left the dock (`departureSailed`), "6 people
    * missing rental sizes", "12 pieces still to pick" and "Assign all" are instructions for a

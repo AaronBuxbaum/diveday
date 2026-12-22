@@ -24,7 +24,6 @@ import {
   createTripSeries,
   deleteTrip,
   editTrip,
-  getLatestSeriesInstance,
   getTripSeriesSummary,
   getTripWithBooked,
   listRunningPublicSeries,
@@ -179,7 +178,13 @@ describe("recurring trip series (in-memory PGlite)", () => {
 
     // Rolling from a date inside the run adds the dates that have come into
     // range and nothing else.
-    const latestBefore = await getLatestSeriesInstance(db, shop.id, result.series.id);
+    const latestStart = async () =>
+      Math.max(
+        ...(await db.select().from(trips).where(eq(trips.seriesId, result.series.id))).map((trip) =>
+          trip.startsAt.getTime(),
+        ),
+      );
+    const latestBefore = await latestStart();
     const rolled = await rollSeriesForward(
       db,
       shop.id,
@@ -187,8 +192,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       at("2030-10-07T12:00:00.000Z"),
     );
     expect(rolled?.created).toBe(30);
-    const latestAfter = await getLatestSeriesInstance(db, shop.id, result.series.id);
-    expect(latestAfter?.startsAt.getTime()).toBeGreaterThan(latestBefore?.startsAt.getTime() ?? 0);
+    expect(await latestStart()).toBeGreaterThan(latestBefore);
   });
 
   /**

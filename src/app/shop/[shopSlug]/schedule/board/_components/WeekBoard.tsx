@@ -11,12 +11,12 @@ import { buttonClass } from "@/components/ui/button";
 import { GroupLabel, groupLabelClass } from "@/components/ui/group-label";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
 import { WeekPager } from "@/components/ui/week-pager";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isUsualCrew, mostCommonCrew } from "@/lib/crew-and-boats/usual-crew";
 import type { WeekAsk } from "./builder-types";
 import { CopyLastYear, LastYearTally, type LastYearWeekView } from "./CopyLastYear";
 import { WeekBoat, type WeekBoatBoard } from "./WeekBoat";
-import type { ConflictFlagCopy, WeekConflictCounts } from "./week-flags";
+import type { WeekConflictCounts } from "./week-flags";
 import { WEEK_DAY_GRID_CLASS, WEEK_EMPTY_DAY_CLASS } from "./week-geometry";
 import { weekRows } from "./week-rows";
 
@@ -116,7 +116,6 @@ export type BuilderWeek = LastYearWeekView & {
   allUnpriced: boolean;
   /** Where the next departure is, when *this* week has none. */
   nextDeparture: { label: string; href: string } | null;
-  words: { previous: string; next: string; thisWeek: string; today: string };
   /**
    * "62 of 84 seats" — the one number a shop asks a week for, formatted for the reader from
    * `weekSeatTally` (`src/lib/trips/week-seats.ts`).
@@ -132,43 +131,6 @@ export type BuilderWeek = LastYearWeekView & {
   askedCount: string;
 };
 
-/**
- * The words the week needs, named once so the three components that draw a
- * row cannot take three different subsets of them.
- */
-export type WeekBoardCopy = {
-  add: string;
-  addDepartureOnDay: string;
-  rowActionsAria: string;
-  move: string;
-  moveAria: string;
-  copy: string;
-  copyAria: string;
-  remove: string;
-  removeAria: string;
-  noPriceSet: string;
-  noPriceSetAria: string;
-  noPriceSetAll: string;
-  rehearsal: string;
-  rollCallOpen: string;
-  rollCallOpenAria: string;
-  /** What a day with nothing on it says, because a blank row is just a gap. */
-  noBoats: string;
-  /**
-   * "{first} to {last}": a run of days gone by with no boats, folded into one
-   * row, named whole for a screen reader.
-   */
-  quietDays: string;
-  /** The heading over the days somebody asked for. */
-  asked: string;
-  /** The act that answers one — the Requests page's own word for it. */
-  addDeparture: string;
-  /** "Crew:" — the lead-in on the one line a departure prints about its people. */
-  crewLabel: string;
-  /** What stands where the names would be when nobody is assigned. */
-  crewNobodyYet: string;
-} & ConflictFlagCopy;
-
 /** The three acts a departure still to sail can take from its row. */
 export type RowActionKind = "move" | "copy" | "remove";
 
@@ -178,10 +140,12 @@ export type WeekPanel =
   | { under: "day"; dateIso: string; node: ReactNode };
 
 /** "None of these has a price yet", once. */
-function AllUnpricedNotice({ children, className = "" }: { children: string; className?: string }) {
+function AllUnpricedNotice({ children }: { children: string }) {
   return (
     <p
-      className={`mt-4 rounded-inset border border-warning/40 bg-surface p-4 text-sm font-medium text-warning ${className}`.trim()}
+      className={
+        "mt-4 rounded-inset border border-warning/40 bg-surface p-4 text-sm font-medium text-warning"
+      }
     >
       {children}
     </p>
@@ -219,7 +183,6 @@ export function WeekBoard({
   onCloseMenu = () => {},
   registerToggle,
   panel = null,
-  copy,
 }: {
   week: BuilderWeek;
   canConfigure: boolean;
@@ -236,8 +199,8 @@ export function WeekBoard({
    * departure's row, and a day's add under that day's boats — where the reader's eye already is.
    */
   panel?: WeekPanel | null;
-  copy: WeekBoardCopy;
 }) {
+  const t = useStaffTranslations();
   // A course is drawn once, on the day it starts — `startColumn` is 1-based, and a course that
   // began before this week is clamped to column 1 by the page.
   const spansByDay = new Map<string, WeekSpan[]>();
@@ -263,7 +226,6 @@ export function WeekBoard({
     onChoose,
     onCloseMenu,
     registerToggle,
-    copy,
   };
 
   return (
@@ -278,7 +240,11 @@ export function WeekBoard({
           previousHref={week.previousHref}
           nextHref={week.nextHref}
           thisWeekHref={week.thisWeekHref}
-          words={week.words}
+          words={{
+            previous: t("schedule.week.previous"),
+            next: t("schedule.week.next"),
+            thisWeek: t("schedule.week.thisWeek"),
+          }}
         />
         <div className="flex items-center gap-x-2">
           <p data-week-seat-tally="" className="text-sm text-muted tabular-nums">
@@ -288,7 +254,9 @@ export function WeekBoard({
         </div>
       </div>
 
-      {week.allUnpriced ? <AllUnpricedNotice>{copy.noPriceSetAll}</AllUnpricedNotice> : null}
+      {week.allUnpriced ? (
+        <AllUnpricedNotice>{t("schedule.builder.noPriceSetAll")}</AllUnpricedNotice>
+      ) : null}
 
       <div className="flex flex-col">
         {weekRows(week.days, (day) => day.entries.length === 0 && !spansByDay.has(day.dateIso)).map(
@@ -308,7 +276,7 @@ export function WeekBoard({
                   <div className={WEEK_DAY_GRID_CLASS}>
                     <h2 className="py-2">
                       <span className="sr-only">
-                        {fill(copy.quietDays, { first: first.label, last: last.label })}
+                        {t("schedule.week.quietDays", { first: first.label, last: last.label })}
                       </span>
                       <span
                         aria-hidden="true"
@@ -319,7 +287,7 @@ export function WeekBoard({
                     </h2>
                     <div className="min-w-0">
                       <div className={WEEK_EMPTY_DAY_CLASS}>
-                        <p className="text-sm text-muted">{copy.noBoats}</p>
+                        <p className="text-sm text-muted">{t("schedule.week.noBoats")}</p>
                       </div>
                     </div>
                   </div>
@@ -335,14 +303,14 @@ export function WeekBoard({
               canConfigure && !day.isPast ? (
                 <Link
                   href={`/shop/${shopSlug}/schedule/board?add=1&date=${encodeURIComponent(day.dateIso)}&week=${encodeURIComponent(day.dateIso)}`}
-                  aria-label={fill(copy.addDepartureOnDay, { day: day.label })}
+                  aria-label={t("schedule.builder.addDepartureOnDay", { day: day.label })}
                   className={buttonClass({
                     variant: "ghost",
                     size: "sm",
                     className: "shrink-0",
                   })}
                 >
-                  <span aria-hidden="true">+</span> {copy.add}
+                  <span aria-hidden="true">+</span> {t("schedule.builder.add")}
                 </Link>
               ) : null;
             const panelUnder = (tripId: string) =>
@@ -432,7 +400,7 @@ export function WeekBoard({
                     </ul>
                     {empty ? (
                       <div className={WEEK_EMPTY_DAY_CLASS}>
-                        <p className="text-sm text-muted">{copy.noBoats}</p>
+                        <p className="text-sm text-muted">{t("schedule.week.noBoats")}</p>
                         {addButton ? <div className="-my-1.5 -me-2">{addButton}</div> : null}
                       </div>
                     ) : addButton ? (
@@ -455,7 +423,7 @@ export function WeekBoard({
         <section aria-labelledby="week-asked" className="mt-8">
           <div className="border-b border-border pb-2">
             <GroupLabel id="week-asked" meta={week.askedCount}>
-              {copy.asked}
+              {t("schedule.week.asked")}
             </GroupLabel>
           </div>
           <ul className="flex flex-col">
@@ -482,7 +450,7 @@ export function WeekBoard({
                       className: "shrink-0",
                     })}
                   >
-                    {copy.addDeparture}
+                    {t("requests.addDeparture")}
                   </Link>
                 ) : null}
               </li>

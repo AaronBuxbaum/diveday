@@ -32,15 +32,15 @@ export function NameMatchPrompt({
 }: {
   matches: SimilarDiver[];
   tripId: string;
-  confirmName?: string;
-  confirmEmail?: string;
+  confirmName: string | undefined;
+  confirmEmail: string | undefined;
   confirmPhone?: string;
   /** Puts the tapped candidate on the departure (or its wait list). */
   seatKnownAction: (formData: FormData) => void;
   /** Creates the typed diver anyway (`force`), seat or wait list. */
   seatNewAction: (formData: FormData) => void;
   /** State every form here carries, e.g. the request being booked. */
-  hiddenFields?: { request?: string };
+  hiddenFields: { request?: string } | undefined;
   t: StaffTranslator;
   locale: string;
   /** The shop's own zone, so a candidate's last dive day is dated in it. */

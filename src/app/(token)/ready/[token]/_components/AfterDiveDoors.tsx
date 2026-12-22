@@ -28,12 +28,12 @@ type ShopContact = Pick<Shop, "name" | "contactEmail" | "contactPhone">;
 export function NoShowCard({
   shop,
   t,
-  turnedAway = false,
+  turnedAway,
 }: {
   shop: ShopContact;
   t: DiverTranslator;
   /** The desk saw this diver and could not take them (H-20261015-who-may-turn-someone). */
-  turnedAway?: boolean;
+  turnedAway: boolean;
 }) {
   return (
     <ExpiredLinkCard
@@ -86,7 +86,7 @@ function ReleasedSeatCard({
   shop: ShopContact;
   t: DiverTranslator;
   /** A party lead's claim panel: their members' seats are still held (dde-3 #7). */
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <ExpiredLinkCard

@@ -137,12 +137,12 @@ function MaterialityChoice({
 export function PublishRelease({
   copy,
   standingSignatures,
-  questionsOnly = false,
+  questionsOnly,
   initialChoice = null,
 }: {
   copy: PublishReleaseCopy;
   /** The release text is as published and only the questions changed. */
-  questionsOnly?: boolean;
+  questionsOnly: boolean;
   /** The choice a refused publish carried, so it stands again beside the text. */
   initialChoice?: Materiality | null;
   /** Whether any signature stands against the current release. */

@@ -25,8 +25,8 @@ export async function DetailsEditor({
   shop: { id: string; slug: string; defaultLocale: string };
   context: DetailsSectionContext;
   section: DepartureDetailsSection;
-  held?: string;
-  tell?: string;
+  held: string | undefined;
+  tell: string | undefined;
 }) {
   const t = staffTranslator(context.locale);
   if (section !== "departure")

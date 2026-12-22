@@ -10,7 +10,13 @@ import type { SiteFieldValues } from "./SiteFields";
  * The photos section: the map and route images, one each, and the site's own
  * photos up to `MAX_SITE_IMAGES` — every one an upload, never a pasted link.
  */
-export function SitePhotoFields({ t, values }: { t: StaffTranslator; values?: SiteFieldValues }) {
+export function SitePhotoFields({
+  t,
+  values,
+}: {
+  t: StaffTranslator;
+  values: SiteFieldValues | undefined;
+}) {
   // `ImageFileInput` is a Client Component, so its words arrive resolved.
   const imageInputCopy = {
     choose: t("shared.imageInput.choose"),

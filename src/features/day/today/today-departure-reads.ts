@@ -22,15 +22,6 @@ import {
 } from "./today-departure-summaries";
 import { shopDay } from "./today-shared";
 
-/** The trip id staff would check in for now, or null with no departure today; prefers a boat not yet finished. For the palette's boarding jump. */
-export async function todayNextDepartureTripId(
-  db: AppDb,
-  shopId: string,
-  clock: ShopClock,
-): Promise<string | null> {
-  return nextOfTodaysDepartures(await todaysDepartures(db, shopId, clock), clock.now);
-}
-
 /** The departure a boarding door opens: the first still out or to come, else the first. */
 export function nextOfTodaysDepartures(
   todays: readonly { id: string; endsAt: Date }[],

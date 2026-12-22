@@ -4,7 +4,13 @@ import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 /** Hold only this invoice's submitted values until its action has answered. */
-export function InvoicePendingFields({ label, children }: { label?: string; children: ReactNode }) {
+export function InvoicePendingFields({
+  label,
+  children,
+}: {
+  label: string | undefined;
+  children: ReactNode;
+}) {
   const { pending } = useFormStatus();
   return (
     <fieldset

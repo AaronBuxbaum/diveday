@@ -15,7 +15,9 @@ export function GearReturnPane({
 }: {
   fields: Record<string, string>;
   children?: ReactNode;
-  bench?: { legend: string; units: { id: string; label: string; defaultChecked?: boolean }[] };
+  bench:
+    | { legend: string; units: { id: string; label: string; defaultChecked?: boolean }[] }
+    | undefined;
   action: (formData: FormData) => Promise<void>;
   labels: {
     allGood: string;

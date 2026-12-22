@@ -44,12 +44,12 @@ function RowSummary({
   anchorId,
 }: {
   heading: string;
-  value?: ReactNode;
-  valuePlacement?: SettingsValuePlacement;
+  value: ReactNode;
+  valuePlacement: SettingsValuePlacement | undefined;
   /** Fragment target on the heading itself — *inside* the `<details>`, so a
    * hard navigation's reveal algorithm opens the row on its way to it, and so
    * the rail's scroll-spy has one measurable element per section. */
-  anchorId?: string;
+  anchorId: string | undefined;
 }) {
   // A heading nested in a `<summary>` (implicit `button` role) is flattened by some screen readers'
   // heading navigation — a known trade, kept because the whole row must be the disclosure control
@@ -185,7 +185,6 @@ export function SettingsRow({
 export function SettingsDoorRow({
   href,
   heading,
-  external,
   note,
   state,
 }: {
@@ -193,8 +192,6 @@ export function SettingsDoorRow({
   heading: string;
   /** The connection's state word, a pill beside the caret. */
   state?: { text: string; tone: "neutral" | "warning" };
-  /** A `mailto:`/`https:` destination rather than an app route. */
-  external?: boolean;
   /** An errand behind the door, in a line under the heading (the fleet's missing radio identity). */
   note?: string;
 }) {
@@ -211,15 +208,9 @@ export function SettingsDoorRow({
       <div className="relative flex min-h-14 items-center justify-between gap-4 px-4 py-3 transition-brand hover:bg-surface-sunken sm:px-5">
         <div className="min-w-0">
           <h3 className="text-base">
-            {external ? (
-              <a href={href} className={linkClass}>
-                {heading}
-              </a>
-            ) : (
-              <Link href={href} className={linkClass}>
-                {heading}
-              </Link>
-            )}
+            <Link href={href} className={linkClass}>
+              {heading}
+            </Link>
           </h3>
           {note ? <p className="text-sm text-warning-strong">{note}</p> : null}
         </div>

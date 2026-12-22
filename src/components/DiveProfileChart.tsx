@@ -43,7 +43,7 @@ export function DiveProfileChart({
   samples: readonly ProfileSample[];
   unit: "ft" | "m";
   labels: DiveProfileLabels;
-  className?: string;
+  className: string;
 }) {
   const stats = profileStats(allSamples);
   if (!stats) return null;
@@ -81,7 +81,7 @@ export function DiveProfileChart({
     <svg
       aria-hidden="true"
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      className={className ?? "h-auto w-full"}
+      className={className}
       focusable="false"
     >
       {depthTicks.map((depth) => {

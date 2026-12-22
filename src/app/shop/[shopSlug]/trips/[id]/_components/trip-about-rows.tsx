@@ -147,6 +147,7 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
           scheduleDays.map((day) => calendarDateInTimezone(day.startsAt, shop.timezone)),
         ),
         locale,
+        timeZone: shop.timezone,
         currency: toShopCurrency(shop.currency),
         boats: shopBoats.map((boat) => ({
           id: boat.id,

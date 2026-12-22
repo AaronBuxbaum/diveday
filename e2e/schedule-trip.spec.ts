@@ -219,7 +219,7 @@ test("staff moves a departure to a different boat after it is on the board", asy
 
   await boat.selectOption(other[0]);
   await page.getByRole("button", { name: "Save changes" }).click();
-  // Wait for the save to *land* before navigating away. `saveDetails` ends in
+  // Wait for the save to *land* before navigating away. `saveDetailsSection` ends in
   // `revalidateAndRedirect(back, noticeUrl(back, "saved"))`, so this banner is
   // the destination's own proof the write happened — the same wait
   // `booking.spec.ts` uses on this form. Without it the `goto` below races the

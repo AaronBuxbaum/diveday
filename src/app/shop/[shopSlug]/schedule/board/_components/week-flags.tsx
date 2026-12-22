@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { tapTargetLinkClass } from "@/components/ui/button";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { WeekDeparture } from "./WeekBoard";
 
 /**
@@ -10,15 +10,6 @@ import type { WeekDeparture } from "./WeekBoard";
  */
 export type WeekConflictCounts = { dock: number; clashes: number };
 
-export type ConflictFlagCopy = {
-  /** "{count} waiting at the dock" / its screen-reader name, with `{ref}`. */
-  dockWaiting: string;
-  dockWaitingAria: string;
-  /** "{count} booked twice" / its screen-reader name, with `{ref}`. */
-  bookedTwice: string;
-  bookedTwiceAria: string;
-};
-
 /**
  * **The loudest thing this board can say** (DOM-H3): the boat is back and somebody on its list was
  * never counted.
@@ -26,23 +17,22 @@ export type ConflictFlagCopy = {
 export function RollCallFlag({
   departure,
   shopSlug,
-  copy,
 }: {
   departure: WeekDeparture & { rollCallOpen: { diveNumber: number; uncounted: number } };
   shopSlug: string;
-  copy: { rollCallOpen: string; rollCallOpenAria: string };
 }) {
+  const t = useStaffTranslations();
   return (
     <Link
       href={`/shop/${shopSlug}/trips/${departure.tripId}/manifest?checkpoint=after_dive_${departure.rollCallOpen.diveNumber}`}
-      aria-label={fill(copy.rollCallOpenAria, {
+      aria-label={t("schedule.builder.rollCallOpenAria", {
         ref: departure.ref,
         dive: departure.rollCallOpen.diveNumber,
       })}
       className={`${FLAG_CLASS} text-danger`}
     >
       <DiveDayIcon name="warning" className="size-3.5" />
-      {fill(copy.rollCallOpen, { count: departure.rollCallOpen.uncounted })}
+      {t("schedule.builder.rollCallOpen", { count: departure.rollCallOpen.uncounted })}
     </Link>
   );
 }
@@ -54,12 +44,11 @@ export function RollCallFlag({
 export function ConflictFlag({
   departure,
   shopSlug,
-  copy,
 }: {
   departure: WeekDeparture & { conflicts?: WeekConflictCounts | null };
   shopSlug: string;
-  copy: ConflictFlagCopy;
 }) {
+  const t = useStaffTranslations();
   const conflicts = departure.conflicts;
   if (!conflicts) return null;
   const dock = conflicts.dock > 0;
@@ -67,14 +56,17 @@ export function ConflictFlag({
   return (
     <Link
       href={`/shop/${shopSlug}/trips/${departure.tripId}#${dock ? "dock" : "clashes"}`}
-      aria-label={fill(dock ? copy.dockWaitingAria : copy.bookedTwiceAria, {
-        ref: departure.ref,
-        count,
-      })}
+      aria-label={t(
+        dock ? "schedule.builder.dockWaitingAria" : "schedule.builder.bookedTwiceAria",
+        {
+          ref: departure.ref,
+          count,
+        },
+      )}
       className={`${FLAG_CLASS} text-warning-strong`}
     >
       <DiveDayIcon name="warning" className="size-3.5" />
-      {fill(dock ? copy.dockWaiting : copy.bookedTwice, { count })}
+      {t(dock ? "schedule.builder.dockWaiting" : "schedule.builder.bookedTwice", { count })}
     </Link>
   );
 }

@@ -42,9 +42,9 @@ export function RequestReplyForm({
   action: (formData: FormData) => void;
   copy: RequestReplyCopy;
   /** Present only on a charter request: a price box above the words. */
-  quote?: RequestQuoteField;
+  quote: RequestQuoteField | undefined;
   /** Why the last reply on this row did not go, when it is this row the notice names. */
-  error?: string;
+  error: string | undefined;
 }) {
   const fieldId = `reply-${requestId}`;
   return (

@@ -120,7 +120,7 @@ function SignatureRow({
   locale,
   timezone,
   t,
-  pinned = false,
+  pinned,
 }: {
   entry: SignedWaiverEntry;
   shopSlug: string;
@@ -143,7 +143,7 @@ function SignatureRow({
    * Every *other* row on the page stays shut, which is the gate that matters —
    * the log at rest never renders a medical answer.
    */
-  pinned?: boolean;
+  pinned: boolean;
 }) {
   const id = signatureRowId(entry.id);
   const trip =

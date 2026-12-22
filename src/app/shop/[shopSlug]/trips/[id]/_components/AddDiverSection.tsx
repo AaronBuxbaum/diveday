@@ -57,13 +57,7 @@ export type AddDiverContext = {
  * re-typed — the "enter once, reuse everywhere" path that keeps the roster from spawning a second
  * person row and orphaning the first diver's certs, waivers, and rental fit.
  */
-export function AddDiverSection({
-  context,
-  className = "",
-}: {
-  context: AddDiverContext;
-  className?: string;
-}) {
+export function AddDiverSection({ context }: { context: AddDiverContext }) {
   const {
     shopSlug,
     tripId,
@@ -126,7 +120,7 @@ export function AddDiverSection({
   // draws none beside it then: one "Add diver" on the band at a time.
   const noMatch = searched && candidates.length === 0;
   return (
-    <div className={`flex flex-col gap-4 ${className}`.trim()}>
+    <div className="flex flex-col gap-4">
       <FormStatus tone={status?.tone}>{status?.text}</FormStatus>
 
       {waitlistOn || !full ? (

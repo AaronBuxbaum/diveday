@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import {
   CapacityField,
   CourseSelect,
@@ -14,14 +15,10 @@ import {
   RepeatGroup,
   RequestPlanBrief,
 } from "./add-panel-groups";
-import type { BuilderCopy, BuilderMoreOptions, BuilderOptions } from "./builder-types";
+import type { BuilderMoreOptions, BuilderOptions } from "./builder-types";
 
 afterEach(cleanup);
 
-/** Every word is its own key, so a test names the control it means. */
-const COPY = new Proxy({} as BuilderCopy, {
-  get: (_, key) => (key === "courseAgencyLabels" ? { padi: "PADI", other: "Other" } : String(key)),
-});
 const PRICE = { step: "0.01", max: 100_000, placeholder: "$0.00" };
 const OPTIONS: BuilderOptions = {
   courses: [
@@ -42,49 +39,34 @@ const MORE: BuilderMoreOptions = {
   weekdayNames: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   minDays: 1,
   maxDays: 7,
-  diveFields: new Proxy({} as BuilderMoreOptions["diveFields"], {
-    get: (_, key) => String(key),
-  }),
 };
 
 describe("CapacityField", () => {
   it("warns when passenger places exceed boat capacity after assigned crew reserves places", () => {
-    const copy = new Proxy({} as BuilderCopy, {
-      get: (_, key) =>
-        key === "boatCapacityWarning" ? "Capacity left after crew: {count}." : String(key),
-    });
-    const { rerender } = render(
-      <CapacityField
-        copy={copy}
-        capacity={7}
-        boatCapacity={8}
-        assignedCrewCount={2}
-        setCapacity={vi.fn()}
-      />,
+    const { rerender } = renderStaff(
+      <CapacityField capacity={7} boatCapacity={8} assignedCrewCount={2} setCapacity={vi.fn()} />,
     );
-    expect(screen.getByText("Capacity left after crew: 6.")).toBeTruthy();
+    expect(
+      screen.getByText("Passenger places exceed the capacity left after assigned crew (6)."),
+    ).toBeTruthy();
     rerender(
-      <CapacityField
-        copy={copy}
-        capacity={6}
-        boatCapacity={8}
-        assignedCrewCount={2}
-        setCapacity={vi.fn()}
-      />,
+      <CapacityField capacity={6} boatCapacity={8} assignedCrewCount={2} setCapacity={vi.fn()} />,
     );
-    expect(screen.queryByText("Capacity left after crew: 6.")).toBeNull();
+    expect(
+      screen.queryByText("Passenger places exceed the capacity left after assigned crew (6)."),
+    ).toBeNull();
   });
 });
 
 describe("PayAtBookingGroup", () => {
   it("leaves the submission while collapsed, and offers its four boxes when open", () => {
-    const { container, rerender } = render(
-      <PayAtBookingGroup copy={COPY} price={PRICE} expanded={false} />,
+    const { container, rerender } = renderStaff(
+      <PayAtBookingGroup price={PRICE} expanded={false} />,
     );
     const group = container.querySelector("fieldset");
     expect(group?.hidden).toBe(true);
     expect(group?.disabled).toBe(true);
-    rerender(<PayAtBookingGroup copy={COPY} price={PRICE} expanded={true} />);
+    rerender(<PayAtBookingGroup price={PRICE} expanded={true} />);
     for (const name of [
       "depositDollars",
       "cancellationWindowHours",
@@ -99,9 +81,9 @@ describe("PayAtBookingGroup", () => {
 
 describe("RepeatGroup", () => {
   it("keeps cadence out of collapsed submissions and includes it when expanded", () => {
-    const { container, rerender } = render(
+    const { container, rerender } = renderStaff(
       <form>
-        <RepeatGroup copy={COPY} more={MORE} startDate="2026-08-21" expanded={false} />
+        <RepeatGroup more={MORE} startDate="2026-08-21" expanded={false} />
       </form>,
     );
     const form = container.querySelector("form");
@@ -115,7 +97,7 @@ describe("RepeatGroup", () => {
 
     rerender(
       <form>
-        <RepeatGroup copy={COPY} more={MORE} startDate="2026-08-21" expanded={true} />
+        <RepeatGroup more={MORE} startDate="2026-08-21" expanded={true} />
       </form>,
     );
     const expandedCadence = container.querySelector<HTMLSelectElement>(
@@ -132,12 +114,8 @@ describe("RepeatGroup", () => {
 
 describe("PriceInputGroup", () => {
   it("shows the catalog course price without submitting a separate trip price", () => {
-    const { container } = render(
-      <PriceInputGroup
-        copy={COPY}
-        price={PRICE}
-        coursePriceLabel="$250.00 per diver, the course’s price"
-      />,
+    const { container } = renderStaff(
+      <PriceInputGroup price={PRICE} coursePriceLabel="$250.00 per diver, the course’s price" />,
     );
     expect(screen.getByText("$250.00 per diver, the course’s price")).toBeTruthy();
     const input = container.querySelector<HTMLInputElement>('input[name="priceDollars"]');
@@ -148,9 +126,8 @@ describe("PriceInputGroup", () => {
 
 describe("CourseSelect", () => {
   it("groups courses under their agency, a blank agency under Other", () => {
-    render(
+    renderStaff(
       <CourseSelect
-        copy={COPY}
         options={OPTIONS}
         initialCourse={null}
         onCourse={false}
@@ -159,13 +136,12 @@ describe("CourseSelect", () => {
       />,
     );
     expect(screen.getByRole("group", { name: "PADI" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Other" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Other agency" })).toBeTruthy();
   });
 
   it("keeps the course it was opened for while the catalogue is in flight", () => {
-    render(
+    renderStaff(
       <CourseSelect
-        copy={COPY}
         options={null}
         initialCourse={{ id: "c9", title: "Deep", requirement: "Advanced" }}
         onCourse={true}
@@ -182,10 +158,10 @@ describe("CourseSelect", () => {
 
 describe("PatternCrew and PatternNote", () => {
   it("say nothing without a pattern or a crew", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <>
-        <PatternCrew copy={COPY} crew={[]} setCrew={vi.fn()} crewNames="" />
-        <PatternNote copy={COPY} pattern={null} weekdayNames={[]} startBlank={vi.fn()} />
+        <PatternCrew crew={[]} setCrew={vi.fn()} crewNames="" />
+        <PatternNote pattern={null} weekdayNames={[]} startBlank={vi.fn()} />
       </>,
     );
     expect(container.innerHTML).toBe("");
@@ -193,27 +169,21 @@ describe("PatternCrew and PatternNote", () => {
 
   it("posts each usual crew member and lets one be removed", () => {
     const setCrew = vi.fn();
-    const { container } = render(
-      <PatternCrew
-        copy={COPY}
-        crew={[{ id: "p1", name: "Keiko" }]}
-        setCrew={setCrew}
-        crewNames="Keiko"
-      />,
+    const { container } = renderStaff(
+      <PatternCrew crew={[{ id: "p1", name: "Keiko" }]} setCrew={setCrew} crewNames="Keiko" />,
     );
     expect(container.querySelector('input[name="crewPersonIds"]')?.getAttribute("value")).toBe(
       "p1",
     );
-    fireEvent.click(screen.getByRole("button", { name: "remove: Keiko" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove: Keiko" }));
     expect(setCrew).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("RequestPlanBrief", () => {
   it("ticks every request it was opened for", () => {
-    render(
+    renderStaff(
       <RequestPlanBrief
-        copy={COPY}
         requestPlan={{
           estimatedDivers: 3,
           suggestedCapacity: 4,
@@ -234,9 +204,8 @@ describe("RequestPlanBrief", () => {
   });
 
   it("says a charter's whole-boat quote under its request, and only there", () => {
-    render(
+    renderStaff(
       <RequestPlanBrief
-        copy={COPY}
         requestPlan={{
           estimatedDivers: 6,
           suggestedCapacity: 8,
@@ -261,9 +230,8 @@ describe("RequestPlanBrief", () => {
 
 describe("DayKindSelects", () => {
   it("submits a single mode rather than asking", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <DayKindSelects
-        copy={COPY}
         options={{ courses: [], diveSites: [] }}
         offeredModes={["boat"]}
         diveMode="boat"
@@ -282,9 +250,8 @@ describe("DayKindSelects", () => {
 
   it("starts passenger places from a picked boat's maximum total occupants", () => {
     const setCapacity = vi.fn();
-    const { container } = render(
+    const { container } = renderStaff(
       <DayKindSelects
-        copy={COPY}
         options={OPTIONS}
         offeredModes={["boat", "shore"]}
         diveMode="boat"
@@ -305,7 +272,7 @@ describe("DayKindSelects", () => {
 
 describe("DescriptionAndPrivacy and PanelFooter", () => {
   it("disable the expanded-only controls while collapsed", () => {
-    const { container } = render(<DescriptionAndPrivacy copy={COPY} expanded={false} />);
+    const { container } = renderStaff(<DescriptionAndPrivacy expanded={false} />);
     expect(
       container.querySelector<HTMLTextAreaElement>('textarea[name="description"]')?.disabled,
     ).toBe(true);
@@ -317,9 +284,9 @@ describe("DescriptionAndPrivacy and PanelFooter", () => {
   it("toggles the depth and hands Cancel back", () => {
     const toggle = vi.fn();
     const cancel = vi.fn();
-    render(<PanelFooter copy={COPY} expanded={false} toggleExpanded={toggle} onCancel={cancel} />);
-    fireEvent.click(screen.getByRole("button", { name: /moreOptions/ }));
-    fireEvent.click(screen.getByRole("button", { name: "cancel" }));
+    renderStaff(<PanelFooter expanded={false} toggleExpanded={toggle} onCancel={cancel} />);
+    fireEvent.click(screen.getByRole("button", { name: /More options/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(toggle).toHaveBeenCalledTimes(1);
     expect(cancel).toHaveBeenCalledTimes(1);
   });

@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { DeckFlow, type DeckPerson, DeckPersonChip, useDeckMutation } from "./DeckFlow";
-import { deckCopy } from "./deck-copy";
 
 /**
  * **The Deck as a crew member walks it**: which screen shows, who comes next,
@@ -13,7 +12,7 @@ import { deckCopy } from "./deck-copy";
  */
 
 afterEach(cleanup);
-const copy = deckCopy(offlineManifestTranslator("en-US"));
+const t = offlineManifestTranslator("en-US");
 
 type Receipt = { observedAt?: string; pending?: boolean; eventId?: string };
 
@@ -61,7 +60,7 @@ function deck(
   return render(
     <DeckFlow
       people={people}
-      copy={copy}
+      t={t}
       checkpoint="After dive 1"
       progress="0 of 2"
       complete={false}
@@ -82,32 +81,32 @@ describe("the Deck's home screen", () => {
   it("opens on home, with every control free", () => {
     const { container } = deck([maya(), jordan()]);
     expect(screenOf(container)).toBe("home");
-    expect(screen.getByRole("button", { name: copy.home })).toBeEnabled();
-    expect(screen.getByRole("button", { name: copy.find })).toBeEnabled();
+    expect(screen.getByRole("button", { name: t("manifest.deck.home") })).toBeEnabled();
+    expect(screen.getByRole("button", { name: t("manifest.deck.find") })).toBeEnabled();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("says everyone is accounted for once the count is complete", () => {
     deck([maya()], { complete: true });
-    expect(screen.getByRole("status")).toHaveTextContent(copy.complete);
+    expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.complete"));
   });
 
   it("puts a report ahead of the complete line, and leads with Review", () => {
     deck([maya(), person("jordan", "Jordan Lee", { attention: true })], { complete: true });
-    expect(screen.queryByText(copy.complete)).toBeNull();
-    expect(screen.getByRole("button", { name: copy.review })).toBeVisible();
-    expect(screen.getByRole("button", { name: copy.attention })).toBeVisible();
+    expect(screen.queryByText(t("manifest.deck.complete"))).toBeNull();
+    expect(screen.getByRole("button", { name: t("manifest.deck.review") })).toBeVisible();
+    expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
   });
 
   it("offers no report on a quiet list", () => {
     deck([maya(), jordan()]);
-    expect(screen.queryByRole("button", { name: copy.review })).toBeNull();
-    expect(screen.queryByRole("button", { name: copy.attention })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("manifest.deck.review") })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("manifest.deck.attention") })).toBeNull();
   });
 
   it("starts with the first person still to call", () => {
     deck([person("maya", "Maya Ruiz", { outstanding: false }), jordan()]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     expect(shown()).toBe("Jordan Lee");
   });
 
@@ -116,15 +115,15 @@ describe("the Deck's home screen", () => {
       person("maya", "Maya Ruiz", { outstanding: false }),
       person("jordan", "Jordan Lee", { outstanding: false }),
     ]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     expect(shown()).toBe("Maya Ruiz");
   });
 
   it("cannot start on an empty list, and Find says nobody is on it", () => {
     deck([]);
-    expect(screen.getByRole("button", { name: copy.start })).toBeDisabled();
-    click(copy.find);
-    expect(screen.getByText(copy.empty)).toBeVisible();
+    expect(screen.getByRole("button", { name: t("manifest.deck.start") })).toBeDisabled();
+    click(t("manifest.deck.find"));
+    expect(screen.getByText(t("manifest.deck.empty"))).toBeVisible();
   });
 
   it("wraps the delivery line as a status, and only when there is one", () => {
@@ -139,65 +138,65 @@ describe("the Deck's home screen", () => {
 describe("moving between people", () => {
   it("goes to the next person still to call, skipping those already called, and wraps", () => {
     deck([maya(), person("jordan", "Jordan Lee", { outstanding: false }), sam()]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     expect(shown()).toBe("Maya Ruiz");
-    click(copy.later);
+    click(t("manifest.deck.later"));
     expect(shown()).toBe("Sam Ito");
-    click(copy.later);
+    click(t("manifest.deck.later"));
     expect(shown()).toBe("Maya Ruiz");
   });
 
   it("goes on in list order when everyone is still to call", () => {
     deck([maya(), jordan(), sam(), person("ana", "Ana Cruz")]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     expect(shown()).toBe("Maya Ruiz");
-    click(copy.later);
+    click(t("manifest.deck.later"));
     expect(shown()).toBe("Jordan Lee");
-    click(copy.later);
+    click(t("manifest.deck.later"));
     expect(shown()).toBe("Sam Ito");
   });
 
   it("opens a person with their details closed", () => {
     deck([maya(), jordan()]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     expect(screen.queryByText("Maya Ruiz details")).toBeNull();
   });
 
   it("goes home when nobody else is left to call", () => {
     const { container } = deck([maya(), person("jordan", "Jordan Lee", { outstanding: false })]);
-    click(copy.start);
-    click(copy.later);
+    click(t("manifest.deck.start"));
+    click(t("manifest.deck.later"));
     expect(screenOf(container)).toBe("home");
     expect(shown()).toBeNull();
   });
 
   it("closes the last person's details when the next person opens", () => {
     deck([maya(), jordan()]);
-    click(copy.start);
-    click(copy.exception);
+    click(t("manifest.deck.start"));
+    click(t("manifest.deck.exception"));
     expect(screen.getByText("Maya Ruiz details")).toBeVisible();
-    click(copy.later);
+    click(t("manifest.deck.later"));
     expect(shown()).toBe("Jordan Lee");
     expect(screen.queryByText("Jordan Lee details")).toBeNull();
   });
 
   it("leaves the person behind when Find opens", () => {
     deck([maya(), jordan()]);
-    click(copy.start);
-    click(copy.find);
+    click(t("manifest.deck.start"));
+    click(t("manifest.deck.find"));
     expect(shown()).toBeNull();
   });
 
   it("lists people in Find without calling the list empty", () => {
     deck([maya()]);
-    click(copy.find);
+    click(t("manifest.deck.find"));
     expect(screen.getByRole("button", { name: "Maya Ruiz" })).toBeVisible();
-    expect(screen.queryByText(copy.empty)).toBeNull();
+    expect(screen.queryByText(t("manifest.deck.empty"))).toBeNull();
   });
 
   it("names two people who share a name by their role too", () => {
     deck([person("sam-guest", "Sam Lee"), person("sam-crew", "Sam Lee", { role: "Crew" }), maya()]);
-    click(copy.find);
+    click(t("manifest.deck.find"));
     expect(screen.getByRole("button", { name: "Sam Lee · Guest" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Sam Lee · Crew" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Maya Ruiz" })).toBeVisible();
@@ -205,9 +204,9 @@ describe("moving between people", () => {
 
   it("shows a person's face when the Deck has one", () => {
     deck([person("maya", "Maya Ruiz", { photoPath: "/demo-staff/dana-reyes.webp" }), jordan()]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     expect(document.querySelector("#deck-flow img")).not.toBeNull();
-    click(copy.later);
+    click(t("manifest.deck.later"));
     expect(document.querySelector("#deck-flow img")).toBeNull();
     // No stand-in face either: the offline Deck carries no pictures.
     expect(screen.queryByText("JL")).toBeNull();
@@ -217,10 +216,10 @@ describe("moving between people", () => {
 describe("a needs-attention report", () => {
   it("lists the people needing attention and opens one with their details", () => {
     const { container } = deck([maya(), person("jordan", "Jordan Lee", { attention: true })]);
-    click(copy.attention);
+    click(t("manifest.deck.attention"));
     expect(screenOf(container)).toBe("attention");
     // On the report already: no second way into it.
-    expect(screen.queryByRole("button", { name: copy.attention })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("manifest.deck.attention") })).toBeNull();
     expect(screen.queryByRole("button", { name: "Maya Ruiz" })).toBeNull();
     click("Jordan Lee");
     expect(shown()).toBe("Jordan Lee");
@@ -229,7 +228,7 @@ describe("a needs-attention report", () => {
 
   it("is a report when only one of several people needs attention", () => {
     deck([maya(), jordan(), person("sam", "Sam Ito", { attention: true })]);
-    expect(screen.getByRole("button", { name: copy.attention })).toBeVisible();
+    expect(screen.getByRole("button", { name: t("manifest.deck.attention") })).toBeVisible();
   });
 
   it("opens a named chip's person with their details from inside the Deck", () => {
@@ -241,7 +240,7 @@ describe("a needs-attention report", () => {
         </>
       ),
     });
-    click(copy.review);
+    click(t("manifest.deck.review"));
     click("Someone not on this list");
     expect(shown()).toBeNull();
     click("Jordan Lee is missing");
@@ -259,7 +258,7 @@ describe("a needs-attention report", () => {
 describe("what a recorder tells the Deck", () => {
   function saveFor(people: DeckPerson[], props: Partial<Parameters<typeof DeckFlow>[0]> = {}) {
     const result = deck(people, props);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     return result;
   }
   const withSaving = (status: string, receipt?: Receipt, patch: Partial<DeckPerson> = {}) =>
@@ -271,22 +270,22 @@ describe("what a recorder tells the Deck", () => {
   it("says aboard on a boarded receipt", () => {
     saveFor([withSaving("boarded"), jordan()]);
     click("Save maya boarded");
-    expect(screen.getByRole("status")).toHaveTextContent(copy.savedAboard);
+    expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.savedAboard"));
   });
 
   it("says not back aboard after a dive, and staying ashore at the dock", () => {
     const { unmount } = saveFor([withSaving("not_boarded"), jordan()]);
     click("Save maya not_boarded");
-    expect(screen.getByRole("status")).toHaveTextContent(copy.savedMissing);
+    expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.savedMissing"));
     unmount();
     saveFor([withSaving("not_boarded"), jordan()], { isDeparture: true });
     click("Save maya not_boarded");
-    expect(screen.getByRole("status")).toHaveTextContent(copy.savedAshore);
+    expect(screen.getByRole("status")).toHaveTextContent(t("manifest.deck.savedAshore"));
   });
 
   it("stays on the person, details closed, when a mark is taken back", () => {
     const { container } = saveFor([withSaving("cleared"), jordan()]);
-    click(copy.exception);
+    click(t("manifest.deck.exception"));
     click("Save maya cleared");
     expect(screenOf(container)).toBe("person");
     expect(shown()).toBe("Maya Ruiz");
@@ -295,7 +294,7 @@ describe("what a recorder tells the Deck", () => {
 
   it("closes the details on a receipt", () => {
     saveFor([withSaving("boarded"), jordan()]);
-    click(copy.exception);
+    click(t("manifest.deck.exception"));
     click("Save maya boarded");
     expect(screen.queryByText("Maya Ruiz details")).toBeNull();
   });
@@ -313,13 +312,13 @@ describe("what a recorder tells the Deck", () => {
   it("says a receipt waits for signal only while it does", () => {
     const { unmount } = saveFor([withSaving("boarded", { pending: true }), jordan()]);
     click("Save maya boarded");
-    expect(screen.getByText(copy.pendingReceipt)).toBeVisible();
-    expect(screen.queryByText(copy.sentReceipt)).toBeNull();
+    expect(screen.getByText(t("manifest.deck.pendingReceipt"))).toBeVisible();
+    expect(screen.queryByText(t("manifest.deck.sentReceipt"))).toBeNull();
     unmount();
     saveFor([withSaving("boarded", { pending: false }), jordan()]);
     click("Save maya boarded");
-    expect(screen.getByText(copy.sentReceipt)).toBeVisible();
-    expect(screen.queryByText(copy.pendingReceipt)).toBeNull();
+    expect(screen.getByText(t("manifest.deck.sentReceipt"))).toBeVisible();
+    expect(screen.queryByText(t("manifest.deck.pendingReceipt"))).toBeNull();
   });
 
   it("reads waiting from the person once their projection carries the saved event", () => {
@@ -332,7 +331,7 @@ describe("what a recorder tells the Deck", () => {
       jordan(),
     ]);
     click("Save maya boarded");
-    expect(screen.queryByText(copy.pendingReceipt)).toBeNull();
+    expect(screen.queryByText(t("manifest.deck.pendingReceipt"))).toBeNull();
   });
 
   it("names the receipt's own observation time", () => {
@@ -344,10 +343,10 @@ describe("what a recorder tells the Deck", () => {
   it("hands the saved event back only while its person is open", () => {
     saveFor([withSaving("boarded", { eventId: "event-1" }), jordan()]);
     click("Save maya boarded");
-    click(copy.next);
+    click(t("manifest.deck.next"));
     expect(shown()).toBe("Jordan Lee");
     expect(screen.getByRole("status", { name: "deck facts for jordan" })).toHaveTextContent("-|-");
-    click(copy.find);
+    click(t("manifest.deck.find"));
     click("Maya Ruiz");
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent(
       "-|event-1",
@@ -357,14 +356,16 @@ describe("what a recorder tells the Deck", () => {
   it("holds every control while a recorder is saving", () => {
     saveFor([maya(), jordan()]);
     click("Hold maya");
-    expect(screen.getByRole("button", { name: copy.home })).toBeDisabled();
-    expect(screen.getByRole("button", { name: copy.find })).toBeDisabled();
-    expect(screen.getByRole("button", { name: copy.later })).toBeDisabled();
+    expect(screen.getByRole("button", { name: t("manifest.deck.home") })).toBeDisabled();
+    expect(screen.getByRole("button", { name: t("manifest.deck.find") })).toBeDisabled();
+    expect(screen.getByRole("button", { name: t("manifest.deck.later") })).toBeDisabled();
   });
 
   it("shows a device warning that opens the boat's details", () => {
     saveFor([maya(), jordan()]);
-    const details = screen.getByText(copy.details, { selector: "summary" }).closest("details");
+    const details = screen
+      .getByText(t("manifest.deck.details"), { selector: "summary" })
+      .closest("details");
     expect(details?.open).toBe(false);
     click("Warn maya");
     click("This phone is almost full");
@@ -374,8 +375,8 @@ describe("what a recorder tells the Deck", () => {
 
 describe("an observation time", () => {
   function setObservation(value: string) {
-    fireEvent.click(screen.getByText(copy.details, { selector: "summary" }));
-    const field = screen.getByLabelText(`${copy.observe} · America/New_York`);
+    fireEvent.click(screen.getByText(t("manifest.deck.details"), { selector: "summary" }));
+    const field = screen.getByLabelText(`${t("manifest.deck.observe")} · America/New_York`);
     act(() => {
       fireEvent.change(field, { target: { value } });
     });
@@ -383,9 +384,11 @@ describe("an observation time", () => {
 
   it("is handed to the recorder as the instant it names in the shop's zone", () => {
     deck([maya(), jordan()]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     setObservation("2026-08-01T09:05");
-    expect(screen.getByText(`${copy.observe}: 2026-08-01 09:05 · America/New_York`)).toBeVisible();
+    expect(
+      screen.getByText(`${t("manifest.deck.observe")}: 2026-08-01 09:05 · America/New_York`),
+    ).toBeVisible();
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent(
       "2026-08-01T13:05:00.000Z|-",
     );
@@ -393,15 +396,15 @@ describe("an observation time", () => {
 
   it("says no observation time until one is set", () => {
     deck([maya(), jordan()]);
-    click(copy.start);
-    expect(screen.queryByText(new RegExp(`^${copy.observe}:`))).toBeNull();
+    click(t("manifest.deck.start"));
+    expect(screen.queryByText(new RegExp(`^${t("manifest.deck.observe")}:`))).toBeNull();
   });
 
   it("goes back to now", () => {
     deck([maya(), jordan()]);
-    click(copy.start);
+    click(t("manifest.deck.start"));
     setObservation("2026-08-01T09:05");
-    click(copy.now);
+    click(t("manifest.deck.now"));
     expect(screen.queryByText(/2026-08-01 09:05/)).toBeNull();
     expect(screen.getByRole("status", { name: "deck facts for maya" })).toHaveTextContent("-|-");
   });

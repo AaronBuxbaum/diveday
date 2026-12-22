@@ -18,9 +18,9 @@ export function noShowSalvageCopy(input: {
   /** Turn-away rebooking moves this diver's existing seat; it does not create
    * a second booking or issue a refund.
    */
-  turnedAway?: boolean;
+  turnedAway: boolean;
   /** The existing seat cannot be moved; link to its Remove action. */
-  moveClosed?: boolean;
+  moveClosed: boolean;
 }): NoShowSalvageCopy {
   const { t, offer, shopSlug, tripId, diver } = input;
   if (input.turnedAway) {

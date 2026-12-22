@@ -8,7 +8,6 @@ export function TodayNoticeStack({
   created,
   seriesCount,
   firstBookableMoment,
-  reset,
   email,
   authNoticeKey,
   eveningNotice,
@@ -17,7 +16,6 @@ export function TodayNoticeStack({
   created?: string;
   seriesCount: number;
   firstBookableMoment: boolean;
-  reset?: string;
   email?: string;
   authNoticeKey?: StaffMessageKey | StaffWords;
   eveningNotice?: { key: StaffMessageKey; tone: NoticeTone };
@@ -25,24 +23,13 @@ export function TodayNoticeStack({
 }) {
   return (
     <>
-      {(created && !firstBookableMoment) ||
-      reset === "1" ||
-      reset === "refused" ||
-      email ||
-      authNoticeKey ||
-      eveningNotice ? (
+      {(created && !firstBookableMoment) || email || authNoticeKey || eveningNotice ? (
         <div className="mb-10 flex flex-col gap-2">
           {created && !firstBookableMoment ? (
             <ShopNotice>
               {seriesCount > 1
                 ? t("shopHome.createdNotice.series", { title: created, count: seriesCount })
                 : t("shopHome.createdNotice.single", { title: created })}
-            </ShopNotice>
-          ) : null}
-          {reset === "1" ? <ShopNotice tone="neutral">{t("shopHome.demoReset")}</ShopNotice> : null}
-          {reset === "refused" ? (
-            <ShopNotice tone="warning" role="status">
-              {t("shopHome.demoResetRefused")}
             </ShopNotice>
           ) : null}
           {email ? (

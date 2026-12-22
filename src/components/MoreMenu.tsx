@@ -34,14 +34,12 @@ import { useMenuDismissal } from "@/components/useMenuDismissal";
  */
 export function MoreMenu({
   label,
-  panelClassName = "w-56",
   className = "",
   size = "md",
   children,
 }: {
   /** The trigger's visible name, already translated. */
   label: string;
-  panelClassName?: string;
   /** The root's own placement, such as `md:hidden`. */
   className?: string;
   size?: "sm" | "md";
@@ -122,7 +120,7 @@ export function MoreMenu({
           ref={panelRef}
           id={panelId}
           data-more-menu-panel=""
-          className={`absolute ${hang === "end" ? "end-0" : "start-0"} top-full z-20 mt-1 max-w-[calc(100vw-2rem)] animate-scale-in ${MENU_PANEL} ${panelClassName}`}
+          className={`absolute ${hang === "end" ? "end-0" : "start-0"} top-full z-20 mt-1 max-w-[calc(100vw-2rem)] animate-scale-in ${MENU_PANEL} w-56`}
         >
           {children}
         </div>

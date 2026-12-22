@@ -6,7 +6,7 @@ import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getDayCloseout } from "./closeout-reader";
-import { todayNextDepartureTripId, todaysDepartures } from "./today-departure-reads";
+import { nextOfTodaysDepartures, todaysDepartures } from "./today-departure-reads";
 
 /**
  * **The two days a year the shop's day is not 24 hours long**.
@@ -102,7 +102,10 @@ describe("2026-11-01, the 25-hour day (fall back)", () => {
     await departure(db, shop.id, "Next day owl", "2026-11-02T05:30:00.000Z");
 
     expect(
-      await todayNextDepartureTripId(db, shop.id, shopClock({ timezone: ZONE }, nowDate())),
+      nextOfTodaysDepartures(
+        await todaysDepartures(db, shop.id, shopClock({ timezone: ZONE }, nowDate())),
+        nowDate(),
+      ),
     ).toBe(tonight.id);
   });
 
@@ -148,7 +151,10 @@ describe("2026-03-08, the 23-hour day (spring forward)", () => {
     await departure(db, shop.id, "Next day owl", "2026-03-09T04:30:00.000Z");
 
     expect(
-      await todayNextDepartureTripId(db, shop.id, shopClock({ timezone: ZONE }, nowDate())),
+      nextOfTodaysDepartures(
+        await todaysDepartures(db, shop.id, shopClock({ timezone: ZONE }, nowDate())),
+        nowDate(),
+      ),
     ).toBe(tonight.id);
   });
 

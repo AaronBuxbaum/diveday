@@ -22,8 +22,8 @@ export function BrandPreview({
   shopName,
   brandColor,
   brandDisplayFont,
-  welcomeText = null,
-  welcomeSigner = null,
+  welcomeText,
+  welcomeSigner,
   label,
   nightLabel,
 }: {
@@ -31,8 +31,8 @@ export function BrandPreview({
   brandColor: string | null;
   brandDisplayFont: string | null;
   /** The saved welcome note and its signer, drawn under the name; blank draws none. */
-  welcomeText?: string | null;
-  welcomeSigner?: string | null;
+  welcomeText: string | null;
+  welcomeSigner: string | null;
   label: string;
   nightLabel: string;
 }) {

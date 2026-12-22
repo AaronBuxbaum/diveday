@@ -99,7 +99,6 @@ const onCourse = (rule: RuleName, call: Entry["call"]): Entry => ({
 });
 
 const ACTIONS: Record<string, Entry> = {
-  saveDetails: onCharter("configuresTrips", (f) => details.saveDetails(f.charter, form())),
   correctDiveSafetyRecord: onCharter("configuresTrips", (f) =>
     details.correctDiveSafetyRecord(f.charter, form()),
   ),

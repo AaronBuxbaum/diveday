@@ -18,7 +18,6 @@ import {
 import { bookingsNeedingMedicalAlertWords } from "@/lib/boarding/offline-medical-alerts";
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
-import { scopedId } from "@/lib/trips/element-id";
 import { useDeckMutation } from "./DeckFlow";
 import { OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
@@ -62,11 +61,9 @@ export function OfflineManifestManager({
   payload,
   locale,
   copy,
-  idPrefix,
   children,
 }: {
   payload: OfflineManifestPayload;
-  idPrefix?: string;
   /** Negotiated request locale, never hard-coded. */
   locale: string;
   copy: OfflineManifestManagerCopy;
@@ -215,7 +212,7 @@ export function OfflineManifestManager({
       <section
         data-offline-copy={settled || !tripId ? "settled" : "pending"}
         className={sectionCardClass({ padding: "none" })}
-        aria-labelledby={scopedId(idPrefix, "offline-heading")}
+        aria-labelledby="offline-heading"
       >
         <details className="group/phone">
           {/* Its first line is the 36px chip row, so the caret and label boxes are that tall. */}
@@ -224,7 +221,7 @@ export function OfflineManifestManager({
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
               <GroupLabel
                 as="h2"
-                id={scopedId(idPrefix, "offline-heading")}
+                id="offline-heading"
                 className="flex min-h-9 items-center group-hover/summary:underline"
               >
                 {copy.groupHeading}

@@ -18,7 +18,7 @@ export function TripNoticeBanner({
   undoBookingId,
   undoAction,
 }: {
-  notice?: FormNotice;
+  notice: FormNotice | undefined;
   locale: string;
   undoBookingId?: string;
   // Only the roster's reversible removals carry an undo; Overview's config

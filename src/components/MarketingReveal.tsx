@@ -49,13 +49,7 @@ export const REVEAL_MARKER_ATTRIBUTE = "data-marketing-reveal";
  * the section in its normal visible state; only a section whose measured top
  * is below the viewport is hidden, and only until its first intersection.
  */
-export function MarketingReveal({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function MarketingReveal({ children }: { children: ReactNode }) {
   const elementRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<RevealState>("ready");
 
@@ -85,7 +79,7 @@ export function MarketingReveal({
   return (
     <div
       ref={elementRef}
-      className={`marketing-reveal marketing-reveal-${state} ${className}`.trim()}
+      className={`marketing-reveal marketing-reveal-${state}`.trim()}
       {...{ [REVEAL_MARKER_ATTRIBUTE]: "" }}
     >
       {children}

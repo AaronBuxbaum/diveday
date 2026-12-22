@@ -39,7 +39,6 @@ function renderPacking(overrides: { waterTemperatureC: number | null }) {
     <PackingSection
       shop={shop}
       trip={trip}
-      multiDay={false}
       holdsCertification={false}
       locale={DEFAULT_DIVER_LOCALE}
     />,
@@ -92,7 +91,6 @@ describe("PackingSection — the dock-day rhythm's meeting point", () => {
       <PackingSection
         shop={shop}
         trip={trip}
-        multiDay={false}
         holdsCertification={false}
         locale={DEFAULT_DIVER_LOCALE}
       />,
@@ -159,7 +157,6 @@ describe("PackingSection — the logbook line", () => {
       <PackingSection
         shop={{ ...shop, packingLogbook: options.packingLogbook }}
         trip={trip}
-        multiDay={false}
         holdsCertification={options.holdsCertification}
         locale={DEFAULT_DIVER_LOCALE}
       />,
@@ -222,7 +219,6 @@ describe("PackingSection — a course's included gear", () => {
       <PackingSection
         shop={{ ...shop, packingLogbook: false }}
         trip={trip}
-        multiDay={false}
         holdsCertification={false}
         locale={DEFAULT_DIVER_LOCALE}
       />,
@@ -272,7 +268,6 @@ describe("PackingSection — demo course context", () => {
       <PackingSection
         shop={{ ...shop, ...DEMO_SHOP_DESK, packingLogbook: true }}
         trip={trip}
-        multiDay={false}
         holdsCertification={false}
         locale={DEFAULT_DIVER_LOCALE}
       />,

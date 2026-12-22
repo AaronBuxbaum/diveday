@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { navigateTo } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { ScheduleBuilder } from "./ScheduleBuilder";
 import {
   actions,
   baseTrip,
-  COPY,
   type FixtureDay,
   loadMovePreflight,
   loadOptions,
@@ -16,6 +16,7 @@ import {
   PRICE,
   resetScheduleBuilderFixtures,
   weekFrom,
+  words,
 } from "./schedule-builder-test-fixtures";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
@@ -37,7 +38,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   ];
 
   function renderBoard() {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -49,7 +50,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "closed",
@@ -68,12 +69,15 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   it("keeps a native date edit when departure time rerenders the form and submits both", async () => {
     renderBoard();
     await openMovePanel();
-    const date = screen.getByLabelText(COPY.newDate);
+    const date = screen.getByLabelText(words("schedule.builder.newDate"));
     fireEvent.input(date, { target: { value: "2026-08-06" } });
     expect(date).toHaveValue("2026-08-06");
-    fireEvent.change(screen.getByLabelText(COPY.newDepartureTime), {
-      target: { value: "10:00" },
-    });
+    fireEvent.change(
+      screen.getByLabelText(words("schedule.builder.newDepartureTime", { timeZone: "ET" })),
+      {
+        target: { value: "10:00" },
+      },
+    );
     expect(date).toHaveValue("2026-08-06");
     await waitFor(() =>
       expect(loadMovePreflight).toHaveBeenLastCalledWith("trip-1", {
@@ -81,7 +85,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
         startTime: "10:00",
       }),
     );
-    await userEvent.click(screen.getByRole("button", { name: COPY.moveIt }));
+    await userEvent.click(screen.getByRole("button", { name: words("schedule.builder.moveIt") }));
     await waitFor(() => expect(actions.move).toHaveBeenCalled());
     const submitted = vi.mocked(actions.move).mock.calls[0][0];
     expect(submitted.get("date")).toBe("2026-08-06");
@@ -91,10 +95,13 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
   it("keeps time-first edits and discards both fields when cancelled and reopened", async () => {
     renderBoard();
     await openMovePanel();
-    fireEvent.change(screen.getByLabelText(COPY.newDepartureTime), {
-      target: { value: "10:00" },
-    });
-    fireEvent.input(screen.getByLabelText(COPY.newDate), {
+    fireEvent.change(
+      screen.getByLabelText(words("schedule.builder.newDepartureTime", { timeZone: "ET" })),
+      {
+        target: { value: "10:00" },
+      },
+    );
+    fireEvent.input(screen.getByLabelText(words("schedule.builder.newDate")), {
       target: { value: "2026-08-06" },
     });
     await waitFor(() =>
@@ -103,13 +110,17 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
         startTime: "10:00",
       }),
     );
-    expect(screen.getByLabelText(COPY.newDepartureTime)).toHaveValue("10:00 AM");
-    await userEvent.click(screen.getByRole("button", { name: COPY.cancel }));
-    expect(screen.queryByLabelText(COPY.newDate)).toBeNull();
+    expect(
+      screen.getByLabelText(words("schedule.builder.newDepartureTime", { timeZone: "ET" })),
+    ).toHaveValue("10:00 AM");
+    await userEvent.click(screen.getByRole("button", { name: words("schedule.builder.cancel") }));
+    expect(screen.queryByLabelText(words("schedule.builder.newDate"))).toBeNull();
     expect(actions.move).not.toHaveBeenCalled();
     await openMovePanel();
-    expect(screen.getByLabelText(COPY.newDate)).toHaveValue("2026-08-01");
-    expect(screen.getByLabelText(COPY.newDepartureTime)).toHaveValue("8:30 AM");
+    expect(screen.getByLabelText(words("schedule.builder.newDate"))).toHaveValue("2026-08-01");
+    expect(
+      screen.getByLabelText(words("schedule.builder.newDepartureTime", { timeZone: "ET" })),
+    ).toHaveValue("8:30 AM");
   });
 
   /**
@@ -144,10 +155,14 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
       ),
     ).toBeInTheDocument();
     // Singular and plural both resolved server-side, picked here by count.
-    expect(screen.getByText("1 reserved unit travels with it.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "1 reserved unit travels with it; anything the new dates already have spoken for is released.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("5 seats are already paid.")).toBeInTheDocument();
     expect(screen.getByText("Cancellations close 48 hours before it departs.")).toBeInTheDocument();
-    expect(screen.getByText(COPY.impactTitle)).toBeInTheDocument();
+    expect(screen.getByText(words("schedule.builder.impactTitle"))).toBeInTheDocument();
   });
 
   /**
@@ -162,7 +177,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     renderBoard();
     await openMovePanel();
 
-    const title = await screen.findByText(COPY.impactTitle);
+    const title = await screen.findByText(words("schedule.builder.impactTitle"));
     expect(title).toHaveClass(...groupLabelClass("muted").split(" "));
     expect(title).not.toHaveClass("tracking-wide");
   });
@@ -186,21 +201,25 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
 
     const clash = await screen.findByText(
-      "Marisol is already rostered on Thu 07:00 Night Dive at that time.",
+      "Marisol is already scheduled on Thu 07:00 Night Dive at that time.",
     );
     expect(clash).toHaveClass("text-warning");
     expect(screen.getAllByRole("alert")).toContain(clash);
 
-    const gear = screen.getByText("1 reserved unit travels with it.");
+    const gear = screen.getByText(
+      "1 reserved unit travels with it; anything the new dates already have spoken for is released.",
+    );
     const away = screen.getByText("Ivo has told you they are away then.");
     for (const line of [gear, away]) {
       expect(line.closest("ul")).not.toBeNull();
     }
     for (const alert of screen.getAllByRole("alert")) {
-      expect(alert).not.toHaveTextContent("1 reserved unit travels with it.");
+      expect(alert).not.toHaveTextContent(
+        "1 reserved unit travels with it; anything the new dates already have spoken for is released.",
+      );
       expect(alert).not.toHaveTextContent("Ivo has told you they are away then.");
     }
-    expect(screen.getByText(COPY.impactTitle)).toBeInTheDocument();
+    expect(screen.getByText(words("schedule.builder.impactTitle"))).toBeInTheDocument();
   });
 
   /**
@@ -240,7 +259,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     }
     const clash = screen.getByText("Mantis I is already out on Night Dive at that time.");
     expect(clash.compareDocumentPosition(boatLine) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("button", { name: COPY.moveIt })).toBeEnabled();
+    expect(screen.getByRole("button", { name: words("schedule.builder.moveIt") })).toBeEnabled();
   });
 
   /** A clash on its own prints no "If you move it" heading over one grey line. */
@@ -255,9 +274,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Marisol is already rostered on Thu 07:00 Night Dive at that time.",
+      "Marisol is already scheduled on Thu 07:00 Night Dive at that time.",
     );
-    expect(screen.queryByText(COPY.impactTitle)).toBeNull();
+    expect(screen.queryByText(words("schedule.builder.impactTitle"))).toBeNull();
   });
 
   /**
@@ -285,7 +304,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     // One alert per person, not one paragraph naming both: a screen reader
     // announces two clashes the way it announces two facts.
     await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
-    expect(screen.getByRole("button", { name: COPY.moveIt })).toBeEnabled();
+    expect(screen.getByRole("button", { name: words("schedule.builder.moveIt") })).toBeEnabled();
   });
 
   /** The restraint case. */
@@ -294,8 +313,8 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
 
     await waitFor(() => expect(loadMovePreflight).toHaveBeenCalled());
-    expect(screen.queryByText(COPY.impactTitle)).toBeNull();
-    expect(screen.getByLabelText(COPY.newDate)).toBeInTheDocument();
+    expect(screen.queryByText(words("schedule.builder.impactTitle"))).toBeNull();
+    expect(screen.getByLabelText(words("schedule.builder.newDate"))).toBeInTheDocument();
   });
 
   /**
@@ -310,9 +329,11 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
 
     await waitFor(() => expect(loadMovePreflight).toHaveBeenCalled());
-    expect(screen.queryByText(COPY.impactTitle)).toBeNull();
-    expect(screen.getByLabelText(COPY.newDate)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: COPY.moveIt })).toBeInTheDocument();
+    expect(screen.queryByText(words("schedule.builder.impactTitle"))).toBeNull();
+    expect(screen.getByLabelText(words("schedule.builder.newDate"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: words("schedule.builder.moveIt") }),
+    ).toBeInTheDocument();
   });
 
   /** Said up front, in the words the post-move notice would have used. */
@@ -325,8 +346,8 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(COPY.impactBlockedSailed);
-    expect(screen.getByRole("button", { name: COPY.moveIt })).toBeEnabled();
+    expect(alert).toHaveTextContent(words("schedule.notices.alreadySailed"));
+    expect(screen.getByRole("button", { name: words("schedule.builder.moveIt") })).toBeEnabled();
     // The facts survive the refusal — they are why it is worth reading.
     expect(
       screen.getByText(
@@ -343,7 +364,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     renderBoard();
     await openMovePanel();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(COPY.impactBlockedNotScheduled);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      words("schedule.notices.notScheduled"),
+    );
   });
 
   /** Two departures, two previews. */
@@ -354,7 +377,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
         trips: [baseTrip(), baseTrip({ id: "trip-2", title: "Night Dive" })],
       },
     ];
-    render(
+    renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -366,7 +389,7 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
           defaultDateIso: "2026-08-01",
           canConfigure: true,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "closed",
@@ -408,13 +431,15 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
     await waitFor(() => expect(loadMovePreflight).toHaveBeenCalledWith("trip-1", null));
 
-    fireEvent.change(screen.getByLabelText(COPY.newDate), { target: { value: "2026-08-06" } });
+    fireEvent.change(screen.getByLabelText(words("schedule.builder.newDate")), {
+      target: { value: "2026-08-06" },
+    });
 
     // The other boat is named, because otherwise the reader has to leave the
     // panel to find out whether "another departure" is the 07:00 or the 15:00
     // — which is the question they opened it to settle.
     expect(
-      await screen.findByText("Marcus Webb is already rostered on Night Dive at that time."),
+      await screen.findByText("Marcus Webb is already scheduled on Night Dive at that time."),
     ).toBeInTheDocument();
     expect(loadMovePreflight).toHaveBeenCalledWith("trip-1", {
       date: "2026-08-06",
@@ -422,9 +447,12 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     });
 
     // The time is part of the question too, so changing it asks again.
-    fireEvent.change(screen.getByLabelText(COPY.newDepartureTime), {
-      target: { value: "14:00" },
-    });
+    fireEvent.change(
+      screen.getByLabelText(words("schedule.builder.newDepartureTime", { timeZone: "ET" })),
+      {
+        target: { value: "14:00" },
+      },
+    );
     await waitFor(() =>
       expect(loadMovePreflight).toHaveBeenCalledWith("trip-1", {
         date: "2026-08-06",
@@ -445,7 +473,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     }));
     renderBoard();
     await openMovePanel();
-    fireEvent.change(screen.getByLabelText(COPY.newDate), { target: { value: "2026-08-06" } });
+    fireEvent.change(screen.getByLabelText(words("schedule.builder.newDate")), {
+      target: { value: "2026-08-06" },
+    });
 
     expect(
       await screen.findByText("Talia Okonkwo has told you they are away then."),
@@ -474,14 +504,16 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     }));
     renderBoard();
     await openMovePanel();
-    fireEvent.change(screen.getByLabelText(COPY.newDate), { target: { value: "2026-08-06" } });
+    fireEvent.change(screen.getByLabelText(words("schedule.builder.newDate")), {
+      target: { value: "2026-08-06" },
+    });
 
     const boatLine = await screen.findByText("Mantis I is already out on Night Dive at that time.");
     expect(boatLine).toHaveAttribute("role", "alert");
     const alerts = screen.getAllByRole("alert").map((node) => node.textContent);
     expect(alerts).toEqual([
       "Mantis I is already out on Night Dive at that time.",
-      "Marcus Webb is already rostered on Night Dive at that time.",
+      "Marcus Webb is already scheduled on Night Dive at that time.",
     ]);
   });
 
@@ -504,13 +536,15 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     }));
     renderBoard();
     await openMovePanel();
-    fireEvent.change(screen.getByLabelText(COPY.newDate), { target: { value: "2026-08-06" } });
+    fireEvent.change(screen.getByLabelText(words("schedule.builder.newDate")), {
+      target: { value: "2026-08-06" },
+    });
 
     expect(
-      await screen.findByText("Marcus Webb is already rostered on Night Dive at that time."),
+      await screen.findByText("Marcus Webb is already scheduled on Night Dive at that time."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Talia Okonkwo is already rostered on Two-Tank Reef at that time."),
+      screen.getByText("Talia Okonkwo is already scheduled on Two-Tank Reef at that time."),
     ).toBeInTheDocument();
   });
 
@@ -519,7 +553,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
     await openMovePanel();
     await waitFor(() => expect(loadMovePreflight).toHaveBeenCalledWith("trip-1", null));
 
-    fireEvent.change(screen.getByLabelText(COPY.newDate), { target: { value: "2026-08-06" } });
+    fireEvent.change(screen.getByLabelText(words("schedule.builder.newDate")), {
+      target: { value: "2026-08-06" },
+    });
     await waitFor(() =>
       expect(loadMovePreflight).toHaveBeenCalledWith("trip-1", {
         date: "2026-08-06",
@@ -527,7 +563,9 @@ describe("ScheduleBuilder move impact preview (issue #1203)", () => {
       }),
     );
 
-    fireEvent.change(screen.getByLabelText(COPY.newDate), { target: { value: "2026-08-01" } });
+    fireEvent.change(screen.getByLabelText(words("schedule.builder.newDate")), {
+      target: { value: "2026-08-01" },
+    });
     await waitFor(() => expect(loadMovePreflight.mock.calls.at(-1)).toEqual(["trip-1", null]));
     // Three reads for three distinct answers, not one per keystroke: a date or
     // time input publishes a value only once all its segments are filled.

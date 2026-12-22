@@ -1,13 +1,13 @@
 "use client";
 
 import { MeetingDaysField } from "@/app/shop/[shopSlug]/_components/MeetingDaysField";
+import { TripDiveFields } from "@/app/shop/[shopSlug]/_components/TripDiveFields";
 import { FormDraft, type FormDraftActions, type FormDraftProps } from "@/components/FormDraft";
 import { focusOnMount } from "@/components/focus-on-mount";
-import { TripDiveFields } from "@/components/TripDiveFields";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { ForgivingInput } from "@/components/ui/ForgivingInput";
 import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { maxPlannedDives } from "@/lib/trips/trip-dive-limits";
 import {
   CapacityField,
@@ -24,7 +24,6 @@ import {
   RequestPlanBrief,
 } from "./add-panel-groups";
 import type {
-  BuilderCopy,
   BuilderInitialCourse,
   BuilderInitialSite,
   BuilderMoreOptions,
@@ -70,30 +69,28 @@ export type AddPanelBuilder = {
   /** `null` until the panel's own fetch lands; the selects say so meanwhile. */
   options: BuilderOptions | null;
   price: BuilderPriceInput;
-  copy: BuilderCopy;
   more: BuilderMoreOptions;
   onAdd: (formData: FormData) => void | Promise<void>;
 };
 
 function AddPanelTimingFields({
-  copy,
   dateIso,
   expanded,
   locale,
   more,
   onStartDateChange,
 }: {
-  copy: BuilderCopy;
   dateIso: string;
   expanded: boolean;
   locale: string;
   more: BuilderMoreOptions;
   onStartDateChange: (value: string) => void;
 }) {
+  const t = useStaffTranslations();
   return (
     <>
       <FieldGrid columns={3} className="gap-y-4">
-        <Field label={copy.date}>
+        <Field label={t("schedule.builder.date")}>
           <DateField
             name="date"
             required
@@ -104,35 +101,30 @@ function AddPanelTimingFields({
         {/* "7" is 7:00 AM and "1p" is 1:00 PM (ADR 20260906-before-you-ask,
             decision 3): the box takes what the desk says and submits the HH:MM
             a native time control would have. */}
-        <Field label={copy.departs}>
+        <Field label={t("schedule.builder.departs")}>
           <ForgivingInput
             kind="time"
             name="startTime"
             required
             defaultValue="08:30"
             locale={locale}
-            copy={{ typedAs: copy.typedAs }}
+            copy={{ typedAs: t.raw("shared.forgiving.typedAs") }}
           />
         </Field>
-        <Field label={copy.returns}>
+        <Field label={t("schedule.builder.returns")}>
           <ForgivingInput
             kind="time"
             name="endTime"
             required
             defaultValue="12:30"
             locale={locale}
-            copy={{ typedAs: copy.typedAs }}
+            copy={{ typedAs: t.raw("shared.forgiving.typedAs") }}
           />
         </Field>
       </FieldGrid>
       <MeetingDaysField
-        copy={{
-          daysLabel: copy.daysLabel,
-          daysDescription: copy.daysDescription,
-          dayLabel: copy.meetingDayLabel,
-          dayStartLabel: copy.meetingDayStartLabel,
-          dayEndLabel: copy.meetingDayEndLabel,
-        }}
+        label={t("schedule.builder.daysLabel")}
+        description={t("schedule.builder.daysDescription")}
         minDays={more.minDays}
         maxDays={more.maxDays}
         defaultCount={more.minDays}
@@ -175,6 +167,7 @@ export function AddPanel({
   startExpanded: boolean;
   onCancel: () => void;
 }) {
+  const t = useStaffTranslations();
   const {
     locale,
     returnWeek,
@@ -184,7 +177,6 @@ export function AddPanel({
     loadTideWindow,
     options,
     price,
-    copy,
     more,
     onAdd,
   } = builder;
@@ -249,7 +241,6 @@ export function AddPanel({
       {carryFrom ? <input type="hidden" name="carryFrom" value={carryFrom} /> : null}
       <span ref={patternAnchor} className="contents" />
       <PatternNote
-        copy={copy}
         pattern={patternApplied ? pattern : null}
         weekdayNames={more.weekdayNames}
         startBlank={startBlank}
@@ -260,10 +251,13 @@ export function AddPanel({
         form="add_departure"
         draft={addDraft}
         actions={draftActions}
-        copy={{ pickedUp: copy.draftPickedUp, startOver: copy.draftStartOver }}
+        copy={{
+          pickedUp: t.raw("shared.formDraft.pickedUp"),
+          startOver: t("shared.formDraft.startOver"),
+        }}
       />
-      {requestPlan ? <RequestPlanBrief copy={copy} requestPlan={requestPlan} /> : null}
-      <Field label={copy.whatIsIt}>
+      {requestPlan ? <RequestPlanBrief requestPlan={requestPlan} /> : null}
+      <Field label={t("schedule.builder.whatIsIt")}>
         <input
           name="title"
           type="text"
@@ -271,16 +265,15 @@ export function AddPanel({
           maxLength={120}
           placeholder={
             onCourse
-              ? fill(copy.titlePlaceholderCourse, { courseTitle: initialCourse.title })
-              : copy.titlePlaceholder
+              ? t("schedule.builder.titlePlaceholderCourse", { courseTitle: initialCourse.title })
+              : t("schedule.builder.titlePlaceholder")
           }
           className={controlClass}
           ref={focusOnMount}
         />
       </Field>
-      <DescriptionAndPrivacy copy={copy} expanded={expanded} />
+      <DescriptionAndPrivacy expanded={expanded} />
       <AddPanelTimingFields
-        copy={copy}
         dateIso={dateIso}
         expanded={expanded}
         locale={locale}
@@ -288,7 +281,6 @@ export function AddPanel({
         onStartDateChange={setStartDate}
       />
       <DayKindSelects
-        copy={copy}
         options={options}
         offeredModes={offeredModes}
         diveMode={diveMode}
@@ -301,13 +293,12 @@ export function AddPanel({
       />
       <FieldGrid columns={2} className="gap-y-4">
         <CapacityField
-          copy={copy}
           capacity={capacity}
           boatCapacity={selectedBoat?.capacity}
           assignedCrewCount={crew.length}
           setCapacity={setCapacity}
         />
-        <Field label={copy.dives} className={expanded ? "hidden" : undefined}>
+        <Field label={t("schedule.builder.dives")} className={expanded ? "hidden" : undefined}>
           <input
             name="plannedDives"
             type="number"
@@ -321,11 +312,10 @@ export function AddPanel({
           />
         </Field>
       </FieldGrid>
-      <PriceInputGroup copy={copy} price={price} coursePriceLabel={coursePriceLabel} />
-      <PayAtBookingGroup copy={copy} price={price} expanded={expanded} />
+      <PriceInputGroup price={price} coursePriceLabel={coursePriceLabel} />
+      <PayAtBookingGroup price={price} expanded={expanded} />
       <FieldGrid columns={2} className="gap-y-4">
         <CourseSelect
-          copy={copy}
           options={options}
           initialCourse={initialCourse}
           onCourse={onCourse}
@@ -342,13 +332,15 @@ export function AddPanel({
             disabled={!expanded || courseId !== ""}
             className="self-start text-sm font-medium sm:row-start-2"
           >
-            <span className="block">{copy.selfGuidedLabel}</span>
-            <span className="block text-xs font-normal text-muted">{copy.selfGuidedHint}</span>
+            <span className="block">{t("schedule.builder.selfGuidedLabel")}</span>
+            <span className="block text-xs font-normal text-muted">
+              {t("schedule.builder.selfGuidedHint")}
+            </span>
           </ChoiceRow>
         </div>
         <Field
-          label={copy.diveSite}
-          hint={copy.optional}
+          label={t("schedule.builder.diveSite")}
+          hint={t("schedule.builder.optional")}
           description={tideLine}
           className={expanded ? "hidden" : undefined}
         >
@@ -361,7 +353,7 @@ export function AddPanel({
             aria-busy={options === null ? true : undefined}
             className={`${controlClass}${options === null ? " animate-pulse" : ""}`}
           >
-            <option value="">{copy.decideLater}</option>
+            <option value="">{t("schedule.builder.decideLater")}</option>
             {initialSite && options === null ? (
               <option value={initialSite.id}>{initialSite.name}</option>
             ) : null}
@@ -394,12 +386,11 @@ export function AddPanel({
           onCountChange={setPlannedDives}
           onFirstDiveSiteChange={setDiveSiteId}
           firstDiveSiteDescription={tideLine}
-          copy={more.diveFields}
           frameClassName={GROUP_FRAME}
         />
       )}
-      <RepeatGroup copy={copy} more={more} startDate={startDate} expanded={expanded} />
-      <PatternCrew copy={copy} crew={crew} setCrew={setCrew} crewNames={crewNames} />
+      <RepeatGroup more={more} startDate={startDate} expanded={expanded} />
+      <PatternCrew crew={crew} setCrew={setCrew} crewNames={crewNames} />
       {pattern?.alsoUsual && patternApplied ? (
         <ChoiceRow
           type="checkbox"
@@ -409,21 +400,21 @@ export function AddPanel({
           className={`${INSET_NOTE_BOX} bg-surface-sunken`}
         >
           <span className="block">
-            {fill(pattern.alsoUsual.title ? copy.patternAlsoUsual : copy.patternAlsoUsualUntitled, {
-              time: pattern.alsoUsual.timeLabel,
-              title: pattern.alsoUsual.title ?? "",
-              count: pattern.alsoUsual.days,
-            })}
+            {t(
+              pattern.alsoUsual.title
+                ? "schedule.builder.patternAlsoUsual"
+                : "schedule.builder.patternAlsoUsualUntitled",
+              {
+                time: pattern.alsoUsual.timeLabel,
+                title: pattern.alsoUsual.title ?? "",
+                count: pattern.alsoUsual.days,
+              },
+            )}
           </span>
-          <span className="block font-medium">{copy.patternAddAlso}</span>
+          <span className="block font-medium">{t("schedule.builder.patternAddAlso")}</span>
         </ChoiceRow>
       ) : null}
-      <PanelFooter
-        copy={copy}
-        expanded={expanded}
-        toggleExpanded={toggleExpanded}
-        onCancel={onCancel}
-      />
+      <PanelFooter expanded={expanded} toggleExpanded={toggleExpanded} onCancel={onCancel} />
     </FieldGrid>
   );
 }

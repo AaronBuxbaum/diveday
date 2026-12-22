@@ -5,13 +5,16 @@ import { describe, expect, it } from "vitest";
 import {
   ERROR_BOUNDARIES_WITH_COPY,
   providedNamespaces,
+  providedStaffPaths,
   providerProblems,
   requiredNamespaces,
+  requiredStaffPaths,
 } from "./check-intl-providers.mjs";
 
 async function fixture(files) {
   const root = await mkdtemp(path.join(tmpdir(), "intl-composition-"));
   const baseline = {
+    "src/features/day/DayCard.tsx": "export function DayCard() { return <p />; }",
     "src/components/BookingPartyFields.tsx": '"use client"; const t = useTranslations("party");',
     "src/app/booking/page.tsx":
       'import { BookingPartyFields } from "@/components/BookingPartyFields"; export default function Page() { return <DiverIntlProvider namespaces={["party"]}><BookingPartyFields /></DiverIntlProvider>; }',
@@ -129,10 +132,105 @@ describe("shared server provider composition", () => {
   });
 });
 
+const STAFF_BOARD = {
+  "src/i18n/locales/en-US/diver.json": "{}",
+  "src/i18n/locales/en-US/content/sites.json": "{}",
+  "src/i18n/locales/es-ES/content/sites.json": "{}",
+  "src/i18n/locales/en-US/words.json": '{"busy":{"adding":"Adding"}}',
+  "src/i18n/locales/en-US/staff/schedule.json":
+    '{"builder":{"add":"Add","cancel":"Cancel"},"week":{"quiet":"Quiet"}}',
+  "src/i18n/locales/es-ES/diver.json": "{}",
+  "src/i18n/locales/es-ES/words.json": "{}",
+  "src/i18n/locales/es-ES/staff/schedule.json": "{}",
+  "src/app/board/page.tsx":
+    'import { Board } from "./Board"; const WORDS = ["schedule.builder", "words.busy.adding"] as const; export default function Page() { return <StaffIntlProvider locale={locale} namespaces={WORDS}><Board /></StaffIntlProvider>; }',
+  "src/app/board/Board.tsx":
+    '"use client"; import { Row } from "./Row"; function Rows() { return <Row />; } export function Board() { const t = useStaffTranslations(); return <p>{t("schedule.builder.add")}{t("words.busy.adding")}<Rows /></p>; }',
+  "src/app/board/Row.tsx":
+    'import { label } from "./label"; export function Row() { const t = useStaffTranslations(); return <b>{label(t)}</b>; }',
+  "src/app/board/label.ts":
+    'export const label = (t: StaffTranslator) => t("schedule.builder.cancel");',
+};
+
+describe("staff copy", () => {
+  it("reads the paths a provider lists and the keys a component names", () => {
+    expect([
+      ...providedStaffPaths('<StaffIntlProvider locale={l} namespaces={["words.busy.adding"]}>'),
+    ]).toEqual(["words.busy.adding"]);
+    expect(providedStaffPaths("<div />")).toBeNull();
+    const keys = new Set(["schedule.builder.add", "boats.mode.shore"]);
+    expect([
+      ...requiredStaffPaths(
+        't("schedule.builder.add"); t(`boats.mode.${mode}`); track("schedule.opened")',
+        keys,
+      ),
+    ]).toEqual(["schedule.builder.add", "boats.mode"]);
+  });
+
+  it("accepts a section or a single message above every component that reads it", async () => {
+    const root = await fixture(STAFF_BOARD);
+    expect(await providerProblems(root)).toMatchObject({ problems: [], staffConsumers: 2 });
+  });
+
+  it("names a key the provider leaves out", async () => {
+    const root = await fixture({
+      ...STAFF_BOARD,
+      "src/app/board/Board.tsx": STAFF_BOARD["src/app/board/Board.tsx"].replace(
+        "schedule.builder.add",
+        "schedule.week.quiet",
+      ),
+    });
+    expect((await providerProblems(root)).problems).toEqual([
+      expect.stringContaining("missing namespace(s) schedule.week.quiet"),
+    ]);
+  });
+
+  it("follows a helper handed the component's translator, through an unexported child", async () => {
+    const root = await fixture({
+      ...STAFF_BOARD,
+      "src/app/board/label.ts": STAFF_BOARD["src/app/board/label.ts"].replace(
+        "schedule.builder.cancel",
+        "schedule.week.quiet",
+      ),
+    });
+    expect((await providerProblems(root)).problems).toEqual([
+      expect.stringContaining("Row.tsx): provider is missing namespace(s) schedule.week.quiet"),
+    ]);
+  });
+
+  it("refuses a route that renders the component with no provider", async () => {
+    const root = await fixture({
+      ...STAFF_BOARD,
+      "src/app/other/page.tsx":
+        'import { Row } from "../board/Row"; export default function Page() { return <Row />; }',
+    });
+    expect((await providerProblems(root)).problems).toEqual([
+      expect.stringContaining("no StaffIntlProvider"),
+    ]);
+  });
+});
+
+it("holds a staff component under src/features to the page that renders it", async () => {
+  const card = {
+    "src/features/day/DayCard.tsx":
+      'export function DayCard() { const t = useStaffTranslations(); return <p>{t("schedule.week.quiet")}</p>; }',
+  };
+  const page = (path) => ({
+    "src/app/day/page.tsx": `import { DayCard } from "@/features/day/DayCard"; export default function Page() { return <StaffIntlProvider locale={locale} namespaces={["${path}"]}><DayCard /></StaffIntlProvider>; }`,
+  });
+  const short = await fixture({ ...STAFF_BOARD, ...card, ...page("schedule.builder") });
+  expect((await providerProblems(short)).problems).toEqual([
+    expect.stringContaining("missing namespace(s) schedule.week.quiet"),
+  ]);
+  const whole = await fixture({ ...STAFF_BOARD, ...card, ...page("schedule.week") });
+  expect((await providerProblems(whole)).problems).toEqual([]);
+});
+
 describe("the app as it stands", () => {
-  it("gives every client consumer of diver copy a provider carrying its namespaces", async () => {
-    const { problems, consumers } = await providerProblems();
+  it("gives every client consumer of diver and staff copy a provider carrying its words", async () => {
+    const { problems, consumers, staffConsumers } = await providerProblems();
     expect(problems).toEqual([]);
     expect(consumers).toBeGreaterThan(5);
+    expect(staffConsumers).toBeGreaterThan(5);
   });
 });
