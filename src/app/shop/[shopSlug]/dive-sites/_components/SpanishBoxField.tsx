@@ -2,16 +2,9 @@
 
 import { AssistFillButton } from "@/components/assists/AssistFillButton";
 import { Field, textareaClassFor } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { translationSourceId } from "@/lib/ai/assists/shop-translate";
 import { spanishFromName, spanishTextName } from "../spanish-box-names";
-
-export type SpanishBoxCopy = {
-  label: string;
-  draft: string;
-  drafting: string;
-  nothing: string;
-  stale: string;
-};
 
 /**
  * **The Spanish of one of the shop's own fields, as a field of the editor's one form**.
@@ -26,7 +19,7 @@ export function SpanishBoxField({
   stale,
   maxLength,
   draft,
-  copy,
+  label,
 }: {
   /** The textarea's id; the draft fills it, and its source field, by id. */
   boxId: string;
@@ -38,8 +31,9 @@ export function SpanishBoxField({
   maxLength: number;
   /** Absent while assists are dark: the box still takes typed Spanish. */
   draft: (() => Promise<Record<string, string> | null>) | undefined;
-  copy: SpanishBoxCopy;
+  label?: string;
 }) {
+  const t = useStaffTranslations();
   const fromId = translationSourceId(boxId);
   return (
     <div className="flex flex-col gap-2">
@@ -52,7 +46,11 @@ export function SpanishBoxField({
         tabIndex={-1}
         defaultValue={translatedFrom}
       />
-      <Field label={copy.label} htmlFor={boxId} hint={stale ? copy.stale : undefined}>
+      <Field
+        label={label ?? t("deskAssists.translate.label")}
+        htmlFor={boxId}
+        hint={stale ? t("deskAssists.translate.stale") : undefined}
+      >
         <textarea
           id={boxId}
           name={spanishTextName(field)}
@@ -82,9 +80,9 @@ export function SpanishBoxField({
                   }
                 : null;
             }}
-            label={copy.draft}
-            pendingLabel={copy.drafting}
-            emptyLabel={copy.nothing}
+            label={t("deskAssists.translate.draft")}
+            pendingLabel={t("deskAssists.drafting")}
+            emptyLabel={t("deskAssists.nothing")}
           />
         </div>
       ) : null}

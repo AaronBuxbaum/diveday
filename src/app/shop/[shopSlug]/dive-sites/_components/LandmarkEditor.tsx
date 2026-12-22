@@ -7,10 +7,12 @@ import {
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
-import { ImageFileInput, type ImageFileInputCopy } from "@/components/ImageFileInput";
+import { ImageFileInput } from "@/components/ImageFileInput";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, textareaClassFor } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
 import {
   DIVE_SITE_LANDMARK_KINDS,
   type DiveSiteLandmark,
@@ -19,37 +21,12 @@ import {
   MAX_SITE_LANDMARKS,
 } from "@/lib/sites/dive-site-landmarks";
 
-export type LandmarkEditorCopy = {
-  nameLabel: string;
-  namePlaceholder: string;
-  kindLabel: string;
-  /** One label per kind code, resolved server-side (this is a Client Component). */
-  kindLabels: Record<DiveSiteLandmarkKind, string>;
-  noteLabel: string;
-  optional: string;
-  notePlaceholder: string;
-  photoLabel: string;
-  removePhoto: string;
-  imageInput: ImageFileInputCopy;
-  add: string;
-  remove: string;
-  /** The remove button's accessible name, carrying a literal `{name}` for this row's landmark. */
-  removeAriaLabel: string;
-  empty: string;
-  full: string;
-};
-
 /**
  * Shop-authored landmark notes post as JSON and are normalized by
  * `parseDiveSiteLandmarks`; refused submits restore the submitted list.
  */
-export function LandmarkEditor({
-  initialLandmarks,
-  copy,
-}: {
-  initialLandmarks: DiveSiteLandmark[];
-  copy: LandmarkEditorCopy;
-}) {
+export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSiteLandmark[] }) {
+  const t = useStaffTranslations();
   const [landmarks, setLandmarks] = useState<DiveSiteLandmark[]>(initialLandmarks);
   // Keys stay with rows so removing an earlier row keeps a picked file with
   // its input; posted input names still follow the server's row index.
@@ -75,7 +52,7 @@ export function LandmarkEditor({
       {landmarks.length === 0 ? (
         // Nested inside a section, so no icon — same shared panel the field
         // guide and the route editor wear for the same state.
-        <EmptyState title={copy.empty} icon={false} />
+        <EmptyState title={t("diveSites.form.landmarks.empty")} icon={false} />
       ) : (
         <ul className="space-y-3">
           {landmarks.map((landmark, index) => (
@@ -85,26 +62,34 @@ export function LandmarkEditor({
               remove={
                 <button
                   type="button"
-                  aria-label={copy.removeAriaLabel.replace("{name}", landmark.name)}
+                  aria-label={t("diveSites.form.landmarks.removeAriaLabel", {
+                    name: landmark.name,
+                  })}
                   onClick={() => removeRow(index)}
                   className={repeatingItemRemoveClass}
                 >
-                  {copy.remove}
+                  {t("diveSites.form.landmarks.remove")}
                 </button>
               }
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
-                <Field label={copy.nameLabel} className="flex-1 sm:min-w-48">
+                <Field
+                  label={t("diveSites.form.landmarks.nameLabel")}
+                  className="flex-1 sm:min-w-48"
+                >
                   <input
                     required={Boolean(landmark.note.trim() || landmark.photoUrl)}
                     value={landmark.name}
                     onChange={(event) => update(index, { name: event.target.value })}
                     maxLength={80}
-                    placeholder={copy.namePlaceholder}
+                    placeholder={t("diveSites.form.landmarks.namePlaceholder")}
                     className={controlClass}
                   />
                 </Field>
-                <Field label={copy.kindLabel} className="w-full sm:w-auto sm:min-w-40">
+                <Field
+                  label={t("diveSites.form.landmarks.kindLabel")}
+                  className="w-full sm:w-auto sm:min-w-40"
+                >
                   <select
                     value={landmark.kind}
                     onChange={(event) =>
@@ -114,24 +99,28 @@ export function LandmarkEditor({
                   >
                     {DIVE_SITE_LANDMARK_KINDS.map((kind) => (
                       <option key={kind} value={kind}>
-                        {copy.kindLabels[kind]}
+                        {t(`diveSites.form.landmarks.kinds.${kind}`)}
                       </option>
                     ))}
                   </select>
                 </Field>
               </div>
-              <Field label={copy.noteLabel} hint={copy.optional} className="mt-4">
+              <Field
+                label={t("diveSites.form.landmarks.noteLabel")}
+                hint={t("diveSites.form.optionalHint")}
+                className="mt-4"
+              >
                 <textarea
                   value={landmark.note}
                   onChange={(event) => update(index, { note: event.target.value })}
                   rows={2}
                   maxLength={400}
-                  placeholder={copy.notePlaceholder}
+                  placeholder={t("diveSites.form.landmarks.notePlaceholder")}
                   className={textareaClassFor(2)}
                 />
               </Field>
               <Field
-                label={copy.photoLabel}
+                label={t("diveSites.form.landmarks.photoLabel")}
                 className="mt-4"
                 group={Boolean(landmark.photoUrl)}
                 htmlFor={landmark.photoUrl ? undefined : `${idPrefix}-photo-${keys[index]}`}
@@ -149,7 +138,7 @@ export function LandmarkEditor({
                       onClick={() => update(index, { photoUrl: undefined })}
                       className={buttonClass({ variant: "secondary", size: "sm" })}
                     >
-                      {copy.removePhoto}
+                      {t("diveSites.form.landmarks.removePhoto")}
                     </button>
                   </div>
                 ) : (
@@ -157,7 +146,12 @@ export function LandmarkEditor({
                     <ImageFileInput
                       id={`${idPrefix}-photo-${keys[index]}`}
                       name={landmarkPhotoField(index)}
-                      copy={copy.imageInput}
+                      copy={{
+                        choose: t("shared.imageInput.choose"),
+                        chooseAnother: t("shared.imageInput.chooseAnother"),
+                        wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
+                        tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+                      }}
                     />
                   </div>
                 )}
@@ -180,9 +174,13 @@ export function LandmarkEditor({
           }}
           className={repeatingItemAddClass}
         >
-          {copy.add}
+          {t("diveSites.form.landmarks.add")}
         </button>
-        {full ? <p className="text-sm text-muted">{copy.full}</p> : null}
+        {full ? (
+          <p className="text-sm text-muted">
+            {t("diveSites.form.landmarks.full", { max: MAX_SITE_LANDMARKS })}
+          </p>
+        ) : null}
       </div>
     </div>
   );

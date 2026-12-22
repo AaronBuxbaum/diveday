@@ -7,6 +7,7 @@ import { RepeatingItemCard, repeatingItemRemoveClass } from "@/components/editor
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 
 /** One catalog species as the picker needs it, already in the reader's language. */
@@ -17,24 +18,6 @@ export type FieldGuideCatalogEntry = {
   kind: string;
   description: string;
   imageUrl: string;
-};
-
-export type FieldGuideEditorCopy = {
-  searchLabel: string;
-  searchPlaceholder: string;
-  add: string;
-  empty: string;
-  full: string;
-  notFound: string;
-  requestSpecies: string;
-  requestSent: string;
-  remove: string;
-  /** These three carry a literal `{name}` for the row they sit on. */
-  removeAriaLabel: string;
-  moveUp: string;
-  moveUpAriaLabel: string;
-  moveDown: string;
-  moveDownAriaLabel: string;
 };
 
 /**
@@ -61,15 +44,14 @@ export type FieldGuideEditorCopy = {
 export function FieldGuideEditor({
   initialSlugs,
   catalog,
-  copy,
   siteId,
 }: {
   initialSlugs: string[];
   catalog: FieldGuideCatalogEntry[];
-  copy: FieldGuideEditorCopy;
   /** Which site is being written, for the request's own context. Null on a new one. */
   siteId?: string | null;
 }) {
+  const t = useStaffTranslations();
   const [chosen, setChosen] = useState<string[]>(initialSlugs);
   const [query, setQuery] = useState("");
   const [missed, setMissed] = useState(false);
@@ -118,7 +100,7 @@ export function FieldGuideEditor({
       <input type="hidden" name="creatures" value={JSON.stringify(chosen)} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <Field label={copy.searchLabel} className="flex-1 sm:min-w-56">
+        <Field label={t("diveSites.form.fieldGuide.searchLabel")} className="flex-1 sm:min-w-56">
           <input
             list={listId}
             value={query}
@@ -135,7 +117,7 @@ export function FieldGuideEditor({
               addFromQuery();
             }}
             maxLength={80}
-            placeholder={copy.searchPlaceholder}
+            placeholder={t("diveSites.form.fieldGuide.searchPlaceholder")}
             disabled={full}
             aria-invalid={missed || undefined}
             className={controlClass}
@@ -154,12 +136,12 @@ export function FieldGuideEditor({
           disabled={full || query.trim() === ""}
           className={buttonClass({ variant: "secondary", className: "w-full sm:w-auto" })}
         >
-          {copy.add}
+          {t("diveSites.form.fieldGuide.add")}
         </button>
       </div>
       {missed ? (
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <p className="text-sm text-danger">{copy.notFound}</p>
+          <p className="text-sm text-danger">{t("diveSites.form.fieldGuide.notFound")}</p>
           {/* A plain button, never a nested `<form>`: this editor renders
               inside the dive-site form, and a form inside a form is invalid
               HTML that browsers resolve by dropping the inner one. */}
@@ -178,19 +160,25 @@ export function FieldGuideEditor({
             }}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {copy.requestSpecies}
+            {t("diveSites.form.fieldGuide.requestSpecies")}
           </button>
         </div>
       ) : null}
       {requested ? (
-        <p className="mt-2 text-sm text-muted">{copy.requestSent.replace("{name}", requested)}</p>
+        <p className="mt-2 text-sm text-muted">
+          {t("diveSites.form.fieldGuide.requestSent", { name: requested })}
+        </p>
       ) : null}
-      {full ? <p className="mt-2 text-sm text-muted">{copy.full}</p> : null}
+      {full ? (
+        <p className="mt-2 text-sm text-muted">
+          {t("diveSites.form.fieldGuide.full", { max: MAX_SITE_CREATURES })}
+        </p>
+      ) : null}
 
       {chosen.length === 0 ? (
         // Nested inside the editor's own box, so no icon — the shared dashed panel is what makes
         // "nothing picked yet" read the same here as it does on a page-level list.
-        <EmptyState title={copy.empty} icon={false} className="mt-4" />
+        <EmptyState title={t("diveSites.form.fieldGuide.empty")} icon={false} className="mt-4" />
       ) : (
         <ul className="mt-4 space-y-3">
           {chosen.map((slug, index) => {
@@ -221,11 +209,13 @@ export function FieldGuideEditor({
                 remove={
                   <button
                     type="button"
-                    aria-label={copy.removeAriaLabel.replace("{name}", entry.name)}
+                    aria-label={t("diveSites.form.fieldGuide.removeAriaLabel", {
+                      name: entry.name,
+                    })}
                     onClick={() => setChosen((current) => current.filter((_, at) => at !== index))}
                     className={repeatingItemRemoveClass}
                   >
-                    {copy.remove}
+                    {t("diveSites.form.fieldGuide.remove")}
                   </button>
                 }
               >
@@ -233,21 +223,25 @@ export function FieldGuideEditor({
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    aria-label={copy.moveUpAriaLabel.replace("{name}", entry.name)}
+                    aria-label={t("diveSites.form.fieldGuide.moveUpAriaLabel", {
+                      name: entry.name,
+                    })}
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
                   >
-                    {copy.moveUp}
+                    {t("diveSites.form.fieldGuide.moveUp")}
                   </button>
                   <button
                     type="button"
-                    aria-label={copy.moveDownAriaLabel.replace("{name}", entry.name)}
+                    aria-label={t("diveSites.form.fieldGuide.moveDownAriaLabel", {
+                      name: entry.name,
+                    })}
                     onClick={() => move(index, 1)}
                     disabled={index === chosen.length - 1}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
                   >
-                    {copy.moveDown}
+                    {t("diveSites.form.fieldGuide.moveDown")}
                   </button>
                 </div>
               </RepeatingItemCard>

@@ -16,7 +16,7 @@ import { formatMoneyCents } from "@/lib/time/format";
 import { LINE_ADD_REFUSAL_KEYS } from "../_lib/line-add-feedback";
 import { LINE_EDIT_REFUSAL_FIELDS, type LineEditFeedback } from "../_lib/line-edit-feedback";
 import { WorkOrderAddLine } from "./WorkOrderAddLine";
-import { WorkOrderLineMenu, type WorkOrderLineMenuCopy } from "./WorkOrderLineMenu";
+import { WorkOrderLineMenu } from "./WorkOrderLineMenu";
 
 /** **Parts and labor estimates** recorded while the gear is on the bench. */
 export function WorkOrderLinesCard({
@@ -44,20 +44,6 @@ export function WorkOrderLinesCard({
   t: StaffTranslator;
 }) {
   const money = (cents: number) => formatMoneyCents(cents, currency, locale);
-  const copy: WorkOrderLineMenuCopy = {
-    edit: t("workOrders.detail.editLine"),
-    delete: t("workOrders.detail.deleteLine"),
-    deleting: t("words.busy.deleting"),
-    save: t("workOrders.form.save"),
-    saving: t("words.busy.saving"),
-    kind: t("workOrders.form.kind"),
-    part: workOrderLineKindLabel(t, "part"),
-    labor: workOrderLineKindLabel(t, "labor"),
-    description: t("workOrders.form.description"),
-    quantity: t("workOrders.form.quantity"),
-    unitAmount: t("workOrders.form.unitAmount"),
-  };
-
   return (
     <SectionCard
       title={t("workOrders.detail.linesHeading")}
@@ -145,7 +131,6 @@ export function WorkOrderLinesCard({
                         }}
                         label={t("workOrders.detail.lineMenu", { description: line.description })}
                         maxDescription={WORK_ORDER_TEXT_LIMITS.lineDescription}
-                        copy={copy}
                       />
                     </div>
                   </Td>

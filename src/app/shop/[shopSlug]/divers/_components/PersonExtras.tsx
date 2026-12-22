@@ -2,23 +2,10 @@
 
 import { useId, useState } from "react";
 import { choiceClass, controlClass, DateField } from "@/components/ui/form";
-import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/participant-types";
+import { staffParticipantTypeLabel } from "@/i18n/participant-labels";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { partyMemberField } from "@/lib/bookings/seat-party-form";
-
-export type ExtrasCopy = {
-  /** "Coming as" */
-  comingAs: string;
-  /** "Diver", "Snorkeler", "Rider" */
-  types: Record<ParticipantType, string>;
-  /** "Under 18" */
-  under18: string;
-  /** "A parent or legal guardian signs the release with them." */
-  under18Hint: string;
-  /** "Date of birth" */
-  dob: string;
-  /** "Optional. It sets a junior diver's depth limit." */
-  dobHint: string;
-};
 
 /**
  * **What one walk-in is coming as, and whether they are under 18**: the first person and every
@@ -27,26 +14,25 @@ export type ExtrasCopy = {
 export function PersonExtras({
   row,
   typeField,
-  copy,
   dobMax,
 }: {
   row: number;
   /** The form field "Coming as" posts under: the first person's own `participantType`, or the row's. */
   typeField: string;
-  copy: ExtrasCopy;
   /** The latest plausible date of birth (`maxPlausibleBirthDate`). */
   dobMax: string;
 }) {
+  const t = useStaffTranslations();
   const [minor, setMinor] = useState(false);
   const dobId = useId();
   return (
     <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
       <label className="grid gap-1 text-sm">
-        <span className="font-medium">{copy.comingAs}</span>
+        <span className="font-medium">{t("participants.roster.typeLabel")}</span>
         <select name={typeField} defaultValue="diver" className={controlClass}>
           {PARTICIPANT_TYPES.map((type) => (
             <option key={type} value={type}>
-              {copy.types[type]}
+              {staffParticipantTypeLabel(t, type)}
             </option>
           ))}
         </select>
@@ -60,16 +46,16 @@ export function PersonExtras({
           className={choiceClass}
         />
         <span>
-          {copy.under18}
-          <span className="block text-xs text-muted">{copy.under18Hint}</span>
+          {t("divers.page.party.under18")}
+          <span className="block text-xs text-muted">{t("divers.page.party.under18Hint")}</span>
         </span>
       </label>
       <div hidden={!minor} className="grid gap-1 text-sm sm:col-span-2">
         <label htmlFor={dobId} className="font-medium">
-          {copy.dob}
+          {t("divers.page.party.dob")}
         </label>
         <span id={`${dobId}-hint`} className="text-xs text-muted">
-          {copy.dobHint}
+          {t("divers.page.party.dobHint")}
         </span>
         <DateField
           id={dobId}

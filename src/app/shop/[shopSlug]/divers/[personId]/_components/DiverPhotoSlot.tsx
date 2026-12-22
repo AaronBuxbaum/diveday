@@ -1,35 +1,37 @@
-import type { StaffTranslator } from "@/i18n/staff-messages";
-import { MAX_IMAGE_MB } from "@/lib/platform/storage";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { savePersonPhotoAction } from "../photo-actions";
 import { DiverPhotoControl } from "./DiverPhotoControl";
 
-/** The diver page's photo control, wired to its action and copy. */
+const PHOTO_WORDS = [
+  "divers.header.photoAdd",
+  "divers.header.photoChange",
+  "divers.header.photoSaved",
+  "divers.header.photoError",
+  "shared.imageInput.wrongTypeSuffix",
+  "shared.imageInput.tooBigSuffix",
+] as const;
+
+/** The diver page's photo control, wired to its action. */
 export function DiverPhotoSlot({
   personId,
   name,
   photoPath,
-  t,
+  locale,
+  timeZone,
 }: {
   personId: string;
   name: string;
   photoPath: string | null;
-  t: StaffTranslator;
+  locale: string;
+  timeZone: string;
 }) {
   return (
-    <DiverPhotoControl
-      name={name}
-      photoPath={photoPath}
-      action={savePersonPhotoAction.bind(null, personId)}
-      copy={{
-        add: t("divers.header.photoAdd"),
-        change: t("divers.header.photoChange"),
-        remove: t("divers.header.photoRemove"),
-        adding: t("divers.header.photoAdding"),
-        saved: t("divers.header.photoSaved"),
-        error: t("divers.header.photoError"),
-        wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
-        tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
-      }}
-    />
+    <StaffIntlProvider locale={locale} timeZone={timeZone} namespaces={PHOTO_WORDS}>
+      <DiverPhotoControl
+        name={name}
+        photoPath={photoPath}
+        action={savePersonPhotoAction.bind(null, personId)}
+      />
+    </StaffIntlProvider>
   );
 }

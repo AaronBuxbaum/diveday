@@ -5,28 +5,9 @@ import { applyFormFields } from "@/components/apply-form-fields";
 import { readKeptTyped } from "@/components/KeepTypedOnRefusal";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, legendClass } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { PARTY_FORM, PARTY_MAX, partyMemberField } from "@/lib/bookings/seat-party-form";
-import { type ExtrasCopy, PersonExtras } from "./PersonExtras";
-
-export type PartyCopy = {
-  /** "Add another person" */
-  add: string;
-  /** "Person {n}" */
-  person: string;
-  /** "Full name" */
-  name: string;
-  /** "Email": optional, so the person gets their own link. */
-  email: string;
-  /** "Phone": optional; the link goes to it by text. */
-  phone: string;
-  /** Each row's "Coming as", "Under 18" and date of birth. */
-  extras: ExtrasCopy;
-  /** "Remove" */
-  remove: string;
-  /** "Remove person {n}" */
-  removeFor: string;
-};
+import { PersonExtras } from "./PersonExtras";
 
 /**
  * **The rest of a walk-in family, on the same form**. The form's own fields are the first person;
@@ -36,12 +17,10 @@ export type PartyCopy = {
  * (`seatParty`).
  */
 export function PartyRows({
-  copy,
   restore,
   keptScope,
   dobMax,
 }: {
-  copy: PartyCopy;
   /** The latest plausible date of birth, for each row's date field. */
   dobMax: string;
   /** `keptTypedScope`: this shop and this staffer. */
@@ -49,6 +28,7 @@ export function PartyRows({
   /** The page came back with this form's refusal: rebuild the rows that were sent. */
   restore: boolean;
 }) {
+  const t = useStaffTranslations();
   const anchor = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<number[]>([]);
   const next = useRef(1);
@@ -89,11 +69,11 @@ export function PartyRows({
       {rows.map((number, index) => (
         <fieldset key={number} className="grid gap-3 rounded-lg border border-border p-4">
           <legend className={`${legendClass} text-sm font-medium`}>
-            {fill(copy.person, { n: String(index + 2) })}
+            {t("divers.page.party.person", { n: String(index + 2) })}
           </legend>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">{copy.name}</span>
+              <span className="font-medium">{t("divers.page.fullNameLabel")}</span>
               <input
                 name={partyMemberField(number, "name")}
                 required
@@ -105,15 +85,15 @@ export function PartyRows({
             <button
               type="button"
               onClick={() => setRows((current) => current.filter((row) => row !== number))}
-              aria-label={fill(copy.removeFor, { n: String(index + 2) })}
+              aria-label={t("divers.page.party.removeFor", { n: String(index + 2) })}
               className={buttonClass({ variant: "ghost" })}
             >
-              {copy.remove}
+              {t("divers.page.party.remove")}
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">{copy.email}</span>
+              <span className="font-medium">{t("divers.page.emailLabel")}</span>
               <input
                 name={partyMemberField(number, "email")}
                 type="email"
@@ -123,7 +103,7 @@ export function PartyRows({
               />
             </label>
             <label className="grid gap-1 text-sm">
-              <span className="font-medium">{copy.phone}</span>
+              <span className="font-medium">{t("divers.page.phoneLabel")}</span>
               <input
                 name={partyMemberField(number, "phone")}
                 type="tel"
@@ -133,12 +113,7 @@ export function PartyRows({
               />
             </label>
           </div>
-          <PersonExtras
-            row={number}
-            typeField={partyMemberField(number, "type")}
-            copy={copy.extras}
-            dobMax={dobMax}
-          />
+          <PersonExtras row={number} typeField={partyMemberField(number, "type")} dobMax={dobMax} />
         </fieldset>
       ))}
       {rows.length < PARTY_MAX - 1 ? (
@@ -148,7 +123,7 @@ export function PartyRows({
             onClick={add}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {copy.add}
+            {t("divers.page.party.add")}
           </button>
         </div>
       ) : null}

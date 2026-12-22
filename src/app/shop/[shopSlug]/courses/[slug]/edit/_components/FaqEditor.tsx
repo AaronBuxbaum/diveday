@@ -7,26 +7,10 @@ import {
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
-import { fill, pluralForm } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_FAQS } from "@/lib/training/course-limits";
 import type { CourseFaq } from "@/lib/training/courses";
 import { draftFieldValue } from "./UnsavedChangesGuard";
-
-/**
- * Every value is a plain ICU-style template string, never a function — the row count is unbounded
- * and changes purely client-side, so there is no fixed set of server-rendered strings to hand down.
- */
-export interface FaqEditorCopy {
-  questionLabel: string;
-  questionPlaceholder: string;
-  answerLabel: string;
-  answerPlaceholder: string;
-  removeFaq: string;
-  addFaq: string;
-  faqsMaxOne: string;
-  faqsMaxOther: string;
-  empty: string;
-}
 
 type Row = CourseFaq & { key: number };
 
@@ -51,13 +35,12 @@ type Row = CourseFaq & { key: number };
 export function FaqEditor({
   initialFaqs,
   storageKey,
-  copy,
 }: {
   initialFaqs: CourseFaq[];
   /** The unsaved-work draft these rows are part of; see `draftFieldValue`. */
   storageKey: string;
-  copy: FaqEditorCopy;
 }) {
+  const t = useStaffTranslations();
   const [nextKey, setNextKey] = useState(initialFaqs.length);
   const [rows, setRows] = useState<Row[]>(() =>
     initialFaqs.map((faq, index) => ({ ...faq, key: index })),
@@ -89,7 +72,7 @@ export function FaqEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      {rows.length === 0 ? <p className="text-sm text-muted">{copy.empty}</p> : null}
+      {rows.length === 0 ? <p className="text-sm text-muted">{t("courses.faq.empty")}</p> : null}
       {rows.map((row, index) => (
         <RepeatingItemCard
           key={row.key}
@@ -99,29 +82,29 @@ export function FaqEditor({
               onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
               className={repeatingItemRemoveClass}
             >
-              {fill(copy.removeFaq, { number: index + 1 })}
+              {t("courses.faq.removeFaq", { number: index + 1 })}
             </button>
           }
         >
           <FieldGrid columns={1}>
-            <Field label={fill(copy.questionLabel, { number: index + 1 })}>
+            <Field label={t("courses.faq.questionLabel", { number: index + 1 })}>
               <input
                 required={Boolean(row.answer.trim())}
                 type="text"
                 maxLength={200}
                 value={row.question}
-                placeholder={copy.questionPlaceholder}
+                placeholder={t("courses.faq.questionPlaceholder")}
                 onChange={(event) => update(row.key, { question: event.target.value })}
                 className={controlClass}
               />
             </Field>
-            <Field label={copy.answerLabel}>
+            <Field label={t("courses.faq.answerLabel")}>
               <textarea
                 required={Boolean(row.question.trim())}
                 rows={3}
                 maxLength={1200}
                 value={row.answer}
-                placeholder={copy.answerPlaceholder}
+                placeholder={t("courses.faq.answerPlaceholder")}
                 onChange={(event) => update(row.key, { answer: event.target.value })}
                 className={textareaClassFor(3)}
               />
@@ -130,11 +113,7 @@ export function FaqEditor({
         </RepeatingItemCard>
       ))}
       {atMax ? (
-        <p className="text-sm text-muted">
-          {fill(pluralForm(MAX_FAQS, { one: copy.faqsMaxOne, other: copy.faqsMaxOther }), {
-            max: MAX_FAQS,
-          })}
-        </p>
+        <p className="text-sm text-muted">{t("courses.faq.faqsMax", { max: MAX_FAQS })}</p>
       ) : (
         <div>
           <button
@@ -145,7 +124,7 @@ export function FaqEditor({
             }}
             className={repeatingItemAddClass}
           >
-            {copy.addFaq}
+            {t("courses.faq.addFaq")}
           </button>
         </div>
       )}

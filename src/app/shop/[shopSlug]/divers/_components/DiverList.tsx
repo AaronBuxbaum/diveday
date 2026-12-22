@@ -12,6 +12,7 @@ import { FilterChips } from "@/components/ui/FilterChips";
 import { LedgerGroup, LedgerRow } from "@/components/ui/ledger";
 import { SearchField } from "@/components/ui/search-field";
 import type { DiverFilter, DiverSort } from "@/features/people/divers";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { groupByLetter } from "@/lib/people/roster-rows";
 
 /**
@@ -38,39 +39,6 @@ export type RosterRow = {
   /** The row's one quiet fact: a seat ahead, a visit behind, or provenance. */
   fact: string | null;
 };
-
-/** Every value is a plain string — never a function. */
-export interface DiverListCopy {
-  /**
-   * The quick-add button, in both of its states — beside a search that has text in it, and beside
-   * an empty one, where the same words open the full add-a-diver form instead.
-   */
-  addDiverLabel: string;
-  viewAllDivers: string;
-  viewDivingToday: string;
-  viewNeedsAttention: string;
-  viewMissingContact: string;
-  viewNotBack: string;
-  viewLapsedRegulars: string;
-  viewRemoved: string;
-  /** The one group label over a roster sorted by last dive, which has no letters. */
-  lastDivedGroup: string;
-  viewsAriaLabel: string;
-  /** Replaces the count line while the Removed view is on. */
-  removedNote: string;
-  /** "312 divers", or "3 matching" while a search is on. Already pluralised. */
-  countLabel: string;
-  searchDiversLabel: string;
-  searchPlaceholder: string;
-  noDiversMatchView: string;
-  noDiversOnFile: string;
-  addOneHere: string;
-  emptyShowAll: string;
-  emptyImportBody: string;
-  emptyImportAction: string;
-  /** The group label over the names that begin with no letter at all. */
-  letterOther: string;
-}
 
 /**
  * **The roster is one ledger** — ADR 20260827-people-not-lists, decision 2.
@@ -111,7 +79,6 @@ export function DiverList({
   importHref,
   canRestore,
   quickAddAction,
-  copy,
   pager,
 }: {
   /** This page of the roster, in the query's own order. */
@@ -135,21 +102,23 @@ export function DiverList({
   canRestore: boolean;
   /** Quick-creates a diver by query string (name/email/phone) and redirects to edit mode. */
   quickAddAction?: ((formData: FormData) => void) | null;
-  copy: DiverListCopy;
   /** The roster's `<Pager>`, rendered by the Server Component above this one. */
   pager?: React.ReactNode;
 }) {
+  const t = useStaffTranslations();
   // The three questions the counter asks of the roster, in the order a day runs: who is on a boat
   // today, whose paperwork needs a staffer, and who still owes a safety contact.
   const VIEWS: { label: string; filter: DiverFilter }[] = [
-    { label: copy.viewAllDivers, filter: "all" },
-    { label: copy.viewDivingToday, filter: "diving_today" },
-    { label: copy.viewNeedsAttention, filter: "needs_attention" },
-    { label: copy.viewMissingContact, filter: "missing_contact" },
-    { label: copy.viewNotBack, filter: "not_back" },
+    { label: t("divers.list.viewAllDivers"), filter: "all" },
+    { label: t("divers.list.viewDivingToday"), filter: "diving_today" },
+    { label: t("divers.list.viewNeedsAttention"), filter: "needs_attention" },
+    { label: t("divers.list.viewMissingContact"), filter: "missing_contact" },
+    { label: t("divers.list.viewNotBack"), filter: "not_back" },
     // Three dive days or more, none in a year: staff decide who to call.
-    { label: copy.viewLapsedRegulars, filter: "lapsed_regulars" },
-    ...(canRestore ? [{ label: copy.viewRemoved, filter: "removed" as DiverFilter }] : []),
+    { label: t("divers.list.viewLapsedRegulars"), filter: "lapsed_regulars" },
+    ...(canRestore
+      ? [{ label: t("divers.list.viewRemoved"), filter: "removed" as DiverFilter }]
+      : []),
   ];
   const router = useRouter();
   const pathname = usePathname();
@@ -278,11 +247,11 @@ export function DiverList({
           <SearchField
             ref={searchRef}
             id="diver-search"
-            label={copy.searchDiversLabel}
+            label={t("divers.list.searchDiversLabel")}
             value={typed}
             onChange={(event) => search(event.target.value)}
             onKeyDown={submitSearch}
-            placeholder={copy.searchPlaceholder}
+            placeholder={t("divers.list.searchPlaceholder")}
             className="min-w-0 grow basis-48 sm:w-80 sm:flex-none"
           />
           {quickAddAction ? (
@@ -290,13 +259,13 @@ export function DiverList({
               <form ref={quickAddFormRef} action={quickAddAction} onSubmit={cancelPendingSearch}>
                 <input type="hidden" name="query" value={typed.trim()} />
                 <SubmitButton
-                  pendingLabel={copy.addDiverLabel}
+                  pendingLabel={t("divers.list.addDiverAction")}
                   className={buttonClass({
                     variant: "primary",
                     className: "whitespace-nowrap",
                   })}
                 >
-                  {copy.addDiverLabel}
+                  {t("divers.list.addDiverAction")}
                 </SubmitButton>
               </form>
             ) : (
@@ -312,18 +281,22 @@ export function DiverList({
                   className: "whitespace-nowrap",
                 })}
               >
-                {copy.addDiverLabel}
+                {t("divers.list.addDiverAction")}
               </Link>
             )
           ) : null}
         </div>
         <p className="text-sm text-muted tabular-nums">
-          {filter === "removed" ? copy.removedNote : copy.countLabel}
+          {filter === "removed"
+            ? t("divers.list.removedNote")
+            : query
+              ? t("divers.page.matchingCount", { count: total })
+              : t("divers.list.pagination.total", { count: total })}
         </p>
       </div>
       {showViews ? (
         <FilterChips
-          label={copy.viewsAriaLabel}
+          label={t("divers.list.viewsAriaLabel")}
           className="mt-3"
           // Dropped before the URL changes: a keystroke that has not reached the URL yet was
           // scheduled against the view being left, and letting it land would replace the URL with
@@ -345,8 +318,8 @@ export function DiverList({
         {rows.length === 0 ? (
           <EmptyState
             className="mt-8"
-            title={narrowed ? copy.noDiversMatchView : copy.noDiversOnFile}
-            body={narrowed ? null : copy.addOneHere}
+            title={narrowed ? t("divers.list.noDiversMatchView") : t("divers.list.noDiversOnFile")}
+            body={narrowed ? null : t("divers.list.addOneHere")}
             /* Narrowed to nothing and empty on day one are different problems,
              so they get different doors: widen the view, or start the roster. */
             action={
@@ -360,16 +333,16 @@ export function DiverList({
                   onClick={cancelPendingSearch}
                   className={buttonClass({ variant: "secondary", size: "sm" })}
                 >
-                  {copy.emptyShowAll}
+                  {t("divers.list.emptyShowAll")}
                 </Link>
               ) : importHref ? (
                 <div className="flex flex-col items-center gap-2">
-                  <p className="max-w-md text-sm text-muted">{copy.emptyImportBody}</p>
+                  <p className="max-w-md text-sm text-muted">{t("divers.list.emptyImportBody")}</p>
                   <Link
                     href={importHref}
                     className={buttonClass({ variant: "secondary", size: "sm" })}
                   >
-                    {copy.emptyImportAction}
+                    {t("divers.list.emptyImportAction")}
                   </Link>
                 </div>
               ) : null
@@ -388,7 +361,10 @@ export function DiverList({
                   as="h2"
                   id={labelId}
                   label={
-                    group.letter ?? (sort === "last_dived" ? copy.lastDivedGroup : copy.letterOther)
+                    group.letter ??
+                    (sort === "last_dived"
+                      ? t("divers.list.lastDivedGroup")
+                      : t("divers.list.letterOther"))
                   }
                 >
                   <ul aria-labelledby={labelId}>

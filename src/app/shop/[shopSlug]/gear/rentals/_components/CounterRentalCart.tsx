@@ -22,6 +22,7 @@ import {
   StickyFormActions,
 } from "@/components/ui/form";
 import { FIGURE_INLINE_CLASS } from "@/components/ui/typography";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { isEnrichedFill, isOneCoreSet, o2CleanWarnsForFill } from "@/lib/gear/counter-rentals";
 import type { GearItemKind } from "@/lib/gear/gear";
 import type { NitroxFillMethod } from "@/lib/gear/nitrox-fill";
@@ -70,32 +71,9 @@ export type PickerUnit = {
   o2CleanWarning: string | null;
 };
 
-export type PaymentChoice = { value: RentalPayment; label: string; hint?: string };
+export type FillOption = { value: string; label: string };
 
-export type CartWords = {
-  gearHeading: string;
-  kindsAria: string;
-  filterLabel: string;
-  clearFilter: string;
-  noMatches: string;
-  billHeading: string;
-  billEmpty: string;
-  inSet: string;
-  setLabel: string;
-  total: string;
-  payHeading: string;
-  /** "# item" / "# items", with `#` standing for the count. */
-  items: { one: string; other: string };
-  submit: string;
-  submitting: string;
-  review: string;
-  /** A tank's gas: the menu's visible label, its choices, and the card rule. */
-  fillLabel: string;
-  fillOptions: { value: string; label: string }[];
-  fillHint: string;
-  fillUnavailable: string;
-  fillRetained: string;
-};
+export type PaymentChoice = { value: RentalPayment; label: string; hint?: string };
 
 /**
  * A price box a fixed 7rem wide beside its unit's name: the shared control without its `w-full`,
@@ -117,14 +95,15 @@ type CounterRentalCartProps = {
   coreKinds: GearItemKind[];
   /** The set price for these days, in major units, or null when the shop has none. */
   setPrice: string | null;
+  days: number;
   currency: string;
   locale: string;
   step: string;
+  fillOptions: FillOption[];
   payments: PaymentChoice[];
   /** A line under the payment choices: why an invoice is not one of them, when it is not. */
   paymentNote: ReactNode;
   invoiceExtras: ReactNode;
-  words: CartWords;
   notice: ReactNode;
   /** How the shop fills nitrox: where the O2-clean warning starts. */
   nitroxFillMethod: NitroxFillMethod;
@@ -144,19 +123,21 @@ export function CounterRentalCart({
   groups,
   coreKinds,
   setPrice,
+  days,
   currency,
   locale,
   step,
+  fillOptions,
   payments,
   paymentNote,
   invoiceExtras,
-  words,
   notice,
   nitroxFillMethod,
   canUseNitrox,
   refusal = null,
   restoreKept = null,
 }: CounterRentalCartProps) {
+  const t = useStaffTranslations();
   const billId = useId();
   const reviewRef = useRef<HTMLDivElement>(null);
   const [invoiceAddressInvalid, setInvoiceAddressInvalid] = useState(false);
@@ -180,7 +161,7 @@ export function CounterRentalCart({
       Object.fromEntries(
         Object.entries(kept.fills).map(([id, value]) => [
           id,
-          words.fillOptions.some((option) => option.value === value) ? value : "",
+          fillOptions.some((option) => option.value === value) ? value : "",
         ]),
       ),
     );
@@ -218,10 +199,7 @@ export function CounterRentalCart({
       .reduce((sum, unit) => sum + centsOf(priceOf(unit), currency), 0);
   const total = formatMoneyCents(totalCents, currency, locale);
   const symbol = currencySymbol(currency, locale);
-  const count = (picked.length === 1 ? words.items.one : words.items.other).replace(
-    "#",
-    String(picked.length),
-  );
+  const count = t("counterRentals.new.items", { count: picked.length });
   const toggle = (id: string) =>
     setPickedIds((previous) =>
       previous.includes(id) ? previous.filter((other) => other !== id) : [...previous, id],
@@ -304,7 +282,7 @@ export function CounterRentalCart({
           value={priceOf(unit)}
         />
       ))}
-      <CounterRentalPicker groups={groups} pickedIds={pickedIds} toggle={toggle} words={words} />
+      <CounterRentalPicker groups={groups} pickedIds={pickedIds} toggle={toggle} />
 
       <div
         ref={reviewRef}
@@ -319,15 +297,21 @@ export function CounterRentalCart({
             updateInvoiceAddress();
         }}
       >
-        <SectionCard title={words.billHeading}>
+        <SectionCard title={t("counterRentals.new.pickedHeading")}>
           {picked.length === 0 ? (
-            <p className="text-sm text-muted">{words.billEmpty}</p>
+            <p className="text-sm text-muted">{t("counterRentals.new.billEmpty")}</p>
           ) : (
             <div className="flex flex-col gap-6">
-              <ul aria-label={words.billHeading} id={billId} className="divide-y divide-border">
+              <ul
+                aria-label={t("counterRentals.new.pickedHeading")}
+                id={billId}
+                className="divide-y divide-border"
+              >
                 {asSet ? (
                   <li className="flex min-h-14 items-center gap-3 py-2">
-                    <p className="min-w-0 flex-1 text-sm font-medium">{words.setLabel}</p>
+                    <p className="min-w-0 flex-1 text-sm font-medium">
+                      {t("counterRentals.new.setPrice", { count: days })}
+                    </p>
                     <input
                       type="number"
                       name={SET_PRICE_FIELD}
@@ -337,7 +321,7 @@ export function CounterRentalCart({
                       step={step}
                       value={setFigure}
                       onChange={(event) => setSetFigure(event.currentTarget.value)}
-                      aria-label={words.setLabel}
+                      aria-label={t("counterRentals.new.setPrice", { count: days })}
                       placeholder={symbol}
                       className={PRICE_BOX_CLASS}
                     />
@@ -354,14 +338,13 @@ export function CounterRentalCart({
                     rawFill={rawFillOf(unit)}
                     retainedFill={
                       !canUseNitrox && isEnrichedFill(Number(rawFillOf(unit)))
-                        ? words.fillOptions.find((option) => option.value === rawFillOf(unit))
-                            ?.label
+                        ? fillOptions.find((option) => option.value === rawFillOf(unit))?.label
                         : undefined
                     }
                     canUseNitrox={canUseNitrox}
                     confirmed={confirmed.includes(unit.id)}
                     hintId={`${billId}-fill-hint`}
-                    {...{ payment, symbol, step, words, nitroxFillMethod }}
+                    {...{ payment, symbol, step, fillOptions, nitroxFillMethod }}
                     error={rowError(unit)}
                     onPrice={(value) =>
                       setPrices((previous) => ({ ...previous, [unit.id]: value }))
@@ -381,18 +364,20 @@ export function CounterRentalCart({
                 ))}
                 {picked.some((unit) => unit.fillAria !== null) && (
                   <li id={`${billId}-fill-hint`} className="py-2 text-base text-muted">
-                    {canUseNitrox ? words.fillHint : words.fillUnavailable}
+                    {canUseNitrox
+                      ? t("counterRentals.new.fillHint")
+                      : t("counterRentals.new.fillUnavailable")}
                   </li>
                 )}
                 <li className="flex min-h-12 items-center gap-3 pt-3">
-                  <p className="flex-1 font-medium">{words.total}</p>
+                  <p className="flex-1 font-medium">{t("counterRentals.new.total")}</p>
                   <p className={FIGURE_INLINE_CLASS}>{total}</p>
                   <span aria-hidden="true" className="size-11 shrink-0" />
                 </li>
               </ul>
 
               <CounterRentalPayment
-                {...{ payment, payments, setPayment, paymentNote, invoiceExtras, words }}
+                {...{ payment, payments, setPayment, paymentNote, invoiceExtras }}
               />
             </div>
           )}
@@ -412,15 +397,15 @@ export function CounterRentalCart({
             className={buttonClass()}
             onClick={goToReview}
           >
-            {words.review}
+            {t("counterRentals.new.review")}
           </button>
         ) : (
           <SubmitButton
-            pendingLabel={words.submitting}
+            pendingLabel={t("counterRentals.new.submitting")}
             disabled={picked.length === 0 || picked.some((unit) => unit.blocked !== null)}
             className={buttonClass()}
           >
-            {words.submit}
+            {t("counterRentals.new.submit")}
           </SubmitButton>
         )}
       </StickyFormActions>
@@ -455,7 +440,7 @@ function TankFillField({
   unit,
   aria,
   hintId,
-  words,
+  fillOptions,
   nitroxFillMethod,
   canUseNitrox,
   retainedFill,
@@ -467,7 +452,7 @@ function TankFillField({
   unit: Pick<PickerUnit, "id" | "o2CleanWarning">;
   aria: string;
   hintId: string;
-  words: Pick<CartWords, "fillLabel" | "fillOptions" | "fillRetained">;
+  fillOptions: FillOption[];
   nitroxFillMethod: NitroxFillMethod;
   canUseNitrox: boolean;
   retainedFill: string | undefined;
@@ -476,9 +461,10 @@ function TankFillField({
   onChange: (value: string) => void;
   error: string | undefined;
 }) {
+  const t = useStaffTranslations();
   const field = (
     <Field
-      label={words.fillLabel}
+      label={t("counterRentals.new.fillLabel")}
       error={error ? <span className="text-base">{error}</span> : undefined}
     >
       <select
@@ -490,7 +476,7 @@ function TankFillField({
         aria-describedby={retainedFill ? `${hintId} ${hintId}-${unit.id}-retained` : hintId}
         className={controlClass}
       >
-        {words.fillOptions
+        {fillOptions
           .filter((option) => canUseNitrox || option.value === "" || option.value === "21")
           .map((option) => (
             <option key={option.value} value={option.value} disabled={option.value === ""}>
@@ -505,7 +491,7 @@ function TankFillField({
       {field}
       {retainedFill ? (
         <p id={`${hintId}-${unit.id}-retained`} className="text-base text-muted">
-          {words.fillRetained} {retainedFill}
+          {t("counterRentals.new.fillRetained")} {retainedFill}
         </p>
       ) : null}
       <O2CleanWarning
@@ -523,21 +509,20 @@ function CounterRentalPayment({
   setPayment,
   paymentNote,
   invoiceExtras,
-  words,
 }: {
   payment: RentalPayment | null;
   payments: PaymentChoice[];
   setPayment: (payment: RentalPayment) => void;
   paymentNote: ReactNode;
   invoiceExtras: ReactNode;
-  words: CartWords;
 }) {
+  const t = useStaffTranslations();
   return (
     <>
       {" "}
       <div>
         <ChoiceFieldset
-          legend={words.payHeading}
+          legend={t("counterRentals.new.pay.heading")}
           required
           className="min-w-0"
           bodyClassName="grid grid-cols-1 gap-2 sm:grid-cols-2"
@@ -574,7 +559,7 @@ function CounterRentalPickedItem({
   payment,
   symbol,
   step,
-  words,
+  fillOptions,
   nitroxFillMethod,
   canUseNitrox,
   retainedFill,
@@ -594,7 +579,7 @@ function CounterRentalPickedItem({
   payment: RentalPayment | null;
   symbol: string;
   step: string;
-  words: CartWords;
+  fillOptions: FillOption[];
   nitroxFillMethod: NitroxFillMethod;
   canUseNitrox: boolean;
   retainedFill?: string;
@@ -605,6 +590,7 @@ function CounterRentalPickedItem({
   onConfirm: (checked: boolean) => void;
   onRemove: () => void;
 }) {
+  const t = useStaffTranslations();
   return (
     <li className="flex flex-col gap-1 py-2">
       <input type="hidden" name={UNIT_FIELD} value={unit.id} />
@@ -614,7 +600,9 @@ function CounterRentalPickedItem({
           {unit.size ? <span className="text-muted"> · {unit.size}</span> : null}
         </p>
         {inSet ? (
-          <span className="w-28 shrink-0 text-end text-sm text-muted">{words.inSet}</span>
+          <span className="w-28 shrink-0 text-end text-sm text-muted">
+            {t("counterRentals.new.inSet")}
+          </span>
         ) : (
           <input
             type="number"
@@ -664,7 +652,7 @@ function CounterRentalPickedItem({
           unit={unit}
           aria={unit.fillAria}
           hintId={hintId}
-          words={words}
+          fillOptions={fillOptions}
           nitroxFillMethod={nitroxFillMethod}
           canUseNitrox={canUseNitrox}
           retainedFill={retainedFill}

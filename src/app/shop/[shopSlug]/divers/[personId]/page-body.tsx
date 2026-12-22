@@ -156,7 +156,8 @@ export async function DiverDetailPageBody({
               personId={personId}
               name={diver.person.fullName}
               photoPath={diverPhotoDisplayPath(diver.person)}
-              t={t}
+              locale={locale}
+              timeZone={shop.timezone}
             />
           )
         }

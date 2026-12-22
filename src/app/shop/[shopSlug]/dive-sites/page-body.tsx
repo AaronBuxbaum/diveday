@@ -86,6 +86,7 @@ export async function DiveSitesPageBody({
         db={db}
         t={t}
         diverT={diverT}
+        locale={locale}
         page={page}
         slug={template}
         query={query}

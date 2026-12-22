@@ -7,15 +7,11 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { createDiveSiteAction } from "../create-site-actions";
-import { routeEditorCopy } from "./route-editor-copy";
+import { marineLifeCatalogEntries } from "./marine-life-catalog-entries";
 import { siteBriefAssist } from "./SiteAssists";
+import { SiteEditorWords } from "./SiteEditorWords";
 import { SiteFields } from "./SiteFields";
 import { SiteFormShell } from "./SiteFormShell";
-import {
-  fieldGuideEditorCopy,
-  landmarkEditorCopy,
-  marineLifeCatalogEntries,
-} from "./site-editor-copy";
 import { siteFormErrorMessages } from "./site-form-errors";
 import { siteFormSections, siteFormUnsavedCopy } from "./site-form-sections";
 
@@ -39,35 +35,34 @@ export async function NewSitePanel({
   const sections = siteFormSections(t, shop.fieldGuideEnabled);
 
   return (
-    <SiteFormShell
-      action={createDiveSiteAction}
-      leaveWarning={t("diveSites.new.leaveWarning")}
-      errorMessages={siteFormErrorMessages(t, "diveSites.new.errorInvalid")}
-      actions={
-        <>
-          <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
-            {t("diveSites.form.save")}
-          </SubmitButton>
-          <UnsavedSections
-            sections={sections}
-            copy={siteFormUnsavedCopy(t, shop.fieldGuideEnabled)}
-          />
-        </>
-      }
-    >
-      <SiteFields
-        fieldGuideOn={shop.fieldGuideEnabled}
-        t={t}
-        depthUnit={shop.depthUnit ?? "meters"}
-        routeCopy={routeEditorCopy(t)}
-        landmarkCopy={landmarkEditorCopy(t)}
-        fieldGuideCopy={fieldGuideEditorCopy(t)}
-        marineLifeCatalog={marineLifeCatalogEntries(diverT)}
-        locale={locale}
-        timezone={shop.timezone}
-        certificationDescription={t("diveSites.new.certificationDescription")}
-        briefAssist={siteBriefAssist(canAssist, t)}
-      />
-    </SiteFormShell>
+    <SiteEditorWords locale={locale} timeZone={shop.timezone}>
+      <SiteFormShell
+        action={createDiveSiteAction}
+        leaveWarning={t("diveSites.new.leaveWarning")}
+        errorMessages={siteFormErrorMessages(t, "diveSites.new.errorInvalid")}
+        actions={
+          <>
+            <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+              {t("diveSites.form.save")}
+            </SubmitButton>
+            <UnsavedSections
+              sections={sections}
+              copy={siteFormUnsavedCopy(t, shop.fieldGuideEnabled)}
+            />
+          </>
+        }
+      >
+        <SiteFields
+          fieldGuideOn={shop.fieldGuideEnabled}
+          t={t}
+          depthUnit={shop.depthUnit ?? "meters"}
+          marineLifeCatalog={marineLifeCatalogEntries(diverT)}
+          locale={locale}
+          timezone={shop.timezone}
+          certificationDescription={t("diveSites.new.certificationDescription")}
+          briefAssist={siteBriefAssist(canAssist, t)}
+        />
+      </SiteFormShell>
+    </SiteEditorWords>
   );
 }

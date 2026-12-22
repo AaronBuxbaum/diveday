@@ -7,26 +7,14 @@ import { callArgs } from "@/test/mock-calls";
 import { DiverPhotoControl } from "./DiverPhotoControl";
 import { DiverRecordMenu } from "./DiverRecordMenu";
 import "@/test/client-navigation";
-
-const copy = {
-  add: "Add a photo",
-  change: "Change photo",
-  remove: "Remove photo",
-  adding: "Adding photo",
-  wrongTypeSuffix: "wrong type",
-  tooBigSuffix: "too big",
-  saved: "Photo saved",
-  error: "Photo failed",
-};
+import { renderStaff } from "@/test/staff-intl";
 
 it("names the avatar picker according to whether a photo exists", () => {
-  const { rerender } = render(
-    <DiverPhotoControl name="Ada Diver" photoPath={null} action={vi.fn()} copy={copy} />,
+  const { rerender } = renderStaff(
+    <DiverPhotoControl name="Ada Diver" photoPath={null} action={vi.fn()} />,
   );
   expect(screen.getByLabelText("Add a photo")).toBeTruthy();
-  rerender(
-    <DiverPhotoControl name="Ada Diver" photoPath="/photo.jpg" action={vi.fn()} copy={copy} />,
-  );
+  rerender(<DiverPhotoControl name="Ada Diver" photoPath="/photo.jpg" action={vi.fn()} />);
   expect(screen.getByLabelText("Change photo")).toBeTruthy();
 });
 

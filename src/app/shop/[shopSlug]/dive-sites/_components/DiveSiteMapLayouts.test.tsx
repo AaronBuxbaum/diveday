@@ -1,20 +1,25 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MapPin } from "@/components/map/SiteMap";
 import { CatalogMapLayout } from "./CatalogMapLayout";
 import { SiteLibraryLayout } from "./SiteLibraryLayout";
 import "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
+
+const detailsWordsSeen = vi.hoisted(() => new Set<unknown>());
 
 vi.mock("@/components/map/LazySiteMap", () => ({
   LazySiteMap: ({
     onSelectPin,
     selectedPinId,
+    pinDetailsWords,
   }: {
     onSelectPin?: (id: string | null) => void;
     selectedPinId?: string | null;
+    pinDetailsWords?: unknown;
   }) => (
-    <div>
+    <div data-testid="catalog-map" ref={() => void detailsWordsSeen.add(pinDetailsWords)}>
       <button type="button" onClick={() => onSelectPin?.("reef-1")}>
         Select map pin
       </button>
@@ -92,7 +97,7 @@ describe("dive-site map layouts", () => {
       );
       const content = <div>Search and results</div>;
       if (view === "library") {
-        render(
+        renderStaff(
           <SiteLibraryLayout
             {...FOLLOW}
             shopAnchor={null}
@@ -105,17 +110,13 @@ describe("dive-site map layouts", () => {
           </SiteLibraryLayout>,
         );
       } else {
-        render(
+        renderStaff(
           <CatalogMapLayout
             {...FOLLOW}
             shopAnchor={null}
             pins={[]}
             catalogPageHref="/catalog"
-            openSiteLabel="Open"
             loadDetails={async () => null}
-            detailWords={{ loading: "Loading", unavailable: "Unavailable" }}
-            clusterLabel="dive sites"
-            zoomHint="Zoom"
             views={views}
           >
             {content}
@@ -132,7 +133,7 @@ describe("dive-site map layouts", () => {
   );
 
   it("places the map before the library rows", () => {
-    render(
+    renderStaff(
       <SiteLibraryLayout
         {...FOLLOW}
         shopAnchor={null}
@@ -153,7 +154,7 @@ describe("dive-site map layouts", () => {
 
   it("selects a library pin without scrolling the page to its ledger row", () => {
     const scrollSpy = installScrollSpy();
-    render(
+    renderStaff(
       <SiteLibraryLayout
         {...FOLLOW}
         shopAnchor={null}
@@ -174,17 +175,13 @@ describe("dive-site map layouts", () => {
 
   it("selects a catalog pin without scrolling the page to its ledger row", () => {
     const scrollSpy = installScrollSpy();
-    render(
+    renderStaff(
       <CatalogMapLayout
         {...FOLLOW}
         shopAnchor={null}
         pins={pins.map((pin) => ({ ...pin, slug: "north-reef" }))}
         catalogPageHref="/shop/demo/dive-sites?view=catalog"
-        openSiteLabel="Open site"
         loadDetails={async () => null}
-        detailWords={{ loading: "Loading", unavailable: "Unavailable" }}
-        clusterLabel="dive sites"
-        zoomHint="Use ⌘ or Ctrl + scroll to zoom"
       >
         <div id="template-row-reef-1">North Reef row</div>
       </CatalogMapLayout>,
@@ -195,6 +192,26 @@ describe("dive-site map layouts", () => {
     expect(screen.getByTestId("selected-pin").textContent).toBe("reef-1");
     expect(scrollSpy.scrollIntoView).not.toHaveBeenCalled();
     scrollSpy.restore();
+  });
+
+  it("keeps the catalog map's popup words as one object while a pin is selected", () => {
+    detailsWordsSeen.clear();
+    renderStaff(
+      <CatalogMapLayout
+        {...FOLLOW}
+        shopAnchor={null}
+        pins={pins.map((pin) => ({ ...pin, slug: "north-reef" }))}
+        catalogPageHref="/shop/demo/dive-sites?view=catalog"
+        loadDetails={async () => null}
+      >
+        <div>Rows</div>
+      </CatalogMapLayout>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Select map pin" }));
+
+    expect(screen.getByTestId("selected-pin").textContent).toBe("reef-1");
+    expect(detailsWordsSeen.size).toBe(1);
   });
 
   it.each([
@@ -220,18 +237,14 @@ describe("dive-site map layouts", () => {
           shopAnchor={null}
           pins={pins.map((pin) => ({ ...pin, slug: "north-reef" }))}
           catalogPageHref="/shop/demo/dive-sites?view=catalog"
-          openSiteLabel="Open site"
           loadDetails={async () => null}
-          detailWords={{ loading: "Loading", unavailable: "Unavailable" }}
-          clusterLabel="dive sites"
-          zoomHint="Use ⌘ or Ctrl + scroll to zoom"
         >
           <div>Rows</div>
         </CatalogMapLayout>
       ),
     ],
   ])("draws Filter by map on the %s map, not under it", (_view, layout) => {
-    render(layout());
+    renderStaff(layout());
     const map = screen.getByTestId("map-container");
     expect(map).toContainElement(screen.getByRole("switch", { name: /Filter by map/ }));
   });

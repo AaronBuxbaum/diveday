@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { navigateTo } from "@/test/client-navigation";
-import { WorkOrderLineMenu, type WorkOrderLineMenuCopy } from "./WorkOrderLineMenu";
+import { renderStaff } from "@/test/staff-intl";
+import { WorkOrderLineMenu } from "./WorkOrderLineMenu";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/gear/work-orders/ticket"));
 
@@ -19,19 +20,6 @@ afterEach(() => {
   updateLine.mockResolvedValue(undefined);
 });
 const scope = "shop.staff.ticket.line-1";
-const copy: WorkOrderLineMenuCopy = {
-  edit: "Edit",
-  delete: "Delete",
-  deleting: "Deleting…",
-  save: "Save",
-  saving: "Saving…",
-  kind: "Kind",
-  part: "Part",
-  labor: "Labor",
-  description: "Description",
-  quantity: "Quantity",
-  unitAmount: "Price each",
-};
 function menu(notice?: string) {
   return (
     <WorkOrderLineMenu
@@ -45,7 +33,6 @@ function menu(notice?: string) {
       }}
       label="Change Old seal"
       maxDescription={200}
-      copy={copy}
       scope={scope}
       notice={notice}
       refusal={
@@ -66,12 +53,12 @@ async function submitTyped(container: HTMLElement) {
   });
 }
 it("reopens the refused line and retains its attempted fields through a redirect remount", async () => {
-  const first = render(menu());
+  const first = renderStaff(menu());
   fireEvent.click(screen.getByRole("button", { name: "Change Old seal" }));
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   await submitTyped(first.container);
   first.unmount();
-  render(menu("invalid-amount"));
+  renderStaff(menu("invalid-amount"));
   expect(screen.getByLabelText("Description")).toHaveValue("Corrected seal");
   expect(screen.getByLabelText("Price each")).toHaveValue("bad");
   expect(screen.getByText("Check the price.").closest("form")).toBeTruthy();
@@ -80,18 +67,18 @@ it("reopens the refused line and retains its attempted fields through a redirect
   expect(screen.getByRole("button", { name: "Change Old seal" })).toHaveFocus();
 });
 it("clears the saved line draft after remount even while its editor is folded", async () => {
-  const first = render(menu());
+  const first = renderStaff(menu());
   fireEvent.click(screen.getByRole("button", { name: "Change Old seal" }));
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   await submitTyped(first.container);
   first.unmount();
   window.sessionStorage.setItem(keptTypedKey("work-order-edit-line", scope), "kept");
-  render(menu("line-saved"));
+  renderStaff(menu("line-saved"));
   expect(window.sessionStorage.getItem(keptTypedKey("work-order-edit-line", scope))).toBeNull();
 });
 
 it("keeps a refused attempt made after a previous success and clears only its later correction", async () => {
-  const view = render(menu("line-saved"));
+  const view = renderStaff(menu("line-saved"));
   fireEvent.click(screen.getByRole("button", { name: "Change Old seal" }));
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   let finish!: () => void;
@@ -131,7 +118,7 @@ it("keeps a refused attempt made after a previous success and clears only its la
 });
 
 it("reopens a preserved closed menu when its redirect brings a validated refusal", () => {
-  const view = render(menu());
+  const view = renderStaff(menu());
   view.rerender(menu("invalid-amount"));
   expect(screen.getByLabelText("Price each")).toBeVisible();
   expect(screen.getByText("Check the price.")).toBeVisible();
@@ -139,7 +126,7 @@ it("reopens a preserved closed menu when its redirect brings a validated refusal
 
 it("keeps an explicit close until a new same-code refusal reopens that line", () => {
   const result = menu("invalid-amount");
-  const view = render(result);
+  const view = renderStaff(result);
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByLabelText("Price each")).toBeNull();
   expect(screen.getByRole("button", { name: "Change Old seal" })).toHaveFocus();
@@ -157,7 +144,7 @@ it("holds edit controls during its action and restores the refused values before
         finish = resolve;
       }),
   );
-  const view = render(menu());
+  const view = renderStaff(menu());
   fireEvent.click(screen.getByRole("button", { name: "Change Old seal" }));
   fireEvent.click(screen.getByRole("button", { name: "Edit" }));
   fireEvent.change(screen.getByLabelText("Price each"), { target: { value: "bad" } });

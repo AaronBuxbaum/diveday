@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { KeepTypedOnRefusal, keptTypedKey } from "@/components/KeepTypedOnRefusal";
 import { tankFillOptions } from "@/i18n/gear-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/time/clock";
+import { renderStaff } from "@/test/staff-intl";
 import {
   CART_FILLS_FIELD,
   COUNTER_RENTAL_FORM,
@@ -62,28 +63,18 @@ const props: ComponentProps<typeof CounterRentalCart> = {
   notice: null,
   nitroxFillMethod: "blending",
   canUseNitrox: true,
-  words: {
-    gearHeading: t("counterRentals.new.gearHeading"),
-    kindsAria: t("counterRentals.new.kindsAria"),
-    filterLabel: t("counterRentals.new.filterLabel"),
-    clearFilter: t("counterRentals.new.clearFilter"),
-    noMatches: t("counterRentals.new.noMatches"),
-    billHeading: t("counterRentals.new.pickedHeading"),
-    billEmpty: t("counterRentals.new.billEmpty"),
-    inSet: t("counterRentals.new.inSet"),
-    setLabel: t("counterRentals.new.setPrice", { count: 1 }),
-    total: t("counterRentals.new.total"),
-    payHeading: t("counterRentals.new.pay.heading"),
-    items: { one: t("counterRentals.new.itemsOne"), other: t("counterRentals.new.itemsOther") },
-    submit: t("counterRentals.new.submit"),
-    submitting: t("counterRentals.new.submitting"),
-    review: t("counterRentals.new.review"),
-    fillLabel: t("counterRentals.new.fillLabel"),
-    fillOptions: tankFillOptions(t, t("counterRentals.new.fillChoose")),
-    fillHint: t("counterRentals.new.fillHint"),
-    fillUnavailable: t("counterRentals.new.fillUnavailable"),
-    fillRetained: t("counterRentals.new.fillRetained"),
-  },
+  days: 1,
+  fillOptions: tankFillOptions(t, t("counterRentals.new.fillChoose")),
+};
+
+const words = {
+  gearHeading: t("counterRentals.new.gearHeading"),
+  filterLabel: t("counterRentals.new.filterLabel"),
+  clearFilter: t("counterRentals.new.clearFilter"),
+  noMatches: t("counterRentals.new.noMatches"),
+  billHeading: t("counterRentals.new.pickedHeading"),
+  submit: t("counterRentals.new.submit"),
+  review: t("counterRentals.new.review"),
 };
 
 function Cart({
@@ -121,14 +112,14 @@ function Cart({
   );
 }
 
-const gear = () => screen.getByRole("region", { name: props.words.gearHeading });
-const bill = () => screen.getByRole("list", { name: props.words.billHeading });
-const filter = () => screen.getByRole("searchbox", { name: props.words.filterLabel });
+const gear = () => screen.getByRole("region", { name: words.gearHeading });
+const bill = () => screen.getByRole("list", { name: words.billHeading });
+const filter = () => screen.getByRole("searchbox", { name: words.filterLabel });
 const fill = (tank: PickerUnit) => screen.getByRole("combobox", { name: tank.fillAria ?? "" });
 
 describe("the counter cart's local lookup", () => {
   it("offers only Air with an explanation when the selected person lacks a confirmed nitrox card", () => {
-    render(<Cart canUseNitrox={false} />);
+    renderStaff(<Cart canUseNitrox={false} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     expect(
       Array.from(fill(tank1).querySelectorAll<HTMLOptionElement>("option:not(:disabled)")).map(
@@ -139,13 +130,13 @@ describe("the counter cart's local lookup", () => {
     expect(fill(tank1)).toHaveValue("");
   });
   it("offers EANx when the selected person's nitrox card authorizes a fill", () => {
-    render(<Cart canUseNitrox />);
+    renderStaff(<Cart canUseNitrox />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     expect(fill(tank1).querySelector('option[value="32"]')).not.toBeNull();
     expect(screen.queryByText(t("counterRentals.new.fillUnavailable"))).toBeNull();
   });
   it("keeps a previous EANx choice visible but requires an explicit eligible gas after authorization changes", () => {
-    const { rerender } = render(<Cart canUseNitrox />);
+    const { rerender } = renderStaff(<Cart canUseNitrox />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     rerender(<Cart canUseNitrox={false} />);
@@ -153,30 +144,27 @@ describe("the counter cart's local lookup", () => {
     expect(fill(tank1)).toBeInvalid();
     expect(fill(tank1).querySelector('option[value="32"]')).toBeNull();
     expect(within(bill()).getByText(/Previous selection:.*32/)).toBeVisible();
-    expect(screen.getByRole("button", { name: props.words.review })).toBeVisible();
+    expect(screen.getByRole("button", { name: words.review })).toBeVisible();
     fireEvent.change(fill(tank1), { target: { value: "21" } });
     expect(fill(tank1)).toHaveValue("21");
     expect(within(bill()).queryByText(/Previous selection:/)).toBeNull();
   });
   it("puts Gear before review and guides a sticky action to the first unresolved control", () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     expect(gear().compareDocumentPosition(bill()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: props.words.review }));
+    fireEvent.click(screen.getByRole("button", { name: words.review }));
     expect(screen.getByRole("combobox", { name: tank1.fillAria ?? "" })).toHaveFocus();
     fireEvent.change(screen.getByRole("combobox", { name: tank1.fillAria ?? "" }), {
       target: { value: "21" },
     });
-    fireEvent.click(screen.getByRole("button", { name: props.words.review }));
+    fireEvent.click(screen.getByRole("button", { name: words.review }));
     expect(screen.getByRole("radio", { name: props.payments[0].label })).toHaveFocus();
     fireEvent.click(screen.getByRole("radio", { name: props.payments[0].label }));
-    expect(screen.getByRole("button", { name: props.words.submit })).toHaveAttribute(
-      "type",
-      "submit",
-    );
+    expect(screen.getByRole("button", { name: words.submit })).toHaveAttribute("type", "submit");
   });
   it("filters labels/sizes inside one kind, clears and resets on a kind change", () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.change(filter(), { target: { value: "002" } });
     expect(within(gear()).getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 002· AL80" }));
@@ -186,12 +174,12 @@ describe("the counter cart's local lookup", () => {
     expect(within(gear()).getAllByRole("listitem")).toHaveLength(1);
     fireEvent.click(within(gear()).getByRole("button", { name: "Ázul 001· 2XL" }));
     fireEvent.change(filter(), { target: { value: "absent" } });
-    expect(within(gear()).getByText(props.words.noMatches)).toBeVisible();
+    expect(within(gear()).getByText(words.noMatches)).toBeVisible();
     expect(bill()).toHaveTextContent(tank2.label);
     expect(bill()).toHaveTextContent(suit.label);
     fireEvent.click(within(bill()).getByRole("button", { name: tank2.removeAria }));
     expect(bill()).not.toHaveTextContent(tank2.label);
-    fireEvent.click(screen.getByRole("button", { name: props.words.clearFilter }));
+    fireEvent.click(screen.getByRole("button", { name: words.clearFilter }));
     expect(filter()).toHaveValue("");
     expect(within(gear()).getByRole("button", { name: "Ázul 001· 2XL" })).toHaveAttribute(
       "aria-pressed",
@@ -200,7 +188,7 @@ describe("the counter cart's local lookup", () => {
   });
 
   it("keeps a matched blocked unit disabled and stops search Enter from submitting a rental", () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.change(filter(), { target: { value: "003" } });
     expect(within(gear()).getByRole("button", { name: /Tank 003/ })).toBeDisabled();
     expect(within(gear()).getByText(blocked.blocked)).toBeVisible();
@@ -216,29 +204,29 @@ describe("issue 2723 refused cart", () => {
     const second = "00000000-0000-4000-8000-000000000200";
     const firstScope = counterRentalDraftScope("blue-mantis", "desk", first);
     const secondScope = counterRentalDraftScope("blue-mantis", "desk", second);
-    render(<Cart scope={firstScope} personId={first} />);
+    renderStaff(<Cart scope={firstScope} personId={first} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(<Cart restore scope={secondScope} personId={second} canUseNitrox={false} />);
-    expect(screen.queryByRole("list", { name: props.words.billHeading })).toBeNull();
+    renderStaff(<Cart restore scope={secondScope} personId={second} canUseNitrox={false} />);
+    expect(screen.queryByRole("list", { name: words.billHeading })).toBeNull();
     expect(
       new FormData(screen.getByRole("form", { name: "Rental" }) as HTMLFormElement).get("personId"),
     ).toBe(second);
     cleanup();
-    render(<Cart restore scope={firstScope} personId={first} />);
+    renderStaff(<Cart restore scope={firstScope} personId={first} />);
     expect(fill(tank1)).toHaveValue("32");
   });
   it("retains refused EANx as context without submitting it or silently choosing air", () => {
-    render(<Cart canUseNitrox />);
+    renderStaff(<Cart canUseNitrox />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 002· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     fireEvent.change(fill(tank2), { target: { value: "36" } });
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(
+    renderStaff(
       <Cart
         restore
         canUseNitrox={false}
@@ -262,7 +250,7 @@ describe("issue 2723 refused cart", () => {
     }
     expect(within(bill()).getByText(/Previous selection:.*32/)).toBeVisible();
     expect(within(bill()).getByText(/Previous selection:.*36/)).toBeVisible();
-    expect(screen.getByRole("button", { name: props.words.review })).toBeVisible();
+    expect(screen.getByRole("button", { name: words.review })).toBeVisible();
     fireEvent.change(fill(tank1), { target: { value: "21" } });
     expect(
       new FormData(screen.getByRole("form", { name: "Rental" }) as HTMLFormElement).get(
@@ -282,7 +270,7 @@ describe("issue 2723 refused cart", () => {
     );
     const groups = [{ kind: "tank" as const, kindLabel: "Tank", units: tanks }];
     const typedPrice = (index: number) => `${index + 50}.25`;
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     // Query roles once per phase, then exercise every real control.
     const pickButtons = within(gear()).getAllByRole("button", { name: /^Tank \d{3}· AL80$/ });
     expect(pickButtons).toHaveLength(tanks.length);
@@ -309,7 +297,7 @@ describe("issue 2723 refused cart", () => {
     fireEvent.click(screen.getByRole("radio", { name: t("counterRentals.new.pay.none") }));
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(
+    renderStaff(
       <Cart
         groups={groups}
         restore
@@ -348,7 +336,7 @@ describe("issue 2723 refused cart", () => {
       confirmLabel: `Lend suit ${index + 1} anyway`,
     }));
     const groups = [{ kind: "wetsuit" as const, kindLabel: "Wetsuit", units: suits }];
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     const pickButtons = within(gear()).getAllByRole("button", { name: /^Suit \d{3}· L$/ });
     expect(pickButtons).toHaveLength(suits.length);
     for (const [index, suit] of suits.entries()) {
@@ -368,7 +356,7 @@ describe("issue 2723 refused cart", () => {
     fireEvent.click(screen.getByRole("radio", { name: t("counterRentals.new.pay.none") }));
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(<Cart groups={groups} restore />);
+    renderStaff(<Cart groups={groups} restore />);
     const restoredConfirmations = screen.getAllByRole("checkbox");
     expect(restoredConfirmations).toHaveLength(suits.length);
     for (const [index, suit] of suits.entries()) {
@@ -388,7 +376,7 @@ describe("issue 2723 refused cart", () => {
         },
       }),
     );
-    render(
+    renderStaff(
       <Cart
         restore
         refusal={{
@@ -403,14 +391,14 @@ describe("issue 2723 refused cart", () => {
   });
 
   it("keeps other rows and their gas, leaves unknown gas blank and marks that row", () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 002· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     fireEvent.click(screen.getByRole("radio", { name: t("counterRentals.new.pay.none") }));
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(
+    renderStaff(
       <Cart
         restore
         refusal={{
@@ -432,12 +420,12 @@ describe("issue 2723 refused cart", () => {
   });
 
   it("keeps an EANx choice after a nitrox-card refusal without changing it to air", () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(
+    renderStaff(
       <Cart
         restore
         refusal={{
@@ -455,32 +443,32 @@ describe("issue 2723 refused cart", () => {
   });
 
   it("keeps a newly unavailable pick removable and disables renting it out", () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "21" } });
     fireEvent.click(screen.getByRole("radio", { name: props.payments[0].label }));
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
     const unavailable = { ...tank1, blocked: t("counterRentals.new.unitUnavailable") };
-    render(
+    renderStaff(
       <Cart restore groups={[{ kind: "tank", kindLabel: "Tank", units: [unavailable, tank2] }]} />,
     );
     expect(bill()).toHaveTextContent(tank1.label);
     expect(fill(tank1)).toHaveValue("21");
     expect(within(bill()).getByText(unavailable.blocked)).toBeVisible();
-    expect(screen.getByRole("button", { name: props.words.submit })).toBeDisabled();
+    expect(screen.getByRole("button", { name: words.submit })).toBeDisabled();
     fireEvent.click(within(bill()).getByRole("button", { name: tank1.removeAria }));
-    expect(screen.queryByRole("list", { name: props.words.billHeading })).toBeNull();
+    expect(screen.queryByRole("list", { name: words.billHeading })).toBeNull();
   });
 
   it("restores choices after a repeated refusal resets the native form", async () => {
-    render(<Cart />);
+    renderStaff(<Cart />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 002· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     fireEvent.submit(screen.getByRole("form", { name: "Rental" }));
     cleanup();
-    render(
+    renderStaff(
       <Cart
         restore
         refusal={{
@@ -513,7 +501,7 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
   const warning = t("counterRentals.new.o2CleanNever", { label: "Tank 004" });
 
   it("warns on that tank's row once its gas is EANx, and only then", () => {
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 004· AL80" }));
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     expect(screen.queryByText(warning)).toBeNull();
@@ -530,7 +518,7 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
   });
 
   it("says nothing for a tank whose O2-clean record is current", () => {
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 001· AL80" }));
     fireEvent.change(fill(tank1), { target: { value: "32" } });
     expect(
@@ -539,7 +527,7 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
   });
 
   it("takes the warning back when the gas goes from EANx 32 to air", () => {
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 004· AL80" }));
     fireEvent.change(fill(uncleaned), { target: { value: "32" } });
     expect(screen.getByText(warning)).toBeTruthy();
@@ -548,7 +536,7 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
   });
 
   it("says a lapsed cleaning apart from one never recorded", () => {
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 004· AL80" }));
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 005· AL80" }));
     fireEvent.change(fill(uncleaned), { target: { value: "32" } });
@@ -559,12 +547,12 @@ describe("an EANx fill in a tank with no current O2-clean record (issue #2719)",
   });
 
   it("warns without stopping the rental", () => {
-    render(<Cart groups={groups} />);
+    renderStaff(<Cart groups={groups} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 004· AL80" }));
     fireEvent.change(fill(uncleaned), { target: { value: "36" } });
     fireEvent.click(screen.getByRole("radio", { name: props.payments[0].label }));
     expect(screen.getByText(warning)).toBeTruthy();
-    expect(screen.getByRole("button", { name: props.words.submit })).toBeEnabled();
+    expect(screen.getByRole("button", { name: words.submit })).toBeEnabled();
   });
 });
 
@@ -582,12 +570,12 @@ describe("the O2-clean warning by the shop's nitrox fill method (issue 3004)", (
   const warning = t("counterRentals.new.o2CleanNever", { label: "Tank 004" });
 
   function warnsAt(method: "blending" | "membrane_premix", mix: string) {
-    render(<Cart groups={groups} nitroxFillMethod={method} />);
+    renderStaff(<Cart groups={groups} nitroxFillMethod={method} />);
     fireEvent.click(within(gear()).getByRole("button", { name: "Tank 004· AL80" }));
     fireEvent.change(fill(uncleaned), { target: { value: mix } });
     fireEvent.click(screen.getByRole("radio", { name: props.payments[0].label }));
     const shown = screen.queryByText(warning) !== null;
-    expect(screen.getByRole("button", { name: props.words.submit })).toBeEnabled();
+    expect(screen.getByRole("button", { name: words.submit })).toBeEnabled();
     cleanup();
     return shown;
   }

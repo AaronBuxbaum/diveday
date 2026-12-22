@@ -1,51 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   REPEATING_ITEM_CARD_CLASS,
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
-import { DayByDayEditor, type DayByDayEditorCopy } from "./DayByDayEditor";
-import { FaqEditor, type FaqEditorCopy } from "./FaqEditor";
+import { renderStaff } from "@/test/staff-intl";
+import { DayByDayEditor } from "./DayByDayEditor";
+import { FaqEditor } from "./FaqEditor";
 
 afterEach(cleanup);
-
-const DAY_COPY: DayByDayEditorCopy = {
-  dayLabel: "Day {number}",
-  removeDay: "Remove day",
-  dayTitleLabel: "Day {number} title",
-  dayTitlePlaceholder: "",
-  startTimeLabel: "Day {number} start time",
-  endTimeLabel: "Day {number} end time",
-  meetingPlaceLabel: "Day {number} meeting place",
-  meetingPlacePlaceholder: "Shop classroom",
-  timeNoteLabel: "Day {number} time note",
-  timeNoteDescription: "",
-  timeNoteTitle: "",
-  timeNotePlaceholder: "",
-  whatHappens: "Day {number} — what happens",
-  whatHappensHint: "",
-  itemsPlaceholder: "",
-  itemsOverMaxOne: "",
-  itemsOverMaxOther: "",
-  daysMaxOne: "",
-  daysMaxOther: "",
-  addDay: "Add day",
-  optionalHint: "(optional)",
-};
-
-const FAQ_COPY: FaqEditorCopy = {
-  questionLabel: "Question {number}",
-  questionPlaceholder: "",
-  answerLabel: "Answer",
-  answerPlaceholder: "",
-  removeFaq: "Remove question {number}",
-  addFaq: "Add a question",
-  faqsMaxOne: "",
-  faqsMaxOther: "",
-  empty: "",
-};
 
 const CARD = REPEATING_ITEM_CARD_CLASS.split(" ");
 const REMOVE = repeatingItemRemoveClass.split(" ");
@@ -60,12 +25,8 @@ function cardOf(control: HTMLElement) {
 /** **The course editor's days and questions are one card**. */
 describe("the course editor's repeating items", () => {
   it("draws a day on the repeating-item card, its title and Remove in the header", () => {
-    render(
-      <DayByDayEditor
-        initialDays={[{ title: "Pool day", items: [] }]}
-        storageKey="test-days"
-        copy={DAY_COPY}
-      />,
+    renderStaff(
+      <DayByDayEditor initialDays={[{ title: "Pool day", items: [] }]} storageKey="test-days" />,
     );
     const remove = screen.getByRole("button", { name: "Remove day" });
     const { card, header } = cardOf(remove);
@@ -78,11 +39,10 @@ describe("the course editor's repeating items", () => {
   });
 
   it("draws a question on the same card, its Remove in the header rather than at its foot", () => {
-    render(
+    renderStaff(
       <FaqEditor
         initialFaqs={[{ question: "Is gear included?", answer: "Yes." }]}
         storageKey="test-faqs"
-        copy={FAQ_COPY}
       />,
     );
     const remove = screen.getByRole("button", { name: "Remove question 1" });
@@ -100,11 +60,10 @@ describe("the course editor's repeating items", () => {
 });
 
 it("round-trips each explicitly authored day place in the course editor", () => {
-  const { container } = render(
+  const { container } = renderStaff(
     <DayByDayEditor
       initialDays={[{ title: "Pool day", items: [], meetingPlace: "Shop pool" }]}
       storageKey="test-places"
-      copy={DAY_COPY}
     />,
   );
   const place = screen.getByRole("textbox", { name: /^Day 1 meeting place/ });

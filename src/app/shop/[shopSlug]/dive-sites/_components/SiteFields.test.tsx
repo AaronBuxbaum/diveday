@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TideStationEcho } from "@/features/sites/tide-stations";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
-import { routeEditorCopy } from "./route-editor-copy";
+import { renderStaff } from "@/test/staff-intl";
 import { SiteFields, type SiteFieldValues } from "./SiteFields";
-import { fieldGuideEditorCopy, landmarkEditorCopy } from "./site-editor-copy";
 import { FAR } from "./site-fields-test-fixtures";
 
 afterEach(cleanup);
@@ -22,23 +21,21 @@ function renderFields(
   requiredSpecialtiesLabel?: string,
 ) {
   const translator = locale === "en-US" ? t : staffTranslator(locale);
-  render(
-    <SiteFields
-      t={translator}
-      depthUnit={depthUnit}
-      tideStation={tideStation}
-      values={values}
-      certificationDescription="Who can dive this site."
-      requiredSpecialtiesLabel={requiredSpecialtiesLabel}
-      routeCopy={routeEditorCopy(translator)}
-      landmarkCopy={landmarkEditorCopy(translator)}
-      fieldGuideCopy={fieldGuideEditorCopy(translator)}
-      marineLifeCatalog={[]}
-      locale={locale}
-      timezone="America/New_York"
-    />,
-    // Inside a form, as both pages render it, so a test can read what the form would submit.
-    { container: document.body.appendChild(document.createElement("form")) },
+  renderStaff(
+    <form>
+      <SiteFields
+        t={translator}
+        depthUnit={depthUnit}
+        tideStation={tideStation}
+        values={values}
+        certificationDescription="Who can dive this site."
+        requiredSpecialtiesLabel={requiredSpecialtiesLabel}
+        marineLifeCatalog={[]}
+        locale={locale}
+        timezone="America/New_York"
+      />
+    </form>,
+    locale,
   );
 }
 
@@ -104,20 +101,18 @@ describe("SiteFields — help under the control (K-418)", () => {
 /** The field guide is a Features switch: off, its section and its fields are not drawn. */
 describe("SiteFields with the field guide off", () => {
   it("draws no field-guide section, so the form posts no species and no tips heading", () => {
-    render(
-      <SiteFields
-        t={t}
-        depthUnit="meters"
-        certificationDescription="Who can dive this site."
-        routeCopy={routeEditorCopy(t)}
-        landmarkCopy={landmarkEditorCopy(t)}
-        fieldGuideCopy={fieldGuideEditorCopy(t)}
-        marineLifeCatalog={[]}
-        locale="en-US"
-        timezone="America/New_York"
-        fieldGuideOn={false}
-      />,
-      { container: document.body.appendChild(document.createElement("form")) },
+    renderStaff(
+      <form>
+        <SiteFields
+          t={t}
+          depthUnit="meters"
+          certificationDescription="Who can dive this site."
+          marineLifeCatalog={[]}
+          locale="en-US"
+          timezone="America/New_York"
+          fieldGuideOn={false}
+        />
+      </form>,
     );
     const form = document.querySelector("form");
     expect(form?.querySelector('[name="creatures"]')).toBeNull();

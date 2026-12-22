@@ -16,6 +16,7 @@ import {
   gearServiceStateText,
 } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { gearServiceState, reservationPhase } from "@/lib/gear/gear";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
@@ -35,6 +36,15 @@ import { ServiceLogDoor } from "./_components/ServiceLogDoor";
 import { DeleteUnitFoot } from "./_components/UnitStatus";
 import { UnitSummary } from "./_components/UnitSummary";
 import { DETAILS_REFUSALS, NOTICES, SERVICE_NOTICES } from "./_components/unit-notices";
+
+const PULL_WORDS = [
+  "gear.unit.status.pull",
+  "gear.unit.status.pullNote",
+  "gear.unit.status.pullNotePlaceholder",
+  "gear.unit.status.pulling",
+  "gear.form.optionalHint",
+  "words.dismiss.neverMind",
+] as const;
 
 export async function GearUnitPageBody({
   surface: { db, shop },
@@ -225,15 +235,17 @@ export async function GearUnitPageBody({
           </SectionCard>
         )}
 
-        <UnitSummary
-          detail={detail}
-          hull={hull}
-          editing={editing}
-          unitPath={unitPath}
-          t={t}
-          locale={locale}
-          zone={shop.timezone}
-        />
+        <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={PULL_WORDS}>
+          <UnitSummary
+            detail={detail}
+            hull={hull}
+            editing={editing}
+            unitPath={unitPath}
+            t={t}
+            locale={locale}
+            zone={shop.timezone}
+          />
+        </StaffIntlProvider>
 
         {hasService ? (
           <ServiceCard

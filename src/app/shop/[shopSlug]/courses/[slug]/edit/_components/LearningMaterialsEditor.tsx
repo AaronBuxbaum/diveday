@@ -7,27 +7,9 @@ import {
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { LEARNING_MATERIAL_LIMITS, MAX_LEARNING_MATERIALS } from "@/lib/training/course-limits";
 import { draftFieldValue } from "./UnsavedChangesGuard";
-
-/**
- * Plain template strings, never functions — the row count changes purely
- * client-side, the same contract as `FaqEditorCopy` next door.
- */
-export interface LearningMaterialsEditorCopy {
-  nameLabel: string;
-  namePlaceholder: string;
-  linkLabel: string;
-  linkHint: string;
-  noteLabel: string;
-  optionalHint: string;
-  notePlaceholder: string;
-  remove: string;
-  add: string;
-  max: string;
-  empty: string;
-}
 
 /** One row as the boxes hold it: every value a string, blank meaning absent. */
 type Material = { name: string; url: string; note: string };
@@ -46,13 +28,12 @@ const fromStored = (material: { name: string; url?: string; note?: string }): Ma
 export function LearningMaterialsEditor({
   initialMaterials,
   storageKey,
-  copy,
 }: {
   initialMaterials: { name: string; url?: string; note?: string }[];
   /** The unsaved-work draft these rows are part of; see `draftFieldValue`. */
   storageKey: string;
-  copy: LearningMaterialsEditorCopy;
 }) {
+  const t = useStaffTranslations();
   const [nextKey, setNextKey] = useState(initialMaterials.length);
   const [rows, setRows] = useState<Row[]>(() =>
     initialMaterials.map((material, index) => ({ ...fromStored(material), key: index })),
@@ -84,7 +65,9 @@ export function LearningMaterialsEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      {rows.length === 0 ? <p className="text-sm text-muted">{copy.empty}</p> : null}
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">{t("courses.materials.empty")}</p>
+      ) : null}
       {rows.map((row, index) => (
         <RepeatingItemCard
           key={row.key}
@@ -94,23 +77,27 @@ export function LearningMaterialsEditor({
               onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
               className={repeatingItemRemoveClass}
             >
-              {fill(copy.remove, { number: index + 1 })}
+              {t("courses.materials.remove", { number: index + 1 })}
             </button>
           }
         >
           <FieldGrid columns={1}>
-            <Field label={fill(copy.nameLabel, { number: index + 1 })}>
+            <Field label={t("courses.materials.nameLabel", { number: index + 1 })}>
               <input
                 required={Boolean(row.url.trim() || row.note.trim())}
                 type="text"
                 maxLength={LEARNING_MATERIAL_LIMITS.name}
                 value={row.name}
-                placeholder={copy.namePlaceholder}
+                placeholder={t("courses.materials.namePlaceholder")}
                 onChange={(event) => update(row.key, { name: event.target.value })}
                 className={controlClass}
               />
             </Field>
-            <Field label={copy.linkLabel} hint={copy.optionalHint} description={copy.linkHint}>
+            <Field
+              label={t("courses.materials.linkLabel")}
+              hint={t("courses.edit.optionalHint")}
+              description={t("courses.materials.linkHint")}
+            >
               <input
                 type="url"
                 inputMode="url"
@@ -120,12 +107,12 @@ export function LearningMaterialsEditor({
                 className={controlClass}
               />
             </Field>
-            <Field label={copy.noteLabel} hint={copy.optionalHint}>
+            <Field label={t("courses.materials.noteLabel")} hint={t("courses.edit.optionalHint")}>
               <input
                 type="text"
                 maxLength={LEARNING_MATERIAL_LIMITS.note}
                 value={row.note}
-                placeholder={copy.notePlaceholder}
+                placeholder={t("courses.materials.notePlaceholder")}
                 onChange={(event) => update(row.key, { note: event.target.value })}
                 className={controlClass}
               />
@@ -134,7 +121,9 @@ export function LearningMaterialsEditor({
         </RepeatingItemCard>
       ))}
       {atMax ? (
-        <p className="text-sm text-muted">{copy.max}</p>
+        <p className="text-sm text-muted">
+          {t("courses.materials.max", { max: MAX_LEARNING_MATERIALS })}
+        </p>
       ) : (
         <div>
           <button
@@ -145,7 +134,7 @@ export function LearningMaterialsEditor({
             }}
             className={repeatingItemAddClass}
           >
-            {copy.add}
+            {t("courses.materials.add")}
           </button>
         </div>
       )}

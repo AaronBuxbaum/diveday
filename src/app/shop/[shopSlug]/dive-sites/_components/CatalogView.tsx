@@ -15,6 +15,7 @@ import {
 } from "@/db/sites/dive-sites";
 import { type SiteListFilters, siteListHref } from "@/features/sites/dive-sites";
 import type { DiverTranslator } from "@/i18n/messages";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { joinFacts } from "@/lib/time/format";
@@ -27,6 +28,15 @@ import { SiteLibraryViews } from "./SiteLibraryViews";
 import { SiteToolbar } from "./SiteToolbar";
 import { TemplatePreview } from "./TemplatePreview";
 
+const MAP_WORDS = [
+  "diveSites.map.openSite",
+  "diveSites.map.loadingDetails",
+  "diveSites.map.detailsUnavailable",
+  "diveSites.map.clusterLabel",
+  "diveSites.map.zoomHint",
+  "diveSites.list.followMap",
+] as const;
+
 /**
  * DiveDay's published site catalog, folded in from its own former route (ADR
  * 20260806-dive-site-catalog-is-a-view).
@@ -37,6 +47,7 @@ export async function CatalogView({
   db,
   t,
   diverT,
+  locale,
   page,
   slug,
   query,
@@ -46,6 +57,7 @@ export async function CatalogView({
   shop: Shop;
   db: AppDb;
   t: StaffTranslator;
+  locale: string;
   diverT: DiverTranslator;
   page: string | undefined;
   /** A template to open in full before deciding — `?view=catalog&template=<slug>`. */
@@ -138,96 +150,90 @@ export async function CatalogView({
         description={t("diveSites.catalog.description")}
         descriptionIsCaption
       />
-      <CatalogMapLayout
-        viewportStorageKey={`${shop.id}:catalog`}
-        shopAnchor={shopAnchor}
-        pins={catalogPins}
-        catalogPageHref={catalogPageHref}
-        openSiteLabel={t("diveSites.map.openSite")}
-        loadDetails={catalogPinDetailsAction}
-        detailWords={{
-          loading: t("diveSites.map.loadingDetails"),
-          unavailable: t("diveSites.map.detailsUnavailable"),
-        }}
-        clusterLabel={t("diveSites.map.clusterLabel")}
-        zoomHint={t("diveSites.map.zoomHint")}
-        views={
-          <SiteLibraryViews
-            shopSlug={shopSlug}
-            current="catalog"
-            carry={{ q: query, difficulty: filters.difficulty, need: filters.need }}
+      <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={MAP_WORDS}>
+        <CatalogMapLayout
+          viewportStorageKey={`${shop.id}:catalog`}
+          shopAnchor={shopAnchor}
+          pins={catalogPins}
+          catalogPageHref={catalogPageHref}
+          loadDetails={catalogPinDetailsAction}
+          views={
+            <SiteLibraryViews
+              shopSlug={shopSlug}
+              current="catalog"
+              carry={{ q: query, difficulty: filters.difficulty, need: filters.need }}
+              t={t}
+              className=""
+              fill
+            />
+          }
+          areaCount={t("diveSites.list.areaCount", { count: catalog.total })}
+          scoped={Boolean(filters.area)}
+          baseHref={withoutArea}
+        >
+          <SiteToolbar
+            base={back}
+            view="catalog"
+            query={query}
+            filters={filters}
             t={t}
-            className=""
-            fill
+            diverT={diverT}
           />
-        }
-        followLabel={t("diveSites.list.followMap")}
-        areaCount={t("diveSites.list.areaCount", { count: catalog.total })}
-        scoped={Boolean(filters.area)}
-        baseHref={withoutArea}
-      >
-        <SiteToolbar
-          base={back}
-          view="catalog"
-          query={query}
-          filters={filters}
-          t={t}
-          diverT={diverT}
-        />
-        {catalog.templates.length === 0 ? (
-          <EmptyState
-            title={t("diveSites.list.noMatchHeading")}
-            body={t("diveSites.list.noMatchFilteredBody")}
-            action={
-              narrowed || query ? (
-                <Link
-                  href={siteListHref(back, { view: "catalog" })}
-                  scroll={false}
-                  className={buttonClass({ variant: "secondary" })}
-                >
-                  {t("diveSites.list.clearFilters")}
-                </Link>
-              ) : null
-            }
-            className="mt-4"
+          {catalog.templates.length === 0 ? (
+            <EmptyState
+              title={t("diveSites.list.noMatchHeading")}
+              body={t("diveSites.list.noMatchFilteredBody")}
+              action={
+                narrowed || query ? (
+                  <Link
+                    href={siteListHref(back, { view: "catalog" })}
+                    scroll={false}
+                    className={buttonClass({ variant: "secondary" })}
+                  >
+                    {t("diveSites.list.clearFilters")}
+                  </Link>
+                ) : null
+              }
+              className="mt-4"
+            />
+          ) : null}
+          <ul className="space-y-1">
+            {catalog.templates.map(({ template, version }) => (
+              <LedgerRow
+                key={template.id}
+                id={`template-row-${template.id}`}
+                href={hrefFor({
+                  page: requestedPage > 1 ? requestedPage : undefined,
+                  template: template.slug,
+                })}
+                linkLabel={version.briefing.name}
+                stacked
+                pad="lg"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">{version.briefing.name}</p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {joinFacts([
+                      version.briefing.locationName,
+                      t("diveSites.catalog.templateVersion", { version: version.version }),
+                    ])}
+                  </p>
+                  {version.briefing.description ? (
+                    <p className="mt-1 text-sm text-muted">{version.briefing.description}</p>
+                  ) : null}
+                </div>
+              </LedgerRow>
+            ))}
+          </ul>
+          <Pager
+            page={catalog.page}
+            pageCount={catalog.pageCount}
+            href={pageHref}
+            total={t("diveSites.catalog.pagination.total", { count: catalog.total })}
+            words={staffPagerWords(t)}
           />
-        ) : null}
-        <ul className="space-y-1">
-          {catalog.templates.map(({ template, version }) => (
-            <LedgerRow
-              key={template.id}
-              id={`template-row-${template.id}`}
-              href={hrefFor({
-                page: requestedPage > 1 ? requestedPage : undefined,
-                template: template.slug,
-              })}
-              linkLabel={version.briefing.name}
-              stacked
-              pad="lg"
-            >
-              <div className="min-w-0">
-                <p className="font-medium">{version.briefing.name}</p>
-                <p className="mt-0.5 text-sm text-muted">
-                  {joinFacts([
-                    version.briefing.locationName,
-                    t("diveSites.catalog.templateVersion", { version: version.version }),
-                  ])}
-                </p>
-                {version.briefing.description ? (
-                  <p className="mt-1 text-sm text-muted">{version.briefing.description}</p>
-                ) : null}
-              </div>
-            </LedgerRow>
-          ))}
-        </ul>
-        <Pager
-          page={catalog.page}
-          pageCount={catalog.pageCount}
-          href={pageHref}
-          total={t("diveSites.catalog.pagination.total", { count: catalog.total })}
-          words={staffPagerWords(t)}
-        />
-      </CatalogMapLayout>
+        </CatalogMapLayout>
+      </StaffIntlProvider>
     </StaffPage>
   );
 }
