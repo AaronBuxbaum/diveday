@@ -4705,6 +4705,13 @@
       "note": "Este es tu comprobante. Si algo no cuadra, contacta con el centro.",
       "noteMedicalReview": "Este es tu comprobante. {shopName} todavía necesita el visto bueno de un médico sobre las respuestas de salud antes de que {diverName} pueda bucear, y se pondrá en contacto contigo."
     },
+    "signedReleaseCopy": {
+      "subject": "Tu exención firmada: {shopName}",
+      "body": "Firmaste {releaseTitle}, versión {releaseVersion}, para {shopName} el {signedAt}. Esta es tu copia.",
+      "medical": "Un médico debe aprobar tus respuestas médicas antes de que bucees. Pide la cita ahora y lleva el formulario.",
+      "medicalForm": "Abre el formulario para tu médico",
+      "medicalAsk": "Pide el formulario a {shopName}."
+    },
     "waiverRequest": {
       "subject": "Completa tu exención para {tripTitle}",
       "genericSubject": "Completa tu exención",

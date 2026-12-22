@@ -713,6 +713,12 @@
   who must be **in the water** with a 10–11-year-old, and therefore has a booking, a card and a
   place on the manifest. "Is the guardian diving with the junior?" can never be answered from
   `waiver_records`, which is the exact mistake this clause exists to stop.
+- **Signed release copy** — the email an adult signer gets when they sign online: the release's title, version, signing
+  time and full text, to their own address in their language. The release text stays as signed. When a physician must
+  sign off, it says so first and links the **doctor's page** on the seat's own readiness link; a release with no seat
+  says to ask the shop for the form. It names no answer. Nothing goes to a seat's shared inbox, a seat not matched to its
+  diver, or an unclaimed seat whose address the lead typed. Never queued. `sendSignedReleaseCopy`
+  (`src/features/waivers/signed-release-copy.ts`), issue #5040. A co-signed release sends the **guardian's copy** instead.
 - **Guardian's copy** — the message a co-signing parent gets when a minor's release is completed
   online and they left an address (issue 1453, owner decision 2026-09-10). It names the shop, the
   diver, the release title and version and the day it was signed, and **carries no link of any
