@@ -1,23 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
-import { fill, pluralForm } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { ImportActionState } from "./actions";
-import type { ImportWizardCopy } from "./import-wizard-copy";
 
 /** What an import did, in the staffer's words, once the action has answered. */
 export function ImportResult({
   state,
-  copy,
   locale,
   diversHref,
 }: {
   state: Extract<ImportActionState, { status: "done" }>;
-  copy: ImportWizardCopy;
   locale: string;
   diversHref: string;
 }) {
+  const t = useStaffTranslations();
   return (
     <div className="mt-6">
       <ShopNotice
@@ -25,74 +25,44 @@ export function ImportResult({
         persistent
       >
         <p className="font-medium">
-          {fill(copy.result.summary, {
-            addedPart: fill(
-              pluralForm(state.summary.peopleCreated, {
-                one: copy.result.summaryAddedOne,
-                other: copy.result.summaryAddedOther,
-              }),
-              { added: state.summary.peopleCreated },
-            ),
-            updatedPart: fill(
-              pluralForm(state.summary.peopleUpdated, {
-                one: copy.result.summaryUpdatedOne,
-                other: copy.result.summaryUpdatedOther,
-              }),
-              { updated: state.summary.peopleUpdated },
-            ),
+          {t("settings.import.wizard.result.summary", {
+            addedPart: t("settings.import.wizard.result.summaryAdded", {
+              added: state.summary.peopleCreated,
+            }),
+            updatedPart: t("settings.import.wizard.result.summaryUpdated", {
+              updated: state.summary.peopleUpdated,
+            }),
           })}
         </p>
         {(state.summary.identityConflicts ?? 0) > 0 ? (
           <p className="mt-1 text-sm">
-            {fill(
-              pluralForm(state.summary.identityConflicts ?? 0, {
-                one: copy.result.identityConflictsOne,
-                other: copy.result.identityConflictsOther,
-              }),
-              { count: state.summary.identityConflicts ?? 0 },
-            )}
+            {t("settings.import.wizard.result.identityConflicts", {
+              count: state.summary.identityConflicts ?? 0,
+            })}
           </p>
         ) : null}
         <p className="mt-1 text-sm">
-          {fill(
-            pluralForm(
+          {t("settings.import.wizard.result.cardsLine", {
+            count:
               state.summary.cardsAdded + state.summary.specialtyAdded + state.summary.nitroxAdded,
-              { one: copy.result.cardsLineOne, other: copy.result.cardsLineOther },
-            ),
-            {
-              cards: cachedListFormat(locale, { style: "long", type: "conjunction" }).format([
-                fill(
-                  pluralForm(state.summary.cardsAdded, {
-                    one: copy.result.cardsCertificationsOne,
-                    other: copy.result.cardsCertificationsOther,
-                  }),
-                  { count: state.summary.cardsAdded },
-                ),
-                fill(
-                  pluralForm(state.summary.specialtyAdded, {
-                    one: copy.result.cardsSpecialtyOne,
-                    other: copy.result.cardsSpecialtyOther,
-                  }),
-                  { count: state.summary.specialtyAdded },
-                ),
-                fill(
-                  pluralForm(state.summary.nitroxAdded, {
-                    one: copy.result.cardsNitroxOne,
-                    other: copy.result.cardsNitroxOther,
-                  }),
-                  { count: state.summary.nitroxAdded },
-                ),
-              ]),
-            },
-          )}
+            cards: cachedListFormat(locale, { style: "long", type: "conjunction" }).format([
+              t("settings.import.wizard.result.cardsCertifications", {
+                count: state.summary.cardsAdded,
+              }),
+              t("settings.import.wizard.result.cardsSpecialty", {
+                count: state.summary.specialtyAdded,
+              }),
+              t("settings.import.wizard.result.cardsNitrox", { count: state.summary.nitroxAdded }),
+            ]),
+          })}
           {state.summary.rowsMerged > 0
-            ? fill(copy.result.rowsMergedNote, { count: state.summary.rowsMerged })
+            ? t("settings.import.wizard.result.rowsMergedNote", { count: state.summary.rowsMerged })
             : ""}
           {state.summary.cardsSkippedExisting +
             state.summary.specialtySkippedExisting +
             state.summary.nitroxSkippedExisting >
           0
-            ? fill(copy.result.cardsSkippedNote, {
+            ? t("settings.import.wizard.result.cardsSkippedNote", {
                 count:
                   state.summary.cardsSkippedExisting +
                   state.summary.specialtySkippedExisting +
@@ -100,18 +70,20 @@ export function ImportResult({
               })
             : ""}
           {state.summary.rowsSkipped > 0
-            ? fill(copy.result.rowsSkippedNote, { count: state.summary.rowsSkipped })
+            ? t("settings.import.wizard.result.rowsSkippedNote", {
+                count: state.summary.rowsSkipped,
+              })
             : ""}
         </p>
         {state.summary.cardsHeldByAnotherDiver > 0 ? (
           <p className="mt-1 text-sm">
-            {fill(copy.result.cardsHeldByAnother, {
+            {t("settings.import.wizard.result.cardsHeldByAnother", {
               count: state.summary.cardsHeldByAnotherDiver,
             })}
           </p>
         ) : null}
         {state.summary.specialtyAdded > 0 ? (
-          <p className="mt-1 text-sm">{copy.result.specialtyGateNote}</p>
+          <p className="mt-1 text-sm">{t("settings.import.wizard.result.specialtyGateNote")}</p>
         ) : null}
         {state.summary.waiversAdded +
           state.summary.waiversSkippedExisting +
@@ -119,34 +91,24 @@ export function ImportResult({
           state.summary.waiversSkippedNoTemplate >
         0 ? (
           <p className="mt-1 text-sm">
-            {fill(
-              pluralForm(state.summary.waiversAdded, {
-                one: copy.result.waiversLineOne,
-                other: copy.result.waiversLineOther,
-              }),
-              { count: state.summary.waiversAdded },
-            )}
+            {t("settings.import.wizard.result.waiversLine", { count: state.summary.waiversAdded })}
             {state.summary.waiversSkippedExisting > 0
-              ? fill(copy.result.waiversSkippedExistingNote, {
+              ? t("settings.import.wizard.result.waiversSkippedExistingNote", {
                   count: state.summary.waiversSkippedExisting,
                 })
               : ""}
             {state.summary.waiversSkippedMedicalHold > 0
-              ? fill(copy.result.waiversSkippedMedicalHoldNote, {
+              ? t("settings.import.wizard.result.waiversSkippedMedicalHoldNote", {
                   count: state.summary.waiversSkippedMedicalHold,
                 })
               : ""}
             {state.summary.waiversSkippedNoTemplate > 0
-              ? fill(
-                  pluralForm(state.summary.waiversSkippedNoTemplate, {
-                    one: copy.result.waiversSkippedNoTemplateNoteOne,
-                    other: copy.result.waiversSkippedNoTemplateNoteOther,
-                  }),
-                  { count: state.summary.waiversSkippedNoTemplate },
-                )
+              ? t("settings.import.wizard.result.waiversSkippedNoTemplateNote", {
+                  count: state.summary.waiversSkippedNoTemplate,
+                })
               : ""}
             {state.summary.waiverDocumentsFailed > 0
-              ? fill(copy.result.waiverDocumentsFailedNote, {
+              ? t("settings.import.wizard.result.waiverDocumentsFailedNote", {
                   count: state.summary.waiverDocumentsFailed,
                 })
               : ""}
@@ -154,15 +116,9 @@ export function ImportResult({
         ) : null}
         {state.summary.visitsAdded + state.summary.visitsSkippedExisting > 0 ? (
           <p className="mt-1 text-sm">
-            {fill(
-              pluralForm(state.summary.visitsAdded, {
-                one: copy.result.visitsLineOne,
-                other: copy.result.visitsLineOther,
-              }),
-              { count: state.summary.visitsAdded },
-            )}
+            {t("settings.import.wizard.result.visitsLine", { count: state.summary.visitsAdded })}
             {state.summary.visitsSkippedExisting > 0
-              ? fill(copy.result.visitsSkippedNote, {
+              ? t("settings.import.wizard.result.visitsSkippedNote", {
                   count: state.summary.visitsSkippedExisting,
                 })
               : ""}
@@ -170,20 +126,16 @@ export function ImportResult({
         ) : null}
         {state.summary.paymentHistoryAdded + state.summary.paymentHistorySkippedExisting > 0 ? (
           <p className="mt-1 text-sm">
-            {fill(
-              pluralForm(state.summary.paymentHistoryAdded, {
-                one: copy.result.paymentHistoryLineOne,
-                other: copy.result.paymentHistoryLineOther,
-              }),
-              { count: state.summary.paymentHistoryAdded },
-            )}
+            {t("settings.import.wizard.result.paymentHistoryLine", {
+              count: state.summary.paymentHistoryAdded,
+            })}
             {state.summary.paymentHistorySkippedExisting > 0
-              ? fill(copy.result.paymentHistorySkippedNote, {
+              ? t("settings.import.wizard.result.paymentHistorySkippedNote", {
                   count: state.summary.paymentHistorySkippedExisting,
                 })
               : ""}
             {state.summary.receiptDocumentsFailed > 0
-              ? fill(copy.result.receiptDocumentsFailedNote, {
+              ? t("settings.import.wizard.result.receiptDocumentsFailedNote", {
                   count: state.summary.receiptDocumentsFailed,
                 })
               : ""}
@@ -191,31 +143,21 @@ export function ImportResult({
         ) : null}
         {state.summary.notesAdded > 0 ? (
           <p className="mt-1 text-sm">
-            {fill(
-              pluralForm(state.summary.notesAdded, {
-                one: copy.result.notesLineOne,
-                other: copy.result.notesLineOther,
-              }),
-              { count: state.summary.notesAdded },
-            )}
+            {t("settings.import.wizard.result.notesLine", { count: state.summary.notesAdded })}
           </p>
         ) : null}
         {state.summary.sizesDeclined > 0 ? (
           <p className="mt-1 text-sm">
-            {fill(
-              pluralForm(state.summary.sizesDeclined, {
-                one: copy.result.sizesDeclinedLineOne,
-                other: copy.result.sizesDeclinedLineOther,
-              }),
-              { count: state.summary.sizesDeclined },
-            )}
+            {t("settings.import.wizard.result.sizesDeclinedLine", {
+              count: state.summary.sizesDeclined,
+            })}
           </p>
         ) : null}
         <Link
           href={diversHref}
           className={buttonClass({ variant: "secondary", size: "sm", className: "mt-3" })}
         >
-          {copy.result.seeRoster}
+          {t("settings.import.wizard.result.seeRoster")}
         </Link>
       </ShopNotice>
     </div>

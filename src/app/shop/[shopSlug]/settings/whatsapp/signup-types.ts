@@ -3,14 +3,6 @@
  * (client), kept in their own module the same way the calendar panel's `feed-panel-types.ts` is.
  */
 
-/** Words the launcher renders, resolved on the server. */
-export type SignupCopy = {
-  connect: string;
-  connecting: string;
-  cancelled: string;
-  blocked: string;
-};
-
 /** The slice of the Facebook JS SDK the launcher calls. */
 export type FacebookSdk = {
   init(options: {

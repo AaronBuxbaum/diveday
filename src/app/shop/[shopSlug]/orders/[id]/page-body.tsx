@@ -15,6 +15,7 @@ import {
   pendingCounterPayment,
 } from "@/features/money/order-detail-page";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { currencySymbol, minorToMajor } from "@/lib/money/money";
 import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
@@ -39,6 +40,19 @@ import { RecordedPurchaseRefund } from "./_components/RecordedPurchaseRefund";
 import { SquareReceiptCard } from "./_components/SquareReceiptCard";
 import { refundAction } from "./actions";
 import { NOTICES, undoTooLateText } from "./order-detail-keys";
+
+const COUNTER_WORDS = [
+  "orders.detail.recordPayment",
+  "orders.collection",
+  "shared.sendHold",
+] as const;
+const LOCAL_RECEIPT_WORDS = [
+  "orders.localDue",
+  "orders.purchase",
+  "orders.collection",
+  "orders.new.noteHint",
+  "words.busy.recording",
+] as const;
 
 export async function OrderDetailPageBody({
   surface: { session, db, shop },
@@ -193,7 +207,9 @@ export async function OrderDetailPageBody({
           {...{ locale, t }}
         />
 
-        <LocalOrderControls order={order.order} canManage={page.can.localManage} t={t} />
+        <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={LOCAL_RECEIPT_WORDS}>
+          <LocalOrderControls order={order.order} canManage={page.can.localManage} t={t} />
+        </StaffIntlProvider>
         <RecordedPurchaseRefund
           order={order.order}
           history={page.purchaseRefunds}
@@ -223,26 +239,28 @@ export async function OrderDetailPageBody({
             // there. A tap holds the whole balance eight seconds with Undo, then records it
             // (H-20260906-diveday-fill-already-knows); a reload inside the hold shows it still
             // draining.
-            <RecordPaymentForm
-              orderId={order.order.id}
-              amount={formatMoneyCents(order.order.totalCents, order.order.currency, locale)}
-              t={t}
-              roomCharge={!demo}
-              leaveUrl={`${orderPath}/leave`}
-              tooLateHref={noticeUrl(orderPath, "payment-undo-too-late")}
-              initialHold={
-                counterHold
-                  ? {
-                      ticket: {
-                        id: counterHold.id,
-                        runAt: counterHold.runAt.getTime(),
-                        holdMs: Math.max(0, counterHold.runAt.getTime() - nowMs()),
-                      },
-                      collection: counterHold.payload.collection,
-                    }
-                  : null
-              }
-            />
+            <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={COUNTER_WORDS}>
+              <RecordPaymentForm
+                orderId={order.order.id}
+                amount={formatMoneyCents(order.order.totalCents, order.order.currency, locale)}
+                t={t}
+                roomCharge={!demo}
+                leaveUrl={`${orderPath}/leave`}
+                tooLateHref={noticeUrl(orderPath, "payment-undo-too-late")}
+                initialHold={
+                  counterHold
+                    ? {
+                        ticket: {
+                          id: counterHold.id,
+                          runAt: counterHold.runAt.getTime(),
+                          holdMs: Math.max(0, counterHold.runAt.getTime() - nowMs()),
+                        },
+                        collection: counterHold.payload.collection,
+                      }
+                    : null
+                }
+              />
+            </StaffIntlProvider>
           ) : null}
           {canOfferRefund ? (
             demo ? (

@@ -3,8 +3,7 @@
   "notice": {
     "published": "Reseña publicada en tu página de calendario",
     "hiddenToast": "Reseña oculta",
-    "publishedManyOne": "{count} reseña publicada en tu página de calendario",
-    "publishedManyOther": "{count} reseñas publicadas en tu página de calendario",
+    "publishedMany": "{count, plural, one {# reseña publicada en tu página de calendario} other {# reseñas publicadas en tu página de calendario}}",
     "error": "No se pudo actualizar esa reseña. Inténtalo de nuevo.",
     "reasonRequired": "Elige un motivo antes de ocultar una reseña.",
     "noteRequired": "Cuenta en pocas palabras qué pasó cuando el motivo es “Otro motivo”.",

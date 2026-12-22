@@ -3,35 +3,24 @@
 import { useActionState, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { type LocalReceiptState, recordLocalReceiptAction } from "../../local-order-actions";
 
-type Words = {
-  method: string;
-  tax: string;
-  tip: string;
-  reference: string;
-  hint: string;
-  optional: string;
-  submit: string;
-  busy: string;
-  invalid: string;
-  methods: { value: string; label: string }[];
-};
+const METHODS = ["cash", "card_machine", "bank_transfer", "other"] as const;
 export function LocalReceiptForm({
   orderId,
   attemptId,
   totalCents,
   currency,
   step,
-  words,
 }: {
   orderId: string;
   attemptId: string;
   totalCents: number;
   currency: string;
   step: string;
-  words: Words;
 }) {
+  const t = useStaffTranslations();
   const [state, action, pending] = useActionState(recordLocalReceiptAction, {
     error: null,
   } as LocalReceiptState);
@@ -46,23 +35,23 @@ export function LocalReceiptForm({
       <input type="hidden" name="expectedTotalCents" value={totalCents} />
       <input type="hidden" name="currency" value={currency} />
       <fieldset disabled={pending} className="space-y-4">
-        <Field label={words.method}>
+        <Field label={t("orders.localDue.method")}>
           <select
             name="collection"
             className={controlClass}
             value={method}
             onChange={(event) => setMethod(event.target.value)}
           >
-            {words.methods.map((entry) => (
-              <option key={entry.value} value={entry.value}>
-                {entry.label}
+            {METHODS.map((value) => (
+              <option key={value} value={value}>
+                {t(`orders.collection.${value}`)}
               </option>
             ))}
           </select>
         </Field>
-        <p className="text-sm text-muted">{words.hint}</p>
+        <p className="text-sm text-muted">{t("orders.localDue.taxHint")}</p>
         <FieldGrid columns={2}>
-          <Field label={words.tax} hint={words.optional}>
+          <Field label={t("orders.purchase.tax")} hint={t("orders.new.noteHint")}>
             <input
               name="tax"
               type="number"
@@ -74,7 +63,7 @@ export function LocalReceiptForm({
               onChange={(event) => setTax(event.target.value)}
             />
           </Field>
-          <Field label={words.tip} hint={words.optional}>
+          <Field label={t("orders.purchase.tip")} hint={t("orders.new.noteHint")}>
             <input
               name="tip"
               type="number"
@@ -86,7 +75,7 @@ export function LocalReceiptForm({
               onChange={(event) => setTip(event.target.value)}
             />
           </Field>
-          <Field label={words.reference} hint={words.optional}>
+          <Field label={t("orders.localDue.reference")} hint={t("orders.new.noteHint")}>
             <input
               name="receiptReference"
               type="text"
@@ -97,9 +86,9 @@ export function LocalReceiptForm({
             />
           </Field>
         </FieldGrid>
-        {state.error ? <FormStatus tone="danger">{words.invalid}</FormStatus> : null}
+        {state.error ? <FormStatus tone="danger">{t("orders.localDue.invalid")}</FormStatus> : null}
         <button type="submit" disabled={pending} className={buttonClass()}>
-          {pending ? words.busy : words.submit}
+          {pending ? t("words.busy.recording") : t("orders.localDue.record")}
         </button>
       </fieldset>
     </form>

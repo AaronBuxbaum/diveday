@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { navigateTo, router } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { OrdersToolbar } from "./OrdersToolbar";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/orders"));
@@ -11,23 +12,19 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const copy = {
-  searchLabel: "Search orders",
-  searchPlaceholder: "Name",
-  statusLabel: "Status",
-  statusAll: "All",
-  statuses: [{ value: "paid", label: "Paid" }],
-  rangeLabel: "Range",
-  rangeRecent: "Recent",
-  rangeAll: "All time",
-  rangeCustom: "Custom",
-  fromLabel: "From",
-  toLabel: "To",
-  clear: "Clear",
-} as never;
-
 function setup() {
-  return render(<OrdersToolbar q="" status="" range="recent" from="" to="" copy={copy} />);
+  return renderStaff(
+    <OrdersToolbar
+      q=""
+      status=""
+      range="recent"
+      from=""
+      to=""
+      statuses={[{ value: "paid", label: "Paid" }]}
+      recentDays={90}
+      total={3}
+    />,
+  );
 }
 
 it("publishes the hydrated flag on the search box", () => {

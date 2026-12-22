@@ -3,8 +3,7 @@
   "notice": {
     "published": "Review published to your schedule page",
     "hiddenToast": "Review hidden",
-    "publishedManyOne": "{count} review published to your schedule page",
-    "publishedManyOther": "{count} reviews published to your schedule page",
+    "publishedMany": "{count, plural, one {# review published to your schedule page} other {# reviews published to your schedule page}}",
     "error": "That review couldn’t be updated. Try again.",
     "reasonRequired": "Choose a reason before hiding a review.",
     "noteRequired": "Say what happened, in a few words, when the reason is “Something else”.",

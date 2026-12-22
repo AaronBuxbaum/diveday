@@ -1,6 +1,7 @@
 import { RowMenu } from "@/components/RowMenu";
 import { SubmitButton } from "@/components/SubmitButton";
 import { menuRowClass } from "@/components/ui/menu";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /**
  * A phone shift's Remove, in the shift's own "⋯" (visual review A40), not a
@@ -9,13 +10,13 @@ import { menuRowClass } from "@/components/ui/menu";
 export function ShiftRemoveMenu({
   label,
   shiftId,
-  words,
+  t,
   action,
 }: {
   /** Names the shift: whose, which day. */
   label: string;
   shiftId: string;
-  words: { remove: string; removing: string };
+  t: StaffTranslator;
   action: (formData: FormData) => void;
 }) {
   return (
@@ -23,10 +24,10 @@ export function ShiftRemoveMenu({
       <form action={action}>
         <input type="hidden" name="shiftId" value={shiftId} />
         <SubmitButton
-          pendingLabel={words.removing}
+          pendingLabel={t("words.busy.removing")}
           className={menuRowClass("danger", { gutter: false })}
         >
-          {words.remove}
+          {t("staffing.working.remove")}
         </SubmitButton>
       </form>
     </RowMenu>

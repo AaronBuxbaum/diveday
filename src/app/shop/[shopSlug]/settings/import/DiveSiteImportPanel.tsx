@@ -5,7 +5,6 @@ import {
 } from "@/features/sites/dive-sites";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { ExistingImportReview } from "./ExistingImportReview";
-import { existingImportCopy } from "./existing-import-copy";
 
 /** Import's "Dive sites" tab: **the other half of `dive_sites.csv`**. */
 export function DiveSiteImportPanel({ t }: { t: StaffTranslator }) {
@@ -20,7 +19,6 @@ export function DiveSiteImportPanel({ t }: { t: StaffTranslator }) {
           sites: DIVE_SITE_IMPORT_COLUMNS,
           creatures: DIVE_SITE_CREATURE_IMPORT_COLUMNS,
         }}
-        copy={existingImportCopy(t, "sites")}
       />
     </SectionCard>
   );

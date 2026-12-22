@@ -1,9 +1,8 @@
 import { GroupLabel } from "@/components/ui/group-label";
 import { LedgerRow } from "@/components/ui/ledger";
 import type { StaffWeek } from "@/features/crew-and-boats/staffing-week";
-import { fill } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { ShiftRemoveMenu } from "./ShiftRemoveMenu";
-import type { StaffingWeekWords } from "./StaffingWeek";
 import { ShiftFace } from "./staffing-shift-face";
 
 type Person = StaffWeek["people"][number];
@@ -12,7 +11,7 @@ type Person = StaffWeek["people"][number];
 export function StaffingPersonalRows({
   rows,
   day,
-  words,
+  t,
   canManage,
   locale,
   timeZone,
@@ -20,7 +19,7 @@ export function StaffingPersonalRows({
 }: {
   rows: readonly { person: Person; cell: Person["days"][number] }[];
   day: { label: string; isPast: boolean };
-  words: StaffingWeekWords;
+  t: StaffTranslator;
   canManage: boolean;
   locale: string;
   timeZone: string;
@@ -31,7 +30,7 @@ export function StaffingPersonalRows({
     <>
       {personal.length > 0 ? (
         <li className="pt-5 pb-1">
-          <GroupLabel as="h4">{words.shiftsAndAway}</GroupLabel>
+          <GroupLabel as="h4">{t("staffing.week.shiftsAndAway")}</GroupLabel>
         </li>
       ) : null}
       {personal.map(({ person, cell }) => (
@@ -46,12 +45,12 @@ export function StaffingPersonalRows({
                 <ShiftFace shift={shift} locale={locale} timeZone={timeZone} isPast={day.isPast} />
                 {canManage ? (
                   <ShiftRemoveMenu
-                    label={fill(words.shiftAria, {
+                    label={t("staffing.week.shiftAria", {
                       person: person.name,
                       day: day.label,
                     })}
                     shiftId={shift.id}
-                    words={words}
+                    t={t}
                     action={deleteShiftAction}
                   />
                 ) : null}
@@ -59,7 +58,7 @@ export function StaffingPersonalRows({
             ))}
             {cell?.away.map((block) => (
               <p key={block.id} className="flex min-h-11 items-center text-base text-muted">
-                {words.away}
+                {t("staffing.week.away")}
                 {block.note ? ` · ${block.note}` : ""}
               </p>
             ))}

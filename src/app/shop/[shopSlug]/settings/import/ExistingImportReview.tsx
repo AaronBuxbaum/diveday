@@ -7,38 +7,53 @@ import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
+import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/records/import";
 import { importCorrectionCsv, mapImportColumns } from "@/lib/records/import-column-mapping";
 import { normalizeImportKey } from "@/lib/records/import-key";
 import { type FileImportReview, reviewExistingImportAction } from "./review-actions";
 
-export type ExistingImportCopy = {
-  choose: string;
-  chooseAnother: string;
-  mapping: string;
-  unmapped: string;
-  review: string;
-  submit: string;
-  busy: string;
-  safety: string;
-  preview: string;
-  row: string;
-  outcome: string;
-  correction: string;
-  correctionFilename: string;
-  failed: string;
-  stale: string;
-  result: string;
-  fileType: string;
-  sites: string;
-  creatures: string;
-  outcomes: Record<"create" | "update" | "duplicate" | "skip" | "processed", string>;
-  counts: Record<string, string>;
-  errors: Record<string, string>;
-  mappingRequired: string;
-  issues: Record<string, string>;
-  unknownIssue: string;
+const OUTCOMES = ["processed", "create", "update", "duplicate", "skip"] as const;
+
+const ERROR_KEYS: Record<string, StaffMessageKey> = {
+  invalid_mapping: "gear.import.existing.mappingRequired",
+  wrong_files: "gear.import.existing.wrongFiles",
+  file_empty: "gear.import.existing.fileEmpty",
+  file_too_large: "gear.import.existing.fileTooLarge",
+  too_many_rows: "gear.import.existing.tooManyRows",
+  too_many_columns: "gear.import.existing.tooManyColumns",
+  cell_too_long: "gear.import.existing.cellTooLong",
+  no_name_column: "gear.import.existing.noName",
+  no_gear_column: "gear.import.existing.noGear",
+  no_slug_column: "gear.import.existing.noGuide",
+  not_authorized: "gear.import.existing.notAuthorized",
 };
+
+const COUNT_KEYS: Record<string, StaffMessageKey> = {
+  unitsCreated: "gear.import.existing.unitsCreated",
+  unitsMatched: "gear.import.existing.unitsMatched",
+  eventsAdded: "gear.import.existing.eventsAdded",
+  eventsSkipped: "gear.import.existing.eventsSkipped",
+  assignmentsAdded: "gear.import.existing.assignmentsAdded",
+  assignmentsSkipped: "gear.import.existing.assignmentsSkipped",
+  assignmentsUnmatched: "gear.import.existing.assignmentsUnmatched",
+  rowsSkipped: "gear.import.existing.rowsSkipped",
+  updated: "gear.import.existing.updated",
+  created: "gear.import.existing.created",
+  deleted: "gear.import.existing.deleted",
+  skipped: "gear.import.existing.skipped",
+  guides: "gear.import.existing.guides",
+  creaturesSkipped: "gear.import.existing.creaturesSkipped",
+};
+
+function issueText(t: StaffTranslator, issue: string) {
+  const key = `gear.import.existing.issues.${issue}` as StaffMessageKey;
+  return t.has(key) && typeof t.raw(key) === "string"
+    ? t(key)
+    : t("gear.import.existing.unknownIssue");
+}
+
 type Picked = { file: File; grid: string[][]; mapping: string[]; type: string };
 
 /** Files remain local until review. Each response belongs to one file/mapping generation. */
@@ -50,13 +65,12 @@ function ExistingImportVisit({
   kind,
   columns,
   aliases = {},
-  copy,
 }: {
   kind: "gear" | "sites";
   columns: Record<string, readonly string[]>;
   aliases?: Record<string, string>;
-  copy: ExistingImportCopy;
 }) {
+  const t = useStaffTranslations();
   const [picked, setPicked] = useState<Picked[]>([]);
   const [result, setResult] = useState<FileImportReview | null>(null);
   const [pending, startTransition] = useTransition();
@@ -148,14 +162,16 @@ function ExistingImportVisit({
     );
   return (
     <div className="mt-5 space-y-5">
-      <p className="text-sm text-muted">{copy.safety}</p>
+      <p className="text-sm text-muted">
+        {t(kind === "gear" ? "gear.import.existing.gearSafety" : "gear.import.existing.siteSafety")}
+      </p>
       <label
         className={buttonClass({
           variant: "secondary",
           className: "cursor-pointer has-[:focus-visible]:focus-ring",
         })}
       >
-        {picked.length ? copy.chooseAnother : copy.choose}
+        {picked.length ? t("gear.import.existing.chooseAnother") : t("gear.import.existing.choose")}
         <input
           ref={readFileChosenBeforeHydration}
           type="file"
@@ -168,14 +184,14 @@ function ExistingImportVisit({
         />
       </label>
       {picked.length && !valid ? (
-        <p className="text-sm text-muted">{copy.mappingRequired}</p>
+        <p className="text-sm text-muted">{t("gear.import.existing.mappingRequired")}</p>
       ) : null}
-      {reading ? <p className="text-sm text-muted">{copy.busy}</p> : null}
+      {reading ? <p className="text-sm text-muted">{t("words.busy.importing")}</p> : null}
       {byPlace(picked, (file, index) => (
         <section className="min-w-0 space-y-4">
           <h3 className="break-words font-medium">{file.file.name}</h3>
           {kind === "sites" ? (
-            <Field label={copy.fileType}>
+            <Field label={t("gear.import.existing.fileType")}>
               <select
                 className={controlClass}
                 value={file.type}
@@ -191,12 +207,15 @@ function ExistingImportVisit({
                   });
                 }}
               >
-                <option value="sites">{copy.sites}</option>
-                <option value="creatures">{copy.creatures}</option>
+                <option value="sites">{t("gear.import.existing.sites")}</option>
+                <option value="creatures">{t("gear.import.existing.creatures")}</option>
               </select>
             </Field>
           ) : null}
-          <ChoiceFieldset legend={copy.mapping} className="grid gap-3 sm:grid-cols-2">
+          <ChoiceFieldset
+            legend={t("gear.import.existing.mapping")}
+            className="grid gap-3 sm:grid-cols-2"
+          >
             {byPlace(file.grid[0] ?? [], (header, column) => (
               <Field label={`${column + 1}. ${header}`}>
                 <select
@@ -208,7 +227,7 @@ function ExistingImportVisit({
                     change(index, { mapping });
                   }}
                 >
-                  <option value="">{copy.unmapped}</option>
+                  <option value="">{t("gear.import.existing.unmapped")}</option>
                   {columns[file.type].map((field) => (
                     <option key={field} value={field}>
                       {field}
@@ -219,17 +238,17 @@ function ExistingImportVisit({
             ))}
           </ChoiceFieldset>
           <p className="text-sm text-muted">
-            {copy.preview} · {Math.min(60, Math.max(0, file.grid.length - 1))} /{" "}
-            {Math.max(0, file.grid.length - 1)}
+            {t("gear.import.existing.preview")} · {Math.min(60, Math.max(0, file.grid.length - 1))}{" "}
+            / {Math.max(0, file.grid.length - 1)}
           </p>
           {result?.rows?.[index] ? (
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-              {Object.entries(copy.outcomes).map(([outcome, label]) => {
+              {OUTCOMES.map((outcome) => {
                 const count =
                   result.rows?.[index]?.filter((row) => row.outcome === outcome).length ?? 0;
                 return count ? (
                   <li key={outcome}>
-                    {label}: {count}
+                    {t(`gear.import.existing.${outcome}`)}: {count}
                   </li>
                 ) : null;
               })}
@@ -238,13 +257,13 @@ function ExistingImportVisit({
           <section
             // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard scrolling for a wide CSV table.
             tabIndex={0}
-            aria-label={`${copy.preview}: ${file.file.name}`}
+            aria-label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
             className="overflow-x-auto focus-visible:focus-ring"
           >
             <Table minWidth="40rem">
               <THead>
-                <Th>{copy.row}</Th>
-                <Th>{copy.outcome}</Th>
+                <Th>{t("gear.import.existing.row")}</Th>
+                <Th>{t("gear.import.existing.outcome")}</Th>
                 {byPlace(file.grid[0] ?? [], (header) => (
                   <Th>{header}</Th>
                 ))}
@@ -258,16 +277,12 @@ function ExistingImportVisit({
                     <Tr>
                       <Td>{at + 2}</Td>
                       <Td>
-                        {outcome ? copy.outcomes[outcome.outcome] : copy.stale}
+                        {outcome
+                          ? t(`gear.import.existing.${outcome.outcome}`)
+                          : t("gear.import.existing.stale")}
                         {outcome?.issues.length ? (
                           <p className="break-words text-xs text-muted">
-                            {outcome.issues
-                              .map(
-                                (issue) =>
-                                  (Object.hasOwn(copy.issues, issue) && copy.issues[issue]) ||
-                                  copy.unknownIssue,
-                              )
-                              .join(" ")}
+                            {outcome.issues.map((issue) => issueText(t, issue)).join(" ")}
                           </p>
                         ) : null}
                       </Td>
@@ -285,24 +300,26 @@ function ExistingImportVisit({
           {result?.rows?.[index]?.some(needsAttention) ? (
             <a
               className={buttonClass({ variant: "secondary" })}
-              download={copy.correctionFilename}
+              download={t("gear.import.existing.correctionFilename")}
               href={`data:text/csv;charset=utf-8,${encodeURIComponent(
                 importCorrectionCsv(file.grid, result.rows[index].filter(needsAttention)),
               )}`}
             >
-              {copy.correction}
+              {t("gear.import.existing.correction")}
             </a>
           ) : null}
         </section>
       ))}
-      {result?.error ? <FormStatus>{copy.errors[result.error] ?? copy.failed}</FormStatus> : null}
+      {result?.error ? (
+        <FormStatus>{t(ERROR_KEYS[result.error] ?? "gear.import.existing.failed")}</FormStatus>
+      ) : null}
       {result?.completed ? (
         <div className="space-y-2">
-          <p className="font-medium">{copy.result}</p>
+          <p className="font-medium">{t("gear.import.existing.result")}</p>
           <dl className="grid gap-2 sm:grid-cols-2">
             {Object.entries(result.counts ?? {}).map(([key, value]) => (
               <div key={key} className="flex justify-between gap-3">
-                <dt>{copy.counts[key] ?? key}</dt>
+                <dt>{COUNT_KEYS[key] ? t(COUNT_KEYS[key]) : key}</dt>
                 <dd className="tabular-nums">{value}</dd>
               </div>
             ))}
@@ -316,7 +333,7 @@ function ExistingImportVisit({
             disabled={!valid || pending || reading}
             onClick={() => run(false)}
           >
-            {pending ? copy.busy : copy.review}
+            {pending ? t("words.busy.importing") : t("gear.import.existing.review")}
           </button>
           {result?.rows && !result.error ? (
             <button
@@ -326,8 +343,8 @@ function ExistingImportVisit({
               onClick={() => run(true)}
             >
               {pending
-                ? copy.busy
-                : `${copy.submit} (${result.rows?.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0) ?? 0})`}
+                ? t("words.busy.importing")
+                : `${t("gear.import.existing.submit")} (${result.rows?.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0) ?? 0})`}
             </button>
           ) : null}
         </div>

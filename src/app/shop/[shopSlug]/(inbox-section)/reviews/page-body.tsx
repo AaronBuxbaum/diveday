@@ -13,6 +13,7 @@ import {
 } from "@/features/after-the-dive/reviews-page";
 import { STAFF_PULSE_CATEGORY_KEYS } from "@/i18n/next-dive-labels";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { ratingIsWithheld, reviewsToRepublishForRating } from "@/lib/after-the-dive/reviews";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
@@ -23,7 +24,6 @@ import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { StaffListPagination } from "../../_components/StaffListPagination";
 import {
-  type BulkPublishCopy,
   PublishAllButton,
   PublishAllProvider,
   PublishAllStatus,
@@ -40,9 +40,27 @@ import {
 } from "../../reviews/_components/review-assists";
 import { PULSE_NOTICES, REVIEW_REASON_KEYS } from "../../reviews/_components/review-page-copy";
 import { reviewReplyContext } from "../../reviews/_components/review-reply-context";
-import { reviewRowCopy } from "../../reviews/_components/review-row-copy";
 import { pulseReaderOrInbox } from "../../reviews/_lib/pulse-reader";
 import { markPulseAddressedAction } from "../../reviews/actions";
+
+const REVIEW_WORDS = [
+  "reviews.notice",
+  "reviews.reply",
+  "reviews.publish",
+  "reviews.republish",
+  "reviews.hide",
+  "reviews.hideConfirm",
+  "reviews.hideReasonLabel",
+  "reviews.hideReasonPlaceholder",
+  "reviews.hideNoteLabel",
+  "reviews.holdThanks",
+  "reviews.passThanks",
+  "reviews.markStandout",
+  "reviews.removeStandout",
+  "shared.undoToast",
+  "words.busy.saving",
+  "words.busy.undoing",
+] as const;
 
 /**
  * **Reviews is a worklist first** (ADR 20260827-people-not-lists, decision 3; the language is
@@ -80,7 +98,7 @@ export async function ReviewsPageBody({
       monthStart,
       canReadPulses,
     }),
-    reviewReplyContext(db, shop, session.user.personId, t),
+    reviewReplyContext(db, shop, session.user.personId),
   ]);
   const canManageSettings = can.manageSettings;
   // Whether DiveDay has stopped publishing this shop's rating as a machine-readable claim.
@@ -88,21 +106,11 @@ export async function ReviewsPageBody({
   // `noticeFromParam`, never a bare lookup: the param is attacker-supplied.
   const pulseNotice = noticeFromParam(notice, PULSE_NOTICES);
   const base = shopPath(shopSlug, "reviews");
-  const rowCopy = reviewRowCopy(t);
   /** The reason list, worded once for every row's picker. */
   const hideReasons = REVIEW_MODERATION_REASONS.map((reason) => ({
     value: reason,
     label: t(REVIEW_REASON_KEYS[reason]),
   }));
-  /**
-   * `t.raw`, not `t`: these carry a `{count}` whose value is only known on the client, after the
-   * action answers.
-   */
-  const bulkCopy: BulkPublishCopy = {
-    publishedManyOne: t.raw("reviews.notice.publishedManyOne"),
-    publishedManyOther: t.raw("reviews.notice.publishedManyOther"),
-    error: t("reviews.notice.error"),
-  };
   const pageHref = (target: number) => reviewsPageHref(base, narrow, target);
 
   const published = moderatedPage.reviews.filter((review) => review.isPublished);
@@ -117,23 +125,18 @@ export async function ReviewsPageBody({
   const nothingAtAll = waitingPage.total === 0 && moderatedPage.total === 0;
 
   const assists = await loadReviewAssists(db, shop, waitingPage.reviews, canManageSettings);
-  const rows = (reviews: StaffReview[], group: ReviewGroup) =>
-    reviews.map((review) => (
-      <ReviewLedgerRow
-        key={review.id}
-        review={review}
-        group={group}
-        shopSlug={shopSlug}
-        locale={locale}
-        timezone={timezone}
-        t={t}
-        reasonKeys={REVIEW_REASON_KEYS}
-        reasons={hideReasons}
-        copy={rowCopy}
-        reply={reply}
-        flags={group === "waiting" ? reviewFlagWords(assists, review.id, t) : []}
-      />
-    ));
+  const rowProps = (review: StaffReview, group: ReviewGroup) => ({
+    review,
+    group,
+    shopSlug,
+    locale,
+    timezone,
+    t,
+    reasonKeys: REVIEW_REASON_KEYS,
+    reasons: hideReasons,
+    reply,
+    flags: group === "waiting" ? reviewFlagWords(assists, review.id, t) : [],
+  });
 
   return (
     <>
@@ -230,51 +233,65 @@ export async function ReviewsPageBody({
             }
           />
         ) : (
-          <PublishAllProvider>
-            <PublishAllStatus copy={bulkCopy} className="mb-4" />
+          <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={REVIEW_WORDS}>
+            <PublishAllProvider>
+              <PublishAllStatus className="mb-4" />
 
-            <ReviewRowProvider copy={rowCopy}>
-              <div className="space-y-10">
-                <ReviewThemes themes={assists.themes} t={t} />
-                {waitingPage.reviews.length > 0 ? (
-                  <section aria-labelledby="reviews-waiting">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <GroupLabel as="h2" id="reviews-waiting">
-                        {t("reviews.group.waiting", { count: waitingPage.total })}
+              <ReviewRowProvider>
+                <div className="space-y-10">
+                  <ReviewThemes themes={assists.themes} t={t} />
+                  {waitingPage.reviews.length > 0 ? (
+                    <section aria-labelledby="reviews-waiting">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <GroupLabel as="h2" id="reviews-waiting">
+                          {t("reviews.group.waiting", { count: waitingPage.total })}
+                        </GroupLabel>
+                        {waitingIds.length > 1 ? (
+                          <PublishAllButton
+                            reviewIds={waitingIds}
+                            label={t("reviews.publishAll", { count: waitingIds.length })}
+                            pendingLabel={t("words.busy.saving")}
+                            className={buttonClass({ variant: "link", size: "sm", flush: true })}
+                          />
+                        ) : null}
+                      </div>
+                      <ul className="mt-2">
+                        {waitingPage.reviews.map((review) => (
+                          <ReviewLedgerRow key={review.id} {...rowProps(review, "waiting")} />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+
+                  {published.length > 0 ? (
+                    <section aria-labelledby="reviews-published">
+                      <GroupLabel as="h2" id="reviews-published">
+                        {t("reviews.group.published", { count: groups.published })}
                       </GroupLabel>
-                      {waitingIds.length > 1 ? (
-                        <PublishAllButton
-                          reviewIds={waitingIds}
-                          label={t("reviews.publishAll", { count: waitingIds.length })}
-                          pendingLabel={t("words.busy.saving")}
-                          className={buttonClass({ variant: "link", size: "sm", flush: true })}
-                        />
-                      ) : null}
-                    </div>
-                    <ul className="mt-2">{rows(waitingPage.reviews, "waiting")}</ul>
-                  </section>
-                ) : null}
+                      <ul className="mt-2">
+                        {published.map((review) => (
+                          <ReviewLedgerRow key={review.id} {...rowProps(review, "published")} />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
 
-                {published.length > 0 ? (
-                  <section aria-labelledby="reviews-published">
-                    <GroupLabel as="h2" id="reviews-published">
-                      {t("reviews.group.published", { count: groups.published })}
-                    </GroupLabel>
-                    <ul className="mt-2">{rows(published, "published")}</ul>
-                  </section>
-                ) : null}
-
-                {hidden.length > 0 ? (
-                  <section aria-labelledby="reviews-hidden">
-                    <GroupLabel as="h2" id="reviews-hidden">
-                      {t("reviews.group.hidden", { count: groups.hidden })}
-                    </GroupLabel>
-                    <ul className="mt-2">{rows(hidden, "hidden")}</ul>
-                  </section>
-                ) : null}
-              </div>
-            </ReviewRowProvider>
-          </PublishAllProvider>
+                  {hidden.length > 0 ? (
+                    <section aria-labelledby="reviews-hidden">
+                      <GroupLabel as="h2" id="reviews-hidden">
+                        {t("reviews.group.hidden", { count: groups.hidden })}
+                      </GroupLabel>
+                      <ul className="mt-2">
+                        {hidden.map((review) => (
+                          <ReviewLedgerRow key={review.id} {...rowProps(review, "hidden")} />
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                </div>
+              </ReviewRowProvider>
+            </PublishAllProvider>
+          </StaffIntlProvider>
         )}
       </div>
 

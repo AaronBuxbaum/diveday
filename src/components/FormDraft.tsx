@@ -189,8 +189,10 @@ export function FormDraft({ form, draft, actions, copy }: FormDraftProps) {
       event.preventDefault();
       const submitter = event.submitter;
       const version = revision.current;
+      const submitEventOver = new Promise<void>((resolve) => setTimeout(resolve, 0));
       void (async () => {
         let submittedVersion = version;
+        await submitEventOver;
         await settled;
         while (mounted) {
           capture(element);

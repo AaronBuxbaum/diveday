@@ -4,10 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { GEAR_IMPORT_ALIASES, GEAR_IMPORT_COLUMNS } from "@/features/gear/gear-import";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { router } from "@/test/client-navigation";
 import { ExistingImportReview } from "./ExistingImportReview";
-import { existingImportCopy } from "./existing-import-copy";
 
 vi.mock("./review-actions", () => ({ reviewExistingImportAction: vi.fn() }));
 
@@ -19,12 +18,17 @@ const gearHistory = "Tag,serviced_on\nTANK-1,2026-01-01\n";
 
 function review() {
   return (
-    <ExistingImportReview
-      kind="gear"
-      columns={{ gear: GEAR_IMPORT_COLUMNS }}
-      aliases={GEAR_IMPORT_ALIASES}
-      copy={existingImportCopy(staffTranslator("en-US"), "gear")}
-    />
+    <StaffIntlProvider
+      locale="en-US"
+      timeZone="America/New_York"
+      namespaces={["gear.import.existing", "words.busy.importing"]}
+    >
+      <ExistingImportReview
+        kind="gear"
+        columns={{ gear: GEAR_IMPORT_COLUMNS }}
+        aliases={GEAR_IMPORT_ALIASES}
+      />
+    </StaffIntlProvider>
   );
 }
 
