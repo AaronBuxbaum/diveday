@@ -51,7 +51,7 @@ function decoyPasswordHash(): Promise<string> {
 /**
  * The whole credentials decision in one testable function: active account,
  * matching password, and at least one staff role — anything less is null,
- * with no hint which check failed (ADR-0006).
+ * with no hint which check failed (ADR 20260824-migrate-staff-auth-to-better-auth).
  *
  * "No hint" includes *how long it took*. Every path through this function runs
  * exactly one bcrypt compare, against the account's stored hash when there is
@@ -112,7 +112,7 @@ export async function verifyCredentials(
   const roles = roleRows.map((r) => r.role);
 
   // Staff-only surface for now; customer sign-in arrives with the milestone
-  // that needs it (ADR-0006).
+  // that needs it (ADR 20260824-migrate-staff-auth-to-better-auth).
   if (!isStaff(roles)) return null;
 
   // Exact compared row, retained only by the issuing request for an under-lock recheck.

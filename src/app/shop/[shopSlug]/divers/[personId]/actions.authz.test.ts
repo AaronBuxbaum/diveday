@@ -35,7 +35,7 @@ const ctx = fileScopedShopContext();
  * "Refund" moves money out, and "Erase" destroys identifying and medical data
  * one way. `divers/[personId]/page.tsx` hides each from the roles that may not
  * use it, but hiding is a courtesy — a form post reaches the action regardless,
- * which is exactly what ADR-0006 says a UI check is never allowed to be the only
+ * which is exactly what ADR 20260824-migrate-staff-auth-to-better-auth says a UI check is never allowed to be the only
  * layer. Each test below runs the real action against a real seeded shop and
  * asserts both the refusal notice and that the row is as it was.
  *

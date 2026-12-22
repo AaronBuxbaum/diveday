@@ -66,7 +66,7 @@ export const EXCLUDED_TABLES = [
   "notification_rate_limit_state", // provider coordination, not shop records
   "rate_limit_buckets", // abuse-control counters keyed by hash, not shop records
   "shop_stripe_accounts", // provider linkage, useless outside Stripe
-  // What the shop pays DiveDay (ADRs 20261007-subscription-billing, 20261022-pricing-ab-test):
+  // What the shop pays DiveDay (ADRs 20261007-subscription-billing, 20261108-configured-pricing):
   // DiveDay's own billing of the shop, not a record the shop keeps. Ids on DiveDay's
   // Stripe account mean nothing elsewhere; the invoices are Stripe's, emailed to the owner.
   "shop_subscriptions",

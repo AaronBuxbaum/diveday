@@ -2,7 +2,6 @@
 
 - **Status:** Superseded on 2026-09-19 by [One idea](../20260919-one-idea/README.md), on the owner's read of round 2 ("still not thinking big enough; the whole thing, top-down, needs complete rethinking"). The floor's type, colour, decoration and icon rows (22a, 22b, 22c, 22i) and round 2's surface stand and land first under any pick there; the three directions were three skins on one skeleton, and H-20260918-three-directions-inset-b is withdrawn. Nothing shipped from it
 - **Date:** 2026-09-18
-- **ADR:** [20260918-nothing-to-explain](../../../architecture/decisions/20260918-nothing-to-explain.md)
 - **Published:** https://claude.ai/artifact/NDrtPgYPW4zDyeT7w8BCe2
 
 The fifteenth design canvas. The owner's brief on 2026-09-18: increasingly unhappy with the design;

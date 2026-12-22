@@ -31,7 +31,7 @@ import { IncludedList } from "./IncludedList";
 
 /**
  * The feature page's sentences that state the plan's terms, for the configured offer (ADR
- * 20261022-pricing-ab-test).
+ * 20261108-configured-pricing).
  */
 function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerms, locale: string) {
   const params = planCopyParams(offer, locale);
@@ -61,7 +61,7 @@ export async function FeaturePageBody({
 }: {
   slug: FeaturePageSlug;
   locale: DiverLocale;
-  /** The configured offer and its numbers (ADR 20261022-pricing-ab-test). */
+  /** The configured offer and its numbers (ADR 20261108-configured-pricing). */
   offer: PlanTerms;
 }) {
   "use cache";

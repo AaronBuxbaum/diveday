@@ -92,7 +92,7 @@ next candidate.
 
 ## Extension, 2026-11-08
 
-[Concept leaves](20261108-concept-leaves.md) adds resolved importer-first ownership checks and
+[Feature areas](20261121-feature-areas.md) adds resolved importer-first ownership checks and
 focused hand-written graph helpers. Existing layer direction and public feature contracts remain.
 
 ## Amendment, 2026-11-21

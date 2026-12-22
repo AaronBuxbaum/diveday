@@ -1,6 +1,6 @@
 # 20260910-one-region-in-us-east-2 — The whole estate moves to us-east-2, and the two things that cannot follow get stacks of their own
 
-- **Status:** Superseded by [20260924-one-region-in-us-east-1](20260924-one-region-in-us-east-1.md) (the region; the stack split stands)
+- **Status:** Accepted for the stack split. The region is replaced by [20260924-one-region-in-us-east-1](20260924-one-region-in-us-east-1.md); read every `us-east-2` below as the primary region.
 - **Date:** 2026-09-10
 
 ## Context

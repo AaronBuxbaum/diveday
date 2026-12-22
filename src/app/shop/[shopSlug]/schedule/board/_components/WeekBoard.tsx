@@ -125,8 +125,7 @@ export type BuilderWeek = LastYearWeekView & {
   days: WeekDay[];
   spans: WeekSpan[];
   /**
-   * **The days in this week nobody put a boat on, that somebody asked for** (ADR 20260919-one-idea,
-   * slice 23f — "a request is a day someone asked for, drawn as a ghost on the week").
+   * **The days in this week nobody put a boat on, that somebody asked for**.
    */
   asked: WeekAsk[];
   /** "2 days" — how many are below, said once at the section's head. */
@@ -208,8 +207,7 @@ function AllUnpricedNotice({ children, className = "" }: { children: string; cla
  * and trip so a control in this grid hands focus back to itself.
  */
 /**
- * **The week, as a run of days.** ADR 20260919-one-idea, decision I · Tide, slice 23f: "the week is
- * a pinch".
+ * **The week, as a run of days.**
  */
 export function WeekBoard({
   week,

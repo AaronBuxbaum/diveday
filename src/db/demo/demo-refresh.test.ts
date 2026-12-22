@@ -178,8 +178,7 @@ describe("refreshCanonicalDemoSchedule", () => {
   it("leaves the staff and their logins in place while it restores the schedule", async () => {
     // This pass runs unattended against the shop the marketing site points at,
     // so what it must never do is take the demo's sign-ins with it —
-    // `resetDemoSchedule` restores only the playground half by design (ADR
-    // 20260718-demo-mode), and nothing else here would notice if that changed.
+    // `resetDemoSchedule` restores only the playground half by design, and nothing else here would notice if that changed.
     const { db, shop } = historyCtx;
     await ageTheBoard(db, shop.id, (await runwayDays(db, shop.id)) + 2);
 

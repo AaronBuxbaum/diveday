@@ -4,7 +4,7 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 /**
- * **A word the product says once is written once** (issue #2770, docs ADR 20260908-one-hand).
+ * **A word the product says once is written once** (issue #2770).
  *
  * `locales/<locale>/words.json` holds the invariant words: a progress verb (`words.busy.saving`),
  * a dismissal (`words.dismiss.neverMind`), a speech act (`words.did.copied`). A staff key whose

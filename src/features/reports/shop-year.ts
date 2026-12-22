@@ -6,10 +6,7 @@ import {
 } from "@/lib/time/calendar-date";
 
 /**
- * **The shop's year, read from the days it already has** (ADR
- * 20260908-one-hand, decision 6, lever T).
- *
- * The year is the log read from far enough away: nothing is entered for it and
+ * **The shop's year, read from the days it already has**: the year is the log read from far enough away: nothing is entered for it and
  * nothing is computed that the departures do not already say. This module is
  * the arithmetic half — the strip of days, the four figures, the sites in
  * order, and the two rules that keep the page honest about a year that is not

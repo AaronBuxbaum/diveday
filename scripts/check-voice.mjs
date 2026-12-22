@@ -705,7 +705,7 @@ export const HOUSE_PHRASE_ALLOWLIST = new Set([
   "lee una persona",
   "la lista completa",
   "comisión por reserva",
-  // A defined term (ADR 20261022-pricing-ab-test) that must not drift between pages.
+  // A defined term (ADR 20261108-configured-pricing) that must not drift between pages.
   "the card money",
   "card money taken",
   "money taken through",

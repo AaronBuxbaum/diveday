@@ -346,8 +346,7 @@ describe("one fact of scale", () => {
 });
 
 /**
- * **Five refunds owed on one cancelled boat is one job, not five** (ADR
- * 20260911-clear-the-deck; principle 9). Each row used to repeat "You
+ * **Five refunds owed on one cancelled boat is one job, not five**. Each row used to repeat "You
  * cancelled the departure and the money couldn’t go back by card" at equal
  * weight, so a staffer read one fact five times and the five names were the
  * only thing that differed.

@@ -429,7 +429,7 @@ describe("checkout completion", () => {
 
   it("never marks a canceled booking paid from a checkout completed after the cancel (security review finding)", async () => {
     // A diver can cancel/reschedule their own booking (docs ADR
-    // 20260727-diver-self-service-cancel) while a Stripe Checkout for that
+    // 20260821-the-diver-may-release-their-own-seat) while a Stripe Checkout for that
     // same booking is still open in another tab; completing it afterward
     // must not attribute the payment to a booking that no longer exists.
     const { db, shop, reef, bookingIds } = await checkoutContext();

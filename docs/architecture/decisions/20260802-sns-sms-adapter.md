@@ -2,11 +2,10 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-02
-- **Supersedes:** [20260721-sms-whatsapp-notifications](20260721-sms-whatsapp-notifications.md)
 
 ## Context
 
-[20260721-sms-whatsapp-notifications](20260721-sms-whatsapp-notifications.md) added the courtesy
+DiveDay first added the courtesy
 SMS channel used by the scheduled reminder cadence and the post-trip recap, behind a Twilio-backed
 `SmsProvider` seam. That Twilio account was never actually provisioned — `TWILIO_*` stayed unset in
 every environment, bypassed in `scripts/check-env.mjs` — so the channel shipped dormant. The product
@@ -20,7 +19,7 @@ different provider (Twilio again, or another) can be substituted later without t
 
 WhatsApp is dropped from this seam entirely, not carried forward: AWS SNS has no WhatsApp delivery
 path at all (that's a distinct Meta Business API integration Twilio happened to front as a
-convenience), and — as the superseded ADR's own follow-up confirmed — no WhatsApp UI or copy was
+convenience), and — as a follow-up confirmed — no WhatsApp UI or copy was
 ever wired up anywhere in the app. Carrying a `channel: "sms" | "whatsapp"` field for a value no
 provider can serve and no caller ever passes is exactly the unused-carrying-cost this record is
 meant to avoid. Add a WhatsApp adapter alongside this one, behind the same interface, if that's ever
@@ -53,6 +52,7 @@ explicitly requested.
   (`retryable`, `httpStatus`, `errorCode`, `detail`) for parity and because `recordNotificationDelivery`
   already accepts either shape — this was previously a bare `{ status: "failed" }` under Twilio,
   which threw away information the SES-equivalent classification now provides.
+- **A number is texted only if it is already E.164** (`smsRecipient`); DiveDay never guesses a country code.
 - **`SmsMessage` drops its `channel` field.** `{ to, body }` is the whole shape now; every call site
   already only ever passed `channel: "sms"`.
 

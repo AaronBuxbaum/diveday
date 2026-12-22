@@ -83,8 +83,7 @@ words. Once a session has ended, nothing more is signed or recorded for it.
   readiness link already proves the enrollment. The **forms-only link** (`course_forms`) is what
   staff copy or send when the release is signed and the forms are not. It opens this page and signs
   there (`verifyCourseFormsLink`), and every other `/ready` door refuses it, so a link handed over
-  the counter cannot read or change the diver's trip prep. A live one is **reused, not reissued**
-  (the waiver link's rule, ADR 20260820-waiver-links-are-reused-not-reissued): the row keeps a copy
+  the counter cannot read or change the diver's trip prep. A live one is **reused, not reissued**: the row keeps a copy
   of the token sealed under `SECRET_ENCRYPTION_KEY` (`booking_capabilities.token_sealed`, this
   purpose only, nulled on revocation), and a second send hands back the same URL. The page refuses
   a held seat (identity unconfirmed) the way the rest of `/ready` does, and its action goes through

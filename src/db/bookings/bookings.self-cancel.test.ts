@@ -13,7 +13,7 @@ import { bookVisitor, seededContextFor } from "./bookings.test-support";
 const ctx = fileScopedShopContext();
 const seededContext = seededContextFor(ctx);
 
-describe("selfCancelBooking (diver self-service, docs ADR 20260727-diver-self-service-cancel)", () => {
+describe("selfCancelBooking (diver self-service, docs ADR 20260821-the-diver-may-release-their-own-seat)", () => {
   it("cancels a plain booked seat", async () => {
     const { db, shop, open } = await seededContext();
     const booked = await bookVisitor(db, shop.id, open.id);

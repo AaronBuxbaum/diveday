@@ -671,8 +671,7 @@ export async function getMonthlyReport(
   // was fully displaced by an attacker with two bookings per invented slug.
   const readReferredTotals = async () => partnerReferredSeatsForWindow(db, shopId, inWindow);
 
-  // **The row lever W adds to the month** (ADR 20260908-one-hand, decision
-  // 6): seats a diver's own link brought. Counted on this window's live
+  // **The row lever W adds to the month**: seats a diver's own link brought. Counted on this window's live
   // departures, the basis every other figure on this page uses, and kept apart
   // from `partnerReferredSeats` above — a hotel and a friend are not the same
   // fact.

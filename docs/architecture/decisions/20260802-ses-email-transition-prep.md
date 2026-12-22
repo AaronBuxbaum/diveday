@@ -1,16 +1,11 @@
 # 20260802-ses-email-transition-prep — Provision dormant SES/SNS infra ahead of a possible Resend swap
 
-- **Status:** Superseded by [20260803-ses-sole-email-provider](20260803-ses-sole-email-provider.md)
+- **Status:** Accepted: the AWS-side infrastructure below is the live provider's ([20260803-ses-sole-email-provider](20260803-ses-sole-email-provider.md)); its "ahead of a possible swap" framing is past
 - **Date:** 2026-08-02
-
-> The AWS-side infra provisioned here still stands as written. What's superseded is the framing —
-> this was prep "ahead of a possible Resend swap"; the swap happened, Resend is removed, and this
-> infra is no longer dormant groundwork but the live (if not yet fully activated) provider's
-> foundation.
 
 ## Context
 
-[20260718-resend-transactional-email](20260718-resend-transactional-email.md) put Resend behind the
+DiveDay first put Resend behind the
 `notify()` seam in `src/lib/messages/notifications/` specifically so the provider could be swapped later
 without touching booking/waiver flows. Resend's free tier caps at 1,000 emails/month; that isn't a
 real ceiling yet, but Aaron wants the AWS side of a future SES cutover ready in advance so the actual

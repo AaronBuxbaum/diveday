@@ -23,12 +23,10 @@ the same morning instead of with a month of modeling arguments.
 DiveDay has no boat entity — **a trip *is* the boat-day**. Two roadmap items block on that one
 missing model:
 
-- [roadmap §4 — Multi-boat / multi-shop configuration](../product/archive/roadmap-20261110.md#4-multi-boat--multi-shop-configuration):
-  a shop running several boats can see all departures, move divers and crew carefully, and avoid
-  collisions ([brainstorm: multi-boat day orchestration](../product/archive/brainstorm-20261110.md#staff-operations)).
-- [roadmap — Private / buyout charters](../product/archive/roadmap-20261110.md#private--buyout-charters):
-  quote → contract → deposit → the departure withdrawn from public sale
-  ([brainstorm: charter inquiry to quote](../product/archive/brainstorm-20261110.md#diver-experience-and-growth)).
+- **Multi-boat / multi-shop configuration:** a shop running several boats can see all departures,
+  move divers and crew carefully, and avoid collisions.
+- **Private / buyout charters:** quote → contract → deposit → the departure withdrawn from public
+  sale.
 
 The roadmap's own instruction: *"design the two together, not separately."* This dossier does that.
 
@@ -76,7 +74,7 @@ migration cost against this list.
 | `trips-queries.ts` | Board keyset paging (`pagedUpcomingTripsWithCounts`), calendar feed (`upcomingTripsForCalendar`), staff schedule, offline-manifest window. Public listing has no visibility filter to apply — `status = 'scheduled'` is the only gate. |
 | `waitlist.ts`, `check-in.ts`, `trip-promos.ts`, `last-minute-list.ts`, `recap.ts`, `reminders.ts` | Per-trip flows; last-minute broadcast and waitlist must exclude a bought-out departure. |
 | `export.ts` / `import.ts` | The trips CSV is part of the **data-portability wedge** (roadmap §1); a boat column changes the export schema the read-API ADR will freeze. Add it early or version it later. |
-| `seed-trips.ts`, `seed-more-trips.ts`, `seed-cert-gates.ts`, `seed-bookings.ts`, `seed-cast.ts` | The seeded "boats" *are* trips; tests assert exact fullness per departure ("only the deep wreck may leave six seats"). Any seeded boat data lands as a new `seed-<scenario>.ts` module (ADR [20260803-seed-scenario-modules](decisions/20260803-seed-scenario-modules.md)). |
+| `seed-trips.ts`, `seed-more-trips.ts`, `seed-cert-gates.ts`, `seed-bookings.ts`, `seed-cast.ts` | The seeded "boats" *are* trips; tests assert exact fullness per departure ("only the deep wreck may leave six seats"). Any seeded boat data lands as a new `seed-<scenario>.ts` module (ADR [20261104-seed-is-one-context-and-named-sets](decisions/20261104-seed-is-one-context-and-named-sets.md)). |
 
 ### Surfaces (`src/app`, `src/features`, `e2e`)
 

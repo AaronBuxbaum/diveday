@@ -4,7 +4,7 @@
 //
 // `pnpm visual:report` answers "what did reg-suit say about this commit", and
 // reg-suit compares against the fork point from `main` (ADR
-// 20260919-stack-ci-cancels-superseded-layers). On a stacked pull request that
+// 20261003-every-stack-layer-runs-ci). On a stacked pull request that
 // report is the whole stack's delta: on #1948, layer 4 of four, it listed 336
 // changed surfaces of which the layer itself had moved 4. This reads the
 // layer's own slice instead, by comparing the `actual/` captures published for

@@ -28,8 +28,7 @@ test.describe("staff", () => {
   signedInAsOwner();
 
   /**
-   * **A course is sessions on days** (ADR 20260919-one-idea): the roster says when each course next
-   * runs, and "Not scheduled" is the state the row's Schedule act answers.
+   * The roster says when each course next runs; a row's Schedule act answers "Not scheduled".
    */
   test("the course roster says when each course next runs, and where it does not", async ({
     page,

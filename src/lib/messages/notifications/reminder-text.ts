@@ -25,7 +25,7 @@ export function reminderForecast(
  * Resolved against the recipient's own locale, the same as the email that
  * accompanies it (docs ADR 20260731-per-person-notification-locale) — no
  * downstream renderer picks words for a sent text, so this terminal renderer
- * composes its own (docs ADR 20260731-notification-locale);
+ * composes its own (docs ADR 20260731-per-person-notification-locale);
  * `src/features/messages/reminders.ts` decides who is reminded and hands over the facts.
  */
 export function reminderSmsBody(

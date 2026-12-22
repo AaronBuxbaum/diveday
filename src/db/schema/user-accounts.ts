@@ -6,7 +6,7 @@ import { peopleWithRemoved } from "./core";
 export const accountStatus = pgEnum("account_status", ["invited", "active", "disabled"]);
 
 /**
- * A login method attached to a person, not an identity; roles stay on `person_roles` (ADR-0006).
+ * A login method attached to a person, not an identity; roles stay on `person_roles` (ADR 20260824-migrate-staff-auth-to-better-auth).
  */
 export const userAccounts = pgTable(
   "user_accounts",

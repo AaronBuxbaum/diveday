@@ -2,8 +2,7 @@
 
 This is a source map, not a current bill, verified account plan or deployment inventory.
 `pnpm cost:report` reports those distinctions explicitly. Its generation time does not refresh
-historical evidence. Earlier estimates and completed proposals are preserved in the
-[November 10 archive](../product/archive/infrastructure-costs-and-risks-20261110.md).
+historical evidence.
 
 ## What can be measured
 

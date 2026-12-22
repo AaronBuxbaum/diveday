@@ -86,7 +86,7 @@ const DEMO_DAWN_CREW_ROLES: ReadonlySet<string> = new Set([
  * and every non-staff person (seeded customers plus any walk-ups the booking
  * flow created) — then re-seeds the schedule. The shop, its default waiver
  * template, staff, and their logins are deliberately left in place so the demo
- * session stays valid (docs ADR 20260718-demo-mode).
+ * session stays valid.
  *
  * Deletes run in the foreign-key order `deleteShopRows` derives from the
  * schema; what a reset keeps is `RESET_KEEPS` and `RESET_PERSON_SCOPED`.

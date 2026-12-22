@@ -1,12 +1,11 @@
 # 20260824-staff-session-live-revalidation — A disabled staff account loses every surface on its next request, not its next sign-in
 
-- **Status:** Accepted — extends [0006-auth](0006-auth.md), narrowing one of its accepted
-  consequences
+- **Status:** Accepted — narrows one accepted consequence of the first auth design
 - **Date:** 2026-08-24
 
 ## Context
 
-[0006-auth](0006-auth.md) chose stateless JWT sessions with no session table, and accepted this
+The first auth design chose stateless JWT sessions with no session table, and accepted this
 consequence explicitly: "JWT sessions mean role changes take effect on next sign-in, not
 instantly — fine at dive-shop scale; revisit with a session table if instant revocation ever
 matters."
@@ -51,7 +50,7 @@ JWT itself is the only record.
   tenant assert, which 404s on it. `people.shop_id` is never reassigned once a person row exists,
   so scoping by `personId` alone is unambiguous.
 - **The edge proxy's `authorized()` callback (`src/lib/accounts/auth.config.ts`) stops bouncing
-  `?session=ended` away from `/sign-in`.** The edge has no database access by design (ADR-0006)
+  `?session=ended` away from `/sign-in`.** The edge has no database access by design ([20260824-migrate-staff-auth-to-better-auth](20260824-migrate-staff-auth-to-better-auth.md))
   and can only ever see the same stale, `isStaff`-shaped JWT claims this whole fix exists to
   stop trusting — so its existing "already signed in, skip the sign-in form" shortcut would
   otherwise redirect a just-forced-out request straight back to `/shop/<slug>`, which
@@ -60,7 +59,7 @@ JWT itself is the only record.
 - **No session table, still.** This is a live re-check on the request path, not a revocation list
   — a disabled account's JWT still decodes successfully and still carries its original claims; it
   simply no longer passes the one gate every `/shop/**` surface already funnels through. The
-  0006-auth tradeoff (no session store, one fewer database write on every sign-in) is kept; only
+  original tradeoff (no session store, one fewer database write on every sign-in) is kept; only
   its "not instantly" half is narrowed to "one extra indexed read on every staff request."
 - **Not addressed here:** enrolling a second factor, step-up prompts on money/export/backup
   surfaces, an explicit "sign out everywhere" action, or a visible session list. Those remain
@@ -71,7 +70,7 @@ JWT itself is the only record.
 
 - **A session table (database-backed sessions).** Would allow true revocation (delete the row) and
   a real session list for free. Rejected for this narrower fix as more than the gap requires —
-  0006-auth's stated reason to avoid it (a customer/diver-account milestone that hasn't arrived,
+  The first design's stated reason to avoid it (a customer/diver-account milestone that hasn't arrived,
   plus an extra write on every sign-in) still holds. Worth revisiting if issue #701's remaining
   "session list" acceptance criterion is built; noted there rather than decided here.
 - **Shorten `session.maxAge`/`updateAge` instead.** Reduces the exposure window without removing
@@ -93,7 +92,7 @@ JWT itself is the only record.
 - A disabled, deleted, or fully-demoted staff member is signed out of every `/shop/**` surface on
   their very next request, with a plain-language reason on the sign-in page
   (`account.signIn.sessionEnded`) — rather than continuing to work, silently, for up to 30 days.
-- 0006-auth's accepted consequence "role changes take effect on next sign-in, not instantly" no
+- The first design's accepted consequence "role changes take effect on next sign-in, not instantly" no
   longer describes account status or complete role removal — only a role *change that keeps the
   account staff-shaped* (e.g. captain → manager) still waits for the next sign-in, since
   `isStaff(session.user.roles)` is still checked against the cached JWT claim first, and the live

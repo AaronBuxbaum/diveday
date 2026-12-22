@@ -6,8 +6,7 @@ built for actually exists, and whether the problems the product solves are probl
 That job is unusual enough to state plainly. Every persona DiveDay has been designed and reviewed
 against is synthetic — [personas.md](../personas.md) is a written frame, and the 165-task persona
 walkthrough was an evaluation of the product's own assumptions, not of a shop. The
-[review](../archive/comprehensive-review-20260802.md) records zero customer contact in the
-entire history of the project. So the product may be excellent against an imagined buyer, and one
+project has had no customer contact in its entire history. So the product may be excellent against an imagined buyer, and one
 real conversation is worth more than another review pass.
 
 A call that ends with "they weren't interested" and five specific reasons is a **success**. A call
@@ -106,7 +105,7 @@ more.
   anything?
 - How do those people end up on the list the boat leaves with?
 
-*(Feeds [../features/participant-types.md](../archive/participant-types-20260820.md), whose price and waiver
+*(Feeds participant types, whose price and waiver
 assumptions are inferred from published rate cards and nothing else. A shop that says "everyone dives,
 always" is a finding too — it demotes the whole subsystem.)*
 
@@ -234,8 +233,7 @@ Write it while it's warm. A call note that isn't written the same hour is a call
 
 Where it goes:
 
-- **Product findings** — something DiveDay does wrong or doesn't do — become tickets in
-  [features/story-backlog.md](../archive/story-backlog-20261110.md); safety findings follow the stop-the-line
+- **Product findings** — something DiveDay does wrong or doesn't do — become GitHub issues; safety findings follow the stop-the-line
   rule in [dive-operations.md](../stakeholders/dive-operations.md).
 - **A committed pilot** is V-04 evidence and a phase-progress note in
   [rollout.md](../rollout.md); the status lives in
