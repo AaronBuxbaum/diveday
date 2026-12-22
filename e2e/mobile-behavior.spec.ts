@@ -299,6 +299,7 @@ test.describe("touch manifest", () => {
     request,
   }) => {
     const { tripId, person } = await seededCrewToCount(request);
+    const waitingToSend = `${staff("shared.offlineManifest.reconcile.pendingWaiting", { count: 1 })} ${staff("manifest.deck.otherPhonesLater")}`;
     await page.goto(`/shop/blue-mantis/trips/${tripId}/manifest`, {
       waitUntil: "domcontentloaded",
     });
@@ -326,13 +327,7 @@ test.describe("touch manifest", () => {
     await expect(
       receipt.getByText(staff("manifest.deck.pendingReceipt"), { exact: true }),
     ).toBeVisible();
-    await expect(
-      page
-        .getByRole("status")
-        .getByText(staff("shared.offlineManifest.reconcile.pendingWaiting", { count: 1 }), {
-          exact: true,
-        }),
-    ).toBeVisible();
+    await expect(page.getByRole("status").getByText(waitingToSend, { exact: true })).toBeVisible();
     await openDeckPerson(page, person.fullName);
     await expect(page.locator('[data-deck-screen="person"]')).toContainText(
       staff("manifest.deck.pendingReceipt"),
@@ -350,13 +345,7 @@ test.describe("touch manifest", () => {
     await expect(page.locator('[data-deck-screen="person"]')).toContainText(
       staff("manifest.deck.pendingReceipt"),
     );
-    await expect(
-      page
-        .getByRole("status")
-        .getByText(staff("shared.offlineManifest.reconcile.pendingWaiting", { count: 1 }), {
-          exact: true,
-        }),
-    ).toBeVisible();
+    await expect(page.getByRole("status").getByText(waitingToSend, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: staff("manifest.deck.exception"), exact: true }).tap();
     await expect(crew.getByRole("button", { name: "Aboard — tap again to undo" })).toBeVisible();
     await context.setOffline(false);
