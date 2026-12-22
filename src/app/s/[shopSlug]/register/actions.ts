@@ -12,8 +12,7 @@ import {
 import { selfRegistrationReleaseDelivery } from "@/features/people/self-registration-delivery";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
-import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestTranslator } from "@/i18n/request";
 import { rentalFitSizeText } from "@/lib/gear/rental-fit-text";
 import {
   hasContactPath,
@@ -23,8 +22,7 @@ import {
   type SelfRegistrationFormState,
 } from "@/lib/people/self-registration";
 import { log } from "@/lib/platform/log";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 const registrationSchema = z.object({
   // Blank reads as absent, and a name is required.
@@ -48,31 +46,25 @@ export type { SelfRegistrationFormState };
  * name, an unreadable email, a rate limit, a shop that does not exist.
  */
 export const registerAtShopAction = defineTokenAnswer({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), {
+    limits: [
+      { bucket: "self-register-ip", config: RATE_LIMITS.selfRegisterByIp, per: "address" },
+      // **The wide net first, and only then the shop's own bucket.** Spending a shop token on a
+      // request the IP bucket was going to refuse is what let one address drain a counter's 120/hr
+      // allowance and leave a real walk-in throttled — the exact denial the shop bucket exists to
+      // prevent.
+      {
+        bucket: "self-register-shop",
+        config: RATE_LIMITS.selfRegisterByShop,
+        per: ({ bound: shopSlug }) => shopSlug,
+        spend: "once-others-allow",
+      },
+    ],
+    limited: async () => ({ error: (await requestTranslator()).t("common.rateLimited") }),
+  }),
   takes: "state",
   run: async (shopSlug, _input, { form: formData }): Promise<SelfRegistrationFormState> => {
-    const t = diverTranslator(await requestLocale());
-    const ip = await clientIp();
-    // **The wide net first, and only then the shop's own bucket.** Spending a shop token on a
-    // request the IP bucket was going to refuse is what let one address drain a counter's 120/hr
-    // allowance and leave a real walk-in throttled — the exact denial the shop bucket exists to
-    // prevent.
-    if (
-      !(await checkRateLimit(rateLimitKey("self-register-ip", ip), RATE_LIMITS.selfRegisterByIp))
-        .allowed
-    ) {
-      return { error: t("common.rateLimited") };
-    }
-    if (
-      !(
-        await checkRateLimit(
-          rateLimitKey("self-register-shop", shopSlug),
-          RATE_LIMITS.selfRegisterByShop,
-        )
-      ).allowed
-    ) {
-      return { error: t("common.rateLimited") };
-    }
+    const { t } = await requestTranslator();
 
     // Decide agency first.
     const agency = formData.get("agency");

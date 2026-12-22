@@ -221,6 +221,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       // The nightly re-check of every signed release's seal (issue #2562): a
       // failed one leaves the "Unsealed or changed" view a night behind.
       "cron_waiver_seals.scan_failed",
+      "cron_wallet_passes.scan_failed",
     ],
     threshold: 1,
     periodMinutes: 1_440,

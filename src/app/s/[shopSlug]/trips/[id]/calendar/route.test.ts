@@ -186,6 +186,15 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
     expect(response.status).toBe(404);
   });
 
+  it("answers 404 to an id that is no uuid", async () => {
+    const { shop } = ctx;
+    const response = await GET(
+      new Request(`https://diveday.example/s/${shop.slug}/trips/junk/calendar`) as never,
+      { params: Promise.resolve({ shopSlug: shop.slug, id: "junk" }) },
+    );
+    expect(response.status).toBe(404);
+  });
+
   it("says nothing about packing, because it cannot know", async () => {
     // The restraint D05's boundary asks for.
     const { shop, tripId } = await aDeparture(null);

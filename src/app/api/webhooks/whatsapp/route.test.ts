@@ -36,7 +36,7 @@ async function runDeferred() {
 }
 
 import { shopIdForWhatsAppEvent } from "@/db/messages/whatsapp-accounts";
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 const APP_SECRET = "diveday-meta-app-secret";
 const SHOP_ID = "3f2504e0-4f89-41d3-9a0c-0305e82c3302";
@@ -313,5 +313,24 @@ describe("whatsapp webhook route — inbound messages (ADR 20260907-two-way-inbo
       FAKE_DB,
       expect.objectContaining({ providerMessageId: "wamid.out", shopId: SOUTH }),
     );
+  });
+});
+
+describe("whatsapp webhook route — the subscribe handshake", () => {
+  const ask = (token: string) =>
+    GET(
+      new Request(
+        `http://localhost/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=${token}&hub.challenge=1158`,
+      ),
+    );
+
+  it("echoes Meta's challenge only for the configured verify token", async () => {
+    vi.stubEnv("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN", "verify-1");
+    const verified = await ask("verify-1");
+    expect(verified.status).toBe(200);
+    expect(await verified.text()).toBe("1158");
+    expect((await ask("verify-2")).status).toBe(403);
+    vi.stubEnv("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN", "");
+    expect((await ask("")).status).toBe(403);
   });
 });

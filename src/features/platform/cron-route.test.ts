@@ -184,3 +184,101 @@ describe("cronRoute monitor slug", () => {
     );
   });
 });
+
+describe("cronRoute prepare", () => {
+  function prepared(prepare: (request: Request) => string | Response | Promise<string | Response>) {
+    const run = vi.fn(async (_request: Request, ready: string) => ({ ready }));
+    const GET = cronRoute({ id: "daily-sweeps", crontab: "9 * * * *", prepare, run });
+    return { run, GET };
+  }
+
+  it("never prepares for a refused probe", async () => {
+    const prepare = vi.fn(() => "ready");
+    const { GET, run } = prepared(prepare);
+    expect((await GET(request("Bearer wrong"))).status).toBe(401);
+    vi.stubEnv("CRON_SECRET", "");
+    expect((await GET(request(`Bearer ${SECRET}`))).status).toBe(503);
+    expect(prepare).not.toHaveBeenCalled();
+    expectNothingHappened(run);
+  });
+
+  it("answers with a prepared Response, off the monitor, and ships its logs", async () => {
+    const { GET, run } = prepared(() => Response.json({ error: "dark" }, { status: 501 }));
+    const response = await GET(request(`Bearer ${SECRET}`));
+    expect(response.status).toBe(501);
+    expect(await response.json()).toEqual({ error: "dark" });
+    expect(run).not.toHaveBeenCalled();
+    expect(sentry.captureCheckIn).not.toHaveBeenCalled();
+    expect(flushLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands run what it prepared and flushes once", async () => {
+    const { GET } = prepared(async () => "ready");
+    const response = await GET(request(`Bearer ${SECRET}`));
+    expect(await response.json()).toEqual({ ready: "ready" });
+    expect(sentry.captureCheckIn).toHaveBeenCalledTimes(2);
+    expect(flushLogs).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a thrown preparation out, off the monitor, with its logs shipped", async () => {
+    const { GET } = prepared(async () => {
+      throw new Error("rerun failed");
+    });
+    await expect(GET(request(`Bearer ${SECRET}`))).rejects.toThrow("rerun failed");
+    expect(sentry.captureCheckIn).not.toHaveBeenCalled();
+    expect(flushLogs).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cronRoute outcome", () => {
+  it.each([
+    [undefined, 200],
+    [500, 500],
+  ] as const)(
+    "answers an unhealthy pass with unhealthyStatus %s as %i, checked in as error",
+    async (unhealthyStatus, status) => {
+      const GET = cronRoute({
+        id: "daily-sweeps",
+        crontab: "9 * * * *",
+        run: async () => ({ failed: 1 }),
+        healthy: (summary) => summary.failed === 0,
+        unhealthyStatus,
+      });
+      const response = await GET(request(`Bearer ${SECRET}`));
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ failed: 1 });
+      expect(sentry.captureCheckIn).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: "error" }),
+      );
+    },
+  );
+
+  it("reports under the signals a route names, and no completion line for a null one", async () => {
+    const failure = new Error("provider down");
+    const run = vi.fn().mockResolvedValueOnce({}).mockRejectedValue(failure);
+    const GET = cronRoute({
+      id: "daily-sweeps",
+      crontab: "9 * * * *",
+      signals: {
+        complete: null,
+        failed: "cron_daily_sweeps.pass_failed",
+        sentryScan: "sweeps_bootstrap",
+        unavailable: "sweeps_unavailable",
+      },
+      run,
+    });
+    await GET(request(`Bearer ${SECRET}`));
+    expect(log).not.toHaveBeenCalled();
+    const response = await GET(request(`Bearer ${SECRET}`));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "sweeps_unavailable" });
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      "cron_daily_sweeps.pass_failed",
+      "error",
+      expect.objectContaining({ scan: "daily-sweeps", errorName: "Error" }),
+    );
+    expect(sentry.captureException).toHaveBeenCalledWith(failure, {
+      tags: { cron_scan: "sweeps_bootstrap" },
+    });
+  });
+});

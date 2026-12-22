@@ -8,10 +8,8 @@ import type { PackageGiftInput } from "@/db/money/package-gifts";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
-import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { requestTranslator } from "@/i18n/request";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
@@ -63,25 +61,40 @@ const GIFT_DAYS_AHEAD_MAX = 366;
 
 /** A diver buys one dive package from the shop's public pages. */
 export const buyPackageAction = defineTokenAnswer({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), {
+    limits: [
+      { bucket: "package-purchase", config: RATE_LIMITS.packagePurchaseByIp, per: "address" },
+      {
+        bucket: "package-purchase-email",
+        config: RATE_LIMITS.packagePurchaseByEmail,
+        // Per shop and email: a global bucket would let tapping Buy at one shop
+        // spend a diver's tries at every other.
+        per: ({ bound: shopSlug, form }) => {
+          const parsed = parseForm(purchaseSchema, form);
+          return parsed.ok ? `${shopSlug}:${parsed.data.email.trim().toLowerCase()}` : null;
+        },
+        spend: "once-others-allow",
+      },
+    ],
+    limited: async ({ form }) => ({
+      error: (await requestTranslator()).t("common.rateLimited"),
+      ...typedAnswers(form),
+    }),
+  }),
   takes: "state",
   run: async (shopSlug, _input, { form: formData }): Promise<PackagePurchaseState> => {
-    const echo = parseForm(echoSchema, formData);
     const { error } = await purchase(shopSlug, formData);
-    return { error, ...(echo.ok ? echo.data : {}) };
+    return { error, ...typedAnswers(formData) };
   },
 });
 
-async function purchase(shopSlug: string, formData: FormData): Promise<{ error: string }> {
-  const t = diverTranslator(await requestLocale());
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("package-purchase", ip), RATE_LIMITS.packagePurchaseByIp))
-      .allowed
-  ) {
-    return { error: t("common.rateLimited") };
-  }
+function typedAnswers(formData: FormData) {
+  const echo = parseForm(echoSchema, formData);
+  return echo.ok ? echo.data : {};
+}
 
+async function purchase(shopSlug: string, formData: FormData): Promise<{ error: string }> {
+  const { t } = await requestTranslator();
   const parsed = parseForm(purchaseSchema, formData);
   if (!parsed.ok) return { error: t("packages.error.invalid") };
   const email = parsed.data.email.trim().toLowerCase();
@@ -107,18 +120,6 @@ async function purchase(shopSlug: string, formData: FormData): Promise<{ error: 
       email: giftParsed.data.recipientEmail.trim().toLowerCase(),
       sendOn: giftParsed.data.sendOn,
     };
-  }
-  // Per shop and email: a global bucket would let tapping Buy at one shop
-  // spend a diver's tries at every other.
-  if (
-    !(
-      await checkRateLimit(
-        rateLimitKey("package-purchase-email", shop.id, email),
-        RATE_LIMITS.packagePurchaseByEmail,
-      )
-    ).allowed
-  ) {
-    return { error: t("common.rateLimited") };
   }
   const pkg = (await listPackagesOnSale(db, shop.id)).find(
     (row) => row.id === parsed.data.packageId,
