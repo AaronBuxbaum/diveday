@@ -139,7 +139,11 @@ describe("the live Deck", () => {
   });
 
   it("links a still-blocked refusal to that diver's own place on the Trip page", async () => {
-    render(live(refused("not_ready")));
+    const [manifest] = payload.manifests;
+    const [diver] = manifest.divers;
+    const buddy = { ...diver, bookingId: crypto.randomUUID(), fullName: "Omar Haddad" };
+    const withBuddy = { ...payload, manifests: [{ ...manifest, divers: [diver, buddy] }] };
+    render(live(refused("not_ready"), { payload: withBuddy }));
     openNora();
     await click("Record Nora Quinn aboard");
     const alert = await screen.findByRole("alert");
