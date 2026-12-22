@@ -6,7 +6,11 @@ import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { callArgs } from "@/test/mock-calls";
 import { anOfflineManifestEnvelope } from "@/test/offline-manifest";
 import { saveMissingMedicalAlertWords } from "./medical-alert-words";
-import { loadOfflineManifest, persistEnvelope } from "./storage";
+import {
+  beginOfflineTenantVerificationRound,
+  loadOfflineManifest,
+  persistEnvelope,
+} from "./storage";
 
 const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 const READER = { personId: "p-owner", name: "Dana Reyes", savedAt: "2026-08-01T11:00:00.000Z" };
@@ -28,6 +32,9 @@ async function copyWith(medicalAlert: Alert | undefined) {
 const alertOn = async (tripId: string) =>
   (await loadOfflineManifest(tripId))?.snapshot.manifests[0]?.divers[0]?.medicalAlert;
 
+const saveWords = async (copy: OfflineManifestEnvelope) =>
+  saveMissingMedicalAlertWords(copy, await beginOfflineTenantVerificationRound());
+
 const answer = (bookingId: string, text = ALERT, release = "release-1") =>
   Response.json({ words: { [bookingId]: { text, release } }, savedBy: READER });
 
@@ -44,7 +51,7 @@ describe("saveMissingMedicalAlertWords", () => {
   it("asks for the seat this copy cannot read out and writes its words", async () => {
     const { copy, tripId, bookingId } = await copyWith({ release: "release-1" });
     vi.mocked(fetch).mockResolvedValue(answer(bookingId));
-    await saveMissingMedicalAlertWords(copy);
+    await saveWords(copy);
     const [url, init] = callArgs(vi.mocked(fetch));
     expect(url).toBe(`/api/offline-manifests/${tripId}/medical-alerts`);
     expect(JSON.parse(String(init?.body))).toEqual({ bookingIds: [bookingId] });
@@ -53,9 +60,9 @@ describe("saveMissingMedicalAlertWords", () => {
   });
 
   it("asks nothing when no seat has an alert or the copy has every word", async () => {
-    await saveMissingMedicalAlertWords((await copyWith(undefined)).copy);
+    await saveWords((await copyWith(undefined)).copy);
     const held = await copyWith({ release: "release-1", text: ALERT, textRelease: "release-1" });
-    await saveMissingMedicalAlertWords(held.copy);
+    await saveWords(held.copy);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -63,10 +70,10 @@ describe("saveMissingMedicalAlertWords", () => {
     const signedAgain = { release: "release-2", text: ALERT, textRelease: "release-1" };
     const { copy, tripId, bookingId } = await copyWith(signedAgain);
     vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 500 }));
-    await saveMissingMedicalAlertWords(copy);
+    await saveWords(copy);
     expect((await alertOn(tripId))?.text).toBe(ALERT);
     vi.mocked(fetch).mockResolvedValueOnce(answer(bookingId, "EpiPen in the galley.", "release-2"));
-    await saveMissingMedicalAlertWords(copy);
+    await saveWords(copy);
     expect((await alertOn(tripId))?.text).toBe("EpiPen in the galley.");
   });
 
@@ -78,7 +85,7 @@ describe("saveMissingMedicalAlertWords", () => {
       Response.json(null),
     ]) {
       vi.mocked(fetch).mockResolvedValueOnce(refused);
-      await saveMissingMedicalAlertWords(copy);
+      await saveWords(copy);
       expect((await alertOn(tripId))?.text).toBeUndefined();
     }
   });
@@ -86,20 +93,19 @@ describe("saveMissingMedicalAlertWords", () => {
   it("tries once more when the request fails, then leaves it to the next save", async () => {
     const { copy, tripId } = await copyWith({ release: "release-1" });
     vi.mocked(fetch).mockRejectedValue(new TypeError("no signal"));
-    await saveMissingMedicalAlertWords(copy);
+    await saveWords(copy);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect((await alertOn(tripId))?.text).toBeUndefined();
   });
 
-  it("never writes words that arrive after a sign-out", async () => {
+  it("ends the whole save, asking nothing more, once a sign-out starts a newer round", async () => {
     const { copy, tripId, bookingId } = await copyWith({ release: "release-1" });
-    vi.mocked(fetch).mockImplementationOnce(async () => {
+    vi.mocked(fetch).mockImplementation(async () => {
       await forgetThisDevice();
       return answer(bookingId);
     });
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }));
-    await saveMissingMedicalAlertWords(copy);
+    await expect(saveWords(copy)).rejects.toMatchObject({ code: "shop_changed" });
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect((await alertOn(tripId))?.text).toBeUndefined();
-    expect((await loadOfflineManifest(tripId))?.medicalAlertsSavedBy).toBeUndefined();
   });
 });

@@ -403,7 +403,7 @@ describe("refreshSavedManifests (the push event)", () => {
     });
     await firePush();
     expect(saveMissingMedicalAlertWords).toHaveBeenCalledTimes(1);
-    expect(saveMissingMedicalAlertWords).toHaveBeenCalledWith(envelope("trip-1", "blue-mantis"));
+    expect(saveMissingMedicalAlertWords).toHaveBeenCalledWith(envelope("trip-1", "blue-mantis"), 1);
   });
 
   it.each([
