@@ -1,9 +1,6 @@
 import { z } from "zod";
-import {
-  authorizeOfflineManifestStaff,
-  OFFLINE_MANIFEST_NO_STORE,
-} from "@/app/api/offline-manifests/staff-context";
 import { readOfflineReviewIdentity } from "@/db/boarding/offline-review-identity";
+import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
 import {
   offlineRollCallWitnessEnabled,
   verifyRollCallWitness,
@@ -18,47 +15,45 @@ const requestBody = z.object({
   witness: z.string().max(16000),
 });
 
+const witnessesOnly = () =>
+  offlineRollCallWitnessEnabled()
+    ? undefined
+    : Response.json({ error: "unavailable" }, { status: 404, headers: STAFF_API_NO_STORE });
+
 /** Open a witnessed original person only to current staff, never from an unverified seat ID. */
-export async function POST(request: Request) {
-  if (!offlineRollCallWitnessEnabled())
-    return Response.json(
-      { error: "unavailable" },
-      { status: 404, headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  const access = await authorizeOfflineManifestStaff();
-  if (!access.ok) return access.response;
-  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
-    return Response.json(
-      { error: "json_required" },
-      { status: 415, headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  const parsed = requestBody.safeParse(await request.json().catch(() => null));
-  if (!parsed.success)
-    return Response.json(
-      { error: "invalid_request" },
-      { status: 400, headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  const input = parsed.data;
-  const proof = verifyRollCallWitness(input.witness, {
-    shopId: access.shop.id,
-    tripId: input.tripId,
-    snapshotId: input.snapshotId,
-    subjectKind: "seat",
-    subjectId: input.bookingId,
-    checkpoint: input.checkpoint,
-    meetingDay: input.meetingDay,
-  });
-  if (!proof?.originalPersonId)
-    return Response.json(
-      { name: null, sameAssignment: false },
-      { headers: OFFLINE_MANIFEST_NO_STORE },
-    );
-  const identity = await readOfflineReviewIdentity(access.db, {
-    shopId: access.shop.id,
-    tripId: input.tripId,
-    bookingId: input.bookingId,
-    personId: proof.originalPersonId,
-    assignmentGeneration: proof.assignmentGeneration,
-  });
-  return Response.json(identity, { headers: OFFLINE_MANIFEST_NO_STORE });
-}
+export const POST = staffApiRoute({
+  before: witnessesOnly,
+  run: async ({ request, db, shop }) => {
+    if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
+      return Response.json(
+        { error: "json_required" },
+        { status: 415, headers: STAFF_API_NO_STORE },
+      );
+    const parsed = requestBody.safeParse(await request.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json(
+        { error: "invalid_request" },
+        { status: 400, headers: STAFF_API_NO_STORE },
+      );
+    const input = parsed.data;
+    const proof = verifyRollCallWitness(input.witness, {
+      shopId: shop.id,
+      tripId: input.tripId,
+      snapshotId: input.snapshotId,
+      subjectKind: "seat",
+      subjectId: input.bookingId,
+      checkpoint: input.checkpoint,
+      meetingDay: input.meetingDay,
+    });
+    if (!proof?.originalPersonId)
+      return Response.json({ name: null, sameAssignment: false }, { headers: STAFF_API_NO_STORE });
+    const identity = await readOfflineReviewIdentity(db, {
+      shopId: shop.id,
+      tripId: input.tripId,
+      bookingId: input.bookingId,
+      personId: proof.originalPersonId,
+      assignmentGeneration: proof.assignmentGeneration,
+    });
+    return Response.json(identity, { headers: STAFF_API_NO_STORE });
+  },
+});
