@@ -87,7 +87,7 @@ async function shippedSources(): Promise<string[]> {
 }
 
 const CRON_ROUTE_ID = /\bcronRoute\(\{\s*id:\s*"([a-z0-9-]+)"/g;
-const CRON_SIGNALS = /\bsignals:/;
+const CRON_SIGNALS = /\bsignals\b/;
 const CRON_SIGNALS_FAILED = /\bsignals:\s*\{[^}]*\bfailed:\s*"([a-z0-9_.]+)"/;
 
 function cronFailureCode(source: string, id: string): string {
@@ -146,6 +146,12 @@ describe("the log-signal registry", () => {
       expect(() => cronFailureCode(source, "wallet-passes")).toThrow("signals.failed");
     },
   );
+
+  it("refuses a cron that passes its signals under a name the test cannot read", () => {
+    const source = `const signals = { complete: null, failed: "cron_usage.quiet" };
+cronRoute({ id: "usage", signals, run })`;
+    expect(() => cronFailureCode(source, "usage")).toThrow("signals.failed");
+  });
 
   it("lists the failure code of every cronRoute in the cron pass alarm", async () => {
     const signal = LOG_SIGNALS.find((row) => row.metricName === "CronPassFailures");
