@@ -105,6 +105,27 @@ describe("one tap on the Deck", () => {
     expect(screen.queryByText("Aboard recorded")).toBeNull();
   });
 
+  it("buzzes three times on a refusal and once on a receipt", async () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    try {
+      const ctx = controls();
+      ctx.record = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(receipt("first"));
+      deck(view(), ctx);
+      open("Priya Shah");
+      const tap = () =>
+        act(async () =>
+          fireEvent.click(screen.getByRole("button", { name: "Record Priya Shah aboard" })),
+        );
+      await tap();
+      expect(vibrate.mock.calls).toEqual([[[40, 40, 40]]]);
+      await tap();
+      expect(vibrate.mock.calls).toEqual([[[40, 40, 40]], [10]]);
+    } finally {
+      Reflect.deleteProperty(navigator, "vibrate");
+    }
+  });
+
   it("stamps the crew's observation time on an aboard but never on the retraction", async () => {
     const ctx = controls();
     ctx.record = vi

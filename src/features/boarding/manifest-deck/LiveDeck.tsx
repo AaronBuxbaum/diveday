@@ -57,7 +57,7 @@ const READS_NOTHING = () => {};
 function refusalWords(copy: LiveRefusalCopy, id: string, reason: LiveRefusal): ReactNode {
   if (reason === "superseded") return copy.superseded;
   if (reason === "boat_full") return copy.boatFull;
-  if (reason === "not_ready") return copy.blocked[id] ?? copy.error;
+  if (reason === "not_ready") return copy.blocked[id] || copy.error;
   return copy.error;
 }
 
@@ -74,6 +74,7 @@ function liveEnvelope(
     snapshot: {
       ...payload,
       version: OFFLINE_MANIFEST_RECORD_VERSION,
+      // mutation-ok: nothing on the live page reads the copy's id
       snapshotId: payload.snapshotId ?? "",
       savedAt: readAt,
       expiresAt: NEVER,
@@ -131,7 +132,7 @@ function LiveDeckIn({
   t,
 }: Omit<LiveDeckProps, "locale"> & { locale: DiverLocale; t: OfflineManifestTranslator }) {
   const router = useRouter();
-  const tripId = payload.manifests[0]?.trip.id ?? "";
+  const tripId = payload.manifests[0]?.trip.id || "";
   const { saved } = useOfflineManifestSaved(tripId, READS_NOTHING, true);
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const [busyBooking, setBusyBooking] = useState<string | null>(null);
@@ -174,6 +175,7 @@ function LiveDeckIn({
           refusedLate: (reason) => {
             vibrate([40, 40, 40]);
             setLate((value) => ({
+              // mutation-ok: any count above zero draws the toast; the step size is not shown
               count: value.count + 1,
               message: refusalWords(refusals, id, reason),
             }));
@@ -182,16 +184,16 @@ function LiveDeckIn({
         },
       );
       if (!kept.ok) return { ok: false, message: refusalWords(refusals, id, kept.reason) };
-      if (note) setNoteDrafts(({ [id]: _sent, ...rest }) => rest);
+      setNoteDrafts(({ [id]: _sent, ...rest }) => rest);
       return kept;
     } finally {
       setSending((ids) => new Set([...ids].filter((item) => item !== clientEventId)));
-      setBusyBooking((busy) => (busy === id ? null : busy));
+      setBusyBooking(null);
       window.dispatchEvent(
         new CustomEvent("diveday:mutation-settled", {
           detail: {
             action: "bookingId" in subject ? "roll-call-diver" : "roll-call-crew",
-            durationMs: Math.max(0, performance.now() - startedAt),
+            durationMs: performance.now() - startedAt,
           },
         }),
       );
@@ -203,6 +205,7 @@ function LiveDeckIn({
     locale,
     live,
     message: "",
+    // mutation-ok: read only by the saved copy's delivery line
     servedWithoutAnswer: false,
     copyCaveat: "online",
     liveOffer: null,

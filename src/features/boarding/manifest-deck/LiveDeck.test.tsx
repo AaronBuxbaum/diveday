@@ -2,7 +2,12 @@
 import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadOfflineManifest, saveOfflineManifest } from "@/features/boarding/offline";
+import {
+  appendOfflineRollCall,
+  loadOfflineManifest,
+  saveOfflineManifest,
+  settleOfflineRollCall,
+} from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import "@/test/client-navigation";
@@ -17,6 +22,7 @@ vi.mock("@/lib/boarding/background-flush", () => ({ requestBackgroundFlush: vi.f
 const t = offlineManifestTranslator("en-US");
 const tripId = payload.manifests[0].trip.id;
 const nora = payload.manifests[0].divers[0].bookingId;
+const sal = payload.manifests[0].crew[0].id;
 
 beforeAll(loadLiveDeckWords);
 beforeEach(async () => {
@@ -73,10 +79,12 @@ describe("the live Deck", () => {
       eventId: "server-1",
       status: "boarded",
     }));
-    render(live(action));
+    const crewRollCall = refused("error");
+    render(live(action, { actions: { rollCall: action, crewRollCall } }));
     openNora();
     await click("Record Nora Quinn aboard");
     expect(await screen.findByText(t("manifest.deck.sentReceipt"))).toBeVisible();
+    expect(crewRollCall).not.toHaveBeenCalled();
     expect(callArgs(action)[1].get("bookingId")).toBe(nora);
     expect(screen.queryByText(t("manifest.deck.pendingReceipt"))).toBeNull();
   });
@@ -136,6 +144,73 @@ describe("the live Deck", () => {
     expect((await loadOfflineManifest(tripId))?.events).toEqual([]);
   });
 
+  it("counts a tap DiveDay has until the page reads it back", async () => {
+    const saved = await appendOfflineRollCall(tripId, {
+      bookingId: nora,
+      checkpoint: "departure",
+      status: "boarded",
+    });
+    const [event] = saved.events;
+    await settleOfflineRollCall(tripId, event?.clientEventId ?? "", { ok: true });
+    render(live(refused("error")));
+    expect(await screen.findByText("1 of 2 people accounted for")).toBeVisible();
+  });
+
+  it("still counts a waiting tap when the page is opened again", async () => {
+    await appendOfflineRollCall(tripId, {
+      bookingId: nora,
+      checkpoint: "departure",
+      status: "boarded",
+    });
+    render(live(refused("error")));
+    expect(await screen.findByText("1 of 2 people accounted for")).toBeVisible();
+    expect(screen.getByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
+  });
+
+  it("draws nothing without a departure to count", () => {
+    render(live(refused("error"), { payload: { ...payload, manifests: [] } }));
+    expect(document.querySelector("#deck-flow")).toBeNull();
+  });
+
+  it("sends a crew member's tap to the crew's own record", async () => {
+    const settled = vi.fn();
+    const hear = (event: Event) => settled((event as CustomEvent).detail);
+    window.addEventListener("diveday:mutation-settled", hear);
+    const rollCall = refused("error");
+    const crewRollCall = refused("error");
+    try {
+      const context = {
+        meetingDay: 2,
+        observedEvidenceIds: [],
+        conflict: false,
+        orderingUnknown: false,
+        unknownMeetingDay: false,
+        evidence: [],
+      };
+      render(live(rollCall, { actions: { rollCall, crewRollCall }, contexts: { [sal]: context } }));
+      await click(t("manifest.deck.find"));
+      await click("Sal Moretti");
+      await click("Record Sal Moretti aboard");
+      await waitFor(() => expect(settled).toHaveBeenCalled());
+    } finally {
+      window.removeEventListener("diveday:mutation-settled", hear);
+    }
+    expect(callArgs(crewRollCall)[1].get("personId")).toBe(sal);
+    expect(callArgs(crewRollCall)[1].get("meetingDay")).toBe("2");
+    expect(callArgs(crewRollCall)[1].get("bookingId")).toBeNull();
+    expect(rollCall).not.toHaveBeenCalled();
+    expect(callArgs(settled)[0].action).toBe("roll-call-crew");
+  });
+
+  it("asks for attention only when something needs it", () => {
+    const { unmount } = render(live(refused("error")));
+    expect(screen.queryByRole("button", { name: t("manifest.deck.attention") })).toBeNull();
+    unmount();
+    render(live(refused("error"), { attention: <p>One diver to look at</p> }));
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.attention") }));
+    expect(screen.getByText("One diver to look at")).toBeVisible();
+  });
+
   it("takes no counts on a closed departure", () => {
     const action = refused("error");
     render(live(action, { live: { closed: true, people: {} } }));
@@ -143,6 +218,133 @@ describe("the live Deck", () => {
     expect(screen.getByText(t("manifest.deck.notCounted"))).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.exception") }));
     expect(screen.queryByRole("button", { name: /^(Record|Mark|Undo)/ })).toBeNull();
+  });
+
+  it("says the other phones are behind only while a tap waits here", async () => {
+    render(
+      live(
+        vi.fn(async () => {
+          throw new Error("Failed to fetch");
+        }),
+      ),
+    );
+    openNora();
+    expect(screen.queryByText(t("manifest.deck.otherPhonesLater"))).toBeNull();
+    await click("Record Nora Quinn aboard");
+    expect(await screen.findByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
+    expect(screen.queryByText(/Changes since then aren’t shown/)).toBeNull();
+  });
+
+  it("raises an alert when DiveDay refuses a tap the crew already moved on from", async () => {
+    let answer: (value: RollCallResult) => void = () => {};
+    const asked = vi.fn();
+    render(
+      live(() => {
+        asked();
+        return new Promise((resolve) => (answer = resolve));
+      }),
+    );
+    openNora();
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Record Nora Quinn aboard" }));
+      await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+      await act(async () => vi.advanceTimersByTime(6_000));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(screen.queryByRole("alert")).toBeNull();
+    vibrate.mockClear();
+    await act(async () => answer({ ok: false, reason: "boat_full" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The boat is full.");
+    expect(vibrate.mock.calls).toEqual([[[40, 40, 40]]]);
+    Reflect.deleteProperty(navigator, "vibrate");
+  });
+
+  it("tells the page how long the tap took", async () => {
+    const settled = vi.fn();
+    const hear = (event: Event) => settled((event as CustomEvent).detail);
+    window.addEventListener("diveday:mutation-settled", hear);
+    try {
+      render(live(refused("error")));
+      openNora();
+      const before = performance.now();
+      await click("Record Nora Quinn aboard");
+      await waitFor(() => expect(settled).toHaveBeenCalledTimes(1));
+      const [{ action, durationMs }] = callArgs(settled);
+      expect(action).toBe("roll-call-diver");
+      expect(durationMs).toBeGreaterThan(0);
+      expect(durationMs).toBeLessThanOrEqual(performance.now() - before);
+    } finally {
+      window.removeEventListener("diveday:mutation-settled", hear);
+    }
+  });
+
+  describe("a note typed after a dive", () => {
+    const NOTE = "Last seen at the mooring line";
+
+    async function typeNote(action: RollCallAction) {
+      const page = structuredClone(payload);
+      page.manifests[0].checkpoint = "after_dive_1";
+      render(live(action, { payload: page, checkpoint: "after_dive_1" }));
+      openNora();
+      await click(t("manifest.deck.exception"));
+      fireEvent.change(screen.getByLabelText(t("manifest.rollCallNoteLabel")), {
+        target: { value: NOTE },
+      });
+    }
+
+    it("goes with the mark once, and is not left to go with the next one", async () => {
+      const action = vi.fn<RollCallAction>(async () => ({
+        ok: true,
+        eventId: "server-1",
+        status: "not_boarded",
+      }));
+      await typeNote(action);
+      await click(t("shared.offlineManifest.single.markNotBackAboard"));
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      expect(callArgs(action)[1].get("note")).toBe(NOTE);
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: t("manifest.deck.find") })).toBeEnabled(),
+      );
+      await click(t("manifest.deck.find"));
+      await click("Nora Quinn");
+      if (!screen.queryByLabelText(t("manifest.rollCallNoteLabel")))
+        await click(t("manifest.deck.exception"));
+      expect(screen.getByLabelText(t("manifest.rollCallNoteLabel"))).toHaveValue("");
+    });
+
+    it("never goes with an aboard, which takes no note", async () => {
+      const action = refused("error");
+      await typeNote(action);
+      await click("Record Nora Quinn aboard");
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      expect(callArgs(action)[1].get("note")).toBeFalsy();
+    });
+
+    it("holds its button while the mark is on its way, and frees it after a refusal", async () => {
+      let answer: (value: RollCallResult) => void = () => {};
+      const action = vi.fn<RollCallAction>(() => new Promise((resolve) => (answer = resolve)));
+      await typeNote(action);
+      const mark = screen.getByRole("button", {
+        name: t("shared.offlineManifest.single.markNotBackAboard"),
+      });
+      await act(async () => fireEvent.click(mark));
+      await waitFor(() => expect(action).toHaveBeenCalled());
+      expect(mark).toBeDisabled();
+      expect(mark).toHaveTextContent(t("words.busy.saving"));
+      await act(async () => answer({ ok: false, reason: "error" }));
+      await waitFor(() => expect(mark).toBeEnabled());
+    });
+
+    it("stays typed when the mark is refused", async () => {
+      await typeNote(refused("error"));
+      await click(t("shared.offlineManifest.single.markNotBackAboard"));
+      expect(await screen.findByRole("alert")).toBeVisible();
+      expect(screen.getByLabelText(t("manifest.rollCallNoteLabel"))).toHaveValue(NOTE);
+    });
   });
 
   it("offers any phone the undo of a mark the server holds", async () => {

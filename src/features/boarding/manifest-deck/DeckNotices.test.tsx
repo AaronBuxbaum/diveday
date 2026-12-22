@@ -167,6 +167,17 @@ describe("what the other phones know", () => {
     expect(screen.getByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
   });
 
+  it("says so while one of several marks waits", () => {
+    const view = marked("pending");
+    view.envelope.events.push({
+      ...view.envelope.events[0],
+      clientEventId: "mark-2",
+      syncStatus: "applied",
+    });
+    render(<OtherPhonesLater view={view} t={t} />);
+    expect(screen.getByText(t("manifest.deck.otherPhonesLater"))).toBeVisible();
+  });
+
   it("says nothing once every mark has been sent", () => {
     const { container } = render(<OtherPhonesLater view={marked("synced")} t={t} />);
     expect(container).toBeEmptyDOMElement();

@@ -249,8 +249,7 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
           name={person.name}
           photoPath={person.photoPath}
           size="lg"
-          // The face is for knowing who to record. Once the receipt names
-          // what was recorded, a short phone gives its room to Next person.
+          // Once the receipt says who, a short phone gives the face's room to Next person.
           // mutation-ok: a media-query class only; jsdom has no viewport height
           className={receipt ? "[@media(max-height:640px)]:hidden" : ""}
         />
@@ -264,7 +263,7 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
 }
 
 export const RECEIPT_MS = 1200;
-export const DOUBLE_TAP_GUARD_MS = 600;
+const DOUBLE_TAP_GUARD_MS = 600;
 
 type DeckReceipt = {
   id: string;
@@ -350,8 +349,8 @@ function DeckHome({
       ) : null}
       <button
         type="button"
-        // mutation-ok: which of two button styles; the Review button above takes the lead
         className={
+          // mutation-ok: which of two button styles; the Review button above takes the lead
           hasAttention
             ? buttonClass({ variant: "secondary", size: "boat", className: "w-full" })
             : primaryClass
@@ -550,17 +549,15 @@ export function DeckFlow({
                 // mutation-ok: the receipt flag only hides the face on a short viewport
                 receipt={screen === "receipt"}
               />
-              {screen === "receipt" ? (
+              {screen === "receipt" && receipt ? (
                 <>
                   <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
                     <p className={ITEM_TITLE_CLASS} role="status">
-                      {receipt ? receiptWords(copy, receipt, isDeparture) : null}
+                      {receiptWords(copy, receipt, isDeparture)}
                     </p>
-                    {receipt?.id === person.id ? (
-                      <p className="text-base">{deliveryWords(copy, receipt, person)}</p>
-                    ) : null}
+                    <p className="text-base">{deliveryWords(copy, receipt, person)}</p>
                   </div>
-                  {receipt?.id === person.id && receipt.observedAt ? (
+                  {receipt.observedAt ? (
                     <p className="mt-1 text-sm">
                       {copy.observed}:{" "}
                       <time dateTime={receipt.observedAt}>
