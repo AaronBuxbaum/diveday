@@ -8,10 +8,10 @@ belongs in another area.
 ## Owns
 
 - Requests and actions: `server-action.ts` (`defineAction`, `land`, the one way a staff mutation is
-  written), `staff-shop-route.ts` (`staffShopRoute`, the one way a staff route handler is written), `staff-callback-route.ts` (`staffCallbackRoute`, the same door for an OAuth callback that lands on a settings page), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
+  written), `staff-shop-route.ts` (`staffShopRoute`, the one way a staff route handler is written), `staff-api-route.ts` (`staffApiRoute`, the door for a staff JSON or file API that answers a status, never a redirect), `staff-callback-route.ts` (`staffCallbackRoute`, the same door for an OAuth callback that lands on a settings page), `form-parse.ts`, `form-drafts.ts`, `navigation.ts`, `render-connection.ts`,
   `same-origin.ts`, `settle-with-limit.ts`, `undo.ts`, `undo-subjects.ts`, `search.ts`.
 - Security: `content-security-policy.ts`, `security-headers.ts`, `csp-reports.ts`, `cron-auth.ts`,
-  `cron-route.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
+  `cron-route.ts`, `webhook-route.ts` (`webhookRoute`), `beacon-route.ts` (`beaconRoute`), `token-route.ts` (`tokenRoute`), `capped-text.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
 - Observability: `sentry-server.ts`, `sentry-browser.ts`, `sentry-dsn.ts`, `log-shipping/`,
   `health.ts`, `platform-status.ts`, `db-failure.ts`, `usage/`, `usage-alert-ledger.ts`.
 - Caching, storage and network: `runtime-cache.ts`, `shops-cached.ts`, `shop-tick/`, `storage/`,
@@ -26,6 +26,15 @@ belongs in another area.
 - `staffShopRoute` answers a route's `before` refusal, then the session, then a 404 unless the URL's
   `shopSlug` is the session's shop's slug, then a 403 for a missing `allow` capability, and only
   then `run`.
+- `staffApiRoute` answers a route's `before` refusal, then a 403 for a write from another site, then a 401
+  before any database work, then a 404 for a gone shop, then the live roles or the `allow` capability,
+  and only then `run`; every refusal is `private, no-store`.
+- `webhookRoute` reads the raw body under a cap, then the route's signature check, and answers a logged,
+  bodiless 503 (`not_configured`) or 400 before `run` sees anything; `snsWebhookRoute`
+  (`src/features/messages/sns-webhook`) is that door for an SNS topic. `beaconRoute` spends the address's limit, then the
+  cap, then the parse, and gives every refusal the answer an accepted beacon gets.
+- `tokenRoute` spends every limit the route names, then opens the token, and answers 429 or one uncached
+  404 before `run`; a token that opens nothing is never told why.
 - `staffCallbackRoute` reads the session, then a capability the route must declare, and refuses by
   redirecting to the route's `landing` page with its `refusal` notice, never a 403; only then `run`,
   which checks its own OAuth state and lands every outcome through `land`.

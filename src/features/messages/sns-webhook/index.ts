@@ -1,3 +1,3 @@
 /** sns-webhook public contract. */
 
-export { gateSnsWebhook } from "./gate";
+export { snsWebhookRoute } from "./gate";

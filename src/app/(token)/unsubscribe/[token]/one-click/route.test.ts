@@ -11,9 +11,12 @@ import "@/test/harness";
  * `List-Unsubscribe-Post` never reads a body.
  */
 
-vi.mock("@/features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() }));
+vi.mock("@/features/messages/unsubscribe", () => ({
+  resolveUnsubscribeToken: vi.fn(),
+  unsubscribeByToken: vi.fn(),
+}));
 
-import { unsubscribeByToken } from "@/features/messages/unsubscribe";
+import { resolveUnsubscribeToken, unsubscribeByToken } from "@/features/messages/unsubscribe";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { POST } from "./route";
 
@@ -28,11 +31,9 @@ function post(token = TOKEN) {
 
 beforeEach(() => {
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
-  vi.mocked(unsubscribeByToken).mockResolvedValue({
-    kind: "courtesy",
-    shopName: "Shop",
-    done: false,
-  });
+  const resolved = { kind: "courtesy", shopName: "Shop", done: false } as const;
+  vi.mocked(resolveUnsubscribeToken).mockResolvedValue(resolved);
+  vi.mocked(unsubscribeByToken).mockResolvedValue(resolved);
 });
 
 afterEach(() => {
@@ -50,12 +51,13 @@ describe("POST /unsubscribe/[token]/one-click", () => {
   });
 
   it("still answers 200 for an unrecognized token, since a mail client never reads the body", async () => {
-    vi.mocked(unsubscribeByToken).mockResolvedValue(null);
+    vi.mocked(resolveUnsubscribeToken).mockResolvedValue(null);
 
     const response = await post("unknown-token");
 
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toBe("");
+    expect(unsubscribeByToken).not.toHaveBeenCalled();
   });
 
   it("answers 429 without resolving when the caller is rate-limited", async () => {

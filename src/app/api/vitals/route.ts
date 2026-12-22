@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server";
-import { flushLogs } from "@/features/platform/log-shipping";
+import { beaconRoute } from "@/features/platform/beacon-route";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
 import { log } from "@/lib/platform/log";
 import {
@@ -11,9 +10,7 @@ import {
   mutationDurationBeaconSchema,
   webVitalsBeaconSchema,
 } from "@/lib/platform/observability/web-vitals-beacon";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
-import { utf8ByteLength } from "@/lib/platform/text";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
 /**
  * Where the browser's Core Web Vitals land — DiveDay's own Speed Insights
@@ -32,47 +29,26 @@ import { utf8ByteLength } from "@/lib/platform/text";
 /** Bodies are a few hundred bytes; this is the guard against the one that isn't. */
 const MAX_BODY_BYTES = 8_192;
 
-export async function POST(request: Request): Promise<NextResponse> {
-  const ip = await clientIp();
-  const limit = await checkRateLimit(rateLimitKey("web-vitals", ip), RATE_LIMITS.webVitalsBeacon);
-  if (!limit.allowed) return new NextResponse(null, { status: 204 });
-
-  const raw = await request.text().catch(() => "");
-  if (raw.length === 0 || utf8ByteLength(raw) > MAX_BODY_BYTES) {
-    return new NextResponse(null, { status: 204 });
-  }
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(raw);
-  } catch {
-    return new NextResponse(null, { status: 204 });
-  }
-
-  const webVitals = webVitalsBeaconSchema.safeParse(parsedJson);
-  const mutationDurations = mutationDurationBeaconSchema.safeParse(parsedJson);
-  if (!webVitals.success && !mutationDurations.success) {
-    return new NextResponse(null, { status: 204 });
-  }
-
-  if (mutationDurations.success) {
-    for (const mutation of mutationDurations.data.mutations) {
-      log("mutation_duration.reported", "info", mutationDurationLogContext(mutation));
+export const POST = beaconRoute({
+  bucket: "web-vitals",
+  limit: RATE_LIMITS.webVitalsBeacon,
+  maxBytes: MAX_BODY_BYTES,
+  record: (body) => {
+    const mutationDurations = mutationDurationBeaconSchema.safeParse(body);
+    if (mutationDurations.success) {
+      for (const mutation of mutationDurations.data.mutations) {
+        log("mutation_duration.reported", "info", mutationDurationLogContext(mutation));
+      }
+      return;
     }
-    await flushLogs();
-    return new NextResponse(null, { status: 204 });
-  }
-  if (!webVitals.success) return new NextResponse(null, { status: 204 });
+    const webVitals = webVitalsBeaconSchema.safeParse(body);
+    if (!webVitals.success) return;
 
-  // Two steps, in this order, and this is the copy that counts — the client-side redaction is a
-  // courtesy to whatever is on the wire, while this is the boundary a waiver/ready/recap token must
-  // not cross into a log group.
-  const route = redactCapabilityUrl(normalizeBeaconPath(webVitals.data.url));
+    // Two steps, in this order, and this is the copy that counts — the client-side redaction is a
+    // courtesy to whatever is on the wire, while this is the boundary a waiver/ready/recap token must
+    // not cross into a log group.
+    const route = redactCapabilityUrl(normalizeBeaconPath(webVitals.data.url));
 
-  log("web_vital.reported", "info", webVitalsLogContext(webVitals.data, route));
-
-  // A beacon fires as the page is going away, so this response is nobody's latency.
-  await flushLogs();
-
-  return new NextResponse(null, { status: 204 });
-}
+    log("web_vital.reported", "info", webVitalsLogContext(webVitals.data, route));
+  },
+});
