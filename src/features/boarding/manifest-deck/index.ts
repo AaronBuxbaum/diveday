@@ -24,6 +24,5 @@ export {
   deviceLocale,
   relativeAge,
   SignInToSendNotice,
-  translatorForThisDevice,
 } from "./shared";
 export { liveManifestHref, type OfflineTripView, offlineTripView } from "./trip-view";

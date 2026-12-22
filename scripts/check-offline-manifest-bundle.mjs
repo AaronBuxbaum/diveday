@@ -12,6 +12,7 @@ export const VIEW_SECTIONS = [
   "src/features/boarding/manifest-deck",
 ];
 export const MODULE = "src/i18n/offline-manifest-messages.ts";
+export const TRANSLATOR = "src/i18n/manifest-translator.ts";
 export const FALLBACK = "src/i18n/message-fallback.ts";
 export const STAFF_NAMESPACES = "src/i18n/locales/en-US/staff";
 export const SHIPPED = ["manifest", "shared"];
@@ -95,8 +96,16 @@ export function bundleProblems({ viewFiles, read, exists, known }) {
     problems.push(
       `${MODULE}:${lineOf(module, "./staff-messages")}: imports the full staff bundle. Import the shipped namespaces' JSON directly.`,
     );
-  if (!module.includes('from "./message-fallback"'))
-    problems.push(`${MODULE}: no longer imports ./message-fallback.`);
+  if (!module.includes('from "./manifest-translator"'))
+    problems.push(`${MODULE}: no longer imports ./manifest-translator.`);
+  const translator = read(TRANSLATOR);
+  if (!translator.includes('from "./message-fallback"'))
+    problems.push(`${TRANSLATOR}: no longer imports ./message-fallback.`);
+  const wording = translator.match(/^import (?!type ).*from "\.\/(?:locales\/|staff-messages)/m);
+  if (wording)
+    problems.push(
+      `${TRANSLATOR}:${lineAt(translator, wording.index ?? 0)}: imports wording, which every manifest page would then download in both languages. Import its type only.`,
+    );
   const fallback = read(FALLBACK);
   const fallbackImport = fallback.match(/^\s*import\s/m);
   if (fallbackImport)

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import "@/test/client-navigation";
 import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
+import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { DeckRollCall } from "./DeckRollCall";
 import { diver, renderList } from "./diver-roll-call-test-fixtures";
 
+beforeAll(loadLiveDeckWords);
 afterEach(cleanup);
 
 function mixedRoster(held = false) {

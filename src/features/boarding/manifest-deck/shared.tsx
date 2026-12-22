@@ -5,12 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
 import { StatusMark, type StatusMarkVariant } from "@/components/ui/StatusMark";
 import type { DiscardedOfflineRecord } from "@/features/boarding/offline";
-import { matchLocale } from "@/i18n/negotiate";
-import {
-  type OfflineManifestTranslator,
-  offlineManifestTranslator,
-} from "@/i18n/offline-manifest-messages";
-import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
 import {
   OFFLINE_MANIFEST_SIGN_IN_PATH,
@@ -77,19 +72,6 @@ export function relativeAge(savedAt: Date): string {
   return cachedFormatter("rel", Intl.RelativeTimeFormat, deviceLocale(), {
     numeric: "always",
   }).format(-value, unit);
-}
-
-/**
- * Called in this client module, not passed across the RSC boundary: this view has no server parent
- * request. Three namespaces, not the whole staff bundle (`@/i18n/offline-manifest-messages`).
- */
-export function translatorForThisDevice() {
-  const requested = deviceLocale();
-  const resolved: DiverLocale = requested
-    ? // mutation-ok: matchLocale reads only the tag, and returns a locale or null, so the weight and `||` change nothing
-      (matchLocale([{ tag: requested, quality: 1 }]) ?? DEFAULT_DIVER_LOCALE)
-    : DEFAULT_DIVER_LOCALE;
-  return { t: offlineManifestTranslator(resolved), locale: resolved };
 }
 
 /**

@@ -1,12 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { vibrate } from "@/components/haptics";
 import { RollCallTouchCue } from "@/components/RollCallTouchCue";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
-import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import { toDiverLocale } from "@/i18n/settings";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { type DiverLocale, toDiverLocale } from "@/i18n/settings";
 import { type RollCallCheckpoint, rollCallNoteAllowed } from "@/lib/boarding/manifests";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
@@ -34,6 +35,21 @@ export type LiveRefusalCopy = {
   boatFull: string;
   blocked: Readonly<Record<string, ReactNode>>;
 };
+
+type WordsProps = { children: (t: OfflineManifestTranslator) => ReactNode };
+
+const WORDS = {
+  "en-US": dynamic(() =>
+    import("@/i18n/live-deck-words.en-US").then(({ liveDeckTranslator }) => ({
+      default: ({ children }: WordsProps) => children(liveDeckTranslator),
+    })),
+  ),
+  "es-ES": dynamic(() =>
+    import("@/i18n/live-deck-words.es-ES").then(({ liveDeckTranslator }) => ({
+      default: ({ children }: WordsProps) => children(liveDeckTranslator),
+    })),
+  ),
+} satisfies Record<DiverLocale, unknown>;
 
 const NEVER = "9999-12-31T00:00:00.000Z";
 const READS_NOTHING = () => {};
@@ -71,20 +87,7 @@ function liveEnvelope(
   };
 }
 
-/** The saved copy's own screen, drawn from the server's rows (ADR 20261222-one-local-first-deck). */
-export function LiveDeck({
-  payload,
-  readAt,
-  checkpoint,
-  locale,
-  live,
-  contexts,
-  actions,
-  refusals,
-  page,
-  attention,
-  details,
-}: {
+type LiveDeckProps = {
   payload: OfflineManifestPayload;
   readAt: string;
   checkpoint: RollCallCheckpoint;
@@ -96,10 +99,38 @@ export function LiveDeck({
   page: { checkpoint: ReactNode; status: ReactNode; homeNotice: ReactNode; exit: ReactNode };
   attention?: ReactNode;
   details: ReactNode;
-}) {
+};
+
+export function LiveDeckWords({ locale, children }: WordsProps & { locale: DiverLocale }) {
+  const Words = WORDS[locale];
+  return <Words>{children}</Words>;
+}
+
+/** The saved copy's own screen, drawn from the server's rows (ADR 20261222-one-local-first-deck). */
+export function LiveDeck(props: LiveDeckProps) {
+  const locale = toDiverLocale(props.locale);
+  return (
+    <LiveDeckWords locale={locale}>
+      {(t) => <LiveDeckIn {...props} locale={locale} t={t} />}
+    </LiveDeckWords>
+  );
+}
+
+function LiveDeckIn({
+  payload,
+  readAt,
+  checkpoint,
+  locale,
+  live,
+  contexts,
+  actions,
+  refusals,
+  page,
+  attention,
+  details,
+  t,
+}: Omit<LiveDeckProps, "locale"> & { locale: DiverLocale; t: OfflineManifestTranslator }) {
   const router = useRouter();
-  const diverLocale = toDiverLocale(locale);
-  const t = useMemo(() => offlineManifestTranslator(diverLocale), [diverLocale]);
   const tripId = payload.manifests[0]?.trip.id ?? "";
   const { saved } = useOfflineManifestSaved(tripId, READS_NOTHING, true);
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
@@ -169,7 +200,7 @@ export function LiveDeck({
 
   const controls: OfflineTripControls = {
     t,
-    locale: diverLocale,
+    locale,
     live,
     message: "",
     servedWithoutAnswer: false,

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
 import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
 import "@/test/client-navigation";
+import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
 import { DeckRollCall } from "./DeckRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 
+beforeAll(loadLiveDeckWords);
 afterEach(cleanup);
 
 const CONFLICTING_DOCK_REPORTS: RollCallCausalContext = {
