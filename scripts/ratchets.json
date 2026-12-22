@@ -520,9 +520,15 @@
         "files": {
           "src/app/s": "19302 -> 19304"
         }
+      },
+      {
+        "why": "Spanish courtesy copy beside the release and medical questions (#5094)",
+        "files": {
+          "src/app/(token)": "21247 -> 21306"
+        }
       }
     ],
-    "src/app/(token)": 21247,
+    "src/app/(token)": 21306,
     "src/app/s": 19304
   },
   "voice": {

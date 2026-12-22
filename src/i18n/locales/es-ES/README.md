@@ -28,8 +28,8 @@ first language has read most of it. So:
 - **Regional vocabulary follows the market**, which is Latin America and the Caribbean. Where Spain
   and Latin America differ, take Latin America; where the Caribbean has its own word for a fish or a
   reef feature, take the Caribbean one (see the field-guide section below).
-- **Anything with legal or medical weight is exempt** and stays English pending a human sign-off —
-  the waiver body and the medical questionnaire, below.
+- **The waiver body and the medical questionnaire are signed in English.** Their Spanish is a
+  courtesy copy, below.
 
 A native review is still worth having and is not blocked by any of this: the bundles are one file
 per locale, so a reviewer can read them end to end without touching code. That is a decision for
@@ -344,7 +344,7 @@ demonstrative and adjective reaching back to it moves with it — `la`/`una`/`es
 `firmada`, `aceptada`, `importada`, `nativa`, `versionada`, `marcada`, `fechada`.
 
 This covers what the app *calls* the document. The waiver **body** and the medical questionnaire
-are still English pending human sign-off — see "Deliberately left alone" below.
+are signed in English; `src/content/waiver-courtesy-es.ts` holds their courtesy copy.
 
 ## The manifest is **el manifiesto**; **el listado** is the roster
 
@@ -512,9 +512,11 @@ rather than a terminology sweep:
   back office, **escaparate** for a storefront, **eslogan**, **de maravilla** — idiomatic, widely
   read, and part of the voice the bundles already have. (*ficha* no longer names a **dive site**'s
   record — see the section above.)
-- **The waiver body and medical questionnaire stay English.** That wording is legally reviewed;
-  translating it is a human sign-off (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit in `docs/product/human-decisions/`), not a
-  translator's call.
+- **The waiver body and medical questionnaire are signed in English**
+  (H-20260730-jurisdiction-waiver-text-medical/H-20260724-current-typed-name-explicit). The Spanish
+  beside them, `src/content/waiver-courtesy-es.ts`, translates and never softens; the questions
+  follow UHMS/DMSC's own Spanish form. A change to the English drops its twin until it is
+  translated again. Native review: [#4217](https://github.com/AaronBuxbaum/diveday/issues/4217).
 - **Brand and agency names** — DiveDay, PADI, SSI, Open Water, C-card, Stripe, WhatsApp — and
   competitor product names and menu labels quoted from their own UI.
 

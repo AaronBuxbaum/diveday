@@ -98,6 +98,28 @@ function radiosFor(prompt: string) {
   };
 }
 
+it("answers the English question, with its courtesy copy as the description", async () => {
+  render(
+    <MedicalQuestionnaireFields
+      questionnaire={BRANCHING}
+      courtesy={{ p1: "¿Problemas de corazón?", box_a: "CUADRO A", box_a_1: "Cirugía cardíaca" }}
+      {...LABELS}
+    />,
+  );
+  const heart = "Have you ever had problems with your heart?";
+  expect(screen.getByRole("group", { name: heart })).toHaveAccessibleDescription(
+    "¿Problemas de corazón?",
+  );
+  await userEvent.setup().click(radiosFor(heart).yes);
+  expect(screen.getByText("CUADRO A")).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Heart surgery" })).toHaveAccessibleDescription(
+    "Cirugía cardíaca",
+  );
+  expect(screen.getByRole("group", { name: "High blood pressure" })).not.toHaveAttribute(
+    "aria-describedby",
+  );
+});
+
 describe("branch reveal", () => {
   it("keeps a box hidden until its primary question is answered yes", async () => {
     const user = userEvent.setup();

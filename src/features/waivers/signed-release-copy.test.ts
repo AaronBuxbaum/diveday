@@ -117,7 +117,13 @@ describe("an adult's copy of the release they signed", () => {
     if (sent?.kind !== "signed_release_copy") throw new Error("wrong kind sent");
     const { text } = messageFor(sent);
     expect(text).toContain("Un médico debe aprobar tus respuestas médicas antes de que bucees.");
-    expect(text).toContain(sent.releaseBody.trim());
+    for (const paragraph of sent.releaseBody.trim().split("\n\n")) {
+      expect(text).toContain(paragraph);
+    }
+    expect(text).toContain("Traducción de cortesía; firmas el texto en inglés.");
+    expect(text).toContain(
+      "> He leído esta exención completa, la entiendo y la acepto libremente.",
+    );
   });
 
   it("leaves a co-signed release to the guardian's own copy", async () => {
