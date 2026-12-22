@@ -4,47 +4,25 @@ import { useActionState, useId, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { textareaClassFor } from "@/components/ui/form";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_REVIEW_REPLY_LENGTH } from "@/lib/after-the-dive/reviews";
 import { type ReviewReplyResult, reviewReplyAction } from "../actions";
-
-/** Every word the reply block shows, translated by the page. */
-export type ReviewReplyCopy = {
-  /** The disclosure that opens an empty reply: "Reply in public". */
-  reply: string;
-  /** The label over the shop's reply as it stands: "Your reply". */
-  yourReply: string;
-  /** The textarea's label. */
-  fieldLabel: string;
-  /** Under the box: who will read it. */
-  hint: string;
-  save: string;
-  saving: string;
-  edit: string;
-  cancel: string;
-  delete: string;
-  deleteConfirm: string;
-  replied: string;
-  edited: string;
-  deleted: string;
-  notAuthorized: string;
-  empty: string;
-  tooLong: string;
-  notAnswerable: string;
-  error: string;
-};
 
 /** **The shop's public reply under one published review**. */
 export function ReviewReply({
   reviewId,
   reply,
   canReply,
-  copy,
+  shopName,
 }: {
   reviewId: string;
   reply: string | null;
   canReply: boolean;
-  copy: ReviewReplyCopy;
+  /** Who the reply is signed as. */
+  shopName: string;
 }) {
+  const t = useStaffTranslations();
   const [state, action] = useActionState<ReviewReplyResult, FormData>(reviewReplyAction, null);
   const [editing, setEditing] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -61,12 +39,14 @@ export function ReviewReply({
 
   if (!reply && !canReply) return null;
 
-  const status = state ? statusWords(state, copy) : null;
+  const status = state ? statusWords(state, t) : null;
   return (
     <div className="mt-2" data-review-reply-staff="">
       {reply && !editing ? (
         <div className="border-s-2 border-border ps-3">
-          <p className="text-xs font-medium text-muted">{copy.yourReply}</p>
+          <p className="text-xs font-medium text-muted">
+            {t("reviews.reply.yours", { shop: shopName })}
+          </p>
           <p className="mt-0.5 break-words text-sm text-pretty">{reply}</p>
           {canReply ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-3">
@@ -75,17 +55,17 @@ export function ReviewReply({
                 onClick={() => setEditing(true)}
                 className={buttonClass({ variant: "link", size: "sm", flush: true })}
               >
-                {copy.edit}
+                {t("reviews.reply.edit")}
               </button>
               <form action={action}>
                 <input type="hidden" name="reviewId" value={reviewId} />
                 <input type="hidden" name="intent" value="delete" />
                 {armed ? (
                   <SubmitButton
-                    pendingLabel={copy.saving}
+                    pendingLabel={t("words.busy.saving")}
                     className={buttonClass({ variant: "danger", size: "sm" })}
                   >
-                    {copy.deleteConfirm}
+                    {t("reviews.reply.deleteConfirm")}
                   </SubmitButton>
                 ) : (
                   <button
@@ -93,7 +73,7 @@ export function ReviewReply({
                     onClick={() => setArmed(true)}
                     className={buttonClass({ variant: "link", size: "sm", flush: true })}
                   >
-                    {copy.delete}
+                    {t("reviews.reply.delete")}
                   </button>
                 )}
               </form>
@@ -111,7 +91,7 @@ export function ReviewReply({
             flush: true,
           })}
         >
-          {copy.reply}
+          {t("reviews.reply.open")}
         </button>
       ) : null}
       {editing && canReply ? (
@@ -119,7 +99,7 @@ export function ReviewReply({
           <input type="hidden" name="reviewId" value={reviewId} />
           <input type="hidden" name="intent" value="save" />
           <label htmlFor={fieldId} className="text-xs font-medium text-muted">
-            {copy.fieldLabel}
+            {t("reviews.reply.fieldLabel")}
           </label>
           <textarea
             rows={3}
@@ -132,21 +112,21 @@ export function ReviewReply({
             className={textareaClassFor(3)}
           />
           <p id={`${fieldId}-hint`} className="text-xs text-muted">
-            {copy.hint}
+            {t("reviews.reply.hint", { max: MAX_REVIEW_REPLY_LENGTH })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <SubmitButton
-              pendingLabel={copy.saving}
+              pendingLabel={t("words.busy.saving")}
               className={buttonClass({ variant: "secondary" })}
             >
-              {copy.save}
+              {t("reviews.reply.save")}
             </SubmitButton>
             <button
               type="button"
               onClick={() => setEditing(false)}
               className={buttonClass({ variant: "ghost" })}
             >
-              {copy.cancel}
+              {t("reviews.reply.cancel")}
             </button>
           </div>
         </form>
@@ -162,24 +142,24 @@ export function ReviewReply({
   );
 }
 
-function statusWords(state: NonNullable<ReviewReplyResult>, copy: ReviewReplyCopy): string {
+function statusWords(state: NonNullable<ReviewReplyResult>, t: StaffTranslator): string {
   if (state.ok) {
     return state.effect === "replied"
-      ? copy.replied
+      ? t("reviews.reply.replied")
       : state.effect === "edited"
-        ? copy.edited
-        : copy.deleted;
+        ? t("reviews.reply.edited")
+        : t("reviews.reply.deleted");
   }
   switch (state.reason) {
     case "not-authorized":
-      return copy.notAuthorized;
+      return t("reviews.reply.notAuthorized");
     case "empty":
-      return copy.empty;
+      return t("reviews.reply.empty");
     case "too-long":
-      return copy.tooLong;
+      return t("reviews.reply.tooLong", { max: MAX_REVIEW_REPLY_LENGTH });
     case "not-answerable":
-      return copy.notAnswerable;
+      return t("reviews.reply.notAnswerable");
     default:
-      return copy.error;
+      return t("reviews.notice.error");
   }
 }

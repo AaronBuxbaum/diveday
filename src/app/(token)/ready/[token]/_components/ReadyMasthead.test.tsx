@@ -11,6 +11,7 @@ import {
   mastheadWhenParts,
   ReadyBookedHeader,
   ReadyMastheadMeta,
+  ReadyThreadPage,
   ticketPostcard,
   ticketSightingLine,
 } from "./ReadyMasthead";
@@ -378,6 +379,28 @@ describe("the native Wallet convenience", () => {
     const group = screen.getByRole("group", { name: t("trip.planAndShare") });
     expect(group.textContent).toMatch(
       /Add to calendar\s*·\s*Add to Wallet\s*·\s*Share with a buddy/,
+    );
+    expect(screen.getByRole("link", { name: t("wallet.addToWallet") }).getAttribute("href")).toBe(
+      "/ready/test-capability/wallet",
+    );
+  });
+
+  it("is still offered when the diver comes back to their ready page", () => {
+    const t = diverTranslator("en-US");
+    const data = {
+      walletUrl: "/ready/test-capability/wallet",
+      detail: { shop: FACTS.shop, trip: FACTS.trip },
+      shop: FACTS.shop,
+      trip: { course: null },
+      meetingDays: [],
+      courseSession: null,
+      pickupTime: null,
+      hotelPickupLocation: null,
+    } as unknown as Parameters<typeof ReadyThreadPage>[0]["data"];
+    render(
+      <ReadyThreadPage data={data} locale="en-US" t={t} dateActions={null}>
+        {null}
+      </ReadyThreadPage>,
     );
     expect(screen.getByRole("link", { name: t("wallet.addToWallet") }).getAttribute("href")).toBe(
       "/ready/test-capability/wallet",

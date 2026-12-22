@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { StaffingWeekWords } from "./staffing-week-types";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 
 /** What a day holds, in the four kinds the strip draws as dots. */
 export type StripDay = {
@@ -39,26 +39,23 @@ export function StaffingWeekStrip({
   days,
   selected,
   hrefPrefix,
-  words,
+  t,
 }: {
   days: readonly StripDay[];
   selected: string;
   /** The URL up to and including `day=`; the cell appends its date. */
   hrefPrefix: string;
-  words: Pick<
-    StaffingWeekWords,
-    "ariaLabel" | "today" | "shift" | "crewing" | "away" | "needsCrew"
-  >;
+  t: StaffTranslator;
 }) {
   const legend = [
-    { word: words.crewing, dot: `${DOT} bg-primary` },
-    { word: words.shift, dot: `${DOT} bg-foreground/60` },
-    { word: words.away, dot: `${DOT} border border-dashed border-muted` },
-    { word: words.needsCrew, dot: `${DOT} bg-warning-strong` },
+    { word: t("staffing.week.crewing"), dot: `${DOT} bg-primary` },
+    { word: t("staffing.week.shift"), dot: `${DOT} bg-foreground/60` },
+    { word: t("staffing.week.away"), dot: `${DOT} border border-dashed border-muted` },
+    { word: t("staffing.week.needsCrew"), dot: `${DOT} bg-warning-strong` },
   ];
   return (
     <div className="mt-4 xl:hidden">
-      <nav aria-label={words.ariaLabel}>
+      <nav aria-label={t("staffing.week.ariaLabel")}>
         <ol className="grid grid-cols-7 gap-1 sm:gap-2">
           {days.map((day) => {
             const isSelected = day.date === selected;
@@ -82,7 +79,7 @@ export function StaffingWeekStrip({
                   </span>
                   <span className="sr-only">
                     {day.label}
-                    {day.isToday ? ` · ${words.today}` : ""}
+                    {day.isToday ? ` · ${t("staffing.week.today")}` : ""}
                   </span>
                   <Dots day={day} />
                 </Link>
