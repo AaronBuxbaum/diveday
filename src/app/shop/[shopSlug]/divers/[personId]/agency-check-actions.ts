@@ -23,6 +23,7 @@ import {
   isJudgedAgency,
   judgeAgencyListedCard,
   judgeAgencyPage,
+  matchShowsNumber,
   nameOverride,
   PAGE_TEXT_MAX_LENGTH,
 } from "@/lib/certifications/agency-check";
@@ -167,7 +168,7 @@ export const agencyCheckAction = defineAnswer({
     // text (ADR 20261008-cert-check-extension, the SSI amendment).
     const agency = card.query.agency;
     if (!isJudgedAgency(agency)) return { ok: false, reason: "invalid" };
-    const judged = judgeAgencyPage({
+    const page = {
       ...card.query,
       ...typed,
       agency,
@@ -177,7 +178,8 @@ export const agencyCheckAction = defineAnswer({
       // so a diver is never taken for 15 a day early.
       today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
       pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
-    });
+    };
+    const judged = judgeAgencyPage(page);
     await keepVerdict(context, { ...judgedCheck, agency, certificationId, judged });
     if (
       judged.verdict === "level_unconfirmed" ||
@@ -195,20 +197,20 @@ export const agencyCheckAction = defineAnswer({
       reviewedByPersonId: staff.user.personId,
       reviewNote: judged.evidence,
       agencyChecked: true,
+      matchedClaim: {
+        agency,
+        level: card.level,
+        number: matchShowsNumber(page, card.claimedNumber) ? card.claimedNumber : null,
+      },
     });
     ctx.revalidate(base);
     if (fields.refresh !== "later") refresh();
     if (!outcome.ok) return { ok: false, reason: "invalid" };
     // The page's other cards for this diver, offered and never filed here.
-    const offers = card.identity.cardNumber
+    const offers = outcome.certification.identifier
       ? agencyListedCards({
-          ...card.query,
-          ...typed,
-          agency,
-          ...card.identity,
-          level: card.level,
-          today: calendarDateInTimezone(nowDate(), "Etc/GMT+12"),
-          pageText: pageText.slice(0, PAGE_TEXT_MAX_LENGTH),
+          ...page,
+          cardNumber: outcome.certification.identifier,
           held: await agencyListedKindsHeld(db, { shopId, personId }),
         }).map(({ kind, words }) => ({ kind, words }))
       : [];

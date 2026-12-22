@@ -24,7 +24,6 @@ export function releaseParagraphs(
     }));
 }
 
-/** Twins by question id and box section, only for the exact form version they translate. */
 export function medicalCourtesyCopy(
   questionnaire: MedicalQuestionnaire,
   locale: DiverLocale,
