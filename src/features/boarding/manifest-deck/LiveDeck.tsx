@@ -25,6 +25,7 @@ import {
   liveObservedEvidence,
   recordLiveTap,
 } from "./live-record";
+import { refusedRollCallTaps } from "./queue-roll-call";
 import type { RollCallAction } from "./roll-call-answer";
 import { offlineTripView } from "./trip-view";
 import { useOfflineManifestSaved } from "./use-offline-manifest-saved";
@@ -59,6 +60,14 @@ function refusalWords(copy: LiveRefusalCopy, id: string, reason: LiveRefusal): R
   if (reason === "boat_full") return copy.boatFull;
   if (reason === "not_ready") return copy.blocked[id] ?? copy.error;
   return copy.error;
+}
+
+function nameOf(payload: OfflineManifestPayload, id: string): string | undefined {
+  const manifest = payload.manifests[0];
+  return (
+    manifest?.divers.find((diver) => diver.bookingId === id)?.fullName ??
+    manifest?.crew.find((member) => member.id === id)?.fullName
+  );
 }
 
 /** The page's own rows under this phone's taps: a tap still being answered is never drawn as standing. */
@@ -140,6 +149,7 @@ function LiveDeckIn({
     count: 0,
     message: null,
   });
+  const [refusedLate, setRefusedLate] = useState<ReadonlySet<string>>(new Set());
   const envelope = liveEnvelope(payload, readAt, saved, sending);
   const view = offlineTripView(envelope, checkpoint);
   if (!view) return null;
@@ -173,9 +183,14 @@ function LiveDeckIn({
         {
           refusedLate: (reason) => {
             vibrate([40, 40, 40]);
+            setRefusedLate((ids) => new Set(ids).add(clientEventId));
             setLate((value) => ({
               count: value.count + 1,
-              message: refusalWords(refusals, id, reason),
+              message: (
+                <>
+                  {nameOf(payload, id)} · {refusalWords(refusals, id, reason)}
+                </>
+              ),
             }));
           },
           sentTogether: () => router.refresh(),
@@ -202,6 +217,7 @@ function LiveDeckIn({
     t,
     locale,
     live,
+    refusedTaps: new Set([...refusedLate, ...refusedRollCallTaps(saved?.events ?? [])]),
     message: "",
     servedWithoutAnswer: false,
     copyCaveat: "online",

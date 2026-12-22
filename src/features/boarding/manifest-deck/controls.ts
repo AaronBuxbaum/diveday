@@ -49,6 +49,7 @@ export type OfflineTripControls = {
   t: OfflineManifestTranslator;
   locale: DiverLocale;
   live?: LiveRollCall;
+  refusedTaps?: ReadonlySet<string>;
   message: string;
   /** Opened by the worker because DiveDay did not answer: never worded as live or current. */
   servedWithoutAnswer: boolean;
