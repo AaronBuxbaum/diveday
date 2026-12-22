@@ -32,10 +32,10 @@ export type { Other } from "./other";
 export const a = defineAction({ gate: "staff", run: async (ctx) => land(ctx.path()) });
 export const b = defineAnswer({ gate: "staff", run: async () => ({ ok: true }) });
 export const c = defineTokenAction({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), { limits: "nothing-to-guard" }),
   run: async (shopSlug) => go(await lookUp(shopSlug)),
 });
-export const d = defineTokenAnswer({ door: publicDoor(z.string()), run: async () => true });
+export const d = defineTokenAnswer({ door: publicDoor(z.string(), { limits: "nothing-to-guard" }), run: async () => true });
 `;
 
 const lint = (files) => refusals(files, "serverExport");
@@ -152,6 +152,21 @@ describe("serverExport", () => {
     expect(lint({ "src/app/actions/demo.ts": body })).toEqual([]);
   });
 
+  it.each([
+    ["linkDoor", "{ door: linkDoor, run }"],
+    ["a throttled link door", '{ door: throttledLinkDoor("x", limit, to), run }'],
+    ["a door written by hand", "{ door: { bound, open }, run }"],
+    ["a spread public door", "{ door: { ...publicDoor(bound, spec), open }, run }"],
+    ["a door from a variable", "{ door, run }"],
+    ["a whole spec from a variable", "spec"],
+  ])("refuses a storefront action behind %s, and leaves link pages alone", (_name, spec) => {
+    const body = `"use server";\n\nexport const act = defineTokenAction(${spec});\nexport const ask = defineTokenAnswer(${spec});\n`;
+    for (const file of ["src/app/s/[shopSlug]/x/actions.ts", "src/app/actions/x.ts"]) {
+      expect(lint({ [file]: body })).toEqual([`${file}:3`, `${file}:4`]);
+    }
+    expect(lint({ "src/app/(token)/ready/[token]/actions.ts": body })).toEqual([]);
+  });
+
   it("leaves a destructured key that binds another name alone", () => {
     const body = `"use server";\n\nconst { defineAction: spec } = mine;\n`;
     expect(lint({ "src/app/actions/riders.ts": body })).toEqual([]);
@@ -165,6 +180,8 @@ describe("serverExport", () => {
     ["destructured with a default", "const { defineAnswer = loose } = mine;"],
     ["destructured from a nested object", "const { doors: { defineTokenAnswer } } = mine;"],
     ["taken from an array", "const [defineAction] = mine;"],
+    ["a public door written by hand", "const publicDoor = (bound) => ({ bound });"],
+    ["a public door from elsewhere", 'import { publicDoor } from "./mine";'],
     ["a rest binding", "const { ...defineAction } = mine;"],
     ["an import from elsewhere", 'import { defineAnswer } from "./mine";'],
     ["an alias", 'import { loose as defineTokenAction } from "./mine";'],

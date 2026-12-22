@@ -28,7 +28,7 @@ schedule builder, date requests, site briefings, bearer-token routes). What they
 - **Server actions**: a sibling `*-actions.ts` with file-level `"use server"`, `src/app/actions/`
   when shared; inline is the exception and names why (ADR 20260803-invoicing-role-gate). A staff
   mutation is a `defineAction` declaration (`src/features/platform/server-action.ts`), and every export
-  of a `"use server"` file is a declaration or a type (`serverExport`; with no session, `definePublicAction`);
+  of a `"use server"` file is a declaration or a type (`serverExport`; with no session, `definePublicAction`; on a shop's public pages, `publicDoor` names its limits);
   an Undo is an undo offer (`src/features/platform/undo.ts`) with a registry inverse. Seating a diver: `src/app/actions/seat-diver.ts`.
 - **Adding one usually uses a panel on its object's index**, opened by `?add=`
   (`src/components/AddPanel.tsx`, `src/lib/platform/add-panel.ts`). Long forms that warrant draft protection

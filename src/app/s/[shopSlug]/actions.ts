@@ -8,8 +8,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { sendFindMyBookingLinks } from "@/features/bookings/find-my-booking";
 import { blankAsAbsent, parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
-import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestTranslator } from "@/i18n/request";
 import {
   declarationWithinPersonBudget,
   diveDeclarationInput,
@@ -18,8 +17,7 @@ import {
 } from "@/lib/certifications/dive-declaration";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { diverEmailSchema, diverNameSchema, diverPhoneSchema } from "@/lib/people/person-fields";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 const joinSchema = z.object({
@@ -39,20 +37,17 @@ export type LastMinuteListFormState = { error?: string; success?: boolean };
  * list (docs ADR 20260727-last-minute-fill-promos).
  */
 export const askAnytimeAction = defineTokenAnswer({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), {
+    limits: [
+      { bucket: "last-minute-list", config: RATE_LIMITS.lastMinuteListJoin, per: "address" },
+    ],
+    limited: async () => ({ error: (await requestTranslator()).t("common.rateLimited") }),
+  }),
   takes: "state",
   run: async (shopSlug, _input, { form: formData }): Promise<LastMinuteListFormState> => {
     // Resolved here, not passed back as a code: this state reaches LastMinuteListForm.tsx straight
     // off `useActionState`, with no Server Component render in between to translate it first.
-    const t = diverTranslator(await requestLocale());
-    const ip = await clientIp();
-    if (
-      !(await checkRateLimit(rateLimitKey("last-minute-list", ip), RATE_LIMITS.lastMinuteListJoin))
-        .allowed
-    ) {
-      return { error: t("common.rateLimited") };
-    }
-
+    const { t } = await requestTranslator();
     const parsed = parseForm(joinSchema, formData);
     // Parsed apart from the identity fields on purpose: the "what can you dive?"
     // pair is optional, so a level code that fails validation is *not said* — it
@@ -102,32 +97,39 @@ export type FindMyBookingFormState = { success?: boolean };
  * **The response never varies with whether the address has a booking**: an anonymous
  * capability-minting endpoint that answered differently would be an account-enumeration oracle, so
  * a well-formed email always does the same fixed work and the mail goes out `after()` the response.
- * Only the per-IP limiter is checked here; the per-inbox one lives in `sendFindMyBookingLinks`, so
+ * The door spends only the per-IP limiter; the per-inbox one lives in `sendFindMyBookingLinks`, so
  * a stranger who knows an address cannot drain that diver's recovery budget.
  */
 export const requestFindMyBookingAction = defineTokenAnswer({
-  door: publicDoor(z.string()),
+  door: publicDoor(z.string(), {
+    limits: [
+      { bucket: "find-my-booking-ip", config: RATE_LIMITS.findMyBookingByIp, per: "address" },
+    ],
+    limited: ({ bound, form }) => answerFindMyBooking(bound, form, { send: false }),
+  }),
   takes: "state",
-  run: async (shopSlug, _input, { form: formData }): Promise<FindMyBookingFormState> => {
-    const parsed = parseForm(findMyBookingSchema, formData);
-    if (!parsed.ok) return { success: true };
-    const email = parsed.data.email.trim().toLowerCase();
-
-    const dbi = await getDb();
-    const [shop, ip] = await Promise.all([getShopBySlug(dbi, shopSlug), clientIp()]);
-    const origin = publicAppUrl();
-    const byIp = await checkRateLimit(
-      rateLimitKey("find-my-booking-ip", ip),
-      RATE_LIMITS.findMyBookingByIp,
-    );
-
-    // Always scheduled, matched or not, throttled or not — only what happens
-    // inside varies, and that happens after the response is already sent.
-    after(() => {
-      if (byIp.allowed && shop && origin) {
-        sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }).catch(() => {});
-      }
-    });
-    return { success: true };
-  },
+  run: (shopSlug, _input, { form }) => answerFindMyBooking(shopSlug, form, { send: true }),
 });
+
+async function answerFindMyBooking(
+  shopSlug: string,
+  formData: FormData,
+  { send }: { send: boolean },
+): Promise<FindMyBookingFormState> {
+  const parsed = parseForm(findMyBookingSchema, formData);
+  if (!parsed.ok) return { success: true };
+  const email = parsed.data.email.trim().toLowerCase();
+
+  const dbi = await getDb();
+  const shop = await getShopBySlug(dbi, shopSlug);
+  const origin = publicAppUrl();
+
+  // Always scheduled, matched or not, throttled or not — only what happens
+  // inside varies, and that happens after the response is already sent.
+  after(() => {
+    if (send && shop && origin) {
+      sendFindMyBookingLinks(dbi, { shopId: shop.id, email, origin }).catch(() => {});
+    }
+  });
+  return { success: true };
+}

@@ -10,12 +10,10 @@ import { blankAsAbsent, formValue, parseForm } from "@/features/platform/form-pa
 import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
 import { getCourseBySlug } from "@/features/training/courses";
 import { publicRecoveryActivity } from "@/features/trips/recovery-activities";
-import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import { toDiverLocale } from "@/i18n/settings";
 import { deliverableShopContactEmail } from "@/lib/messages/notifications";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
-import { clientIp } from "@/lib/platform/request-ip";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { COURSE_INQUIRY_EXPERIENCE, type InquiryFormState } from "@/lib/training/course-inquiry";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
@@ -53,7 +51,10 @@ export type { InquiryFormState };
  * says what it is about in `interest`).
  */
 export const submitInquiryAction = defineTokenAnswer({
-  door: publicDoor(z.tuple([z.string(), z.string().nullable()])),
+  door: publicDoor(z.tuple([z.string(), z.string().nullable()]), {
+    limits: [{ bucket: "course-inquiry", config: RATE_LIMITS.courseInquiry, per: "address" }],
+    limited: async () => ({ error: (await requestTranslator()).t("common.rateLimited") }),
+  }),
   takes: "state",
   run: ([shopSlug, courseSlug], _input, { form }) => submitInquiry(shopSlug, courseSlug, form),
 });
@@ -65,14 +66,7 @@ async function submitInquiry(
 ): Promise<InquiryFormState> {
   // Resolved here, not passed back as a code: this state reaches DateRequestForm.tsx straight off
   // the transition, with no Server Component render in between to translate it first.
-  const t = diverTranslator(await requestLocale());
-  const ip = await clientIp();
-  if (
-    !(await checkRateLimit(rateLimitKey("course-inquiry", ip), RATE_LIMITS.courseInquiry)).allowed
-  ) {
-    return { error: t("common.rateLimited") };
-  }
-
+  const { t } = await requestTranslator();
   const parsed = parseForm(inquirySchema, formData);
   if (!parsed.ok) return { error: t("inquiry.errors.invalid") };
   if (!hasReplyPath(parsed.data)) return { error: t("inquiry.errors.contactRequired") };

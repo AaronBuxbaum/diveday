@@ -18,7 +18,9 @@ pattern public_declarator() {
   }
 }
 
-pattern declaring_name() { r"define(?:Token|Public)?(?:Action|Answer)" }
+pattern declaring_name() { r"define(?:Token|Public)?(?:Action|Answer)|publicDoor" }
+
+pattern link_action_file() { r".*src/app/\(token\)/.*" }
 
 or {
   JsExport() as $export where {
@@ -58,13 +60,20 @@ or {
     $program <: use_server_file(),
     $name <: declaring_name(),
     not $name <: within JsImport(),
-    register_diagnostic(span=$name, message="serverExport: a 'use server' file that writes its own declaring function skips the session, link and limit checks the real one makes. Import it from src/features/platform/server-action.ts, token-action.ts or public-action.ts.", severity="error")
+    register_diagnostic(span=$name, message="serverExport: a 'use server' file that writes its own declaring function or publicDoor skips the session, link and limit checks the real one makes. Import it from src/features/platform/server-action.ts, token-action.ts or public-action.ts.", severity="error")
   },
   JsImport() as $borrowed where {
     $program <: use_server_file(),
-    $borrowed <: r"(?s).*\bdefine(?:Token|Public)?(?:Action|Answer)\b.*",
+    $borrowed <: r"(?s).*\b(?:define(?:Token|Public)?(?:Action|Answer)|publicDoor)\b.*",
     not $borrowed <: r"(?s).*from\s*[\"']@/features/platform/(?:server|token|public)-action[\"'];?\s*",
-    register_diagnostic(span=$borrowed, message="serverExport: a declaring function comes from its own module, src/features/platform/server-action.ts, token-action.ts or public-action.ts; another of the same name skips the session, link and limit checks.", severity="error")
+    register_diagnostic(span=$borrowed, message="serverExport: a declaring function, or publicDoor, comes from its own module, src/features/platform/server-action.ts, token-action.ts or public-action.ts; another of the same name skips the session, link and limit checks.", severity="error")
+  },
+  JsVariableDeclarator() as $doored where {
+    $program <: use_server_file(),
+    not $filename <: link_action_file(),
+    $doored <: r"(?s)\w+\s*=\s*defineToken(?:Action|Answer)\(.*",
+    not $doored <: r"(?s)\w+\s*=\s*defineToken(?:Action|Answer)\(\s*\{(?:\s|//[^\n]*\n)*door:\s*publicDoor\(.*",
+    register_diagnostic(span=$doored, message="serverExport: an action on a shop's public pages names what limits it. Its first key is door: publicDoor(bound, { limits, limited }) (src/features/platform/token-action.ts), which spends the limits before run, or { limits: 'nothing-to-guard' }. Another door belongs to a link page under src/app/(token).", severity="error")
   },
   JsDirective() as $inline where {
     $inline <: r"[\"']use server[\"'];?",
