@@ -182,6 +182,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Gifted package
 - Late cancel
 - Local amount due
+- Marked handled
 - Mixed payment
 - Month-end email
 - Owed
