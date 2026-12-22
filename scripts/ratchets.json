@@ -155,7 +155,6 @@
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointGapGuard.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterCommit.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterFreshness.tsx": 5,
-    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/MedicalAlertOfflineSave.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/MissingReportButton.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/PanelHeight.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/SeenSaid.tsx": 1,
@@ -273,7 +272,7 @@
     "src/db/waivers/waivers-completion.ts": 1204,
     "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1220,
+    "src/lib/boarding/offline-manifests.ts": 1189,
     "src/lib/waivers/waivers.ts": 1299
   },
   "harness-module-mocks": {
