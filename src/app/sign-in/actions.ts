@@ -2,11 +2,12 @@
 
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getAuth } from "@/db/accounts/auth";
 import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
-import { parseForm } from "@/features/platform/form-parse";
+import { formValue, single } from "@/features/platform/form-parse";
+import { definePublicAction } from "@/features/platform/public-action";
+import { go } from "@/features/platform/token-action";
 import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
 import { safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
 
@@ -17,6 +18,12 @@ import { safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
 const signInForm = z.object({
   email: z.string().default(""),
   password: z.string().default(""),
+  callbackUrl: formValue(),
+});
+
+const codeForm = z.object({
+  totpCode: single(z.string().catch(""), ""),
+  callbackUrl: formValue(),
 });
 
 /**
@@ -24,8 +31,10 @@ const signInForm = z.object({
  * is inside their own shop (`safeShopReturnPath` refuses another origin,
  * another shop and traversal), else their shop's home, else `/shop`.
  */
-function landingPath(shopSlug: string | null | undefined, formData: FormData): string {
-  const callback = formData.get("callbackUrl");
+function landingPath(
+  shopSlug: string | null | undefined,
+  callback: FormDataEntryValue | null,
+): string {
   // A phone signed out with roll call waiting goes back to its saved boats.
   if (typeof callback === "string" && isOfflineManifestReturn(callback)) return callback;
   // A boat's tag tapped signed out goes back to the tag, which checks the shop itself.
@@ -38,8 +47,7 @@ function landingPath(shopSlug: string | null | undefined, formData: FormData): s
 }
 
 /** A refusal's sign-in URL, still carrying the page the staffer was headed to. */
-function signInPath(error: string, formData: FormData): string {
-  const callback = formData.get("callbackUrl");
+function signInPath(error: string, callback: FormDataEntryValue | null): string {
   const query = new URLSearchParams({ error });
   if (
     typeof callback === "string" &&
@@ -51,51 +59,48 @@ function signInPath(error: string, formData: FormData): string {
   return `/sign-in?${query}`;
 }
 
-export async function authenticate(formData: FormData) {
-  // A form that is not three strings is a wrong password, said the same way.
-  const parsed = parseForm(signInForm, formData);
-  if (!parsed.ok) redirect(signInPath("1", formData));
-  const { email, password } = parsed.data;
-  let shopSlug: string | null;
-  let pendingSignIn = false;
-  try {
+export const authenticate = definePublicAction({
+  input: signInForm,
+  invalid: ({ form }) => go(signInPath("1", form.get("callbackUrl"))),
+  limits: "spent-by-auth-endpoint",
+  run: async ({ email, password, callbackUrl }) => {
     const auth = await getAuth();
-    const signedIn = await auth.api.signInDiveDayCredentials({
-      body: {
-        email,
-        password,
-      },
-      headers: await headers(),
-    });
-    pendingSignIn = signedIn.pending;
-    shopSlug = signedIn.shopSlug;
-  } catch (error) {
-    if (error instanceof APIError) {
-      redirect(signInPath("1", formData));
+    try {
+      const signedIn = await auth.api.signInDiveDayCredentials({
+        body: { email, password },
+        headers: await headers(),
+      });
+      if (signedIn.pending) return go(signInPath("two-factor", callbackUrl));
+      return go(landingPath(signedIn.shopSlug, callbackUrl));
+    } catch (error) {
+      if (error instanceof APIError) return go(signInPath("1", callbackUrl));
+      throw error;
     }
-    throw error;
-  }
-  if (pendingSignIn) redirect(signInPath("two-factor", formData));
-  // Outside the try: this redirect must never be caught as a refusal.
-  redirect(landingPath(shopSlug, formData));
-}
+  },
+});
 
 /** The code step accepts no account identity or password. */
-export async function confirmSignIn(formData: FormData) {
-  const code = formData.get("totpCode");
-  const auth = await getAuth();
-  const result = await auth.api.completeDiveDaySignIn({
-    body: { totpCode: typeof code === "string" ? code : "" },
-    headers: await headers(),
-  });
-  if (result.status === "invalid_code") redirect(signInPath("invalid-code", formData));
-  if (result.status === "rate_limited") redirect(signInPath("rate-limit", formData));
-  if (result.status !== "signed_in") redirect(signInPath("restart", formData));
-  redirect(landingPath(result.shopSlug, formData));
-}
+export const confirmSignIn = definePublicAction({
+  input: codeForm,
+  limits: "spent-by-auth-endpoint",
+  run: async ({ totpCode, callbackUrl }) => {
+    const auth = await getAuth();
+    const result = await auth.api.completeDiveDaySignIn({
+      body: { totpCode },
+      headers: await headers(),
+    });
+    if (result.status === "invalid_code") return go(signInPath("invalid-code", callbackUrl));
+    if (result.status === "rate_limited") return go(signInPath("rate-limit", callbackUrl));
+    if (result.status !== "signed_in") return go(signInPath("restart", callbackUrl));
+    return go(landingPath(result.shopSlug, callbackUrl));
+  },
+});
 
-export async function cancelSignIn() {
-  const auth = await getAuth();
-  await auth.api.cancelDiveDaySignIn({ headers: await headers() });
-  redirect("/sign-in");
-}
+export const cancelSignIn = definePublicAction({
+  limits: "nothing-to-guard",
+  run: async () => {
+    const auth = await getAuth();
+    await auth.api.cancelDiveDaySignIn({ headers: await headers() });
+    return go("/sign-in");
+  },
+});

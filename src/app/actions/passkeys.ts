@@ -15,6 +15,7 @@ import {
 } from "@/db/accounts/passkeys";
 import { getDb } from "@/db/client";
 import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/security-step-up";
+import { definePublicAnswer } from "@/features/platform/public-action";
 import { type ActionContext, defineAnswer } from "@/features/platform/server-action";
 import {
   type PasskeyCeremony,
@@ -35,14 +36,21 @@ import { clientIp } from "@/lib/platform/request-ip";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { shopPath } from "@/lib/platform/staff-notices";
 
+const SIGN_IN_LIMIT = { bucket: "passkey", config: RATE_LIMITS.signInByIp } as const;
+
 async function ceremonyContext(ceremony: PasskeyCeremony) {
+  const { allowed } = await checkRateLimit(
+    rateLimitKey(SIGN_IN_LIMIT.bucket, await clientIp()),
+    SIGN_IN_LIMIT.config,
+  );
+  return allowed ? trustedCeremony(ceremony) : null;
+}
+
+async function trustedCeremony(ceremony: PasskeyCeremony) {
   const requestHeaders = await headers();
   const origins = signInOrigins(publicAppUrl() ?? APP_ORIGIN, liveEnvironment());
   const rp = passkeyRelyingParty(origins, requestHeaders.get("origin"));
   if (!rp || !trustedSignInOrigin(requestHeaders, false, origins)) return null;
-  const ip = await clientIp(requestHeaders);
-  if (!(await checkRateLimit(rateLimitKey("passkey", ip), RATE_LIMITS.signInByIp)).allowed)
-    return null;
   const cookie = passkeyCookie(ceremony, runtimeMode().secureSessionCookies);
   return { db: await getDb(), rp, cookie, handle: readPendingHandle(requestHeaders, cookie.name) };
 }
@@ -52,36 +60,49 @@ function staffBinding({ session }: ActionContext) {
   return userAccountId && sessionId ? { userAccountId, accountSessionId: sessionId, shopId } : null;
 }
 
-export async function beginPasskeySignInAction() {
-  const context = await ceremonyContext("sign-in");
-  if (!context) return null;
-  const result = await beginPasskeyAuthentication(context.db, context.rp, context.handle);
-  (await cookies()).set(context.cookie.name, result.handle, context.cookie.attributes);
-  return result.options;
-}
+export const beginPasskeySignInAction = definePublicAnswer({
+  takes: "args",
+  input: z.tuple([]),
+  invalid: () => null,
+  limits: [{ ...SIGN_IN_LIMIT, per: "address" }],
+  limited: () => null,
+  run: async () => {
+    const context = await trustedCeremony("sign-in");
+    if (!context) return null;
+    const result = await beginPasskeyAuthentication(context.db, context.rp, context.handle);
+    (await cookies()).set(context.cookie.name, result.handle, context.cookie.attributes);
+    return result.options;
+  },
+});
 
-export async function completePasskeySignInAction(response: unknown) {
-  const parsed = passkeyAssertionSchema.safeParse(response);
-  if (!parsed.success) return false;
-  let result: Awaited<
-    ReturnType<Awaited<ReturnType<typeof getAuth>>["api"]["signInDiveDayPasskey"]>
-  >;
-  try {
-    result = await (await getAuth()).api.signInDiveDayPasskey({
-      body: { response: parsed.data },
-      headers: await headers(),
-    });
-  } catch {
-    return false;
-  }
-  redirect(
-    result.pending
-      ? "/sign-in?error=two-factor"
-      : result.shopSlug
-        ? shopPath(result.shopSlug)
-        : "/shop",
-  );
-}
+export const completePasskeySignInAction = definePublicAnswer({
+  takes: "args",
+  input: z.tuple([z.unknown()]),
+  invalid: () => false,
+  limits: "spent-by-auth-endpoint",
+  run: async ([response]): Promise<boolean> => {
+    const parsed = passkeyAssertionSchema.safeParse(response);
+    if (!parsed.success) return false;
+    let result: Awaited<
+      ReturnType<Awaited<ReturnType<typeof getAuth>>["api"]["signInDiveDayPasskey"]>
+    >;
+    try {
+      result = await (await getAuth()).api.signInDiveDayPasskey({
+        body: { response: parsed.data },
+        headers: await headers(),
+      });
+    } catch {
+      return false;
+    }
+    redirect(
+      result.pending
+        ? "/sign-in?error=two-factor"
+        : result.shopSlug
+          ? shopPath(result.shopSlug)
+          : "/shop",
+    );
+  },
+});
 
 export const beginPasskeyRegistrationAction = defineAnswer({
   gate: "staff",

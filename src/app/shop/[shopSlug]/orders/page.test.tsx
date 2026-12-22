@@ -7,7 +7,10 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { LedgerGroup } from "@/components/ui/ledger";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import { SETTLEMENT_AFTER_FINAL_STATE } from "@/db/money/payment-operations";
+import {
+  SETTLEMENT_AFTER_FINAL_STATE,
+  SETTLEMENT_ON_CANCELLED_SEAT,
+} from "@/db/money/payment-operations";
 import {
   bookingPayments,
   bookings,
@@ -23,6 +26,9 @@ import {
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { setTripStatus } from "@/db/trips/trips";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
+import { shopClock } from "@/features/day/shop-clock";
+import { getTodayWork } from "@/features/day/today/today-reader";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { calendarDateToUtcMidnight } from "@/lib/time/calendar-date";
@@ -157,6 +163,52 @@ describe("Mark handled on held money", () => {
   it("is offered on a hold and not on an operation Stripe may still finish", async () => {
     expect(textIn(await renderOrders("owner", stickAnOperation))).not.toContain("Mark handled");
     expect(textIn(await renderOrders("owner", holdMoney))).toContain("Mark handled");
+  });
+
+  it("is where Today's held-money row lands, with a link to the order", async () => {
+    const { session } = await sessionFor("owner");
+    const { shopId, personId } = session.user;
+    const shop = await getShopBySlug(ctx.db, SHOP_SLUG);
+    if (!shop) throw new Error("demo shop missing");
+    const [order] = await ctx.db
+      .insert(orders)
+      .values({
+        shopId,
+        personId,
+        createdByPersonId: personId,
+        currency: "usd",
+        totalCents: 12_500,
+        stripeAccountId: "acct_held",
+        stripeCustomerId: "cus_held",
+        stripeInvoiceId: "in_held",
+      })
+      .returning();
+    if (!order) throw new Error("order insert failed");
+    const [hold] = await ctx.db
+      .insert(paymentOperationIntents)
+      .values({
+        shopId: shop.id,
+        kind: "refund",
+        orderId: order.id,
+        amountCents: 12_500,
+        errorMessage: SETTLEMENT_ON_CANCELLED_SEAT,
+      })
+      .returning();
+    const t = staffTranslator("en-US");
+    const clock = shopClock(shop);
+    const work = await getTodayWork(ctx.db, shop.id, shop.slug, clock, undefined, t, "en-US", true);
+    const row = work.actions.find((action) => action.id === `stuck-payment-op:${hold?.id}`);
+    expect(row?.detail).toContain("is held for a canceled seat");
+
+    const [path, anchor] = (row?.href ?? "").split("#");
+    expect(path).toBe(`/shop/${SHOP_SLUG}/orders`);
+    const queue = findElements<{ id?: string }>(await renderOrders("owner"), "section").find(
+      (section) => section.props.id === anchor,
+    );
+    const links = findElements<{ href: string }>(queue, Link);
+    expect(links.map((link) => [textIn(link), link.props.href])).toEqual([
+      [t("orders.index.paymentOps.openOrder"), `/shop/${SHOP_SLUG}/orders/${order.id}`],
+    ]);
   });
 });
 

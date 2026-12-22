@@ -108,7 +108,7 @@ export async function settleStaffHydration(
   }
   const { pathname, searchParams } = url;
   if (!pathname.startsWith("/shop/")) return;
-  // Only the ordinary Trip page renders PageBodyHydrated. The pass, packet,
+  // Only the ordinary Trip page must render PageBodyHydrated. The pass, packet,
   // and blowout replace it; a missing trip instead renders the staff 404.
   const tripPage = /^\/shop\/[^/]+\/trips\/[^/]+\/?$/.test(pathname);
   const alternate = ["pass", "print", "blowout"].some((key) => searchParams.has(key));

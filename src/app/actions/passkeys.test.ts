@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { trustedSignInOrigin } from "@/lib/accounts/pending-sign-in";
+import { refuseRateLimit } from "@/test/fake-rate-limit";
 import { signInAtFakeGate } from "@/test/fake-session";
+import { authApi } from "@/test/fake-sign-in";
 import { requestWith } from "@/test/harness";
-import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 
@@ -25,8 +27,17 @@ vi.mock("@/db/accounts/passkeys", () => ({
   verifyPasskeyStepUp: vi.fn(async () => true),
 }));
 
-import { renameAccountPasskey, verifyPasskeyStepUp } from "@/db/accounts/passkeys";
-import { completePasskeyStepUpAction, renamePasskeyAction } from "./passkeys";
+import {
+  beginPasskeyAuthentication,
+  renameAccountPasskey,
+  verifyPasskeyStepUp,
+} from "@/db/accounts/passkeys";
+import {
+  beginPasskeySignInAction,
+  completePasskeySignInAction,
+  completePasskeyStepUpAction,
+  renamePasskeyAction,
+} from "./passkeys";
 
 const BINDING = { userAccountId: "account-1", accountSessionId: "session-1", shopId: "shop-1" };
 const KEY_ID = "44444444-4444-4444-8444-444444444444";
@@ -61,6 +72,54 @@ describe("a staff passkey action takes its shop from the session", () => {
     ]);
     await expect(renamePasskeyAction("not-an-id", "Desk laptop")).resolves.toBe(false);
     expect(renameAccountPasskey).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a passkey sign-in, before there is a session", () => {
+  const options = { challenge: "c" };
+  beforeEach(() => {
+    vi.mocked(trustedSignInOrigin).mockReset().mockReturnValue(true);
+    vi.mocked(beginPasskeyAuthentication)
+      .mockReset()
+      .mockResolvedValue({ handle: "handle-1", options } as unknown as Awaited<
+        ReturnType<typeof beginPasskeyAuthentication>
+      >);
+    requestWith({ headers: { origin: "https://diveday.test" } });
+  });
+
+  it("hands out one challenge", async () => {
+    expect(await beginPasskeySignInAction()).toEqual(options);
+  });
+
+  it("hands out none to a throttled address", async () => {
+    refuseRateLimit();
+    expect(await beginPasskeySignInAction()).toBeNull();
+    expect(beginPasskeyAuthentication).not.toHaveBeenCalled();
+  });
+
+  it("hands out none to another site", async () => {
+    vi.mocked(trustedSignInOrigin).mockReturnValue(false);
+    expect(await beginPasskeySignInAction()).toBeNull();
+    expect(beginPasskeyAuthentication).not.toHaveBeenCalled();
+  });
+
+  it("refuses a throttled staff passkey change too", async () => {
+    refuseRateLimit();
+    vi.mocked(renameAccountPasskey).mockClear();
+    expect(await renamePasskeyAction(KEY_ID, "Desk laptop")).toBe(false);
+    expect(renameAccountPasskey).not.toHaveBeenCalled();
+  });
+
+  it("answers a response the endpoint refuses with false", async () => {
+    authApi.signInDiveDayPasskey.mockRejectedValueOnce(new Error("refused"));
+    expect(await completePasskeySignInAction({ id: "assertion" })).toBe(false);
+  });
+
+  it("lands an accepted response on the staffer's own shop", async () => {
+    authApi.signInDiveDayPasskey.mockResolvedValueOnce({ pending: false, shopSlug: "blue-mantis" });
+    await expect(completePasskeySignInAction({ id: "assertion" })).rejects.toThrow(
+      "REDIRECT:/shop/blue-mantis",
+    );
   });
 });
 

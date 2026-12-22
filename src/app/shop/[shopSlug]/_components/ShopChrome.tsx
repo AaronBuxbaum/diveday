@@ -4,6 +4,7 @@ import { cache } from "react";
 import { dismissDemoStartsAction, switchDemoRoleAction } from "@/app/actions/demo";
 import { createDiverFromSearchAction } from "@/app/actions/divers";
 import { setLocaleAction } from "@/app/actions/set-locale";
+import { signOutAction } from "@/app/actions/sign-out";
 import { LazyDemoBanner } from "@/components/LazyDemoBanner";
 import { ShopNav, ShopNavSidebar } from "@/components/ShopNav";
 import { SkipLink } from "@/components/SkipLink";
@@ -294,6 +295,7 @@ export async function ShopChrome({ params }: { params: Promise<{ shopSlug: strin
           navBlocked={navBlocked}
           locale={locale}
           setLocale={setLocaleAction}
+          signOut={signOutAction}
           createDiverAction={createDiverFromSearchAction}
           settingsShortcuts={
             navGates.settings

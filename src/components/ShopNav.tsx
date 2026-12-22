@@ -23,7 +23,6 @@ import {
 } from "./ShopSectionNav";
 import { CommandPalette, type SettingsShortcut } from "./search/CommandPalette";
 import type { PaletteTodayBoat } from "./search/palette-start-rows";
-import { signOutAction } from "./sign-out-action";
 
 /**
  * The words both forms of the section nav read — the sidebar and the phone's
@@ -91,6 +90,7 @@ export function ShopNav({
   navBlocked,
   locale,
   setLocale,
+  signOut,
   createDiverAction,
   settingsShortcuts,
 }: {
@@ -117,6 +117,7 @@ export function ShopNav({
    * shop header, so one definition has to reach both from above.
    */
   setLocale: (locale: string) => Promise<void>;
+  signOut: () => Promise<void>;
   createDiverAction: (formData: FormData) => Promise<void>;
   /** The Settings rail's rows this reader may open, for ⌘K; built where the rail is. */
   settingsShortcuts?: readonly SettingsShortcut[];
@@ -147,7 +148,7 @@ export function ShopNav({
             <ShopIdentityMenu
               shopName={shopName}
               logoUrl={logoUrl}
-              signOutAction={signOutAction}
+              signOutAction={signOut}
               locale={locale}
               languages={languages}
               setLocaleAction={setLocale}
@@ -189,7 +190,7 @@ export function ShopNav({
               locale={locale}
               languages={languages}
               setLocaleAction={setLocale}
-              signOutAction={signOutAction}
+              signOutAction={signOut}
               createDiverAction={createDiverAction}
               settingsShortcuts={settingsShortcuts}
               copy={commandPaletteCopy(t)}

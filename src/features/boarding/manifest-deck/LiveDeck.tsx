@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { vibrate } from "@/components/haptics";
+import { PageBodyHydrated } from "@/components/PageBodyHydrated";
 import { RollCallTouchCue } from "@/components/RollCallTouchCue";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
@@ -241,6 +242,7 @@ function LiveDeckIn({
         />
       ) : null}
       <RollCallTouchCue message={t("manifest.touchRefused")} />
+      <PageBodyHydrated />
     </>
   );
 }
