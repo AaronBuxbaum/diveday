@@ -2,13 +2,12 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-08
-- **Supersedes:** [20260815-course-roster-and-material-tracking](20260815-course-roster-and-material-tracking.md)
 
 ## Context
 
 A course asks its students to do something before day 1, almost always the agency's eLearning.
 The shop sent that link by hand, and nobody on the staff side could see who had done it. The
-earlier proposal ([20260815-course-roster-and-material-tracking](20260815-course-roster-and-material-tracking.md))
+earlier proposal
 answered with a `course_enrollment_progress` table, a four-state status, a pasted agency code and a
 new roster tab. It was never accepted, and the request that brought this back asked for less: send
 the materials automatically, and let staff mark per student that they are done.

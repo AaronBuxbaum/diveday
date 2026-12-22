@@ -3,9 +3,11 @@
 - **Status:** Accepted
 - **Date:** 2026-08-21
 
-Supersedes [20260723-certification-expiry-date-only](20260723-certification-expiry-date-only.md).
-
 ## Context
+
+Card identifiers stay unique per shop and agency without regard to case (`lower(identifier)`), and
+a restore is refused when a live card differs only by case. That rule is older than this record and
+is not changed by it.
 
 `certifications.expires_at` and `specialty_certifications.expires_at` modelled a rule that does
 not exist. Neither PADI nor SSI expires a recreational certification or mandates a refresher —

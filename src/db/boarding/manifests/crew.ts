@@ -98,7 +98,7 @@ export async function listTripCrew(db: DbExecutor, shopId: string, tripId: strin
   // The person id is carried through, not dropped. It used to be, which is what
   // made a per-person crew roll call unreachable: no surface downstream could
   // address a crew member even if the write path had allowed it (ADR
-  // 20260802-crew-roll-call-attestation). It is now that roll call's subject
+  // 20260804-crew-roll-call-is-per-person). It is now that roll call's subject
   // (ADR 20260803-per-person-crew-roll-call). Tenancy is proven by the joins
   // above, through `trips`, because `trip_assignments` has no `shop_id`.
   const byId = new Map<string, ManifestCrewMember & { shopRoles: string[] }>();

@@ -1,6 +1,6 @@
 # 20260802-whatsapp-cloud-api-per-shop — Add WhatsApp via Meta's Cloud API, with each shop's own account
 
-- **Status:** Superseded by 20260802-whatsapp-embedded-signup
+- **Status:** Accepted, except how a shop is onboarded (pasted credentials, no delivery webhook), replaced by [20260802-whatsapp-embedded-signup](20260802-whatsapp-embedded-signup.md)
 - **Date:** 2026-08-02
 
 ## Context

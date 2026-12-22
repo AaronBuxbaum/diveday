@@ -121,7 +121,7 @@ function PriceFlag({
 
 /**
  * **A departure's seats: a bar and its count.** Tide's week is a run of days and each boat on one
- * is a time, this, and the count (ADR 20260919-one-idea, decision I · Tide, slice 23f).
+ * is a time, this, and the count.
  */
 function Seats({ seats, label, sailed }: { seats: WeekSeats; label: string; sailed: boolean }) {
   return (

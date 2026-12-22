@@ -38,7 +38,7 @@ import { at } from "./clock";
  * that taught this repo what an unbounded list costs.
  *
  * Its own module rather than a few lines inside `orders.ts`, per ADR
- * 20260803-seed-scenario-modules: that file is the repo's top conflict magnet,
+ * 20261104-seed-is-one-context-and-named-sets: that file is the repo's top conflict magnet,
  * and the guarantee it makes about `bookingId` is exactly the kind of invariant
  * a wedged-in exception erodes.
  */

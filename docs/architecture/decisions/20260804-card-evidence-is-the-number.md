@@ -8,8 +8,8 @@
 
 Both staff card-capture forms — certification cards and specialty/nitrox cards — carried an
 optional photo upload alongside the agency, level, and card number. It was the last surviving
-half of a chain: 20260718-card-image-storage added the upload seam, 20260719-card-photo-only
-removed the pasted-URL alternative so the photo was the only image path.
+half of a chain: an upload seam was added, then the pasted-URL alternative was removed, so the
+photo was the only image path.
 
 A photo never actually established anything. What makes a card trustworthy in this product is a
 staffer looking the number up with the issuing agency and pressing **Mark certified** — the same

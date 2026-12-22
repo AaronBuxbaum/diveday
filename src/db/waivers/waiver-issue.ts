@@ -888,7 +888,7 @@ async function openSignStep(
   return { waiverRecordId: outcome.recordId, personId: input.personId, tripId: input.tripId };
 }
 
-/** After the confirmation: record the emailed step, or send the waiver alone on the same record (ADR 20260820-waiver-links-are-reused-not-reissued). */
+/** After the confirmation: record the emailed step, or send the waiver alone on the same record. */
 export async function settleJoinWaiverDelivery(
   db: DbExecutor,
   input: {

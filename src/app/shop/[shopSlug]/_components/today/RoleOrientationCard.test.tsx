@@ -43,7 +43,7 @@ describe("RoleOrientationCard", () => {
     ).toHaveAttribute("href", "/shop/blue-mantis/schedule/board");
     expect(screen.getByRole("button", { name: "Got it" })).toBeInTheDocument();
     // No emoji on a staff surface: the lightbulb that led both forms is gone and the words carry it
-    // (ADR 20260827-clearwater-surface-language, and the floor of ADR 20260911-clear-the-deck).
+    // (ADR 20260827-clearwater-surface-language).
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });
@@ -68,7 +68,7 @@ describe("RoleOrientationLine", () => {
     // the sentence above it (pixel probe, STAFF-DAY-1-17, K-06).
     expect(rendersFlush(screen.getByRole("button", { name: "Got it" }), "ghost", "sm")).toBe(true);
     // No emoji on a staff surface: the lightbulb that led both forms is gone and the words carry it
-    // (ADR 20260827-clearwater-surface-language, and the floor of ADR 20260911-clear-the-deck).
+    // (ADR 20260827-clearwater-surface-language).
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });

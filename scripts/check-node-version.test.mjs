@@ -164,7 +164,7 @@ describe("findNodeVersionDrift", () => {
   });
 
   it("catches a lib array widened back to esnext", () => {
-    // The hole ADR 20260903-node-24-is-the-floor left open and #1329 closed:
+    // The hole the Node 24 floor left open and #1329 closed:
     // `esnext` is what every scaffold writes, so this is the shape the config
     // drifts back into, and nothing else in the tree would notice.
     const files = repoFiles();

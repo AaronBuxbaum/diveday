@@ -22,9 +22,11 @@ and CARTO now refuses unkeyed requests (#2930). A route is stored as percentages
    resize lands in the frame it happens in.
 3. **Route frames are Leaflet, held still**: no drag, zoom or keyboard, fitted at whole zooms to
    `routeFrameBounds`, the same box the OpenStreetMap embed fitted, inside the same inflated box
-   (`MapEmbed`). Stored routes keep their water. This supersedes item 2 of ADR
-   20261019-replace-google-maps for the route frames; the `/ready` meeting point stays an
+   (`MapEmbed`). Stored routes keep their water. The `/ready` meeting point is an
    OpenStreetMap embed, since it has an address and no coordinates.
+Directions and external links stay Google Maps and Apple Maps (`src/lib/sites/maps.ts`); Google
+is never an embedded map or a sub-processor.
+
 4. **Tests never fetch a tile**: `e2e/fixtures.ts` answers every basemap host with one flat sea
    tile, so CI needs no key and captures do not change when the provider re-renders a coast.
 5. **Place names are vector text when there is a key** (#2943): raster labels blur on a retina

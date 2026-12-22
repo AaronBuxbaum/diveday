@@ -420,8 +420,7 @@ export function AfterState({
           link (H-20261014-other-days-send-fresh). Only `/ready` fills it. */}
         {yourDays}
 
-        {/* ——— **Bring a buddy next time** (ADR 20260908-one-hand, decision 6,
-          lever W). One line under the day that just happened, and a link the
+        {/* ——— **Bring a buddy next time**. One line under the day that just happened, and a link the
           diver hands to a friend. The friend books their own seat and signs
           their own waiver; the shop is told where the seat came from.
 

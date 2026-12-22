@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type ShopYearInput, summarizeShopYear } from "./shop-year";
 
 /**
- * The year's arithmetic without a database under it (ADR 20260908-one-hand,
- * decision 6, lever T). `src/features/reports/reporting/store.test.ts` proves the read; these are
+ * The year's arithmetic without a database under it. `src/features/reports/reporting/store.test.ts` proves the read; these are
  * the three rules that decide what the page is allowed to *say* — the strip's
  * shape, the month it may call quietest, and the month a shop's year starts in.
  */

@@ -60,8 +60,7 @@ concretely here.
   cost H-20260802-what-game-is-this rules out is the review-and-support relationship, not the outbound call
   ([20260827-shop-authorized-provider-connectors](../architecture/decisions/20260827-shop-authorized-provider-connectors.md),
   superseding the earlier "emit only" rule). For everything not on that short register, the path is
-  still a no-code bridge (Zapier/Make) the shop wires to DiveDay's own events
-  ([features/roadmap.md](archive/roadmap-20261110.md#1-data-portability-follow-ons-the-wedge)).
+  still a no-code bridge (Zapier/Make) the shop wires to DiveDay's own events.
 - Not a dive-log social network.
 
 ## What kind of business this is

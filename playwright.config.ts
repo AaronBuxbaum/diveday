@@ -84,8 +84,7 @@ const serverEnv = {
   // servers hold only seeded demo data. Without it the page correctly refuses
   // to save, and the flow has nothing to exercise.
   // It also seals the live copy of a waiver link, which is what lets a second
-  // send hand back the same URL instead of minting one (ADR
-  // 20260820-waiver-links-are-reused-not-reissued) — so waivers.spec.ts's
+  // send hand back the same URL instead of minting one — so waivers.spec.ts's
   // "the same link comes back" assertion depends on this being set too.
   SECRET_ENCRYPTION_KEY: "ZGl2ZWRheS1lMmUtZW5jcnlwdGlvbi1rZXktMzJieXQ=",
   // Same reasoning as SECRET_ENCRYPTION_KEY above: fixed, non-secret values so
@@ -284,8 +283,7 @@ export default defineConfig({
       // single pixel decided which board a spec was driving, which is a thing
       // a suite should never have to know.
       //
-      // The stream is gone (#1923, finishing slice 23f of ADR
-      // 20260919-one-idea). A day is a row on a phone and a row on a desk, so
+      // The stream is gone (#1923). A day is a row on a phone and a row on a desk, so
       // the week renders at every width and there is one board to drive.
       // The visual captures still set their own 390 / 820 / 1280 viewports,
       // which is where widths are still a question worth asking.

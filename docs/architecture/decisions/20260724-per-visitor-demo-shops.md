@@ -3,8 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-07-24
 
-Supersedes [20260718-production-demo-seed](20260718-production-demo-seed.md) (whose own "revisit
-when the demo becomes per-visitor" clause is this change). Revises
+Revises
 [20260720-trial-shops-are-not-demo](20260720-trial-shops-are-not-demo.md): that ADR made an
 onboarded shop `isDemo: false` while still letting a checkbox seed sample data into it; this ADR
 removes that seeding path entirely.

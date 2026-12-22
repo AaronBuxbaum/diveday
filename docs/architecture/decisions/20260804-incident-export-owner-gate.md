@@ -99,7 +99,7 @@ shipped to a shop yet and a 308 to preserve a URL nobody has bookmarked is legac
 crew works *at the rail*, mid-departure, on a phone; an authority-facing document is not something to
 put one tap from a roll-call button, and its presence there quietly framed the manifest as the place
 you go when something has gone wrong. Writing the day up is an evening act, so its door is now the
-evening surface (ADR 20260804-day-closeout): one **Generate log** link per departure row, beside the
+evening surface: one **Generate log** link per departure row, beside the
 recap note, owner-only and simply absent for everyone else.
 
 It is offered on **every** departure row, not only the ones that are back. The moment a shop most

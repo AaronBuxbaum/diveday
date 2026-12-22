@@ -25,5 +25,4 @@ and every module Today reads; it sits above them.
 - The earlier departure's problems come first and severity ranks only within one departure;
   undated work sorts last; identical blockers on one boat collapse into one batch action; a diver
   who is already clear produces no action; an action is never a dead end.
-- Closing the day is a recorded act, never a gate (ADR 20260804-day-closeout).
 - Time is read through the clock, never `new Date()`.

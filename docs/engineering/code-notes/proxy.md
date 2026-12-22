@@ -6,7 +6,7 @@ Each section is the reasoning that sat in the comment above the named declaratio
 
 Route protection at the edge (Next 16 proxy convention; middleware is
 deprecated). Server code re-checks via requireStaffSession() — this is
-the outer layer, never the only one (ADR-0006), and better-auth's own docs
+the outer layer, never the only one (ADR 20260824-migrate-staff-auth-to-better-auth), and better-auth's own docs
 say so explicitly about `getSessionCookie`/`getCookieCache`: cookie-only
 checks are for redirect convenience, not the security decision.
 

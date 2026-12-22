@@ -33,7 +33,7 @@ import { YearOwnerStats } from "./YearOwnerStats";
 import { YearReport } from "./YearReport";
 
 /**
- * **The year is the other reading of the same page** (ADR 20260908-one-hand, decision 6, lever T):
+ * **The year is the other reading of the same page**:
  * same route, same gate, same locale, chosen by one segmented control.
  */
 export async function YearView({

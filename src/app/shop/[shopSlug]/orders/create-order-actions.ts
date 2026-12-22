@@ -58,7 +58,7 @@ export const createOrderAction = defineAction({
     // an invoice goes out with the shop's name on it, on the shop's own connected
     // Stripe account, and lands in the shop's books. Re-checked against live roles
     // here, not just hidden from the page — a form post from a captain's browser
-    // reaches this action regardless of what was rendered (ADR-0006). The landing
+    // reaches this action regardless of what was rendered (ADR 20260824-migrate-staff-auth-to-better-auth). The landing
     // is the Orders index with the reason, the same door this page's other refusal
     // uses: a captain can still read orders, so bouncing them to Today would be
     // further than the refusal warrants.

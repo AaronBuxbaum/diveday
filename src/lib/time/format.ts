@@ -323,7 +323,7 @@ export function monthNames(locale = "en-US"): string[] {
   );
 }
 
-/** Short month names for the year strip (ADR 20260908-one-hand, decision 6). */
+/** Short month names for the year strip. */
 export function shortMonthNames(locale = "en-US"): string[] {
   const format = cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     month: "short",

@@ -32,7 +32,7 @@ Invoicing joins the H-20260724-staff-role-reach owner/manager family.
   than reusing `can(…, "refund")` or `can(…, "managePaymentSettings")`: the roles admitted are identical today,
   but the surfaces are not, and a predicate named for the surface it guards is what makes a later
   divergence a one-line change instead of an archaeology exercise.
-- Enforced in all three layers, per ADR-0006:
+- Enforced in all three layers, per [20260824-migrate-staff-auth-to-better-auth](20260824-migrate-staff-auth-to-better-auth.md):
   1. `orders/new/page.tsx` redirects a denied viewer to the Orders index with `?notice=not_authorized`;
   2. `createOrderAction`, now an exported action in a sibling `actions.ts`, re-checks live roles and
      refuses the same way;

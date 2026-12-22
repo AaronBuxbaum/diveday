@@ -9,7 +9,7 @@ A departure may meet on named dates (a course on two Saturdays a fortnight apart
 open-count detector, the stale-count alert, the manifest and "the boat is out" read the run's one
 `starts_at`..`ends_at` window, and a checkpoint is keyed per booking (`after_dive_1`), not per day:
 the first Saturday's "back aboard" closed the second's count (#2557). It amends
-[20260804-day-closeout](20260804-day-closeout.md) and [20260803-per-person-crew-roll-call](20260803-per-person-crew-roll-call.md).
+[20260803-per-person-crew-roll-call](20260803-per-person-crew-roll-call.md).
 
 ## Decision
 

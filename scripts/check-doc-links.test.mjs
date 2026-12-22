@@ -107,7 +107,6 @@ describe("backticked code paths", () => {
     expect(
       run({
         "docs/architecture/decisions/20260101-x.md": "`src/gone.ts`\n",
-        "docs/product/archive/old.md": "`src/gone.ts`\n",
         "docs/a.md":
           "`e2e/<flow>.spec.ts`, `src/**/*.ts`, `e2e/screenshots/x.png`\n\n```\n`src/gone.ts`\n```\n",
         ".gitignore": "/e2e/screenshots/\n",

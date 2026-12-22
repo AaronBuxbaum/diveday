@@ -2,8 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-21
-- **Supersedes:** [20261108-concept-leaves](20261108-concept-leaves.md) for the layout; amends
-  rules 1 and 2 of [20260730-feature-module-contracts](20260730-feature-module-contracts.md)
+- **Amends:** rules 1 and 2 of [20260730-feature-module-contracts](20260730-feature-module-contracts.md)
 
 ## Context
 

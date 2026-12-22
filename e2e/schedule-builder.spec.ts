@@ -551,8 +551,7 @@ test.describe("schedule builder", () => {
   });
 
   /**
-   * **There is no width floor**: the week is the board at every width (ADR 20260919-one-idea). A unit
-   * test cannot check this: jsdom evaluates no media query.
+   * **No width floor**: the week is the board at every width (jsdom runs no media query).
    */
   test("the board is the week at every width, with nothing underneath it", async ({ page }) => {
     await page.goto(BOARD);

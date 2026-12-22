@@ -1,5 +1,7 @@
 // Every ADR is well-formed and a new one is short.
 //
+// No Superseded or Deprecated status: a record that no longer binds is deleted.
+//
 // The word cap: an ADR is read whole by every session a skill or a link sends to it, at about
 // 1.3k tokens for the corpus average. The 20 written between 2026-10-01 and 2026-10-10 averaged
 // 1,021 words (the longest 1,918), because the incident narrative, the measurements and the
@@ -66,7 +68,7 @@ export function exactPinProblems(packageJson, pins = EXACT_PINS) {
 
 const historicalId = /^\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const parallelId = /^\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const validStatuses = new Set(["Proposed", "Accepted", "Deprecated", "Rejected", "Superseded"]);
+const validStatuses = new Set(["Proposed", "Accepted"]);
 const requiredSections = ["Context", "Decision", "Alternatives considered", "Consequences"];
 
 /** Words in an ADR as a reader meets them: HTML comments are guidance, not the record. */
@@ -95,7 +97,9 @@ export function adrProblems(filename, contents) {
     failures.push(`${filename}: heading id must be ${expectedHeadingId}`);
   }
   if (!status || ![...validStatuses].some((candidate) => status.startsWith(candidate))) {
-    failures.push(`${filename}: status must begin with ${[...validStatuses].join(", ")}`);
+    failures.push(
+      `${filename}: status must begin with ${[...validStatuses].join(", ")}; delete a superseded or withdrawn record`,
+    );
   }
   if (!/^- \*\*Date:\*\*\s+\d{4}-\d{2}-\d{2}$/m.test(contents)) {
     failures.push(`${filename}: missing ISO Date metadata`);

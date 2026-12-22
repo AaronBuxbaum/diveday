@@ -1,4 +1,4 @@
-/** The shop home's queue, day spine and evening close-out (ADR 20260720-today-work-queue, ADR 20260804-day-closeout). Public surface; `pnpm check:architecture` keeps internals private. */
+/** The shop home's queue, day spine and evening close-out (ADR 20260720-today-work-queue). Public surface; `pnpm check:architecture` keeps internals private. */
 
 export { ACTION_KIND_META } from "./action-kind-meta";
 export {

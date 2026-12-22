@@ -18,10 +18,7 @@ import {
 import { buddyReferralId } from "./buddy-tokens";
 
 /**
- * **The buddy seat, at the database** (ADR 20260908-one-hand, decision 6,
- * lever W).
- *
- * Two rules, and both are about what happens when the id is *wrong*: junk is
+ * **The buddy seat, at the database.** Two rules, and both are about what happens when the id is *wrong*: junk is
  * ignored so a mangled paste still books a seat, and another shop's booking is
  * ignored so a diver carrying one shop's link cannot hand a second shop a
  * number about the first.

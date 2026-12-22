@@ -26,7 +26,7 @@ and navigation, or one shared Today that reorders and prefixes itself.
   board and badges it "You're crewing"; the **sessions** lens adds a "Your sessions" section —
   this week's crewed course sessions with student readiness — above the shared board.
 - **No per-role routes, navigation, or authorization changes.** Every staff role keeps every
-  surface; the lens changes emphasis and order only. Authorization stays exactly ADR-0006.
+  surface; the lens changes emphasis and order only. Authorization stays exactly [20260824-migrate-staff-auth-to-better-auth](20260824-migrate-staff-auth-to-better-auth.md).
 - **Unassigned means unchanged.** A captain crewing nothing today sees the standard Today; the lens
   never renders an empty section.
 
