@@ -36,16 +36,33 @@ import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 
 export type PricingStatement = typeof pricingVolumeStatements.$inferSelect;
 
-export function billableWindow(
+type InstantRange = { from: Date; to: Date };
+
+const earlierOf = (a: Date, b: Date) => new Date(Math.min(a.getTime(), b.getTime()));
+const laterOf = (a: Date, b: Date) => new Date(Math.max(a.getTime(), b.getTime()));
+
+export function statementCoverage(
   month: MonthRef,
   timeZone: string,
-  freeUntil: Date | null,
-  endedAt: Date | null = null,
-): { from: Date; to: Date } {
+  previous?: Pick<PricingStatement, "month" | "coversTo">,
+): InstantRange {
   const bounds = shopMonthBounds(month, timeZone);
-  const to = endedAt && endedAt.getTime() < bounds.to.getTime() ? endedAt : bounds.to;
-  const from = freeUntil && freeUntil.getTime() > bounds.from.getTime() ? freeUntil : bounds.from;
-  return { from: from.getTime() < to.getTime() ? from : to, to };
+  if (!previous) return bounds;
+  const followsDirectly = previous.month === statementMonth(addMonths(month, -1));
+  return {
+    from: followsDirectly ? previous.coversTo : laterOf(previous.coversTo, bounds.from),
+    to: bounds.to,
+  };
+}
+
+export function billableWindow(
+  coverage: InstantRange,
+  freeUntil: Date | null,
+  endedAt?: Date | null,
+): InstantRange {
+  const to = endedAt ? earlierOf(endedAt, coverage.to) : coverage.to;
+  const from = freeUntil ? laterOf(freeUntil, coverage.from) : coverage.from;
+  return { from: earlierOf(from, to), to };
 }
 
 const MAX_COLLECTION_ENTRIES_PER_CLOSE = 50_000;
@@ -110,9 +127,21 @@ export async function processedVolumeCents(
   endedAt: Date | null = null,
   currency?: ShopCurrency,
 ): Promise<number> {
-  const window = billableWindow(month, timeZone, freeUntil, endedAt);
-  if (window.from >= window.to) return 0;
   const ownCurrency = currency ?? (await getShopCurrency(db, shopId));
+  const [previous] = await db
+    .select({ month: pricingVolumeStatements.month, coversTo: pricingVolumeStatements.coversTo })
+    .from(pricingVolumeStatements)
+    .where(
+      and(
+        eq(pricingVolumeStatements.shopId, shopId),
+        eq(pricingVolumeStatements.currency, ownCurrency),
+        lt(pricingVolumeStatements.month, statementMonth(month)),
+      ),
+    )
+    .orderBy(desc(pricingVolumeStatements.month))
+    .limit(1);
+  const window = billableWindow(statementCoverage(month, timeZone, previous), freeUntil, endedAt);
+  if (window.from >= window.to) return 0;
   return collectionLots(
     await entriesBefore(db, shopId, ownCurrency, window.to),
     window.from,
@@ -303,14 +332,10 @@ export async function closePricingMonth(
       )
       .orderBy(desc(pricingVolumeStatements.month));
     if (earlier.some((row) => row.month > month)) throw new Error("pricing_close_out_of_order");
-    const bounds = shopMonthBounds(input.month, input.timeZone);
-    if (bounds.to > (input.now ?? nowDate())) throw new Error("pricing_close_month_not_finished");
-    const window = billableWindow(
-      input.month,
-      input.timeZone,
-      input.freeUntil,
-      input.endedAt ?? null,
-    );
+    const coverage = statementCoverage(input.month, input.timeZone, earlier[0]);
+    const { now = nowDate() } = input;
+    if (coverage.to > now) throw new Error("pricing_close_month_not_finished");
+    const window = billableWindow(coverage, input.freeUntil, input.endedAt);
     const held = await tx
       .select({ id: fareCheckouts.id })
       .from(fareCheckouts)
@@ -337,29 +362,26 @@ export async function closePricingMonth(
         ),
       )
       .orderBy(asc(fareCheckouts.id));
-    const entries = await entriesBefore(tx, input.shopId, currency, bounds.to);
-    const closedMonths = new Set(earlier.map((row) => row.month));
-    const monthOf = (entry: Entry) => {
-      const wall = utcToWallTime(entry.recordedAt, input.timeZone);
-      return statementMonth({ year: wall.year, month: wall.month });
-    };
+    const entries = await entriesBefore(tx, input.shopId, currency, coverage.to);
+    const alreadyCovered = (at: Date) =>
+      earlier.some((row) => at >= row.coversFrom && at < row.coversTo);
     if (
       entries.some((entry) => {
         if (
           entry.amountCents <= 0 ||
           entry.reversesEntryId !== null ||
-          entry.recordedAt >= bounds.from ||
+          entry.recordedAt >= coverage.from ||
           entry.recordedAt < (input.freeUntil ?? new Date(0)) ||
           (input.endedAt && entry.recordedAt >= input.endedAt)
         )
           return false;
-        return !closedMonths.has(monthOf(entry));
+        return !alreadyCovered(entry.recordedAt);
       })
     )
       throw new Error("pricing_close_missing_earlier_month");
     const billed = new Set(earlier.flatMap((row) => row.collections.map((lot) => lot.entryId)));
     const heldEarlier = new Set(earlier.flatMap((row) => row.heldCheckouts));
-    const confirmedLate = collectionLots(entries, null, bounds.from).filter((lot) => {
+    const confirmedLate = collectionLots(entries, null, coverage.from).filter((lot) => {
       const entry = entries.find((candidate) => candidate.id === lot.entryId);
       return (
         entry !== undefined &&
@@ -406,6 +428,8 @@ export async function closePricingMonth(
       .values({
         shopId: input.shopId,
         month,
+        coversFrom: coverage.from,
+        coversTo: coverage.to,
         currency,
         collections,
         heldCheckouts: held.map((checkout) => checkout.id),

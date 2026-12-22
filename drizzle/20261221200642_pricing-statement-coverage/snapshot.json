@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "864d3cf2-af32-49c3-8180-47af2dd8e336",
+  "prevIds": [
+    "bc7fe49b-7a5f-49e3-a1dc-8651cc0ba80c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pricing_volume_statements",
+        "covers_from"
+      ],
+      "writes": [
+        "s|col|public.pricing_volume_statements.covers_from",
+        "n|col|public.pricing_volume_statements.covers_from",
+        "e|col|public.pricing_volume_statements.covers_from"
+      ],
+      "reads": [
+        "n|tbl|public.pricing_volume_statements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pricing_volume_statements",
+        "covers_to"
+      ],
+      "writes": [
+        "s|col|public.pricing_volume_statements.covers_to",
+        "n|col|public.pricing_volume_statements.covers_to",
+        "e|col|public.pricing_volume_statements.covers_to"
+      ],
+      "reads": [
+        "n|tbl|public.pricing_volume_statements",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pricing_volume_statements",
+        "name": "covers_from",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pricing_volume_statements",
+        "name": "covers_to",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
