@@ -10,7 +10,6 @@ import {
   pagedUpcomingTripsWithCounts,
   SCHEDULE_PAGE_SIZE,
   upcomingScheduleRange,
-  upcomingScheduleStats,
 } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
@@ -326,18 +325,9 @@ describe("paged schedule queries", () => {
     expect(courses.total).toBe(all.filter((trip) => trip.course !== null).length);
   });
 
-  it("computes board-wide stats that match the full list", async () => {
+  it("bounds the upcoming range by the first and last departure", async () => {
     const { db, shop } = ctx;
     const all = await upcomingTripsWithCounts(db, shop.id);
-    const stats = await upcomingScheduleStats(db, shop.id);
-
-    expect(stats.departures).toBe(all.length);
-    expect(stats.booked).toBe(all.reduce((sum, t) => sum + t.booked, 0));
-    expect(stats.openSeats).toBe(
-      all.reduce((sum, t) => sum + Math.max(0, t.sellableCapacity - t.booked), 0),
-    );
-    expect(stats.atCapacity).toBe(all.filter((t) => t.booked >= t.sellableCapacity).length);
-
     const range = await upcomingScheduleRange(db, shop.id);
     expect(range.first?.getTime()).toBe(all[0]?.startsAt.getTime());
     expect(range.last?.getTime()).toBe(all.at(-1)?.startsAt.getTime());

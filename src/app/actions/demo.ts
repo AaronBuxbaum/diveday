@@ -11,7 +11,7 @@ import { isDemoShopWithDemoOwnerOrCaptainAccount } from "@/db/demo/demo-account-
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
 import { demoRoleEmail } from "@/db/people/people";
 import { resetDemoSchedule } from "@/db/seed";
-import { dismissDemoStarts, getShopById, getShopBySlug } from "@/db/shop-setup/shops";
+import { dismissDemoStarts, getShopBySlug } from "@/db/shop-setup/shops";
 import {
   findPreview,
   previewDayIsStale,
@@ -31,7 +31,6 @@ import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
 import { formValue } from "@/features/platform/form-parse";
 import { definePublicAction } from "@/features/platform/public-action";
-import { defineAnswer } from "@/features/platform/server-action";
 import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
@@ -286,26 +285,6 @@ export const enterPreviewAction = definePublicAction({
     }
     if (pendingSignIn) return go("/sign-in?error=two-factor");
     return go(demoLandingPath(shop.slug, "owner", null));
-  },
-});
-
-export const resetDemoAction = defineAnswer({
-  gate: "staff",
-  run: async ({ session, db }): Promise<never> => {
-    const shop = await getShopById(db, session.user.shopId);
-    let reset = false;
-    if (shop?.isDemo) {
-      try {
-        reset = await db.transaction(async (tx) => {
-          if (!(await isDemoShopWithDemoOwnerOrCaptainAccount(tx, shop.id))) return false;
-          await resetDemoSchedule(tx, shop.id, "history");
-          return true;
-        });
-      } catch (error) {
-        if (!(error instanceof DemoSightingCleanupBlocked)) throw error;
-      }
-    }
-    redirect(`/shop/${session.user.shopSlug}?reset=${reset ? "1" : "refused"}`);
   },
 });
 

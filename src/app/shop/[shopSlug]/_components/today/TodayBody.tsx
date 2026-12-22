@@ -94,7 +94,6 @@ export async function TodayBody({
   shopSlug,
   created,
   seriesCount,
-  reset,
   email,
   notice,
   noted,
@@ -106,7 +105,6 @@ export async function TodayBody({
   shopSlug: string;
   created: string | undefined;
   seriesCount: number;
-  reset: string | undefined;
   email: string | undefined;
   notice: string | undefined;
   /** A departure whose recap note was just saved; re-opens that station's editor. */
@@ -326,7 +324,6 @@ export async function TodayBody({
         created={created}
         seriesCount={seriesCount}
         firstBookableMoment={firstBookableMoment}
-        reset={reset}
         email={email}
         authNoticeKey={authNoticeKey}
         eveningNotice={noticeFromParam(notice, EVENING_NOTICES)}

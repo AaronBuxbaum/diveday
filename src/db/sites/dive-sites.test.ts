@@ -4,7 +4,6 @@ import { diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema"
 import { DIVE_SITE_DIFFICULTIES, SITE_LIBRARY_GROUPS } from "@/lib/sites/dive-site-difficulty";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import {
-  copyDiveSite,
   createDiveSite,
   createDiveSiteForForm,
   deleteDiveSite,
@@ -317,27 +316,6 @@ describe("dive-site library", () => {
     expect(cleared).toMatchObject({ tideStationId: null, tideStationConfirmed: false });
   });
 
-  it("carries a station acknowledgment onto a copy, which copies the pairing whole", async () => {
-    const { db, shop } = ctx;
-    const source = await createDiveSite(db, {
-      shopId: shop.id,
-      name: "Stetson Bank",
-      forecastLatitude: 28.1633,
-      forecastLongitude: -94.3,
-      tideStationId: "8771450",
-      tideStationConfirmed: true,
-    });
-    const copy = await copyDiveSite(db, shop.id, source.id, "Stetson Bank copy");
-    // Same coordinates, same station, same question — so the same answer. A
-    // copy that dropped it would put the prompt back on a site nothing about
-    // which has changed.
-    expect(copy).toMatchObject({
-      tideStationId: "8771450",
-      tideStationConfirmed: true,
-      forecastLatitude: 28.1633,
-    });
-  });
-
   it("keeps the full briefing and readiness gates through create and edit", async () => {
     const { db, shop } = ctx;
 
@@ -388,45 +366,12 @@ describe("dive-site library", () => {
     });
   });
 
-  it("copies a site into an independent editable briefing", async () => {
-    const { db, shop } = ctx;
-
-    const original = await createDiveSite(db, {
-      shopId: shop.id,
-      name: "Carysfort Reef",
-      forecastLatitude: 25.221,
-      forecastLongitude: -80.214,
-      marineLife: "Parrotfish, eagle rays",
-      imageUrls: ["https://images.example/carysfort.jpg"],
-    });
-    const copy = await copyDiveSite(db, shop.id, original.id, "Carysfort Reef — private charter");
-
-    expect(copy?.id).not.toBe(original.id);
-    expect(copy?.name).toBe("Carysfort Reef — private charter");
-    expect(copy?.imageUrls).toEqual(["https://images.example/carysfort.jpg"]);
-    expect(copy?.forecastLatitude).toBe(25.221);
-    expect(copy?.forecastLongitude).toBe(-80.214);
-    expect((await listDiveSites(db, shop.id)).map((site) => site.name)).toContain(
-      "Carysfort Reef — private charter",
-    );
-  });
-
-  it("will not copy another shop's site", async () => {
-    const { db, shop } = ctx;
-    const site = await createDiveSite(db, { shopId: shop.id, name: "Davis Ledge" });
-
-    expect(
-      await copyDiveSite(db, "00000000-0000-0000-0000-000000000000", site.id, "Nope"),
-    ).toBeNull();
-  });
-
   it("archives a site while keeping the briefing row intact", async () => {
     const { db, shop } = ctx;
     const site = await createDiveSite(db, { shopId: shop.id, name: "Archive Point" });
 
     expect(await deleteDiveSite(db, shop.id, site.id)).toBe(true);
     expect((await listDiveSites(db, shop.id)).some((entry) => entry.id === site.id)).toBe(false);
-    expect(await copyDiveSite(db, shop.id, site.id, "Should not copy")).toBeNull();
   });
 });
 

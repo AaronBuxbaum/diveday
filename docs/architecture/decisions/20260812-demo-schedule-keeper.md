@@ -150,7 +150,7 @@ the count still reads open; it is not reported on the `pass_complete` line, for 
 - The canonical demo is now a **restored** fixture, not an immortal one: roughly every six weeks its
   playground is deleted and re-seeded. Anything a visitor did on `/s/blue-mantis` — including a real
   booking against the demo shop — goes with it. That was always the contract of a demo shop
-  (`resetDemoAction` does the same on demand); it is now on a timer.
+ ; it is now on a timer.
 - Pinned singletons keep working: `DEMO_RECAP_BOOKING_ID` is re-pinned by every reseed of this shop.
 - The first pass after this ships restores immediately, since any database older than about two
   months already has zero runway.

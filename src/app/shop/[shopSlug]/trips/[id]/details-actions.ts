@@ -201,28 +201,20 @@ export const saveDetailsSection = defineAction({
   },
 });
 
-export const saveDetails = defineAction({
-  gate: tripConfigGate,
-  bound: tripBound,
-  run: async (ctx, _input, tripId) => {
-    return saveDepartureDetails(ctx, tripId, ctx.form);
-  },
-});
-
 async function saveDepartureDetails(
   ctx: ActionContext,
   tripId: string,
   formData: FormData,
-  section?: DepartureDetailsSection,
+  section: DepartureDetailsSection,
 ) {
   const s = ctx.session;
   const back = tripPage(ctx, tripId);
   const dbi = ctx.db;
   const shopNow = await getShopById(dbi, s.user.shopId);
   const tripNow = await getTripWithBooked(dbi, s.user.shopId, tripId);
-  if (!shopNow || !tripNow) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+  if (!shopNow || !tripNow) redirect(noticeUrl(back, "invalid", { form: section }));
   if (!(await tripDetailsAreEditable(dbi, s.user.shopId, tripId)))
-    redirect(noticeUrl(back, "details-finished", { form: section ?? "details" }));
+    redirect(noticeUrl(back, "details-finished", { form: section }));
   const sectionSchemas = {
     departure: detailsSchema.pick({ title: true, description: true, lensId: true }),
     plan: detailsSchema.pick({
@@ -252,39 +244,37 @@ async function saveDepartureDetails(
     }),
     boat: detailsSchema.pick({ diveMode: true, boatId: true, selfGuided: true }),
   };
-  if (section && !sectionSchemas[section].safeParse(Object.fromEntries(formData)).success)
+  if (!sectionSchemas[section].safeParse(Object.fromEntries(formData)).success)
     redirect(noticeUrl(back, "invalid", { form: section }));
-  const days = section ? await listTripScheduleDays(dbi, s.user.shopId, tripId) : [];
+  const days = await listTripScheduleDays(dbi, s.user.shopId, tripId);
   const start = utcToWallTime(tripNow.startsAt, shopNow.timezone);
   const end = utcToWallTime(days[0]?.endsAt ?? tripNow.endsAt, shopNow.timezone);
   const money = (value: number | null) =>
     value === null ? "" : String(minorToMajor(value, shopNow.currency));
-  const defaults = section
-    ? {
-        title: tripNow.title,
-        description: tripNow.description ?? "",
-        meetingPointLabel: tripNow.meetingPointLabel ?? "",
-        meetingPointAddress: tripNow.meetingPointAddress ?? "",
-        date: toDateInputValue(start),
-        startTime: toTimeInputValue(start),
-        endTime: toTimeInputValue(end),
-        dayCount: days.length || 1,
-        capacity: tripNow.capacity,
-        plannedDives: tripNow.plannedDives,
-        priceDollars: money(tripNow.priceCents),
-        depositDollars: money(tripNow.depositCents),
-        cancellationWindowHours: tripNow.cancellationWindowHours ?? "",
-        minimumBookings: tripNow.minimumBookings ?? "",
-        minimumDecisionHours: tripNow.minimumDecisionHours ?? "",
-        ...Object.fromEntries(
-          (["isPrivate", "selfGuided", "exceedsNoDecoLimits", "lunchAboard"] as const)
-            .filter((key) => !new Set<string>(DEPARTURE_SECTION_FIELDS[section]).has(key))
-            .map((key) => [key, tripNow[key] ? "on" : ""]),
-        ),
-      }
-    : {};
+  const defaults = {
+    title: tripNow.title,
+    description: tripNow.description ?? "",
+    meetingPointLabel: tripNow.meetingPointLabel ?? "",
+    meetingPointAddress: tripNow.meetingPointAddress ?? "",
+    date: toDateInputValue(start),
+    startTime: toTimeInputValue(start),
+    endTime: toTimeInputValue(end),
+    dayCount: days.length || 1,
+    capacity: tripNow.capacity,
+    plannedDives: tripNow.plannedDives,
+    priceDollars: money(tripNow.priceCents),
+    depositDollars: money(tripNow.depositCents),
+    cancellationWindowHours: tripNow.cancellationWindowHours ?? "",
+    minimumBookings: tripNow.minimumBookings ?? "",
+    minimumDecisionHours: tripNow.minimumDecisionHours ?? "",
+    ...Object.fromEntries(
+      (["isPrivate", "selfGuided", "exceedsNoDecoLimits", "lunchAboard"] as const)
+        .filter((key) => !new Set<string>(DEPARTURE_SECTION_FIELDS[section]).has(key))
+        .map((key) => [key, tripNow[key] ? "on" : ""]),
+    ),
+  };
   const parsed = detailsSchema.safeParse({ ...defaults, ...Object.fromEntries(formData) });
-  if (!parsed.success) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+  if (!parsed.success) redirect(noticeUrl(back, "invalid", { form: section }));
   const {
     title,
     description,
@@ -330,20 +320,20 @@ async function saveDepartureDetails(
   // The same tenant rule the hull above obeys: a lens id arriving on this form has to be one of
   // *this* shop's live words, or the select becomes a cross-tenant door.
   if (lensId && !(await getTripLens(dbi, s.user.shopId, lensId))) {
-    redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+    redirect(noticeUrl(back, "invalid", { form: section }));
   }
   // Read for one rule only: clearing the price off a departure that demands payment leaves a gate
   // nobody can clear.
   const gate = await getTripRequirements(dbi, s.user.shopId, tripId);
   // One pipeline, shared with the board's add panel (`src/lib/trips/trip-details.ts`).
   const laterDates = z.array(z.string()).safeParse(formData.getAll("meetingDate"));
-  if (!laterDates.success) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+  if (!laterDates.success) redirect(noticeUrl(back, "invalid", { form: section }));
   // Each later day's own hours; none is day one's on every day.
   const laterHours = laterHoursFromForm(
     formData.getAll("meetingStart"),
     formData.getAll("meetingEnd"),
   );
-  if (!laterHours) redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+  if (!laterHours) redirect(noticeUrl(back, "invalid", { form: section }));
   const courseOwnsPrice = tripNow.course !== null && tripNow.course.priceCents !== null;
   const details = tripDetailsPatch(
     {
@@ -495,22 +485,22 @@ function redirectDetailsRefusal(
   section?: DepartureDetailsSection,
 ): never {
   if (details.reason === "end_before_start")
-    redirect(noticeUrl(back, "end-before-start", { form: section ?? "details" }));
+    redirect(noticeUrl(back, "end-before-start", { form: section }));
   if (details.reason === "days_out_of_order") {
-    redirect(noticeUrl(back, "days-out-of-order", { form: section ?? "details" }));
+    redirect(noticeUrl(back, "days-out-of-order", { form: section }));
   }
   if (details.reason === "price_required_by_gate") {
-    redirect(noticeUrl(back, "price-required-by-gate", { form: section ?? "details" }));
+    redirect(noticeUrl(back, "price-required-by-gate", { form: section }));
   }
   if (details.reason === "capacity_above_certificate") {
     redirect(
       noticeUrl(back, "capacity-above-certificate", {
         count: details.limit,
-        form: section ?? "details",
+        form: section,
       }),
     );
   }
-  redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+  redirect(noticeUrl(back, "invalid", { form: section }));
 }
 
 /**
@@ -533,7 +523,7 @@ async function arrivalPhotoChange(
       bytes: await arrivalPhoto.arrayBuffer(),
     });
     if (stored.status !== "stored") {
-      redirect(noticeUrl(back, "arrival-photo-failed", { form: section ?? "details" }));
+      redirect(noticeUrl(back, "arrival-photo-failed", { form: section }));
     }
     uploadedUrl = stored.url;
   }
@@ -555,15 +545,13 @@ function redirectUpdateRefusal(
   // is why this is a ladder over a plain table lookup — but the code itself comes from one.
   if (outcome.reason === "boat_out_of_service") {
     // The first yard day, which need not be the day it leaves.
-    redirect(
-      noticeUrl(back, "boat-out-of-service", { on: outcome.on, form: section ?? "details" }),
-    );
+    redirect(noticeUrl(back, "boat-out-of-service", { on: outcome.on, form: section }));
   }
   if (outcome.reason === "capacity_above_certificate") {
     redirect(
       noticeUrl(back, "capacity-above-certificate", {
         count: outcome.detail.limit,
-        form: section ?? "details",
+        form: section,
       }),
     );
   }
@@ -571,7 +559,7 @@ function redirectUpdateRefusal(
     redirect(
       noticeUrl(back, UPDATE_TRIP_NOTICE[outcome.reason], {
         count: outcome.detail.bookedCount,
-        form: section ?? "details",
+        form: section,
       }),
     );
   }
@@ -579,7 +567,7 @@ function redirectUpdateRefusal(
     redirect(
       noticeUrl(back, UPDATE_TRIP_NOTICE[outcome.reason], {
         count: outcome.detail.recordedDiveCount,
-        form: section ?? "details",
+        form: section,
       }),
     );
   }
@@ -587,11 +575,11 @@ function redirectUpdateRefusal(
     redirect(
       noticeUrl(back, UPDATE_TRIP_NOTICE[outcome.reason], {
         count: outcome.detail.dayNumber,
-        form: section ?? "details",
+        form: section,
       }),
     );
   }
-  redirect(noticeUrl(back, "invalid", { form: section ?? "details" }));
+  redirect(noticeUrl(back, "invalid", { form: section }));
 }
 
 export const cancelTripAction = defineAction({
