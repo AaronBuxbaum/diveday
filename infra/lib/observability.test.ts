@@ -171,6 +171,19 @@ cronRoute({ id: "usage", signals, run })`;
     );
     expect(signal?.threshold).toBe(1);
   });
+
+  it("wakes somebody for one failed roll call or missing-diver step", async () => {
+    const signal = LOG_SIGNALS.find((row) => row.metricName === "SafetyWriteFailures");
+    expect(signal?.threshold).toBe(1);
+    expect(signal?.alarm).not.toBe(false);
+    expect(signal?.events).toContain("safety_action.failed");
+    const missingDiver = [...(await emittedEventCodes())].filter((code) =>
+      /^incident\.missing_diver_al.*_(failed|no_origin|unrecorded)$/.test(code),
+    );
+    expect(missingDiver).toHaveLength(5);
+    expect(signal?.events).toEqual(expect.arrayContaining(missingDiver));
+  });
+
   it("gives every signal exactly one way to match", () => {
     for (const signal of LOG_SIGNALS) {
       const hasEvents = (signal.events?.length ?? 0) > 0;

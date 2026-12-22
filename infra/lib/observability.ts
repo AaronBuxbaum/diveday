@@ -21,15 +21,15 @@
  * `reportRefusedQuery` in `src/proxy.ts`. The number lives in one place; this
  * is the pointer to it.
  *
- * This registry currently declares 22 metrics (13 log signals + 5 web vitals
+ * This registry currently declares 25 metrics (16 log signals + 5 web vitals
  * + the mutation-duration metric + the three render-cost metrics, each one metric
  * *permanently* because its filter carries no dimension -- see
- * `MUTATION_DURATION_SIGNAL` and `RENDER_DB_QUERIES_SIGNAL`) and 16 alarms (10 + the 3 alarmed vitals + the
+ * `MUTATION_DURATION_SIGNAL` and `RENDER_DB_QUERIES_SIGNAL`) and 19 alarms (13 + the 3 alarmed vitals + the
  * 2 SES reputation rates, which alarm on metrics AWS publishes for free, + the
  * external uptime alarm in `UPTIME_TARGETS`, which alarms on a Route 53 metric
  * AWS publishes for the price of the health check itself), so it
- * sits 12 metrics and 6 alarms over the free allowance at about $4.20/month once
- * every metric receives data (12 x $0.30 + 6 x $0.10), plus $2.75/month for the
+ * sits 15 metrics and 9 alarms over the free allowance at about $5.40/month once
+ * every metric receives data (15 x $0.30 + 9 x $0.10), plus $2.75/month for the
  * health check the last of those watches. A counted signal without an
  * alarm costs $0.30/month; an alarmed one costs $0.40/month. Those are the real
  * numbers to weigh, not zero and not the free-tier cliff it looks like from the
@@ -169,6 +169,28 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "Read the event and error code on the log lines. A provider's send_failed: follow its runbook (ses-email, sms-delivery-receipts, whatsapp-cloud-api). " +
       "queue_seal_unavailable or queue_payload_unreadable: put SECRET_ENCRYPTION_KEY back before the fortnight runs out. " +
       "send_abandoned: the reason field names which loss it was; see the CloudWatch runbook.",
+  },
+  {
+    metricName: "SafetyWriteFailures",
+    title: "A roll call or missing-diver step failed",
+    why:
+      "The crew member sees 'try again' and nobody else hears of it. AppErrors needs three lines in a " +
+      "quarter hour, which one boat with one person unmarked never reaches, so here one is enough.",
+    events: [
+      // Roll call, deck count, pre-departure check, and starting, raising or closing a
+      // missing-diver report; the line's action field says which.
+      "safety_action.failed",
+      "incident.missing_diver_alert_failed",
+      "incident.missing_diver_alert_no_origin",
+      "incident.missing_diver_alert_unrecorded",
+      "incident.missing_diver_all_clear_failed",
+      "incident.missing_diver_all_clear_no_origin",
+    ],
+    threshold: 1,
+    periodMinutes: 5,
+    response:
+      "Read the event and action on the line, then its tripId or reportId. A missing-diver line: phone that shop now, the owners may not have been told. " +
+      "A roll call: check the departure's manifest for a later mark by the same crew; errorCode says what the database did.",
   },
   {
     metricName: "CronPassFailures",

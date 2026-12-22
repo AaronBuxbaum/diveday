@@ -8,6 +8,7 @@ import { getAuth } from "@/db/accounts/auth";
 import { getAccountContact, setAccountPassword } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
+import { recovered } from "@/features/platform/action-failure";
 import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/token-action";
 import { toDiverLocale } from "@/i18n/settings";
 import { hashPassword } from "@/lib/accounts/password-hashing";
@@ -57,18 +58,20 @@ export const submitPasswordReset = defineTokenAction({
     // the sign-in response the owner is waiting on.
     const origin = publicAppUrl();
     after(async () => {
-      await sendNotification(db, {
-        kind: "password_changed",
-        userAccountId: claimed.userAccountId,
-        shopId: account.shopId,
-        to: account.email,
-        locale: toDiverLocale(account.defaultLocale),
-        ownerName: account.ownerName,
-        forgotPasswordUrl: origin
-          ? new URL("/forgot-password", `${origin}/`).toString()
-          : undefined,
-        changedAt: nowDate(),
-      }).catch(() => ({ status: "failed" as const }));
+      await recovered("password_changed_email", null, () =>
+        sendNotification(db, {
+          kind: "password_changed",
+          userAccountId: claimed.userAccountId,
+          shopId: account.shopId,
+          to: account.email,
+          locale: toDiverLocale(account.defaultLocale),
+          ownerName: account.ownerName,
+          forgotPasswordUrl: origin
+            ? new URL("/forgot-password", `${origin}/`).toString()
+            : undefined,
+          changedAt: nowDate(),
+        }),
+      );
     });
 
     try {

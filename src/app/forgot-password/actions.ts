@@ -6,6 +6,7 @@ import { DisabledAccountError, issueAccountToken } from "@/db/accounts/account-t
 import { findActiveAccountByEmail } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
+import { recovered } from "@/features/platform/action-failure";
 import { definePublicAction } from "@/features/platform/public-action";
 import { go } from "@/features/platform/token-action";
 import { toDiverLocale } from "@/i18n/settings";
@@ -53,18 +54,20 @@ export const requestPasswordReset = definePublicAction({
           throw error;
         });
         if (!issued) return;
-        await sendNotification(db, {
-          kind: "password_reset_request",
-          userAccountId: account.id,
-          tokenId: issued.tokenId,
-          shopId: account.shopId,
-          to: account.email,
-          locale: toDiverLocale(account.defaultLocale),
-          ownerName: account.ownerName,
-          resetUrl: new URL(resetPasswordLinkPath(issued.token), `${origin}/`).toString(),
-          expiresAt: issued.expiresAt,
-          timezone: account.timezone,
-        }).catch(() => ({ status: "failed" as const }));
+        await recovered("password_reset_email", null, () =>
+          sendNotification(db, {
+            kind: "password_reset_request",
+            userAccountId: account.id,
+            tokenId: issued.tokenId,
+            shopId: account.shopId,
+            to: account.email,
+            locale: toDiverLocale(account.defaultLocale),
+            ownerName: account.ownerName,
+            resetUrl: new URL(resetPasswordLinkPath(issued.token), `${origin}/`).toString(),
+            expiresAt: issued.expiresAt,
+            timezone: account.timezone,
+          }),
+        );
       });
     }
 

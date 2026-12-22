@@ -120,6 +120,7 @@ describe("requestFindMyBookingAction", () => {
 
   it("reaches the actual send only for a real shop, a well-formed email, and no throttle", async () => {
     const shop = await shopWithBooking();
+    sendFindMyBookingLinks.mockResolvedValueOnce(undefined);
 
     await requestFindMyBookingAction(shop.slug, {}, formWithEmail("nora@example.com"));
     expect(afterCallbacks).toHaveLength(1);
@@ -139,6 +140,22 @@ describe("requestFindMyBookingAction", () => {
     expect(afterCallbacks).toHaveLength(1);
     await runAfterCallbacks();
     expect(sendFindMyBookingLinks).not.toHaveBeenCalled();
+  });
+
+  it("records a send that fails, without the address", async () => {
+    const shop = await shopWithBooking();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    sendFindMyBookingLinks.mockRejectedValueOnce(new Error("params: nora@example.com"));
+
+    await requestFindMyBookingAction(shop.slug, {}, formWithEmail("nora@example.com"));
+    await runAfterCallbacks();
+
+    const line = String(errors.mock.calls[0]?.[0]);
+    expect(JSON.parse(line)).toMatchObject({
+      event: "action.failed",
+      action: "find_my_booking_links",
+    });
+    expect(line).not.toContain("nora");
   });
 
   it("never renders a link, an email, or a booking detail — the whole return value is one flag", async () => {
