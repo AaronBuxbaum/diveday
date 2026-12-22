@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useId } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import type { DeckCountResult } from "../deck-count-action";
+import { useCountedAction } from "./use-counted-action";
 
 export type DeckCountAction = (
   prev: DeckCountResult,
@@ -36,7 +37,7 @@ export function DeckCountForm({
   max: number;
   copy: DeckCountCopy;
 }) {
-  const [result, formAction, isPending] = useActionState(action, null);
+  const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   const fieldId = useId();
   const errorId = `${fieldId}-error`;
   const invalid = result !== null && !result.ok && result.reason === "invalid";
@@ -75,7 +76,7 @@ export function DeckCountForm({
         </p>
       ) : null}
       {result && !result.ok && result.reason === "error" ? (
-        <ErrorToast message={copy.error} />
+        <ErrorToast key={attempts} message={copy.error} />
       ) : null}
     </form>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-segments";
 import { ErrorToast, SAFETY_TOAST_MS } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { groupLabelClass } from "@/components/ui/group-label";
 import { isHomewardStage } from "@/lib/boarding/checkpoint-gaps";
 import type { TripStage } from "@/lib/trips/trip-stages";
 import type { TripStageResult } from "../actions";
+import { useCountedAction } from "./use-counted-action";
 
 /**
  * **Where the boat is, in the crew's own word** — ADR
@@ -72,14 +73,7 @@ export function StageStrip({
   copy: StageStripCopy;
   current: TripStage | null;
 }) {
-  const [taps, setTaps] = useState(0);
-  const [result, formAction, isPending] = useActionState<TripStageResult, FormData>(
-    (previous, formData) => {
-      setTaps((count) => count + 1);
-      return action(previous, formData);
-    },
-    null,
-  );
+  const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   const [confirmingHome, setConfirmingHome] = useState(false);
   const homeConfirm = current === "home" ? undefined : copy.homeConfirm;
   // The server reports it with the tap and the page says it from its own read;
@@ -194,7 +188,7 @@ export function StageStrip({
         </div>
       ) : null}
       {result && !result.ok ? (
-        <ErrorToast key={taps} message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} still />
+        <ErrorToast key={attempts} message={copy.errorRefusal} durationMs={SAFETY_TOAST_MS} still />
       ) : null}
     </section>
   );

@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useId } from "react";
+import { useId } from "react";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { controlClass, textareaClassFor } from "@/components/ui/form";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import type { SnagResult } from "../actions";
+import { useCountedAction } from "./use-counted-action";
 
 export type SnagAction = (prev: SnagResult, formData: FormData) => Promise<SnagResult>;
 
@@ -56,7 +57,7 @@ export function SnagAnswer({
   copy: SnagCopy;
   offerStillThere: boolean;
 }) {
-  const [result, formAction, isPending] = useActionState(action, null);
+  const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   return (
     <form action={formAction} className="mt-2 flex flex-wrap items-center gap-2">
       <input type="hidden" name="snagId" value={snagId} />
@@ -81,7 +82,7 @@ export function SnagAnswer({
           {copy.snagStillThere}
         </button>
       ) : null}
-      {result && !result.ok ? <ErrorToast message={copy.errorRefusal} /> : null}
+      {result && !result.ok ? <ErrorToast key={attempts} message={copy.errorRefusal} /> : null}
     </form>
   );
 }
@@ -101,7 +102,7 @@ export function SnagNoteForm({
   action: SnagAction;
   copy: SnagCopy;
 }) {
-  const [result, formAction, isPending] = useActionState(action, null);
+  const { result, formAction, isPending, attempts } = useCountedAction(action, null);
   const fieldId = useId();
   const itemFieldId = `${fieldId}-item`;
   const errorId = `${fieldId}-error`;
@@ -155,6 +156,7 @@ export function SnagNoteForm({
         />
         {refused ? (
           <ErrorToast
+            key={attempts}
             message={result.reason === "note_invalid" ? copy.noteRefused : copy.errorRefusal}
           />
         ) : null}

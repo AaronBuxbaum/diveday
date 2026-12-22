@@ -149,6 +149,7 @@ export function SeenGroup({
 }) {
   // One flag for the group, set by whichever tap answered last.
   const [refused, setRefused] = useState(false);
+  const [answers, setAnswers] = useState(0);
   const router = useRouter();
   const onResult = (result: SightingResult) => {
     // The shop switched sightings off while this manifest was open. That is
@@ -160,6 +161,7 @@ export function SeenGroup({
       return;
     }
     setRefused(result.status === "error");
+    setAnswers((count) => count + 1);
   };
   const headingId = scopedId(idPrefix, "seen-heading");
   return (
@@ -247,7 +249,7 @@ export function SeenGroup({
           and that they are read outside the shop. Both are consequences the
           chips cannot show on their own. */}
       <p className="mt-2 text-sm text-muted">{copy.consequence}</p>
-      {refused ? <ErrorToast message={copy.refusal} /> : null}
+      {refused ? <ErrorToast key={answers} message={copy.refusal} /> : null}
     </section>
   );
 }
