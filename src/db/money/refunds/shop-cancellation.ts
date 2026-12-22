@@ -1,13 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { releasePackageCoverageForBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  idempotencyKeyFor,
-  markPaymentOperationUnanswered,
-  recordPaymentOperationStripeObject,
-  resolvePaymentOperation,
-} from "@/db/money/payment-operations";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
@@ -16,7 +10,7 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { ShopCancellationPaymentStory } from "@/lib/messages/notifications";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
-import { claimBookingRefund, countCheckoutRefund } from "./cancellation";
+import { nextSourceToRefund, refundSeat } from "./seat-refund";
 
 /**
  * What happened to one seat's money when the *shop* cancelled the departure.
@@ -96,7 +90,7 @@ export async function refundBookingOnShopCancellation(
   checkout: CheckoutProvider = checkoutProviderFromEnvironment(),
 ): Promise<ShopCancellationRefundOutcome> {
   // The shop-scoped lock finds no foreign booking, so a foreign caller moves no money.
-  const claim = await claimBookingRefund<ShopCancellationRefundOutcome>(
+  return refundSeat<ShopCancellationRefundOutcome>(
     db,
     input,
     async (tx, payment) => {
@@ -145,58 +139,31 @@ export async function refundBookingOnShopCancellation(
       if (!account || !canAcceptPayments(account)) {
         return { proceed: false, outcome: { status: "manual", reason: "not_connected" } };
       }
+      const { stripeAccountId } = account;
+      const source = await nextSourceToRefund(tx, {
+        ...payment,
+        providerRef: payment.providerRef,
+        amountCents: payment.amountCents,
+      });
+      if (!source) {
+        return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
+      }
       return {
         proceed: true,
-        plan: {
-          refundCents: payment.amountCents,
-          stripeAccountId: account.stripeAccountId,
-          providerRef: payment.providerRef,
-          currency: payment.currency,
-        },
+        plan: { ...source, stripeAccountId, currency: payment.currency },
       };
     },
+    input.owedAfterCancel
+      ? {
+          note: "Refunded by staff: owed after the diver canceled",
+          operation: "cancellation_refund",
+        }
+      : {
+          note: "Auto-refunded: the shop canceled this departure",
+          operation: "shop_cancellation_refund",
+        },
+    checkout,
   );
-  if (claim.status === "refused") return claim.outcome;
-  if (claim.status === "not_found") return { status: "failed" };
-  if (claim.status !== "claimed") return { status: claim.status };
-  const { intent, plan } = claim;
-
-  const result = await checkout.refundCheckoutSession(
-    plan.stripeAccountId,
-    plan.providerRef,
-    idempotencyKeyFor(intent.id),
-    plan.refundCents,
-  );
-  if (result.status === "refunded") {
-    if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
-    await db.transaction(async (tx) => {
-      await setBookingPayment(tx, {
-        shopId: input.shopId,
-        bookingId: input.bookingId,
-        status: "refunded",
-        amountCents: 0,
-        currency: plan.currency,
-        provider: "stripe",
-        providerRef: result.refundId ?? plan.providerRef,
-        note: input.owedAfterCancel
-          ? "Refunded by staff: owed after the diver canceled"
-          : "Auto-refunded: the shop canceled this departure",
-        operation: input.owedAfterCancel ? "cancellation_refund" : "shop_cancellation_refund",
-      });
-      await countCheckoutRefund(tx, plan);
-    });
-    await resolvePaymentOperation(db, intent.id, { status: "succeeded" });
-    return { status: "refunded", amountCents: plan.refundCents };
-  }
-  // Unanswered is not failed: see `refundBookingOnCancellation`.
-  if (result.status === "unanswered") {
-    await markPaymentOperationUnanswered(db, intent.id);
-    return { status: "needs_reconciliation" };
-  }
-  await resolvePaymentOperation(db, intent.id, { status: "failed", errorMessage: result.status });
-  if (result.status === "not_refundable") return { status: "manual", reason: "not_refundable" };
-  if (result.status === "not_configured") return { status: "manual", reason: "not_connected" };
-  return { status: "failed" };
 }
 
 /**

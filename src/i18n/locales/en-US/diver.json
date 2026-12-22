@@ -410,7 +410,7 @@
         "cash": "Pay in cash when you arrive.",
         "card_and_cash": "Pay by card or cash when you arrive."
       },
-      "balanceAtDock": "{balance} at the dock on {when}",
+      "balanceAtDock": "{balance} online, or at the dock on {when}",
       "snorkelerFare": "{price} × {count, plural, one {# snorkeler} other {# snorkelers}}",
       "riderFare": "{price} × {count, plural, one {# rider} other {# riders}}"
     },
@@ -458,6 +458,7 @@
     "ticketBookedWith": "Booked with {shopName}",
     "ticketFileName": "dive-ticket",
     "paymentDepositBalance": "Your seat’s locked in. The {balance} balance is due at the dock.",
+    "paymentDepositBalancePayable": "Your seat’s locked in. Pay the {balance} balance here, or at the dock.",
     "paymentStillOpen": "Your seat is safe and payment’s still open",
     "codeUsedUp": "That code’s been used up. Your seat is safe, and you can pay the full price from your readiness page.",
     "trackReadiness": "Track everything on your readiness page →",
@@ -1075,6 +1076,7 @@
     "signWaiver": "Sign your waiver",
     "freshWaiverLink": "Sign a fresh waiver",
     "payForTrip": "Pay for this trip",
+    "payTheRest": "Pay the rest now",
     "cancelledSeatReleased": "Your seat on {trip} is no longer held. If that’s a surprise, get in touch with {shop}.",
     "cancelledPartyKept": "{names} {count, plural, one {keeps their seat} other {keep their seats}} on {trip}.",
     "cancelledSeeSchedule": "See what’s coming up",
@@ -1446,6 +1448,7 @@
   "checkoutLine": {
     "deposit": "Deposit — {tripTitle}",
     "full": "{tripTitle}",
+    "balance": "Balance — {tripTitle}",
     "gear": "Rental gear",
     "gearForDiver": "Rental gear — {name}",
     "nitrox": "Nitrox fills",
@@ -1511,6 +1514,7 @@
     "minorPhysician": "{name}’s medical answers need a physician’s sign-off. The shop will say what it needs.",
     "claimedNeedsWaiver": "Ask them to finish their waiver from their own link.",
     "payForSeat": "Pay for this seat",
+    "payRestForSeat": "Pay the rest for this seat",
     "payingSeat": "Opening payment…",
     "payForSeatNote": "Pay online now. The seat stays theirs to claim.",
     "seatPaidNotice": "Payment received for their seat. We’re confirming it with your shop. Nothing more to do.",
@@ -4491,18 +4495,18 @@
       "waiverLink": "Sign your waiver",
       "packingHeading": "Bring",
       "moneyOnline": "Your seat: {amount}, by card online.",
-      "moneyDeposit": "Your seat: {deposit} by card online, then {balance} at the dock on {date}.",
+      "moneyDeposit": "Your seat: {deposit} by card online, then {balance} online, or at the dock on {date}.",
       "moneyAtShop": "Your seat: {amount}, due at the shop.",
       "moneyPartyOnline": "{seats, plural, one {# seat} other {# seats}}: {amount}, by card online.",
-      "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} at the dock on {date}.",
+      "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} online, or at the dock on {date}.",
       "moneyPartyAtShop": "{seats, plural, one {# seat} other {# seats}}: {amount}, due at the shop.",
       "course": {
         "subject": "You’re enrolled: {tripTitle}",
         "arriveNote": "Please arrive {minutes, plural, one {# minute} other {# minutes}} early. We’ll take it from there.",
         "waiverStep": "First, sign your waiver. {shopName} needs it before your first day.",
         "seeWhatsLeft": "See what’s left before your first day",
-        "moneyDeposit": "Your seat: {deposit} by card online, then {balance} at the shop on {date}.",
-        "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} at the shop on {date}."
+        "moneyDeposit": "Your seat: {deposit} by card online, then {balance} online, or at the shop on {date}.",
+        "moneyPartyDeposit": "{seats, plural, one {# seat} other {# seats}}: {deposit} by card online, then {balance} online, or at the shop on {date}."
       },
       "partyPaid": "{seats, plural, one {Paid by card: {amount}.} other {Paid by card for # seats: {amount}.}}"
     },
@@ -4550,6 +4554,7 @@
       "weekBody": "{tripTitle} sails {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
       "weekSubjectCourse": "Your course starts this week: {tripTitle}",
       "weekBodyCourse": "{tripTitle} starts {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
+      "weekBalance": "{balance} of your fare is left to pay. Pay it now on your trip page, or at the dock.",
       "dockNote": "Please be at the dock {dock} early.",
       "daySubject": "{day, select, today {You sail today} other {You sail tomorrow}}: {tripTitle}",
       "dayBody": "{tripTitle} sails {day, select, today {today} other {tomorrow}}; be at the dock by {when}.",

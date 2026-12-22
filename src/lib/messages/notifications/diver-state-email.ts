@@ -2,11 +2,13 @@ import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { reminderActionText } from "@/i18n/reminder-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import type { ReminderActionCode } from "@/lib/boarding/readiness-summary";
+import type { ShopCurrency } from "@/lib/money/money";
 import { escapeHtml } from "@/lib/platform/html";
 import { type FlySafeResult, flySafeMessageKey } from "@/lib/safety/fly-safe";
 import { nowDate } from "@/lib/time/clock";
 import {
   formatDateTimeTz,
+  formatMoneyCents,
   formatShortDate,
   formatTimeTz,
   formatWeekdayTime,
@@ -52,7 +54,7 @@ export type DiverStateEmailInput = {
       flySafeHours?: number;
       flySafeAskCrew?: boolean;
     } & (
-      | { state: "week_out"; open: number }
+      | { state: "week_out"; open: number; balance?: { cents: number; currency: ShopCurrency } }
       | {
           state: "tonight";
           diverName?: string;
@@ -180,6 +182,12 @@ export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail 
       : tonight && input.flySafeAskCrew
         ? t("notifications.tripReminder.flySafeAskCrew")
         : null;
+  const balance =
+    input.state === "week_out" && input.balance && input.readinessUrl
+      ? t("notifications.tripReminder.weekBalance", {
+          balance: formatMoneyCents(input.balance.cents, input.balance.currency, input.locale),
+        })
+      : null;
   const label = t("notifications.common.seeWhatsLeft");
   // The reply line is a fact about the channel, not about the state, so it
   // stays under the link on both reminders and nowhere else.
@@ -193,7 +201,7 @@ export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail 
       tripTitle: input.tripTitle,
       day,
     }),
-    text: `${greeting ? `${greeting.text}\n\n` : ""}${sentence}${flySafe ? `\n\n${flySafe}` : ""}${brief.text}${link ? `\n\n${label}:\n${link}` : ""}\n${keywordOffer ? `\n${keywordOffer}\n` : ""}`,
-    html: `${greeting ? `<p>${greeting.html}</p>` : ""}<p>${escapeHtml(sentence)}</p>${flySafe ? `<p>${escapeHtml(flySafe)}</p>` : ""}${brief.html}${link ? emailButton(link, label) : ""}${keywordOffer ? `<p style="font-size: 13px; opacity: 0.8;">${escapeHtml(keywordOffer)}</p>` : ""}`,
+    text: `${greeting ? `${greeting.text}\n\n` : ""}${sentence}${flySafe ? `\n\n${flySafe}` : ""}${balance ? `\n\n${balance}` : ""}${brief.text}${link ? `\n\n${label}:\n${link}` : ""}\n${keywordOffer ? `\n${keywordOffer}\n` : ""}`,
+    html: `${greeting ? `<p>${greeting.html}</p>` : ""}<p>${escapeHtml(sentence)}</p>${flySafe ? `<p>${escapeHtml(flySafe)}</p>` : ""}${balance ? `<p>${escapeHtml(balance)}</p>` : ""}${brief.html}${link ? emailButton(link, label) : ""}${keywordOffer ? `<p style="font-size: 13px; opacity: 0.8;">${escapeHtml(keywordOffer)}</p>` : ""}`,
   };
 }

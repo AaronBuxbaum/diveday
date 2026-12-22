@@ -146,7 +146,7 @@
     "payAtBookingLegend": "Pago al reservar",
     "payAtBookingDescription": "Los buceadores pagan en línea al reservar cuando la salida tiene precio y el centro acepta tarjetas.",
     "depositLabel": "Depósito por buceador",
-    "depositDescription": "Se cobra al reservar y el resto en el muelle; déjalo en blanco para cobrar la tarifa completa.",
+    "depositDescription": "Se cobra al reservar y el resto en línea o en el muelle; déjalo en blanco para cobrar la tarifa completa.",
     "depositTitle": "Solo se aplica si es menor que el precio de la salida.",
     "cancellationWindowLabel": "Cancelación gratuita hasta",
     "cancellationWindowDescription": "Cuántas horas antes de la salida un buceador aún puede cancelar con reembolso.",

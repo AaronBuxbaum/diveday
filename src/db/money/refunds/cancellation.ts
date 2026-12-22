@@ -4,14 +4,10 @@ import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   awaitingStripeReconciliation,
-  idempotencyKeyFor,
-  markPaymentOperationUnanswered,
   notAHeldSettlement,
-  recordPaymentOperationStripeObject,
-  resolvePaymentOperation,
   startPaymentOperation,
 } from "@/db/money/payment-operations";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { canAcceptPayments, getShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
@@ -36,6 +32,7 @@ import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
+import { nextSourceToRefund, refundSeat, type SeatRefundSource } from "./seat-refund";
 
 /**
  * The result of attempting an automated refund when a paid seat is cancelled.
@@ -86,13 +83,7 @@ export type RefundOnCancellationInput = {
 };
 
 /** Everything the Stripe call needs, decided under the booking's own lock. */
-type BookingRefundPlan = {
-  refundCents: number;
-  stripeAccountId: string;
-  /** The captured Stripe object this reversal is taken against. */
-  providerRef: string;
-  currency: ShopCurrency;
-};
+type BookingRefundPlan = SeatRefundSource & { stripeAccountId: string; currency: ShopCurrency };
 
 /**
  * What one refund path decided about a booking's money, inside the lock —
@@ -100,7 +91,7 @@ type BookingRefundPlan = {
  * Generic in the outcome because the two callers refuse for different reasons:
  * a diver cancelling can be `forfeit`, a shop cancelling never can.
  */
-type BookingRefundDecision<Outcome> =
+export type BookingRefundDecision<Outcome> =
   | { proceed: true; plan: BookingRefundPlan }
   | { proceed: false; outcome: Outcome };
 
@@ -113,17 +104,11 @@ type BookingRefundClaim<Outcome> =
  * Claim the sole in-flight refund of one *booking*, under that booking row's
  * own lock — the booking-level twin of `claimOrderRefund` (src/db/money/orders/refund.ts).
  *
- * Before this, both cancellation paths read the seat's retained balance with a
- * plain `getBookingPayment`, minted an intent — and therefore a fresh
- * `Idempotency-Key` — and called Stripe, with no lock held across the three.
- * Two concurrent cancellations of one booking both passed the balance read,
- * presented Stripe two different keys, and Stripe accepted both whenever the
- * underlying charge still had capacity. On a **shared party checkout** it does:
- * one payment intent covers several seats, so a per-seat reversal never
- * exhausts it, and one seat is refunded twice out of another seat's money while
- * that other seat still reads `paid`. The race is older than the
- * partial-refund work — `git show 000b2bcc^:src/db/money/refunds.ts` has the same
- * shape — so it applied to a plain `paid` seat exactly as it does now.
+ * Without the lock, two concurrent cancellations of one booking both pass the
+ * balance read and present Stripe two different keys, and Stripe accepts both
+ * whenever the charge still has capacity. On a **shared party checkout** it does:
+ * one payment intent covers several seats, so one seat is refunded twice out of
+ * another seat's money while that other seat still reads `paid`.
  *
  * **The lock is on `bookings`, not `booking_payments`**, for the reason
  * `withBookingPaymentLock` (src/db/money/payments.ts) already states: `SELECT …
@@ -415,9 +400,7 @@ export async function refundBookingOnCancellation(
     .limit(1);
   if (!row) return { status: "failed" };
 
-  // The decision and the intent (its Idempotency-Key) are made inside the booking's lock, so a
-  // second concurrent cancel is refused locally; a distinct refund still gets a key of its own.
-  const claim = await claimBookingRefund<CancellationRefundOutcome>(
+  return refundSeat<CancellationRefundOutcome>(
     db,
     { shopId: input.shopId, bookingId: input.bookingId, staleBefore: input.staleBefore },
     async (tx, payment) => {
@@ -463,65 +446,24 @@ export async function refundBookingOnCancellation(
       if (!account || !canAcceptPayments(account)) {
         return { proceed: false, outcome: { status: "manual", reason: "not_connected" } };
       }
+      const { stripeAccountId } = account;
+      const source = await nextSourceToRefund(tx, {
+        ...payment,
+        providerRef: payment.providerRef,
+        amountCents: decision.refundCents,
+      });
+      if (!source) {
+        return { proceed: false, outcome: { status: "manual", reason: "not_refundable" } };
+      }
       return {
         proceed: true,
-        plan: {
-          refundCents: decision.refundCents,
-          stripeAccountId: account.stripeAccountId,
-          providerRef: payment.providerRef,
-          currency: payment.currency,
-        },
+        plan: { ...source, stripeAccountId, currency: payment.currency },
       };
     },
+    {
+      note: "Auto-refunded on cancellation within the free window",
+      operation: "cancellation_refund",
+    },
+    checkout,
   );
-  if (claim.status === "refused") return claim.outcome;
-  // The booking was read above, so a disappearance between the two is a fault
-  // rather than a policy answer.
-  if (claim.status === "not_found") return { status: "failed" };
-  if (claim.status !== "claimed") return { status: claim.status };
-  const { intent, plan } = claim;
-
-  const result = await checkout.refundCheckoutSession(
-    plan.stripeAccountId,
-    plan.providerRef,
-    idempotencyKeyFor(intent.id),
-    plan.refundCents,
-  );
-  if (result.status === "refunded") {
-    // Durable the moment Stripe confirms the refund exists — before the
-    // local payment-row update below that could still fail (CR-005).
-    if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
-    await db.transaction(async (tx) => {
-      await setBookingPayment(tx, {
-        shopId: input.shopId,
-        bookingId: input.bookingId,
-        status: "refunded",
-        amountCents: 0,
-        currency: plan.currency,
-        provider: "stripe",
-        providerRef: result.refundId ?? plan.providerRef,
-        note: "Auto-refunded on cancellation within the free window",
-        // An entry of its own: the capture this reverses stays in the
-        // booking's entries (ADR 20260803-booking-payment-events).
-        operation: "cancellation_refund",
-      });
-      // After the seat, never before it: the seat-then-checkout order.
-      await countCheckoutRefund(tx, plan);
-    });
-    await resolvePaymentOperation(db, intent.id, { status: "succeeded" });
-    return { status: "refunded", amountCents: plan.refundCents };
-  }
-  // Resolved `failed` only when Stripe answered *and* said no. A call that got
-  // no answer stays `started`, marked unanswered, because the reversal may
-  // exist: `claimBookingRefund` refuses on it and the stuck-payment read (`src/db/platform/unfinished.ts`)
-  // shows it to a human. A reversal Stripe confirmed has its id recorded above,
-  // and a crash before this line leaves the intent for the same two.
-  if (result.status === "unanswered") {
-    await markPaymentOperationUnanswered(db, intent.id);
-    return { status: "needs_reconciliation" };
-  }
-  await resolvePaymentOperation(db, intent.id, { status: "failed", errorMessage: result.status });
-  if (result.status === "not_refundable") return { status: "manual", reason: "not_refundable" };
-  if (result.status === "not_configured") return { status: "manual", reason: "not_connected" };
-  return { status: "failed" };
 }

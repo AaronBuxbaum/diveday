@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { REMINDER_ACTION_CODES } from "@/lib/boarding/readiness-summary";
+import { SHOP_CURRENCIES } from "@/lib/money/money";
 import {
   emailAddressSchema,
   localeSchema,
@@ -43,6 +44,9 @@ export const tripReminder7dSchema = z.object({
   ...tripReminderFields,
   /** What the diver still has to finish, not counting the medical review (its own flag). */
   open: z.number().int().min(0).max(40),
+  balance: z
+    .object({ cents: z.number().int().positive(), currency: z.enum(SHOP_CURRENCIES) })
+    .optional(),
 });
 export const tripReminder24hSchema = z.object({
   kind: z.literal("trip_reminder_24h"),

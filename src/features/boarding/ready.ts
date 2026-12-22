@@ -24,6 +24,7 @@ import {
   carriedPreparation,
 } from "@/features/boarding/carried-preparation";
 import type { HelpRequest } from "@/features/messages/help-requests";
+import { payableBalanceCents } from "@/features/money/payable-balance";
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
@@ -282,6 +283,7 @@ export type ReadyPageData = {
   helpRequest: HelpRequest | null;
   helpRequestsOn: boolean;
   canPay: boolean;
+  payableBalanceCents: number | null;
   paymentsAtShop: boolean;
   offersHotelPickup: boolean;
   lunchAboard: boolean;
@@ -512,6 +514,12 @@ export async function getReadyPageData(
     hotelPickupLocation: row.hotelPickupLocation,
     pickupTime: row.pickupTime,
     canPay,
+    payableBalanceCents: await payableBalanceCents(
+      db,
+      row.shopId,
+      { id: bookingId, identityUnconfirmedAt: row.identityUnconfirmedAt },
+      row.personEmail,
+    ),
     paymentsAtShop: !canAcceptPayments(stripeAccount) || !publicAppUrl(),
     offersHotelPickup: row.offersHotelPickup,
     helpRequestsOn: row.helpRequestsOn,

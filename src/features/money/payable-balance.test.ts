@@ -1,0 +1,140 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  markCheckoutPaidBySessionId,
+  startBalanceCheckout,
+  startBookingCheckout,
+} from "@/db/money/checkouts";
+import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
+import { setShopStripeAccountStatus } from "@/db/money/stripe-accounts";
+import {
+  bookingPaymentEvents,
+  bookings,
+  notificationDeliveries,
+  tripsWithDeleted,
+} from "@/db/schema/index";
+import { getReadyPageData } from "@/features/boarding/ready";
+import { sendDueReminders } from "@/features/messages/reminders";
+import { emailsFor } from "@/features/messages/reminders.test-support";
+import { getOrderBookingContext } from "@/features/money/order-booking";
+import { paymentMarkFactsForTrip } from "@/features/money/payment-marks";
+import { HOUR_MS, nowDate } from "@/lib/time/clock";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
+
+const checkoutContext = checkoutContextFor(fileScopedShopContext());
+const PRICE = 18_000;
+const DEPOSIT = 5_000;
+const BALANCE = PRICE - DEPOSIT;
+
+let ctx: Awaited<ReturnType<typeof checkoutContext>>;
+let seat: string;
+const stripe = recordingCheckout();
+
+beforeEach(async () => {
+  ctx = await checkoutContext();
+  seat = ctx.bookingIds[0] as string;
+  await ctx.db
+    .update(tripsWithDeleted)
+    .set({ depositCents: DEPOSIT })
+    .where(eq(tripsWithDeleted.id, ctx.reef.id));
+  const deposit = await startBookingCheckout(
+    ctx.db,
+    startInput(ctx.shop.id, ctx.reef.id, ctx.bookingIds),
+    stripe.provider,
+  );
+  if (!deposit.ok) throw new Error(deposit.reason);
+  await markCheckoutPaidBySessionId(
+    ctx.db,
+    deposit.checkout.stripeSessionId,
+    undefined,
+    DEPOSIT * ctx.bookingIds.length,
+  );
+  advanceClock();
+});
+
+async function payTheRest() {
+  const rest = await startBalanceCheckout(
+    ctx.db,
+    {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      customerEmail: "pat@example.com",
+      successUrl: "https://diveday.example/return",
+      cancelUrl: "https://diveday.example/cancel",
+      describeLine: ({ tripTitle }) => tripTitle,
+    },
+    stripe.provider,
+  );
+  if (!rest.ok) throw new Error(rest.reason);
+  await markCheckoutPaidBySessionId(ctx.db, rest.checkout.stripeSessionId, undefined, BALANCE);
+}
+
+const readyBalance = async () => (await getReadyPageData(ctx.db, seat))?.payableBalanceCents;
+
+async function weekOutReminder() {
+  const email = fakeEmail();
+  await sendDueReminders(ctx.db, {
+    now: new Date(ctx.reef.startsAt.getTime() - 100 * HOUR_MS),
+    emailProvider: email.provider,
+    smsProvider: fakeSms().provider,
+    appOrigin: "https://diveday.example",
+  });
+  return emailsFor(email, seat)[0];
+}
+
+describe("paying the rest of the fare before the trip", () => {
+  it("is offered on the diver's page until it is paid", async () => {
+    expect(await readyBalance()).toBe(BALANCE);
+    await payTheRest();
+    expect(await readyBalance()).toBeNull();
+  });
+
+  it("is not offered on a seat whose diver staff have not confirmed", async () => {
+    await ctx.db
+      .update(bookings)
+      .set({ identityUnconfirmedAt: nowDate() })
+      .where(eq(bookings.id, seat));
+    expect(await readyBalance()).toBeNull();
+  });
+
+  it("is not offered once the shop cannot take cards", async () => {
+    await setShopStripeAccountStatus(ctx.db, "acct_test", {
+      chargesEnabled: false,
+      payoutsEnabled: false,
+      detailsSubmitted: true,
+    });
+    expect(await readyBalance()).toBeNull();
+  });
+
+  it("is in the week-out reminder, and gone from it once paid", async () => {
+    expect(await weekOutReminder()).toMatchObject({
+      kind: "trip_reminder_7d",
+      balance: { cents: BALANCE, currency: "usd" },
+    });
+    await ctx.db.delete(notificationDeliveries).where(eq(notificationDeliveries.bookingId, seat));
+    await payTheRest();
+    expect(await weekOutReminder()).not.toHaveProperty("balance");
+  });
+
+  it("is the figure the desk sees too, whatever gear was paid beside the deposit", async () => {
+    await ctx.db
+      .update(bookingPaymentEvents)
+      .set({ amountCents: DEPOSIT + 4_000 })
+      .where(eq(bookingPaymentEvents.bookingId, seat));
+    const facts = (await paymentMarkFactsForTrip(ctx.db, ctx.shop.id, ctx.reef.id)).get(seat);
+    expect(facts?.balanceOwedCents).toBe(BALANCE);
+    expect(await getOrderBookingContext(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      balanceOwedCents: BALANCE,
+    });
+  });
+
+  it("reads as a paid balance on the guest list only after it is paid", async () => {
+    const facts = async () =>
+      (await paymentMarkFactsForTrip(ctx.db, ctx.shop.id, ctx.reef.id)).get(seat)?.balancePaid;
+    expect(await facts()).toBe(false);
+    await payTheRest();
+    expect(await facts()).toBe(true);
+  });
+});

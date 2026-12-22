@@ -306,7 +306,7 @@
     },
     "payments": {
       "item1": "Card payments through the shop’s own Stripe account",
-      "item2": "Deposits with the balance owed at the dock",
+      "item2": "Deposits, with the balance paid online or at the dock",
       "item3": "A free-cancellation window, with the refund automated",
       "item4": "Online card payments refunded by themselves when you call a blow-out or too few divers cancels a departure",
       "item5": "Staff-issued orders and invoices: trip, course, rental, nitrox, retail",

@@ -1,13 +1,15 @@
-import { and, desc, eq, getViewSelectedFields, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import type { BookingCheckout } from "@/db/schema";
 import {
+  bookingPayments,
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   fareCheckouts,
 } from "@/db/schema";
+import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
 
 /** The most recent checkout linked to any of these bookings. */
 export async function latestCheckoutForBookingIds(
@@ -112,13 +114,100 @@ export function attributableTotalCents(checkout: BookingCheckout): number {
   return checkout.totalCents - (checkout.discountOffCents ?? 0);
 }
 
+export async function depositFareCents(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  stripeSessionId: string,
+): Promise<number | null> {
+  const [deposit] = await db
+    .select({
+      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+      amountPerDiverCents: fareCheckouts.amountPerDiverCents,
+    })
+    .from(fareCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      and(
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
+      ),
+    )
+    .where(
+      and(
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.stripeSessionId, stripeSessionId),
+        eq(fareCheckouts.status, "completed"),
+        eq(fareCheckouts.isDeposit, true),
+      ),
+    )
+    .limit(1);
+  return deposit ? (deposit.tripCents ?? deposit.amountPerDiverCents) : null;
+}
+
+/** The same fare as a column beside a joined `bookings` and `booking_payments`; the whole payment when no deposit checkout took it. */
+export const paidTowardFareCents = sql<
+  number | null
+>`coalesce((select coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookingPayments.shopId} and ${fareCheckouts.stripeSessionId} = ${bookingPayments.providerRef} and ${fareCheckouts.isDeposit} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} limit 1), ${bookingPayments.amountCents})`;
+
+type CheckoutSeatAsk = {
+  bookingId: string;
+  tripCents: number | null;
+  gearCents: number;
+  passThroughCents: number;
+};
+
+export function seatAsks(
+  checkout: Pick<BookingCheckout, "amountPerDiverCents">,
+  linked: CheckoutSeatAsk[],
+): SettlementShare[] {
+  return linked.map((row) => ({
+    key: row.bookingId,
+    askedCents:
+      (row.tripCents ?? checkout.amountPerDiverCents) + row.gearCents + row.passThroughCents,
+  }));
+}
+
+/** Stripe's settled total, else the most this session could have captured (PAY-M3). */
+export function capturedTotalCents(checkout: BookingCheckout): number {
+  return checkout.settledTotalCents ?? attributableTotalCents(checkout) + (checkout.taxCents ?? 0);
+}
+
+export async function heldForSeatByCheckout(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  checkoutId: string,
+): Promise<number> {
+  const seats = await db
+    .select({
+      checkout: getViewSelectedFields(fareCheckouts),
+      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
+      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
+      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
+      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
+    })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(fareCheckouts, eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId))
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+      ),
+    );
+  const [first] = seats;
+  if (!first) return 0;
+  const capturedCents = capturedTotalCents(first.checkout);
+  const share = allocateSettledTotal(seatAsks(first.checkout, seats), capturedCents).get(bookingId);
+  return Math.min(share ?? 0, Math.max(0, capturedCents - first.checkout.refundedCents));
+}
+
 /**
  * Record the `cus_…` Stripe created for this session, once Stripe says one
  * exists.
  *
- * Nothing local knew a Customer id for a booking checkout before this, so diver
- * erasure could raise no obligation against one — a promise silently unkept
- * rather than a bug. Sessions are opened with
+ * Diver erasure raises its obligation against this id. Sessions are opened with
  * `customer_creation: "if_required"`, so **a null column means Stripe created
  * no Customer**, and the erasure raising nothing for it is the honest answer
  * rather than a miss.

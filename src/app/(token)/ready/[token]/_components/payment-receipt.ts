@@ -1,5 +1,9 @@
 import type { getDb } from "@/db/client";
-import { getLatestCheckoutForBooking, refreshCheckoutFromStripe } from "@/db/money/checkouts";
+import {
+  depositBalanceOf,
+  getLatestCheckoutForBooking,
+  refreshCheckoutFromStripe,
+} from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { tripCreditReceipt } from "@/features/money/trip-credit";
 
@@ -33,6 +37,7 @@ export async function resolvePaymentReceipt(
    */
   fullPriceCents: number | null,
   maySeeCreditBalance = false,
+  payableBalanceCents: number | null = null,
 ): Promise<PaymentReceipt> {
   const receipt = async (
     settled: Awaited<ReturnType<typeof getBookingPayment>>,
@@ -49,6 +54,7 @@ export async function resolvePaymentReceipt(
             currency: settled.currency,
             isDeposit: false,
             balanceDueCents: 0,
+            balancePayableHere: false,
             tripCredit: {
               amountCents: credit.amountCents,
               balanceCents: maySeeCreditBalance ? credit.balanceCents : null,
@@ -56,28 +62,32 @@ export async function resolvePaymentReceipt(
           }
         : null;
     }
+    const known = isDeposit
+      ? (payableBalanceCents ?? (await depositBalanceOf(db, shopId, bookingId))?.balanceCents)
+      : undefined;
     return {
       amountCents: settled.amountCents ?? null,
       currency: settled.currency,
       isDeposit,
       balanceDueCents:
         isDeposit && fullPriceCents !== null
-          ? Math.max(0, fullPriceCents - (settled.amountCents ?? 0))
+          ? (known ?? Math.max(0, fullPriceCents - (settled.amountCents ?? 0)))
           : 0,
+      balancePayableHere: isDeposit && payableBalanceCents !== null,
     };
   };
 
   const settled = await getBookingPayment(db, shopId, bookingId);
-  if (settled?.status === "paid" || settled?.status === "deposit_paid") return receipt(settled);
-  if (settled?.status === "waived" || !returnedFromCheckout) return null;
+  if (settled?.status === "paid") return receipt(settled);
+  if (settled?.status === "waived" || !returnedFromCheckout) return receipt(settled);
 
   const checkout = await getLatestCheckoutForBooking(db, shopId, bookingId);
-  if (checkout?.status !== "pending") return null;
+  if (checkout?.status !== "pending") return receipt(settled);
   // The diver may have just paid and beaten the webhook home; ask Stripe.
   const refreshed = await refreshCheckoutFromStripe(db, shopId, checkout.id);
-  return refreshed?.status === "completed"
-    ? receipt(await getBookingPayment(db, shopId, bookingId))
-    : null;
+  return receipt(
+    refreshed?.status === "completed" ? await getBookingPayment(db, shopId, bookingId) : settled,
+  );
 }
 
 /** A settled charge, as this page states it back. Null when nothing has settled. */
@@ -89,4 +99,5 @@ export type PaymentReceipt = {
   isDeposit: boolean;
   /** The per-diver balance still due after a deposit, or 0 when paid in full. */
   balanceDueCents: number;
+  balancePayableHere: boolean;
 } | null;

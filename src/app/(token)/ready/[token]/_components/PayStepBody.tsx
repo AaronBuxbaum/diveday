@@ -16,6 +16,7 @@ import type { packageDiveBreakdown } from "./pay-step-lines";
 export function PayStepBody({
   token,
   payable,
+  balancePayable = false,
   depositBalanceLine,
   packageBreakdown = null,
   actionButton,
@@ -27,6 +28,7 @@ export function PayStepBody({
   token: string;
   /** The booking can be paid here and the step is asking for it. */
   payable: boolean;
+  balancePayable?: boolean;
   depositBalanceLine: string | null;
   /** `packageDiveBreakdown`'s rows; null when the compact balance says it all. */
   packageBreakdown?: ReturnType<typeof packageDiveBreakdown>;
@@ -46,10 +48,10 @@ export function PayStepBody({
           behindDisclosure={payable || depositBalanceLine !== null}
         />
       ) : null}
-      {payable ? (
+      {payable || balancePayable ? (
         <form action={payFromReady.bind(null, token)} className="mt-3 first:mt-0">
           <SubmitButton pendingLabel={t("ready.openingPayment")} className={actionButton}>
-            {t("ready.payForTrip")}
+            {balancePayable ? t("ready.payTheRest") : t("ready.payForTrip")}
           </SubmitButton>
         </form>
       ) : null}

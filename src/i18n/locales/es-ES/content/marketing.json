@@ -306,7 +306,7 @@
     },
     "payments": {
       "item1": "Pagos con tarjeta a través de la cuenta de Stripe del centro",
-      "item2": "Depósitos con el saldo pendiente en el muelle",
+      "item2": "Depósitos, con el saldo pagado en línea o en el muelle",
       "item3": "Una ventana de cancelación gratuita, con el reembolso automatizado",
       "item4": "Los pagos con tarjeta en línea, reembolsados solos cuando cancelas por mal tiempo o cuando una salida no llega al mínimo de buceadores",
       "item5": "Pedidos y facturas del personal: salida, curso, alquiler, nitrox, venta minorista",

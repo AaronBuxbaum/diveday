@@ -36,9 +36,18 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
   *shown* — to divers at booking and on the confirmation, and to staff as a "refund-eligible until"
   cue on paid seats — and computed by `cancellationDeadline`/`withinCancellationWindow`. Refunds
   stay staff-initiated through the diver's payment context; this slice moves no money automatically.
-- **Balance collection is unchanged.** The remaining balance after a deposit is collected the same
-  way any booking is settled today: a staff order/invoice or a later full checkout, converging on
-  the one `setBookingPayment` gate.
+- **The diver can pay the balance online** (amended 2026-12-22, decided on issue 5107). On by default
+  wherever a deposit is taken: "Pay the rest now" on the diver's `/ready` page, and a line in the
+  week-out reminder. It is a second `fare` checkout for one seat (`startBalanceCheckout`), settling
+  through `setBookingPaymentIfNotFinal` from `deposit_paid` to `paid`. The desk can still take it.
+  - **The balance is the list price less the fare the deposit took** (`depositBalanceOf`). Gear, tax
+    and the shop's fee paid beside a deposit never reduce it, on the diver's page or at the desk. Where that fare is not certain (no
+    recorded amount, an invoice, a mixed payment, a package dive), no button shows and the desk
+    collects.
+  - **Two charges are refunded as two.** Stripe refuses a refund larger than its own charge, so
+    `refundSeat` gives back one charge at a time, each with its own claim, key and entry. If the
+    second fails the seat reads `partly_refunded` at what the shop still holds, and a retry takes
+    only that. When the two do not add up to what the seat holds, nothing moves and staff decide.
 
 ### Provisional policy (H-20260724-payment-deposit-cancellation-refund remains open)
 

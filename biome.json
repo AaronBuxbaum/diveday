@@ -401,7 +401,7 @@
         "!src/db/money/checkouts/reads.ts",
         "!src/db/money/checkouts/reprice.ts",
         "!src/db/money/checkouts/settle.ts",
-        "!src/db/money/checkouts/start.ts",
+        "!src/db/money/checkouts/open.ts",
         "!src/db/money/collection-ledger.ts",
         "!src/db/money/payments.ts",
         "!src/db/money/promo-caps.ts",

@@ -1,0 +1,138 @@
+import type { AppDb } from "@/db/client";
+import {
+  claimBookingsForCheckout,
+  idempotencyKeyFor,
+  recordPaymentOperationStripeObject,
+  releaseBookingCheckoutClaim,
+  resolvePaymentOperation,
+  startPaymentOperation,
+} from "@/db/money/payment-operations";
+import type { BookingCheckout } from "@/db/schema";
+import { checkoutBookingsOfEitherPurpose, checkoutsOfEitherPurpose } from "@/db/schema";
+import type { ShopCurrency } from "@/lib/money/money";
+import type { CheckoutProvider, CreateCheckoutSessionRequest } from "@/lib/money/payments/checkout";
+import { retireOverlappingPendingCheckouts } from "./reprice";
+
+export type StartCheckoutOutcome =
+  | { ok: true; checkout: BookingCheckout; reused: boolean }
+  | {
+      ok: false;
+      reason:
+        | "not_connected"
+        | "unpriced"
+        | "invalid"
+        | "checkout_unavailable"
+        | "hold_checkout_window"
+        | "already_paid"
+        /** A capped discount has nothing left; the seats are held, and paying without it works. */
+        | "promo_used_up";
+    };
+
+/**
+ * Claims every seat for this attempt, so a second concurrent start for an overlapping party never also reaches
+ * Stripe, then retires the other pending pages over them: two live ones would double-pay. The intent is evidence
+ * committed before Stripe is called (CR-005), for reconciliation (`src/db/platform/unfinished.ts`).
+ */
+export async function claimCheckoutAttempt(
+  db: AppDb,
+  input: { shopId: string; tripId: string; bookingIds: string[] },
+): Promise<{ ok: true; intentId: string } | { ok: false; reason: "checkout_unavailable" }> {
+  const intent = await startPaymentOperation(db, {
+    shopId: input.shopId,
+    kind: "checkout_session",
+    tripId: input.tripId,
+  });
+  const claimed = await claimBookingsForCheckout(db, {
+    bookingIds: input.bookingIds,
+    intentId: intent.id,
+  });
+  if (!claimed) {
+    await resolvePaymentOperation(db, intent.id, {
+      status: "failed",
+      errorMessage: "booking already has an active checkout attempt",
+    });
+    return { ok: false, reason: "checkout_unavailable" };
+  }
+  await retireOverlappingPendingCheckouts(db, input.shopId, input.bookingIds);
+  return { ok: true, intentId: intent.id };
+}
+
+type CheckoutRow = typeof checkoutsOfEitherPurpose.$inferInsert;
+type SeatRow = typeof checkoutBookingsOfEitherPurpose.$inferInsert;
+
+/** Opens Stripe's page for a claimed attempt and records what it quotes; the claim is released either way. */
+export async function openCheckoutPage(
+  db: AppDb,
+  checkout: CheckoutProvider,
+  attempt: {
+    intentId: string;
+    session: Omit<CreateCheckoutSessionRequest, "idempotencyKey"> & { currency: ShopCurrency };
+    quote: Pick<
+      CheckoutRow,
+      | "shopId"
+      | "amountPerDiverCents"
+      | "totalCents"
+      | "passThroughCents"
+      | "isDeposit"
+      | "dealId"
+      | "promoCode"
+      | "appliedDiscountPercent"
+      | "appliedDiscountCents"
+      | "discountOffCents"
+    > & { tripId: string };
+    seats: Pick<SeatRow, "bookingId" | "tripCents" | "gearCents" | "passThroughCents">[];
+  },
+): Promise<StartCheckoutOutcome> {
+  const { intentId, session: request, quote, seats } = attempt;
+  try {
+    const session = await checkout.createCheckoutSession({
+      ...request,
+      // Deterministic per-attempt key: a retry of this same intent (a lost
+      // response, a redeployed process) converges on the one session Stripe
+      // already created instead of minting a second one (CR-005).
+      idempotencyKey: idempotencyKeyFor(intentId),
+    });
+    if (session.status !== "created") {
+      await resolvePaymentOperation(db, intentId, {
+        status: "failed",
+        errorMessage: session.status,
+      });
+      return { ok: false, reason: "checkout_unavailable" };
+    }
+    // Committed once Stripe confirms the session, before the local insert (CR-005).
+    await recordPaymentOperationStripeObject(db, intentId, session.stripeSessionId);
+
+    const created = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(checkoutsOfEitherPurpose)
+        .values({
+          ...quote,
+          stripeAccountId: request.stripeAccountId,
+          stripeSessionId: session.stripeSessionId,
+          checkoutUrl: session.checkoutUrl,
+          customerEmail: request.customerEmail,
+          // Snapshotted: a later currency switch never reinterprets this (ADR 20260731-shop-currency).
+          currency: request.currency,
+          taxEnabled: request.taxEnabled,
+          // Provisional until the paid session reports tax.
+          taxCents: null,
+          expiresAt: session.expiresAt,
+        })
+        .returning();
+      if (!row) throw new Error("openCheckoutPage: insert returned no row");
+      await tx
+        .insert(checkoutBookingsOfEitherPurpose)
+        .values(seats.map((seat) => ({ ...seat, shopId: quote.shopId, checkoutId: row.id })));
+      return row;
+    });
+    await resolvePaymentOperation(db, intentId, { status: "succeeded" });
+
+    return { ok: true, checkout: created, reused: false };
+  } finally {
+    await releaseBookingCheckoutClaim(
+      db,
+      seats.map((seat) => seat.bookingId),
+      intentId,
+    );
+  }
+}
