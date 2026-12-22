@@ -262,15 +262,22 @@ describe("a tap made while earlier ones wait", () => {
     expect(refusedLate).not.toHaveBeenCalled();
   });
 
-  it("says so when DiveDay refuses this one of the group", async () => {
-    await withOneWaiting();
-    answerGroup({
-      "00000000-0000-4000-8000-00000000000a": { status: "rejected", reason: "not_ready" },
-    });
-    await recordLiveTap(tap(answering(new Error("not asked"))), heard);
-    await vi.waitFor(() => expect(refusedLate).toHaveBeenCalledExactlyOnceWith("error"));
-    expect(sentTogether).toHaveBeenCalledTimes(1);
-  });
+  it.each([
+    ["not_ready", "not_ready"],
+    ["boat_full", "boat_full"],
+    ["trip_unavailable", "error"],
+  ] as const)(
+    "says why when DiveDay refuses this one of the group as %s",
+    async (reason, heardAs) => {
+      await withOneWaiting();
+      answerGroup({
+        "00000000-0000-4000-8000-00000000000a": { status: "rejected", reason },
+      });
+      await recordLiveTap(tap(answering(new Error("not asked"))), heard);
+      await vi.waitFor(() => expect(refusedLate).toHaveBeenCalledExactlyOnceWith(heardAs));
+      expect(sentTogether).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("waits with them when there is still no signal", async () => {
     await withOneWaiting();
