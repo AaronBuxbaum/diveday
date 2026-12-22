@@ -16,14 +16,13 @@ import { findStripePaymentTarget } from "@/db/money/stripe-payment-targets";
 import { recordTipRefund } from "@/db/money/tip-reversals";
 import type { BookingCheckout, BookingPayment, Order } from "@/db/schema";
 import {
-  bookingPayments,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   fareCheckouts,
   paymentOperationIntents,
   stripeRefundFailures,
 } from "@/db/schema";
-import { capturedPaymentStatuses, isCapturedPaymentStatus } from "@/lib/money/payment-source";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
@@ -268,17 +267,20 @@ async function refundedTotalNetOfLaterFailures(
   return Math.max(0, input.amountRefundedCents - Number(failures?.failed ?? 0));
 }
 
-async function heldAlongsideAnotherCheckout(
+async function seatsHoldingMoneyFrom(
   tx: AppTransaction,
   checkout: BookingCheckout,
   coveredIds: string[],
 ): Promise<BookingPayment[]> {
-  const [bookingId, ...party] = coveredIds;
-  if (!bookingId || party.length > 0) return [];
-  const seat = await getBookingPayment(tx, checkout.shopId, bookingId);
-  if (!seat || !isCapturedPaymentStatus(seat.status)) return [];
-  const paidBy = await sourcesThatPaidSeat(tx, checkout.shopId, bookingId);
-  return paidAlongsidePointer(paidBy, checkout.id, seat.providerRef) ? [seat] : [];
+  const holding: BookingPayment[] = [];
+  for (const bookingId of coveredIds) {
+    const seat = await getBookingPayment(tx, checkout.shopId, bookingId);
+    if (!seat || !isCapturedPaymentStatus(seat.status)) continue;
+    const pointsHere = seat.providerRef === checkout.stripeSessionId;
+    const paidBy = pointsHere ? null : await sourcesThatPaidSeat(tx, checkout.shopId, bookingId);
+    if (!paidBy || paidAlongsidePointer(paidBy, checkout.id, seat.providerRef)) holding.push(seat);
+  }
+  return holding;
 }
 
 async function applyStripeChargeRefund(
@@ -383,23 +385,9 @@ async function applyStripeChargeRefund(
 
     // The seats this session still holds money for. Read under the checkout's
     // lock; each seat's own write below takes that seat's lock as well.
-    const holding =
-      coveredIds.length === 0
-        ? []
-        : await tx
-            .select()
-            .from(bookingPayments)
-            .where(
-              and(
-                eq(bookingPayments.shopId, current.shopId),
-                inArray(bookingPayments.bookingId, coveredIds),
-                eq(bookingPayments.providerRef, current.stripeSessionId),
-                inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-              ),
-            );
+    const holding = await seatsHoldingMoneyFrom(tx, current, coveredIds);
     const cancelledSeatHolds = await cancelledSeatHoldsWithMoney(tx, current.shopId, current.id);
-    const [seat, ...others] =
-      holding.length > 0 ? holding : await heldAlongsideAnotherCheckout(tx, current, coveredIds);
+    const [seat, ...others] = holding;
     const [onlyHold, ...otherHolds] = cancelledSeatHolds;
     const holdIsTheOnlyAnswer = onlyHold?.status === "started" || !seat;
     if (

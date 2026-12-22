@@ -1,5 +1,6 @@
 import { and, eq, inArray, max, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { heldForSeatByCheckout } from "@/db/money/checkouts";
 import {
   bookingPaymentEvents,
   checkoutBookingsOfEitherPurpose,
@@ -120,11 +121,11 @@ export async function heldOnOtherSources(
     (checkout) => !("checkoutId" in besides) || checkout.id !== besides.checkoutId,
   );
   const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides);
+  let heldCents = invoices.heldCents;
+  for (const checkout of others)
+    heldCents += await heldForSeatByCheckout(db, shopId, bookingId, checkout.id);
   return {
-    heldCents: others.reduce(
-      (held, checkout) => held + Math.max(0, checkout.capturedOnSeatCents - checkout.refundedCents),
-      invoices.heldCents,
-    ),
+    heldCents,
     refundedCents: others.reduce(
       (refunded, checkout) => refunded + checkout.refundedCents,
       invoices.refundedCents,

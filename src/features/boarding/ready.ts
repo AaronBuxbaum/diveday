@@ -521,7 +521,9 @@ export async function getReadyPageData(
     payment,
     depositBalanceCents: depositBalance?.balanceCents ?? null,
     payableBalanceCents:
-      depositBalance && mayPayBalanceOnline(row, row.personEmail, stripeAccount)
+      depositBalance &&
+      !depositBalance.invoiceOpen &&
+      mayPayBalanceOnline(row, row.personEmail, stripeAccount)
         ? depositBalance.balanceCents
         : null,
     paymentsAtShop: !canAcceptPayments(stripeAccount) || !publicAppUrl(),

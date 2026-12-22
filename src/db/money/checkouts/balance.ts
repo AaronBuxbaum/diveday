@@ -8,7 +8,14 @@ import {
 } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { BookingPayment } from "@/db/schema";
-import { bookingPayments, bookings, courses, divePackageEntitlements, trips } from "@/db/schema";
+import {
+  bookingPayments,
+  bookings,
+  courses,
+  divePackageEntitlements,
+  orders,
+  trips,
+} from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
@@ -22,12 +29,17 @@ import {
   stillQuotesCurrentCharge,
 } from "./reprice";
 
-export type DepositBalance = { balanceCents: number; tripId: string; tripTitle: string };
+export type DepositBalance = {
+  balanceCents: number;
+  tripId: string;
+  tripTitle: string;
+  invoiceOpen: boolean;
+};
 
 /**
  * What a seat still owes after its deposit: the list price less the *fare* the deposit took, never less the gear, tax
  * or shop fee paid beside it (ADR 20260721-deposit-cancellation-policy). Null wherever that fare is not known for
- * certain, which leaves the balance to the desk.
+ * certain, which leaves the balance to the desk. With `invoiceOpen` the desk is already collecting it.
  */
 export async function depositBalanceOf(
   db: DbExecutor,
@@ -42,6 +54,7 @@ export async function depositBalanceOf(
       payment: getViewSelectedFields(bookingPayments),
       depositFareCents,
       diveSpent: sql<boolean>`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`,
+      invoiceOpen: sql<boolean>`exists (select 1 from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} = 'open')`,
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
@@ -62,6 +75,7 @@ export async function depositBalanceOf(
     balanceCents: listCents - fareCents,
     tripId: seat.trip.id,
     tripTitle: seat.trip.title,
+    invoiceOpen: seat.invoiceOpen,
   };
 }
 
@@ -88,7 +102,7 @@ export async function startBalanceCheckout(
 ): Promise<StartCheckoutOutcome> {
   const { shopId, bookingId } = input;
   const balance = await depositBalanceOf(db, shopId, bookingId);
-  if (!balance) return { ok: false, reason: "already_paid" };
+  if (!balance || balance.invoiceOpen) return { ok: false, reason: "already_paid" };
   const account = await getShopStripeAccount(db, shopId);
   if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
   const { balanceCents, tripId } = balance;

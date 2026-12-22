@@ -111,6 +111,17 @@ describe("an adult's copy of the release they signed", () => {
     }
   });
 
+  it("never tells a rider that a physician must sign off", async () => {
+    const ctx = await seat();
+    await ctx.db
+      .update(bookings)
+      .set({ participantType: "rider", bookedAs: "rider" })
+      .where(eq(bookings.id, ctx.booking.id));
+    const { sent } = await send(ctx, await sign(ctx, { referred: true }));
+    if (sent?.kind !== "signed_release_copy") throw new Error("wrong kind sent");
+    expect(messageFor(sent).text).not.toContain("A physician must sign off");
+  });
+
   it("reads in the diver's language around the English release", async () => {
     const ctx = await seat({ locale: "es-ES" });
     const { sent } = await send(ctx, await sign(ctx, { referred: true }));

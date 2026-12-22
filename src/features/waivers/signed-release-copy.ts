@@ -12,6 +12,7 @@ import {
 } from "@/db/schema/index";
 import { doctorPageOpen } from "@/db/waivers/waivers";
 import { doctorFormLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
+import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
   type NotificationProvider,
   notificationProviderSignal,
@@ -55,6 +56,7 @@ export async function sendSignedReleaseCopy(
             identityUnconfirmedAt: bookings.identityUnconfirmedAt,
             contactTypedByLeadAt: bookings.contactTypedByLeadAt,
             claimedAt: bookings.claimedAt,
+            participantType: bookings.participantType,
           },
         })
         .from(waiverRecords)
@@ -86,7 +88,8 @@ export async function sendSignedReleaseCopy(
       if (seat && (seat.identityUnconfirmedAt || seatAddressIsLeadTyped(seat)))
         return { sent: false, reason: "address_unproven" };
 
-      const medicalReviewPending = isUnresolvedMedicalHold(record);
+      const medicalReviewPending =
+        isUnresolvedMedicalHold(record) && (!seat || isHeldToMedical(seat.participantType));
       const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
       const capability =
         medicalReviewPending && origin && record.bookingId && (await doctorPageOpen(tx, record))

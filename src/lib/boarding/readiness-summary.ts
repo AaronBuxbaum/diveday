@@ -35,6 +35,7 @@ export type DiverChecklistItem = {
   code?: ReadinessBlockerCode;
   /** Every blocker in this category on the diver, worst first: one line can be several jobs. */
   actionable: readonly ReadinessBlocker[];
+  blockers: readonly ReadinessBlocker[];
 };
 
 /** The strongest blocker in a category wins the item's state and copy. */
@@ -90,6 +91,7 @@ export function buildDiverChecklist(
         state: "waiting",
         detailCode: blocker ? blocker.code : "setup_generic",
         actionable: [],
+        blockers: setupBlockers ?? [],
       },
     ];
   }
@@ -125,6 +127,7 @@ export function buildDiverChecklist(
             ? "certification_training_dive"
             : DONE_DETAIL_CODE[category],
         actionable: [],
+        blockers,
       });
       continue;
     }
@@ -136,7 +139,7 @@ export function buildDiverChecklist(
       category === "certification" && actionable.length > 1
         ? "certification_multiple_needed"
         : blocker.code;
-    items.push({ category, state, detailCode, code: blocker.code, actionable });
+    items.push({ category, state, detailCode, code: blocker.code, actionable, blockers });
   }
   return items;
 }
@@ -148,9 +151,13 @@ export function buildDiverChecklist(
  * `readinessUrl`; any waiver link added to a reminder must also be minted fresh.
  */
 export const REMINDER_ACTION_CODES = [
+  "waiver_not_sent",
   "waiver_pending",
   "waiver_lapsed",
   "waiver_runs_out",
+  "waiver_seal_failed",
+  "medical_not_cleared",
+  "guardian_signature_missing",
   // Signed on the linked readiness page (ADR 20261008-course-forms).
   "course_form_unsigned",
   "course_form_guardian_missing",
@@ -184,17 +191,9 @@ export type ReminderReadiness = {
  * A fully ready diver yields nothing, so the reminder stays a nudge.
  */
 export function reminderReadiness(items: readonly DiverChecklistItem[]): ReminderReadiness {
-  const outstanding: ReminderActionCode[] = [];
-  let medicalReview = false;
-  for (const item of items) {
-    if (item.code === "medical_review") medicalReview = true;
-    if (
-      item.code &&
-      (item.state === "action" || item.code === "certification_self_declared") &&
-      isReminderActionCode(item.code)
-    ) {
-      outstanding.push(item.code);
-    }
-  }
-  return { outstanding, medicalReview };
+  const codes = items.flatMap((item) => item.blockers.map((blocker) => blocker.code));
+  return {
+    outstanding: [...new Set(codes)].filter(isReminderActionCode),
+    medicalReview: codes.includes("medical_review"),
+  };
 }
