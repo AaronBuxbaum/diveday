@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { aCounterPaidOrder } from "@/test/diver-money";
 import "@/test/fake-analytics";
-import { orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { integrationEvents, orders, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -37,11 +37,13 @@ vi.mock("@/db/money/orders", async (importOriginal) => {
 import { releaseHeldSendAction, undoHeldSendAction } from "@/app/actions/held-sends";
 import { recordDemoPaymentOnOpenOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { hasRequiredStepUp } from "@/features/accounts/step-up";
+import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integrations";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
 import {
   holdCounterPaymentAction,
   recordRoomChargeAction,
   settledCounterPaymentHrefAction,
+  voidCounterAction,
 } from "./counter-actions";
 
 async function as({ demo }: { demo: boolean }) {
@@ -207,23 +209,46 @@ describe("record payment on a real shop", () => {
   });
 });
 
-describe("countdown reconciliation after a hold is gone", () => {
-  async function paid() {
-    const data = await as({ demo: true });
-    await ctx.db
-      .update(orders)
-      .set({
-        status: "paid",
-        paidAt: nowDate(),
-        collection: "card_machine",
-        stripeAccountId: null,
-        stripeCustomerId: null,
-        stripeInvoiceId: null,
-      })
-      .where(eq(orders.id, data.orderId));
-    return data;
-  }
+async function paid() {
+  const data = await as({ demo: true });
+  await ctx.db
+    .update(orders)
+    .set({
+      status: "paid",
+      paidAt: nowDate(),
+      collection: "card_machine",
+      stripeAccountId: null,
+      stripeCustomerId: null,
+      stripeInvoiceId: null,
+    })
+    .where(eq(orders.id, data.orderId));
+  return data;
+}
 
+describe("voiding an order paid at the counter", () => {
+  it("queues the void for the integrations and sends it, once", async () => {
+    const { shop, orderId, back } = await paid();
+    vi.mocked(dispatchIntegrationsAfterResponse).mockClear();
+    expect(await redirectedTo(() => voidCounterAction(form({ orderId })))).toBe(
+      noticeUrl(back, "voided"),
+    );
+    const queued = () =>
+      ctx.db
+        .select({ eventType: integrationEvents.eventType })
+        .from(integrationEvents)
+        .where(and(eq(integrationEvents.shopId, shop.id), eq(integrationEvents.entityId, orderId)));
+    expect(await queued()).toEqual([{ eventType: "order.voided" }]);
+    expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
+
+    expect(await redirectedTo(() => voidCounterAction(form({ orderId })))).toBe(
+      noticeUrl(back, "void-failed"),
+    );
+    expect(await queued()).toHaveLength(1);
+    expect(dispatchIntegrationsAfterResponse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("countdown reconciliation after a hold is gone", () => {
   it("reads matching recorded payment without executing another collection", async () => {
     const { orderId, back } = await paid();
     vi.mocked(recordDemoPaymentOnOpenOrder).mockClear();

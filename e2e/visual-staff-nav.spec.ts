@@ -120,30 +120,39 @@ async function expectFocusedTabWithinRail(page: Parameters<typeof capture>[0]) {
     .toBe("whole");
 }
 
-async function tabOffsetInRail(page: Parameters<typeof capture>[0], label: string) {
+async function tabPlaceInRail(page: Parameters<typeof capture>[0], label: string) {
   return page.locator("[data-staff-tab-scroll]").evaluate((rail, text) => {
     const tab = [...rail.querySelectorAll("a")].find((link) => link.textContent?.includes(text));
     if (!tab) throw new Error(`${text} tab is missing`);
     if (rail.clientWidth === 0) return null;
-    return tab.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+    const box = rail.getBoundingClientRect();
+    const { left, right } = tab.getBoundingClientRect();
+    return { left: left - box.left, right: right - box.left, railWidth: box.width };
   }, label);
 }
 
 async function scrollTabToRailStart(page: Parameters<typeof capture>[0], label: string) {
   await expectScrollCueMatchesRail(page);
-  const offset = await tabOffsetInRail(page, label);
-  if (offset === null) return;
+  const place = await tabPlaceInRail(page, label);
+  if (!place) return;
   await page.locator("[data-staff-tab-scroll]").evaluate((rail, by) => {
     rail.scrollLeft += by;
-  }, offset);
+  }, place.left);
   await expectTabAtRailStart(page, label);
 }
 
 async function expectTabAtRailStart(page: Parameters<typeof capture>[0], label: string) {
   await expectScrollCueMatchesRail(page);
   await expect
-    .poll(async () => Math.abs((await tabOffsetInRail(page, label)) ?? 0))
-    .toBeLessThanOrEqual(0.5);
+    .poll(async () => {
+      const place = await tabPlaceInRail(page, label);
+      if (!place) return "whole at start";
+      const { left, right, railWidth } = place;
+      return Math.abs(left) <= 0.5 && right <= railWidth + 0.5
+        ? "whole at start"
+        : `tab ${left} to ${right} in a rail of ${railWidth}`;
+    })
+    .toBe("whole at start");
 }
 
 async function expectTabletTabsFillRail(page: Parameters<typeof capture>[0]) {

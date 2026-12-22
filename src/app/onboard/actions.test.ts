@@ -25,17 +25,21 @@ import "@/test/harness";
 // The first day the form's two optional fields describe.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
 
+import { eq } from "drizzle-orm";
+import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { createFirstDay } from "@/features/shop-setup/first-day/store";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
-import { checkRateLimit } from "@/lib/platform/rate-limit";
+import {
+  checkRateLimit,
+  RATE_LIMIT_MESSAGE,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
 import { SETUP_LINK_COOKIE } from "@/lib/shop-setup/setup-links";
 import { unseededTestDb } from "@/test/db";
-import "@/test/fake-rate-limit";
-import "@/test/fake-request-ip";
-
-import { eq } from "drizzle-orm";
-import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
+import { refuseRateLimit } from "@/test/fake-rate-limit";
+import { CALLER_IP } from "@/test/fake-request-ip";
 import { onboardAction } from "./actions";
 
 /**
@@ -156,6 +160,18 @@ describe("onboardAction without a setup link", () => {
     expect(new URLSearchParams(target.split("?")[1]).get("error")).toBe("setup_link_closed");
     expect(await db.select().from(shops)).toEqual([]);
     expect(await db.select().from(userAccounts)).toEqual([]);
+  });
+});
+
+describe("onboardAction over the sign-up rate limit", () => {
+  it("bounces a submission that has a link, before it touches the database", async () => {
+    refuseRateLimit();
+    expect(await submittedError("owner@over-limit.example")).toBe(RATE_LIMIT_MESSAGE);
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      rateLimitKey("onboard", CALLER_IP),
+      RATE_LIMITS.onboard,
+    );
+    expect(getDb).not.toHaveBeenCalled();
   });
 });
 
