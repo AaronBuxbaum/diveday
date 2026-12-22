@@ -25,19 +25,27 @@ function importsOf(file, sources) {
   return [...sources[file].matchAll(FROM)].flatMap(([, keyword, typeOnly, clause, specifier]) => {
     const target = typeOnly ? undefined : moduleFor(file, specifier, sources);
     if (!target) return [];
+    const whole = clause.match(/^\*\s+as\s+([\w$]+)/)?.[1];
+    const fallback = clause.match(/^([\w$]+)\s*(?:,|$)/)?.[1];
     const names = (clause.match(/\{([\s\S]*)\}/)?.[1] ?? "")
       .split(",")
       .map((each) => each.trim())
       .filter((each) => each && !each.startsWith("type "))
       .map((each) => each.split(/\s+as\s+/).at(-1));
-    return [{ keyword, target, names }];
+    return [{ keyword, target, names: [...names, whole, fallback].filter(Boolean), whole }];
   });
 }
 
-function reads(source, name) {
-  const code = source.replace(FROM, "").replace(/\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g, "");
+const QUOTED_OR_COMMENT =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+
+function reads(source, name, wholeModule) {
+  const code = source.replace(FROM, "").replace(QUOTED_OR_COMMENT, (_, quoted) => quoted ?? "");
+  const member = wholeModule
+    ? "\\s*(?:\\[|\\??\\.(?![A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*(?![\\w$])))"
+    : "\\s*(?:\\[|\\.|\\?\\.)";
   return new RegExp(
-    `(?<![\\w$.])${name}\\s*(?:\\[|\\.|\\?\\.)|(?:\\.\\.\\.|Object\\.\\w+\\(\\s*|\\bof\\s+|\\bin\\s+|\\$\\{\\s*)${name}(?![\\w$])`,
+    `(?<![\\w$.])${name}${member}|(?:\\.\\.\\.|Object\\.\\w+\\(\\s*|\\bof\\s+|\\bin\\s+|\\$\\{\\s*|\\}\\s*=\\s*)${name}(?![\\w$])`,
   ).test(code);
 }
 
@@ -54,9 +62,9 @@ export function clientValueReads(sources) {
   return [...server].sort().flatMap((file) =>
     importsOf(file, sources)
       .filter(({ keyword, target }) => keyword === "import" && client(target))
-      .flatMap(({ target, names }) =>
+      .flatMap(({ target, names, whole }) =>
         names
-          .filter((name) => !COMPONENT.test(name) && reads(sources[file], name))
+          .filter((name) => !COMPONENT.test(name) && reads(sources[file], name, name === whole))
           .map((name) => ({ file, name, target })),
       ),
   );

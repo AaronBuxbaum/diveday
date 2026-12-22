@@ -18,6 +18,9 @@ describe("clientValueReads", () => {
     ["a spread", "const all = { ...WORDS };"],
     ["a loop", "for (const word of WORDS) draw(word);"],
     ["a template", "const id = `$" + "{WORDS}-x`;"],
+    ["an unpacking", "const { cash } = WORDS;"],
+    ["a read after a quoted comment opener", 'const accept = "image/*";\nWORDS.cash; /* z */'],
+    ["a read after a quoted address", 'const at = "//host"; WORDS.cash;'],
   ])("refuses a server module reading %s of a client value", (_, line) => {
     expect(clientValueReads(tree(imports + line))).toEqual([read]);
   });
@@ -30,6 +33,18 @@ describe("clientValueReads", () => {
     expect(clientValueReads(sources)).toEqual([
       { ...read, file: "src/app/shop/Section.tsx", name: "words" },
     ]);
+  });
+
+  it.each([
+    ["the whole module", 'import * as picker from "./Picker";\npicker.WORDS.cash;', "picker"],
+    ["a default import", 'import words from "./Picker";\nwords.cash;', "words"],
+  ])("refuses a read of %s", (_, page, name) => {
+    expect(clientValueReads(tree(page))).toEqual([{ ...read, name }]);
+  });
+
+  it("allows a component rendered off a whole-module import", () => {
+    const page = 'import * as picker from "./Picker";\nexport default () => <picker.Picker />;';
+    expect(clientValueReads(tree(page))).toEqual([]);
   });
 
   it.each([
