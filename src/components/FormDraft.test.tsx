@@ -366,7 +366,7 @@ describe("FormDraft", () => {
     fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Ada" } });
     const button = screen.getByRole("button", { name: "Add" });
     fireEvent.click(button);
-    await act(async () => {});
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
     expect(submitted).not.toHaveBeenCalled();
     fireEvent.click(button);
     await act(async () => {
