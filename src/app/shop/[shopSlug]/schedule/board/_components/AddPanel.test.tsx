@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
-import type { BuilderCopy, BuilderMoreOptions } from "./builder-types";
+import type { BuilderMoreOptions } from "./builder-types";
 
 afterEach(cleanup);
-
-/** Every word is its own key, so a test names the control it means. */
-const COPY = new Proxy({} as BuilderCopy, { get: (_, key) => String(key) });
 
 const MORE: BuilderMoreOptions = {
   weekdayNames: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   minDays: 1,
   maxDays: 7,
-  diveFields: new Proxy({} as BuilderMoreOptions["diveFields"], {
-    get: (_, key) => String(key),
-  }),
 };
 
 /** The board's shared builder and one panel's own props, as one flat bag to override. */
@@ -29,7 +24,6 @@ function renderPanel(over: Partial<PanelProps> = {}) {
     dateIso: "2026-10-10",
     options: { courses: [], diveSites: [{ id: "site-1", title: "Molasses Reef" }] },
     price: { step: "0.01", max: 100_000, placeholder: "$0.00" },
-    copy: COPY,
     more: MORE,
     initialCourse: null,
     startExpanded: false,
@@ -41,7 +35,7 @@ function renderPanel(over: Partial<PanelProps> = {}) {
     props;
   return {
     props,
-    ...render(
+    ...renderStaff(
       <AddPanel
         builder={builder}
         dateIso={dateIso}
@@ -125,12 +119,7 @@ describe("AddPanel", () => {
   });
 
   it("warns when the seats exceed the selected boat and leaves the form enabled", () => {
-    const copy = new Proxy({} as BuilderCopy, {
-      get: (_, key) =>
-        key === "boatCapacityWarning" ? "The boat has {count} seats." : String(key),
-    });
     renderPanel({
-      copy,
       options: {
         courses: [],
         diveSites: [],
@@ -138,17 +127,21 @@ describe("AddPanel", () => {
         boats: [{ id: "b1", name: "Reef", capacity: 6 }],
       },
     });
-    fireEvent.change(screen.getByLabelText(/boatSelectLabel/), { target: { value: "b1" } });
-    fireEvent.change(screen.getByLabelText("seats"), { target: { value: "8" } });
-    expect(screen.getByText("The boat has 6 seats.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "putOnBoard" })).not.toBeDisabled();
-    fireEvent.change(screen.getByLabelText("seats"), { target: { value: "6" } });
-    expect(screen.queryByText("The boat has 6 seats.")).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Assigned boat/), { target: { value: "b1" } });
+    fireEvent.change(screen.getByLabelText("Passenger places"), { target: { value: "8" } });
+    expect(
+      screen.getByText("Passenger places exceed the capacity left after assigned crew (6)."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Put it on the board" })).not.toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Passenger places"), { target: { value: "6" } });
+    expect(
+      screen.queryByText("Passenger places exceed the capacity left after assigned crew (6)."),
+    ).toBeNull();
   });
 
   it("hands Cancel back to the board", () => {
     const { props } = renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: "cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(props.onCancel).toHaveBeenCalledTimes(1);
   });
 });

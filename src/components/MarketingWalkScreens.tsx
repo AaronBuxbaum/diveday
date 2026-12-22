@@ -19,10 +19,10 @@ import { AppBar, MOCK_BODY, MOCK_PRIMARY_BUTTON } from "./MarketingScreenFallbac
  */
 export function CardCheckFallback({
   locale,
-  state = "pending",
+  state,
 }: {
   locale: DiverLocale;
-  state?: "pending" | "certified";
+  state: "pending" | "certified";
 }) {
   const t = diverTranslator(locale);
   const certified = state === "certified";

@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const t = staffTranslator("en-US");
 
-function renderLedger(rows: DiverStatusRow[], recordPath?: string) {
+function renderLedger(rows: DiverStatusRow[]) {
   return render(
     <DiverStatusLedger
       rows={rows}
@@ -17,7 +17,6 @@ function renderLedger(rows: DiverStatusRow[], recordPath?: string) {
       locale="en-US"
       timezone="America/Cancun"
       shopSlug="blue-mantis"
-      recordPath={recordPath}
     />,
   );
 }
@@ -134,13 +133,6 @@ describe("an open item", () => {
 
     renderLedger([row]);
     expect(screen.getByRole("link", { name: "Add one" })).toHaveAttribute("href", "#edit-details");
-
-    cleanup();
-    renderLedger([row], "/shop/blue-mantis/divers/p1");
-    expect(screen.getByRole("link", { name: "Add one" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/divers/p1#edit-details",
-    );
   });
 
   /** **On a phone the sentence takes the row's whole width**. */

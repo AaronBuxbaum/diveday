@@ -51,11 +51,11 @@ export function LeadEmailChoice({
 export function UnderEighteenChoice({
   index,
   junior,
-  type = "diver",
+  type,
 }: {
   index: number;
-  junior?: JuniorFacts;
-  type?: ParticipantType;
+  junior: JuniorFacts | undefined;
+  type: ParticipantType;
 }) {
   const t = useTranslations();
   const [checked, setChecked] = useState(false);

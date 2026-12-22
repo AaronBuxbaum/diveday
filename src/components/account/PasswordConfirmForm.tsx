@@ -26,8 +26,8 @@ export function PasswordConfirmForm({
   savingLabel: string;
   submitClassName: string;
   errorKey?: string;
-  errorField?: ErrorField;
-  errorText?: string;
+  errorField: ErrorField | undefined;
+  errorText: string | undefined;
 }) {
   return (
     <>

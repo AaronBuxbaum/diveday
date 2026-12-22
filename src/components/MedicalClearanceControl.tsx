@@ -54,10 +54,9 @@ export function MedicalClearanceControl({
   action,
   copy,
   className = "mt-2",
-  variant = "secondary",
-  defaultOpen = false,
+  defaultOpen,
   today,
-  diverFormRecordId = null,
+  diverFormRecordId,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   copy: MedicalClearanceCopy;
@@ -69,15 +68,14 @@ export function MedicalClearanceControl({
    */
   today: string;
   className?: string;
-  variant?: "link" | "secondary" | "ghost";
   /** Open on mount — for a refusal landing back on the form that produced it. */
-  defaultOpen?: boolean;
+  defaultOpen: boolean;
   /**
    * The release holding the signed form the diver sent, posted
    * back when the staffer ticks to use it; the domain checks it is still this
    * diver's unanswered hold.
    */
-  diverFormRecordId?: string | null;
+  diverFormRecordId: string | null;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [picked, setPicked] = useState<string | null>(null);
@@ -92,9 +90,8 @@ export function MedicalClearanceControl({
         type="button"
         onClick={() => setOpen(true)}
         className={buttonClass({
-          variant,
+          variant: "secondary",
           size: "sm",
-          flush: variant === "link",
           className: `gap-2 ${className}`,
         })}
       >

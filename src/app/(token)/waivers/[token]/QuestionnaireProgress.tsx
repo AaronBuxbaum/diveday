@@ -35,8 +35,7 @@ import { useMedicalDraftCount } from "./WaiverPacing";
  * `{total}` placeholders (`waiver.questionsAnswered*`), resolved server-side by
  * `diverTranslator` and filled in here with the live counts — this page has no
  * `DiverIntlProvider`, so a Client Component on it cannot call
- * `useTranslations()` itself. Same `fill()`-template pattern as
- * `ScheduleBuilder.tsx`'s `BuilderCopy`.
+ * `useTranslations()` itself.
  */
 export function QuestionnaireProgress({
   total,

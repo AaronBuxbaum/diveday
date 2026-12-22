@@ -90,14 +90,13 @@ export async function ownedDiveSitePhotos(
 /**
  * **Step two: the owned photos no other dive site still holds** — the only
  * ones a save taking them off `siteId` may delete from storage.
- * Call it *after* that save has written, so a copy or an import that landed in
+ * Call it *after* that save has written, so an import that landed in
  * between is read as a holder rather than having its photo deleted under it.
  * (Not inside the save's transaction: `editDiveSiteForForm` opens its own.
  * What is left is the gap between this read and the deletion, a concurrent
- * copy of a site whose photo was removed in the same instant.)
+ * import of a site whose photo was removed in the same instant.)
  *
- * A stored URL can sit on more than one row: `copyDiveSite` carries the
- * original's photos onto the copy, and an import can name an
+ * A stored URL can sit on more than one row: an import can name an
  * object on our media origin. Deleting the object
  * because one row let go of it breaks every other row that still shows it, and
  * when that row is another shop's, the failed picture is on their public page

@@ -1,22 +1,16 @@
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { nowDate } from "@/lib/time/clock";
+import { pickStaffMessages, type StaffMessagePath } from "./pick-staff-messages";
 import { toDiverLocale } from "./settings";
-import { type StaffMessages, staffMessagesFor } from "./staff-messages";
-
-/** A top-level staff section (`calendar`, `trips`, …): one file under `locales/<locale>/staff/`. */
-export type StaffNamespace = keyof StaffMessages;
+import { staffMessagesFor } from "./staff-messages";
 
 /**
- * Makes `useStaffTranslations()` work inside the staff Client Components under it
- * (ADR 20260811-staff-copy-provider, which supersedes the "no provider" stance of
- * 20260730-staff-copy-localization). Only the named staff namespaces cross to the client.
- *
- * The same rules as `DiverIntlProvider` hold: every config prop is passed explicitly, because
- * DiveDay installs no next-intl request config, and `namespaces` is required and never defaults
- * to everything. A staff namespace may only be named by a provider mounted under `src/app/shop`
- * or `src/app/offline-manifest` (`pnpm check:architecture`), so staff copy still never reaches an
- * anonymous page.
+ * Puts the named parts of the staff bundle, and nothing else, within reach of
+ * `useStaffTranslations()` (ADR 20260811-staff-copy-provider): a file (`calendar`), a section
+ * (`schedule.builder`) or one message (`words.busy.adding`). All of it is serialized into the page,
+ * so name the smallest that covers the subtree; `pnpm check:intl-providers` refuses a short list.
+ * Every config prop is explicit, for `DiverIntlProvider`'s reason.
  */
 export function StaffIntlProvider({
   locale,
@@ -26,20 +20,14 @@ export function StaffIntlProvider({
 }: {
   locale: string;
   timeZone: string;
-  namespaces: readonly StaffNamespace[];
+  namespaces: readonly StaffMessagePath[];
   children: ReactNode;
 }) {
   const resolved = toDiverLocale(locale);
-  const bundle = staffMessagesFor(resolved);
-  const messages: Partial<StaffMessages> = {};
-  for (const namespace of namespaces) {
-    // One namespace at a time, so each assignment keeps its own type.
-    (messages as Record<string, unknown>)[namespace] = bundle[namespace];
-  }
   return (
     <NextIntlClientProvider
       locale={resolved}
-      messages={messages as never}
+      messages={pickStaffMessages(staffMessagesFor(resolved), namespaces) as never}
       timeZone={timeZone}
       now={nowDate()}
       formats={{}}

@@ -13,7 +13,7 @@ export function SpineRow({
 }: {
   tone: LedgerRowKindTone;
   /** A quiet row's category drawing; ignored on a row that is wrong. */
-  icon?: RowIconName;
+  icon: RowIconName | undefined;
   /** One word of kind, in the row's own type. */
   kind: string;
   /** The row's fix when it performs one — a real control beside the words. */
@@ -21,7 +21,7 @@ export function SpineRow({
   /** `false` inside a station's panel, whose own edge closes the list. */
   closed?: boolean;
   /** Where the row's own tap goes, and its name for a screen reader. */
-  door?: { href: string; linkLabel: string };
+  door: { href: string; linkLabel: string } | undefined;
   /** The sentence's words. */
   children: ReactNode;
 }) {

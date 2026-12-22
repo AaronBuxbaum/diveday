@@ -12,18 +12,18 @@ export function OpenEditorSection({
   label,
   description,
   grouped = false,
-  first = false,
+  first,
   unsavedTag,
   children,
 }: {
   id: string;
   label: string;
-  description?: ReactNode;
+  description: ReactNode;
   /** A run of controls that genuinely is one group announces itself as one. */
-  grouped?: boolean;
+  grouped: boolean | undefined;
   /** The first section opens with no rule above it. */
-  first?: boolean;
-  unsavedTag?: string;
+  first: boolean;
+  unsavedTag: string | undefined;
   children: ReactNode;
 }) {
   return (

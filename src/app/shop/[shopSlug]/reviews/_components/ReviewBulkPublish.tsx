@@ -75,10 +75,10 @@ export type BulkPublishCopy = {
 /** What the last pass did. */
 export function PublishAllStatus({
   copy,
-  className = "",
+  className,
 }: {
   copy: BulkPublishCopy;
-  className?: string;
+  className: string;
 }) {
   const { result, occurrence } = usePublishAll();
   if (!result) return <FormStatus className={className} />;

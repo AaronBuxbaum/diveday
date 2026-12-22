@@ -76,17 +76,9 @@ export function FactCells({ label, value, detail, action }: Omit<Fact, "key" | "
  * **One fact list**: a muted label in a fixed left column, the value beside it, an optional quiet
  * action at the row's end, a hairline between rows.
  */
-export function FactList({
-  facts,
-  inset = false,
-  className = "",
-}: {
-  facts: readonly Fact[];
-  inset?: boolean;
-  className?: string;
-}) {
+export function FactList({ facts, inset }: { facts: readonly Fact[]; inset: boolean }) {
   return (
-    <div className={`divide-y divide-border ${className}`}>
+    <div className="divide-y divide-border">
       {facts.map(({ key, id, ...fact }) => (
         <div
           key={key}
@@ -106,37 +98,30 @@ export function FactList({
  * rows on the same inset.
  */
 export function TripCard({
-  id,
   heading,
   headingId,
   headingClass = "",
   aside,
-  label,
   body = false,
   className = "",
   data,
   children,
 }: {
-  id?: string;
   heading?: ReactNode;
   headingId?: string;
   /** The heading's tone, when it carries one. */
   headingClass?: string;
   aside?: ReactNode;
-  /** The region's name when it has no heading. */
-  label?: string;
   /** Pad the children as one block on the card's inset. */
   body?: boolean;
   className?: string;
   /** `data-*` hooks the specs read. */
   data?: Record<`data-${string}`, string>;
-  children?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section
-      id={id}
       aria-labelledby={heading && headingId ? headingId : undefined}
-      aria-label={heading ? undefined : label}
       className={sectionCardClass({ padding: "none", className: `scroll-mt-24 ${className}` })}
       {...data}
     >
@@ -168,7 +153,7 @@ export function NamesLine({
   data,
 }: {
   label: ReactNode;
-  names?: ReactNode;
+  names: ReactNode;
   lead?: ReactNode;
   action?: ReactNode;
   /** The words open a list: the button's state and what it does. */

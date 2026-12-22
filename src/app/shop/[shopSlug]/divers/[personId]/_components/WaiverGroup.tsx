@@ -205,7 +205,7 @@ export function WaiverGroup({
   /** This group's own outcome, rendered in the group rather than page-top. */
   status?: DiverNotice;
   /** The status row about the release, said by this row (`splitDiverStatus`). */
-  gap?: DiverStatusRow;
+  gap: DiverStatusRow | undefined;
 }) {
   // A delivery failure is a fact about the message we sent, not about the
   // standing — the diver has still simply not signed. `waiver-labels.ts`

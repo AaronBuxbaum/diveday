@@ -32,7 +32,7 @@ export function PaidAtCounterLine({
   collection: CounterCollection;
   paidAt: Date;
   /** The room a room charge went to (`orders.room_number`, `room_hotel`). */
-  room?: { roomNumber: string | null; roomHotel: string | null };
+  room: { roomNumber: string | null; roomHotel: string | null };
   locale: string;
   timezone: string;
   t: StaffTranslator;
@@ -42,8 +42,8 @@ export function PaidAtCounterLine({
       {paidAtCounterLine(t, {
         collection,
         date: formatShortDate(paidAt, locale, timezone),
-        roomNumber: room?.roomNumber,
-        roomHotel: room?.roomHotel,
+        roomNumber: room.roomNumber,
+        roomHotel: room.roomHotel,
       })}
     </p>
   );

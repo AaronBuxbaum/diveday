@@ -10,13 +10,13 @@ import { ForgivingInput } from "@/components/ui/ForgivingInput";
 import { ChoiceRow, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import type { MovePreflight, MovePreflightSection } from "@/features/bookings/move-preflight";
-import { fill, pluralForm } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { shiftCalendarDate } from "@/lib/time/calendar-date";
 import { AddPanel, type AddPanelBuilder } from "./AddPanel";
 import { ADD_PANEL_PARAMS } from "./board-search-params";
 import type {
   BuilderActions,
-  BuilderCopy,
   BuilderInitialCourse,
   BuilderInitialSite,
   BuilderMoreOptions,
@@ -30,7 +30,6 @@ import type { BuilderWeek, WeekDeparture } from "./WeekBoard";
 import { WeekBoard } from "./WeekBoard";
 
 export type {
-  BuilderCopy,
   BuilderInitialCourse,
   BuilderInitialSite,
   BuilderMoreOptions,
@@ -67,15 +66,14 @@ type PanelTrip = {
 /** Take a departure off the board. */
 function RemovePanel({
   trip,
-  copy,
   action,
   onCancel,
 }: {
   trip: PanelTrip;
-  copy: BuilderCopy;
   action: (formData: FormData) => void | Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useStaffTranslations();
   return (
     <form
       action={action}
@@ -83,14 +81,14 @@ function RemovePanel({
     >
       <input type="hidden" name="tripId" value={trip.id} />
       <p className="text-sm" role="alert">
-        {fill(copy.removeConfirm, { title: trip.title })}
+        {t("schedule.builder.removeConfirm", { title: trip.title })}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <SubmitButton
-          pendingLabel={copy.removePending}
+          pendingLabel={t("schedule.builder.removePending")}
           className={buttonClass({ variant: "danger", size: "sm" })}
         >
-          {copy.removeConfirmButton}
+          {t("schedule.builder.removeConfirmButton")}
         </SubmitButton>
         <button
           type="button"
@@ -98,7 +96,7 @@ function RemovePanel({
           onClick={onCancel}
           className={buttonClass({ variant: "ghost" })}
         >
-          {copy.removeCancel}
+          {t("words.dismiss.neverMind")}
         </button>
       </div>
     </form>
@@ -109,7 +107,6 @@ function RemovePanel({
 function MoveImpact({
   tripId,
   target,
-  copy,
   loadPreflight,
 }: {
   tripId: string;
@@ -118,12 +115,12 @@ function MoveImpact({
    * is how the panel opens) or hold no complete pair at all.
    */
   target: { date: string; startTime: string } | null;
-  copy: BuilderCopy;
   loadPreflight: (
     tripId: string,
     target: { date: string; startTime: string } | null,
   ) => Promise<MovePreflight | null>;
 }) {
+  const t = useStaffTranslations();
   const [preflight, setPreflight] = useState<MovePreflight | null>(null);
   // Destructured, because `target` is a fresh object on every render of the
   // panel: depending on it would re-read on each keystroke anywhere in the
@@ -170,10 +167,10 @@ function MoveImpact({
   const isAlert = (section: MovePreflightSection) =>
     section.kind === "boat" || section.kind === "crew";
   const alertLines = preflight.sections.flatMap((section) =>
-    isAlert(section) ? impactLines(section, copy) : [],
+    isAlert(section) ? impactLines(section, t) : [],
   );
   const lines = preflight.sections.flatMap((section) =>
-    isAlert(section) ? [] : impactLines(section, copy),
+    isAlert(section) ? [] : impactLines(section, t),
   );
   // `data-move-preflight` marks a read that has landed, said or not: the
   // answer arriving over the wire is not the panel having drawn it, and a test
@@ -187,8 +184,8 @@ function MoveImpact({
       {preflight.blocked ? (
         <p className="text-sm font-medium text-warning" role="alert">
           {preflight.blocked === "already_sailed"
-            ? copy.impactBlockedSailed
-            : copy.impactBlockedNotScheduled}
+            ? t("schedule.notices.alreadySailed")
+            : t("schedule.notices.notScheduled")}
         </p>
       ) : null}
       {alertLines.map((line) => (
@@ -198,7 +195,7 @@ function MoveImpact({
       ))}
       {lines.length > 0 ? (
         <div>
-          <p className={groupLabelClass("muted")}>{copy.impactTitle}</p>
+          <p className={groupLabelClass("muted")}>{t("schedule.builder.impactTitle")}</p>
           <ul className="mt-2 space-y-1 text-sm text-muted">
             {lines.map((line) => (
               <li key={line}>{line}</li>
@@ -211,32 +208,32 @@ function MoveImpact({
 }
 
 /** One section's sentences. */
-function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[] {
+function impactLines(section: MovePreflightSection, t: StaffTranslator): string[] {
   switch (section.kind) {
     // One line per person, which is why neither crew section has a plural pair: a joined list would
-    // need a locale in a component that takes every word preformatted, and a *count* of crew tells
+    // need a locale's list grammar, and a *count* of crew tells
     // a reader nothing.
     case "boat":
       return section.clashes.map((clash) =>
-        fill(copy.impactBoatClash, { boat: clash.boat, departure: clash.departure }),
+        t("schedule.builder.impactBoatClash", { boat: clash.boat, departure: clash.departure }),
       );
     case "crew":
       return section.clashes.map((clash) =>
-        fill(copy.impactCrewClash, { name: clash.name, departure: clash.departure }),
+        t("schedule.builder.impactCrewClash", { name: clash.name, departure: clash.departure }),
       );
     case "crewAway":
-      return section.names.map((name) => fill(copy.impactCrewAway, { name }));
+      return section.names.map((name) => t("schedule.builder.impactCrewAway", { name }));
     // Advice, never a gate: muted with the costs, under every
     // clash line, naming the other departure and the minutes between them.
     case "turnaround":
       return section.items.map((item) =>
         item.kind === "boat"
-          ? fill(copy.impactTurnaroundBoat, {
+          ? t("schedule.builder.impactTurnaroundBoat", {
               boat: item.name,
               minutes: item.minutes,
               departure: item.departure,
             })
-          : fill(copy.impactTurnaroundCrew, {
+          : t("schedule.builder.impactTurnaroundCrew", {
               name: item.name,
               minutes: item.minutes,
               departure: item.departure,
@@ -244,29 +241,23 @@ function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[]
       );
     case "told":
       return [
-        fill(
-          pluralForm(section.reminded, { one: copy.impactToldOne, other: copy.impactToldOther }),
-          {
-            count: section.reminded,
-          },
-        ),
+        t("schedule.builder.impactTold", {
+          count: section.reminded,
+        }),
       ];
     case "gear":
       return [
-        fill(pluralForm(section.count, { one: copy.impactGearOne, other: copy.impactGearOther }), {
+        t("schedule.builder.impactGear", {
           count: section.count,
         }),
       ];
     case "money": {
-      const paid = fill(
-        pluralForm(section.paid, { one: copy.impactPaidOne, other: copy.impactPaidOther }),
-        { count: section.paid },
-      );
+      const paid = t("schedule.builder.impactPaid", { count: section.paid });
       const hours = section.cancellationWindowHours;
       if (hours === null) return [paid];
       return [
         paid,
-        fill(pluralForm(hours, { one: copy.impactWindowOne, other: copy.impactWindowOther }), {
+        t("schedule.builder.impactWindow", {
           count: hours,
         }),
       ];
@@ -277,16 +268,16 @@ function impactLines(section: MovePreflightSection, copy: BuilderCopy): string[]
 /** Slide a departure to another day or time; a multi-day course moves as a block. */
 function MovePanel({
   locale,
+  timeZoneLabel,
   trip,
-  copy,
   action,
   loadPreflight,
   onCancel,
 }: {
   /** The reader's language, for the time fields' readings. */
   locale: string;
+  timeZoneLabel: string;
   trip: PanelTrip;
-  copy: BuilderCopy;
   action: (formData: FormData) => void | Promise<void>;
   loadPreflight: (
     tripId: string,
@@ -294,6 +285,7 @@ function MovePanel({
   ) => Promise<MovePreflight | null>;
   onCancel: () => void;
 }) {
+  const t = useStaffTranslations();
   // **The date and the time are state here only because two lines of the preview depend on them**:
   // whether this boat's crew are already on another whose window overlaps where this one is going,
   // and whether any of them said they are away then.
@@ -309,11 +301,13 @@ function MovePanel({
       className="mt-3 rounded-inset border border-border bg-surface-sunken/50 p-4 gap-y-4 animate-scale-in"
     >
       <input type="hidden" name="tripId" value={trip.id} />
-      <MoveImpact tripId={trip.id} target={target} copy={copy} loadPreflight={loadPreflight} />
+      <MoveImpact tripId={trip.id} target={target} loadPreflight={loadPreflight} />
       <Field
-        label={copy.newDate}
+        label={t("schedule.builder.newDate")}
         description={
-          trip.dayCount > 1 ? fill(copy.multiDayNote, { count: trip.dayCount }) : undefined
+          trip.dayCount > 1
+            ? t("schedule.builder.multiDayNote", { count: trip.dayCount })
+            : undefined
         }
       >
         <DateField
@@ -324,23 +318,23 @@ function MovePanel({
           ref={focusOnMount}
         />
       </Field>
-      <Field label={copy.newDepartureTime}>
+      <Field label={t("schedule.builder.newDepartureTime", { timeZone: timeZoneLabel })}>
         <ForgivingInput
           kind="time"
           name="startTime"
           required
           defaultValue={trip.startTime}
           locale={locale}
-          copy={{ typedAs: copy.typedAs }}
+          copy={{ typedAs: t.raw("shared.forgiving.typedAs") }}
           onCanonicalChange={setStartTime}
         />
       </Field>
       <div className="flex items-center gap-3 sm:col-span-2">
-        <SubmitButton pendingLabel={copy.moving} className={buttonClass()}>
-          {copy.moveIt}
+        <SubmitButton pendingLabel={t("schedule.builder.moving")} className={buttonClass()}>
+          {t("schedule.builder.moveIt")}
         </SubmitButton>
         <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
-          {copy.cancel}
+          {t("schedule.builder.cancel")}
         </button>
       </div>
     </FieldGrid>
@@ -351,17 +345,16 @@ function MovePanel({
 function CopyPanel({
   locale,
   trip,
-  copy,
   action,
   onCancel,
 }: {
   /** The reader's language, for the time fields' readings. */
   locale: string;
   trip: PanelTrip;
-  copy: BuilderCopy;
   action: (formData: FormData) => void | Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useStaffTranslations();
   return (
     <FieldGrid
       as="form"
@@ -370,7 +363,10 @@ function CopyPanel({
       className="mt-3 rounded-inset border border-border bg-surface-sunken/50 p-4 gap-y-4 animate-scale-in"
     >
       <input type="hidden" name="tripId" value={trip.id} />
-      <Field label={copy.copyTo} description={copy.copyDescription}>
+      <Field
+        label={t("schedule.builder.copyTo")}
+        description={t("schedule.builder.copyDescription")}
+      >
         <DateField
           name="date"
           required
@@ -378,27 +374,27 @@ function CopyPanel({
           ref={focusOnMount}
         />
       </Field>
-      <Field label={copy.departureTime}>
+      <Field label={t("schedule.builder.departureTime")}>
         <ForgivingInput
           kind="time"
           name="startTime"
           required
           defaultValue={trip.startTime}
           locale={locale}
-          copy={{ typedAs: copy.typedAs }}
+          copy={{ typedAs: t.raw("shared.forgiving.typedAs") }}
         />
       </Field>
       <div className="sm:col-span-2">
         <ChoiceRow type="checkbox" name="sameCrew" value="on" defaultChecked>
-          {copy.copySameCrew}
+          {t("schedule.builder.copySameCrew")}
         </ChoiceRow>
       </div>
       <div className="flex items-center gap-3 sm:col-span-2">
-        <SubmitButton pendingLabel={copy.copying} className={buttonClass()}>
-          {copy.copyIt}
+        <SubmitButton pendingLabel={t("schedule.builder.copying")} className={buttonClass()}>
+          {t("schedule.builder.copyIt")}
         </SubmitButton>
         <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
-          {copy.cancel}
+          {t("schedule.builder.cancel")}
         </button>
       </div>
     </FieldGrid>
@@ -438,7 +434,7 @@ export type ScheduleBuilderContext = {
   /** The soonest day on the board, for the "Add a departure" button in the header. */
   defaultDateIso: string;
   canConfigure: boolean;
-  copy: BuilderCopy;
+  timeZoneLabel: string;
   more: BuilderMoreOptions;
   /** Set when the board was reached from a course's "schedule a session" control. */
   initialCourse: BuilderInitialCourse | null;
@@ -463,6 +459,7 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
 }
 
 function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) {
+  const t = useStaffTranslations();
   const {
     shopSlug,
     locale,
@@ -476,7 +473,7 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     actions,
     defaultDateIso,
     canConfigure,
-    copy,
+    timeZoneLabel,
     more,
     initialCourse,
     initialSite,
@@ -598,7 +595,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
     loadTideWindow,
     options,
     price,
-    copy,
     more,
     onAdd: actions.add,
   };
@@ -606,13 +602,13 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   return (
     // `data-schedule-builder` is the copy-free hook a test asks "has the board finished streaming?"
     // with — true whether or not the week has anything on it, which `data-week-board` is not.
-    <section data-schedule-builder="" aria-label={copy.ariaLabel} className="mb-8">
+    <section data-schedule-builder="" aria-label={t("schedule.builder.ariaLabel")} className="mb-8">
       {/* Creating a departure is owner/manager/instructor work (H-20260724-staff-role-reach); crew
           still read the board, so it says whose job this is rather than
           silently omitting every add control. */}
       {canConfigure ? null : (
         <p className="mb-3 rounded-inset border border-border bg-surface-sunken/50 p-4 text-sm text-muted">
-          {copy.viewOnlyNotice}
+          {t("schedule.builder.viewOnlyNotice")}
         </p>
       )}
 
@@ -662,8 +658,8 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
                           {sharedPanel.kind === "move" ? (
                             <MovePanel
                               locale={locale}
+                              timeZoneLabel={timeZoneLabel}
                               trip={sharedPanel.trip}
-                              copy={copy}
                               action={actions.move}
                               loadPreflight={loadMovePreflight}
                               onCancel={() => closePanel(sharedPanel.closeKey)}
@@ -673,7 +669,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
                             <CopyPanel
                               locale={locale}
                               trip={sharedPanel.trip}
-                              copy={copy}
                               action={actions.duplicate}
                               onCancel={() => closePanel(sharedPanel.closeKey)}
                             />
@@ -681,7 +676,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
                           {sharedPanel.kind === "remove" ? (
                             <RemovePanel
                               trip={sharedPanel.trip}
-                              copy={copy}
                               action={actions.remove}
                               onCancel={() => closePanel(sharedPanel.closeKey)}
                             />
@@ -691,7 +685,6 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
                     }
                   : null
             }
-            copy={copy}
           />
         </div>
       ) : null}

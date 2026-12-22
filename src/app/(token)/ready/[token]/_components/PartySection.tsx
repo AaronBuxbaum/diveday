@@ -26,12 +26,12 @@ export function PartySection({
   payAction,
   t,
 }: {
-  organizerSettled?: boolean;
-  organizerPriceCents?: number | null;
-  groupClaim?: { token: string } | null;
-  paymentsAtShop?: boolean;
-  organizerHoldUntil?: Date | null;
-  timeZone?: string;
+  organizerSettled: boolean | undefined;
+  organizerPriceCents: number | null;
+  groupClaim: { token: string } | null | undefined;
+  paymentsAtShop: boolean;
+  organizerHoldUntil: Date | null | undefined;
+  timeZone: string;
   /** The negotiated request locale, not the shop's stored default. */
   locale: string;
   seats: PartyClaimSeat[];
@@ -40,7 +40,7 @@ export function PartySection({
   /** Bound to the page's token when the booking may lead a seat; null otherwise. */
   addSeatAction: ((formData: FormData) => Promise<void>) | null;
   /** "Sign Mia's waiver" (H-20261014-parent-signs-minor-release), bound to the page's token. */
-  signWaiverAction?: (formData: FormData) => Promise<void>;
+  signWaiverAction: ((formData: FormData) => Promise<void>) | undefined;
   /** Bound to the page's token when the lead may pay for a seat they added; null otherwise. */
   payAction: ((formData: FormData) => Promise<void>) | null;
   t: DiverTranslator;

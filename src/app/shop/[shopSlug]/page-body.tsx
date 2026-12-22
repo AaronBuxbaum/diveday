@@ -9,7 +9,6 @@ import { TodayBody } from "./_components/today/TodayBody";
 type ShopHomeSearch = {
   created?: string;
   series?: string;
-  reset?: string;
   email?: string;
   notice?: string;
   noted?: string;
@@ -23,12 +22,12 @@ export async function ShopPageBody({
   params: { shopSlug },
   searchParams,
 }: StaffPageBodyProps<{ shopSlug: string }, ShopHomeSearch>) {
-  const { created, series, reset, email, notice, noted, q } = searchParams;
+  const { created, series, email, notice, noted, q } = searchParams;
   const seriesCount = series ? Number.parseInt(series, 10) : 0;
 
   return (
     <StaffPage width="full">
-      <FlashParams params={["created", "series", "reset", "email", "notice", "noted"]} />
+      <FlashParams params={["created", "series", "email", "notice", "noted"]} />
       <CallPanelSlot
         session={session}
         shopSlug={shopSlug}
@@ -42,7 +41,6 @@ export async function ShopPageBody({
           shopSlug={shopSlug}
           created={created}
           seriesCount={seriesCount}
-          reset={reset}
           email={email}
           notice={notice}
           noted={noted}

@@ -1,7 +1,7 @@
 "use client";
 
+import { RepeatFields } from "@/app/shop/[shopSlug]/_components/RepeatFields";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
-import { RepeatFields } from "@/components/RepeatFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { INSET_NOTE_BOX } from "@/components/ui/card";
@@ -14,7 +14,8 @@ import {
   legendClass,
   textareaClassFor,
 } from "@/components/ui/form";
-import { fill, pluralForm } from "@/i18n/fill";
+import type { StaffTranslator } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import {
   MAX_DECISION_HOURS,
   MAX_MINIMUM_BOOKINGS,
@@ -23,7 +24,6 @@ import {
 } from "@/lib/trips/minimum-seats";
 
 import type {
-  BuilderCopy,
   BuilderCourseOption,
   BuilderInitialCourse,
   BuilderMoreOptions,
@@ -42,14 +42,13 @@ export const GROUP_FRAME = "rounded-lg border border-border bg-surface p-5";
 
 /** Pay at booking: deposit, cancellation window and the minimum head count, hidden and disabled until "More options". */
 export function PayAtBookingGroup({
-  copy,
   price,
   expanded,
 }: {
-  copy: BuilderCopy;
   price: BuilderPriceInput;
   expanded: boolean;
 }) {
+  const t = useStaffTranslations();
   return (
     <>
       {/* `<fieldset disabled>` reaches every control inside it, so this whole
@@ -59,13 +58,15 @@ export function PayAtBookingGroup({
         order): `sm:w-*` alone let each box on a phone fill whatever its
         suffix left, four widths in one stack (K-332). */}
       <fieldset hidden={!expanded} disabled={!expanded} className={GROUP_FRAME}>
-        <legend className={`${legendClass} text-sm font-medium`}>{copy.payAtBookingLegend}</legend>
-        <p className="text-sm text-muted">{copy.payAtBookingDescription}</p>
+        <legend className={`${legendClass} text-sm font-medium`}>
+          {t("schedule.builder.payAtBookingLegend")}
+        </legend>
+        <p className="text-sm text-muted">{t("schedule.builder.payAtBookingDescription")}</p>
         <FieldGrid columns={4} className="mt-4">
           <Field
-            label={copy.depositLabel}
-            hint={copy.optional}
-            description={copy.depositDescription}
+            label={t("schedule.builder.depositLabel")}
+            hint={t("schedule.builder.optional")}
+            description={t("schedule.builder.depositDescription")}
           >
             <input
               defaultValue={price.defaults?.deposit ?? ""}
@@ -75,14 +76,14 @@ export function PayAtBookingGroup({
               min={0}
               max={price.max}
               placeholder={price.placeholder}
-              title={copy.depositTitle}
+              title={t("schedule.builder.depositTitle")}
               className={`${controlClass} tabular-nums max-w-28`}
             />
           </Field>
           <Field
-            label={copy.cancellationWindowLabel}
-            hint={copy.optional}
-            description={copy.cancellationWindowDescription}
+            label={t("schedule.builder.cancellationWindowLabel")}
+            hint={t("schedule.builder.optional")}
+            description={t("schedule.builder.cancellationWindowDescription")}
           >
             <div className="flex items-center gap-2">
               <input
@@ -95,13 +96,15 @@ export function PayAtBookingGroup({
                 placeholder="48"
                 className={`${controlClass} tabular-nums max-w-28`}
               />
-              <span className="whitespace-nowrap text-sm text-muted">{copy.hoursBeforeSuffix}</span>
+              <span className="whitespace-nowrap text-sm text-muted">
+                {t("schedule.builder.hoursBeforeSuffix")}
+              </span>
             </div>
           </Field>
           <Field
-            label={copy.minimumBookingsLabel}
-            hint={copy.optional}
-            description={copy.minimumBookingsDescription}
+            label={t("schedule.builder.minimumBookingsLabel")}
+            hint={t("schedule.builder.optional")}
+            description={t("schedule.builder.minimumBookingsDescription")}
           >
             <div className="flex items-center gap-2">
               <input
@@ -114,13 +117,15 @@ export function PayAtBookingGroup({
                 placeholder="4"
                 className={`${controlClass} tabular-nums max-w-28`}
               />
-              <span className="whitespace-nowrap text-sm text-muted">{copy.diversSuffix}</span>
+              <span className="whitespace-nowrap text-sm text-muted">
+                {t("schedule.builder.diversSuffix")}
+              </span>
             </div>
           </Field>
           <Field
-            label={copy.minimumDecisionLabel}
-            hint={copy.optional}
-            description={copy.minimumDecisionDescription}
+            label={t("schedule.builder.minimumDecisionLabel")}
+            hint={t("schedule.builder.optional")}
+            description={t("schedule.builder.minimumDecisionDescription")}
           >
             <div className="flex items-center gap-2">
               <input
@@ -132,7 +137,9 @@ export function PayAtBookingGroup({
                 placeholder={String(MINIMUM_SEATS_DECISION_HOURS_DEFAULT)}
                 className={`${controlClass} tabular-nums max-w-28`}
               />
-              <span className="whitespace-nowrap text-sm text-muted">{copy.hoursBeforeSuffix}</span>
+              <span className="whitespace-nowrap text-sm text-muted">
+                {t("schedule.builder.hoursBeforeSuffix")}
+              </span>
             </div>
           </Field>
         </FieldGrid>
@@ -141,19 +148,30 @@ export function PayAtBookingGroup({
   );
 }
 
+function agencyLabel(t: StaffTranslator, agency: string): string {
+  switch (agency) {
+    case "padi":
+      return t("schedule.builder.courseAgencies.padi");
+    case "ssi":
+      return t("schedule.builder.courseAgencies.ssi");
+    case "other":
+      return t("schedule.builder.courseAgencies.other");
+    default:
+      return agency.toUpperCase();
+  }
+}
+
 /**
  * The course select, grouped by agency, with the course this panel was opened
  * for already present while the catalogue is still in flight.
  */
 export function CourseSelect({
-  copy,
   options,
   initialCourse,
   onCourse,
   courseId,
   setCourseId,
 }: {
-  copy: BuilderCopy;
   options: BuilderOptions | null;
   initialCourse: BuilderInitialCourse | null;
   /** Whether the picked course is the one the panel was opened for. */
@@ -161,13 +179,14 @@ export function CourseSelect({
   courseId: string;
   setCourseId: (courseId: string) => void;
 }) {
+  const t = useStaffTranslations();
   return (
     <Field
-      label={copy.course}
-      hint={copy.optional}
+      label={t("schedule.builder.course")}
+      hint={t("schedule.builder.optional")}
       description={
         onCourse && initialCourse
-          ? fill(copy.courseNote, {
+          ? t("schedule.builder.courseNote", {
               requirement: initialCourse.requirement,
             })
           : undefined
@@ -180,7 +199,7 @@ export function CourseSelect({
         aria-busy={options === null ? true : undefined}
         className={`${controlClass}${options === null ? " animate-pulse" : ""}`}
       >
-        <option value="">{copy.ordinaryTrip}</option>
+        <option value="">{t("schedule.builder.ordinaryTrip")}</option>
         {options === null ? (
           <>
             {/* The catalogue is still in flight; the course this panel opened for must be here. */}
@@ -196,13 +215,7 @@ export function CourseSelect({
               return groups;
             }, {}),
           ).map(([agency, courses]) => (
-            <optgroup
-              key={agency}
-              label={
-                copy.courseAgencyLabels[agency as keyof typeof copy.courseAgencyLabels] ??
-                (agency === "other" ? copy.courseAgencyLabels.other : agency.toUpperCase())
-              }
-            >
+            <optgroup key={agency} label={agencyLabel(t, agency)}>
               {courses.map((course) => (
                 <option key={course.id} value={course.id}>
                   {course.title}
@@ -218,38 +231,23 @@ export function CourseSelect({
 
 /** Repeat: the recurrence controls, hidden and disabled until "More options". */
 export function RepeatGroup({
-  copy,
   more,
   startDate,
   expanded,
 }: {
-  copy: BuilderCopy;
   more: BuilderMoreOptions;
   startDate: string;
   expanded: boolean;
 }) {
+  const t = useStaffTranslations();
   return (
     <>
       {/* A legend names this recurrence group; it must remain a fieldset, not a SectionCard. */}
       <fieldset hidden={!expanded} disabled={!expanded} className={GROUP_FRAME}>
-        <legend className={`${legendClass} text-sm font-medium`}>{copy.repeatLegend}</legend>
-        <RepeatFields
-          startDate={startDate}
-          copy={{
-            howOftenLabel: copy.howOftenLabel,
-            doesntRepeat: copy.doesntRepeat,
-            everyWeek: copy.everyWeek,
-            every2Weeks: copy.every2Weeks,
-            every4Weeks: copy.every4Weeks,
-            repeatsOnLabel: copy.repeatsOnLabel,
-            everyDay: copy.everyDay,
-            endsLabel: copy.endsLabel,
-            endsNever: copy.endsNever,
-            endsOnChoice: copy.endsOnChoice,
-            endsOnLabel: copy.endsOnLabel,
-            weekdayNames: more.weekdayNames,
-          }}
-        />
+        <legend className={`${legendClass} text-sm font-medium`}>
+          {t("schedule.builder.repeatLegend")}
+        </legend>
+        <RepeatFields startDate={startDate} weekdayNames={more.weekdayNames} />
       </fieldset>
     </>
   );
@@ -257,21 +255,20 @@ export function RepeatGroup({
 
 /** The weekday pattern's usual crew, as removable chips that post with the form. */
 export function PatternCrew({
-  copy,
   crew,
   setCrew,
   crewNames,
 }: {
-  copy: BuilderCopy;
   crew: { id: string; name: string }[];
   setCrew: (
     update: (current: { id: string; name: string }[]) => { id: string; name: string }[],
   ) => void;
   crewNames: string;
 }) {
+  const t = useStaffTranslations();
   if (crew.length === 0) return null;
   return (
-    <Field label={copy.crewLabel}>
+    <Field label={t("schedule.builder.crewLabel")}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <ul className="contents">
           {crew.map((member) => (
@@ -283,7 +280,7 @@ export function PatternCrew({
               {member.name}
               <button
                 type="button"
-                aria-label={`${copy.remove}: ${member.name}`}
+                aria-label={`${t("schedule.builder.remove")}: ${member.name}`}
                 onClick={() => setCrew((current) => current.filter((c) => c.id !== member.id))}
                 className="ms-1 rounded-full px-1 text-muted hover:text-foreground"
               >
@@ -292,7 +289,9 @@ export function PatternCrew({
             </li>
           ))}
         </ul>
-        <span className="text-muted">{fill(copy.patternCrew, { names: crewNames })}</span>
+        <span className="text-muted">
+          {t("schedule.builder.patternCrew", { names: crewNames })}
+        </span>
       </div>
     </Field>
   );
@@ -300,17 +299,16 @@ export function PatternCrew({
 
 /** The pattern line: what the weekday's usual departure filled in, and the way back to a blank form. */
 export function PatternNote({
-  copy,
   pattern,
   weekdayNames,
   startBlank,
 }: {
-  copy: BuilderCopy;
   /** The applied pattern, or null when none was applied. */
   pattern: BuilderPattern | null;
   weekdayNames: readonly string[];
   startBlank: () => void;
 }) {
+  const t = useStaffTranslations();
   if (!pattern) return null;
   return (
     <p
@@ -318,7 +316,7 @@ export function PatternNote({
       className={`flex flex-wrap items-center gap-x-1 gap-y-1 ${INSET_NOTE_BOX} bg-surface-sunken`}
     >
       <span>
-        {fill(copy.patternFilled, {
+        {t("schedule.builder.patternFilled", {
           count: pattern.sampledDays,
           weekday: weekdayNames[pattern.weekday] ?? "",
         })}
@@ -328,7 +326,7 @@ export function PatternNote({
         onClick={startBlank}
         className={buttonClass({ variant: "link", size: "sm", flush: true })}
       >
-        {copy.patternStartBlank}
+        {t("schedule.builder.patternStartBlank")}
       </button>
     </p>
   );
@@ -338,13 +336,8 @@ export function PatternNote({
  * The brief a request-led panel opens with: how many divers the requests represent, the boat and
  * crew that fits them, and each request as a ticked box that posts with the departure.
  */
-export function RequestPlanBrief({
-  copy,
-  requestPlan,
-}: {
-  copy: BuilderCopy;
-  requestPlan: BuilderRequestPlan;
-}) {
+export function RequestPlanBrief({ requestPlan }: { requestPlan: BuilderRequestPlan }) {
+  const t = useStaffTranslations();
   return (
     /* Pinned under the chrome bar, not at a hand-picked 16px: `top-4` put
          this brief *behind* the bar the moment the page scrolled, which is
@@ -352,54 +345,38 @@ export function RequestPlanBrief({
          do (ADR 20260827-clearwater-surface-language, decision 10). */
     <fieldset className="sticky top-(--chrome-h) z-10 rounded-lg border border-primary/30 bg-primary/5 p-4 shadow-sm">
       <legend className={`${legendClass} text-sm font-semibold text-primary`}>
-        {copy.requestPlanHeading ?? ""}
+        {t("schedule.builder.requestPlanHeading")}
       </legend>
-      <p className="text-sm text-muted">{copy.requestPlanDescription ?? ""}</p>
+      <p className="text-sm text-muted">{t("schedule.builder.requestPlanDescription")}</p>
       <p className="mt-2 text-sm font-medium">
-        {fill(copy.requestPlanRecommendation ?? "", {
-          diversPart: fill(
-            pluralForm(requestPlan.estimatedDivers, {
-              one: copy.requestPlanRecommendationDiversOne ?? "",
-              other: copy.requestPlanRecommendationDiversOther ?? "",
-            }),
-            { divers: requestPlan.estimatedDivers },
-          ),
-          capacityPart: fill(copy.requestPlanRecommendationCapacity ?? "", {
+        {t("schedule.builder.requestPlanRecommendation", {
+          diversPart: t("schedule.builder.requestPlanRecommendationDivers", {
+            divers: requestPlan.estimatedDivers,
+          }),
+          capacityPart: t("schedule.builder.requestPlanRecommendationCapacity", {
             capacity: requestPlan.suggestedCapacity,
           }),
         })}
       </p>
       {requestPlan.suggestedBoatName ? (
         <p className="mt-1 text-sm text-muted font-medium">
-          {fill(
-            pluralForm(requestPlan.suggestedCapacity, {
-              one: copy.requestPlanBoatRecommendationOne ?? "",
-              other: copy.requestPlanBoatRecommendationOther ?? "",
-            }),
-            {
-              boatName: requestPlan.suggestedBoatName,
-              capacity: requestPlan.suggestedCapacity,
-            },
-          )}
+          {t("boats.requestPlanBoatRecommendation", {
+            boatName: requestPlan.suggestedBoatName,
+            capacity: requestPlan.suggestedCapacity,
+          })}
         </p>
       ) : null}
       {requestPlan.exceedsKnownBoats ? (
         <p className="mt-1 text-sm text-warning font-medium">
-          {copy.requestPlanBoatExceeded ?? ""}
+          {t("boats.requestPlanBoatExceeded")}
         </p>
       ) : null}
       {requestPlan.suggestedDivemasters > 0 ? (
         <p className="mt-1 text-sm text-muted font-medium">
-          {fill(
-            pluralForm(requestPlan.suggestedDivemasters, {
-              one: copy.requestPlanCrewSuggestionOne ?? "",
-              other: copy.requestPlanCrewSuggestionOther ?? "",
-            }),
-            {
-              divemasters: requestPlan.suggestedDivemasters,
-              ratio: requestPlan.diversPerDivemaster,
-            },
-          )}
+          {t("boats.requestPlanCrewSuggestion", {
+            divemasters: requestPlan.suggestedDivemasters,
+            ratio: requestPlan.diversPerDivemaster,
+          })}
         </p>
       ) : null}
       <ul className="mt-3 grid gap-2">
@@ -413,13 +390,10 @@ export function RequestPlanBrief({
               className="rounded-lg bg-surface px-3 py-2 text-sm"
             >
               <span className="block font-medium">
-                {fill(
-                  pluralForm(request.divers, {
-                    one: copy.requestPlanPersonOne ?? "",
-                    other: copy.requestPlanPersonOther ?? "",
-                  }),
-                  { name: request.name, divers: request.divers },
-                )}
+                {t("schedule.builder.requestPlanPerson", {
+                  name: request.name,
+                  divers: request.divers,
+                })}
               </span>
               <span className="block text-muted">{request.subject}</span>
               {request.quote ? (
@@ -438,7 +412,6 @@ export function RequestPlanBrief({
  * with boats), and the shop's own trip tag (only with a vocabulary).
  */
 export function DayKindSelects({
-  copy,
   options,
   offeredModes,
   diveMode,
@@ -449,7 +422,6 @@ export function DayKindSelects({
   lensId,
   setLensId,
 }: {
-  copy: BuilderCopy;
   options: BuilderOptions | null;
   offeredModes: readonly DiveMode[];
   diveMode: DiveMode;
@@ -460,23 +432,28 @@ export function DayKindSelects({
   lensId: string;
   setLensId: (id: string) => void;
 }) {
+  const t = useStaffTranslations();
   return offeredModes.length > 1 ||
     (options?.boats && options.boats.length > 0) ||
     (options?.lenses && options.lenses.length > 0) ? (
     <FieldGrid columns={2} className="gap-y-4">
       {offeredModes.length > 1 ? (
-        <Field label={copy.diveModeLabel}>
+        <Field label={t("boats.diveModeLabel")}>
           <select
             name="diveMode"
             value={diveMode}
             onChange={(event) => setDiveMode(event.target.value as DiveMode)}
             className={controlClass}
           >
-            {offeredModes.includes("boat") ? <option value="boat">{copy.modeBoat}</option> : null}
-            {offeredModes.includes("shore") ? (
-              <option value="shore">{copy.modeShore}</option>
+            {offeredModes.includes("boat") ? (
+              <option value="boat">{t("boats.modeBoat")}</option>
             ) : null}
-            {offeredModes.includes("pool") ? <option value="pool">{copy.modePool}</option> : null}
+            {offeredModes.includes("shore") ? (
+              <option value="shore">{t("boats.modeShore")}</option>
+            ) : null}
+            {offeredModes.includes("pool") ? (
+              <option value="pool">{t("boats.modePool")}</option>
+            ) : null}
           </select>
         </Field>
       ) : (
@@ -484,7 +461,7 @@ export function DayKindSelects({
         <input type="hidden" name="diveMode" value={offeredModes[0] ?? "boat"} />
       )}
       {diveMode === "boat" && options?.boats && options.boats.length > 0 ? (
-        <Field label={copy.boatSelectLabel} hint={copy.optional}>
+        <Field label={t("boats.boatSelectLabel")} hint={t("schedule.builder.optional")}>
           <select
             name="boatId"
             value={selectedBoatId}
@@ -496,18 +473,10 @@ export function DayKindSelects({
             }}
             className={controlClass}
           >
-            <option value="">{copy.unassignedBoat}</option>
+            <option value="">{t("boats.unassignedBoat")}</option>
             {options.boats.map((boat) => (
               <option key={boat.id} value={boat.id}>
-                {boat.name} (
-                {fill(
-                  pluralForm(boat.capacity, {
-                    one: copy.boatCapacityOne,
-                    other: copy.boatCapacityOther,
-                  }),
-                  { capacity: boat.capacity },
-                )}
-                )
+                {boat.name} ({t("schedule.builder.boatCapacity", { capacity: boat.capacity })})
               </option>
             ))}
           </select>
@@ -518,7 +487,7 @@ export function DayKindSelects({
           the shop has written a vocabulary, the same silence the hull
           select keeps with no boats. */}
       {options?.lenses && options.lenses.length > 0 ? (
-        <Field label={copy.lensLabel} hint={copy.optional}>
+        <Field label={t("lenses.tripFieldLabel")} hint={t("schedule.builder.optional")}>
           <select
             name="lensId"
             value={lensId}
@@ -527,7 +496,7 @@ export function DayKindSelects({
             }}
             className={controlClass}
           >
-            <option value="">{copy.lensNone}</option>
+            <option value="">{t("lenses.tripFieldNone")}</option>
             {options.lenses.map((lens) => (
               <option key={lens.id} value={lens.id}>
                 {lens.title}
@@ -546,13 +515,8 @@ export function DayKindSelects({
  * The expanded-only description and the private mark, `hidden` and disabled
  * while collapsed so the quick payload stays exactly the quick one.
  */
-export function DescriptionAndPrivacy({
-  copy,
-  expanded,
-}: {
-  copy: BuilderCopy;
-  expanded: boolean;
-}) {
+export function DescriptionAndPrivacy({ expanded }: { expanded: boolean }) {
+  const t = useStaffTranslations();
   return (
     <>
       {/* Every expanded-only block below is `hidden`, never unmounted, and
@@ -561,8 +525,8 @@ export function DescriptionAndPrivacy({
             exactly the quick one. Expanding and collapsing is a change of view,
             never a loss of work. */}
       <Field
-        label={copy.descriptionLabel}
-        hint={copy.optional}
+        label={t("schedule.builder.descriptionLabel")}
+        hint={t("schedule.builder.optional")}
         // `hidden` on the field itself, never a wrapper `<div>`: `FieldGrid` aligns a row's
         // captions and controls by making each `Field` a direct grid item, and a wrapper steals
         // that place and drops the row out of alignment (docs/design/forms-and-controls.md).
@@ -573,21 +537,21 @@ export function DescriptionAndPrivacy({
           rows={2}
           maxLength={500}
           disabled={!expanded}
-          placeholder={copy.descriptionPlaceholder}
+          placeholder={t("schedule.builder.descriptionPlaceholder")}
           className={textareaClassFor(2)}
         />
       </Field>
       <ExpandedBox
         expanded={expanded}
         name="isPrivate"
-        label={copy.isPrivateLabel}
-        hint={copy.isPrivateHint}
+        label={t("schedule.builder.isPrivateLabel")}
+        detail={t("schedule.builder.isPrivateHint")}
       />
       <ExpandedBox
         expanded={expanded}
         name="isRehearsal"
-        label={copy.isRehearsalLabel}
-        hint={copy.isRehearsalHint}
+        label={t("schedule.builder.isRehearsalLabel")}
+        detail={t("schedule.builder.isRehearsalHint")}
       />
     </>
   );
@@ -598,12 +562,12 @@ function ExpandedBox({
   expanded,
   name,
   label,
-  hint,
+  detail,
 }: {
   expanded: boolean;
   name: string;
   label: string;
-  hint: string;
+  detail: string;
 }) {
   return (
     <div className={expanded ? undefined : "hidden"}>
@@ -615,7 +579,7 @@ function ExpandedBox({
         className="text-sm font-medium"
       >
         <span className="block">{label}</span>
-        <span className="block text-xs font-normal text-muted">{hint}</span>
+        <span className="block text-xs font-normal text-muted">{detail}</span>
       </ChoiceRow>
     </div>
   );
@@ -623,16 +587,15 @@ function ExpandedBox({
 
 /** "More options" with what is behind it, then the panel's one submit and Cancel. */
 export function PanelFooter({
-  copy,
   expanded,
   toggleExpanded,
   onCancel,
 }: {
-  copy: BuilderCopy;
   expanded: boolean;
   toggleExpanded: () => void;
   onCancel: () => void;
 }) {
+  const t = useStaffTranslations();
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
@@ -643,18 +606,18 @@ export function PanelFooter({
           className={buttonClass({ variant: "link", size: "sm", flush: true })}
         >
           <DisclosureCaret className={expanded ? "rotate-90" : ""} />{" "}
-          {expanded ? copy.fewerOptions : copy.moreOptions}
+          {expanded ? t("schedule.builder.fewerOptions") : t("schedule.builder.moreOptions")}
         </button>
         {expanded ? null : (
-          <span className="text-sm text-muted">{copy.moreOptionsDescription}</span>
+          <span className="text-sm text-muted">{t("schedule.builder.moreOptionsDescription")}</span>
         )}
       </div>
       <div className="flex items-center gap-3">
-        <SubmitButton pendingLabel={copy.adding} className={buttonClass()}>
-          {copy.putOnBoard}
+        <SubmitButton pendingLabel={t("words.busy.adding")} className={buttonClass()}>
+          {t("schedule.builder.putOnBoard")}
         </SubmitButton>
         <button type="button" onClick={onCancel} className={buttonClass({ variant: "ghost" })}>
-          {copy.cancel}
+          {t("schedule.builder.cancel")}
         </button>
       </div>
     </>
@@ -663,26 +626,25 @@ export function PanelFooter({
 
 /** The passenger ceiling after crew places is advisory; it never disables the field. */
 export function CapacityField({
-  copy,
   capacity,
   boatCapacity,
-  assignedCrewCount = 0,
+  assignedCrewCount,
   setCapacity,
 }: {
-  copy: BuilderCopy;
   capacity: number;
-  boatCapacity?: number;
-  assignedCrewCount?: number;
+  boatCapacity: number | undefined;
+  assignedCrewCount: number;
   setCapacity: (capacity: number) => void;
 }) {
+  const t = useStaffTranslations();
   const passengerLimit =
     boatCapacity === undefined ? undefined : Math.max(0, boatCapacity - assignedCrewCount);
   return (
     <Field
-      label={copy.seats}
+      label={t("schedule.builder.seats")}
       description={
         passengerLimit !== undefined && capacity > passengerLimit
-          ? fill(copy.boatCapacityWarning, { count: passengerLimit })
+          ? t("schedule.builder.boatCapacityWarning", { count: passengerLimit })
           : undefined
       }
     >
@@ -702,21 +664,20 @@ export function CapacityField({
 
 /** The public price is optional, with a currency-shaped input. */
 export function PriceInputGroup({
-  copy,
   price,
   coursePriceLabel,
 }: {
-  copy: BuilderCopy;
   price: BuilderPriceInput;
-  coursePriceLabel?: string | null;
+  coursePriceLabel: string | null | undefined;
 }) {
+  const t = useStaffTranslations();
   const hasCoursePrice = Boolean(coursePriceLabel);
   return (
     <FieldGrid columns={1}>
       <Field
-        label={copy.price}
-        hint={hasCoursePrice ? undefined : copy.optional}
-        description={coursePriceLabel ?? copy.priceDescription}
+        label={t("schedule.builder.price")}
+        hint={hasCoursePrice ? undefined : t("schedule.builder.optional")}
+        description={coursePriceLabel ?? t("schedule.builder.priceDescription")}
       >
         <input
           name="priceDollars"

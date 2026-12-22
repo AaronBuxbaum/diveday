@@ -338,7 +338,7 @@ describe("source sweeps", () => {
   it("captions a group of choices with ChoiceFieldset, not a hand-spelled legend", () => {
     const notYetTouched = new Set([
       "src/components/StarRatingInput.tsx",
-      "src/components/RepeatFields.tsx",
+      "src/app/shop/[shopSlug]/_components/RepeatFields.tsx",
     ]);
     const offenders: string[] = [];
     for (const { file, source } of sourceFiles()) {

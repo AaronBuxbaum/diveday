@@ -62,7 +62,7 @@ export function DayStation({
   locale,
   timeZone,
   currency,
-  crewed = false,
+  crewed,
   t,
 }: {
   station: DayStationData;
@@ -71,7 +71,7 @@ export function DayStation({
   timeZone: string;
   currency: string;
   /** The signed-in staffer crews this boat — the one badge a station may wear. */
-  crewed?: boolean;
+  crewed: boolean;
   t: StaffTranslator;
 }) {
   const stage = station.stage ?? null;

@@ -245,7 +245,7 @@ export async function ManageTripPageBody({
       <FlashParams params={tripFlashParams({ held, form })} />
       <div className="space-y-6 sm:space-y-10">
         <TripHeader
-          {...{ trip, shopSlug, tripId, locale, t, facts: frame.facts, timeZone: shop.timezone }}
+          {...{ trip, shopSlug, tripId, t, facts: frame.facts }}
           rollCall={rollCall}
           addGuest={acceptsDivers && frame.capacity > trip.booked}
           reportIncident={manifest.can.reportIncident}

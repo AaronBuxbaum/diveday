@@ -75,7 +75,7 @@ function ParticipantTermsSection({
 }: {
   action: (formData: FormData) => void;
   /** This form's own outcome, rendered beside its Save button. */
-  status?: FormNotice;
+  status: FormNotice | undefined;
   trip: Trip;
   currency: ShopCurrency;
   locale: string;

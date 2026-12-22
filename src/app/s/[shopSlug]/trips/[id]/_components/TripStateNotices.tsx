@@ -6,7 +6,7 @@ import { LEAD_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typograph
 import { embedCalendarPath } from "@/lib/public-site/embed-routes";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 
-export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed?: boolean }) {
+export function TripSailedNotice({ shopSlug, embed }: { shopSlug: string; embed: boolean }) {
   const t = useTranslations("booking");
   return (
     // Type only, no card: a sailed trip has nothing to sell and nothing to do here, so a state with
@@ -36,8 +36,8 @@ export function CancelledTripNotice({
   contactEmail,
 }: {
   shopSlug: string;
-  embed?: boolean;
-  contactEmail?: string | null;
+  embed: boolean;
+  contactEmail: string | null;
 }) {
   const t = useTranslations("booking");
   return (

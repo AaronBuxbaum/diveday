@@ -45,7 +45,7 @@ export function WorkOrdersGroup({
   timezone: string;
   t: StaffTranslator;
   /** This group's own outcome, beside the acts that earned it. */
-  status?: DiverNotice;
+  status: DiverNotice | undefined;
 }) {
   if (!gear.workOrdersOffered) return null;
   const { ownPieces: pieces, workOrders: orders, reminders } = gear;

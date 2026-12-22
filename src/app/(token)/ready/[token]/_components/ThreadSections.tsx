@@ -207,9 +207,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             shop={fullShop}
             trip={fullTrip}
             rentalFit={data.rentalFit}
-            // Never the "every day follows this shape" note here, even on a course weekend: this
-            // page is what a diver reads the morning they sail, about the day in front of them.
-            multiDay={false}
             siteBottomTimes={siteBottomTimes}
             legTravelTimes={legTravelTimes}
             holdsCertification={data.holdsCertification}

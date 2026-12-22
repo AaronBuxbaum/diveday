@@ -7,7 +7,7 @@ import { ShopNotice } from "@/components/ui/outcome";
  * Why the booking was refused, rendered inside the form beside the button that was pressed — never
  * above the form, where a party of three's worth of fields puts it off screen.
  */
-export function ErrorNotice({ message }: { message?: string }) {
+export function ErrorNotice({ message }: { message: string | undefined }) {
   if (!message) return null;
   return (
     <ShopNotice tone="danger" className="mt-4">
@@ -16,7 +16,7 @@ export function ErrorNotice({ message }: { message?: string }) {
   );
 }
 
-export function FieldError({ id, message }: { id: string; message?: string }) {
+export function FieldError({ id, message }: { id: string; message: string | undefined }) {
   if (!message) return null;
   return (
     <span id={id} className="text-xs font-normal text-danger">

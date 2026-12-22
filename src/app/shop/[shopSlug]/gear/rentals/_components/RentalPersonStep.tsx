@@ -34,9 +34,9 @@ export function RentalPersonStep({
   matches: Awaited<ReturnType<typeof listDiverSummaries>> | null;
   from: string;
   until: string;
-  whoNotice?: string;
-  whoTone?: NoticeTone;
-  cards?: ReactNode;
+  whoNotice: string | undefined;
+  whoTone: NoticeTone | undefined;
+  cards: ReactNode;
 }) {
   const prefill = diverSearchPrefill(query);
   return (

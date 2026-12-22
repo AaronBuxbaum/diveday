@@ -28,7 +28,6 @@ export function YearStrip({
   months = [],
   copy,
   row,
-  className = "",
 }: {
   cells: ShopYearCell[];
   /** The month markers above the strip: a label, the column it starts in (1-based), and its report. */
@@ -36,12 +35,11 @@ export function YearStrip({
   copy: YearStripCopy;
   /** One row of days instead of weeks: the month's strip. */
   row?: { days: number };
-  className?: string;
 }) {
   if (row) {
     return (
       <div
-        className={`grid gap-[3px] ${className}`.trim()}
+        className="grid gap-[3px]"
         style={{ gridTemplateColumns: `repeat(${row.days}, minmax(0, 1fr))` }}
         aria-hidden="true"
       >
@@ -54,7 +52,7 @@ export function YearStrip({
   const weeks = Math.ceil(cells.length / 7);
   const columns = { gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` };
   return (
-    <div className={className || undefined}>
+    <div>
       <nav aria-label={copy.monthsLabel}>
         <ul className="-mx-4 mb-1 flex gap-2 overflow-x-auto px-4 py-1.5 sm:hidden">
           {months.map((month) => (

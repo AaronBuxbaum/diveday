@@ -6,7 +6,6 @@ import { savedCopy } from "@/features/boarding/offline-manifest/section-fixtures
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { DeckFlow } from "./DeckFlow";
-import { deckCopy } from "./deck-copy";
 import { OfflineManifestManager } from "./OfflineManifestManager";
 
 const sync = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
@@ -33,7 +32,7 @@ function setup({ pending = false, message = "" } = {}) {
   return render(
     <DeckFlow
       people={[]}
-      copy={deckCopy(t)}
+      t={t}
       checkpoint="Departure"
       progress="0 of 0"
       complete={false}

@@ -435,12 +435,6 @@ export function boardWeekView({
                 weekStart: weekStartIso,
               }
             : null,
-        words: {
-          previous: st("schedule.week.previous"),
-          next: st("schedule.week.next"),
-          thisWeek: st("schedule.week.thisWeek"),
-          today: st("schedule.week.today"),
-        },
         nextDeparture: weekNextDeparture,
         days: weekViewDays,
         spans: weekViewSpans,

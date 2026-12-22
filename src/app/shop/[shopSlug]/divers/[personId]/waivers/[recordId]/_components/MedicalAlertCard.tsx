@@ -23,7 +23,7 @@ export function MedicalAlertCard({
 }: {
   onFile: boolean;
   /** Bound for an owner or manager only. */
-  show?: () => Promise<MedicalAlertResult>;
+  show: (() => Promise<MedicalAlertResult>) | undefined;
   identityHeld: boolean;
   erasedAt: Date | null;
   signatureMethod: string | null;

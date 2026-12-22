@@ -91,14 +91,14 @@ function CardRow({
 }: {
   t: StaffTranslator;
   title: ReactNode;
-  detail?: ReactNode;
+  detail: ReactNode;
   state: ReturnType<typeof certificationCardRowState>;
-  imported?: { source?: string | null };
+  imported: { source?: string | null } | undefined;
   actions: ReactNode;
   /** Set on the first card that is waiting for somebody, for the ledger's fix. */
-  anchor?: boolean;
+  anchor: boolean;
   /** Set on the first card of its kind waiting for somebody — see `cardAwaitingAnchor`. */
-  rowAnchor?: string;
+  rowAnchor: string | undefined;
 }) {
   return (
     <CertificationCardRow
@@ -151,7 +151,7 @@ function PendingCardFoot({
    * The agency check, for a card the extension may check: the link becomes a button when the
    * extension is here.
    */
-  check?: ComponentProps<typeof AgencyCheckLink>["check"];
+  check: ComponentProps<typeof AgencyCheckLink>["check"];
 }) {
   return (
     <>
@@ -368,7 +368,7 @@ export function CertificationsGroup({
   /** This group's own outcome, rendered beside its controls — never page-top. */
   status?: DiverNotice;
   /** The status row about this diver's cards, said by this row (`splitDiverStatus`). */
-  gap?: DiverStatusRow;
+  gap: DiverStatusRow | undefined;
   /** Assists are available for this shop (the add-a-card photo read). */
   canAssist?: boolean;
 }) {

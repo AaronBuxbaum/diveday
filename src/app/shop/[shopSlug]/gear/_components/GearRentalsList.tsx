@@ -119,7 +119,7 @@ function RentalRow({
   locale,
 }: {
   rental: GearRental<GearRentalUnit>;
-  waiver?: CounterRentalWaiverStanding;
+  waiver: CounterRentalWaiverStanding | undefined;
   holderName: string;
   shopSlug: string;
   t: StaffTranslator;

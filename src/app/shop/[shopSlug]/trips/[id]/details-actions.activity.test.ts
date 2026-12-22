@@ -29,12 +29,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
-import {
-  cancelTripAction,
-  correctDiveSafetyRecord,
-  saveDetails,
-  saveDetailsSection,
-} from "./details-actions";
+import { cancelTripAction, correctDiveSafetyRecord, saveDetailsSection } from "./details-actions";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -101,7 +96,10 @@ describe("the details form in the activity log", () => {
   it("preserves Edit trip after its one-shot saved notice is removed", async () => {
     const { shop, trip } = await context();
     const redirect = await redirectedTo(() =>
-      saveDetails(trip.id, detailsForm(trip, shop.timezone, 60)),
+      saveDetailsSection(
+        { tripId: trip.id, section: "timing" },
+        detailsForm(trip, shop.timezone, 60),
+      ),
     );
     const url = new URL(redirect, "https://dive.day");
     expect(url.searchParams.get("notice")).toBe("saved");
@@ -113,7 +111,9 @@ describe("the details form in the activity log", () => {
     const { db, shop, trip } = await context();
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("plannedDives", "5");
-    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=invalid");
+    expect(
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "plan" }, form)),
+    ).toContain("notice=invalid");
     const [unchanged] = await db
       .select({ plannedDives: tripsWithDeleted.plannedDives })
       .from(tripsWithDeleted)
@@ -173,7 +173,12 @@ describe("the details form in the activity log", () => {
     const { db, shop, owner, trip } = await context();
 
     expect(
-      await redirectedTo(() => saveDetails(trip.id, detailsForm(trip, shop.timezone, 60))),
+      await redirectedTo(() =>
+        saveDetailsSection(
+          { tripId: trip.id, section: "timing" },
+          detailsForm(trip, shop.timezone, 60),
+        ),
+      ),
     ).toContain("notice=saved");
     expect(await movedLines(db, trip.id)).toEqual([
       expect.objectContaining({ actorPersonId: owner, shopId: shop.id }),
@@ -184,7 +189,12 @@ describe("the details form in the activity log", () => {
     const { db, shop, trip } = await context();
 
     expect(
-      await redirectedTo(() => saveDetails(trip.id, detailsForm(trip, shop.timezone, 0))),
+      await redirectedTo(() =>
+        saveDetailsSection(
+          { tripId: trip.id, section: "timing" },
+          detailsForm(trip, shop.timezone, 0),
+        ),
+      ),
     ).toContain("notice=saved");
     expect(await movedLines(db, trip.id)).toEqual([]);
   });
@@ -270,11 +280,13 @@ describe("saving details after changing the assigned boat", () => {
 
   it("clears a selected boat before checking its certificate", async () => {
     const { db, shop, trip } = await onCertifiedBoat();
+    await db.update(tripsWithDeleted).set({ capacity: 8 }).where(eq(tripsWithDeleted.id, trip.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("diveMode", "boat");
     form.set("boatId", "");
-    form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
+    expect(
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "boat" }, form)),
+    ).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
       .from(tripsWithDeleted)
@@ -286,9 +298,9 @@ describe("saving details after changing the assigned boat", () => {
     const { db, shop, trip, boat } = await onCertifiedBoat();
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain(
-      "notice=capacity-above-certificate",
-    );
+    expect(
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "booking" }, form)),
+    ).toContain("notice=capacity-above-certificate");
     const [saved] = await db
       .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
       .from(tripsWithDeleted)
@@ -301,7 +313,9 @@ describe("saving details after changing the assigned boat", () => {
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("diveMode", "boat");
     form.set("capacity", "6");
-    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
+    expect(
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "boat" }, form)),
+    ).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: tripsWithDeleted.boatId })
       .from(tripsWithDeleted)
@@ -313,10 +327,12 @@ describe("saving details after changing the assigned boat", () => {
     const { db, shop, trip } = await onCertifiedBoat();
     const replacement = await createBoat(db, shop.id, "Twelve seats", 12);
     await db.update(boats).set({ certifiedPassengers: 12 }).where(eq(boats.id, replacement.id));
+    await db.update(tripsWithDeleted).set({ capacity: 8 }).where(eq(tripsWithDeleted.id, trip.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", replacement.id);
-    form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
+    expect(
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "boat" }, form)),
+    ).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
       .from(tripsWithDeleted)
@@ -330,8 +346,9 @@ describe("saving details after changing the assigned boat", () => {
     await db.update(boats).set({ certifiedPassengers: 4 }).where(eq(boats.id, smaller.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", smaller.id);
-    form.set("capacity", "8");
-    const redirect = await redirectedTo(() => saveDetails(trip.id, form));
+    const redirect = await redirectedTo(() =>
+      saveDetailsSection({ tripId: trip.id, section: "boat" }, form),
+    );
     expect(redirect).toContain("notice=capacity-above-certificate");
     expect(redirect).toContain("count=4");
     const [saved] = await db
@@ -343,10 +360,12 @@ describe("saving details after changing the assigned boat", () => {
 
   it("clears the boat when the shop has only one dive mode", async () => {
     const { db, shop, trip } = await onCertifiedBoat();
+    await db.update(tripsWithDeleted).set({ capacity: 8 }).where(eq(tripsWithDeleted.id, trip.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", "");
-    form.set("capacity", "8");
-    expect(await redirectedTo(() => saveDetails(trip.id, form))).toContain("notice=saved");
+    expect(
+      await redirectedTo(() => saveDetailsSection({ tripId: trip.id, section: "boat" }, form)),
+    ).toContain("notice=saved");
     const [saved] = await db
       .select({ boatId: tripsWithDeleted.boatId, capacity: tripsWithDeleted.capacity })
       .from(tripsWithDeleted)

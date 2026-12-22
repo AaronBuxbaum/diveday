@@ -37,7 +37,7 @@ export function SpanishBoxField({
   stale: boolean;
   maxLength: number;
   /** Absent while assists are dark: the box still takes typed Spanish. */
-  draft?: () => Promise<Record<string, string> | null>;
+  draft: (() => Promise<Record<string, string> | null>) | undefined;
   copy: SpanishBoxCopy;
 }) {
   const fromId = translationSourceId(boxId);
