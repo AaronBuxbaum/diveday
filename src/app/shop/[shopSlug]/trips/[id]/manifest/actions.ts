@@ -32,6 +32,7 @@ import { recordTripStage } from "@/features/trips/trip-stages";
 import { teamUpRefusal } from "@/lib/boarding/party-teams";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
 import { trackEvent } from "@/lib/platform/analytics";
+import { safeJson } from "@/lib/platform/safe-json";
 import { UUID_SOURCE } from "@/lib/platform/uuid";
 import { depthToMeters, MAX_ENTERED_DEPTH_METERS } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
@@ -146,12 +147,7 @@ export const saveExecutedDiveAction = defineAnswer({
     const formData = ctx.form;
     const fields = Object.fromEntries(formData);
     const rawSpecies = formData.getAll("observedSpeciesEntries");
-    let entries: unknown;
-    try {
-      entries = rawSpecies.length ? rawSpecies.map((entry) => JSON.parse(String(entry))) : [];
-    } catch {
-      return invalidDive();
-    }
+    const entries = rawSpecies.map((entry) => safeJson(String(entry)));
     const parsed = executedDiveSchema.safeParse({ ...fields, observedSpeciesEntries: entries });
     if (!parsed.success) return invalidDive();
     const checkpointDive = /^after_dive_(\d+)$/.exec(checkpoint)?.[1];
@@ -397,50 +393,44 @@ export const rollCallAction = defineAnswer({
   takes: "state",
   input: rollCallSchema,
   invalid: rollCallError,
+  failed: { action: "roll_call", severity: "safety", answer: rollCallError },
   async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
     const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
-    let receipt: { eventId: string; observedAt?: string; status: typeof data.status };
-    // A throw or dropped connection returns the worded rollback rather than
-    // rejecting the action, which would silently revert the card on flaky Wi-Fi.
-    try {
-      const outcome = await recordRollCall(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        bookingId: data.bookingId,
-        liveRecountProof: data.liveRecountProof,
-        recordedByPersonId: ctx.personId,
-        status: data.status,
-        physicalPresenceOnly: data.physicalPresenceOnly,
-        occurredAt,
-        note: data.note,
-        retractsEventId: data.retractsEventId,
-        clientEventId: data.clientEventId,
-        observedEvidenceIds: data.observedEvidenceIds,
-        meetingDay: data.meetingDay,
-        reconcilesEvidence: data.reconcilesEvidence,
-        // Re-proved against this trip's own `plannedDives` inside the write's
-        // transaction (`invalid_checkpoint`).
-        checkpoint,
-      });
-      if (!outcome.ok) {
-        if (outcome.reason === "not_ready") {
-          await trackEvent({ name: "roll_call_blocked", checkpoint });
-          return { ok: false, reason: "not_ready" };
-        }
-        if (outcome.reason === "boat_full") return { ok: false, reason: "boat_full" };
-        return supersededOr(manifestPath(ctx, tripId), outcome.reason);
+    const outcome = await recordRollCall(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      bookingId: data.bookingId,
+      liveRecountProof: data.liveRecountProof,
+      recordedByPersonId: ctx.personId,
+      status: data.status,
+      physicalPresenceOnly: data.physicalPresenceOnly,
+      occurredAt,
+      note: data.note,
+      retractsEventId: data.retractsEventId,
+      clientEventId: data.clientEventId,
+      observedEvidenceIds: data.observedEvidenceIds,
+      meetingDay: data.meetingDay,
+      reconcilesEvidence: data.reconcilesEvidence,
+      // Re-proved against this trip's own `plannedDives` inside the write's
+      // transaction (`invalid_checkpoint`).
+      checkpoint,
+    });
+    if (!outcome.ok) {
+      if (outcome.reason === "not_ready") {
+        await trackEvent({ name: "roll_call_blocked", checkpoint });
+        return { ok: false, reason: "not_ready" };
       }
-      receipt = {
-        eventId: outcome.eventId,
-        status: data.status,
-        ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
-      };
-    } catch {
-      return rollCallError();
+      if (outcome.reason === "boat_full") return { ok: false, reason: "boat_full" };
+      return supersededOr(manifestPath(ctx, tripId), outcome.reason);
     }
     // Settle the card in place instead of a full-page redirect per tap.
     ctx.revalidate(manifestPath(ctx, tripId));
-    return { ok: true, ...receipt };
+    return {
+      ok: true,
+      eventId: outcome.eventId,
+      status: data.status,
+      ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
+    };
   },
 });
 
@@ -466,19 +456,16 @@ export const preDepartureCheckAction = defineAnswer({
   takes: "state",
   input: preDepartureCheckSchema,
   invalid: (): PreDepartureCheckResult => tryAgain(),
+  failed: { action: "pre_departure_check", severity: "safety", answer: tryAgain },
   async run(ctx, input, { tripId }): Promise<PreDepartureCheckResult> {
-    try {
-      const outcome = await recordPreDepartureCheck(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        checklistItemId: input.checklistItemId,
-        recordedByPersonId: ctx.personId,
-        status: input.status,
-      });
-      if (!outcome.ok) return tryAgain();
-    } catch {
-      return tryAgain();
-    }
+    const outcome = await recordPreDepartureCheck(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      checklistItemId: input.checklistItemId,
+      recordedByPersonId: ctx.personId,
+      status: input.status,
+    });
+    if (!outcome.ok) return tryAgain();
     ctx.revalidate(manifestPath(ctx, tripId));
     return { ok: true };
   },
@@ -506,20 +493,17 @@ export const noteSnagAction = defineAnswer({
   takes: "state",
   input: noteSnagSchema,
   invalid: (): SnagResult => ({ ok: false, reason: "note_invalid" }),
+  failed: { action: "snag_note", answer: tryAgain },
   async run(ctx, input, { tripId }): Promise<SnagResult> {
-    try {
-      const outcome = await noteSnag(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        checklistItemId: input.checklistItemId,
-        personId: ctx.personId,
-        note: input.note,
-      });
-      if (!outcome.ok) {
-        return { ok: false, reason: outcome.reason === "note_invalid" ? "note_invalid" : "error" };
-      }
-    } catch {
-      return tryAgain();
+    const outcome = await noteSnag(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      checklistItemId: input.checklistItemId,
+      personId: ctx.personId,
+      note: input.note,
+    });
+    if (!outcome.ok) {
+      return { ok: false, reason: outcome.reason === "note_invalid" ? "note_invalid" : "error" };
     }
     ctx.revalidate(manifestPath(ctx, tripId));
     return { ok: true };
@@ -538,19 +522,16 @@ export const answerSnagAction = defineAnswer({
   takes: "state",
   input: answerSnagSchema,
   invalid: (): SnagResult => tryAgain(),
+  failed: { action: "snag_answer", answer: tryAgain },
   async run(ctx, input, { tripId }): Promise<SnagResult> {
-    try {
-      const outcome = await answerSnag(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        snagId: input.snagId,
-        personId: ctx.personId,
-        answer: input.answer,
-      });
-      if (!outcome.ok) return tryAgain();
-    } catch {
-      return tryAgain();
-    }
+    const outcome = await answerSnag(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      snagId: input.snagId,
+      personId: ctx.personId,
+      answer: input.answer,
+    });
+    if (!outcome.ok) return tryAgain();
     ctx.revalidate(manifestPath(ctx, tripId));
     return { ok: true };
   },
@@ -583,22 +564,17 @@ export const setTripStageAction = defineAnswer({
   takes: "state",
   input: z.object({ stage: single(z.enum(TRIP_STAGES)) }),
   invalid: (): TripStageResult => tryAgain(),
+  failed: { action: "trip_stage", answer: tryAgain },
   async run(ctx, { stage }, { tripId }): Promise<TripStageResult> {
-    let rollCallOpen = false;
-    try {
-      const outcome = await recordTripStage(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        stage,
-        recordedByPersonId: ctx.personId,
-      });
-      if (!outcome.ok) return tryAgain();
-      rollCallOpen = outcome.rollCallOpen !== null;
-    } catch {
-      return tryAgain();
-    }
+    const outcome = await recordTripStage(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      stage,
+      recordedByPersonId: ctx.personId,
+    });
+    if (!outcome.ok) return tryAgain();
     ctx.revalidate(manifestPath(ctx, tripId));
-    return { ok: true, rollCallOpen };
+    return { ok: true, rollCallOpen: outcome.rollCallOpen !== null };
   },
 });
 
@@ -637,42 +613,38 @@ export const crewRollCallAction = defineAnswer({
   takes: "state",
   input: crewRollCallSchema,
   invalid: rollCallError,
+  failed: { action: "crew_roll_call", severity: "safety", answer: rollCallError },
   async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
     const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
-    let receipt: { eventId: string; observedAt?: string; status: typeof data.status };
-    try {
-      const outcome = await recordCrewRollCall(ctx.db, {
-        shopId: ctx.shopId,
-        tripId,
-        personId: data.personId,
-        liveRecountProof: data.liveRecountProof,
-        recordedByPersonId: ctx.personId,
-        status: data.status,
-        occurredAt,
-        note: data.note,
-        retractsEventId: data.retractsEventId,
-        clientEventId: data.clientEventId,
-        observedEvidenceIds: data.observedEvidenceIds,
-        meetingDay: data.meetingDay,
-        reconcilesEvidence: data.reconcilesEvidence,
-        // Same re-proof the diver write runs: the checkpoint is checked against
-        // the trip row inside the transaction, never against anything posted.
-        checkpoint,
-      });
-      // Every other refusal reads the same on the boat: the tap did not stick.
-      // The distinctions (`crew_not_assigned`, `trip_unavailable`) are
-      // server-side codes, not something to explain to someone with wet hands.
-      if (!outcome.ok) return supersededOr(manifestPath(ctx, tripId), outcome.reason);
-      receipt = {
-        eventId: outcome.eventId,
-        status: data.status,
-        ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
-      };
-    } catch {
-      return rollCallError();
-    }
+    const outcome = await recordCrewRollCall(ctx.db, {
+      shopId: ctx.shopId,
+      tripId,
+      personId: data.personId,
+      liveRecountProof: data.liveRecountProof,
+      recordedByPersonId: ctx.personId,
+      status: data.status,
+      occurredAt,
+      note: data.note,
+      retractsEventId: data.retractsEventId,
+      clientEventId: data.clientEventId,
+      observedEvidenceIds: data.observedEvidenceIds,
+      meetingDay: data.meetingDay,
+      reconcilesEvidence: data.reconcilesEvidence,
+      // Same re-proof the diver write runs: the checkpoint is checked against
+      // the trip row inside the transaction, never against anything posted.
+      checkpoint,
+    });
+    // Every other refusal reads the same on the boat: the tap did not stick.
+    // The distinctions (`crew_not_assigned`, `trip_unavailable`) are
+    // server-side codes, not something to explain to someone with wet hands.
+    if (!outcome.ok) return supersededOr(manifestPath(ctx, tripId), outcome.reason);
     ctx.revalidate(manifestPath(ctx, tripId));
-    return { ok: true, ...receipt };
+    return {
+      ok: true,
+      eventId: outcome.eventId,
+      status: data.status,
+      ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
+    };
   },
 });
 

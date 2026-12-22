@@ -15,6 +15,7 @@ import { getTripWithBooked } from "@/db/trips/trips";
 import { openJoinSignStep } from "@/db/waivers/waiver-issue";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
+import { recovered } from "@/features/platform/action-failure";
 import { parseForm, readForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { recordShopMilestone } from "@/features/reports/founder-metrics";
@@ -235,8 +236,8 @@ export const bookSpot = defineTokenAnswer({
     // The shop's first booking through its own pages is an activation step (ADR
     // 20261007-founder-metrics); the confirmation never waits on it.
     after(() =>
-      recordShopMilestone(dbi, { shopId: shopNow.id, milestone: "first_public_booking" }).catch(
-        (error) => console.error("bookSpot: first_public_booking milestone failed", error),
+      recovered({ action: "first_public_booking_milestone", shopId: shopNow.id }, undefined, () =>
+        recordShopMilestone(dbi, { shopId: shopNow.id, milestone: "first_public_booking" }),
       ),
     );
     // Every seat is credited to the diver whose link brought the party, as with partners.
@@ -485,8 +486,8 @@ export const offerHandoff = defineTokenAnswer({
     const origin = publicAppUrl();
     const locale = await requestLocale();
     // Off the request path, so a known address answers no slower than an unknown one.
-    after(async () => {
-      try {
+    after(() =>
+      recovered({ action: "booking_handoff_email", tripId }, undefined, async () => {
         const db = await getDb();
         const shop = await getShopBySlug(db, shopSlug);
         if (!shop) return;
@@ -497,9 +498,7 @@ export const offerHandoff = defineTokenAnswer({
           origin,
           requestLocale: locale,
         });
-      } catch {
-        // A link that fails to send is the cold form the diver already has.
-      }
-    });
+      }),
+    );
   },
 });

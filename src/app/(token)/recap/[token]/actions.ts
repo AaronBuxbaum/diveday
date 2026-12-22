@@ -11,6 +11,7 @@ import {
   unshareRecapPhoto,
 } from "@/features/after-the-dive/recap";
 import { submitTripReview } from "@/features/after-the-dive/reviews";
+import { recovered } from "@/features/platform/action-failure";
 import { parseForm } from "@/features/platform/form-parse";
 import { defineTokenAction, go, linkDoor } from "@/features/platform/token-action";
 import { diverTranslator } from "@/i18n/messages";
@@ -66,10 +67,9 @@ export const unshareRecapPhotoAction = defineTokenAction({
     const parsed = parseForm(unshareForm, form);
     if (!parsed.ok) return go(`${back}?photo=error`);
 
-    const outcome = await unshareRecapPhoto(await getDb(), {
-      bookingId,
-      photoId: parsed.data.photoId,
-    }).catch(() => null);
+    const outcome = await recovered("recap_photo_unshare", null, async () =>
+      unshareRecapPhoto(await getDb(), { bookingId, photoId: parsed.data.photoId }),
+    );
     if (!outcome?.ok) return go(`${back}?photo=error`);
     return go(`${back}?photo=unshared`, { revalidate: [back] });
   },
@@ -116,16 +116,18 @@ export const startTipAction = defineTokenAction({
     if (!origin) return go(`${back}?tip=error`);
 
     const t = diverTranslator(await requestLocale());
-    const outcome = await startTipCheckout(db, {
-      shopId,
-      bookingId,
-      amountCents,
-      successUrl: `${origin}${back}?tip=paid`,
-      cancelUrl: `${origin}${back}?tip=cancelled`,
-      // The words on the hosted Stripe line come from the diver's bundle, not
-      // from `src/db` (docs ADR 20260731-domain-layer-copy-leaks).
-      lineDescription: t("checkoutLine.tip"),
-    }).catch(() => null);
+    const outcome = await recovered("tip_checkout", null, () =>
+      startTipCheckout(db, {
+        shopId,
+        bookingId,
+        amountCents,
+        successUrl: `${origin}${back}?tip=paid`,
+        cancelUrl: `${origin}${back}?tip=cancelled`,
+        // The words on the hosted Stripe line come from the diver's bundle, not
+        // from `src/db` (docs ADR 20260731-domain-layer-copy-leaks).
+        lineDescription: t("checkoutLine.tip"),
+      }),
+    );
     if (!outcome?.ok) return go(`${back}?tip=error`);
     return go(outcome.checkoutUrl);
   },
@@ -154,12 +156,14 @@ export const submitReviewAction = defineTokenAction({
       locale: await requestFirstHandLocale(),
     });
 
-    const outcome = await submitTripReview(await getDb(), {
-      bookingId,
-      rating,
-      comment: review.data.comment,
-      crewThanks: { choice: review.data.crewThanksChoice, text: review.data.crewThanks },
-    }).catch(() => null);
+    const outcome = await recovered("trip_review", null, async () =>
+      submitTripReview(await getDb(), {
+        bookingId,
+        rating,
+        comment: review.data.comment,
+        crewThanks: { choice: review.data.crewThanksChoice, text: review.data.crewThanks },
+      }),
+    );
     // A no-show/cancelled booking gets its own notice: there was no dive to rate, and repeating
     // the same rating would never fix it.
     if (outcome?.ok === false && outcome.reason === "did_not_dive") {
@@ -200,13 +204,15 @@ export const submitRecapPulseAction = defineTokenAction({
       locale: await requestFirstHandLocale(),
     });
 
-    const outcome = await submitRecapPulse(await getDb(), {
-      bookingId,
-      categories,
-      // A crafted multipart part that is a File reads as no note — the writer
-      // trims and caps it, and stores null rather than an empty string.
-      note: noteParse.ok ? noteParse.data.note : "",
-    }).catch(() => null);
+    const outcome = await recovered("recap_pulse", null, async () =>
+      submitRecapPulse(await getDb(), {
+        bookingId,
+        categories,
+        // A crafted multipart part that is a File reads as no note — the writer
+        // trims and caps it, and stores null rather than an empty string.
+        note: noteParse.ok ? noteParse.data.note : "",
+      }),
+    );
     // Each refusal keeps its own word.
     if (outcome?.ok === false) {
       const code =

@@ -119,6 +119,12 @@ is the same fault with no usable key at all.
 The person waiting on the message can always ask again — a new reset link, a re-sent invite — so
 the job here is to stop the next loss, not to replay this one.
 
+## A roll call or missing-diver step failed
+
+`diveday-safety-write-failures` fires on one line. `safety_action.failed` is a tap that threw: its `action` says which (`roll_call`, `crew_roll_call`, `deck_count`, `pre_departure_check`, `missing_diver_report`, `missing_diver_alert`, `missing_diver_found`), with `shopId`, `tripId`, `errorName` and `errorCode`. The crew member saw "try again". The `incident.missing_diver_*` codes are alert emails that could not be sent or recorded after the report itself was saved.
+
+For any missing-diver line, phone the shop first: its owners may not have been told. For a roll call, look for a later mark on that departure's manifest, then read `errorCode` (`57014` and `55P03` are a statement or lock that waited too long). Every other failed action logs `action.failed`, which only the three-in-fifteen-minutes "Handled errors" alarm counts.
+
 ## How fast the app is for real people
 
 The browser reports Core Web Vitals to `/api/vitals` — one `sendBeacon` per page view, collected
