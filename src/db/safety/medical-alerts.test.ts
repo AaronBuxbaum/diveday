@@ -78,7 +78,9 @@ describe("the medical alert on the boat (issue #2960)", () => {
     // Lift the flag and compare everything else: the alert moved nothing.
     const strip = (manifest: typeof flagged) => ({
       ...manifest,
-      divers: manifest.divers.map(({ medicalAlert: _alert, ...diver }) => diver),
+      divers: manifest.divers.map(
+        ({ medicalAlert: _alert, medicalAlertRelease: _r, ...diver }) => diver,
+      ),
     });
     await withAlert.db.update(waiverRecords).set({ medicalAlert: null });
     const unflagged = await getTripManifest(withAlert.db, withAlert.shop.id, withAlert.trip.id);

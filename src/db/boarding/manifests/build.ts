@@ -99,11 +99,8 @@ export async function getTripManifests(
   // The fact of a medical alert for the crew on each seat's standing release
   //, never its text: every staffer who opens this manifest sees
   // that one exists. Held seats are left out by `standingReleaseByBooking`.
-  const alertedBookings = await bookingsWithMedicalAlert(
-    db,
-    shopId,
-    standingReleaseByBooking(readinessRows),
-  );
+  const releaseByBooking = standingReleaseByBooking(readinessRows);
+  const alertedBookings = await bookingsWithMedicalAlert(db, shopId, releaseByBooking);
   const readinessByBooking = new Map(
     readinessRows.map((row) => [row.booking.id, row.readiness] as const),
   );
@@ -284,6 +281,9 @@ export async function getTripManifests(
       emergencyContactName: person.emergencyContactName,
       emergencyContactPhone: person.emergencyContactPhone,
       medicalAlert: alertedBookings.has(booking.id),
+      medicalAlertRelease: alertedBookings.has(booking.id)
+        ? releaseByBooking.get(booking.id)
+        : undefined,
       readiness: readinessByBooking.get(booking.id),
       identityClaim: booking.identityUnconfirmedAt
         ? {

@@ -415,7 +415,7 @@ describe("DeckDiverRow", () => {
         expect(row).toContain("Nobody reviewed it, and it doesn’t change who can dive.");
       } else {
         expect(row).not.toContain(alert);
-        expect(row).toContain("This copy was saved without the words.");
+        expect(row).toContain("This copy doesn’t have the words.");
         // Never "only crew can read it" to a viewer who may be crew.
         expect(row).not.toContain("Only");
       }

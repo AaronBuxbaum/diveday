@@ -1,7 +1,6 @@
 "use client";
 import {
   isOfflineManifestExpired,
-  medicalAlertWordsOf,
   OFFLINE_MANIFEST_MAX_RETENTION_MS,
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineChecklistEvent,
@@ -13,8 +12,12 @@ import {
   offlineManifestExpiresAt,
   offlineSnapshotTokenClaims,
   pendingOfflineEventCount,
-  withMedicalAlertWords,
 } from "@/lib/boarding/offline-manifests";
+import {
+  medicalAlertWordsOf,
+  type OfflineMedicalAlertWords,
+  withMedicalAlertWords,
+} from "@/lib/boarding/offline-medical-alerts";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { OfflineStorageBlocked, offlineBlobStore, type SealedManifestRecord } from "./blob-store";
@@ -531,9 +534,8 @@ export async function saveOfflineManifest(
         throw new OfflineManifestError("shop_changed");
       return revoked;
     }
-    // Medical alert words (H-20261023-medical-alert-for-the): a server payload never carries them. Words an
-    // explicit save put here survive background refreshes for divers still flagged, unless
-    // `keepMedicalAlertWords` is false; sign-out removes them.
+    // Medical alert words (H-20261023-medical-alert-for-the) never come in a server payload: a recorded
+    // save's words outlive a refresh while the diver is flagged and `keepMedicalAlertWords` holds.
     const kept =
       keepMedicalAlertWords && existing?.medicalAlertsSavedBy
         ? medicalAlertWordsOf(existing.snapshot.manifests)
@@ -574,14 +576,18 @@ export async function saveOfflineManifest(
  */
 export async function saveOfflineMedicalAlerts(
   tripId: string,
-  texts: Readonly<Record<string, string>>,
+  words: Readonly<Record<string, OfflineMedicalAlertWords>>,
   savedBy: OfflineMedicalAlertsSavedBy,
   tenantRound?: number,
 ): Promise<OfflineManifestEnvelope | null> {
   return withManifestLock(tripId, async () => {
     const existing = await loadOfflineManifest(tripId).catch(() => null);
     if (!existing) return null;
-    const manifests = withMedicalAlertWords(existing.snapshot.manifests, texts);
+    const own =
+      existing.medicalAlertsSavedBy?.personId === savedBy.personId
+        ? medicalAlertWordsOf(existing.snapshot.manifests)
+        : {};
+    const manifests = withMedicalAlertWords(existing.snapshot.manifests, { ...own, ...words });
     const carriesWords = Object.keys(medicalAlertWordsOf(manifests)).length > 0;
     const { medicalAlertsSavedBy: _previous, ...rest } = existing;
     const envelope: OfflineManifestEnvelope = {

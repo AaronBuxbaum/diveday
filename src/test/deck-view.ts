@@ -172,7 +172,6 @@ export function aDeckView({
       openAlerts: 0,
       mayReadMedicalAlerts: false,
       mayEmergencyReadMedicalAlerts: false,
-      mayCarryMedicalAlertsOffline: false,
     },
     vessel: null,
     kitRecord: null,

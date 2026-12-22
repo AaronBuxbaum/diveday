@@ -360,10 +360,34 @@ async function onDiverTrail(page: Page, diverName: string, line: string) {
   await expect(trail.getByText(line).first()).toBeVisible();
 }
 
-/**
- * Issue #2990, part 1: the owner prints the packet with the medical alerts'
- * words under each row, for a crew whose phone is dead at sea; the print is on the diver's trail.
- */
+// story: ROLL-08
+test("the owner's phone saves the medical alert words by itself, reads them with no signal, and the save is on the diver's trail", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  await page.goto("/shop/blue-mantis/schedule/board");
+  await openTripFromBoard(page, DEMO_MEDICAL_ALERT_TRIP);
+  await openTripTab(page, "Manifest");
+  await openOnThisPhone(page);
+  await expect(page.getByText(staff("manifest.medicalAlertsOnThisPhone"))).toBeVisible();
+
+  const tripId = page.url().match(/trips\/([^/?#]+)/)?.[1];
+  await context.route("**/api/offline-manifests/**", (route) => route.abort());
+  await page.goto(`/offline-manifest?trip=${tripId}`);
+  const row = await manifestRow(page, DEMO_MEDICAL_ALERT_DIVER);
+  await openManifestPerson(row);
+  await expect(personPanel(page).getByText(DEMO_MEDICAL_ALERT)).toBeVisible();
+  await context.unroute("**/api/offline-manifests/**");
+
+  await onDiverTrail(
+    page,
+    DEMO_MEDICAL_ALERT_DIVER,
+    `saved ${DEMO_MEDICAL_ALERT_DIVER}’s medical alert for offline`,
+  );
+});
+
+/** For a crew whose phone is dead at sea: the words print under each row. */
 // story: ROLL-08
 test("an owner prints the packet with the medical alerts, and the print is on the diver's trail", async ({
   page,

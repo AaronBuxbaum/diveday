@@ -31,6 +31,7 @@ export type ManifestDiverInput = {
    * False on a held seat; informs and never gates.
    */
   medicalAlert?: boolean;
+  medicalAlertRelease?: string;
   readiness?: ReadinessResult;
   /** The name a held seat was booked under (H-20260724-one-person-per-email), so its line names both people. */
   identityClaim?: {
