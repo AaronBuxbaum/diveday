@@ -36,9 +36,9 @@ export function medicalAlertView({
   bookingId,
   t,
 }: {
-  show?: () => Promise<MedicalAlertResult>;
+  show: (() => Promise<MedicalAlertResult>) | undefined;
   /** Bound only when `show` is not: a staffer the crew rule refuses, until the trip's days end. */
-  emergencyShow?: () => Promise<MedicalAlertResult>;
+  emergencyShow: (() => Promise<MedicalAlertResult>) | undefined;
   tripId: string;
   bookingId: string;
   t: StaffTranslator;

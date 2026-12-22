@@ -20,7 +20,7 @@ const LADDER_NOTICES: Record<
 };
 
 /** The `?notice=` an invite from the ladder came back with, above the roster. */
-export function LadderNotice({ notice, t }: { notice?: string; t: StaffTranslator }) {
+export function LadderNotice({ notice, t }: { notice: string | undefined; t: StaffTranslator }) {
   const said = noticeFromParam(notice, LADDER_NOTICES);
   if (!said) return null;
   return (

@@ -1,4 +1,4 @@
-import { TONE_PANEL_CLASS, TONE_PANEL_IN_OVERLAY_CLASS } from "@/components/ui/card";
+import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import {
   type DepartureEmergencyReference,
   hasEmergencyReference,
@@ -49,7 +49,6 @@ export function EmergencyReferenceCard({
   copy,
   className = "",
   headingId = "emergency-reference-heading",
-  inOverlay = false,
 }: {
   /** The departure's own boat rides on it when there is one (`emergencyReferenceForDeparture`). */
   reference: DepartureEmergencyReference;
@@ -57,12 +56,6 @@ export function EmergencyReferenceCard({
   className?: string;
   /** Unique when several responsive/print copies share a page. */
   headingId?: string;
-  /**
-   * Carried inside a menu or a sheet that lifts it (the manifest's phone
-   * menu): the card drops the bed a panel at rest stands on, and keeps its
-   * tone, words and padding.
-   */
-  inOverlay?: boolean;
 }) {
   const filled = hasEmergencyReference(reference);
   return (
@@ -74,7 +67,7 @@ export function EmergencyReferenceCard({
     // in words (design principle 6).
     <section
       aria-labelledby={headingId}
-      className={`${inOverlay ? TONE_PANEL_IN_OVERLAY_CLASS : TONE_PANEL_CLASS} border-danger/40 bg-danger/5 ${className}`}
+      className={`${TONE_PANEL_CLASS} border-danger/40 bg-danger/5 ${className}`}
     >
       <h2 id={headingId} className="text-base font-semibold text-danger">
         {copy.heading}

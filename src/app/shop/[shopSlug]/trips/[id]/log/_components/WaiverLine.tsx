@@ -7,13 +7,13 @@ export function WaiverLine({
   t,
   waiver,
   dateTime,
-  underHeader = false,
+  underHeader,
 }: {
   t: StaffTranslator;
   waiver: IncidentWaiverStatus;
   dateTime: (isoString: string) => string;
   /** The section header already names this release, version and recorder: the date alone. */
-  underHeader?: boolean;
+  underHeader: boolean;
 }) {
   if (waiver.state === "complete" && waiver.signedAt && underHeader) {
     return (

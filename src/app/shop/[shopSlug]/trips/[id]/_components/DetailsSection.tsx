@@ -91,7 +91,7 @@ function TitleAndDescription({
   t,
 }: {
   trip: Trip;
-  assist?: ReactNode;
+  assist: ReactNode;
   t: StaffTranslator;
 }) {
   return (

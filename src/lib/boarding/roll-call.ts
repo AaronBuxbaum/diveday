@@ -198,7 +198,7 @@ export type MedicalHoldCode = "medical_not_cleared" | "medical_review";
  */
 export function medicalHoldAfterDive(input: {
   checkpoint: RollCallCheckpoint;
-  boardedEarlier?: boolean;
+  boardedEarlier: boolean | undefined;
   notBackAboard: boolean;
   blockerCodes: readonly string[];
 }): MedicalHoldCode | null {

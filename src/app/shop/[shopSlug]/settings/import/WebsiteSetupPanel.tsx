@@ -101,7 +101,7 @@ export function WebsiteSetupPanel({
   courseNames,
 }: {
   t: StaffTranslator;
-  notice?: string;
+  notice: string | undefined;
   setup: WebsiteSetup | null;
   shop: Shop;
   locale: string;

@@ -21,7 +21,7 @@ export function DiverFileGroupDisclosure({
   id: string;
   label: string;
   /** Omit when the row has nothing to say at a glance. */
-  summary?: string;
+  summary: string | undefined;
   /**
    * `warning` for a summary standing on somebody's *word* rather than on anything the shop has seen
    * — the treatment `certificationSummaryUnchecked` already earns on the wait list and the deal

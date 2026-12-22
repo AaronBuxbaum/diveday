@@ -9,7 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getShopDayDepartures,
-  todayNextDepartureTripId,
+  nextOfTodaysDepartures,
   todaysDepartures,
 } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
@@ -80,7 +80,7 @@ async function todayAt(db: AppDb, shopId: string, instant: string) {
   const clock = shopClock({ timezone: ZONE }, at);
   return {
     ids: (await todaysDepartures(db, shopId, clock)).map((row) => row.id),
-    next: await todayNextDepartureTripId(db, shopId, clock),
+    next: nextOfTodaysDepartures(await todaysDepartures(db, shopId, clock), clock.now),
     sheet: (await listShopDayDepartures(db, shopId, ZONE, at)).map((row) => row.id),
   };
 }

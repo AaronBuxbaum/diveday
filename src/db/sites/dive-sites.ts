@@ -612,54 +612,6 @@ export async function deleteDiveSite(db: AppDb, shopId: string, siteId: string) 
   });
 }
 
-/** Copying makes an independent briefing; edits never surprise another charter. */
-export async function copyDiveSite(db: AppDb, shopId: string, siteId: string, name: string) {
-  const source = await getDiveSite(db, shopId, siteId);
-  if (!source) return null;
-  // The field guide travels with the copy.
-  const sourceCreatures = await listDiveSiteCreatures(db, shopId, siteId);
-  return createDiveSite(db, {
-    creatures: sourceCreatures
-      .map((creature) => creature.catalogSlug ?? "")
-      .filter(isMarineLifeSlug),
-    shopId,
-    name,
-    description: source.description ?? undefined,
-    locationName: source.locationName ?? undefined,
-    forecastLatitude: source.forecastLatitude,
-    forecastLongitude: source.forecastLongitude,
-    // Carried so the copy keeps its tide line.
-    tideStationId: source.tideStationId,
-    tidePreference: source.tidePreference,
-    // The acknowledgement travels with the pairing it answered.
-    tideStationConfirmed: source.tideStationConfirmed,
-    satelliteImageUrl: source.satelliteImageUrl ?? undefined,
-    routeImageUrl: source.routeImageUrl ?? undefined,
-    imageUrls: source.imageUrls,
-    marineLife: source.marineLife ?? undefined,
-    marineLifeDescription: source.marineLifeDescription ?? undefined,
-    difficultyLevel: source.difficultyLevel,
-    snorkelSuitable: source.snorkelSuitable,
-    depthRange: source.depthRange ?? undefined,
-    maxDepthMeters: source.maxDepthMeters,
-    depthMinMeters: source.depthMinMeters,
-    expectedBottomTimeMinutes: source.expectedBottomTimeMinutes,
-    currentNote: source.currentNote ?? undefined,
-    divePlan: source.divePlan ?? undefined,
-    fitTone: source.fitTone,
-    fitNote: source.fitNote ?? undefined,
-    fieldGuideTipsHeading: source.fieldGuideTipsHeading ?? undefined,
-    landmarks: source.landmarks,
-    minimumCertificationLevel: source.minimumCertificationLevel,
-    requiredSpecialties: source.requiredSpecialties,
-    requiresNitrox: source.requiresNitrox,
-    routePoints: source.routePoints,
-    routeLabel: source.routeLabel ?? undefined,
-    routeNote: source.routeNote ?? undefined,
-    routeZoom: source.routeZoom,
-  });
-}
-
 export async function listDiveSiteCreatures(db: DbExecutor, shopId: string, siteId: string) {
   return (
     db

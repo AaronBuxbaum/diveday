@@ -52,10 +52,10 @@ const STATUS_TARGET_ANCHORS: Record<
   edit_contact: "#edit-details",
 };
 
-function fixHref(row: DiverStatusRow, shopSlug: string, recordPath: string): string {
+function fixHref(row: DiverStatusRow, shopSlug: string): string {
   const target = row.action?.target;
   if (target === "collect") {
-    return row.orderId ? `/shop/${shopSlug}/orders/${row.orderId}` : `${recordPath}#the-story`;
+    return row.orderId ? `/shop/${shopSlug}/orders/${row.orderId}` : "#the-story";
   }
   // The seat itself, on its departure's roster: the Today queue's deep link.
   if (target === "open_booking") {
@@ -70,9 +70,9 @@ function fixHref(row: DiverStatusRow, shopSlug: string, recordPath: string): str
   // A row about one kind of card lands on that kind (the original bug: a
   // blocker about the Advanced card landed on an unrelated pending Deep card).
   if (target === "verify" && row.verifies) {
-    return `${recordPath}#${cardAwaitingAnchor(row.verifies)}`;
+    return `#${cardAwaitingAnchor(row.verifies)}`;
   }
-  return target ? `${recordPath}${STATUS_TARGET_ANCHORS[target]}` : "";
+  return target ? STATUS_TARGET_ANCHORS[target] : "";
 }
 
 /** **A fragment on this page is not a route change** — but only while "this page" is the record. */
@@ -105,14 +105,11 @@ export function DiverStatusLedger({
   locale,
   timezone,
   shopSlug,
-  recordPath = "",
 }: {
   rows: DiverStatusRow[];
   t: StaffTranslator;
   locale: string;
   timezone: string;
-  /** Where the record lives, when these rows are not on it. */
-  recordPath?: string;
   shopSlug: string;
 }) {
   if (rows.length === 0) return null;
@@ -133,7 +130,7 @@ export function DiverStatusLedger({
             trailing={
               row.action ? (
                 <FixLink
-                  href={fixHref(row, shopSlug, recordPath)}
+                  href={fixHref(row, shopSlug)}
                   // Through `buttonClass` so the 44px target is structural rather than a remembered
                   // `min-h-11` — this is the one tap the row exists for.
                   className={buttonClass({ variant: "link", size: "sm", flush: true })}

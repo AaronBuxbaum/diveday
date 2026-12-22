@@ -17,11 +17,11 @@ const INITIAL_STATE: LastMinuteListFormState = {};
  */
 export function LastMinuteListForm({
   shopSlug,
-  waitlistOn = true,
+  waitlistOn,
 }: {
   shopSlug: string;
   /** The shop keeps per-trip wait lists (the Features page), so the line pointing at one is true. */
-  waitlistOn?: boolean;
+  waitlistOn: boolean;
 }) {
   const t = useTranslations();
   const [state, formAction] = useActionState(askAnytimeAction.bind(null, shopSlug), INITIAL_STATE);

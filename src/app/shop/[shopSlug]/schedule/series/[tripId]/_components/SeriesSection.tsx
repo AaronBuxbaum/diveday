@@ -54,7 +54,7 @@ export function SeriesCadenceEditor({
   status,
   cadenceAction,
   cancelOffCadenceAction,
-  refundsHeld = false,
+  refundsHeld,
   locale,
 }: {
   intervalWeeks: number;
@@ -71,11 +71,11 @@ export function SeriesCadenceEditor({
   /** The seven weekday names for the request locale, Sunday first. */
   weekdayNames: string[];
   /** What the last series action did — apply, cadence, repeat, or cancel. */
-  status?: FormNotice;
+  status: FormNotice | undefined;
   cadenceAction: (formData: FormData) => void;
   cancelOffCadenceAction: () => void;
   /** True when this staffer may not refund; the card refunds wait for an owner or manager (H-20261013-call-off-queues-refunds). */
-  refundsHeld?: boolean;
+  refundsHeld: boolean;
   locale: string;
 }) {
   const t = staffTranslator(locale);
@@ -181,7 +181,7 @@ export function SeriesMoreActions({
   applyAction,
   cancelAction,
   repeatAction,
-  refundsHeld = false,
+  refundsHeld,
   locale,
 }: {
   /**
@@ -202,7 +202,7 @@ export function SeriesMoreActions({
   cancelAction: () => void;
   repeatAction: (formData: FormData) => void;
   /** True when this staffer may not refund; the card refunds wait for an owner or manager (H-20261013-call-off-queues-refunds). */
-  refundsHeld?: boolean;
+  refundsHeld: boolean;
   locale: string;
 }) {
   const t = staffTranslator(locale);

@@ -268,10 +268,10 @@
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1419,
     "src/db/schema/payments.ts": 1134,
-    "src/db/sites/dive-sites.ts": 1477,
+    "src/db/sites/dive-sites.ts": 1429,
     "src/db/training/course-forms.ts": 1827,
     "src/db/trips/trip-rescheduled.ts": 906,
-    "src/db/trips/trips-series.ts": 1507,
+    "src/db/trips/trips-series.ts": 1496,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
     "src/features/bookings/seat-claims/store.ts": 902,
@@ -346,15 +346,14 @@
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "a failed step in a diver's action is recorded through recovered(), a named wrapper two lines longer than the .catch(() => null) it replaces",
+        "why": "two lines where a prop made required keeps undefined and the formatter breaks its type",
         "files": {
-          "src/app/(token)": "21258 -> 21271",
-          "src/app/s": "19343 -> 19344"
+          "src/app/s": "19302 -> 19304"
         }
       }
     ],
-    "src/app/(token)": 21270,
-    "src/app/s": 19344
+    "src/app/(token)": 21248,
+    "src/app/s": 19304
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

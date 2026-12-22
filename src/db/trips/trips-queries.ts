@@ -461,50 +461,6 @@ export async function tripDiveSiteSummaries(
   return summaries;
 }
 
-/** Board-wide stat-tile aggregates, computed in SQL so paging cannot skew them. */
-export async function upcomingScheduleStats(
-  db: AppDb,
-  shopId: string,
-  now: Date = nowDate(),
-): Promise<{ departures: number; booked: number; openSeats: number; atCapacity: number }> {
-  const perTrip = db
-    .select({
-      tripId: tripsWithDeleted.id,
-      capacity: tripSellableSeatsSql(tripsWithDeleted).as("capacity"),
-      booked: count(bookings.id).as("booked"),
-    })
-    .from(tripsWithDeleted)
-    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
-    .where(
-      and(
-        isNull(tripsWithDeleted.deletedAt),
-        eq(tripsWithDeleted.shopId, shopId),
-        eq(tripsWithDeleted.status, "scheduled"),
-        gte(tripsWithDeleted.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
-      ),
-    )
-    .groupBy(tripsWithDeleted.id)
-    .as("per_trip");
-
-  const [row] = await db
-    .select({
-      departures: count(),
-      booked: sql<number>`coalesce(sum(${perTrip.booked}), 0)::int`,
-      capacity: sql<number>`coalesce(sum(${perTrip.capacity}), 0)::int`,
-      atCapacity: sql<number>`count(*) filter (where ${perTrip.booked} >= ${perTrip.capacity})::int`,
-    })
-    .from(perTrip);
-
-  const departures = row?.departures ?? 0;
-  const booked = row?.booked ?? 0;
-  return {
-    departures,
-    booked,
-    openSeats: Math.max(0, (row?.capacity ?? 0) - booked),
-    atCapacity: row?.atCapacity ?? 0,
-  };
-}
-
 /** First and last upcoming departure, for the calendar's default month and pager bounds. */
 export async function upcomingScheduleRange(
   db: DbExecutor,

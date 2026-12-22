@@ -28,7 +28,7 @@ export function CardSightingForm({
    * Why the number they typed was refused, in the shop's language — the `card-number-implausible`
    * refusal, routed here rather than to the section's action row because it is about one box.
    */
-  numberError?: string;
+  numberError: string | undefined;
 }) {
   return (
     <details className="min-w-0" open={Boolean(numberError)}>

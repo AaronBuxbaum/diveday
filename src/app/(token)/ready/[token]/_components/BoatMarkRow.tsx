@@ -8,14 +8,11 @@ import { SiteMark } from "@/components/illustration/SiteMark";
 export function BoatMarkRow({
   line,
   detail,
-  action,
 }: {
   /** The row's one line, in body weight. */
   line: ReactNode;
   /** The quiet line under it. */
   detail: ReactNode;
-  /** A control at the row's end, when the row does something. */
-  action?: ReactNode;
 }) {
   return (
     <div className="mt-6 flex items-center gap-3 rounded-panel bg-surface-sunken p-4">
@@ -24,7 +21,6 @@ export function BoatMarkRow({
         <p className="text-base font-medium">{line}</p>
         <p className="mt-0.5 text-sm text-muted tabular-nums">{detail}</p>
       </div>
-      {action}
     </div>
   );
 }

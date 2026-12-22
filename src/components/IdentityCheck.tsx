@@ -63,7 +63,7 @@ export function IdentityCheck({
   sameNameSeats,
   otherPeople,
   repointAction,
-  className = "",
+  className,
 }: {
   bookingId: string;
   bookedAs: string | null;
@@ -80,7 +80,7 @@ export function IdentityCheck({
    * this one: the box's words, which name each departure, and the bookings it
    * posts. Absent, no box is drawn: there is nothing else to move.
    */
-  sameNameSeats?: { label: string; bookingIds: ReadonlyArray<string> };
+  sameNameSeats: { label: string; bookingIds: ReadonlyArray<string> } | undefined;
   /**
    * **The third answer** (option a): on a seat
    * held because the shop holds more than one diver with its name, the shop's
@@ -88,9 +88,9 @@ export function IdentityCheck({
    * their record for the staffer to check. Picking one moves the seat there
    * and keeps it held (`repointHeldBooking`). Absent or empty, it is not drawn.
    */
-  otherPeople?: ReadonlyArray<{ personId: string; fullName: string; href: string }>;
-  repointAction?: (formData: FormData) => void | Promise<void>;
-  className?: string;
+  otherPeople: ReadonlyArray<{ personId: string; fullName: string; href: string }>;
+  repointAction: (formData: FormData) => void | Promise<void>;
+  className: string;
 }) {
   return (
     <div className={`flex flex-wrap items-start gap-2 ${className}`} data-testid="identity-check">
@@ -161,7 +161,7 @@ export function IdentityCheck({
           </SubmitButton>
         </form>
       </details>
-      {otherPeople && otherPeople.length > 0 && repointAction ? (
+      {otherPeople.length > 0 ? (
         <details className="group/repoint">
           <summary
             className={buttonClass({

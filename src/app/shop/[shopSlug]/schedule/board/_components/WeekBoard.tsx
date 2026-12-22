@@ -178,10 +178,12 @@ export type WeekPanel =
   | { under: "day"; dateIso: string; node: ReactNode };
 
 /** "None of these has a price yet", once. */
-function AllUnpricedNotice({ children, className = "" }: { children: string; className?: string }) {
+function AllUnpricedNotice({ children }: { children: string }) {
   return (
     <p
-      className={`mt-4 rounded-inset border border-warning/40 bg-surface p-4 text-sm font-medium text-warning ${className}`.trim()}
+      className={
+        "mt-4 rounded-inset border border-warning/40 bg-surface p-4 text-sm font-medium text-warning"
+      }
     >
       {children}
     </p>

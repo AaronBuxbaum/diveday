@@ -10,14 +10,12 @@ import { type FormEvent, type ReactNode, useTransition } from "react";
 export function QueryForm({
   children,
   className = "",
-  replace = true,
   keep,
   ref,
   ...rest
 }: {
   children: ReactNode;
   className?: string;
-  replace?: boolean;
   keep?: Record<string, string | undefined>;
   ref?: React.Ref<HTMLFormElement>;
 } & Omit<React.FormHTMLAttributes<HTMLFormElement>, "method" | "onSubmit" | "className">) {
@@ -40,8 +38,7 @@ export function QueryForm({
     const query = params.toString();
     startTransition(() => {
       const href = query ? `${pathname}?${query}` : pathname;
-      if (replace) router.replace(href, { scroll: false });
-      else router.push(href, { scroll: false });
+      router.replace(href, { scroll: false });
     });
   }
 

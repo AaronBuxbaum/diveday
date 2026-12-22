@@ -260,7 +260,7 @@ function ExecutedDiveForm({
   plannedSite: { id: string; name: string } | null;
   diveLabel: string;
   plannedSiteLabel: string;
-  row?: { executed: ExecutedDive; actualSite: { id: string; name: string } | null };
+  row: { executed: ExecutedDive; actualSite: { id: string; name: string } | null } | undefined;
   liveDiveSites: ReadonlyArray<{ id: string; name: string }>;
   catalogSpecies: ReadonlyArray<{ slug: string; name: string }>;
   speciesBySite: Readonly<Record<string, ReadonlyArray<{ slug: string; name: string }>>>;

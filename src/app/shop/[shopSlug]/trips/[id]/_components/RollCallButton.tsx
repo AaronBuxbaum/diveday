@@ -85,14 +85,12 @@ export function RollCallButton({
   pendingLabel,
   ariaLabel,
   mark,
-  pendingMark,
   leadingMark,
   className,
   formClassName,
   copy,
   noteField,
   observabilityAction,
-  observedAt,
   physicalPresenceOnly,
   retracts,
   reconcilesEvidence = false,
@@ -148,8 +146,6 @@ export function RollCallButton({
    * behaviour, and a mark-shaped copy of them is a copy that can drift.
    */
   mark?: ReactNode;
-  /** The same, while this control's own submit is in flight. */
-  pendingMark?: ReactNode;
   /** A small drawn state mark kept beside visible status words. */
   leadingMark?: ReactNode;
   className: string;
@@ -171,7 +167,6 @@ export function RollCallButton({
   noteField?: { name: string; label: string; maxLength: number };
   /** Stable action label used by the app-wide mutation-duration reporter. */
   observabilityAction?: string;
-  observedAt?: string;
   physicalPresenceOnly?: boolean;
 }) {
   const deck = useDeckMutation();
@@ -328,8 +323,8 @@ export function RollCallButton({
         ) : null}
         <input type="hidden" name={subject.field} value={subject.id} />
         <input type="hidden" name="status" value={status} />
-        {status !== "cleared" && (observedAt ?? deck?.observedAt) ? (
-          <input type="hidden" name="observedAt" value={observedAt ?? deck?.observedAt} />
+        {status !== "cleared" && deck?.observedAt ? (
+          <input type="hidden" name="observedAt" value={deck?.observedAt} />
         ) : null}
         {physicalPresenceOnly ? (
           <input type="hidden" name="physicalPresenceOnly" value="true" />
@@ -382,7 +377,7 @@ export function RollCallButton({
           className={className}
         >
           {mark ? (
-            <span aria-hidden="true">{isPending ? (pendingMark ?? mark) : mark}</span>
+            <span aria-hidden="true">{mark}</span>
           ) : isPending ? (
             pendingLabel
           ) : leadingMark ? (

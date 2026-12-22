@@ -28,7 +28,7 @@ import {
   countBlockedDiversNextBoatDay,
   getShopDayDepartures,
   getTodayWork,
-  todayNextDepartureTripId,
+  todaysDepartures,
 } from "@/features/day/today";
 import { getTripGuests } from "@/features/trips/trip-guests/store";
 import { getTripOverview } from "@/features/trips/trip-overview";
@@ -106,7 +106,7 @@ describe("what a staff render sends", () => {
       // (desk-ops-02, -06). The badge's pass is still counted here: it is still sent.
       await Promise.all([
         countBlockedDiversNextBoatDay(db, row.id, shopClock(row, nowDate())),
-        todayNextDepartureTripId(db, row.id, shopClock(row)),
+        todaysDepartures(db, row.id, shopClock(row)),
       ]);
     });
     expect(report("chrome (ShopChrome)", stats.queries)).toBeLessThanOrEqual(CHROME_CEILING);

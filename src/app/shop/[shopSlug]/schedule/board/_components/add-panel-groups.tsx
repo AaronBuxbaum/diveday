@@ -666,13 +666,13 @@ export function CapacityField({
   copy,
   capacity,
   boatCapacity,
-  assignedCrewCount = 0,
+  assignedCrewCount,
   setCapacity,
 }: {
   copy: BuilderCopy;
   capacity: number;
-  boatCapacity?: number;
-  assignedCrewCount?: number;
+  boatCapacity: number | undefined;
+  assignedCrewCount: number;
   setCapacity: (capacity: number) => void;
 }) {
   const passengerLimit =
@@ -708,7 +708,7 @@ export function PriceInputGroup({
 }: {
   copy: BuilderCopy;
   price: BuilderPriceInput;
-  coursePriceLabel?: string | null;
+  coursePriceLabel: string | null | undefined;
 }) {
   const hasCoursePrice = Boolean(coursePriceLabel);
   return (

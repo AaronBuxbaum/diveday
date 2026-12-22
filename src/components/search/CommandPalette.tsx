@@ -30,7 +30,6 @@ import { recentsStorageKey, rememberRecent, type StoredRecent } from "./palette-
 import {
   diverItem,
   gearItem,
-  NO_RECENTS,
   NO_TODAY_BOATS,
   orderItem,
   type PaletteRecents,
@@ -117,8 +116,8 @@ export type CommandPaletteCopy = {
 function paletteGroups({
   results,
   searchSucceeded,
-  recents = NO_RECENTS,
-  todayBoats = NO_TODAY_BOATS,
+  recents,
+  todayBoats,
   query,
   boatBoardingHref,
   root,
@@ -136,8 +135,8 @@ function paletteGroups({
   results: SearchResults;
   searchSucceeded: boolean;
   /** This staffer's recents on this device, as read back on opening (`palette-hooks.ts`). */
-  recents?: PaletteRecents;
-  todayBoats?: readonly PaletteTodayBoat[];
+  recents: PaletteRecents;
+  todayBoats: readonly PaletteTodayBoat[];
   query: string;
   boatBoardingHref: string | undefined;
   root: string;

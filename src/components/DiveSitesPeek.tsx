@@ -15,13 +15,11 @@ import type { DepthUnit } from "@/lib/sites/depth-units";
 export function DiveSitesPeek({
   sites,
   heading,
-  subheading,
   depthUnit,
   t,
 }: {
   sites: TripSitePeek[];
   heading: string;
-  subheading?: string;
   /** The shop's own unit: a site's depth is stored in metres and read in this. */
   depthUnit: DepthUnit;
   /** A site's difficulty is a code now, so this grid needs the words for it. */
@@ -31,7 +29,6 @@ export function DiveSitesPeek({
   return (
     <section className="mt-8">
       <h2 className={SECTION_TITLE_CLASS}>{heading}</h2>
-      {subheading ? <p className="mt-1 text-sm text-muted">{subheading}</p> : null}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {sites.map((site) => (
           // A shell, not a padded card: the photo runs to the card's edge and

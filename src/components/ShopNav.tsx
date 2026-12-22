@@ -63,7 +63,7 @@ export function ShopNavSidebar({
   shopSlug: string;
   navGates: StaffDestinationGates;
   navOffers: StaffNavOffers;
-  navBlocked?: Promise<NavBlockedCount>;
+  navBlocked: Promise<NavBlockedCount> | undefined;
   locale: string;
 }) {
   const t = staffTranslator(locale);
@@ -96,19 +96,19 @@ export function ShopNav({
 }: {
   shopSlug: string;
   shopName: string;
-  logoUrl?: string;
+  logoUrl: string | undefined;
   /** Today's next departure's boarding, when the shop has a boat out today. */
-  boatBoardingHref?: string;
+  boatBoardingHref: string | undefined;
   /** Today's departures, for ⌘K before anything is typed. */
-  todayBoats?: readonly PaletteTodayBoat[];
+  todayBoats: readonly PaletteTodayBoat[];
   /** The signed-in staffer, so ⌘K's "Recent" on a shared device is theirs alone. */
-  readerId?: string;
+  readerId: string;
   /** Owner/manager surfaces (H-20260724-staff-role-reach) to hide from the bar and search for everyone else. */
   navGates: StaffDestinationGates;
   /** Whether the shop teaches and keeps a fleet, so Courses and Gear show. */
   navOffers: StaffNavOffers;
   /** Divers held back by medical review, drawn on Today. */
-  navBlocked?: Promise<NavBlockedCount>;
+  navBlocked: Promise<NavBlockedCount> | undefined;
   locale: string;
   /**
    * Remembers a language the reader picked (`setLocaleAction`). Passed in
@@ -120,7 +120,7 @@ export function ShopNav({
   signOut: () => Promise<void>;
   createDiverAction: (formData: FormData) => Promise<void>;
   /** The Settings rail's rows this reader may open, for ⌘K; built where the rail is. */
-  settingsShortcuts?: readonly SettingsShortcut[];
+  settingsShortcuts: readonly SettingsShortcut[] | undefined;
 }) {
   const root = staffShopRoot(shopSlug);
   const t = staffTranslator(locale);

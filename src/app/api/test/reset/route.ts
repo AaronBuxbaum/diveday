@@ -17,7 +17,7 @@ import { restoreBootClock } from "@/features/platform/test-clock";
  * Resets the seeded demo shop's schedule to its canonical fixture state.
  * Exists only for e2e test isolation (e2e/fixtures.ts calls this before
  * every test, including unauthenticated ones, so it deliberately doesn't
- * require a staff session the way resetDemoAction does). The isDemo check
+ * require a staff session). The isDemo check
  * below keeps it from ever touching a non-demo shop even if DEMO_SHOP_SLUG's
  * target ever changed.
  *

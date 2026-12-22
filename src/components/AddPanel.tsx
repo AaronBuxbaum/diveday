@@ -28,7 +28,6 @@ export function AddPanel({
   description,
   closeHref,
   closeLabel,
-  className = "",
   children,
 }: {
   /** Read off the URL by the page (`addPanelOpen`). */
@@ -41,7 +40,6 @@ export function AddPanel({
   /** The index without the panel (`addPanelCloseHref`). */
   closeHref: string;
   closeLabel: string;
-  className?: string;
   /** The form. An async Server Component loads its own reads here. */
   children: ReactNode;
 }) {
@@ -54,7 +52,7 @@ export function AddPanel({
       data-add-panel=""
       className={sectionCardClass({
         padding: "lg",
-        className: `mt-6 mb-8 max-w-3xl scroll-mt-24 animate-scale-in ${className}`,
+        className: "mt-6 mb-8 max-w-3xl scroll-mt-24 animate-scale-in",
       })}
     >
       <AddPanelFocus closeHref={closeHref} />

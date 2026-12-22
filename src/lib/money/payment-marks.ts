@@ -297,9 +297,9 @@ export type PartyAsk = {
  * anything unreadable means there is nothing to confirm.
  */
 export function readPartyAsk(raw: {
-  lead?: string;
-  amount?: string;
-  method?: string;
+  lead: string | undefined;
+  amount: string | undefined;
+  method: string | undefined;
 }): PartyAsk | null {
   const leadBookingId = uuidParam(raw.lead);
   if (!leadBookingId) return null;
