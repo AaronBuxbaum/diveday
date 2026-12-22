@@ -15,12 +15,15 @@ import {
 const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 const READER = { personId: "p-owner", name: "Dana Reyes", savedAt: "2026-08-01T11:00:00.000Z" };
 
+const WORDS = { text: ALERT, release: "release-1" };
+
 type Alert = NonNullable<
   OfflineManifestEnvelope["snapshot"]["manifests"][number]["divers"][number]["medicalAlert"]
 >;
 
 async function copyWith(medicalAlert: Alert | undefined) {
   const copy = anOfflineManifestEnvelope();
+  copy.snapshot.manifests.splice(1);
   const [diver] = copy.snapshot.manifests[0]?.divers ?? [];
   if (!diver) throw new Error("the fixture carries a diver");
   diver.medicalAlert = medicalAlert;
@@ -78,16 +81,33 @@ describe("saveMissingMedicalAlertWords", () => {
   });
 
   it("writes nothing for a refused reader or an answer it cannot read", async () => {
-    const { copy, tripId } = await copyWith({ release: "release-1" });
+    const { copy, tripId, bookingId } = await copyWith({ release: "release-1" });
     for (const refused of [
       Response.json({ error: "forbidden" }, { status: 403 }),
+      Response.json({ words: { [bookingId]: WORDS }, savedBy: READER }, { status: 403 }),
       Response.json({ words: {}, savedBy: null }),
+      Response.json({ savedBy: READER }),
+      Response.json({ words: { [bookingId]: null }, savedBy: READER }),
+      Response.json({ words: { [bookingId]: { ...WORDS, text: 5 } }, savedBy: READER }),
+      Response.json({ words: { [bookingId]: { text: ALERT } }, savedBy: READER }),
+      Response.json({ words: { [bookingId]: WORDS }, savedBy: { ...READER, personId: 7 } }),
+      Response.json({ words: { [bookingId]: WORDS }, savedBy: { ...READER, name: null } }),
       Response.json(null),
     ]) {
-      vi.mocked(fetch).mockResolvedValueOnce(refused);
+      vi.mocked(fetch).mockClear().mockResolvedValueOnce(refused);
       await saveWords(copy);
+      expect(fetch).toHaveBeenCalledTimes(1);
       expect((await alertOn(tripId))?.text).toBeUndefined();
     }
+  });
+
+  it("does not try again on a phone with no signal", async () => {
+    const { copy } = await copyWith({ release: "release-1" });
+    vi.mocked(fetch).mockRejectedValue(new TypeError("no signal"));
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await saveWords(copy);
+    vi.restoreAllMocks();
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("tries once more when the request fails, then leaves it to the next save", async () => {

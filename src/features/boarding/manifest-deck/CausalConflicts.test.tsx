@@ -6,7 +6,7 @@ import {
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
-import { RollCallConflicts } from "./CausalConflicts";
+import { hasRollCallConflict, RollCallConflicts } from "./CausalConflicts";
 import type { OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
 import { offlineTripView } from "./trip-view";
@@ -57,6 +57,28 @@ function panel() {
     screen.getByText("Resolve conflicting marks for Priya Shah").closest("details") as HTMLElement,
   );
 }
+
+describe("hasRollCallConflict", () => {
+  function viewWith(
+    edit: (manifest: ReturnType<typeof savedCopy>["snapshot"]["manifests"][0]) => void,
+  ) {
+    const envelope = savedCopy();
+    const manifest = envelope.snapshot.manifests[0];
+    manifest.crew.push({ ...manifest.crew[0], id: "crew-lee", fullName: "Lee Captain" });
+    edit(manifest);
+    const view = offlineTripView(envelope, "departure");
+    if (!view) throw new Error("fixture has the checkpoint");
+    return view;
+  }
+
+  it.each([
+    ["nobody's marks disagree", false, () => {}],
+    ["one diver's do", true, (m) => (m.divers[0].rollCallContext = conflict)],
+    ["one crew member's do", true, (m) => (m.crew[1].rollCallContext = conflict)],
+  ] as [string, boolean, Parameters<typeof viewWith>[0]][])("when %s: %s", (_, found, edit) => {
+    expect(hasRollCallConflict(viewWith(edit))).toBe(found);
+  });
+});
 
 describe("a saved copy's conflicting marks", () => {
   it("asks only about the person whose marks disagree", () => {

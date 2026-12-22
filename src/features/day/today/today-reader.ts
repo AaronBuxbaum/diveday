@@ -59,6 +59,7 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { meetsOnShopDay } from "@/lib/trips/trip-days";
 import { filterActionsForRoles, isBlockedAboard, oneRowPerDiver, type TodayAction } from "./today";
+import { pushCoverNeededRows } from "./today-cover-needed-rows";
 import { pushCrewAwayRows } from "./today-crew-away-rows";
 import { pushDepartureRows } from "./today-departure-rows";
 import {
@@ -484,6 +485,7 @@ export async function getTodayWork(
   pushRollCallRows(actions, rows);
   pushBoatClashRows(actions, rows);
 
+  pushCoverNeededRows(actions, rows);
   pushCrewAwayRows(actions, rows);
 
   pushBoatSnagRows(actions, rows);
@@ -574,6 +576,10 @@ export async function getTodayWork(
           ready: rows.filter((row) => row.readiness.status === "ready").length,
           blocked: rows.filter((row) => row.readiness.status === "blocked").length,
           away: crewAway.get(trip.id)?.find((entry) => entry.personId === personId)?.blocks ?? [],
+          coverAsked:
+            wave.courseCrewCounts
+              .get(trip.id)
+              ?.cover.some((entry) => entry.personId === personId) ?? false,
         };
       });
   }

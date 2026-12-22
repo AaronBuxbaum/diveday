@@ -13,6 +13,30 @@ describe("buddyNamesList", () => {
   });
 });
 
+describe("reTap on a live page", () => {
+  const theirs = {
+    state: "boarded" as const,
+    occurredAt: "2026-08-01T13:00:00.000Z",
+    pending: false,
+    implied: false,
+    local: false,
+  };
+
+  it("takes back the mark DiveDay holds, whoever made it", () => {
+    expect(reTap(theirs, true, "boarded", { eventId: "server-1" })).toEqual({
+      status: "cleared",
+      retractsEventId: "server-1",
+    });
+  });
+
+  it("states afresh when DiveDay names no mark, or nothing stands", () => {
+    expect(reTap(theirs, true, "boarded", {})).toEqual({ status: "boarded" });
+    expect(reTap(undefined, true, "boarded", { eventId: "server-1" })).toEqual({
+      status: "boarded",
+    });
+  });
+});
+
 describe("reTap", () => {
   const local = {
     state: "boarded" as const,

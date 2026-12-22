@@ -37,6 +37,18 @@ describe("OfflineDeckSafety", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/^1 person needs a recount/);
   });
 
+  it("does not send a live departure online to recount", () => {
+    render(
+      <OfflineDeckSafety
+        view={edited((trip) => {
+          trip.manifest.divers[0].recountRequired = true;
+        })}
+        controls={{ ...controls(), live: { closed: false, people: {} } }}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/^1 person needs a recount$/);
+  });
+
   it("names how many people need a recount, divers and crew together", () => {
     render(
       <OfflineDeckSafety

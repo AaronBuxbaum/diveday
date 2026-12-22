@@ -2525,7 +2525,7 @@
         "src/features/boarding/offline/storage.record-version.test.ts": 334,
         "src/features/boarding/offline/store-clock-sync.test.ts": 484,
         "src/features/boarding/offline/store-erasure.test.ts": 421,
-        "src/features/boarding/offline/store-medical-alert.test.ts": 279,
+        "src/features/boarding/offline/storage-medical-alert.test.ts": 279,
         "src/features/boarding/offline/store-observation.test.ts": 303,
         "src/features/boarding/offline/store-purge-round.test.ts": 318,
         "src/features/boarding/offline/store.blob-store.test.ts": 144,

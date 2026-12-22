@@ -65,7 +65,7 @@ function useDeckRecord(controls: OfflineTripControls) {
           statement.status,
           saved,
         );
-      } else refuse(typeof saved === "object" ? saved.message : undefined);
+      } else refuse((saved || undefined)?.message);
     } catch {
       refuse();
     } finally {
@@ -77,7 +77,7 @@ function useDeckRecord(controls: OfflineTripControls) {
       <ErrorToast
         occurrenceKey={failure.count}
         durationMs={SAFETY_TOAST_MS}
-        message={failure.message ?? controls.t("shared.offlineManifest.single.record.genericError")}
+        message={failure.message || controls.t("shared.offlineManifest.single.record.genericError")}
       />
     ) : null;
   return { deck, record, toast };
@@ -378,7 +378,7 @@ export function DeckRollCall({
       t={t}
       exit={page?.exit}
       checkpoint={
-        page?.checkpoint ?? (
+        page?.checkpoint || (
           <p className="font-semibold">
             {view.manifest.trip.title} · {rollCallCheckpointText(t, view.checkpoint)}
           </p>
@@ -402,7 +402,7 @@ export function DeckRollCall({
       }
       delivery={page ? undefined : <OfflineDeckDelivery view={view} controls={controls} />}
       homeNotice={
-        page?.homeNotice ?? (
+        page?.homeNotice || (
           <>
             <PendingRollCallWarning
               t={t}

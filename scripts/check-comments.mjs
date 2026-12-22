@@ -12,8 +12,8 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * `.claude/rules/comments.md`. This guard diffs the branch against its merge base with the
  * trunk: a file's counted comment lines may not rise, and neither may the total across the
  * diff, so a split or a move carries its comments along but nothing new is written. A line is
- * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`) or cites the id of
- * an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
+ * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`, a reasoned
+ * `mutation-ok:`) or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
  * The issue numbers, dates, review citations and names inside the comments of a changed file
  * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit. Nor may the
  * `biome-ignore` lines under `src` and `e2e`: an exemption is a name the rule reads, not a note.
@@ -29,6 +29,7 @@ const SKIPPED = [/^src\/content\//];
 
 const DIRECTIVE =
   /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__)/;
+const SLASH_COMMENT_DRILL_EXCUSE = /^\s*mutation-ok:\s*\S.{6,}\S\s*$/;
 const LINT_IGNORE = /^\s*\*?\s*biome-ignore(?!-end)\b/;
 const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
 const DECISION_DIRS = ["docs/architecture/decisions", "docs/product/human-decisions"];
@@ -59,6 +60,10 @@ export function decisionIds(root = process.cwd()) {
  * @returns {string[]}
  */
 export function commentLines(source) {
+  return comments(source).map(({ text }) => text);
+}
+
+function comments(source) {
   const out = [];
   let inBlock = false;
   for (const line of source.split("\n")) {
@@ -67,10 +72,10 @@ export function commentLines(source) {
       if (inBlock) {
         const close = rest.indexOf("*/");
         if (close === -1) {
-          out.push(rest);
+          out.push({ text: rest, slashes: false });
           rest = "";
         } else {
-          out.push(rest.slice(0, close));
+          out.push({ text: rest.slice(0, close), slashes: false });
           rest = rest.slice(close + 2);
           inBlock = false;
         }
@@ -80,7 +85,7 @@ export function commentLines(source) {
       const lineComment = rest.search(/(?:^|[\s;,)}])\/\/(?!\/)/);
       if (block === -1 && lineComment === -1) break;
       if (lineComment !== -1 && (block === -1 || lineComment < block)) {
-        out.push(rest.slice(rest.indexOf("//", lineComment) + 2));
+        out.push({ text: rest.slice(rest.indexOf("//", lineComment) + 2), slashes: true });
         break;
       }
       rest = rest.slice(rest.indexOf("/*", block) + 2);
@@ -98,9 +103,10 @@ export function commentLines(source) {
  */
 export function countComments(source, decisions) {
   let count = 0;
-  for (const text of commentLines(source)) {
+  for (const { text, slashes } of comments(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
     if (DIRECTIVE.test(text)) continue;
+    if (slashes && SLASH_COMMENT_DRILL_EXCUSE.test(text)) continue;
     if ((text.match(DECISION) ?? []).some((id) => decisions.has(id))) continue;
     count += 1;
   }

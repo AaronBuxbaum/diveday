@@ -408,6 +408,7 @@
     "roleCaptain": "Patrón/patrona",
     "roleCrew": "Tripulación de cubierta",
     "awayWarning": "Día libre durante esta salida: resolver con la tripulación",
+    "coverWarning": "No puede ir. Falta relevo.",
     "assignLabel": "Asignar tripulante",
     "assignOption": "Asignar tripulante…",
     "unassignAria": "Quitar a {name}",

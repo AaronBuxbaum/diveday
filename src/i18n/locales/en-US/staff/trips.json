@@ -408,6 +408,7 @@
     "roleCaptain": "Captain",
     "roleCrew": "Deck crew",
     "awayWarning": "Day off during this trip. Resolve with crew.",
+    "coverWarning": "Can’t make it. Needs cover.",
     "assignLabel": "Assign crew",
     "assignOption": "Assign crew…",
     "unassignAria": "Unassign {name}",

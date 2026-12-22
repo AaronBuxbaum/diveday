@@ -11,12 +11,11 @@ const ATTEMPTS = 2;
 
 function parsed(body: unknown): OfflineMedicalAlertsResponse | null {
   const { words, savedBy } = (body ?? {}) as Partial<OfflineMedicalAlertsResponse>;
-  if (!words || typeof words !== "object") return null;
-  if (!savedBy || typeof savedBy.personId !== "string" || typeof savedBy.name !== "string")
+  if (!words || typeof savedBy?.personId !== "string" || typeof savedBy.name !== "string")
     return null;
   const read: Record<string, OfflineMedicalAlertWords> = {};
   for (const [bookingId, alert] of Object.entries(words)) {
-    if (typeof alert?.text === "string" && alert.text && typeof alert.release === "string")
+    if (typeof alert?.text === "string" && typeof alert.release === "string")
       read[bookingId] = { text: alert.text, release: alert.release };
   }
   return { words: read, savedBy };
