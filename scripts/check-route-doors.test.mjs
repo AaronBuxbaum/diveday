@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareDoors, DOORS, handlersWithNoDoor } from "./check-route-doors.mjs";
+import { DOORS, handlersWithNoDoor } from "./check-route-doors.mjs";
 
 const door = 'import { tokenRoute } from "@/features/platform/token-route";\n';
 
@@ -53,17 +53,5 @@ export async function POST() {}
 export const DELETE = POST;
 `;
     expect(handlersWithNoDoor(source)).toEqual(["POST", "DELETE"]);
-  });
-});
-
-describe("compareDoors", () => {
-  it("refuses a new route with no door and a banked route that gains one", () => {
-    const refused = compareDoors({ "a/route.ts": 1, "b/route.ts": 2 }, { "b/route.ts": 1 });
-    expect(refused).toHaveLength(2);
-    expect(refused[0]).toMatch(/^a\/route\.ts: 1 handler\(s\) with no door, 0 banked/);
-  });
-
-  it("lets a banked route stand", () => {
-    expect(compareDoors({ "b/route.ts": 1 }, { "b/route.ts": 1 })).toEqual([]);
   });
 });

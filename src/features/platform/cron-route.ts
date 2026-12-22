@@ -5,14 +5,32 @@ import { type ReadableEnvKey, readEnv } from "@/lib/platform/env";
 import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 
+export type CronSignals = {
+  readonly complete: string | null;
+  readonly failed: string | null;
+  readonly sentryScan: string;
+  readonly unavailable: string;
+};
+
+type CronPass<Summary, Prepared> =
+  | { prepare?: undefined; run: (request: Request) => Promise<Summary> }
+  | {
+      prepare: (request: Request) => Prepared | Response | Promise<Prepared | Response>;
+      run: (request: Request, prepared: Prepared) => Promise<Summary>;
+    };
+
 /**
  * A scheduled route is a name, a schedule and a body; this is the shared frame. Contracts:
- * - The gate runs first (`requireCronSecret`): a refused probe reaches no check-in, database or provider.
- * - `cron_<id>.scan_failed` is a CloudWatch alarm contract; `infra/lib/observability.test.ts` reads it from the `cronRoute({ id })` call.
+ * - The gate runs first (`requireCronSecret`): a refused probe reaches no check-in, database or provider. `prepare` is next: a `Response` from it is the answer, with no check-in.
+ * - `cron_<id>.scan_failed`, or the code `signals.failed` names, is a CloudWatch alarm contract; `infra/lib/observability.test.ts` reads it from the `cronRoute({ id })` call.
  * - A thrown pass reaches Sentry whole; its log line carries only class and driver code.
  * `maxDuration` is not an option: Next reads it statically from the route file's own export.
  */
-export type CronRouteOptions<Summary = unknown, Id extends string = string> = {
+export type CronRouteOptions<
+  Summary = unknown,
+  Id extends string = string,
+  Prepared = undefined,
+> = {
   id: Id;
   /** config/crons.json; Sentry decides a missed check-in from it. */
   crontab: string;
@@ -21,10 +39,12 @@ export type CronRouteOptions<Summary = unknown, Id extends string = string> = {
   maxRuntime?: number;
   /** A monitor that predates the shape keeps its identity. */
   monitorSlug?: string;
-  run: (request: Request) => Promise<Summary>;
-  /** False answers 200 but checks in as error, for routes whose isolated scans can fail. Omitted, ok. */
+  /** False answers `unhealthyStatus` and checks in as error, for routes whose isolated scans can fail. Omitted, ok. */
   healthy?: (summary: Summary) => boolean;
-} & SlugEnvOption<Id>;
+  unhealthyStatus?: 200 | 500;
+  signals?: CronSignals;
+} & CronPass<Summary, Prepared> &
+  SlugEnvOption<Id>;
 
 type Snake<S extends string> = S extends `${infer Head}-${infer Tail}`
   ? `${Head}_${Snake<Tail>}`
@@ -41,11 +61,35 @@ function derivedSlugEnv<Id extends string>(id: Id): DerivedSlugEnv<Id> {
   return `SENTRY_${id.toUpperCase().replaceAll("-", "_")}_CRON_MONITOR_SLUG` as DerivedSlugEnv<Id>;
 }
 
-export function cronRoute<Summary, Id extends string>(
-  options: CronRouteOptions<Summary, Id>,
-): (request: Request) => Promise<Response> {
-  const { id, crontab, run } = options;
+function derivedSignals(id: string): CronSignals {
   const logName = `cron_${id.replaceAll("-", "_")}`;
+  return {
+    complete: `${logName}.scan_complete`,
+    failed: `${logName}.scan_failed`,
+    sentryScan: id,
+    unavailable: "scan_unavailable",
+  };
+}
+
+async function preparedOrAnswered<Prepared>(
+  prepare: (request: Request) => Prepared | Response | Promise<Prepared | Response>,
+  request: Request,
+): Promise<Prepared | Response> {
+  let passGoesOn = false;
+  try {
+    const prepared = await prepare(request);
+    passGoesOn = !(prepared instanceof Response);
+    return prepared;
+  } finally {
+    if (!passGoesOn) await flushLogs();
+  }
+}
+
+export function cronRoute<Summary, Id extends string, Prepared = undefined>(
+  options: CronRouteOptions<Summary, Id, Prepared>,
+): (request: Request) => Promise<Response> {
+  const { id, crontab } = options;
+  const signals = options.signals ?? derivedSignals(id);
   const slugEnv = options.slugEnv ?? (derivedSlugEnv(id) as ReadableEnvKey);
   const monitorSlug = readEnv(slugEnv) || options.monitorSlug || `diveday-${id}`;
   const monitorConfig = {
@@ -59,28 +103,43 @@ export function cronRoute<Summary, Id extends string>(
     const refusal = requireCronSecret(request);
     if (refusal) return refusal;
 
+    let pass: () => Promise<Summary>;
+    if (options.prepare) {
+      const { run } = options;
+      const prepared = await preparedOrAnswered(options.prepare, request);
+      if (prepared instanceof Response) return prepared;
+      pass = () => run(request, prepared);
+    } else {
+      const { run } = options;
+      pass = () => run(request);
+    }
+
     const checkInId = await sentry.captureCheckIn(
       { monitorSlug, status: "in_progress" },
       monitorConfig,
     );
     try {
-      const summary = await run(request);
-      log(`${logName}.scan_complete`, "info", summary as Parameters<typeof log>[2]);
+      const summary = await pass();
+      if (signals.complete) {
+        log(signals.complete, "info", summary as Parameters<typeof log>[2]);
+      }
       const ok = options.healthy ? options.healthy(summary) : true;
       await sentry.captureCheckIn({ checkInId, monitorSlug, status: ok ? "ok" : "error" });
-      return Response.json(summary);
+      return Response.json(summary, { status: ok ? 200 : (options.unhealthyStatus ?? 200) });
     } catch (error) {
       await sentry.captureException(error, {
-        tags: { cron_scan: id },
+        tags: { cron_scan: signals.sentryScan },
       });
       // Never the message: it can quote a diver.
-      log(`${logName}.scan_failed`, "error", {
-        scan: id,
-        errorName: errorClassToken(error),
-        errorCode: errorCodeToken(error),
-      });
+      if (signals.failed) {
+        log(signals.failed, "error", {
+          scan: id,
+          errorName: errorClassToken(error),
+          errorCode: errorCodeToken(error),
+        });
+      }
       await sentry.captureCheckIn({ checkInId, monitorSlug, status: "error" });
-      return Response.json({ error: "scan_unavailable" }, { status: 503 });
+      return Response.json({ error: signals.unavailable }, { status: 503 });
     } finally {
       await flushLogs();
     }

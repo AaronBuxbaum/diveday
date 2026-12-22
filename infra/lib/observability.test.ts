@@ -79,6 +79,14 @@ async function sourceFiles(directory: string): Promise<string[]> {
   return found.flat();
 }
 
+const CRON_ROUTE_ID = /\bcronRoute\(\{\s*id:\s*"([a-z0-9-]+)"/g;
+const CRON_SIGNALS = /\bsignals:\s*\{[^}]*\bfailed:\s*(?:"([a-z0-9_.]+)"|null)/;
+
+function cronFailureCode(source: string, id: string): string | null {
+  const signals = CRON_SIGNALS.exec(source);
+  return signals ? (signals[1] ?? null) : `cron_${id.replaceAll("-", "_")}.scan_failed`;
+}
+
 /** Every event code `log()` is actually called with, read off the app source. */
 async function emittedEventCodes(): Promise<Set<string>> {
   const files = await sourceFiles(path.join(process.cwd(), "src"));
@@ -95,33 +103,35 @@ async function emittedEventCodes(): Promise<Set<string>> {
     }
     // `cronRoute({ id: "recaps" })` (src/features/platform/cron-route.ts) writes the pass's two codes
     // for the route, so they are read from the call, not from a literal `log(`.
-    for (const match of source.matchAll(/\bcronRoute\(\{\s*id:\s*"([a-z0-9-]+)"/g)) {
+    for (const match of source.matchAll(CRON_ROUTE_ID)) {
       const name = `cron_${(match[1] as string).replaceAll("-", "_")}`;
-      codes.add(`${name}.scan_complete`);
-      codes.add(`${name}.scan_failed`);
+      if (!CRON_SIGNALS.test(source)) codes.add(`${name}.scan_complete`);
+      const failed = cronFailureCode(source, match[1] as string);
+      if (failed) codes.add(failed);
     }
   }
   return codes;
 }
 
-/** The `cron_<id>.scan_failed` code of every `cronRoute({ id })` call in the app source. */
+/** The failure code every `cronRoute({ id })` call in the app source logs. */
 async function cronRouteFailureCodes(): Promise<string[]> {
   const files = (await sourceFiles(path.join(process.cwd(), "src"))).filter(
     (file) => !/\.test\.tsx?$/.test(file),
   );
   const contents = await Promise.all(files.map((file) => readFile(file, "utf8")));
   return contents.flatMap((source) =>
-    [...source.matchAll(/\bcronRoute\(\{\s*id:\s*"([a-z0-9-]+)"/g)].map(
-      (match) => `cron_${(match[1] as string).replaceAll("-", "_")}.scan_failed`,
+    [...source.matchAll(CRON_ROUTE_ID)].flatMap(
+      (match) => cronFailureCode(source, match[1] as string) ?? [],
     ),
   );
 }
 
 describe("the log-signal registry", () => {
-  it("lists the scan_failed code of every cronRoute in the cron pass alarm", async () => {
+  it("lists the failure code of every cronRoute in the cron pass alarm", async () => {
     const signal = LOG_SIGNALS.find((row) => row.metricName === "CronPassFailures");
     const codes = await cronRouteFailureCodes();
     expect(codes.length).toBeGreaterThan(10);
+    expect(codes).toContain("cron_platform_backup.pass_failed");
     expect(signal?.events).toEqual(expect.arrayContaining(codes));
   });
 
