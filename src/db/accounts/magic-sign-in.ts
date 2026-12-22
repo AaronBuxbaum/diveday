@@ -75,7 +75,8 @@ export async function startMagicSignIn<T>(
   const purpose = demo ? "demo_sign_in" : "magic_sign_in";
   if (!demo && !/^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(input.token))
     return { status: "invalid" as const };
-  const token = input.token.split(".")[0];
+  const [token] = input.token.split(".");
+  if (!token) return { status: "invalid" as const };
   const candidate = await checkAccountToken(db, { token, purpose });
   if (!candidate) return { status: "invalid" as const };
   return db.transaction(async (tx) => {

@@ -1,5 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { EMBED_LOCALE_HEADER } from "@/lib/public-site/embed-routes";
+import { primaryLanguage } from "@/lib/text/primary-language";
 import { ADDRESS_LOCALE_HEADER } from "./address-locale";
 import { type LanguageFallback, languageEndonym, languageNameIn } from "./language-labels";
 import { LOCALE_COOKIE } from "./locale-cookie";
@@ -107,7 +108,7 @@ export async function requestLanguageFallback(
   if (requestHeaders.get(ADDRESS_LOCALE_HEADER)) return null;
   const unsupported = unsupportedLanguage(requestHeaders.get("accept-language"));
   if (!unsupported) return null;
-  const shownLanguage = shownLocale.split("-")[0];
+  const shownLanguage = primaryLanguage(shownLocale);
   return {
     requested: languageEndonym(unsupported.language) ?? unsupported.tag,
     shown: languageNameIn(shownLanguage, shownLocale) ?? shownLocale,

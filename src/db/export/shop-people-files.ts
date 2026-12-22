@@ -52,8 +52,9 @@ function bestWaiver<
 /** Best-effort first/last split for import wizards; full_name stays authoritative. */
 function splitName(fullName: string): { first: string; last: string } {
   const parts = fullName.trim().split(/\s+/);
-  if (parts.length < 2) return { first: fullName.trim(), last: "" };
-  return { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] };
+  const last = parts.at(-1);
+  if (last === undefined || parts.length < 2) return { first: fullName.trim(), last: "" };
+  return { first: parts.slice(0, -1).join(" "), last };
 }
 
 export const PEOPLE_FILES: ExportFileSpec<ShopExportContext>[] = [

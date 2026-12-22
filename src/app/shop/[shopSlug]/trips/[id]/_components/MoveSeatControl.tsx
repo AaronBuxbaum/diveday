@@ -36,11 +36,12 @@ export function MoveSeatControl({
 }) {
   const [selected, setSelected] = useState("");
   const t = useStaffTranslations();
-  const groups = new Map<string, (typeof targets)[number][]>();
+  type Target = (typeof targets)[number];
+  const groups = new Map<string, [Target, ...Target[]]>();
   for (const target of targets) {
-    const day = groups.get(target.localDay) ?? [];
-    day.push(target);
-    groups.set(target.localDay, day);
+    const day = groups.get(target.localDay);
+    if (day) day.push(target);
+    else groups.set(target.localDay, [target]);
   }
   const usableChoice = targets.some(
     (target) => target.id === selected && target.seatsLeft >= partySeats,

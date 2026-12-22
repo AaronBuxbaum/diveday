@@ -164,17 +164,18 @@ export function parseCardDate(raw: string | null | undefined): {
     month = assumedMonthFirst ? first : second;
     day = assumedMonthFirst ? second : first;
     year = Number(slash[3]);
-    yearWasTwoDigit = slash[3].length === 2;
+    yearWasTwoDigit = slash[3]?.length === 2;
   } else if (named || namedFirst) {
     const match = named ?? namedFirst;
     if (!match) return null;
-    const monthName = (named ? match[2] : match[1]).slice(0, 3).toLowerCase();
-    const index = MONTHS.indexOf(monthName);
+    const monthName = named ? match[2] : match[1];
+    if (!monthName) return null;
+    const index = MONTHS.indexOf(monthName.slice(0, 3).toLowerCase());
     if (index < 0) return null;
     month = index + 1;
     day = Number(named ? match[1] : match[2]);
     year = Number(match[3]);
-    yearWasTwoDigit = match[3].length === 2;
+    yearWasTwoDigit = match[3]?.length === 2;
   } else {
     return null;
   }

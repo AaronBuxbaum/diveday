@@ -377,7 +377,7 @@ async function departureOwesConfirmation(
     .from(trips)
     .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
-  return Boolean(row) && !hasSailed(row.startsAt, now);
+  return row !== undefined && !hasSailed(row.startsAt, now);
 }
 
 export type { MoveBookingRefusal as MoveSeatRefusal } from "@/db/bookings/bookings";

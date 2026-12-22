@@ -198,10 +198,10 @@ export function reviewAggregate(count: number, sum: number, suppressedCount = 0)
  */
 export function reviewerDisplayName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "";
   const [first, ...rest] = parts;
-  const last = rest[rest.length - 1];
-  return last ? `${first} ${last[0].toUpperCase()}.` : first;
+  if (first === undefined) return "";
+  const last = rest.at(-1);
+  return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
 }
 
 /**

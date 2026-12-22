@@ -211,8 +211,7 @@ export async function sendNotificationBatch(
     // discipline about what is logged: field paths only, never values, since
     // these payloads carry divers' addresses.
     const sendable: { index: number; input: Notification }[] = [];
-    for (let index = 0; index < batch.length; index += 1) {
-      const input = batch[index];
+    for (const [index, input] of batch.entries()) {
       const parsed = notificationSchema.safeParse(input);
       if (parsed.success) {
         // A member about a rehearsal is held, not sent (ADR
@@ -262,15 +261,15 @@ export async function sendNotificationBatch(
       // came from. Callers index this array against their own work list
       // (`trip-promos.ts`, `reminders.ts`, `recap.ts` all do), so a shifted
       // answer would credit one diver's delivery to another.
-      for (let position = 0; position < sendable.length; position += 1) {
-        results[sendable[position].index] = sent[position];
+      for (const [position, { index }] of sendable.entries()) {
+        results[index] = sent[position];
       }
     }
 
-    for (let index = 0; index < batch.length; index += 1) {
+    for (const [index, input] of batch.entries()) {
       const delivery = results[index] ?? { status: "failed" as const, retryable: true };
       if (delivery.status === "failed" && delivery.retryable) {
-        const queued = await queueRetryOrLog(db, batch[index], delivery);
+        const queued = await queueRetryOrLog(db, input, delivery);
         deliveries.push({ ...delivery, retryQueued: queued });
       } else {
         deliveries.push(delivery);

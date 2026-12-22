@@ -26,12 +26,12 @@ export async function rearmLostFlySafePayload(
   shopId: string,
   key: string,
 ): Promise<void> {
-  const match =
+  const [, bookingId, correctionId] =
     /^fly-safe-correction\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(
       key,
-    );
-  if (match)
-    await rearmFailedFlySafeCorrection(db, { shopId, bookingId: match[1], correctionId: match[2] });
+    ) ?? [];
+  if (bookingId && correctionId)
+    await rearmFailedFlySafeCorrection(db, { shopId, bookingId, correctionId });
 }
 
 export type NotificationRetrySummary = {

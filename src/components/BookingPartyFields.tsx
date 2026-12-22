@@ -345,7 +345,11 @@ export function BookingPartyFields({
                       details rather than a question about them. Stacked
                       without a gap, each row's own 44px is the rhythm. */}
                   {leadOnly ? null : (
-                    <UnderEighteenChoice index={index} junior={junior} type={types[index]} />
+                    <UnderEighteenChoice
+                      index={index}
+                      junior={junior}
+                      type={types[index] ?? "diver"}
+                    />
                   )}
                 </FieldGrid>
               </div>

@@ -29,16 +29,16 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
       .where(and(eq(tripReviews.shopId, shopId), eq(tripReviews.isPublished, true)))
       .orderBy(...unshownOrder(asc(tripReviews.createdAt), asc(tripReviews.id)))
       .limit(2);
-    const answers = [
-      "Thank you! The crew loved having you aboard. Come back when the lionfish are running and we will find you a spot on the Spiegel Grove.",
-      "Thanks for the kind words. We pass them to the whole crew. See you on the water.",
-    ];
+    const answerToFirst =
+      "Thank you! The crew loved having you aboard. Come back when the lionfish are running and we will find you a spot on the Spiegel Grove.";
+    const answerToSecond =
+      "Thanks for the kind words. We pass them to the whole crew. See you on the water.";
     if (reviews.length > 0) {
       await db.insert(reviewReplies).values(
         reviews.map((review, i) => ({
           shopId,
           reviewId: review.id,
-          body: answers[i] ?? answers[0],
+          body: i === 1 ? answerToSecond : answerToFirst,
           writtenByPersonId: writerId,
           createdAt: new Date(review.createdAt.getTime() + 5 * HOUR_MS),
           updatedAt: new Date(review.createdAt.getTime() + 5 * HOUR_MS),

@@ -108,8 +108,8 @@ export const EMBED_LOCALE_HEADER = "x-diveday-embed-locale";
 /** A host colour is `#rrggbb` or nothing — the same shape the brand column keeps. */
 export function parseEmbedBrandParam(value: string | null): string | null {
   if (!value) return null;
-  const match = /^#?([0-9a-fA-F]{6})$/.exec(value.trim());
-  return match ? `#${match[1].toLowerCase()}` : null;
+  const hex = /^#?([0-9a-fA-F]{6})$/.exec(value.trim())?.[1];
+  return hex ? `#${hex.toLowerCase()}` : null;
 }
 
 /**

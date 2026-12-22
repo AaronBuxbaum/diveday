@@ -21,6 +21,7 @@ import { checkoutSeatTerms } from "@/lib/money/deposits";
 import { toShopCurrency } from "@/lib/money/money";
 import { parsePassThroughFee } from "@/lib/money/pass-through-fee";
 import { taxLineFor } from "@/lib/money/tax";
+import { firstNameOf } from "@/lib/people/person-name";
 import { uuidParam } from "@/lib/platform/uuid";
 import { publicGroupRequestPath, publicTripPath } from "@/lib/public-site/public-routes";
 import type { DepthUnit } from "@/lib/sites/depth-units";
@@ -338,7 +339,7 @@ export async function TripDetailPage({
               />
             ) : waitlistConfirmation ? (
               <WaitlistConfirmation
-                firstName={(waitlistConfirmation.person?.fullName ?? "").split(" ")[0]}
+                firstName={firstNameOf(waitlistConfirmation.person?.fullName, "")}
                 shopSlug={shopSlug}
                 embed={isEmbed}
               />

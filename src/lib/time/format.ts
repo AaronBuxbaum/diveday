@@ -3,6 +3,7 @@
 import { minorToMajor } from "@/lib/money/money";
 /** `Intl.*Format` instances are cached in `./intl-cache`: constructing one per render is expensive. */
 import { type CalendarDate, calendarDateToUtcMidnight } from "./calendar-date";
+import { calendarDateParts } from "./calendar-date-parts";
 import { nowDate } from "./clock";
 import { keepUnitsWhole } from "./date-parts";
 import { cachedFormatter } from "./intl-cache";
@@ -152,7 +153,8 @@ export function formatByteSize(bytes: number, locale = "en-US"): string {
     (candidate.unit === "gigabyte" ||
       Number((at / candidate.threshold).toFixed(digitsFor(at / candidate.threshold))) < 1000);
   const index = units.findIndex((candidate) => bytes >= candidate.threshold);
-  const promoted = index > 0 && !reads(units[index], bytes) ? units[index - 1] : units[index];
+  const reached = units[index];
+  const promoted = index > 0 && reached && !reads(reached, bytes) ? units[index - 1] : reached;
   const match = promoted;
   const unit = match?.unit ?? "byte";
   const value = match ? bytes / match.threshold : bytes;
@@ -252,8 +254,8 @@ function calendarDayMs(date: Date, timeZone: string): number {
     month: "2-digit",
     day: "2-digit",
   }).format(date);
-  const [year, month, day] = iso.split("-").map(Number);
-  return Date.UTC(year, (month ?? 1) - 1, day ?? 1);
+  const { year, month, day } = calendarDateParts(iso);
+  return Date.UTC(year, month - 1, day);
 }
 
 /** Whether two instants fall on the same calendar day in `timeZone`. */

@@ -12,6 +12,7 @@ import {
   whatsAppTextSender,
 } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import {
   openSecret,
   resolveSecretKey,
@@ -206,7 +207,7 @@ export async function connectShopWhatsAppAccount(
           },
         })
         .returning();
-      return row;
+      return mustExist(row, "the saved WhatsApp account");
     });
     return { status: "connected", account };
   } catch (error) {

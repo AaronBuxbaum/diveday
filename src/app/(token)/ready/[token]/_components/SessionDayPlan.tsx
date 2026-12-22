@@ -34,7 +34,7 @@ export function SessionDayPlan({
   return (
     <section aria-labelledby="session-day-heading" data-testid="ready-session-day">
       <h2 id="session-day-heading" className={SECTION_TITLE_CLASS}>
-        {multiple ? t("trip.coursePlanHeading") : days[0].title}
+        {multiple ? t("trip.coursePlanHeading") : days[0]?.title}
       </h2>
       <div className="mt-3 space-y-4">
         {days.map((day) => {

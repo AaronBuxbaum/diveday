@@ -1,3 +1,4 @@
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
@@ -89,8 +90,7 @@ export function dayBlowoutPicked(
  * departures to, so a crafted id from another day is never called.
  */
 export function dayBlowoutBounds(date: string, timeZone: string): { from: Date; to: Date } {
-  const [year, month, day] = date.split("-").map(Number);
-  const midnight = { year, month, day, hour: 0, minute: 0 };
+  const midnight = { ...calendarDateParts(date), hour: 0, minute: 0 };
   return {
     from: wallTimeToUtc(midnight, timeZone),
     to: wallTimeToUtc(addCalendarDays(midnight, 1), timeZone),

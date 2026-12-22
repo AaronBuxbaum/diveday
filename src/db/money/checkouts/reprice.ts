@@ -15,6 +15,7 @@ import { isDiver } from "@/lib/bookings/participant-types";
 import { checkoutCharge, seatCheckoutCharge } from "@/lib/money/deposits";
 import { parsePassThroughFee, passThroughTotalCents } from "@/lib/money/pass-through-fee";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 
 /** What a fresh attempt right now would charge, for comparison against a stored session. */
 type CurrentCharge = {
@@ -170,10 +171,13 @@ export async function retirePendingCheckoutIfRepriced(
   if (charge === null) return existing;
 
   const tax = await getShopTax(db, shopId);
-  const [{ diverCount }] = await db
-    .select({ diverCount: sql<number>`count(*)` })
-    .from(checkoutBookingsOfEitherPurpose)
-    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, existing.id));
+  const { diverCount } = firstRow(
+    await db
+      .select({ diverCount: sql<number>`count(*)` })
+      .from(checkoutBookingsOfEitherPurpose)
+      .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, existing.id)),
+    "the count of divers on the checkout",
+  );
   if (
     quotesCurrentTripCharge(existing, {
       amountPerDiverCents: charge.amountCents,

@@ -79,6 +79,6 @@ export async function expireGroupHolds(
       });
     }
     if (due.length < pageSize) return expired;
-    after = due[due.length - 1];
+    after = due.at(-1) ?? null;
   }
 }
