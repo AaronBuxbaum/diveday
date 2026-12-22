@@ -66,7 +66,7 @@ function readQuestions(
  * an inline closure is only reachable through the page that renders it, which is
  * exactly the layer a POST straight at the action skips. The gate stays *inside*
  * the action for that reason — the page's own check guards the render, this one
- * guards the write (ADR-0006). See `./actions.authz.test.ts`.
+ * guards the write (ADR 20260824-migrate-staff-auth-to-better-auth). See `./actions.authz.test.ts`.
  *
  * Bound to the editor through `useActionState` (`./_components/ReleaseForm`):
  * a refusal returns what was typed rather than redirecting, so the release

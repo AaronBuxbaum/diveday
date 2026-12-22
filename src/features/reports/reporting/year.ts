@@ -156,7 +156,7 @@ export async function getYearToDate(
 }
 
 /**
- * **The shop's year** (ADR 20260908-one-hand, decision 6, lever T) — one read
+ * **The shop's year** — one read
  * over the departures that sailed and the divers who boarded them, in the
  * shop's own zone.
  *

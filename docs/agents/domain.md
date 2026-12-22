@@ -33,6 +33,6 @@ If the concept you need isn't documented yet, that's a signal — either you're 
 
 If your output contradicts an existing ADR under `docs/architecture/decisions/`, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR 20260804-day-closeout — but worth reopening because…_
+> _Contradicts ADR 20260804-boat-resource-model — but worth reopening because…_
 
 New ADR ids in this repo use the collision-resistant `YYYYMMDD-short-slug` format, per `AGENTS.md`'s "Parallel work" section — never allocate the next integer.

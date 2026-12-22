@@ -24,9 +24,8 @@ import process from "node:process";
  *   product moves. Authority expires per slice, so that table is the only record of which surfaces
  *   the canvas may still speak for; the rules it is held to are beside the code that reads it below.
  *
- * A canvas whose status has moved to Shipped or Superseded is checked exactly the same way. Nothing
- * here reads the artboards' contents — a picture is not checkable, which is the reason the ADR and
- * not the canvas is normative in the first place.
+ * A Superseded canvas whose record is deleted owes no ADR. Nothing here reads the
+ * artboards: a picture is not checkable, which is why the ADR and not the canvas is normative.
  */
 
 const CANVAS_ROOT = path.join(process.cwd(), "docs/design/canvases");
@@ -90,7 +89,12 @@ for (const canvas of canvases) {
   }
 
   const adr = readme.match(/architecture\/decisions\/([0-9a-z-]+)\.md/)?.[1];
-  if (!adr) {
+  const retired =
+    status?.startsWith("Superseded") &&
+    !(await stat(path.join(DECISIONS, `${canvas}.md`)).catch(() => null));
+  if (retired) {
+    // Its record was deleted with the decision it argued, so there is no ADR to hold code to.
+  } else if (!adr) {
     failures.push(`${label}/README.md: must link the ADR whose decisions these pictures argue`);
   } else {
     try {
@@ -144,7 +148,7 @@ for (const canvas of canvases) {
         failures.push(`${label}/README.md: slice ${slice} names ${landed}, which does not exist`);
         continue;
       }
-      if (adr && !source.includes(adr)) {
+      if (!retired && adr && !source.includes(adr)) {
         failures.push(
           `${label}/README.md: slice ${slice} shipped into ${landed}, which does not mention ` +
             `${adr} — the component that must not drift names its ADR (design-artifacts.md)`,

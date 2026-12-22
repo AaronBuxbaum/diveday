@@ -1,6 +1,5 @@
 /**
- * The buddy seat (ADR 20260908-one-hand, decision 6, lever W): a link counted, no reward.
- * No server imports: `src/proxy.ts` runs at the edge without `node:crypto`. The edge checks shape and shop; the booking action checks the signature (`buddy-tokens.ts`) before crediting.
+ * The buddy seat: a link counted, no reward. No server imports: `src/proxy.ts` runs at the edge without `node:crypto`. The edge checks shape and shop; the booking action checks the signature (`buddy-tokens.ts`) before crediting.
  */
 
 export const BUDDY_COOKIE = "diveday_via";

@@ -28,8 +28,7 @@ import { createHash, randomBytes } from "node:crypto";
  * Lifetime is the caller's, and the callers disagree sharply for good reasons
  * — so do not copy one's policy into a new surface without re-deriving it. A
  * waiver link lives seven days and is *reused* while it lasts, superseded
- * only when it cannot be (ADR 20260820-waiver-links-are-reused-not-reissued);
- * a calendar feed never
+ * only when it cannot be; a calendar feed never
  * expires at all, because a lapsed one would stop a captain's calendar updating
  * silently (20260730-calendar-feed-subscriptions). A stored link's lifetime is
  * its purpose's record in `CAPABILITY_POLICY` (`src/lib/accounts/capabilities.ts`),

@@ -17,8 +17,10 @@ or feature slug so independently-created ADRs normally land in different files. 
 check validates filename/heading alignment, metadata, statuses, required sections, duplicate ids,
 the word cap, code quotes and the index below.
 
-Statuses: **Proposed**, **Accepted**, **Deprecated**, or **Superseded by <id>**. Never silently edit
-an accepted ADR's decision; write a new record that supersedes it.
+Statuses: **Proposed** or **Accepted**. Never silently edit an accepted ADR's decision; write a new
+record that supersedes it, and delete the old one in the same change (git keeps the text). Move into
+the new record anything of the old one that still binds, and repoint its links. A record only partly
+replaced stays, with a status line that says which part.
 
 ## Quoting code
 
@@ -37,5 +39,4 @@ left as they are.
 
 There is no stored table: a table every new ADR appended a row to was the file two stacked layers
 always conflicted on. `node scripts/adr-index.mjs` prints one row per record (the id, which is the
-file name without `.md`, and the first five words of its title; a struck-through title names the
-record that superseded it). To find one, grep this directory for the id or a word of the decision.
+file name without `.md`, and the first five words of its title). To find one, grep this directory for the id or a word of the decision.

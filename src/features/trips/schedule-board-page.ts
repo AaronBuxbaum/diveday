@@ -221,7 +221,7 @@ export async function getScheduleBoardPage(
     // Bounded `xl` week-grid read (ADR 20260827-clearwater-surface-language, decision 5); unlike
     // the upcoming stream, it includes departures earlier in the selected week.
     weekRead,
-    // Requests are bounded to the displayed week (ADR 20260919-one-idea, slice 23f); the separate
+    // Requests are bounded to the displayed week; the separate
     // requests page reads them unbounded.
     listOpenDateInterestsForDates(db, shop.id, weekDates(weekStartIso)),
     weekAroundRead(db, shop, weekRead, weekStartIso, now),

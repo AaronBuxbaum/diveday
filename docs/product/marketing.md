@@ -6,11 +6,8 @@ email-link page (`/hello`), and the onboarding entry (`/onboard`); switching gui
 exists today.
 
 This document is the living rulebook for those pages: the positioning they argue, the claims they
-may make, the voice they use, and the maintenance loop that keeps them true. The dated case for the
-current direction is [archive/marketing-review-20260723.md](archive/marketing-review-20260723.md)
-(fully delivered, kept for rationale); so is the conversion pass argued in
-[marketing-review-20260827.md](archive/marketing-review-20260827.md), whose slices 12a–12f all landed on
-2026-08-28; the leave-it guides' pricing link was approved on 2026-11-10. The step-by-step editing
+may make, the voice they use, and the maintenance loop that keeps them true.
+The leave-it guides' pricing link was approved on 2026-11-10. The step-by-step editing
 procedure is the `marketing-page` skill.
 
 **These pages are product surface.** DiveDay is developed exclusively by AI sessions, so marketing
@@ -200,9 +197,7 @@ stays declined as a vision non-goal; repair work orders no longer are — the be
 [20261008-gear-work-orders](../architecture/decisions/20261008-gear-work-orders.md)) — and *rental*
 gear tracking is a shipped capability: it belongs in `productCapabilityIndex`, never in the concession list. The general rule
 this is an instance of — **when a slice ships, sweep the concessions before writing new copy**; a
-stale "we don't do X" costs more trust than the honest no ever bought. See
-[assessments/competitive-strategy.md](archive/assessments/competitive-strategy.md) for why these are the
-chosen battlegrounds — and re-read it before changing the spine.
+stale "we don't do X" costs more trust than the honest no ever bought.
 
 ## The two doors, and which one leads (decided 2026-08-22)
 
@@ -291,8 +286,8 @@ views in Vercel Analytics count the email's taps and nothing else.
   the move rail, ends "Rather hand it off? Send us the file and a person brings your divers in with
   you, free." The full block used to be the offer's only appearance and sat about 80% down every
   guide — *below* the four-phase rail whose whole job is to show a reader how much work switching is
-  ([marketing-review-20260827.md](archive/marketing-review-20260827.md)'s third diagnosis, "help arrives
-  after the homework"). The reader deciding whether they can face this now meets the alternative in
+  (help arrives
+  after the homework). The reader deciding whether they can face this now meets the alternative in
   the same breath as the work. Compressed at the top, authored once, never re-worded — the same
   shape `midSeasonCutover` uses for the cutover steps. A new service claim needs product-owner sign-off the same way the price does. **Website work is a discussion, not an included service promise (Aaron, 2026-11-09).** Invite shops to reach out and discuss what they need. Do not promise a custom-built website, an included or free build, a price, a delivery date or a page count. This replaces the earlier build-on-request wording under H-20260901-canvas-direction-brand/H-20261025-built-order-website-priced. The branded storefront and self-service booking components remain shipped product capabilities: shops can paste the provided components into their own websites. The pricing inclusion list names those capabilities only. The website feature page and FareHarbor guide may invite a separate conversation about website work. The FareHarbor guide asks shops to confirm hosting and cancellation terms instead of quoting a third-party price. **Founder-direct support retired 2026-08-05 (Aaron Buxbaum,
   [human-decisions/](human-decisions/README.md#decision-register), H-20260724-public-founding-shop-price/H-20260802-what-game-is-this).** From 2026-07-27 through
@@ -732,8 +727,7 @@ accumulated still reads. `product-mid` retired the same way on 2026-10-05, with 
 the dock chapter it stood under (H-20261005-public-pages-sell), and `product-index` the same day, with the inventory band
 it closed. That door (2026-08-28) answered the band's dare, *every one of these lines is something
 you can go and do in the live demo right now*, with a door under the list rather than two bands
-further down ([marketing-review-20260827.md](archive/marketing-review-20260827.md), "the dare gets a
-door"). Once the inventory folded into the directory, the hub was short enough that the pair
+further down. Once the inventory folded into the directory, the hub was short enough that the pair
 stood one screen above the close's own, and the dare itself had gone: the demo cannot take a
 payment, so "every line" was no longer true of it (#2094). `/product` keeps two doors, hero and
 close, under the page's own tag. Since 2026-10-09 the demo takes a test-mode card once its Stripe
@@ -916,7 +910,7 @@ to reach out directly regardless, which is where the real conversation happens. 
 cadence to "per shop" — that is a pricing change wearing a documentation cleanup's clothes.
 Each names one incumbent's own export click-path, renders the import scope table from
 `IMPORT_HONESTY_TABLE` verbatim (never paraphrased), and ends on a demo CTA. Every incumbent claim
-is documented fact from [assessments/competitive-strategy.md](archive/assessments/competitive-strategy.md),
+is documented fact,
 carrying its own `sources` (rendered on the page) and phrased factually, never speculative; the
 safety-adjacent scope copy gets `dive-domain-expert` review like any other. Add a guide by writing
 its `MigrationGuide` entry — with sourced export instructions or an explicit sample-review path that makes unverified options clear, since every registered entry is
@@ -937,9 +931,7 @@ and **Rezdy**) additionally carries a `coexist` block. It invites the shop to tr
 DiveDay departure before deciding whether to keep the booking channel or move new bookings.
 Keep the manual transfer and staff responsibility explicit: there is no live synchronization or
 replacement distribution network. Check the shop's actual agreement and the linked current
-sources rather than promising a fee saving or repeating an old advertised percentage. The dated
-[coexist assessment](archive/assessments/fareharbor-positioning.md) is historical context, not
-permission to restore the claims removed in the current switching review.
+sources rather than promising a fee saving or repeating an old advertised percentage.
 
 The one non-incumbent guide is `/switching/spreadsheet` ("Coming from a spreadsheet"). A shop on a
 spreadsheet has no vendor to leave, so the page has no incumbent context, no export click-path to

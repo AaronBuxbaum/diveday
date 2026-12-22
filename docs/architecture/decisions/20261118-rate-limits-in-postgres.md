@@ -2,7 +2,6 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-18
-- **Supersedes:** [20260801-distributed-rate-limit-store](20260801-distributed-rate-limit-store.md)
 
 ## Context
 

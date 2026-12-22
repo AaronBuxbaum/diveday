@@ -2,13 +2,8 @@
  * **The seats behind the week's bars**, and the one line that heads it.
  *
  * Tide draws a week as a run of days, each holding its boats, and each boat as
- * a bar that fills with the seats sold (ADR 20260919-one-idea, decision I ·
- * Tide, slice 23f — "the week is a pinch"). A bar is a picture of a number, and
- * the arithmetic behind a picture is where it comes to lie about the number, so
- * it lives here with its own tests rather than inline in a `style={{ width }}`.
- *
- * Framework-free and copy-free: what a bar *says* is `src/i18n`'s, what a bar
- * *is* is this.
+ * a bar that fills with the seats sold. A picture is where a number comes to lie, so the
+ * arithmetic lives here with its own tests. What a bar *says* is `src/i18n`'s.
  */
 
 /** What a bar needs to know about one departure. */

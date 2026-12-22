@@ -4,8 +4,7 @@ import { boats, bookings, people, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 
 /**
- * One booking as a paper pass prints it (ADR 20260908-one-hand): who, which departure, which hull, where.
- * Never readiness, waivers, medical answers or money: a sheet left on a boat seat. Live trips only, via
+ * One booking as a paper pass prints it: who, which departure, which hull, where. Never readiness, waivers, medical answers or money: a sheet left on a boat seat. Live trips only, via
  * the `trips` view.
  */
 export type PassBooking = {

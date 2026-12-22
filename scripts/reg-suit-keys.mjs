@@ -22,7 +22,7 @@
 // layer below's own run — and the machinery that bought (a 20-minute poll, a
 // 35-minute timeout, six jobs spent on every middle layer) cost more than the
 // tidier diff was worth. `resolveRegSuitKeys` says the whole of it; ADR
-// 20260919-stack-ci-cancels-superseded-layers is the decision.
+// 20261003-every-stack-layer-runs-ci is the decision.
 //
 // **The key strings must not change.** Every baseline in the S3 bucket is
 // keyed by full 40-character commit sha — that is what the old plugin's
@@ -144,7 +144,7 @@ export function resolveRegSuitKeys({ env = process.env, git }) {
     // 35-minute job timeout to contain it, and a standing rule that a middle
     // layer must spend six jobs photographing surfaces nobody would look at,
     // purely so the layer above had something to compare against (ADR
-    // 20260827-stack-ci-skips-the-middle-layers). A `main` commit is published
+    // 20261003-every-stack-layer-runs-ci). A `main` commit is published
     // by `main`'s own run, long before any of this, so the key is always
     // already there and no layer waits on another.
     //
@@ -153,7 +153,7 @@ export function resolveRegSuitKeys({ env = process.env, git }) {
     // layer's green is read as anyway, the closest thing a stack has to a
     // statement about the merged result. The bottom layer is unaffected: its
     // base *is* the default branch, so this resolves the same commit it always
-    // did (ADR 20260919-stack-ci-cancels-superseded-layers).
+    // did (ADR 20261003-every-stack-layer-runs-ci).
     expectedKey = attempt(git, ["merge-base", `origin/${defaultBranch}`, historyRef]);
     if (expectedKey) source = `merge-base with origin/${defaultBranch}`;
     // Only for a pull request that targets the default branch directly. For a

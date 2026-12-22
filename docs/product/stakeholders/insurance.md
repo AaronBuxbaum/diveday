@@ -36,8 +36,7 @@ direction first — the policy names the insured entity.
 - A one-page security posture: capability-URL model and its
   [telemetry redaction runbook](../../engineering/capability-telemetry-runbook.md), encrypted
   offline manifest snapshots ([ADR](../../architecture/decisions/20260718-offline-manifest-snapshots.md)),
-  [rate limiting](../../architecture/decisions/20260724-rate-limiting.md), auth model
-  ([ADR](../../architecture/decisions/0006-auth.md)), backups and the named incident-response
+  [rate limiting](../../architecture/decisions/20260724-rate-limiting.md), auth model, backups and the named incident-response
   owner (H-20260724-vercel-selected-web-hosting).
 
 **Questions for the broker:**

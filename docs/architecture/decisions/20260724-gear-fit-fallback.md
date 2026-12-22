@@ -67,7 +67,7 @@ New predicate `can(…, "overrideGearRequest")` → owner, manager, instructor, 
 judgement a DM makes constantly, while defining what a trip *is* is not their call. The two gates
 answer different questions and should not be collapsed.
 
-Enforced in both layers per ADR-0006: `saveProfileAction` re-checks against live roles
+Enforced in both layers per [20260824-migrate-staff-auth-to-better-auth](20260824-migrate-staff-auth-to-better-auth.md): `saveProfileAction` re-checks against live roles
 (`canPerson(…, "overrideGearRequest")`), and the diver page renders the fit read-only for staff without
 it. `setNeedsStaffFitAction` applies the same gate to the *clear* direction. That one is easy to
 get wrong and was wrong in the first cut: a clear is the **absence** of a form field, so hiding

@@ -1,6 +1,6 @@
 /**
  * Role vocabulary and staff gating; `person_role` is built from ALL_ROLES. The proxy is the outer wall and
- * server code re-checks with requireStaffSession() (ADR-0006).
+ * server code re-checks with requireStaffSession() (ADR 20260824-migrate-staff-auth-to-better-auth).
  */
 
 import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";

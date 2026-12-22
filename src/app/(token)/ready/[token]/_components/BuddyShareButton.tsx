@@ -11,7 +11,7 @@ import { useDismissAfter } from "@/components/use-dismiss-after";
 const BUDDY_LINK_ID = "buddy-link";
 
 /**
- * **Bring a buddy next time** — ADR 20260908-one-hand, decision 6, lever W.
+ * **Bring a buddy next time**.
  *
  * The share sheet first, a clipboard copy where there is none. A browser
  * without the Web Share API is a laptop, where a copied link is what a person

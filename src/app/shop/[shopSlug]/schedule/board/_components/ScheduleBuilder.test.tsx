@@ -188,8 +188,7 @@ describe("ScheduleBuilder week board", () => {
   });
 
   /**
-   * **A day somebody asked for, read against the week it belongs to** (ADR
-   * 20260919-one-idea, slice 23f) — which is the one thing a week can say that
+   * **A day somebody asked for, read against the week it belongs to** — which is the one thing a week can say that
    * the Requests page cannot, and the reason this is not a second copy of it.
    */
   it("draws the days somebody asked for, and the act that answers one", () => {

@@ -405,8 +405,7 @@ describe("one primary, and the rest are the rows themselves", () => {
   it("makes each other open step a door, its destination named on the row", () => {
     renderFresh();
     // The stretched overlay carries the name — so the row *is* the link, and a reader tabbing
-    // through hears where it goes. **And that name is never also drawn** (ADR
-    // 20260911-clear-the-deck §1, "the door").
+    // through hears where it goes. **And that name is never also drawn**.
     for (const [name, href] of [
       ["Set up profile", "/shop/blue-mantis/settings/profile"],
       ["Check units", "/shop/blue-mantis/settings#units"],

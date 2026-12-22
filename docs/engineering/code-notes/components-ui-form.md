@@ -177,8 +177,7 @@ from a page.
 viewport while the form is on screen and settles into place at the end of
 it. A fixed bar would hang over every other page's footer too. It sat at
 `--dock-clearance` for as long as the staff shell had a phone dock under it;
-nothing owns the bottom edge now, so it rides the edge itself (ADR
-20260919-one-idea, slice 23b).
+nothing owns the bottom edge now, so it rides the edge itself.
 
 The negative margins let it span the full width of a padded container while
 its own padding keeps the buttons where the fields are. They are spelled for

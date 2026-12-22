@@ -69,8 +69,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
 - <a id="ux-audit-continuity-and-operational-trust-merged-2026-10-21"></a> **UX audit continuity and operational trust** (merged 2026-10-21): Search distinguishes failed
   lookup from no matches and prevents activation of a previous query's results; staff form drafts
   survive immediate navigation (#2855/#2856/#2857, PR boat-swap/history handling and buddy cautions
-  (#2742/#2727/#2807) merged in [PR is … ([dated UX
-  audit](archive/assessments/ux-delight-20261021/report.md))
+  (#2742/#2727/#2807) merged in [PR is …
 - <a id="boat-papers-and-safety-kit-delivered-2026-10-09"></a> **Boat papers and safety kit** (delivered 2026-10-09): Roadmap N-08 and the paper half of N-10.
 - **Course forms** (delivered 2026-10-08): A shop writes its course forms on the waivers page,
   beside the release. ([ADR](../architecture/decisions/20261008-course-forms.md))
@@ -222,22 +221,19 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   20260827-first-light, decisions 3 and 4.
   ([ADR](../architecture/decisions/20260827-first-light.md))
 - **/about spends the impulse it creates** (delivered 2026-08-28): Slice 12f of
-  marketing-review-20260827.md, against that review's third finding — help arrives after the
-  homework. ([marketing-review-20260827.md](archive/marketing-review-20260827.md))
+  the 2026-08-27 marketing review, against that review's third finding — help arrives after the
+  homework.
 - **Help arrives before the homework on a switching guide** (delivered 2026-08-28): Slice 12e of
-  marketing-review-20260827.md, against that review's third finding.
-  ([marketing-review-20260827.md](archive/marketing-review-20260827.md))
+  the 2026-08-27 marketing review, against that review's third finding.
 - **The product page's dare gets a door** (delivered 2026-08-28): Slice 12d of
-  marketing-review-20260827.md, against that review's first finding — the persuasion gradient is
-  inverted. ([marketing-review-20260827.md](archive/marketing-review-20260827.md))
+  the 2026-08-27 marketing review, against that review's first finding — the persuasion gradient is
+  inverted.
 - **The day on the homepage gets its evening** (delivered 2026-08-28): Slice 12b of
-  marketing-review-20260827.md, against that review's fourth finding: the product's argument is
+  the 2026-08-27 marketing review, against that review's fourth finding: the product's argument is
   delight-first — the shop gets remembered — and the homepage's day ended at 8 a.m.
-  ([marketing-review-20260827.md](archive/marketing-review-20260827.md))
 - **The homepage says the morning** (delivered 2026-08-28): Slice 12a of
-  marketing-review-20260827.md, the first of that review's six to land, against its first two
+  the 2026-08-27 marketing review, the first of that review's six to land, against its first two
   diagnoses: the persuasion gradient is inverted, and the terms never stand at the doors.
-  ([marketing-review-20260827.md](archive/marketing-review-20260827.md))
 - **Onboard is the shop's first form** (delivered 2026-08-28): `/onboard` stops speaking a
   pre-Clearwater grammar: its two `text-lg` h2s over `border-b` hairlines become the program's one
   **group label** spelling ("Your shop" / "You" — the element stays an `<h2>`, so the outline a
@@ -313,7 +309,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   Asking a shop to run something on a day that is not on the board is an ordinary request, and
   DiveDay answered it in one place and badly: course pages carried a composer whose only timing
   field was free prose, the schedule page had nothing at all, and no …
-  ([ADR](../architecture/decisions/20260814-a-date-request-is-a-course-inquiry.md))
+  ([ADR](../architecture/decisions/20261017-one-interest-with-a-scope.md))
 - **Review moderation states its case, and a curated record loses its star rating** (delivered
   2026-08-13): A shop could hide any review with one unrecorded tap, and the average over what
   survived went out as schema.org `aggregateRating` — the field a search engine renders as stars
@@ -345,7 +341,6 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   log](#departure-log-delivered-2026-08-04-moved-and-renamed-2026-08-12))
 - **Surface consolidation — fewer, obvious places to go** (delivered 2026-08-06): Eleven PRs
   (#397–#413) against one finding: staff surfaces answering the same question at two URLs.
-  ([ADR](../architecture/decisions/20260804-day-closeout.md))
 - <a id="the-2026-08-02-reviews-data-i18n-and-telemetry-residue-delivered-2026-08-06"></a> **The 2026-08-02 review's data, i18n and telemetry residue** (delivered 2026-08-06): The buildable
   tail of the same review.
   ([ADR](../architecture/decisions/20260806-destructive-migration-guard.md))
@@ -373,7 +368,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
 - **End-of-day close-out — the "everyone is home" ritual** (2026-08-04): The brainstorm's end-of-day
   close-out, delivered as Today's evening mirror at `/shop/<slug>/close-out`: every departure of the
   shop-local day judged by its head count (read off `listRollCallGaps`, never re-derived), today's
-  unresolved queue rows each given an … ([ADR](../architecture/decisions/20260804-day-closeout.md))
+  unresolved queue rows each given an …
 - **Departure log** (delivered 2026-08-04, moved and renamed 2026-08-12): **One tap on a departure
   produces the document a shop hands to authorities or insurers.** From close-out, "Generate log"
   opens a staff-only, print-optimized page (`/shop/<slug>/trips/<id>/log`) assembling the
@@ -413,17 +408,15 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   walkthrough closed out; the vast majority shipped across PRs #268–#280.
   ([ADR](../architecture/decisions/20260731-shop-currency.md))
 - <a id="specialist-optimization-audit--security--privacy-delivered-2026-08-01"></a> **Specialist optimization audit — security & privacy delivered** (2026-08-01): Continuing the
-  specialist optimization audit (now archived — every lens shipped or moved out): six of the seven
+  specialist optimization audit (every lens shipped or moved out): six of the seven
   security/privacy (§5) findings shipped, each with a `security-reviewer` pass per the repo's hard
   rules. - **Blob object keys use a CSPRNG.** …
-  ([ADR](../architecture/decisions/20260801-distributed-rate-limit-store.md))
+  ([ADR](../architecture/decisions/20261118-rate-limits-in-postgres.md))
 - <a id="specialist-optimization-audit--accessibility-non-contrast-items-and-ci-dedup-2026-08-01"></a> **Specialist optimization audit — accessibility non-contrast items and CI dedup** (2026-08-01):
   Continuing the specialist optimization audit: developer/agent experience (§8) is now fully
   delivered, and three of the six remaining accessibility (§3) tasks landed.
-  ([ADR](../architecture/decisions/20260801-axe-core-playwright-a11y-scans.md))
 - <a id="specialist-optimization-audit--five-lenses-delivered-2026-07-31--08-01"></a> **Specialist optimization audit — five lenses delivered** (2026-07-31 → 08-01): Five of the eight
-  lenses of the specialist optimization audit shipped in full. ([specialist optimization
-  audit](archive/specialist-optimization-audit-20260731.md))
+  lenses of the specialist optimization audit shipped in full.
 - **List pagination and query bounding** (delivered 2026-07-30): **Cursor pagination reaches the
   waiver integrity audit and the staff reviews queue** — both now page with the same opaque keyset
   cursor (`src/db/platform/cursor.ts`) that the diver roster and schedule board already used, showing a "Show
@@ -525,7 +518,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   move their own unpaid booking from their readiness page** — `/ready/[token]` gains a "Need to
   change your plans?" section; reschedule books the destination trip *before* cancelling the source,
   inside one transaction, so a full or …
-  ([ADR](../architecture/decisions/20260727-diver-self-service-cancel.md))
+  ([ADR](../architecture/decisions/20260821-the-diver-may-release-their-own-seat.md))
 - **Last-minute fill promos** (delivered 2026-07-27): **Shop-wide last-minute list + Stripe-backed
   discount codes** — divers opt in from the public schedule page (name, email, an optional date
   range they're around), separate from the existing per-trip **wait list**.
@@ -541,7 +534,7 @@ them is wrong — fix it. `pnpm check:docs` refuses a backticked code path that 
   ([ADR](../architecture/decisions/20260801-checkout-upsells-rental-gear.md))
 - **Simplification rulings** (2026-07-19 → 20 audit): The cleanup audit executed in full; its
   durable "don't re-litigate this" rulings — separate diver and staff trip pages, per-test PGlite,
-  split dive-site helpers, retained superseded ADRs — live in architecture/overview.md.
+  split dive-site helpers — live in architecture/overview.md.
   ([ADR](../architecture/overview.md#settled-shape-decisions))
 - <a id="contextual-home-screen-entry-built-2026-11-10"></a> **Contextual home-screen entry** (built 2026-11-10): Slice 19e of ADR 20260907-in-your-hands,
   recovered by #4233, adds one quiet row after the Logbook’s operational work on supported staff

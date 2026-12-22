@@ -5,7 +5,7 @@
 
 ## Context
 
-[20260718-resend-transactional-email](20260718-resend-transactional-email.md) put Resend behind the
+DiveDay first put Resend behind the
 `notify()` seam. [20260802-ses-adapter-and-webhook](20260802-ses-adapter-and-webhook.md) later added
 an SES adapter as a second, opt-in provider (`EMAIL_PROVIDER=ses`), explicit and defaulting to Resend
 "never a side effect of environment configuration left over from testing." That caution made sense
@@ -63,8 +63,6 @@ one AWS-SDK-backed implementation (SES) — for a single sender.
 `docs/engineering/resend-email-runbook.md` is renamed to `docs/engineering/ses-email-runbook.md` and
 rewritten around SES; its provider-neutral content (hosted mailboxes for `aaron@`/`legal@dive.day`,
 SPF/DKIM/DMARC guidance) carries over unchanged. Supersedes
-[20260718-resend-transactional-email](20260718-resend-transactional-email.md),
-[20260728-resend-delivery-controls](20260728-resend-delivery-controls.md), and
 [20260802-ses-adapter-and-webhook](20260802-ses-adapter-and-webhook.md)'s opt-in-flag decision;
 completes the AWS-side prep from
 [20260802-ses-email-transition-prep](20260802-ses-email-transition-prep.md). Revisit adding a rate

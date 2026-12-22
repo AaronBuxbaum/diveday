@@ -1,4 +1,4 @@
-/** The shop on paper (ADR 20260908-one-hand): which paper a sheet is drawn to and what its code carries. */
+/** The shop on paper: which paper a sheet is drawn to and what its code carries. */
 
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { shopPath } from "./staff-notices";

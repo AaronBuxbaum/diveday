@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonLd } from "@/components/JsonLd";
 import { requestWith } from "@/test/harness";
 
-/** /pricing for the configured offer (ADR 20261022-pricing-ab-test). */
+/** /pricing for the configured offer (ADR 20261108-configured-pricing). */
 
 const { default: PricingPage, generateMetadata } = await import("./page");
 const { pricingFaq } = await import("./faq");

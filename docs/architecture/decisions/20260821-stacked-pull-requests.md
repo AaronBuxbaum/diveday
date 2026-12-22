@@ -53,7 +53,7 @@ of them could have made it a bad fit and one nearly does:
   `api.github.com` refuses every repo-scoped request, so no session can reach the stacks endpoints
   by any route. That reverted silently and cost this repository nine days of chains that never
   became stacks; registration now happens on a runner instead, and is nobody's step. See
-  [20260907-a-runner-registers-the-stack](20260907-a-runner-registers-the-stack.md), which
+  [20261105-gh-stack-is-the-stack](20261105-gh-stack-is-the-stack.md), which
   supersedes this bullet, the `gh api` half of Decision 2 below, and the "Measured: register at the
   first commit" section's registration commands — the *rest* of that section, about opening a
   layer's pull request at its first commit, is unchanged and is now the whole discipline.
@@ -432,7 +432,7 @@ repository is trying to produce, and the guidance now says so rather than tolera
 The case rested entirely on one measurement, recorded in *Consequences*: sixteen jobs per layer,
 paid again above every cascading rebase, which made a deep stack an arithmetic problem about
 runners. That measurement was correct when it was written and was obsolete nine days later.
-[20260827-stack-ci-skips-the-middle-layers](20260827-stack-ci-skips-the-middle-layers.md) made a
+A later change made a
 middle layer skip `repo-safeguards`, `lint`, `typecheck`, the four unit shards and the four
 Playwright shards, leaving it the visual path it owes the layer above (`changes`, `build`, the
 visual shards, `visual-report`, `real-postgres`). Only the bottom and the top pay the full gate, and

@@ -1,7 +1,7 @@
 /**
  * `pnpm billing:pricing-plan <shop-slug> <flat|percent|auto> [--monthly-cents N] [--basis-points N]`
  * — put one shop on a pricing plan by hand, optionally on its own numbers, or
- * (`auto`) back on the configured offer (ADR 20261022-pricing-ab-test).
+ * (`auto`) back on the configured offer (ADR 20261108-configured-pricing).
  *
  * The pattern of `pnpm billing:free-term`: it runs against whatever database
  * `getDb()` resolves (`DATABASE_URL` through `dotenv -c`, else the dev PGlite

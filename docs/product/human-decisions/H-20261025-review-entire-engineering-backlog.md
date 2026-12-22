@@ -22,6 +22,6 @@ A written rule bounding engineering scope until Phase 0 (H-20261025-product-has-
 
 ## Unblocks / follow-up
 
-Beats re-arguing scope per PR; the review this decision is drawn from is archived at [archive/comprehensive-review-20260802.md](../archive/comprehensive-review-20260802.md).
+Beats re-arguing scope per PR.
 
 Part of the [human decision log](README.md#decision-register).

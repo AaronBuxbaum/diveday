@@ -50,8 +50,7 @@ the finding predates that ADR.
 
 ## Where the money actually goes
 
-[Historical invoices and completed trimming work](../product/archive/cost-invoice-history-20261110.md)
-are archived with their original dates and caveats. August/early-September AWS bills were recorded
+August/early-September AWS bills were recorded
 as $43.55, including variable unattributed S3 spend. The later documented $25 support removal is
 not a new invoice. Neither that subtraction nor the old cross-provider totals are a current
 monthly run rate or fixed floor. Verify current account bills before making spend decisions.

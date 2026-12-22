@@ -658,7 +658,7 @@ records a fall with its reason. The first floors for the original eleven (2026-1
 trip-admission 97.61%, lib/waivers 93.39%, roll-call 83.33%, lib/trips and lib/authz 100%, bookings
 86.41%, checkouts 87.29%, refunds 83.15%, promo-caps 75%, account-security 81.81%; the rest were seeded on 2026-11-01 from their measured values. ADR
 [20261015-coverage-and-mutation-testing](../architecture/decisions/20261015-coverage-and-mutation-testing.md);
-Stryker's mutation testing was cut by [20261101-cut-mutation-testing](../architecture/decisions/20261101-cut-mutation-testing.md) and replaced by the breakage drills below.
+Stryker's mutation testing was cut on 2026-11-01 and replaced by the breakage drills below.
 
 ### Breakage drills
 

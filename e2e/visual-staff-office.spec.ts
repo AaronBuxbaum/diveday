@@ -213,8 +213,7 @@ for (const scheme of ["light", "dark"] as const) {
       });
 
       /**
-       * **The shop's year** (ADR 20260908-one-hand): the strip of fifty-odd weeks must not scroll sideways at
-       * 390px or 1280px.
+       * **The shop's year**: the fifty-odd week strip never scrolls sideways at 390px or 1280px.
        */
       test(`the shop's year renders true to the design (${scheme})`, async ({ page }) => {
         await page.goto("/shop/blue-mantis/reports?range=year");

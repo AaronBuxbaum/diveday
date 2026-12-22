@@ -39,7 +39,7 @@ hosting itself.
   bundler leaves it external instead of trying to resolve its optional native/cloud drivers.
 - `AUTH_SECRET` is **not** provided by the Neon integration — it's a separate Vercel project
   environment variable required for `next-auth` in production (see
-  [ADR-0006](0006-auth.md)); `.env.example` documents it alongside the DB vars.
+  [the auth ADR](20260824-migrate-staff-auth-to-better-auth.md)); `.env.example` documents it alongside the DB vars.
 - H-20260724-vercel-selected-web-hosting's remaining scope — named database/secrets/backup/incident owner — is still open; this ADR
   resolves the technical half (provider, driver, migration procedure), not the ownership half.
 - Certification-card object storage is now provisioned through a private Vercel Blob store. Email

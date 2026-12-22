@@ -5,8 +5,8 @@
 
 ## Context
 
-ADR 20260803-seed-scenario-modules split the demo seed into `seed-<scenario>.ts` modules behind one
-orchestrator, each step returning what later steps read. It named its own revisit signal: per-step
+The demo seed had been split into `seed-<scenario>.ts` modules behind one orchestrator, each step
+returning what later steps read. That split named its own revisit signal: per-step
 context objects growing past a handful of fields. By November the orchestrator threaded about ten
 values (divers, courses, sites, trips, bookings, the wreck, the waiver template, the crew ids)
 into hand-assembled argument objects, and `history` was a boolean read in eleven places and passed
