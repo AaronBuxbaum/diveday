@@ -115,42 +115,14 @@ export function attributableTotalCents(checkout: BookingCheckout): number {
   return checkout.totalCents - (checkout.discountOffCents ?? 0);
 }
 
-export async function depositFareCents(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  stripeSessionId: string,
-): Promise<number | null> {
-  const [deposit] = await db
-    .select({
-      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
-      amountPerDiverCents: fareCheckouts.amountPerDiverCents,
-    })
-    .from(fareCheckouts)
-    .innerJoin(
-      checkoutBookingsOfEitherPurpose,
-      and(
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(checkoutBookingsOfEitherPurpose.bookingId, bookingId),
-      ),
-    )
-    .where(
-      and(
-        eq(fareCheckouts.shopId, shopId),
-        eq(fareCheckouts.stripeSessionId, stripeSessionId),
-        eq(fareCheckouts.status, "completed"),
-        eq(fareCheckouts.isDeposit, true),
-      ),
-    )
-    .limit(1);
-  return deposit ? (deposit.tripCents ?? deposit.amountPerDiverCents) : null;
-}
+/** The fare a deposit took, as a column beside a joined `bookings` and `booking_payments`; null when no deposit checkout took it. */
+export const depositFareCents = sql<
+  number | null
+>`(select coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookingPayments.shopId} and ${fareCheckouts.stripeSessionId} = ${bookingPayments.providerRef} and ${fareCheckouts.status} = 'completed' and ${fareCheckouts.isDeposit} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} limit 1)`;
 
-/** The same fare as a column beside a joined `bookings` and `booking_payments`; the whole payment when no deposit checkout took it. */
 export const paidTowardFareCents = sql<
   number | null
->`coalesce((select coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookingPayments.shopId} and ${fareCheckouts.stripeSessionId} = ${bookingPayments.providerRef} and ${fareCheckouts.isDeposit} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} limit 1), ${bookingPayments.amountCents})`;
+>`coalesce(${depositFareCents}, ${bookingPayments.amountCents})`;
 
 type CheckoutSeatAsk = {
   bookingId: string;

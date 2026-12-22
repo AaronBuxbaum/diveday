@@ -11,11 +11,11 @@ import { SwitchingImportCta } from "@/components/SwitchingImportCta";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { BANNER_TITLE_CLASS, ITEM_TITLE_CLASS } from "@/components/ui/typography";
 import { requestPricingOffer } from "@/features/money/pricing-offer";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
-import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
+import { requestLocale, requestTranslator } from "@/i18n/request";
+import type { DiverLocale } from "@/i18n/settings";
 import type { PlanTerms } from "@/lib/money/billing/pricing-plans";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import {
   getMigrationGuide,
   MIGRATION_GUIDE_SLUGS,
@@ -66,26 +66,10 @@ export async function generateMetadata({
   const found = getMigrationGuide(competitor);
   if (!found) return { title: "Switching to DiveDay" };
   const guide = found;
-  // Fixed to the default locale, like the hub page's static `metadata`:
-  // negotiating here would read request headers inside `generateMetadata` and
-  // cost the registered slugs their prerendered shells.
-  const t = diverTranslator(DEFAULT_DIVER_LOCALE);
+  const { t } = await requestTranslator();
   const title = `${t(guide.metaTitle)} — DiveDay`;
   const description = t(guide.metaDescription);
-  return {
-    title,
-    description,
-    alternates: { canonical: `/switching/${guide.slug}` },
-    openGraph: {
-      ...sharedLinkCard,
-      title,
-      description,
-      url: `/switching/${guide.slug}`,
-    },
-    // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) for
-    // every registered guide — docs/product/marketing.md, Twitter-card policy.
-    twitter: { card: "summary_large_image", title, description },
-  };
+  return publicPageMetadata({ path: `/switching/${guide.slug}`, title, description });
 }
 
 export default function MigrationGuidePage({

@@ -488,19 +488,13 @@
         }
       },
       {
-        "why": "The diver's page can take the rest of a deposit fare: a button, its action and its test (#5107)",
-        "files": {
-          "src/app/(token)": "21304 -> 21339"
-        }
-      },
-      {
         "why": "Prices that include tax say so on the trip page (#5110)",
         "files": {
           "src/app/s": "19304 -> 19318"
         }
       }
     ],
-    "src/app/(token)": 21339,
+    "src/app/(token)": 21337,
     "src/app/s": 19318
   },
   "voice": {

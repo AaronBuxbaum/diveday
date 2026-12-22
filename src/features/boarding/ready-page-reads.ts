@@ -5,6 +5,7 @@ import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
 import { nitroxCardOnFilePersonIds, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { fitConfirmationForDiver, getRentalFit } from "@/db/gear/rental-fit";
 import { getPendingMoveAsk } from "@/db/messages/inbound-messages";
+import { depositBalanceOf } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
@@ -112,7 +113,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     materialsDoneElsewhere,
     rentalFit,
     helpRequest,
-    payment,
+    [payment, depositBalance],
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,
@@ -136,7 +137,15 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       : false,
     getRentalFit(db, row.shopId, row.personId),
     getHelpRequestForBooking(db, row.shopId, bookingId, now),
-    getBookingPayment(db, row.shopId, bookingId),
+    getBookingPayment(db, row.shopId, bookingId).then(
+      async (paid) =>
+        [
+          paid,
+          paid?.status === "deposit_paid"
+            ? await depositBalanceOf(db, row.shopId, bookingId)
+            : null,
+        ] as const,
+    ),
     getShopStripeAccount(db, row.shopId),
     verifiedNitroxPersonIds(db, row.shopId),
     nitroxCardOnFilePersonIds(db, row.shopId),
@@ -171,6 +180,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     rentalFit,
     helpRequest,
     payment,
+    depositBalance,
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,

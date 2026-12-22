@@ -6,6 +6,7 @@ import type { AppDb } from "@/db/client";
 import { diveDayCountForSeat } from "@/db/day/welcome-cues";
 import { type DiverRentalFit, type RentalFitItem, toDiverRentalFit } from "@/db/gear/rental-fit";
 import type { PendingMoveAsk } from "@/db/messages/inbound-messages";
+import type { getBookingPayment } from "@/db/money/payments";
 import { canAcceptPayments } from "@/db/money/stripe-accounts";
 import {
   bookings,
@@ -24,7 +25,7 @@ import {
   carriedPreparation,
 } from "@/features/boarding/carried-preparation";
 import type { HelpRequest } from "@/features/messages/help-requests";
-import { payableBalanceCents } from "@/features/money/payable-balance";
+import { mayPayBalanceOnline } from "@/features/money/payable-balance";
 import { siteSightings } from "@/features/sites/trip-sightings";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
@@ -283,6 +284,8 @@ export type ReadyPageData = {
   helpRequest: HelpRequest | null;
   helpRequestsOn: boolean;
   canPay: boolean;
+  payment: Awaited<ReturnType<typeof getBookingPayment>>;
+  depositBalanceCents: number | null;
   payableBalanceCents: number | null;
   paymentsAtShop: boolean;
   offersHotelPickup: boolean;
@@ -360,6 +363,7 @@ export async function getReadyPageData(
     rentalFit,
     helpRequest,
     payment,
+    depositBalance,
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,
@@ -514,12 +518,12 @@ export async function getReadyPageData(
     hotelPickupLocation: row.hotelPickupLocation,
     pickupTime: row.pickupTime,
     canPay,
-    payableBalanceCents: await payableBalanceCents(
-      db,
-      row.shopId,
-      { id: bookingId, identityUnconfirmedAt: row.identityUnconfirmedAt },
-      row.personEmail,
-    ),
+    payment,
+    depositBalanceCents: depositBalance?.balanceCents ?? null,
+    payableBalanceCents:
+      depositBalance && mayPayBalanceOnline(row, row.personEmail, stripeAccount)
+        ? depositBalance.balanceCents
+        : null,
     paymentsAtShop: !canAcceptPayments(stripeAccount) || !publicAppUrl(),
     offersHotelPickup: row.offersHotelPickup,
     helpRequestsOn: row.helpRequestsOn,

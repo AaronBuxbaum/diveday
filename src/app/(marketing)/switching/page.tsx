@@ -13,11 +13,11 @@ import {
   DISPLAY_TITLE_CLASS,
   SUB_TITLE_CLASS,
 } from "@/components/ui/typography";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
-import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
+import { requestLocale, requestTranslator } from "@/i18n/request";
+import type { DiverLocale } from "@/i18n/settings";
 import { SWITCH_EMAIL } from "@/lib/platform/platform-mail";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { HubGuideRow } from "./_components/HubGuideRow";
@@ -35,32 +35,21 @@ import {
 // frame lands without waiting on the request. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-// Generated from the migration-guides registry, never hand-listed, so a new guide can't be silently
-// omitted from this page's own metadata.
-const metadataCompetitors = cachedListFormat(DEFAULT_DIVER_LOCALE, {
-  type: "disjunction",
-}).format(MIGRATION_GUIDES.map((guide) => guide.competitor));
-
-export const metadata: Metadata = {
-  title: "Switching guides — DiveDay",
-  description: `On a spreadsheet, or leaving ${metadataCompetitors}? Compare the dive-day workflow, what to keep in your current system, and the records you can bring into DiveDay.`,
-  alternates: { canonical: "/switching" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: "Switching guides — DiveDay",
-    description:
-      "Compare the dive-day workflow, what to keep in your current system, and the records you can bring into DiveDay.",
-    url: "/switching",
-  },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
-  // the large card an image to fill it — docs/product/marketing.md, Twitter-card policy.
-  twitter: {
-    card: "summary_large_image",
-    title: "Switching guides — DiveDay",
-    description:
-      "Compare the dive-day workflow, what to keep in your current system, and the records you can bring into DiveDay.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t, locale } = await requestTranslator();
+  const competitors = cachedListFormat(locale, { type: "disjunction" }).format(
+    MIGRATION_GUIDES.map((guide) => guide.competitor),
+  );
+  return publicPageMetadata({
+    path: "/switching",
+    title: t("switching.hub.meta.title"),
+    description: t("switching.hub.meta.description", { competitors }),
+    share: {
+      title: t("switching.hub.meta.title"),
+      description: t("switching.hub.meta.shareDescription"),
+    },
+  });
+}
 
 export default function SwitchHubPage() {
   return (

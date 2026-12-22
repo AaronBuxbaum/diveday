@@ -56,7 +56,7 @@ export async function readReadyThread(
       input.paymentMayBeInFlight,
       data.trip.seatPriceCents,
       input.delivered && !data.identityHeld,
-      data.payableBalanceCents,
+      data,
     ),
     data.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
     packageDivesForBooking(db, {

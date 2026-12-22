@@ -3,7 +3,7 @@ import { DIVER_LOCALES, type DiverLocale, isDiverLocale, toDiverLocale } from ".
 /**
  * Language negotiation for the request. The explicit reader choice is handled
  * by `requestLocale`; this module matches `Accept-Language` and falls back to
- * the shop default. Locale stays out of the URL (docs ADR
+ * the shop default. Locale stays out of a shop's URL (docs ADR
  * 20260729-diver-copy-localization and 20260812-reader-chosen-language).
  */
 

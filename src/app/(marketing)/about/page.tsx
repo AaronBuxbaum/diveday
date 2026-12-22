@@ -11,11 +11,11 @@ import { buttonClass, proseLinkClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
 import { BANNER_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { FOUNDER_EMAIL, FOUNDER_NAME } from "@/features/public-site/company-identity";
+import { publicPageMetadata } from "@/features/public-site/page-metadata";
 import { diverTranslator } from "@/i18n/messages";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { sharedLinkCard } from "@/lib/public-site/marketing";
 import { switchingHref } from "@/lib/reports/funnel";
 
 // `instant = true`: navigating here paints immediately. Every request-scoped read sits behind a
@@ -23,27 +23,18 @@ import { switchingHref } from "@/lib/reports/funnel";
 // frame lands without waiting on the request. See ADR 20260804-instant-navigation.
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "Why DiveDay exists — DiveDay",
-  description:
-    "The 1998 Great Barrier Reef story behind DiveDay’s roll call, the divers who build it, what every screen is held to, and how a shop gets set up.",
-  alternates: { canonical: "/about" },
-  openGraph: {
-    ...sharedLinkCard,
-    title: "Why DiveDay exists — DiveDay",
-    description:
-      "The story behind DiveDay’s roll call, the divers who build it, and how a shop gets set up.",
-    url: "/about",
-  },
-  // `summary_large_image`: the shared link card (`sharedLinkCard`, served from `/link-card`) gives
-  // the large card an image to fill it — docs/product/marketing.md, Twitter-card policy.
-  twitter: {
-    card: "summary_large_image",
-    title: "Why DiveDay exists — DiveDay",
-    description:
-      "The story behind DiveDay’s roll call, the divers who build it, and how a shop gets set up.",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  return publicPageMetadata({
+    path: "/about",
+    title: t("marketing.about.meta.title"),
+    description: t("marketing.about.meta.description"),
+    share: {
+      title: t("marketing.about.meta.shareTitle"),
+      description: t("marketing.about.meta.shareDescription"),
+    },
+  });
+}
 
 /**
  * The body renders **once**, in the reader's own language. The `<Suspense>` fallback is this

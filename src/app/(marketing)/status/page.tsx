@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MarketingFooter, MarketingFooterFallback } from "@/components/MarketingFooter";
 import { checkDatabase } from "@/features/platform/health";
 import { overallPlatformStatus, type PlatformComponent } from "@/features/platform/platform-status";
-import { requestLocale } from "@/i18n/request";
+import { requestLocale, requestTranslator } from "@/i18n/request";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { openGraphSite } from "@/lib/public-site/site-metadata";
 import { nowDate } from "@/lib/time/clock";
@@ -15,27 +15,19 @@ import { StatusReport, StatusReportFallback } from "./_components/StatusReport";
 // `loading.tsx` while the checks below run (ADR 20260804-instant-navigation).
 export const instant = true;
 
-export const metadata: Metadata = {
-  title: "DiveDay status",
-  description: "Whether DiveDay is running right now, checked when you open the page.",
-  alternates: { canonical: "/status" },
-  openGraph: {
-    // `openGraphSite` rather than `sharedLinkCard`: no card image of its own,
-    // and Next merges `metadata` shallowly, so a page-level `openGraph` block
-    // that omitted this would drop `og:site_name` (src/lib/public-site/site-metadata.ts).
-    ...openGraphSite,
-    title: "DiveDay status",
-    description: "Whether DiveDay is running right now.",
-    url: "/status",
-  },
-  twitter: {
-    card: "summary",
-    title: "DiveDay status",
-    description: "Whether DiveDay is running right now.",
-  },
-  // Not indexed.
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await requestTranslator();
+  const title = t("marketing.status.meta.title");
+  const share = { title, description: t("marketing.status.meta.shareDescription") };
+  return {
+    title,
+    description: t("marketing.status.meta.description"),
+    alternates: { canonical: "/status" },
+    openGraph: { ...openGraphSite, ...share, url: "/status" },
+    twitter: { card: "summary", ...share },
+    robots: { index: false, follow: true },
+  };
+}
 
 /**
  * The page a shop owner opens when they think DiveDay is down. See ADR

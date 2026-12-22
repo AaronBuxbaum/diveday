@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
+import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
 import { resolvePaymentReceipt } from "./payment-receipt";
 
 const db = vi.hoisted(() => ({
@@ -20,6 +21,24 @@ vi.mock("@/db/money/checkouts", () => ({
 
 const handle = {} as Awaited<ReturnType<typeof getDb>>;
 
+async function receiptFor(
+  returnedFromCheckout: boolean,
+  fullPriceCents: number | null,
+  maySeeCreditBalance = false,
+  overrides: ReadyPageDataOverrides = {},
+) {
+  const payment = (await db.getBookingPayment()) ?? null;
+  return resolvePaymentReceipt(
+    handle,
+    "shop",
+    "booking",
+    returnedFromCheckout,
+    fullPriceCents,
+    maySeeCreditBalance,
+    aReadyPageData({ payment, ...overrides }),
+  );
+}
+
 afterEach(() => {
   vi.resetAllMocks();
 });
@@ -31,7 +50,7 @@ describe("resolvePaymentReceipt", () => {
       amountCents: 18_000,
       currency: "eur",
     });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toEqual({
+    expect(await receiptFor(false, 18_000)).toEqual({
       amountCents: 18_000,
       currency: "eur",
       balancePayableHere: false,
@@ -46,12 +65,12 @@ describe("resolvePaymentReceipt", () => {
       amountCents: 5_000,
       currency: "usd",
     });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
+    expect(await receiptFor(false, 18_000)).toMatchObject({
       isDeposit: true,
       balanceDueCents: 13_000,
       currency: "usd",
     });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, null)).toMatchObject({
+    expect(await receiptFor(false, null)).toMatchObject({
       isDeposit: true,
       balanceDueCents: 0,
     });
@@ -60,7 +79,7 @@ describe("resolvePaymentReceipt", () => {
   it("asks Stripe about an open checkout only on a return from Stripe", async () => {
     db.getBookingPayment.mockResolvedValue(null);
     db.getLatestCheckoutForBooking.mockResolvedValue({ id: "co", status: "pending" });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toBeNull();
+    expect(await receiptFor(false, 18_000)).toBeNull();
     expect(db.getLatestCheckoutForBooking).not.toHaveBeenCalled();
     expect(db.refreshCheckoutFromStripe).not.toHaveBeenCalled();
 
@@ -68,7 +87,7 @@ describe("resolvePaymentReceipt", () => {
     db.getBookingPayment
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ status: "paid", amountCents: 18_000, currency: "usd" });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000)).toMatchObject({
+    expect(await receiptFor(true, 18_000)).toMatchObject({
       amountCents: 18_000,
       isDeposit: false,
     });
@@ -82,7 +101,10 @@ describe("resolvePaymentReceipt", () => {
       .mockResolvedValueOnce({ status: "deposit_paid", amountCents: 5_000, currency: "usd" })
       .mockResolvedValueOnce({ status: "paid", amountCents: 18_000, currency: "usd" });
     expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, false, 13_000),
+      await receiptFor(true, 18_000, false, {
+        depositBalanceCents: 13_000,
+        payableBalanceCents: 13_000,
+      }),
     ).toMatchObject({ amountCents: 18_000, isDeposit: false, balancePayableHere: false });
   });
 
@@ -95,7 +117,10 @@ describe("resolvePaymentReceipt", () => {
       currency: "usd",
     });
     expect(
-      await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, false, 13_000),
+      await receiptFor(true, 18_000, false, {
+        depositBalanceCents: 13_000,
+        payableBalanceCents: 13_000,
+      }),
     ).toMatchObject({ isDeposit: true, balanceDueCents: 13_000, balancePayableHere: true });
   });
 
@@ -106,7 +131,7 @@ describe("resolvePaymentReceipt", () => {
       amountCents: 9_000,
       currency: "usd",
     });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
+    expect(await receiptFor(false, 18_000)).toMatchObject({
       balanceDueCents: 13_000,
       balancePayableHere: false,
     });
@@ -114,7 +139,7 @@ describe("resolvePaymentReceipt", () => {
 
   it("says nothing for a waived payment, even straight off Stripe", async () => {
     db.getBookingPayment.mockResolvedValue({ status: "waived" });
-    expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000)).toBeNull();
+    expect(await receiptFor(true, 18_000)).toBeNull();
     expect(db.getLatestCheckoutForBooking).not.toHaveBeenCalled();
   });
 });
@@ -133,7 +158,7 @@ it("states only verified promotional coverage and never refreshes Stripe for its
     provider: "trip_credit",
     providerRef: "credit-debit",
   });
-  expect(await resolvePaymentReceipt(handle, "shop", "booking", true, 18_000, true)).toMatchObject({
+  expect(await receiptFor(true, 18_000, true)).toMatchObject({
     amountCents: 0,
     isDeposit: false,
     balanceDueCents: 0,
@@ -142,7 +167,7 @@ it("states only verified promotional coverage and never refreshes Stripe for its
   expect(db.getLatestCheckoutForBooking).not.toHaveBeenCalled();
   expect(db.refreshCheckoutFromStripe).not.toHaveBeenCalled();
   vi.mocked(tripCreditReceipt).mockResolvedValue(null);
-  expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toBeNull();
+  expect(await receiptFor(false, 18_000)).toBeNull();
 });
 
 it("does not expose the diver's remaining credit to a booking-browser link", async () => {
@@ -158,7 +183,7 @@ it("does not expose the diver's remaining credit to a booking-browser link", asy
     provider: "trip_credit",
     providerRef: "credit-debit",
   });
-  expect(await resolvePaymentReceipt(handle, "shop", "booking", false, 18_000)).toMatchObject({
+  expect(await receiptFor(false, 18_000)).toMatchObject({
     tripCredit: { amountCents: 18_000, balanceCents: null },
   });
 });
