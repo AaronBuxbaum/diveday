@@ -90,4 +90,27 @@ describe("a refusal that lands after the Deck moved on", () => {
     await refusedAfterMovingOn();
     expect(screen.getByRole("alert")).toHaveTextContent("Nora Quinn");
   });
+
+  it("names a refused crew member too", async () => {
+    let answer: (value: RollCallResult) => void = () => {};
+    const asked = vi.fn();
+    render(
+      live(() => {
+        asked();
+        return new Promise((resolve) => (answer = resolve));
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.find") }));
+    fireEvent.click(screen.getByRole("button", { name: "Sal Moretti" }));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "Record Sal Moretti aboard" }));
+      await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+      await act(async () => vi.advanceTimersByTime(6_000));
+    } finally {
+      vi.useRealTimers();
+    }
+    await act(async () => answer({ ok: false, reason: "error" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sal Moretti");
+  });
 });
