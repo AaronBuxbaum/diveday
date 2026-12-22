@@ -1204,7 +1204,7 @@
   the address off the shop (H-20261014-stale-roll-call-recipients, `src/lib/safety/shore-alert-contact.ts`, `src/features/safety/shore-alert-tokens.ts`).
 - **Alerts on this phone** (following a departure) — a staffer's one switch per device per shop,
   on Me → Email and in the manifest's "On this phone" group. The device then **follows** every
-  departure its person crews, and an owner's follows every departure, read from the roster when a
+  departure its person crews, and an owner's or a manager's follows every departure, read from the roster when a
   push goes; the stale roll call, the missing-diver report, a manifest change, a diver running late
   and a day-of help request push the followers. `src/db/messages/push-subscriptions.ts`, ADR
   20261204-staff-alerts-follow-the-person.

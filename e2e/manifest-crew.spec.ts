@@ -69,7 +69,7 @@ test("the manifest offers a per-device push opt-in without asking for permission
 
   // Present, and off until someone taps it.
   await expect(page.getByRole("button", { name: "Turn on alerts" })).toBeVisible();
-  await expect(page.getByText("On for every departure you crew.")).toHaveCount(0);
+  await expect(page.getByText("Alerts are on.")).toHaveCount(0);
 
   // Nothing asked for permission merely by rendering the page: the prompt is
   // behind the button, because a denial on load cannot be retried from here.
