@@ -2,6 +2,7 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
+  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckDetails,
@@ -395,10 +396,8 @@ for (const scheme of ["light", "dark"] as const) {
           exact: true,
         })
         .click();
-      const receipt = page.locator('[data-deck-screen="receipt"]');
-      await expect(
-        receipt.getByRole("heading", { name: state.crewName, exact: true }),
-      ).toBeVisible();
+      const receipt = page.locator("[data-deck-receipt]");
+      await expect(deckReceipt(page, state.crewName)).toBeVisible();
       await expect(
         receipt.getByText(staffCopy("manifest.deck.pendingReceipt"), { exact: true }),
       ).toBeVisible();

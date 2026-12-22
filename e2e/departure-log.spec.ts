@@ -39,7 +39,7 @@ test("Wrapped up opens the log with the recorded facts", async ({ page }) => {
   // timeline entry (the per-test DB reset contains the write).
   await openDeckPerson(page, "Tom Okafor");
   await page.getByRole("button", { name: "Record Tom Okafor aboard", exact: true }).click();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toBeVisible();
+  await expect(page.locator("[data-deck-receipt]")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tom Okafor", exact: true })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Aboard recorded" })).toBeVisible();
 

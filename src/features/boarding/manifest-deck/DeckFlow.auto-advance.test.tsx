@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import type { OfflineTripControls } from "./controls";
+import { NEXT_PERSON_HOLD_MS, RECEIPT_MS } from "./DeckFlow";
+import { DeckRollCall } from "./DeckRollCall";
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const recording = () =>
+  vi.fn<OfflineTripControls["record"]>(async () => ({
+    ok: true,
+    observedAt: "2026-08-01T12:05:00.000Z",
+    eventId: "priya-event",
+    pending: true,
+  }));
+
+function open(record = recording(), current = view()) {
+  const ctx = { ...controls(), record };
+  render(<DeckRollCall view={current} controls={ctx} details={<p>Boat reference</p>} />);
+  fireEvent.click(screen.getByRole("button", { name: "Start roll call" }));
+  return { record, t: ctx.t };
+}
+
+const tap = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+const pass = (ms: number) => act(async () => vi.advanceTimersByTime(ms));
+const person = () => screen.getByRole("heading", { level: 2 }).textContent;
+const deckScreen = () => document.querySelector("#deck-flow")?.getAttribute("data-deck-screen");
+
+describe("moving on after a receipt", () => {
+  it("shows the receipt, then opens the next person and records nobody", async () => {
+    const { record } = open();
+    await tap("Record Priya Shah aboard");
+    await pass(RECEIPT_MS - 1);
+    expect(deckScreen()).toBe("receipt");
+    expect(person()).toBe("Priya Shah");
+    await pass(1);
+    expect(deckScreen()).toBe("person");
+    expect(person()).toBe("Marcus Reed");
+    await pass(60_000);
+    expect(person()).toBe("Marcus Reed");
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not record the next person on a double tap, and does once the hold ends", async () => {
+    const { record } = open();
+    await tap("Record Priya Shah aboard");
+    await pass(RECEIPT_MS);
+    await tap("Record Marcus Reed aboard");
+    await pass(NEXT_PERSON_HOLD_MS - 1);
+    expect(screen.getByRole("button", { name: "Record Marcus Reed aboard" })).toBeDisabled();
+    await tap("Record Marcus Reed aboard");
+    expect(record).toHaveBeenCalledTimes(1);
+    await pass(1);
+    await tap("Record Marcus Reed aboard");
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record.mock.calls[1]?.[0]).toEqual({ bookingId: "b-marcus" });
+  });
+
+  it("holds the next person after a tap on Next person too", async () => {
+    const { record } = open();
+    await tap("Record Priya Shah aboard");
+    await tap("Next person");
+    await tap("Record Marcus Reed aboard");
+    expect(record).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the last receipt one tap from undone, and returns to that person", async () => {
+    const { record, t } = open();
+    await tap("Record Priya Shah aboard");
+    await pass(RECEIPT_MS);
+    const line = document.querySelector<HTMLElement>("[data-deck-receipt]");
+    if (!line) throw new Error("the last receipt is gone");
+    expect(line).toHaveTextContent(t("manifest.deck.pendingReceipt"));
+    await act(async () => {
+      fireEvent.click(within(line).getByRole("button", { name: "Undo Priya Shah’s record" }));
+    });
+    expect(record.mock.calls[1]).toEqual([
+      { bookingId: "b-priya" },
+      { status: "cleared", retractsClientEventId: "priya-event" },
+    ]);
+    expect(person()).toBe("Priya Shah");
+    expect(document.querySelector("[data-deck-receipt]")).toBeNull();
+  });
+});
+
+describe("staying on the receipt", () => {
+  it("never leaves somebody recorded not back aboard", async () => {
+    const { record } = open(recording(), {
+      ...view(),
+      checkpoint: "after_dive_1",
+      isDeparture: false,
+    });
+    await tap("Not aboard…");
+    await tap("Mark not back aboard");
+    expect(record).toHaveBeenCalledTimes(1);
+    await pass(60_000);
+    expect(deckScreen()).toBe("receipt");
+    expect(person()).toBe("Priya Shah");
+  });
+
+  it("waits while the crew reads the details or stands on a receipt control", async () => {
+    open();
+    await tap("Record Priya Shah aboard");
+    screen.getByRole("button", { name: "Undo Priya Shah’s record" }).focus();
+    await pass(60_000);
+    expect(person()).toBe("Priya Shah");
+  });
+
+  it("waits while More is open", async () => {
+    open();
+    const more = screen.getByText("Boat reference").closest("details");
+    if (more) more.open = true;
+    await tap("Record Priya Shah aboard");
+    await pass(60_000);
+    expect(deckScreen()).toBe("receipt");
+  });
+});

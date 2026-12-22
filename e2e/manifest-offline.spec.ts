@@ -7,6 +7,7 @@ import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protoc
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
+  deckReceipt,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
@@ -25,8 +26,8 @@ async function recordDeckPerson(page: Page, name: string) {
   await page
     .getByRole("button", { name: staff("manifest.deck.record", { name }), exact: true })
     .click();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, name)).toBeVisible();
   await expect(
     receipt.getByText(staff("manifest.deck.savedAboard"), { exact: true }),
   ).toBeVisible();

@@ -5,6 +5,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { pinBrowserClock } from "./browser-clock";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
+  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckDetails,
@@ -81,10 +82,8 @@ async function recordNamed(page: Page, name: string) {
   await page
     .getByRole("button", { name: staff("manifest.deck.record", { name }), exact: true })
     .click();
-  await expect(
-    page.locator('[data-deck-screen="receipt"]').getByRole("heading", { name, exact: true }),
-  ).toBeVisible();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+  await expect(deckReceipt(page, name)).toBeVisible();
+  await expect(page.locator("[data-deck-receipt]")).toContainText(
     staff("manifest.deck.savedAboard"),
   );
 }
@@ -158,7 +157,7 @@ for (const role of ["diver", "crew"] as const) {
               await personPanel(live)
                 .getByRole("button", { name: "Mark not back aboard", exact: true })
                 .click();
-              await expect(live.locator('[data-deck-screen="receipt"]')).toContainText(
+              await expect(live.locator("[data-deck-receipt]")).toContainText(
                 staff("manifest.deck.savedMissing"),
               );
             })(),
@@ -173,7 +172,7 @@ for (const role of ["diver", "crew"] as const) {
               await offlineRow
                 .getByRole("button", { name: "Mark not back aboard", exact: true })
                 .click();
-              await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+              await expect(page.locator("[data-deck-receipt]")).toContainText(
                 staff("manifest.deck.savedMissing"),
               );
             })(),
@@ -292,12 +291,8 @@ for (const role of ["diver", "crew"] as const) {
         );
         mark("conflict-visible");
         await liveResolve.click();
-        await expect(
-          live
-            .locator('[data-deck-screen="receipt"]')
-            .getByRole("heading", { name: fact.fullName, exact: true }),
-        ).toBeVisible();
-        await expect(live.locator('[data-deck-screen="receipt"]')).toContainText(
+        await expect(deckReceipt(live, fact.fullName)).toBeVisible();
+        await expect(live.locator("[data-deck-receipt]")).toContainText(
           staff("manifest.deck.savedAboard"),
         );
         await expect(liveResolve).toHaveCount(0);

@@ -5,6 +5,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
+  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckDetails,
@@ -28,8 +29,8 @@ async function recordDeckPerson(page: Page, name: string) {
   await page
     .getByRole("button", { name: staff("manifest.deck.record", { name }), exact: true })
     .click();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, name)).toBeVisible();
   await expect(
     receipt.getByText(staff("manifest.deck.savedAboard"), { exact: true }),
   ).toBeVisible();
@@ -143,8 +144,8 @@ test("live manifest retains blocked divers and records an explicit not-boarded r
   await expect(personPanel(page).getByText(SIT_OUT_NOTE)).toBeVisible();
   await expect(page).toHaveURL(manifestUrl);
   await personPanel(page).getByRole("button", { name: "Mark not boarded", exact: true }).click();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name: "Priya Sharma", exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, "Priya Sharma")).toBeVisible();
   await expect(
     receipt.getByText(staff("manifest.deck.savedAshore"), { exact: true }),
   ).toBeVisible();
@@ -154,7 +155,7 @@ test("live manifest retains blocked divers and records an explicit not-boarded r
   const tomRow = await manifestRow(page, "Tom Okafor");
   await openManifestPerson(tomRow);
   await personPanel(page).getByRole("button", { name: "Mark not boarded", exact: true }).click();
-  await expect(receipt.getByRole("heading", { name: "Tom Okafor", exact: true })).toBeVisible();
+  await expect(deckReceipt(page, "Tom Okafor")).toBeVisible();
   await expect(
     receipt.getByText(staff("manifest.deck.savedAshore"), { exact: true }),
   ).toBeVisible();
@@ -210,7 +211,7 @@ test("captain saves the full checkpoint manifest, reloads it offline, and reconc
   await expect(diverRow.getByRole("button", { name: "Mark not boarded" })).toHaveCount(0);
   await diverRow.getByText("Not back aboard?", { exact: true }).click();
   await diverRow.getByRole("button", { name: "Mark not back aboard", exact: true }).click();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+  await expect(page.locator("[data-deck-receipt]")).toContainText(
     staff("manifest.deck.savedMissing"),
   );
   await expect(
@@ -317,7 +318,7 @@ test("a checkpoint with every diver counted stays open until the crew are called
   await personPanel(page)
     .getByRole("button", { name: "Mark not back aboard", exact: true })
     .click();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+  await expect(page.locator("[data-deck-receipt]")).toContainText(
     staff("manifest.deck.savedMissing"),
   );
   // A serious result persists in attention and names its person.
@@ -346,7 +347,7 @@ test("a checkpoint with every diver counted stays open until the crew are called
   await personPanel(page)
     .getByRole("button", { name: "Mark not back aboard", exact: true })
     .click();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+  await expect(page.locator("[data-deck-receipt]")).toContainText(
     staff("manifest.deck.savedMissing"),
   );
   await openDeckAttention(page);

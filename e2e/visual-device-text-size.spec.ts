@@ -7,6 +7,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { exposeDeviceBody, fragmentedWords } from "./device-text-size-fixture";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
+  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckPerson,
@@ -130,11 +131,7 @@ test.describe("light mode largest device body after-dive warnings", () => {
         exact: true,
       })
       .click();
-    await expect(
-      page
-        .locator('[data-deck-screen="receipt"]')
-        .getByRole("heading", { name: state.crewName, exact: true }),
-    ).toBeVisible();
+    await expect(deckReceipt(page, state.crewName)).toBeVisible();
     await page.goto(`${path}?checkpoint=after_dive_1`);
     for (const name of ["Ari Vale", state.crewName]) {
       await openDeckPerson(page, name);
@@ -149,8 +146,8 @@ test.describe("light mode largest device body after-dive warnings", () => {
           exact: true,
         })
         .click();
-      const receipt = page.locator('[data-deck-screen="receipt"]');
-      await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
+      const receipt = page.locator("[data-deck-receipt]");
+      await expect(deckReceipt(page, name)).toBeVisible();
       await expect(
         receipt.getByText(copy("manifest.deck.savedMissing"), { exact: true }),
       ).toBeVisible();

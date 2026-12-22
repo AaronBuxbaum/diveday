@@ -340,7 +340,7 @@ for (const scheme of ["light", "dark"] as const) {
               exact: true,
             })
             .click();
-          await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+          await expect(page.locator("[data-deck-receipt]")).toContainText(
             copy("manifest.deck.savedAboard"),
           );
           await tomConfirmed;
@@ -354,7 +354,7 @@ for (const scheme of ["light", "dark"] as const) {
             SPANISH,
           );
           await lenaNotBack.click();
-          await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+          await expect(page.locator("[data-deck-receipt]")).toContainText(
             copy("manifest.deck.savedMissing"),
           );
           await lenaConfirmed;

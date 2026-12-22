@@ -96,13 +96,13 @@ function SavedPersonButton({
   label: string;
   disabled: boolean;
 }) {
-  const { record, toast } = useDeckRecord(controls);
+  const { deck, record, toast } = useDeckRecord(controls);
   const [pending, setPending] = useState(false);
   return (
     <>
       <button
         type="button"
-        disabled={disabled || pending}
+        disabled={disabled || pending || deck?.held === true}
         aria-busy={pending}
         className={buttonClass({ size: "deck", className: "w-full" })}
         onClick={async (event) => {

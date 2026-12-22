@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
+  deckReceipt,
   manifestRow,
   openDeckPerson,
   openIfClosed,
@@ -86,12 +87,7 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
       exact: true,
     })
     .click();
-  await expect(
-    page.locator('[data-deck-screen="receipt"]').getByRole("heading", {
-      name: "Omar Haddad",
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(deckReceipt(page, "Omar Haddad")).toBeVisible();
   await expect(
     page.getByText("buddy team is split", { exact: false }).filter({ visible: true }),
   ).toHaveCount(0);
@@ -101,8 +97,8 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
   await openManifestPerson(await manifestRow(page, "Sam Whitfield"));
   const samNotBack = personPanel(page).getByRole("button", { name: "Mark not back aboard" });
   await samNotBack.click();
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await expect(receipt.getByRole("heading", { name: "Sam Whitfield", exact: true })).toBeVisible();
+  const receipt = page.locator("[data-deck-receipt]");
+  await expect(deckReceipt(page, "Sam Whitfield")).toBeVisible();
   await expect(receipt.getByText(t("manifest.deck.savedMissing"), { exact: true })).toBeVisible();
   await openManifestPerson(await manifestRow(page, "Omar Haddad"));
   await expect(personPanel(page).getByRole("region", { name: "Buddy team" })).toContainText(
@@ -119,7 +115,7 @@ test("staff build a buddy team, roll call raises the split, and boarding the res
       name: t("shared.offlineManifest.single.confirmAboard", { name: "Sam Whitfield" }),
     })
     .click();
-  await expect(receipt.getByRole("heading", { name: "Sam Whitfield", exact: true })).toBeVisible();
+  await expect(deckReceipt(page, "Sam Whitfield")).toBeVisible();
   await expect(receipt.getByText(t("manifest.deck.savedAboard"), { exact: true })).toBeVisible();
   await openManifestPerson(await manifestRow(page, "Omar Haddad"));
   await expect(personPanel(page).getByRole("region", { name: "Buddy team" })).toContainText(

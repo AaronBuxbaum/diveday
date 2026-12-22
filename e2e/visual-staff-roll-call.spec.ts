@@ -127,7 +127,7 @@ for (const scheme of ["light", "dark"] as const) {
         const markNotBack = personPanel(page).getByRole("button", { name: "Mark not back aboard" });
         await markNotBack.evaluate((button) => button.scrollIntoView({ block: "center" }));
         await markNotBack.click();
-        await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+        await expect(page.locator("[data-deck-receipt]")).toContainText(
           staffCopy("manifest.deck.savedMissing"),
         );
         await openManifestPerson(await manifestRow(page, "Diego Alvarez"));
@@ -313,7 +313,7 @@ for (const scheme of ["light", "dark"] as const) {
             exact: true,
           })
           .click();
-        await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+        await expect(page.locator("[data-deck-receipt]")).toContainText(
           staffCopy("manifest.deck.savedAboard"),
         );
         await tomConfirmed;
@@ -322,7 +322,7 @@ for (const scheme of ["light", "dark"] as const) {
         await personPanel(page)
           .getByRole("button", { name: "Mark not back aboard", exact: true })
           .click();
-        await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+        await expect(page.locator("[data-deck-receipt]")).toContainText(
           staffCopy("manifest.deck.savedMissing"),
         );
         await lenaConfirmed;

@@ -23,7 +23,9 @@ their existing authority. Record is ordinary trip history with separately author
 Open Deck enters the focused boat experience explicitly.
 
 Deck records exactly one named person per action, including crew and riders. It displays that
-person's receipt before a separate Next action. Selecting, skipping, starting or advancing creates
+person's receipt, then opens the next person by itself (amended 2026-12-22, #5012). Undo stays on
+a line above them, and their record button waits 600 ms so a double tap records nobody. The Deck
+stays put on a report, on open details or on a focused receipt control. Selecting, skipping, starting or advancing creates
 no evidence. Progress is derived; there is no count input, group confirmation or everyone-aboard
 operation. Routine states fit one small phone screen with a large primary action. The list, history,
 observation timing and less frequent operations open on request; serious unresolved reports stay

@@ -4,6 +4,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { exposeDeviceBody } from "./device-text-size-fixture";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
+  deckReceipt,
   manifestRow,
   openDeckDetails,
   openDeckPerson,
@@ -469,8 +470,8 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
       body: JSON.stringify(target, null, 2),
     });
     await boarding.press("Space");
-    const receipt = page.locator('[data-deck-screen="receipt"]');
-    await expect(receipt.getByRole("heading", { name: "Ari Vale", exact: true })).toBeVisible();
+    const receipt = page.locator("[data-deck-receipt]");
+    await expect(deckReceipt(page, "Ari Vale")).toBeVisible();
     await expect(
       receipt.getByText(staffTranslator("en-US")("manifest.deck.savedAboard"), { exact: true }),
     ).toBeVisible();
