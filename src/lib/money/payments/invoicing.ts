@@ -64,8 +64,9 @@ export type CreateInvoiceRequest = {
    * public form's address must not let anyone make the shop's Stripe write to a stranger.
    */
   sendEmail?: boolean;
-  /** Opt-in Stripe Tax. When enabled, every invoice item is tax-exclusive. */
+  /** Opt-in Stripe Tax. When enabled, `taxInclusive` says whether the item prices already hold it. */
   taxEnabled?: boolean;
+  taxInclusive?: boolean;
   /** Sent to Stripe's Customer object for tax calculation; never stored locally. */
   customerAddress?: InvoiceCustomerAddress;
   /** Per-attempt key (`idempotencyKeyFor`); each POST gets a `:step` suffix so a retry replays, never duplicates. */
@@ -348,7 +349,9 @@ function stripeInvoicingProvider(config: StripeKeySource, fetchImpl: Fetch): Inv
               description: item.description,
               quantity: String(item.quantity),
               unit_amount: String(toStripeAmount(item.unitAmountCents, request.currency)),
-              ...(request.taxEnabled ? { tax_behavior: "exclusive" } : {}),
+              ...(request.taxEnabled
+                ? { tax_behavior: request.taxInclusive ? "inclusive" : "exclusive" }
+                : {}),
             }),
             `${key}:item:${index}`,
           );

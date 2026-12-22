@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
+
 import { eq } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-next-server";
-import { setRequestFirstHandLocale } from "@/test/fake-i18n-request";
+import { setRequestFirstHandLocale, setRequestLocale } from "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import { createBookingParty } from "@/db/bookings/bookings";
@@ -281,6 +283,42 @@ describe("the emergency contact's two boxes", () => {
 });
 
 describe("what this slice was forbidden to touch", () => {
+  it("puts the courtesy copy beside every English paragraph for a Spanish reader", async () => {
+    setRequestLocale("es-ES");
+    const { token, db, recordId } = await openLink();
+    const [record] = await db
+      .select({ body: waiverRecords.templateBody })
+      .from(waiverRecords)
+      .where(eq(waiverRecords.id, recordId));
+    const page = new DOMParser().parseFromString(await renderWaiverPage(token), "text/html");
+    const release = page.querySelector("[data-waiver-template-body]");
+    const english = [...(release?.querySelectorAll('[lang="en"]') ?? [])];
+    expect(english.map((paragraph) => paragraph.textContent).join("\n\n")).toBe(record?.body);
+    for (const paragraph of english) {
+      expect(paragraph.nextElementSibling?.getAttribute("lang")).toBe("es");
+    }
+    expect(release?.previousElementSibling?.textContent).toBe(
+      "Traducción de cortesía; firmas el texto en inglés.",
+    );
+    const first = page.querySelector("fieldset[aria-describedby]");
+    expect(first?.querySelector("legend")?.textContent).toMatch(/^I have had problems/);
+    expect(first?.querySelector('[lang="es"]')?.textContent).toMatch(/^He tenido problemas/);
+  });
+
+  it("says which part is untranslated when the shop wrote its own release", async () => {
+    setRequestLocale("es-ES");
+    const { token, db, recordId } = await openLink();
+    await db
+      .update(waiverRecords)
+      .set({ templateBody: "Our own release.\n\nNo refunds." })
+      .where(eq(waiverRecords.id, recordId));
+    const page = new DOMParser().parseFromString(await renderWaiverPage(token), "text/html");
+    const release = page.querySelector("[data-waiver-template-body]");
+    expect(release?.textContent).toBe("Our own release.\n\nNo refunds.");
+    expect(page.body.textContent).toContain("solo están en inglés");
+    expect(page.querySelectorAll('fieldset [lang="es"]').length).toBeGreaterThan(0);
+  });
+
   it("presents the release in full", async () => {
     const { token, db, recordId } = await openLink();
     const [record] = await db

@@ -119,7 +119,10 @@ describe("stripe invoicing provider", () => {
     for (const call of fetchImpl.mock.calls) expect(String(call[0])).not.toMatch(/\/send$/);
   });
 
-  it("enables exclusive automatic tax on every invoice item when requested", async () => {
+  it.each([
+    [false, "exclusive"],
+    [true, "inclusive"],
+  ])("sends taxInclusive %s as %s on every invoice item", async (taxInclusive, behavior) => {
     const fetchImpl = sequencedFetch([
       ok({ id: "cus_taxed" }),
       ok({ id: "ii_taxed" }),
@@ -137,6 +140,7 @@ describe("stripe invoicing provider", () => {
     const result = await provider.createInvoice({
       ...request,
       taxEnabled: true,
+      taxInclusive,
       customerAddress: {
         line1: "1 Harbor Way",
         city: "Key West",
@@ -156,8 +160,8 @@ describe("stripe invoicing provider", () => {
     expect(customerForm.get("tax[validate_location]")).toBe("immediately");
     const firstItemForm = new URLSearchParams(fetchImpl.mock.calls[1][1].body);
     const secondItemForm = new URLSearchParams(fetchImpl.mock.calls[2][1].body);
-    expect(firstItemForm.get("tax_behavior")).toBe("exclusive");
-    expect(secondItemForm.get("tax_behavior")).toBe("exclusive");
+    expect(firstItemForm.get("tax_behavior")).toBe(behavior);
+    expect(secondItemForm.get("tax_behavior")).toBe(behavior);
     const invoiceForm = new URLSearchParams(fetchImpl.mock.calls[3][1].body);
     expect(invoiceForm.get("automatic_tax[enabled]")).toBe("true");
   });

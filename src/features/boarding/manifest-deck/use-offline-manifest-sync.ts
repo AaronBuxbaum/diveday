@@ -49,19 +49,13 @@ function savedReadKey(tripId: string, payload: OfflineManifestPayload): string |
     : null;
 }
 
-/** A failed sync, in words. The same IDs stay pending after each. */
-function reconcileFailureMessage(error: unknown, copy: OfflineManifestSyncCopy): string {
+/** `shop_changed` means a newer verification round took the write: nothing to report. */
+function failureMessage(error: unknown, otherwise: string, copy: OfflineManifestSyncCopy): string {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
+  if (code === "shop_changed") return "";
   if (code === "sync_paused") return copy.reconcilePaused;
   if (code === "sign_in_required") return copy.reconcileSignIn;
-  return copy.reconcileErrorFallback;
-}
-
-/** `shop_changed` means a newer verification round took the write: nothing to report. */
-function saveFailureMessage(error: unknown, copy: OfflineManifestSyncCopy): string {
-  return (error as { code?: unknown } | null)?.code === "shop_changed"
-    ? ""
-    : copy.saveErrorFallback;
+  return otherwise;
 }
 
 /** Tests only (the architecture guard refuses it elsewhere). */
@@ -227,7 +221,7 @@ export function useOfflineManifestSync(
         }
       }
     } catch (error) {
-      setMessage(reconcileFailureMessage(error, copy));
+      setMessage(failureMessage(error, copy.reconcileErrorFallback, copy));
       // Not awaited, as above.
       void requestBackgroundFlush();
     }
@@ -329,7 +323,7 @@ export function useOfflineManifestSync(
         // Settled: the pills and the saved line already say it.
         setMessage("");
       } catch (error) {
-        setMessage(saveFailureMessage(error, copy));
+        setMessage(failureMessage(error, copy.saveErrorFallback, copy));
       } finally {
         if (!opts.silent) setBusy(false);
       }

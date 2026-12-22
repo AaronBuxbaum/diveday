@@ -5,14 +5,13 @@ import { BOAT_SEGMENT_TRACK_CLASS, boatSegmentClass } from "@/components/boat-se
 import { checkpointGapLine } from "@/components/checkpoint-gap-words";
 import { buttonClass } from "@/components/ui/button";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
 import { rollCallCheckpointShortText, rollCallCheckpointText } from "@/i18n/manifest-labels";
 import {
   type RollCallCheckpoint,
   rollCallCheckpointOrdinal,
   rollCallCheckpoints,
 } from "@/lib/boarding/manifests";
-import type { OfflineTripControls } from "./controls";
-import type { OfflineTripView } from "./trip-view";
 
 /**
  * The checkpoint switch with the live page's ask-before-going-on step (`CheckpointGapGuard`): a warning,

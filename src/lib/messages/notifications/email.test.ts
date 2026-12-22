@@ -676,7 +676,7 @@ describe("the confirmation's terms (ux review 2026-10-11, item 5)", () => {
       calendarUrl: "https://diveday.example/s/blue-mantis/trips/abc/calendar",
     });
     expect(flat(email.text)).toContain(
-      "Your seat: $50.00 by card online, then $100.00 at the dock on Sat, Aug 1.",
+      "Your seat: $50.00 by card online, then $100.00 online, or at the dock on Sat, Aug 1.",
     );
     expect(flat(email.text)).toContain("Free cancellation until Jul 30, 9:00 AM EDT");
     expect(email.text).toContain(

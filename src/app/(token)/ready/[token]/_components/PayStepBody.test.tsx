@@ -51,6 +51,24 @@ describe("PayStepBody", () => {
     expect(screen.queryByText("terms")).toBeNull();
   });
 
+  it("offers the rest of the fare under the balance, without the terms again", () => {
+    render(
+      <PayStepBody
+        token="tok"
+        payable={false}
+        balancePayable
+        depositBalanceLine="$50 left to pay"
+        actionButton="btn"
+        fullShop={shop}
+        fullTrip={trip}
+        locale="en-US"
+        t={t}
+      />,
+    );
+    expect(screen.getByRole("button", { name: t("ready.payTheRest") })).toBeTruthy();
+    expect(screen.queryByText("terms")).toBeNull();
+  });
+
   const breakdown = {
     summary: "Your package dives",
     rows: ["3 dives · Courses not included", "2 dives · Courses included"],

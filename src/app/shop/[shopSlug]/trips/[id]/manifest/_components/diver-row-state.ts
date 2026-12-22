@@ -4,10 +4,11 @@ import {
   blockedAtRail,
   medicalHoldAfterDive,
   type RollCallCheckpoint,
+  rollCallRecordedTone,
+  rollCallRowState,
 } from "@/lib/boarding/manifests";
 import { runningLateOnManifest } from "@/lib/boarding/running-late";
 import { medicalWarningDays } from "@/lib/waivers/waivers";
-import { rollCallRecordedTone, rollCallRowState } from "./RollCallControls";
 
 /**
  * Which of the row's exceptions took its one capsule — or none. The printed

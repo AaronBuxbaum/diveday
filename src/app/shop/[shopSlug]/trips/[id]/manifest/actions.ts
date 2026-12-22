@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import type { RollCallResult } from "@/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton";
 import { type ExecutedDiveRefusal, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import {
   addBuddyTeamMember,
@@ -19,7 +18,10 @@ import { addInternalNote } from "@/db/platform/operations";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
 import { markTripCaughtUp } from "@/db/trips/trip-read-marks";
+import type { RollCallResult } from "@/features/boarding/manifest-deck";
+import { latestOfflineManifestSnapshotRevisions } from "@/features/boarding/offline-manifest-snapshots";
 import { answerSnag, noteSnag } from "@/features/crew-and-boats/boat-snags";
+import { recovered } from "@/features/platform/action-failure";
 import { allValues, single } from "@/features/platform/form-parse";
 import {
   type ActionContext,
@@ -387,13 +389,25 @@ function buddyErrorCode(reason: BuddyTeamRefusal): string {
 /** A roll-call tap that did not stick, for any reason the crew cannot act on. */
 const rollCallError = (): RollCallResult => ({ ok: false, reason: "error" });
 
+const rollCallUnanswered = (): RollCallResult => ({ ok: false, reason: "unanswered" });
+
+async function revisionAfterTap(
+  ctx: ActionContext,
+  tripId: string,
+): Promise<{ snapshotRevision?: number }> {
+  return recovered("roll_call_revision", {}, async () => {
+    const latest = await latestOfflineManifestSnapshotRevisions(ctx.db, ctx.shopId, [tripId]);
+    return { snapshotRevision: latest[tripId] };
+  });
+}
+
 export const rollCallAction = defineAnswer({
   gate: "staff",
   bound: manifestCheckpoint,
   takes: "state",
   input: rollCallSchema,
   invalid: rollCallError,
-  failed: { action: "roll_call", severity: "safety", answer: rollCallError },
+  failed: { action: "roll_call", severity: "safety", answer: rollCallUnanswered },
   async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
     const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
     const outcome = await recordRollCall(ctx.db, {
@@ -407,6 +421,7 @@ export const rollCallAction = defineAnswer({
       occurredAt,
       note: data.note,
       retractsEventId: data.retractsEventId,
+      retractsClientEventId: data.retractsClientEventId,
       clientEventId: data.clientEventId,
       observedEvidenceIds: data.observedEvidenceIds,
       meetingDay: data.meetingDay,
@@ -430,6 +445,7 @@ export const rollCallAction = defineAnswer({
       eventId: outcome.eventId,
       status: data.status,
       ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
+      ...(await revisionAfterTap(ctx, tripId)),
     };
   },
 });
@@ -613,7 +629,7 @@ export const crewRollCallAction = defineAnswer({
   takes: "state",
   input: crewRollCallSchema,
   invalid: rollCallError,
-  failed: { action: "crew_roll_call", severity: "safety", answer: rollCallError },
+  failed: { action: "crew_roll_call", severity: "safety", answer: rollCallUnanswered },
   async run(ctx, data, { tripId, checkpoint }): Promise<RollCallResult> {
     const occurredAt = data.observedAt ? new Date(data.observedAt) : nowDate();
     const outcome = await recordCrewRollCall(ctx.db, {
@@ -626,6 +642,7 @@ export const crewRollCallAction = defineAnswer({
       occurredAt,
       note: data.note,
       retractsEventId: data.retractsEventId,
+      retractsClientEventId: data.retractsClientEventId,
       clientEventId: data.clientEventId,
       observedEvidenceIds: data.observedEvidenceIds,
       meetingDay: data.meetingDay,
@@ -644,6 +661,7 @@ export const crewRollCallAction = defineAnswer({
       eventId: outcome.eventId,
       status: data.status,
       ...(!outcome.duplicate ? { observedAt: occurredAt.toISOString() } : {}),
+      ...(await revisionAfterTap(ctx, tripId)),
     };
   },
 });

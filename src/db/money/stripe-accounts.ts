@@ -17,6 +17,7 @@ import {
   mayOfferPayment,
   type StripeAccountHolder,
 } from "@/lib/money/payments/stripe-keys";
+import { type ChargeTax, chargeTax } from "@/lib/money/tax";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -42,14 +43,19 @@ export async function getShopCurrency(db: DbExecutor, shopId: string): Promise<S
   return toShopCurrency(row?.currency);
 }
 
-/** Whether new Stripe Checkout sessions and invoices should use Stripe Tax. */
-export async function getShopTaxEnabled(db: DbExecutor, shopId: string): Promise<boolean> {
+/** What new Stripe Checkout sessions and invoices say about tax. */
+export async function getShopTax(db: DbExecutor, shopId: string): Promise<ChargeTax> {
   const [row] = await db
-    .select({ taxEnabled: shops.taxEnabled })
+    .select({
+      taxEnabled: shops.taxEnabled,
+      pricesIncludeTax: shops.pricesIncludeTax,
+      addressCountry: shops.addressCountry,
+      currency: shops.currency,
+    })
     .from(shops)
     .where(eq(shops.id, shopId))
     .limit(1);
-  return row?.taxEnabled ?? false;
+  return row ? chargeTax(row) : { taxEnabled: false, taxInclusive: false };
 }
 
 /**

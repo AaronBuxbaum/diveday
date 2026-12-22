@@ -59,7 +59,7 @@ describe("messageFor", () => {
     const reminder = messageFor({
       kind: "trip_reminder_24h",
       ...base,
-      open: 1,
+      outstanding: ["waiver_pending"],
       sender,
       readinessUrl: "https://diveday.test/ready/abc.def",
     });
@@ -127,7 +127,7 @@ describe("messageFor", () => {
 
   it("renders the week-out and night-before reminders as two different mails", () => {
     const weekOut = messageFor({ kind: "trip_reminder_7d", ...trip, open: 0 });
-    const nightBefore = messageFor({ kind: "trip_reminder_24h", ...trip, open: 0 });
+    const nightBefore = messageFor({ kind: "trip_reminder_24h", ...trip, outstanding: [] });
     expect(weekOut.subject).not.toBe(nightBefore.subject);
     expect(weekOut.text).toContain("sails");
     expect(nightBefore.text).toContain("sails tomorrow");

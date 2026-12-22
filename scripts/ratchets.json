@@ -19,15 +19,15 @@
   },
   "comment-total": {
     "//": "Counted comment lines under each folder of src, under e2e and in the non-test .mjs files of scripts. Written by `node scripts/check-comment-total.mjs --write`. Each number may only go down; see scripts/check-comment-total.mjs.",
-    "e2e": 9929,
+    "e2e": 9925,
     "scripts": 9221,
     "src": 426,
-    "src/app": 30466,
-    "src/components": 8310,
-    "src/db": 29138,
-    "src/features": 21593,
-    "src/i18n": 2374,
-    "src/lib": 21264,
+    "src/app": 29598,
+    "src/components": 8290,
+    "src/db": 29121,
+    "src/features": 21523,
+    "src/i18n": 2369,
+    "src/lib": 21210,
     "src/test": 2922,
     "src/worker": 565
   },
@@ -97,7 +97,6 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/OfferSeat.tsx": 9,
     "src/app/shop/[shopSlug]/trips/[id]/_components/phases/WaterPanels.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/_components/phases/WrappedPanels.tsx": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton.tsx": 4,
     "src/app/shop/[shopSlug]/trips/[id]/_components/trip-clock-copy.ts": 5,
     "src/app/shop/[shopSlug]/trips/[id]/how-it-went/HowItWentSheet.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/BoatSnagControls.tsx": 11,
@@ -108,7 +107,6 @@
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/ExecutedDiveLog.tsx": 23,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterFreshness.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/medical-alert-view.ts": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/MedicalAlertOfflineSave.tsx": 7,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/PreDepartureCheckList.tsx": 6,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/PrintedBoatProcedure.tsx": 7,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/SeenGroup.tsx": 5,
@@ -150,7 +148,6 @@
     "src/components/SubSurfaceRipple.tsx": 2,
     "src/components/ui/ForgivingInput.tsx": 1,
     "src/components/ui/week-pager.tsx": 3,
-    "src/features/boarding/manifest-deck/DeckFlow.tsx": 20,
     "src/features/boarding/manifest-deck/OfflineManifestManager.tsx": 30,
     "src/features/boarding/manifest-deck/use-offline-manifest-sync.ts": 12,
     "src/features/boarding/medical-alert-reveal.tsx": 16,
@@ -270,28 +267,24 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/OfferSeat.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/_components/OpenAddBand.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/OverflowActions.tsx": 3,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/RollCallButton.tsx": 3,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/BuddyDragGroups.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/CheckpointGapGuard.tsx": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/HoldPlace.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterCommit.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/ManifestRosterFreshness.tsx": 5,
-    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/MedicalAlertOfflineSave.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/MissingReportButton.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/PanelHeight.tsx": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/PersonSheet.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/manifest/_components/SeenSaid.tsx": 1,
     "src/app/shop/[shopSlug]/trips/[id]/prep/_components/GearReturnPane.tsx": 1,
     "src/app/web-vitals-client.tsx": 1,
     "src/features/after-the-dive/logbook-connections/providers/http.ts": 1,
+    "src/features/boarding/manifest-deck/DeckNotices.tsx": 1,
     "src/features/boarding/manifest-deck/OfflineManifestManager.tsx": 3,
     "src/features/boarding/manifest-deck/use-offline-manifest-saved.ts": 1,
     "src/features/boarding/manifest-deck/use-offline-manifest-sync.ts": 5,
     "src/features/boarding/medical-alert-reveal.tsx": 1,
     "src/features/boarding/offline-auto-save.tsx": 2,
-    "src/features/boarding/offline-manifest/DeckNotices.tsx": 1,
     "src/features/boarding/offline-manifest/ManifestSheet.tsx": 2,
-    "src/features/boarding/offline-manifest/OfflineManifestView.tsx": 2,
+    "src/features/boarding/offline-manifest/OfflineManifestView.tsx": 1,
     "src/features/boarding/offline-manifest/OfflineShellVersionBanner.tsx": 1,
     "src/features/boarding/offline-manifest/review-controls.ts": 2,
     "src/features/boarding/offline-manifest/use-cross-shop-purge.ts": 1,
@@ -358,7 +351,7 @@
     ".github/workflows/ci.yml": 1394,
     "e2e/agency-check-extension.spec.ts": 1045,
     "e2e/dive-sites.spec.ts": 942,
-    "e2e/helpers.ts": 1242,
+    "e2e/helpers.ts": 1230,
     "e2e/marketing.spec.ts": 1827,
     "e2e/visual-front-door.spec.ts": 991,
     "e2e/visual-harness.ts": 1650,
@@ -386,16 +379,15 @@
     "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1162,
     "src/db/safety/incident-reports.ts": 1419,
-    "src/db/schema/payments.ts": 1134,
+    "src/db/schema/payments.ts": 1132,
     "src/db/sites/dive-sites.ts": 1429,
     "src/db/training/course-forms.ts": 1827,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-series.ts": 1496,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
-    "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1220,
+    "src/lib/boarding/offline-manifests.ts": 1189,
     "src/lib/waivers/waivers.ts": 1299
   },
   "harness-module-mocks": {
@@ -469,10 +461,28 @@
         "files": {
           "src/app/s": "19302 -> 19304"
         }
+      },
+      {
+        "why": "Spanish courtesy copy beside the release and medical questions (#5094)",
+        "files": {
+          "src/app/(token)": "21245 -> 21304"
+        }
+      },
+      {
+        "why": "The diver's page can take the rest of a deposit fare: a button, its action and its test (#5107)",
+        "files": {
+          "src/app/(token)": "21304 -> 21339"
+        }
+      },
+      {
+        "why": "Prices that include tax say so on the trip page (#5110)",
+        "files": {
+          "src/app/s": "19304 -> 19318"
+        }
       }
     ],
-    "src/app/(token)": 21247,
-    "src/app/s": 19304
+    "src/app/(token)": 21339,
+    "src/app/s": 19318
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

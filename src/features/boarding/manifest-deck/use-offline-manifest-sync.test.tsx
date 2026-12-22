@@ -696,10 +696,12 @@ describe("useOfflineManifestSync on a network that stops answering", () => {
   it.each([
     ["sync_unreachable", "could not reach"],
     ["sync_paused", "sync paused; use manual roll call"],
+    ["shop_changed", ""],
     ["sign_in_required", "signed out; sign in again"],
   ] as const)("words a %s sync failure (mobile-dock-04)", async (code, words) => {
     vi.mocked(syncOfflineManifest).mockRejectedValue(new OfflineManifestError(code));
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
+    await waitFor(() => expect(syncOfflineManifest).toHaveBeenCalled());
     await waitFor(() => expect(result.current.message).toBe(words));
   });
 });

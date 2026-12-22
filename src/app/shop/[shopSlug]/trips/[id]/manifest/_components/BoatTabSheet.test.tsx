@@ -34,7 +34,6 @@ function renderSheet(diveLog: { heading: string; line: string } | null) {
           checkpoint: "after_dive_1",
           isDeparture: false,
           timezone: "America/New_York",
-          paper: true,
           idPrefix: "t1-sheet",
           divers: [
             diver({ bookingId: "b-1", fullName: "Meera Iyer", rollCall: boardedAt() }),

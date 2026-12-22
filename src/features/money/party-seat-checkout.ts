@@ -1,6 +1,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { type StartCheckoutOutcome, startBookingCheckout } from "@/db/money/checkouts";
+import {
+  depositBalanceOf,
+  type StartCheckoutOutcome,
+  startBalanceCheckout,
+  startBookingCheckout,
+} from "@/db/money/checkouts";
 import { bookings } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 
@@ -22,10 +27,14 @@ type StartCheckoutProvider = Parameters<typeof startBookingCheckout>[2];
  */
 export async function startPartySeatCheckout(
   db: AppDb,
-  input: Omit<StartCheckoutInput, "bookingIds"> & { leadBookingId: string; seatBookingId: string },
+  input: Omit<StartCheckoutInput, "bookingIds"> & {
+    leadBookingId: string;
+    seatBookingId: string;
+    describeBalance: Parameters<typeof startBalanceCheckout>[1]["describeLine"];
+  },
   checkout?: StartCheckoutProvider,
 ): Promise<StartCheckoutOutcome> {
-  const { leadBookingId, seatBookingId, ...checkoutInput } = input;
+  const { leadBookingId, seatBookingId, describeBalance, ...checkoutInput } = input;
   const [lead] = await db
     .select({ id: bookings.id })
     .from(bookings)
@@ -55,5 +64,12 @@ export async function startPartySeatCheckout(
     )
     .limit(1);
   if (!seat) return { ok: false, reason: "invalid" };
+  if (await depositBalanceOf(db, input.shopId, seat.id)) {
+    return startBalanceCheckout(
+      db,
+      { ...checkoutInput, bookingId: seat.id, describeLine: describeBalance },
+      checkout,
+    );
+  }
   return startBookingCheckout(db, { ...checkoutInput, bookingIds: [seat.id] }, checkout);
 }

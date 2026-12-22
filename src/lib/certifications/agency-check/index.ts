@@ -11,7 +11,7 @@
  * | `listed.ts` | the nitrox and specialty cards an agency page lists |
  */
 
-export { judgeAgencyPage } from "./judge";
+export { judgeAgencyPage, matchShowsNumber } from "./judge";
 export {
   agencyListedCards,
   DIVECHEK_RECORD,
@@ -26,6 +26,7 @@ export {
   agencyCheckQuery,
   alternateNameSplit,
   type CheckableAgency,
+  declaredCardLookup,
   isAgencyCheckableLevel,
   isCheckableAgency,
   isJudgedAgency,

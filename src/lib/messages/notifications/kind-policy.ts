@@ -48,6 +48,7 @@ export function notificationIsQueueable(notification: Notification): boolean {
     case "trip_reminder_24h":
     case "trip_recap":
     case "guardian_release_copy":
+    case "signed_release_copy":
     case "work_order_ready":
     case "gear_service_due":
     case "crew_schedule_change":
@@ -110,6 +111,8 @@ export function notificationIdempotencyKey(notification: Notification): string {
     // Never queued, so never written: not a promise of one copy per release.
     case "guardian_release_copy":
       return `guardian-release-copy/${notification.waiverRecordId}`;
+    case "signed_release_copy":
+      return `signed-release-copy/${notification.waiverRecordId}`;
     // Per booking in effect: two retryable failures leave one retry for one link.
     case "readiness_link":
       return notification.purpose

@@ -9,7 +9,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
-import { offlineRollCallInput, queueRollCallOnPhone } from "./queue-roll-call";
+import { offlineRollCallInput, queueRollCallOnPhone, refusedRollCallTaps } from "./queue-roll-call";
 
 vi.mock("@/features/boarding/offline", async (original) => ({
   ...(await original<typeof import("@/features/boarding/offline")>()),
@@ -119,6 +119,8 @@ describe("queueRollCallOnPhone", () => {
     tripId: "trip-1",
     checkpoint: "departure" as const,
     statement: { status: "boarded" as const },
+    clientEventId: "live-1",
+    observedEvidenceIds: ["server:seen-on-the-page"],
   };
 
   it("queues nothing with no copy on the phone", async () => {
@@ -136,20 +138,29 @@ describe("queueRollCallOnPhone", () => {
     const outcome = await queueRollCallOnPhone({
       ...tap,
       subject: { bookingId: "b-priya" },
-      clientEventId: "live-1",
     });
     expect(append).toHaveBeenCalledWith(
       "trip-1",
-      expect.objectContaining({ bookingId: "b-priya", status: "boarded", clientEventId: "live-1" }),
+      expect.objectContaining({
+        bookingId: "b-priya",
+        status: "boarded",
+        clientEventId: "live-1",
+        observedEvidenceIds: ["server:seen-on-the-page"],
+      }),
     );
-    expect(outcome).toEqual({ ok: true, event: event("live-1") });
+    expect(outcome).toEqual({ ok: true, event: event("live-1"), waiting: 3 });
   });
 
-  it("lets the store mint the id when the live attempt carried none", async () => {
+  it("counts only the taps still to send", async () => {
     load.mockResolvedValue(savedCopy());
-    append.mockResolvedValue(withEvents([event("minted")]));
-    await queueRollCallOnPhone({ ...tap, subject: { bookingId: "b-priya" } });
-    expect(append.mock.calls[0]?.[1]).not.toHaveProperty("clientEventId");
+    append.mockResolvedValue(
+      withEvents([{ ...event("sent"), syncStatus: "applied" }, event("live-1")]),
+    );
+    expect(await queueRollCallOnPhone({ ...tap, subject: { bookingId: "b-priya" } })).toMatchObject(
+      {
+        waiting: 1,
+      },
+    );
   });
 
   it("calls a store answer without the tap an error", async () => {
@@ -175,4 +186,14 @@ describe("queueRollCallOnPhone", () => {
       reason,
     });
   });
+});
+
+it("counts a tap as refused when DiveDay rejected it or left it for review", () => {
+  const events = [
+    { clientEventId: "waiting", syncStatus: "pending" },
+    { clientEventId: "sent", syncStatus: "applied" },
+    { clientEventId: "rejected", syncStatus: "rejected" },
+    { clientEventId: "for-review", syncStatus: "pending", reviewRequired: true },
+  ] as OfflineRollCallEvent[];
+  expect([...refusedRollCallTaps(events)]).toEqual(["rejected", "for-review"]);
 });

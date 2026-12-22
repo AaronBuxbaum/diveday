@@ -137,6 +137,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   crew_clash: ["owner", "manager", "instructor", "assistant_instructor", "divemaster", "captain"],
   // The clash's audience, for the clash's reason: the person away is as likely
   // to read it as the office that fixes it.
+  cover_needed: ["owner", "manager", "instructor", "assistant_instructor", "divemaster", "captain"],
   crew_away: ["owner", "manager", "instructor", "assistant_instructor", "divemaster", "captain"],
   crew_clash_sailed: [
     "owner",
@@ -348,6 +349,7 @@ export const TODAY_SEVERITY_TIERS = [
   // A hull or a person on two departures at once, then a roster that missed an away note.
   ["boat_clash"],
   ["crew_clash"],
+  ["cover_needed"],
   ["crew_away"],
   // A course session short of its instructor while its divers are supervised.
   ["instructor_missing"],

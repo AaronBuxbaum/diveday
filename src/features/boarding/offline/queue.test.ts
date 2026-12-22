@@ -6,11 +6,16 @@ import {
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { OfflineArrivalEvent, OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
-import { appendOfflineArrival, syncOfflineManifest } from "./queue";
-import { saveOfflineManifest } from "./storage";
+import {
+  appendOfflineArrival,
+  appendOfflineRollCall,
+  settleOfflineRollCall,
+  syncOfflineManifest,
+} from "./queue";
+import { loadOfflineManifest, saveOfflineManifest } from "./storage";
 
 const tripId = "11111111-1111-1111-1111-111111111111";
 const bookingId = "22222222-2222-2222-2222-222222222222";
@@ -106,4 +111,63 @@ it("sends a check-in the counter has not heard yet, and never one it already has
   await syncOfflineManifest(tripId, undefined, undefined, { refreshWhenQuiet: true });
 
   expect(sent).toEqual([[arrived.clientEventId], []]);
+});
+
+describe("settling one tap with the answer DiveDay gave it", () => {
+  const OCCURRED = "2026-08-01T12:31:00.000Z";
+  const events = async () => (await loadOfflineManifest(tripId))?.events;
+
+  async function twoTaps() {
+    await saveOfflineManifest(payload);
+    for (const clientEventId of ["tap-1", "tap-2"])
+      await appendOfflineRollCall(tripId, {
+        bookingId,
+        checkpoint: "departure",
+        status: "boarded",
+        clientEventId,
+      });
+  }
+
+  it("marks only that tap sent, with the time and revision DiveDay gave", async () => {
+    await twoTaps();
+    await settleOfflineRollCall(tripId, "tap-1", {
+      ok: true,
+      storedOccurredAt: OCCURRED,
+      snapshotRevision: 7,
+    });
+    const [first, second] = (await events()) ?? [];
+    expect(first).toMatchObject({
+      clientEventId: "tap-1",
+      syncStatus: "applied",
+      storedOccurredAt: OCCURRED,
+      syncedAtRevision: 7,
+    });
+    expect(second).toMatchObject({ clientEventId: "tap-2", syncStatus: "pending" });
+    expect(second).not.toHaveProperty("storedOccurredAt");
+  });
+
+  it("withdraws only the refused tap", async () => {
+    await twoTaps();
+    await settleOfflineRollCall(tripId, "tap-1", { ok: false });
+    expect(await events()).toMatchObject([{ clientEventId: "tap-2", syncStatus: "pending" }]);
+  });
+
+  it("never takes back a tap DiveDay already has", async () => {
+    await twoTaps();
+    await settleOfflineRollCall(tripId, "tap-1", { ok: true, storedOccurredAt: OCCURRED });
+    await settleOfflineRollCall(tripId, "tap-1", { ok: false });
+    expect((await events())?.[0]).toMatchObject({
+      clientEventId: "tap-1",
+      syncStatus: "applied",
+      storedOccurredAt: OCCURRED,
+    });
+  });
+
+  it("changes nothing for a tap this phone does not hold, or with no copy", async () => {
+    await expect(settleOfflineRollCall(tripId, "tap-1", { ok: false })).resolves.toBeUndefined();
+    expect(await loadOfflineManifest(tripId)).toBeNull();
+    await twoTaps();
+    await settleOfflineRollCall(tripId, "tap-9", { ok: false });
+    expect(await events()).toHaveLength(2);
+  });
 });

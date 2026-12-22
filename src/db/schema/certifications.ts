@@ -113,7 +113,7 @@ export const cards = pgTable(
     /**
      * **A stranger typed this about themselves** on a public form (ADR 20260814-self-declared-cards).
      * Admission believes a pending one at the sale; readiness does not at the boat
-     * (ADR 20260820-attested-at-booking-verified-at-boarding). Verifying it needs the card in hand.
+     * (ADR 20260814-self-declared-cards), which says what verifying it needs.
      */
     selfDeclaredAt: timestamp("self_declared_at", { withTimezone: true }),
     /**
@@ -212,7 +212,7 @@ export const cards = pgTable(
     // non-blank number. `is not null` leads because a CHECK passes on NULL.
     check(
       "cards_identifier_present_unless_unsighted",
-      sql`(${table.identifier} is not null and length(btrim(${table.identifier}, E' \\t\\n\\r\\f\\v')) > 0) or (${table.selfDeclaredAt} is not null and ${table.status} = 'pending') or (${table.issuedByShopAt} is not null and (${table.kind} = 'level' or ${table.status} = 'pending')) or (${table.listedFromCertificationId} is not null and ${table.kind} <> 'level' and ${table.status} = 'pending')`,
+      sql`(${table.identifier} is not null and length(btrim(${table.identifier}, E' \\t\\n\\r\\f\\v')) > 0) or (${table.selfDeclaredAt} is not null and (${table.status} = 'pending' or (${table.kind} = 'level' and ${table.agencyCheckedAt} is not null))) or (${table.issuedByShopAt} is not null and (${table.kind} = 'level' or ${table.status} = 'pending')) or (${table.listedFromCertificationId} is not null and ${table.kind} <> 'level' and ${table.status} = 'pending')`,
     ),
     sameShopKey(table.shopId, table.reviewedByPersonId, peopleWithRemoved),
     sameShopKey(table.shopId, table.agencyCheckVerdictByPersonId, peopleWithRemoved),

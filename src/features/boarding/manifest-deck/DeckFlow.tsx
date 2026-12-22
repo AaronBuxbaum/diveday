@@ -1,11 +1,14 @@
 "use client";
 
 import { createContext, type ReactNode, useContext, useRef, useState } from "react";
+import { PageBodyHydrated } from "@/components/PageBodyHydrated";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { controlClass, DateField } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, SHELL_TITLE_CLASS, SUB_TITLE_CLASS } from "@/components/ui/typography";
+import { useAfterDelay } from "@/components/use-after-delay";
+import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 
@@ -18,7 +21,6 @@ export type DeckPerson = {
   attention?: boolean;
   requiresReview?: boolean;
   status?: string;
-  observed?: string;
   eventId?: string;
   pending?: boolean;
   record: ReactNode;
@@ -26,40 +28,18 @@ export type DeckPerson = {
   details: ReactNode;
 };
 
-export type DeckCopy = {
-  title: string;
-  start: string;
-  next: string;
-  later: string;
-  find: string;
-  search: string;
-  home: string;
-  details: string;
-  exception: string;
-  pendingReceipt: string;
-  complete: string;
-  attention: string;
-  review: string;
-  empty: string;
-  observe: string;
-  now: string;
-  savedAboard: string;
-  savedAshore: string;
-  savedMissing: string;
-  observed: string;
-};
-
 type DeckMutation = {
   saved: (
     id: string,
     status: string,
-    receipt?: { observedAt?: string; pending?: boolean; eventId?: string; evidenceId?: string },
+    receipt?: { observedAt?: string; pending?: boolean; eventId?: string },
   ) => void;
   setBusy: (busy: boolean) => void;
   observedAt?: string;
   eventId?: string;
-  evidenceId?: string;
   setDeviceNotice: (message: string | null) => void;
+  held: boolean;
+  briefUndo?: boolean;
 };
 const DeckMutationContext = createContext<DeckMutation | null>(null);
 export const useDeckMutation = () => useContext(DeckMutationContext);
@@ -87,30 +67,27 @@ export function DeckPersonChip({
 
 function DeckFind({
   people,
-  copy,
-  query,
-  setQuery,
+  t,
   openPerson,
   navigationClass,
 }: {
   people: DeckPerson[];
-  copy: DeckCopy;
-  query: string;
-  setQuery: (value: string) => void;
+  t: OfflineManifestTranslator;
   openPerson: (id: string) => void;
   navigationClass: string;
 }) {
+  const [query, setQuery] = useState("");
   return (
     <div className="py-4">
       <label htmlFor="deck-find" className="sr-only">
-        {copy.search}
+        {t("manifest.deck.search")}
       </label>
       <input
         id="deck-find"
         type="search"
         className={controlClass}
         value={query}
-        placeholder={copy.search}
+        placeholder={t("manifest.deck.search")}
         onChange={(event) => setQuery(event.target.value)}
       />
       <ul className="mt-3 divide-y divide-border">
@@ -134,19 +111,19 @@ function DeckFind({
             </li>
           ))}
       </ul>
-      {!people.length ? <p>{copy.empty}</p> : null}
+      {!people.length ? <p>{t("manifest.deck.empty")}</p> : null}
     </div>
   );
 }
 
 function DeckObservation({
-  copy,
+  t,
   timeZone,
   busy,
   value,
   onChange,
 }: {
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   timeZone: string;
   busy: boolean;
   value: string;
@@ -155,7 +132,7 @@ function DeckObservation({
   return (
     <div>
       <label htmlFor="deck-observed-at" className="block text-sm font-semibold">
-        {copy.observe} · {timeZone}
+        {t("manifest.deck.observe")} · {timeZone}
       </label>
       <DateField
         id="deck-observed-at"
@@ -171,7 +148,7 @@ function DeckObservation({
         className={buttonClass({ variant: "link" })}
         onClick={() => onChange("")}
       >
-        {copy.now}
+        {t("manifest.deck.now")}
       </button>
     </div>
   );
@@ -194,7 +171,7 @@ function observationInstant(observation: string, timeZone: string) {
 }
 
 function DeckFooter({
-  copy,
+  t,
   busy,
   timeZone,
   observation,
@@ -203,7 +180,7 @@ function DeckFooter({
   onFind,
   onObservation,
 }: {
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   busy: boolean;
   timeZone: string;
   observation: string;
@@ -220,16 +197,16 @@ function DeckFooter({
         className={buttonClass({ variant: "link", className: "min-h-11" })}
         onClick={onFind}
       >
-        {copy.find}
+        {t("manifest.deck.find")}
       </button>
       <details ref={detailsRef} className="group/more contents [&::details-content]:col-span-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-          {copy.details}
+          {t("manifest.deck.details")}
           <DisclosureCaret direction="down" className="size-4 group-open/more:rotate-180" />
         </summary>
         <div className="col-span-2 mt-4 space-y-6">
           <DeckObservation
-            {...{ copy, timeZone, busy }}
+            {...{ t, timeZone, busy }}
             value={observation}
             onChange={onObservation}
           />
@@ -249,8 +226,7 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
           name={person.name}
           photoPath={person.photoPath}
           size="lg"
-          // The face is for knowing who to record. Once the receipt names
-          // what was recorded, a short phone gives its room to Next person.
+          // Once the receipt says who, a short phone gives the face's room to Next person.
           // mutation-ok: a media-query class only; jsdom has no viewport height
           className={receipt ? "[@media(max-height:640px)]:hidden" : ""}
         />
@@ -263,9 +239,109 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
   );
 }
 
+export const RECEIPT_MS = 1200;
+const DOUBLE_TAP_GUARD_MS = 600;
+
+type DeckReceipt = {
+  id: string;
+  status: string;
+  observedAt?: string;
+  pending?: boolean;
+  eventId?: string;
+};
+
+function receiptWords(t: OfflineManifestTranslator, receipt: DeckReceipt, isDeparture: boolean) {
+  if (receipt.status === "boarded") return t("manifest.deck.savedAboard");
+  return isDeparture ? t("manifest.deck.savedAshore") : t("manifest.deck.savedMissing");
+}
+
+function deliveryWords(t: OfflineManifestTranslator, receipt: DeckReceipt, person: DeckPerson) {
+  const pending =
+    receipt.eventId && receipt.eventId === person.eventId ? person.pending : receipt.pending;
+  return pending ? t("manifest.deck.pendingReceipt") : t("manifest.deck.sentReceipt");
+}
+
+function DeckLastReceipt({
+  person,
+  receipt,
+  t,
+  isDeparture,
+}: {
+  person: DeckPerson;
+  receipt: DeckReceipt;
+  t: OfflineManifestTranslator;
+  isDeparture: boolean;
+}) {
+  const deck = useDeckMutation();
+  return (
+    <div
+      data-deck-receipt={person.id}
+      className="mt-2 flex items-center justify-between gap-3 border-b border-border text-sm"
+    >
+      <p className="min-w-0 wrap-anywhere">
+        <span className="font-semibold">{person.name}</span>
+        {" · "}
+        {receiptWords(t, receipt, isDeparture)}
+        {" · "}
+        {deliveryWords(t, receipt, person)}
+      </p>
+      <DeckMutationContext.Provider
+        value={deck && { ...deck, eventId: receipt.eventId, briefUndo: true }}
+      >
+        {person.undo}
+      </DeckMutationContext.Provider>
+    </div>
+  );
+}
+
+function DeckHome({
+  t,
+  complete,
+  hasAttention,
+  empty,
+  onAttention,
+  onStart,
+}: {
+  t: OfflineManifestTranslator;
+  complete: boolean;
+  hasAttention: boolean;
+  empty: boolean;
+  onAttention: () => void;
+  onStart: () => void;
+}) {
+  const primaryClass = buttonClass({ size: "deck", className: "w-full" });
+  return (
+    <div className="flex min-h-52 flex-col justify-center gap-4 py-6">
+      {complete && !hasAttention ? (
+        <p className={SUB_TITLE_CLASS} role="status">
+          {t("manifest.deck.complete")}
+        </p>
+      ) : null}
+      {hasAttention ? (
+        <button type="button" className={primaryClass} onClick={onAttention}>
+          {t("manifest.deck.review")}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className={
+          // mutation-ok: which of two button styles; the Review button above takes the lead
+          hasAttention
+            ? buttonClass({ variant: "secondary", size: "boat", className: "w-full" })
+            : primaryClass
+        }
+        disabled={empty}
+        onClick={onStart}
+      >
+        {t("manifest.deck.start")}
+      </button>
+    </div>
+  );
+}
+
 export function DeckFlow({
   people,
-  copy,
+  t,
   checkpoint,
   progress,
   complete,
@@ -278,9 +354,10 @@ export function DeckFlow({
   exit,
   isDeparture = false,
   locale,
+  refusedTaps,
 }: {
   people: DeckPerson[];
-  copy: DeckCopy;
+  t: OfflineManifestTranslator;
   checkpoint: ReactNode;
   progress: string;
   complete: boolean;
@@ -293,25 +370,23 @@ export function DeckFlow({
   exit?: ReactNode;
   isDeparture?: boolean;
   locale: string;
+  refusedTaps?: ReadonlySet<string>;
 }) {
-  const [screen, setScreen] = useState<"home" | "person" | "receipt" | "find" | "attention">(
+  const [openScreen, setScreen] = useState<"home" | "person" | "receipt" | "find" | "attention">(
     "home",
   );
   const [selected, setSelected] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [exception, setException] = useState(false);
   const [observation, setObservation] = useState("");
-  const [receipt, setReceipt] = useState<{
-    id: string;
-    status: string;
-    observedAt?: string;
-    pending?: boolean;
-    eventId?: string;
-    evidenceId?: string;
-  } | null>(null);
+  const [lastReceipt, setReceipt] = useState<DeckReceipt | null>(null);
+  const receipt =
+    lastReceipt?.eventId && refusedTaps?.has(lastReceipt.eventId) ? null : lastReceipt;
+  const screen = openScreen === "receipt" && !receipt ? "person" : openScreen;
   const [deviceNotice, setDeviceNotice] = useState<string | null>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [held, setHeld] = useState(false);
+  useAfterDelay(held, DOUBLE_TAP_GUARD_MS, () => setHeld(false));
   const observedAt = observationInstant(observation, timeZone);
   const person = people.find((item) => item.id === selected);
   const hasAttention = Boolean(attention) || people.some((item) => item.attention);
@@ -327,6 +402,21 @@ export function DeckFlow({
     if (candidate) openPerson(candidate.id);
     else setScreen("home");
   };
+  const goOn = () => {
+    setHeld(true);
+    next();
+  };
+  const last = receipt ? people.find((item) => item.id === receipt.id) : undefined;
+  const lastStands =
+    last && (screen === "home" || (screen === "person" && selected !== last.id)) ? last : null;
+  useAfterDelay(
+    screen === "receipt" && receipt?.status === "boarded" && !person?.requiresReview && !busy,
+    RECEIPT_MS,
+    () => {
+      const reading = document.activeElement?.closest("[data-deck-receipt]");
+      if (!reading && !detailsRef.current?.open) goOn();
+    },
+  );
   const navigationClass = buttonClass({ variant: "secondary", size: "boat", className: "w-full" });
   const primaryClass = buttonClass({ size: "deck", className: "w-full" });
   return (
@@ -335,15 +425,15 @@ export function DeckFlow({
         saved: (id, status, evidence) => {
           if (!people.some((item) => item.id === id)) return;
           setSelected(id);
-          setReceipt({ id, status, ...evidence });
+          setReceipt(status === "cleared" ? null : { id, status, ...evidence });
           setException(false);
           setScreen(status === "cleared" ? "person" : "receipt");
         },
         setBusy,
         observedAt,
         eventId: receipt?.id === selected ? receipt.eventId : undefined,
-        evidenceId: receipt?.id === selected ? receipt.evidenceId : undefined,
         setDeviceNotice,
+        held,
       }}
     >
       <DeckOpenPersonContext.Provider
@@ -358,18 +448,18 @@ export function DeckFlow({
           data-device-text-deck
           data-deck-screen={screen}
           className="mx-auto w-full max-w-xl"
-          aria-label={copy.title}
+          aria-label={t("manifest.deck.title")}
         >
           <div data-device-text-deck-header className="flex items-center justify-between gap-3">
-            <h1 className={ITEM_TITLE_CLASS} aria-label={copy.title}>
+            <h1 className={ITEM_TITLE_CLASS} aria-label={t("manifest.deck.title")}>
               <button
                 type="button"
                 disabled={busy}
-                aria-label={copy.home}
+                aria-label={t("manifest.deck.home")}
                 className={buttonClass({ variant: "link", flush: "padded" })}
                 onClick={() => setScreen("home")}
               >
-                {copy.title}
+                {t("manifest.deck.title")}
               </button>
             </h1>
             {exit}
@@ -394,7 +484,7 @@ export function DeckFlow({
           ) : null}
           {observation ? (
             <p className="mt-1 text-sm font-semibold text-warning-strong">
-              {copy.observe}: {observation.replace("T", " ")} · {timeZone}
+              {t("manifest.deck.observe")}: {observation.replace("T", " ")} · {timeZone}
             </p>
           ) : null}
           {delivery ? (
@@ -403,6 +493,9 @@ export function DeckFlow({
             </div>
           ) : null}
           {screen === "home" ? homeNotice : null}
+          {receipt && lastStands ? (
+            <DeckLastReceipt person={lastStands} {...{ receipt, t, isDeparture }} />
+          ) : null}
           {hasAttention && screen !== "attention" ? (
             <button
               type="button"
@@ -410,71 +503,47 @@ export function DeckFlow({
               className={buttonClass({ variant: "danger", className: "mt-3 w-full" })}
               onClick={() => setScreen("attention")}
             >
-              {copy.attention}
+              {t("manifest.deck.attention")}
             </button>
           ) : null}
           {screen === "home" ? (
-            <div className="flex min-h-52 flex-col justify-center gap-4 py-6">
-              {complete && !hasAttention ? (
-                <p className={SUB_TITLE_CLASS} role="status">
-                  {copy.complete}
-                </p>
-              ) : null}
-              {hasAttention ? (
-                <button
-                  type="button"
-                  className={primaryClass}
-                  onClick={() => setScreen("attention")}
-                >
-                  {copy.review}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                // mutation-ok: which of two button styles; the Review button above takes the lead
-                className={hasAttention ? navigationClass : primaryClass}
-                disabled={!people.length}
-                onClick={() => {
-                  const first = people.find((item) => item.outstanding) || people[0];
-                  // mutation-ok: the button is disabled with nobody on the list, so first is set
-                  if (first) openPerson(first.id);
-                }}
-              >
-                {copy.start}
-              </button>
-            </div>
+            <DeckHome
+              {...{ t, complete, hasAttention }}
+              empty={!people.length}
+              onAttention={() => setScreen("attention")}
+              onStart={() => {
+                const first = people.find((item) => item.outstanding) || people[0];
+                // mutation-ok: the button is disabled with nobody on the list, so first is set
+                if (first) openPerson(first.id);
+              }}
+            />
           ) : null}
           {(screen === "person" || screen === "receipt") && person ? (
-            <div className="py-2" key={person.id}>
+            <div
+              className="py-2"
+              key={person.id}
+              data-deck-receipt={screen === "receipt" ? person.id : undefined}
+            >
               <DeckPersonHeading
                 person={person}
                 // mutation-ok: the receipt flag only hides the face on a short viewport
                 receipt={screen === "receipt"}
               />
-              {screen === "receipt" ? (
+              {screen === "receipt" && receipt ? (
                 <>
-                  <p className={`mt-2 ${ITEM_TITLE_CLASS}`} role="status">
-                    {receipt?.status === "boarded"
-                      ? copy.savedAboard
-                      : isDeparture
-                        ? copy.savedAshore
-                        : copy.savedMissing}
-                  </p>
-                  {receipt?.id === person.id &&
-                  (receipt.eventId && receipt.eventId === person.eventId
-                    ? person.pending
-                    : receipt.pending) ? (
-                    <p className="mt-1 text-base">{copy.pendingReceipt}</p>
-                  ) : null}
-                  {receipt?.id === person.id && receipt.observedAt ? (
+                  <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
+                    <p className={ITEM_TITLE_CLASS} role="status">
+                      {receiptWords(t, receipt, isDeparture)}
+                    </p>
+                    <p className="text-base">{deliveryWords(t, receipt, person)}</p>
+                  </div>
+                  {receipt.observedAt ? (
                     <p className="mt-1 text-sm">
-                      {copy.observed}:{" "}
+                      {t("manifest.deck.observedLabel")}:{" "}
                       <time dateTime={receipt.observedAt}>
                         {formatDateTimeTz(new Date(receipt.observedAt), locale, timeZone)}
                       </time>
                     </p>
-                  ) : receipt?.eventId && receipt.eventId === person.eventId && person.observed ? (
-                    <p className="mt-1 text-sm">{person.observed}</p>
                   ) : null}
                   {person.requiresReview ? (
                     <button
@@ -482,7 +551,7 @@ export function DeckFlow({
                       className={`${navigationClass} mt-4`}
                       onClick={() => setException(true)}
                     >
-                      {copy.review}
+                      {t("manifest.deck.review")}
                     </button>
                   ) : (
                     <div className="mt-2">{person.undo}</div>
@@ -491,9 +560,9 @@ export function DeckFlow({
                     type="button"
                     disabled={busy}
                     className={`${primaryClass} mt-2`}
-                    onClick={next}
+                    onClick={goOn}
                   >
-                    {copy.next}
+                    {t("manifest.deck.next")}
                   </button>
                 </>
               ) : (
@@ -501,7 +570,7 @@ export function DeckFlow({
                   {person.status ? (
                     <p className="mt-2 text-sm font-semibold">{person.status}</p>
                   ) : null}
-                  <div className="mt-5">{person.record}</div>
+                  <div className="mt-5 [@media(max-height:640px)]:mt-2">{person.record}</div>
                   <div data-device-text-deck-pair className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -509,7 +578,7 @@ export function DeckFlow({
                       className={buttonClass({ variant: "link", flush: true, className: "w-full" })}
                       onClick={() => setException((value) => !value)}
                     >
-                      {copy.exception}
+                      {t("manifest.deck.exception")}
                     </button>
                     <button
                       type="button"
@@ -517,7 +586,7 @@ export function DeckFlow({
                       className={buttonClass({ variant: "link", flush: true, className: "w-full" })}
                       onClick={next}
                     >
-                      {copy.later}
+                      {t("manifest.deck.later")}
                     </button>
                   </div>
                 </>
@@ -525,9 +594,7 @@ export function DeckFlow({
               {exception ? <div className="mt-5">{person.details}</div> : null}
             </div>
           ) : null}
-          {screen === "find" ? (
-            <DeckFind {...{ people, copy, query, setQuery, openPerson, navigationClass }} />
-          ) : null}
+          {screen === "find" ? <DeckFind {...{ people, t, openPerson, navigationClass }} /> : null}
           {screen === "attention" ? (
             <div className="space-y-4 py-4">
               {attention}
@@ -550,11 +617,12 @@ export function DeckFlow({
             </div>
           ) : null}
           <DeckFooter
-            {...{ copy, busy, timeZone, observation, details }}
+            {...{ t, busy, timeZone, observation, details }}
             detailsRef={detailsRef}
             onFind={() => setScreen("find")}
             onObservation={setObservation}
           />
+          <PageBodyHydrated />
         </section>
       </DeckOpenPersonContext.Provider>
     </DeckMutationContext.Provider>

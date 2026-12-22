@@ -86,6 +86,8 @@ export async function listStaff(
 const tripCrewRoleRank = (column: typeof tripAssignments.tripRole) =>
   sql`CASE ${column} WHEN 'captain' THEN 0 WHEN 'divemaster' THEN 1 WHEN 'instructor' THEN 2 WHEN 'crew' THEN 3 ELSE 4 END`;
 
+type RosteredCrew = { personId: string; tripRole: TripCrewRole | null; coverAsked?: true };
+
 /**
  * A trip's crew with the job each is rostered to do on it (null = not
  * specified, ADR 20260803-per-trip-crew-role). Same tenancy proof as
@@ -96,7 +98,7 @@ export async function getTripCrewAssignments(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<{ personId: string; tripRole: TripCrewRole | null }[]> {
+): Promise<RosteredCrew[]> {
   const byTrip = await getTripCrewAssignmentsByTrip(db, shopId, [tripId]);
   return byTrip.get(tripId) ?? [];
 }
@@ -110,14 +112,15 @@ export async function getTripCrewAssignmentsByTrip(
   db: DbExecutor,
   shopId: string,
   tripIds: string[],
-): Promise<Map<string, { personId: string; tripRole: TripCrewRole | null }[]>> {
-  const byTrip = new Map<string, { personId: string; tripRole: TripCrewRole | null }[]>();
+): Promise<Map<string, RosteredCrew[]>> {
+  const byTrip = new Map<string, RosteredCrew[]>();
   if (tripIds.length === 0) return byTrip;
   const rows = await db
     .select({
       tripId: tripAssignments.tripId,
       personId: tripAssignments.personId,
       tripRole: tripAssignments.tripRole,
+      coverAskedAt: tripAssignments.coverAskedAt,
     })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
@@ -134,9 +137,9 @@ export async function getTripCrewAssignmentsByTrip(
       asc(peopleWithRemoved.fullName),
       asc(peopleWithRemoved.id),
     );
-  for (const { tripId, personId, tripRole } of rows) {
+  for (const { tripId, personId, tripRole, coverAskedAt } of rows) {
     const crew = byTrip.get(tripId) ?? [];
-    crew.push({ personId, tripRole });
+    crew.push({ personId, tripRole, ...(coverAskedAt ? { coverAsked: true as const } : {}) });
     byTrip.set(tripId, crew);
   }
   return byTrip;

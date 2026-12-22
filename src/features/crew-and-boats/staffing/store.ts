@@ -20,11 +20,16 @@ import {
   trips,
   tripsWithDeleted,
 } from "@/db/schema/index";
-import { courseCrewCountsByTrip, NO_SUPERVISION } from "@/db/training/course-crew-counts";
+import {
+  type CrewCover,
+  courseCrewCountsByTrip,
+  NO_SUPERVISION,
+} from "@/db/training/course-crew-counts";
 import { bookedDiversCount, listStaff, type StaffPerson, seatNotCancelled } from "@/db/trips/trips";
 import { DEFAULT_DIVERS_PER_DIVEMASTER } from "@/features/crew-and-boats/divemaster-ratio";
 import {
   crewGapFor,
+  gapWithCover,
   type StaffGapCode,
   type TripMeeting,
 } from "@/features/crew-and-boats/staffing-week";
@@ -135,6 +140,7 @@ type StaffingGapTrip = {
   ratingLapsed: boolean;
   /** An issue date after the first dive day is the reason the count is unverified. */
   ratingUnverified?: boolean;
+  cover: CrewCover[];
 };
 
 export type StaffingView = {
@@ -393,7 +399,8 @@ export async function getStaffingView(
     // whether a lapse is what opened it, so the chip names a lapse only on a
     // gap the roster would not have drawn — never on every departure where
     // somebody aboard holds a card that isn't current.
-    const gap = gapCodeFor(entry, counts);
+    const short = gapCodeFor(entry, counts);
+    const gap = gapWithCover(short, counts.cover.length);
     if (gap === null) continue;
     gapTrips.push({
       tripId: entry.trip.id,
@@ -401,8 +408,9 @@ export async function getStaffingView(
       startsAt: entry.trip.startsAt,
       gap,
       meetings: meetingsFor(entry.trip),
-      ratingLapsed: gapCodeFor(entry, counts.roster) !== gap,
-      ...(counts.unverified?.length && gapCodeFor(entry, counts.roster) !== gap
+      cover: counts.cover,
+      ratingLapsed: short === gap && gapCodeFor(entry, counts.roster) !== gap,
+      ...(counts.unverified?.length && short === gap && gapCodeFor(entry, counts.roster) !== gap
         ? { ratingUnverified: true }
         : {}),
     });

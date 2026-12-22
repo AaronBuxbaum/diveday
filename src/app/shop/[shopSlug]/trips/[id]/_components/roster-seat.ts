@@ -510,7 +510,9 @@ function paymentSourceText(
         : paymentSourceCode === "mixed"
           ? t("trips.roster.paymentSourceMixed")
           : paymentSourceCode === "online"
-            ? t("trips.roster.paymentSourceOnline")
+            ? markFacts?.balancePaid
+              ? t("trips.roster.paymentSourceBalanceOnline")
+              : t("trips.roster.paymentSourceOnline")
             : paymentSourceCode === "package"
               ? t("trips.roster.paymentSourcePackage")
               : paymentSourceCode === "counter"

@@ -28,6 +28,7 @@ describe("KIND_SEVERITY", () => {
       ["uncrewed_departure"],
       ["boat_clash"],
       ["crew_clash"],
+      ["cover_needed"],
       ["crew_away"],
       ["instructor_missing"],
       ["nitrox_gate"],

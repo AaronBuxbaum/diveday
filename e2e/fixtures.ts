@@ -108,20 +108,20 @@ export async function settleStaffHydration(
   }
   const { pathname, searchParams } = url;
   if (!pathname.startsWith("/shop/")) return;
-  // Only the ordinary Trip page renders PageBodyHydrated. The pass, packet,
+  // Only the ordinary Trip page and its Deck must render PageBodyHydrated. The pass, packet,
   // and blowout replace it; a missing trip instead renders the staff 404.
-  const tripPage = /^\/shop\/[^/]+\/trips\/[^/]+\/?$/.test(pathname);
+  const tripPage = /^\/shop\/[^/]+\/trips\/[^/]+(?:\/manifest)?\/?$/.test(pathname);
   const alternate = ["pass", "print", "blowout"].some((key) => searchParams.has(key));
   if (tripPage && !alternate && options.requireTripBody !== false) {
     await expect(
       page.locator(`${PAGE_BODY_PROBE}:visible, main#staff-session-content:visible`).first(),
       `${pathname} loaded, but neither its Trip body nor its not-found page appeared`,
     ).toBeVisible();
-    await expect(
-      page.locator(`${PAGE_BODY_PROBE}:not([data-hydrated="true"]):visible`),
-      `${pathname} loaded, but React never took over its page body`,
-    ).toHaveCount(0);
   }
+  await expect(
+    page.locator(`${PAGE_BODY_PROBE}:not([data-hydrated="true"]):visible`),
+    `${pathname} loaded, but React never took over its page body`,
+  ).toHaveCount(0);
   const triggers = page.locator(STAFF_HYDRATION_PROBE);
   if ((await triggers.count()) === 0) return;
   await expect(
@@ -132,10 +132,6 @@ export async function settleStaffHydration(
   await expect(
     page.locator(`${STAFF_NAV_PROBE}:not([data-hydrated="true"])`),
     `${pathname} loaded, but React never took over its section nav`,
-  ).toHaveCount(0);
-  await expect(
-    page.locator(`${PAGE_BODY_PROBE}:not([data-hydrated="true"]):visible`),
-    `${pathname} loaded, but React never took over its page body`,
   ).toHaveCount(0);
   // A disclosure toggled while React adopts it loses the click. Only the ones in view: a route kept
   // behind the screen (a hidden Activity) never runs its effects.

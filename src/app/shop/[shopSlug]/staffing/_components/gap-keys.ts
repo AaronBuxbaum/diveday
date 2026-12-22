@@ -13,5 +13,6 @@ export const STAFF_GAP_KEYS = {
   over_ratio_instructor: "trips.pulse.overRatioInstructor",
   uncrewed_course: "today.actionKind.uncrewed_course",
   uncrewed_departure: "today.actionKind.uncrewed_departure",
+  cover_needed: "today.actionKind.cover_needed",
   crew_below_target: "today.actionKind.crew_below_target",
 } as const satisfies Record<StaffGapCode, StaffMessageKey>;

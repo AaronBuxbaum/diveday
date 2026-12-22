@@ -14,7 +14,7 @@ import {
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
-import { offlineTripView } from "@/features/boarding/offline-manifest/trip-view";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import { staffSoulsOnBoardLine } from "@/i18n/participant-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { physicalPeople } from "@/lib/boarding/manifest-person-counts";

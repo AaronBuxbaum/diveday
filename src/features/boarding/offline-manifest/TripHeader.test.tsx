@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { anOfflineChecklistEvent } from "@/test/offline-manifest";
 import { controls, savedCopy, view } from "./section-fixtures.test-support";
 import { OfflineTripHeader } from "./TripHeader";
-import { offlineTripView } from "./trip-view";
 
 afterEach(() => {
   cleanup();

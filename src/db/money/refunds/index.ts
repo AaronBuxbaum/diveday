@@ -1,11 +1,11 @@
 /**
- * Booking refunds — the door. Everything outside this folder imports
- * `@/db/money/refunds`; the siblings import each other by file.
+ * Booking refunds: import `@/db/money/refunds` from outside; the siblings import each other by file.
  *
  * | Sibling | What lives there |
  * | --- | --- |
  * | `cancellation.ts` | the refund a diver's cancellation owes, claimed once and parked while a reversal is open |
  * | `shop-cancellation.ts` | the refund owed when the shop cancels a seat or a departure |
+ * | `seat-refund.ts` | giving a seat's money back, one Stripe charge at a time |
  * | `external.ts` | refunds made in Stripe's dashboard, recorded and applied |
  */
 

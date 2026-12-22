@@ -5,6 +5,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import type { OfflineManifestUpcomingResponse } from "../src/lib/boarding/offline-manifests";
 import { clientRollCallEvidenceId } from "../src/lib/boarding/roll-call-causality";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
@@ -80,12 +81,7 @@ async function recordNamed(page: Page, name: string) {
   await page
     .getByRole("button", { name: staff("manifest.deck.record", { name }), exact: true })
     .click();
-  await expect(
-    page.locator('[data-deck-screen="receipt"]').getByRole("heading", { name, exact: true }),
-  ).toBeVisible();
-  await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
-    staff("manifest.deck.savedAboard"),
-  );
+  await expect(deckReceipt(page, name)).toContainText(staff("manifest.deck.savedAboard"));
 }
 
 /** The saved copy has finished its opening sync, so a cut network interrupts nothing in flight. */
@@ -211,7 +207,7 @@ for (const role of ["diver", "crew"] as const) {
         const offlineRow = await savedDetails(page, personName, role);
         await offlineRow.getByText("Not back aboard?", { exact: true }).click();
         await offlineRow.getByRole("button", { name: "Mark not back aboard", exact: true }).click();
-        await expect(page.locator('[data-deck-screen="receipt"]')).toContainText(
+        await expect(deckReceipt(page, personName)).toContainText(
           staff("manifest.deck.savedMissing"),
         );
         await otherPhone.count("boarded");
@@ -261,9 +257,7 @@ for (const role of ["diver", "crew"] as const) {
       const resolve = confirmAboardButton(page);
       await expectBothStatements(page);
       await resolve.click();
-      const receipt = page.locator('[data-deck-screen="receipt"]');
-      await expect(receipt.getByRole("heading", { name: personName, exact: true })).toBeVisible();
-      await expect(receipt).toContainText(staff("manifest.deck.savedAboard"));
+      await expect(deckReceipt(page, personName)).toContainText(staff("manifest.deck.savedAboard"));
       await expect(resolve).toHaveCount(0);
     });
 

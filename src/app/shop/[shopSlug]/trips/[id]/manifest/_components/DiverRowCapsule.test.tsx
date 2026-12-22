@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readinessStatusText } from "@/i18n/readiness-labels";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
@@ -12,6 +12,7 @@ import {
   diver,
   notBackAt,
   renderList,
+  renderOnDeck,
   t,
 } from "./diver-roll-call-test-fixtures";
 import { diverRowState } from "./diver-row-state";
@@ -40,7 +41,7 @@ describe("the earlier-refusal capsule", () => {
   const CAPSULE = "Physician said no before";
 
   function capsuleOf(container: HTMLElement) {
-    return container.querySelector(".basis-full");
+    return container.querySelector("[data-person-row-flags]");
   }
 
   it("puts a warning capsule on the row", () => {
@@ -69,11 +70,10 @@ describe("the earlier-refusal capsule", () => {
     const { container } = renderList({ divers });
     expect(capsuleOf(container)).toHaveTextContent("Riding only: MD said no");
     expect(capsuleOf(container)).not.toHaveTextContent(CAPSULE);
-    const sheet = renderList({ divers, paper: true }).container;
+    const sheet = renderOnDeck({ divers }).container;
     expect(sheet.textContent).toMatch(
       /A physician did not clear this person on Sep\s4,\s2026: riding only, not in the water/,
     );
-    expect(within(sheet).getByText(CAPSULE)).toBeDefined();
   });
 
   it("is short in Spanish too", () => {
@@ -123,10 +123,10 @@ describe("the earlier-refusal capsule", () => {
     ];
     const screenFace = renderList({ divers });
     const row = screen.getByRole("listitem");
-    expect(row.querySelector(".basis-full")).toHaveTextContent(CAPSULE);
-    expect(row.querySelector(".basis-full")).not.toHaveTextContent("Minor");
+    expect(row.querySelector("[data-person-row-flags]")).toHaveTextContent(CAPSULE);
+    expect(row.querySelector("[data-person-row-flags]")).not.toHaveTextContent("Minor");
     screenFace.unmount();
-    renderList({ divers, paper: true });
+    renderList({ divers });
     expect(screen.getAllByText("Minor · age 13").length).toBeGreaterThan(0);
   });
 
@@ -147,15 +147,13 @@ describe("the earlier-refusal capsule", () => {
         rollCall: notBackAt(),
       }),
     ];
-    const { container } = renderList({ divers });
-    expect(capsuleOf(container)).toBeNull();
-    expect(screen.queryAllByText(CAPSULE)).toHaveLength(0);
-    expect(screen.queryAllByText(/Minor/)).toHaveLength(0);
+    const deck = renderOnDeck({ divers });
+    expect(deck.container.querySelector("[data-deck-flags]")).not.toHaveTextContent(CAPSULE);
+    expect(deck.container.querySelector("[data-deck-flags]")).not.toHaveTextContent("Minor");
+    expect(within(deck.container).getByText("Minor · age 13")).toBeVisible();
+    deck.unmount();
 
-    fireEvent.click(screen.getByRole("button", { name: "Open details for Meera Iyer" }));
-    expect(within(screen.getByRole("dialog")).getByText("Minor · age 13")).toBeDefined();
-
-    const printed = renderList({ divers, paper: true }).container;
+    const printed = renderList({ divers }).container;
     expect(printed).toHaveTextContent(
       /A physician did not clear this person on .* \(earlier waiver\)/,
     );
@@ -180,7 +178,7 @@ describe("the earlier-refusal capsule", () => {
     ];
     const { container } = renderList({ checkpoint: "departure", divers });
     expect(capsuleOf(container)).toHaveTextContent(CAPSULE);
-    const printed = renderList({ checkpoint: "departure", divers, paper: true }).container;
+    const printed = renderList({ checkpoint: "departure", divers }).container;
     // Once, on the summary line the row drew; the restated facts add no second.
     expect(within(printed).queryAllByText(CAPSULE)).toHaveLength(1);
   });
@@ -196,7 +194,6 @@ describe("the earlier-refusal capsule", () => {
     } as TripManifest["divers"][number]["medicalWaiver"];
     const { container } = renderList({
       divers: [diver({ medicalWaiver: evaluated })],
-      paper: true,
     });
     expect(container.textContent).toMatch(/did not clear this person on Aug\s3,\s2026/);
   });
@@ -308,7 +305,7 @@ describe("a blocked diver marked aboard at the dock", () => {
       ],
     });
     expect(onScreen("Buddy not back aboard").length).toBeGreaterThan(0);
-    expect(onScreen("Blocked")).toHaveLength(0);
+    expect(document.querySelector("[data-person-row-flags]")).not.toHaveTextContent("Blocked");
   });
 });
 
@@ -325,8 +322,10 @@ describe("the unresolved-referral capsule", () => {
 
   it("puts a warning capsule on the row, and dates the referral with its year", () => {
     const { container } = renderList({ divers: [diver({ medicalWaiver: referred })] });
-    expect(container.querySelector(".basis-full")).toHaveTextContent("Referral still open");
-    const sheet = renderList({ divers: [diver({ medicalWaiver: referred })], paper: true });
+    expect(container.querySelector("[data-person-row-flags]")).toHaveTextContent(
+      "Referral still open",
+    );
+    const sheet = renderList({ divers: [diver({ medicalWaiver: referred })] });
     expect(sheet.container.textContent).toMatch(
       /Referred to a physician on Jun\s10,\s2026; re-signed with no physician clearance on file/,
     );
@@ -338,8 +337,12 @@ describe("the unresolved-referral capsule", () => {
       overriddenRefusal: { recordId: "w", at: new Date("2026-05-02T16:00:00.000Z") },
     } as TripManifest["divers"][number]["medicalWaiver"];
     const { container } = renderList({ divers: [diver({ medicalWaiver: both })] });
-    expect(container.querySelector(".basis-full")).toHaveTextContent("Physician said no before");
-    expect(container.querySelector(".basis-full")).not.toHaveTextContent("Referral still open");
+    expect(container.querySelector("[data-person-row-flags]")).toHaveTextContent(
+      "Physician said no before",
+    );
+    expect(container.querySelector("[data-person-row-flags]")).not.toHaveTextContent(
+      "Referral still open",
+    );
   });
 
   it("is short in Spanish too", () => {
@@ -347,7 +350,7 @@ describe("the unresolved-referral capsule", () => {
       divers: [diver({ medicalWaiver: referred })],
       locale: "es-ES",
     });
-    const text = container.querySelector(".basis-full")?.textContent ?? "";
+    const text = container.querySelector("[data-person-row-flags]")?.textContent ?? "";
     expect(text.length).toBeGreaterThan(0);
     expect(text.length).toBeLessThanOrEqual(24);
   });
@@ -380,7 +383,7 @@ describe("the riding-only capsules", () => {
           ],
           locale,
         });
-        const capsule = container.querySelector<HTMLElement>(".basis-full");
+        const capsule = container.querySelector<HTMLElement>("[data-person-row-flags]");
         const words = locale === "en-US" ? hold.en : hold.es;
         // The capsule line also carries the rider's type badge; the cap is the chip's.
         const chip = within(capsule as HTMLElement).getByText(words);
@@ -435,7 +438,7 @@ describe("the medical-hold capsule after a dive", () => {
   const IN_REVIEW = "Medical review open";
 
   function capsuleOf(container: HTMLElement) {
-    return container.querySelector<HTMLElement>(".basis-full");
+    return container.querySelector<HTMLElement>("[data-person-row-flags]");
   }
 
   for (const checkpoint of ["after_dive_1", "after_dive_2", "after_dive_3"] as const) {
@@ -468,7 +471,7 @@ describe("the medical-hold capsule after a dive", () => {
       divers: [diver({ readiness: notCleared, rollCall: boardedAt() })],
     });
     expect(capsuleOf(container)).toHaveTextContent(readinessStatusText(t, "blocked"));
-    expect(container.querySelector(".basis-full")).not.toHaveTextContent(NOT_CLEARED);
+    expect(container.querySelector("[data-person-row-flags]")).not.toHaveTextContent(NOT_CLEARED);
   });
 
   it("gives way to the not-back alarm: nothing beside somebody in the water", () => {

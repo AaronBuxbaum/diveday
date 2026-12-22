@@ -65,8 +65,8 @@ export function ManifestPaper({
         <PrintedStage {...stage} />
         {boatSafety ? <BoatSafetyNotices {...boatSafety} /> : null}
         <PreDepartureCheckList {...checklist} paper />
-        <DiverRollCall context={{ ...rollCall.divers, paper: true }} />
-        <CrewRollCall {...rollCall.crew} paper />
+        <DiverRollCall context={rollCall.divers} />
+        <CrewRollCall {...rollCall.crew} />
         <DockDesk {...dockDesk} paper />
         {boatPaper}
       </div>

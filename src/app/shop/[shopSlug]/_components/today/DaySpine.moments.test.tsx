@@ -427,6 +427,22 @@ describe("the two horizon rows", () => {
     expect(within(week).getByText("2 things, 1 crew member away")).toBeInTheDocument();
   });
 
+  it("names the week's boats needing cover on its line", () => {
+    const { container } = renderSpine({
+      actions: [
+        action({ id: "today", departure: boat("t1") }),
+        action({
+          id: "cover-needed:t9",
+          kind: "cover_needed",
+          departure: boat("t9"),
+          dueAt: hoursFromNow(72),
+        }),
+      ],
+    });
+    const week = container.querySelector("details") as HTMLElement;
+    expect(within(week).getByText("1 thing, 1 boat needs cover")).toBeInTheDocument();
+  });
+
   it("renders no 'This week' row when the rest of the week is clear", () => {
     renderSpine({ actions: [action({ id: "today", departure: boat("t1") })] });
     expect(screen.queryByText("This week")).toBeNull();

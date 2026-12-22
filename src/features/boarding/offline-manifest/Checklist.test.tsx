@@ -3,13 +3,13 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StatusMark } from "@/components/ui/StatusMark";
+import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import {
   CLEAR_CONFIRM_MIN_GAP_MS,
   CLEAR_CONFIRM_TIMEOUT_MS,
 } from "@/lib/boarding/pre-departure-check";
 import { OfflineChecklist, OfflineSnags } from "./Checklist";
 import { controls, savedCopy, view } from "./section-fixtures.test-support";
-import { offlineTripView } from "./trip-view";
 
 afterEach(cleanup);
 

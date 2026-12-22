@@ -18,6 +18,7 @@ import {
   lastDayOfDeparture,
   rungLostToLapse,
   rungLostToUnverified,
+  type TripCrewAssignment,
   unverifiedRungs,
 } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -54,6 +55,7 @@ export async function courseCrewCountsByTrip(
       personId: tripAssignments.personId,
       fullName: peopleWithRemoved.fullName,
       tripRole: tripAssignments.tripRole,
+      coverAskedAt: tripAssignments.coverAskedAt,
       role: personRoles.role,
       startsAt: trips.startsAt,
       endsAt: trips.endsAt,
@@ -128,18 +130,39 @@ export async function courseCrewCountsByTrip(
           lost: unverifiedLost,
         });
     }
-    // Names in a stable order, so the sentence that lists them does not
-    // reshuffle between loads.
+    // A stable order, so the sentence that lists them holds still.
     lapsed.sort(byNameThenId);
     unverified.sort(byNameThenId);
     counts.set(tripId, {
       ...supervision,
       roster,
       lapsed,
+      cover: askedForCover(tripRows, members),
       ...(unverified.length ? { unverified } : {}),
     });
   }
   return counts;
+}
+
+function askedForCover(
+  rows: readonly { personId: string; fullName: string; coverAskedAt: Date | null }[],
+  members: readonly (TripCrewAssignment & { personId: string })[],
+): CrewCover[] {
+  const asked = new Map<string, CrewCover & { at: number }>();
+  for (const { personId, fullName, coverAskedAt } of rows) {
+    const member = members.find((one) => one.personId === personId);
+    if (coverAskedAt && member)
+      asked.set(personId, {
+        personId,
+        fullName,
+        tripRole: member.tripRole ?? null,
+        shopRoles: member.shopRoles,
+        at: coverAskedAt.getTime(),
+      });
+  }
+  return [...asked.values()]
+    .sort((a, b) => a.at - b.at || byNameThenId(a, b))
+    .map(({ at: _at, ...cover }) => cover);
 }
 
 function byNameThenId(
@@ -149,6 +172,8 @@ function byNameThenId(
   if (a.fullName !== b.fullName) return a.fullName < b.fullName ? -1 : 1;
   return a.personId < b.personId ? -1 : a.personId > b.personId ? 1 : 0;
 }
+
+export type CrewCover = TripCrewAssignment & { personId: string; fullName: string };
 
 /**
  * The supervision claim for one departure: the in-water counts with every
@@ -161,6 +186,7 @@ export type SupervisionCrewCount = InWaterCrewCount & {
   roster: InWaterCrewCount;
   lapsed: { personId: string; fullName: string; lost: LapsedRung }[];
   unverified?: { personId: string; fullName: string; lost: LapsedRung }[];
+  cover: CrewCover[];
 };
 
 /** A departure nobody is rostered on: nobody in the water, nobody lapsed. */
@@ -169,4 +195,5 @@ export const NO_SUPERVISION: SupervisionCrewCount = {
   assistantCount: 0,
   roster: { instructorCount: 0, assistantCount: 0 },
   lapsed: [],
+  cover: [],
 };

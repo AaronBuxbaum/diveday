@@ -934,21 +934,13 @@ export async function openRosterNotes(row: Locator): Promise<void> {
   );
 }
 
-/**
- * One roll-call row on the boat manifest, by the person it names. Scoped to `> ul > li`: a bare
- * `hasText` also matched another row carrying the name in a buddy chip.
- */
+/** One person open on the Deck, by name; a no-op when they are already there. */
 export async function openDeckPerson(page: Page, name: string, locale = "en-US"): Promise<void> {
   const t = staffTranslator(locale);
-  const dialog = page.locator('[role="dialog"]:not([inert])');
-  const close = dialog.getByRole("button", { name: t("manifest.closePersonDetails") });
-  if (await close.count()) await close.click();
   const person = page.locator('[data-deck-screen="person"]').filter({ visible: true });
   if (await person.getByRole("heading", { name, exact: true }).count()) return;
   await page.getByRole("button", { name: t("manifest.deck.find"), exact: true }).click();
-  const list = page.locator('[data-deck-screen="find"]');
-  await list.getByRole("searchbox").fill("");
-  await list.getByRole("button", { name, exact: true }).click();
+  await page.locator("#deck-flow ul").getByRole("button", { name, exact: true }).click();
   await expect(person.getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
@@ -985,13 +977,19 @@ export async function openDeckDetails(page: Page, locale = "en-US"): Promise<voi
   await openIfClosed(details);
 }
 
+/** The one person's row a Deck screen has open; guest and crew rows keep their own ids. */
+export function personPanel(page: Page): Locator {
+  return page
+    .locator("li[id^='offline-roll-call-'], #offline-crew-roll-call > li")
+    .filter({ visible: true });
+}
+
 export async function manifestRow(page: Page, name: string, locale = "en-US"): Promise<Locator> {
   const t = staffTranslator(locale);
   await openDeckPerson(page, name, locale);
-  const row = page
-    .locator("#roll-call-list > ul > li")
-    .filter({ has: page.locator('button[aria-haspopup="dialog"]', { hasText: name }) })
-    .filter({ visible: true });
+  const row = personPanel(page).filter({
+    has: page.getByRole("heading", { name, exact: true }),
+  });
   if (!(await row.isVisible())) {
     await page.getByRole("button", { name: t("manifest.deck.exception"), exact: true }).click();
   }
@@ -1038,21 +1036,11 @@ export async function openOnThisPhone(page: Page, locale = "en-US"): Promise<voi
   );
 }
 
-/** Open a roll-call row's person panel: the first step of recording "not back aboard". */
+/** Open what a roll-call row keeps folded: the contact facts, and the step that records "not back aboard". */
 export async function openManifestPerson(row: Locator): Promise<void> {
-  const body = row.locator("xpath=ancestor::body");
-  // A closing sheet stays mounted and `inert` for its exit animation, its × out of the tree: close only
-  // one still open, and wait the other away.
-  const openDialog = body.locator('[role="dialog"]:not([inert])');
-  if (await openDialog.count()) {
-    await openDialog.getByRole("button", { name: "Close person details" }).click();
-  }
-  await expect(body.locator('[role="dialog"]')).toHaveCount(0);
-  const trigger = row.locator('button[aria-haspopup="dialog"]').first();
-  // The sheet opens client-side only: a click before hydration is dropped.
-  await expect(trigger).toHaveAttribute("data-hydrated", "true");
-  await trigger.click();
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await openIfClosed(row.locator("details").first());
+  const exception = row.locator("details[data-roll-call-exception]");
+  if (await exception.count()) await openIfClosed(exception);
 }
 
 /** Open a trip's activity log through the header's More menu; it lands on Wrapped up with the log open. */

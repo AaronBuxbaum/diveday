@@ -6,6 +6,7 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint, RollCallRecord } from "@/lib/boarding/manifests";
 import { DiverRollCall } from "./DiverRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
+import { livePeople } from "./live-people";
 
 /**
  * **One departure's diver roll call, drawn the way the manifest draws it** —
@@ -64,7 +65,6 @@ export function renderList({
   locale = ENGLISH,
   exceedsNoDecoLimits,
   crew = [],
-  paper = false,
 }: {
   divers: TripManifest["divers"];
   checkpoint?: RollCallCheckpoint;
@@ -72,8 +72,6 @@ export function renderList({
   locale?: TestLocale;
   exceedsNoDecoLimits?: boolean;
   crew?: TripManifest["crew"];
-  /** The sheet that prints: the same list drawn for paper, with no controls. */
-  paper?: boolean;
 }) {
   return render(
     <DiverRollCall
@@ -83,19 +81,51 @@ export function renderList({
         checkpoint,
         isDeparture: checkpoint === "departure",
         exceedsNoDecoLimits,
-        paper,
         shopSlug: "blue-mantis",
         tripId: "00000000-0000-4000-8000-0000000000ff",
         locale,
         timezone: "America/New_York",
         notesByBooking: new Map(),
-        rollCallAction: vi.fn(async () => ({ ok: true }) as const),
         addPrivateNoteAction: vi.fn(async () => undefined) as never,
-        rollCallButtonCopy: () => ({ errorRefusal: "Try again", blockedMessage: "Still blocked" }),
         buddyTeamLabel: () => null,
         t: TRANSLATORS[locale],
       }}
     />,
+  );
+}
+
+/** What the live Deck's sheet shows about each diver: the flags under the name, then the facts. */
+export function renderOnDeck({
+  divers,
+  checkpoint = "after_dive_1",
+  locale = ENGLISH,
+  crew = [],
+  ...context
+}: Partial<DiverRollCallContext> & { divers: TripManifest["divers"]; locale?: TestLocale }) {
+  const shared = {
+    ...diverContext(context),
+    divers,
+    crew,
+    checkpoint,
+    isDeparture: checkpoint === "departure",
+    locale,
+    t: TRANSLATORS[locale],
+  };
+  const people = livePeople({
+    divers: shared,
+    crew: { ...shared, buddyTeamLabel: () => null },
+    alerted: new Set(),
+  });
+  return render(
+    <ul>
+      {[...divers.map((item) => item.bookingId), ...crew.map((item) => item.id)].map((id) => (
+        <li key={id} data-person={id}>
+          <div data-deck-flags="">{people[id]?.flags}</div>
+          {people[id]?.facts}
+          {people[id]?.missing}
+        </li>
+      ))}
+    </ul>,
   );
 }
 
@@ -115,11 +145,6 @@ export function dangerToned(container: HTMLElement) {
   );
 }
 
-/** The exception control, wherever in the row it happens to be. */
-export function exceptionControl(row: HTMLElement, name: string) {
-  return [...row.querySelectorAll("button")].find((button) => button.textContent?.trim() === name);
-}
-
 /** A whole `DiverRollCallContext` for rendering one of the row's parts directly. */
 export function diverContext(overrides: Partial<DiverRollCallContext> = {}): DiverRollCallContext {
   return {
@@ -132,9 +157,7 @@ export function diverContext(overrides: Partial<DiverRollCallContext> = {}): Div
     locale: ENGLISH,
     timezone: "America/New_York",
     notesByBooking: new Map(),
-    rollCallAction: vi.fn(async () => ({ ok: true }) as const),
     addPrivateNoteAction: vi.fn(async () => undefined) as never,
-    rollCallButtonCopy: () => ({ errorRefusal: "Try again", blockedMessage: "Still blocked" }),
     buddyTeamLabel: () => null,
     t,
     ...overrides,

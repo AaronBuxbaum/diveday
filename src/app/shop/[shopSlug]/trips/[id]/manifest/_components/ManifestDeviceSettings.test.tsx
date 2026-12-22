@@ -15,7 +15,7 @@ afterEach(cleanup);
 
 describe("ManifestDeviceSettings", () => {
   it("renders the device group's grid without a stray inset", () => {
-    const { container } = render(<ManifestDeviceSettings tripId="trip-1" t={t} />);
+    const { container } = render(<ManifestDeviceSettings t={t} />);
     expect(container.firstElementChild?.className).toContain("grid gap-5");
   });
 });

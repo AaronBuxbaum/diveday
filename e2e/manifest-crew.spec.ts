@@ -22,6 +22,7 @@ import {
   openTripAbout,
   openTripFromBoard,
   openTripTab,
+  personPanel,
   tripIdFromUrl,
   waiverRequestLinkAfterSend,
 } from "./helpers";
@@ -68,7 +69,7 @@ test("the manifest offers a per-device push opt-in without asking for permission
 
   // Present, and off until someone taps it.
   await expect(page.getByRole("button", { name: "Turn on alerts" })).toBeVisible();
-  await expect(page.getByText("On for every departure you crew.")).toHaveCount(0);
+  await expect(page.getByText("Alerts are on.")).toHaveCount(0);
 
   // Nothing asked for permission merely by rendering the page: the prompt is
   // behind the button, because a denial on load cannot be retried from here.
@@ -292,7 +293,7 @@ test("a departure's crew opens a diver's medical alert, and the read is on their
     const row = await manifestRow(viewer, DEMO_MEDICAL_ALERT_DIVER);
     await expect(row.getByText(staff("manifest.medicalAlertChip"), { exact: true })).toBeVisible();
     await openManifestPerson(row);
-    const sheet = viewer.getByRole("dialog");
+    const sheet = personPanel(viewer);
     await expect(
       sheet.getByRole("heading", { name: staff("manifest.medicalAlertHeading") }),
     ).toBeVisible();
@@ -359,10 +360,34 @@ async function onDiverTrail(page: Page, diverName: string, line: string) {
   await expect(trail.getByText(line).first()).toBeVisible();
 }
 
-/**
- * Issue #2990, part 1: the owner prints the packet with the medical alerts'
- * words under each row, for a crew whose phone is dead at sea; the print is on the diver's trail.
- */
+// story: ROLL-08
+test("the owner's phone saves the medical alert words by itself, reads them with no signal, and the save is on the diver's trail", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  await page.goto("/shop/blue-mantis/schedule/board");
+  await openTripFromBoard(page, DEMO_MEDICAL_ALERT_TRIP);
+  await openTripTab(page, "Manifest");
+  await openOnThisPhone(page);
+  await expect(page.getByText(staff("manifest.medicalAlertsOnThisPhone"))).toBeVisible();
+
+  const tripId = page.url().match(/trips\/([^/?#]+)/)?.[1];
+  await context.route("**/api/offline-manifests/**", (route) => route.abort());
+  await page.goto(`/offline-manifest?trip=${tripId}`);
+  const row = await manifestRow(page, DEMO_MEDICAL_ALERT_DIVER);
+  await openManifestPerson(row);
+  await expect(personPanel(page).getByText(DEMO_MEDICAL_ALERT)).toBeVisible();
+  await context.unroute("**/api/offline-manifests/**");
+
+  await onDiverTrail(
+    page,
+    DEMO_MEDICAL_ALERT_DIVER,
+    `saved ${DEMO_MEDICAL_ALERT_DIVER}’s medical alert for offline`,
+  );
+});
+
+/** For a crew whose phone is dead at sea: the words print under each row. */
 // story: ROLL-08
 test("an owner prints the packet with the medical alerts, and the print is on the diver's trail", async ({
   page,
@@ -453,7 +478,7 @@ test("an instructor off the crew opens a medical alert in an emergency today, an
       entry.getByText(staff("manifest.medicalAlertChip"), { exact: true }),
     ).toBeVisible();
     await openManifestPerson(entry);
-    const sheet = instructor.getByRole("dialog");
+    const sheet = personPanel(instructor);
     // Refused by the crew rule: who can read it, and the emergency door.
     await expect(sheet.getByText(staff("manifest.medicalAlertReaders"))).toBeVisible();
     await expect(

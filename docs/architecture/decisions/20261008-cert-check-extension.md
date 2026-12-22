@@ -29,8 +29,8 @@ How each of these works, and the rules the filler and the judge follow, are in t
   Undo takes back only what it wrote.
 - **Scope.** Pending and imported level cards below divemaster, and on a match the page's other
   nitrox and specialty cards, offered as pending and never certified by the check. A pending nitrox
-  or specialty card with its own number has its own check. An unsighted self-declaration keeps the
-  card sighting.
+  or specialty card with its own number has its own check. An unsighted self-declared level has
+  the check too (2026-12-22, below).
 - **PADI is checked in the staffer's own signed-in browser** (H-20261014-padi-divechek,
   H-20261008-padi-elearning-check): DiveChek for cards and the Pros' Site for eLearning, behind the
   shop's "PADI checks (beta)" switch. DiveDay never holds a PADI sign-in.
@@ -85,3 +85,8 @@ How each of these works, and the rules the filler and the judge follow, are in t
 - **2026-12-04.** A higher rung on the diver's record matches a lower claim; a TDI card is checked
   on SDI's search; a name the page did not find is retried; Chrome's site access and a reloaded copy
   answer at once; every verdict is logged, and a card keeps its last one.
+- **2026-12-22** (Aaron Buxbaum, #5045). A self-declared level is checked by name and birth date at
+  NAUI, SDI, TDI, CMAS and PADI. A match certifies it at the level claimed. The number the diver
+  typed is never looked up and is kept only if the page shows it, so a certified claim may have no
+  number. The check's Undo makes it a claim again. No agency, GUE (searched by number) and SSI keep
+  the card sighting.

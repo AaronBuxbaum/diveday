@@ -2,10 +2,12 @@ export {
   type OfflineManifestChangeSource,
   subscribeOfflineManifestChanges,
 } from "./changes";
+export { saveMissingMedicalAlertWords } from "./medical-alert-words";
 export {
   appendOfflineArrival,
   appendOfflineChecklistCheck,
   appendOfflineRollCall,
+  settleOfflineRollCall,
   syncOfflineManifest,
 } from "./queue";
 export {
@@ -28,7 +30,6 @@ export {
   purgeOfflineManifestsExceptShop,
   readDiscardedOfflineRecords,
   saveOfflineManifest,
-  saveOfflineMedicalAlerts,
   wipeOfflineMedicalAlerts,
 } from "./storage";
 export { offlineStoragePersistence } from "./storage-persistence";

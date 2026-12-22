@@ -6,6 +6,8 @@ import {
   agencyCheckLookup,
   agencyCheckOffered,
   agencyCheckQuery,
+  declaredCardLookup,
+  isAgencyCheckableLevel,
 } from "@/lib/certifications/agency-check";
 import { needsImportConfirm } from "@/lib/certifications/certification-cards";
 import { addAgencyListedCardsAction, agencyCheckAction } from "../agency-check-actions";
@@ -39,8 +41,8 @@ function offeredCheckQuery(
 }
 
 /**
- * A level card's check: the lookup, or null for a self-declared card or one
- * with none to offer, and whether the shop's switch is what keeps it off.
+ * A level card's check: the lookup, or null for one with none to offer, and
+ * whether the shop's switch is what keeps it off.
  */
 export type CheckedCard = {
   agency: Parameters<typeof agencyCheckQuery>[0]["agency"];
@@ -49,6 +51,7 @@ export type CheckedCard = {
 
 export function levelCardCheck(
   card: CheckedCard & {
+    level: Parameters<typeof isAgencyCheckableLevel>[0];
     agencyCheckVerdict?: AgencyCheckKeptVerdict | null;
     agencyCheckVerdictAt?: Date | null;
     agencyCheckVerdictByName?: string | null;
@@ -57,20 +60,16 @@ export function levelCardCheck(
   shop: Shop & { locale: string },
   selfDeclared: boolean,
 ) {
-  const offered = !selfDeclared && agencyCheckOffered(card.agency, shop);
+  const offered = agencyCheckOffered(card.agency, shop);
   // What the record lacks for the agency's form, said in the button's place (extension-certs-11).
-  const lookup = offered
-    ? agencyCheckLookup({
-        agency: card.agency,
-        fullName: person.fullName,
-        dateOfBirth: person.dateOfBirth,
-        identifier: card.identifier,
-      })
-    : { query: null, missing: null };
+  const lookup =
+    !offered || (selfDeclared && !isAgencyCheckableLevel(card.level))
+      ? { query: null, missing: null }
+      : (selfDeclared ? declaredCardLookup : agencyCheckLookup)({ ...person, ...card });
   return {
     query: lookup.query,
     missing: lookup.missing,
-    switchedOff: !selfDeclared && !agencyCheckOffered(card.agency, shop),
+    switchedOff: !agencyCheckOffered(card.agency, shop),
     lastCheck: agencyCheckLast({
       agencyCheckVerdict: card.agencyCheckVerdict ?? null,
       agencyCheckVerdictAt: card.agencyCheckVerdictAt ?? null,

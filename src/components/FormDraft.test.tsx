@@ -366,16 +366,35 @@ describe("FormDraft", () => {
     fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Ada" } });
     const button = screen.getByRole("button", { name: "Add" });
     fireEvent.click(button);
-    await act(async () => {});
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
     expect(submitted).not.toHaveBeenCalled();
     fireEvent.click(button);
     await act(async () => {
       finishSave();
     });
-    expect(submitted).toHaveBeenCalledExactlyOnceWith(button);
+    await vi.waitFor(() => expect(submitted).toHaveBeenCalledExactlyOnceWith(button));
     unmount();
     await act(async () => {});
     expect(saveFormDraftAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("replays the submit only after the first one has left the form, even with the draft already saved", async () => {
+    vi.useFakeTimers();
+    renderForm(null);
+    fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Ada" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(saveFormDraftAction).toHaveBeenCalledTimes(1);
+    const form = screen.getByRole<HTMLFormElement>("form", { name: "New diver" });
+    const replay = vi.spyOn(form, "requestSubmit").mockImplementation(() => {});
+    fireEvent.submit(form);
+    for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
+    expect(replay).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+    expect(replay).toHaveBeenCalledTimes(1);
   });
 
   it("keeps edits made while submission is waiting in its recovery snapshot", async () => {
@@ -406,7 +425,7 @@ describe("FormDraft", () => {
     await act(async () => {
       finishSave();
     });
-    expect(submitted).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(submitted).toHaveBeenCalledTimes(1));
     expect(saveFormDraftAction).toHaveBeenLastCalledWith("new_diver", [
       ["fullName", "Ada Lovelace"],
     ]);
@@ -426,7 +445,7 @@ describe("FormDraft", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add" }));
     });
-    expect(formAction).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(formAction).toHaveBeenCalledTimes(1));
     fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });
     unmount();
     await act(async () => {});
@@ -451,8 +470,8 @@ describe("FormDraft", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Alternate" }));
     });
+    await vi.waitFor(() => expect(alternateAction).toHaveBeenCalledTimes(1));
     expect(defaultAction).not.toHaveBeenCalled();
-    expect(alternateAction).toHaveBeenCalledTimes(1);
   });
 
   it("native validation still blocks invalid input and does not disable later saves", async () => {
@@ -492,7 +511,7 @@ describe("FormDraft", () => {
     );
     fireEvent.input(screen.getByLabelText("Name"), { target: { value: "Ada" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    await act(async () => {});
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
     fireEvent.input(screen.getByLabelText("Name"), { target: { value: "" } });
     await act(async () => {
       finishSave();

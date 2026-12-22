@@ -11,6 +11,7 @@ import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
 import { controlClass, FormStatus } from "@/components/ui/form";
 import type { TripCrewChange } from "@/db/trips/trips";
 import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
@@ -65,6 +66,11 @@ export type CrewSectionCopy = {
 };
 
 /** Day-of crew editing for one trip. */
+function CoverWarning() {
+  const t = useStaffTranslations();
+  return <span className="font-medium text-warning-strong">{t("trips.crew.coverWarning")}</span>;
+}
+
 export function CrewSection(props: ComponentProps<typeof TripCrewSection>) {
   return <TripCrewSection key={props.tripId} {...props} />;
 }
@@ -76,6 +82,7 @@ function TripCrewSection({
   crewRoles,
   onShiftIds,
   awayPersonIds = [],
+  coverPersonIds = [],
   clashes = [],
   crewGapCode,
   bookingInstructorPresent = false,
@@ -94,6 +101,7 @@ function TripCrewSection({
    */
   onShiftIds: string[] | null;
   awayPersonIds?: readonly string[];
+  coverPersonIds?: readonly string[];
   /**
    * Assigned people also scheduled on another overlapping departure (`crewClashes`,
    * `src/db/trips/trips-crew.ts`).
@@ -203,6 +211,7 @@ function TripCrewSection({
                       {away.has(entry.id) && copy.awayWarning ? (
                         <span className="font-medium text-warning-strong">{copy.awayWarning}</span>
                       ) : null}
+                      {coverPersonIds.includes(entry.id) ? <CoverWarning /> : null}
                       {onShift === null ? null : onShift.has(entry.id) ? (
                         <span className="sr-only">{copy.onShift}</span>
                       ) : (

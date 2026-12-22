@@ -122,6 +122,7 @@ describe("staffing view", () => {
       title: "Uncrewed gap charter",
       startsAt: bare.startsAt,
       gap: "uncrewed_departure",
+      cover: [],
       meetings: [{ startsAt: bare.startsAt, endsAt: bare.endsAt }],
       ratingLapsed: false,
     });

@@ -142,6 +142,32 @@ export async function appendOfflineRollCall(
   });
 }
 
+/** A refused tap leaves the queue (ADR 20261222-one-local-first-deck). */
+export async function settleOfflineRollCall(
+  tripId: string,
+  clientEventId: string,
+  answer: { ok: true; storedOccurredAt?: string; snapshotRevision?: number } | { ok: false },
+): Promise<void> {
+  await withManifestLock(tripId, async () => {
+    const envelope = await loadOfflineManifest(tripId);
+    const queued = envelope?.events.find((event) => event.clientEventId === clientEventId);
+    if (!envelope || queued?.syncStatus !== "pending") return;
+    envelope.events = answer.ok
+      ? envelope.events.map((event) =>
+          event === queued
+            ? {
+                ...event,
+                syncStatus: "applied",
+                storedOccurredAt: answer.storedOccurredAt,
+                syncedAtRevision: answer.snapshotRevision,
+              }
+            : event,
+        )
+      : envelope.events.filter((event) => event !== queued);
+    await persistEnvelope(envelope, undefined, "record");
+  });
+}
+
 /** `appendOfflineRollCall`'s sibling for one checklist item. */
 export async function appendOfflineChecklistCheck(
   tripId: string,

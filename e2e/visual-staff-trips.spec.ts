@@ -671,7 +671,7 @@ for (const scheme of ["light", "dark"] as const) {
         ).toBeVisible();
         // The chip itself: a manifest a moment before the row says anything is worthless.
         await expect(
-          (await manifestRow(page, "Odile Marchand")).getByText("Not here"),
+          (await manifestRow(page, "Odile Marchand")).getByText("Not here", { exact: true }),
         ).toBeVisible();
         // The same background save the capture above waits out.
         await offlineCopySaved(page);

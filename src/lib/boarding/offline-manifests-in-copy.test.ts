@@ -173,4 +173,14 @@ describe("a synced tap that was undone on the live manifest", () => {
     expect(offlineEventInCopy(copyAt(9), { ...tap, syncStatus: "pending" })).toBe(false);
     expect(offlineEventInCopy(copyAt(9), { ...tap, syncStatus: "rejected" })).toBe(false);
   });
+
+  it("reads the live page as the copy its own read would be saved as", () => {
+    const tap = { syncStatus: "applied" as const, syncedAtRevision: 7 };
+    const page = (snapshotRevision: number) => ({
+      ...copyAt(9),
+      readAt: { erasureEpoch: 3, snapshotRevision },
+    });
+    expect(offlineEventInCopy(page(8), tap)).toBe(true);
+    expect(offlineEventInCopy(page(7), tap)).toBe(false);
+  });
 });

@@ -136,6 +136,12 @@ export function judgeAgencyPage(input: AgencyPageInput): AgencyCheckVerdict {
   return readAgencyPage(input).verdict;
 }
 
+export function matchShowsNumber(input: AgencyPageInput, number: string | null): boolean {
+  return readAgencyPage(input).diverRecords.some(
+    (record) => record.verdict === "match" && hasCardNumber(record.folded, number),
+  );
+}
+
 /** What the judge is given: the card and diver as the shop holds them, and the page. */
 export type AgencyPageInput = {
   agency: JudgedAgency;

@@ -32,6 +32,7 @@ import {
   readinessLinkSchema,
   seatOfferCommercialSchema,
   seatOfferSchema,
+  signedReleaseCopySchema,
   waiverRequestSchema,
 } from "./kinds-booking";
 import {
@@ -166,6 +167,7 @@ export const notificationSchema = z
     bookingConfirmationSchema,
     waiverRequestSchema,
     guardianReleaseCopySchema,
+    signedReleaseCopySchema,
     readinessLinkSchema,
     bookingHandoffSchema,
     seatOfferSchema,

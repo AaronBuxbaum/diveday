@@ -7,48 +7,25 @@ import { RollCallTouchCue } from "@/components/RollCallTouchCue";
 import { SkipLink } from "@/components/SkipLink";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
-import { offlineCausalContext } from "@/lib/boarding/roll-call-offline-causality";
+import type { OfflineTripControls, OfflineTripView } from "@/features/boarding/manifest-deck";
+import {
+  DeckRollCall,
+  hasRollCallConflict,
+  OFFLINE_NOTICE_CLASS,
+  OfflineDeckSafety,
+  RollCallConflicts,
+  StatusMessage,
+} from "@/features/boarding/manifest-deck";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { OfflineArrivalRefusals } from "./ArrivalRefusals";
-import { OfflineCausalConflicts } from "./CausalConflicts";
 import { OfflineChecklist, OfflineSnags } from "./Checklist";
 import { OfflineCheckpointNav } from "./CheckpointNav";
 import { OfflineCounter } from "./Counter";
-import type { OfflineTripControls } from "./controls";
-import { OfflineDeckSafety } from "./DeckNotices";
-import { OfflineDeckRollCall } from "./DeckRollCall";
 import { OfflineManifestSheet } from "./ManifestSheet";
 import { MissingRollCallRefusals } from "./MissingRollCallRefusals";
 import { OfflineShellVersionBanner } from "./OfflineShellVersionBanner";
-import { OFFLINE_NOTICE_CLASS } from "./offline-notice";
-import { StatusMessage } from "./StatusMessage";
 import { OfflineTripFoot } from "./TripFoot";
 import { OfflineTripHeader } from "./TripHeader";
-import type { OfflineTripView } from "./trip-view";
-
-function hasCausalConflict(view: OfflineTripView): boolean {
-  const { snapshot } = view.envelope;
-  return (
-    view.manifest.divers.some(
-      (diver) =>
-        offlineCausalContext(
-          snapshot,
-          view.envelope.events,
-          { bookingId: diver.bookingId },
-          view.checkpoint,
-        ).conflict,
-    ) ||
-    view.manifest.crew.some(
-      (member) =>
-        offlineCausalContext(
-          snapshot,
-          view.envelope.events,
-          { crewPersonId: member.id },
-          view.checkpoint,
-        ).conflict,
-    )
-  );
-}
 
 function OfflineCrewAttention({
   view,
@@ -147,13 +124,13 @@ export function OfflineTripScreen({
               label={t("shared.offlineManifest.single.skipLink")}
               level="page"
             />
-            <OfflineDeckRollCall
+            <DeckRollCall
               view={view}
               controls={controls}
               attention={
                 view.overTotalPersons ||
                 priorMissing ||
-                hasCausalConflict(view) ||
+                hasRollCallConflict(view) ||
                 view.crewMissing ||
                 view.rejected > 0 ||
                 view.completeness.crewReason === "crew_none_assigned" ||
@@ -163,7 +140,7 @@ export function OfflineTripScreen({
                       <OfflineDeckSafety view={view} controls={controls} />
                     ) : null}
                     <OfflineCrewAttention view={view} controls={controls} />
-                    <OfflineCausalConflicts view={view} controls={controls} />
+                    <RollCallConflicts view={view} controls={controls} />
                     <MissingRollCallRefusals view={view} controls={controls} />
                   </>
                 ) : undefined
@@ -259,7 +236,7 @@ export function OfflineTripScreen({
                   <section id="offline-roll-call-context" tabIndex={-1} className="scroll-mt-24">
                     <OfflineCheckpointNav view={view} controls={controls} />
 
-                    <OfflineCausalConflicts view={view} controls={controls} />
+                    <RollCallConflicts view={view} controls={controls} />
                   </section>
 
                   <OfflineTripFoot view={view} controls={controls} tripId={tripId} />

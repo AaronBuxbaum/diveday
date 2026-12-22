@@ -27,7 +27,7 @@ export type MissingReportAction = (
  * control on this page); and the report it opens carries the way back to this
  * checkpoint.
  *
- * The caller keys it on the checkpoint, as `RollCallButton` asks, so a refusal
+ * The caller keys it on the checkpoint, so a refusal
  * read at one checkpoint never stands under another.
  */
 export function MissingReportButton({

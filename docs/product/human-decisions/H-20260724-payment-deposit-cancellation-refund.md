@@ -18,8 +18,9 @@ The provider decision is made and implemented: Stripe Connect (Standard, shop-ow
 ## Note
 
 **H-20260724-payment-deposit-cancellation-refund mechanism update (2026-08-26):** Stripe Tax is now the implemented, per-shop opt-in
-mechanism for sales tax/VAT on booking Checkout and staff invoices. Listed prices remain pre-tax;
-tax is exclusive, shown to the diver, retained as provider evidence, and reported separately from
+mechanism for sales tax/VAT on booking Checkout and staff invoices. Outside the US and Canada listed
+prices include tax by default, and a shop can say otherwise (Aaron on #5110, 2026-12-19); in both
+cases tax is shown to the diver, retained as provider evidence, and reported separately from
 net revenue. The tax portion of H-20260724-payment-deposit-cancellation-refund remains open for accountant/legal confirmation of
 applicability, registrations, remittance, and the treatment of deposits and fares.
 

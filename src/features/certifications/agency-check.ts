@@ -24,6 +24,7 @@ import {
   agencyCheckLast,
   agencyCheckOffered,
   agencyCheckQuery,
+  declaredCardLookup,
   isAgencyCheckableLevel,
   isCheckableAgency,
 } from "@/lib/certifications/agency-check";
@@ -35,9 +36,9 @@ import { nowDate } from "@/lib/time/clock";
  * One level card the DiveDay browser extension may check with its agency
  * (H-20261008-cert-check-extension), and the lookup it would type: a live card on this live diver at
  * this shop that is still waiting for somebody to confirm it — pending, or an
- * import awaiting its confirm. An unsighted self-declaration is not one: its
- * agency is often unstated and its number is the diver's typing, so it keeps
- * the sighting form. Null for anything else, including a card that is not
+ * import awaiting its confirm. An unsighted self-declaration is looked up by
+ * name and birth date alone (`declaredCardLookup`), and with no agency to ask
+ * it keeps the sighting form. Null for anything else, including a card that is not
  * this diver's.
  */
 export async function certificationForAgencyCheck(
@@ -52,12 +53,14 @@ export async function certificationForAgencyCheck(
    * carry the card's number too when it has one.
    */
   identity: { birthDate: string | null; cardNumber: string | null };
+  claimedNumber: string | null;
 } | null> {
   const [row] = await db
     .select({
       agency: cards.agency,
       level: levelCardLevel,
       identifier: cards.identifier,
+      declaredIdentifier: cards.declaredIdentifier,
       status: cards.status,
       selfDeclaredAt: cards.selfDeclaredAt,
       importedAt: cards.importedAt,
@@ -93,6 +96,7 @@ export async function certificationForAgencyCheck(
         (row.dateOfBirth && /^\d{4}-\d{2}-\d{2}$/.test(row.dateOfBirth) ? row.dateOfBirth : null),
       cardNumber: query.cardNumber ?? (row.identifier?.trim() || null),
     },
+    claimedNumber: isUnsightedSelfDeclaration(row) ? row.declaredIdentifier : null,
   };
 }
 
@@ -115,10 +119,10 @@ function checkableQuery(row: {
 }): AgencyCheckQuery | null {
   // PADI waits for the shop's own switch (H-20261014-padi-divechek).
   if (!agencyCheckOffered(row.agency, row)) return null;
-  if (isUnsightedSelfDeclaration(row)) return null;
   // A pending divemaster or instructor card keeps its link: a pro rating is
   // checked on the agency's professional tool.
   if (!isAgencyCheckableLevel(row.level)) return null;
+  if (isUnsightedSelfDeclaration(row)) return declaredCardLookup(row).query;
   if (row.status !== "pending" && !needsImportConfirm(row)) return null;
   return agencyCheckQuery(row);
 }

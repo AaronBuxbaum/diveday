@@ -135,12 +135,13 @@ As Rob, if I stop halfway my answers are still there when I come back.
 **Done when**
 - A saved draft keeps partial answers, including conditional questions, and reopens on the right step.
 
-### WAIV-05 A diver who does not read English is told the waiver stays English
+### WAIV-05 A diver who reads Spanish can read what they sign
 
-As Ingrid, I am told before I sign that the legal text is in English only.
+As Ingrid, I sign the English release and medical form with a Spanish courtesy copy beside each part.
 
 **Done when**
-- A non-English visitor sees a notice saying so.
+- A Spanish visitor sees the courtesy copy, labelled, beside the English text.
+- Where the shop wrote its own release, the notice says which part is only in English.
 
 ### WAIV-06 A diver's medical alert reaches the crew
 
