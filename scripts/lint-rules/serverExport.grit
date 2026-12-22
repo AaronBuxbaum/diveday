@@ -54,12 +54,10 @@ or {
     $fn <: within public_declarator() as $slugged where { $slugged <: within JsExport() },
     register_diagnostic(span=$params, message="serverExport: this action runs with no session and takes a shopSlug from the browser, which can name any shop. Move the slug-taking work behind a defineTokenAction or defineTokenAnswer with publicDoor (src/features/platform/token-action.ts), which looks the shop up from the bound slug, or a staff declaration that reads it from the session.", severity="error")
   },
-  or {
-    JsFunctionDeclaration(id=$name),
-    JsVariableDeclarator(id=$name)
-  } where {
+  JsIdentifierBinding() as $name where {
     $program <: use_server_file(),
     $name <: declaring_name(),
+    not $name <: within JsImport(),
     register_diagnostic(span=$name, message="serverExport: a 'use server' file that writes its own declaring function skips the session, link and limit checks the real one makes. Import it from src/features/platform/server-action.ts, token-action.ts or public-action.ts.", severity="error")
   },
   JsImport() as $borrowed where {

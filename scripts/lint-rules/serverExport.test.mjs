@@ -152,9 +152,20 @@ describe("serverExport", () => {
     expect(lint({ "src/app/actions/demo.ts": body })).toEqual([]);
   });
 
+  it("leaves a destructured key that binds another name alone", () => {
+    const body = `"use server";\n\nconst { defineAction: spec } = mine;\n`;
+    expect(lint({ "src/app/actions/riders.ts": body })).toEqual([]);
+  });
+
   it.each([
     ["a function", "async function defineAction(spec) {}"],
     ["a constant", "const definePublicAction = (spec) => spec.run;"],
+    ["destructured", "const { defineAction } = mine;"],
+    ["destructured under another key", "const { loose: definePublicAnswer } = mine;"],
+    ["destructured with a default", "const { defineAnswer = loose } = mine;"],
+    ["destructured from a nested object", "const { doors: { defineTokenAnswer } } = mine;"],
+    ["taken from an array", "const [defineAction] = mine;"],
+    ["a rest binding", "const { ...defineAction } = mine;"],
     ["an import from elsewhere", 'import { defineAnswer } from "./mine";'],
     ["an alias", 'import { loose as defineTokenAction } from "./mine";'],
   ])("refuses a declaring function that is really %s", (_name, body) => {
