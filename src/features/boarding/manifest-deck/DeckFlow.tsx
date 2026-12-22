@@ -308,13 +308,11 @@ function DeckLastReceipt({
         {" · "}
         {deliveryWords(copy, receipt, person)}
       </p>
-      {deck ? (
-        <DeckMutationContext.Provider
-          value={{ ...deck, eventId: receipt.eventId, briefUndo: true }}
-        >
-          {person.undo}
-        </DeckMutationContext.Provider>
-      ) : null}
+      <DeckMutationContext.Provider
+        value={deck && { ...deck, eventId: receipt.eventId, briefUndo: true }}
+      >
+        {person.undo}
+      </DeckMutationContext.Provider>
     </div>
   );
 }

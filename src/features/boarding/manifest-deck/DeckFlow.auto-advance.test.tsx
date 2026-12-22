@@ -41,7 +41,7 @@ describe("moving on after a receipt", () => {
   it("shows the receipt, then opens the next person and records nobody", async () => {
     const { record } = open();
     await tap("Record Priya Shah aboard");
-    await pass(RECEIPT_MS - 1);
+    await pass(1_199);
     expect(deckScreen()).toBe("receipt");
     expect(person()).toBe("Priya Shah");
     await pass(1);
@@ -148,6 +148,16 @@ describe("the last receipt, once the Deck moved on", () => {
     await tap("Find a person");
     expect(last()).toBeUndefined();
     await tap("Priya Shah");
+    expect(last()).toBeUndefined();
+  });
+
+  it("goes once the record is undone", async () => {
+    const { t } = open();
+    await tap("Record Priya Shah aboard");
+    await tap("Undo Priya Shah’s record");
+    expect(deckScreen()).toBe("person");
+    await tap(t("manifest.deck.later"));
+    expect(person()).toBe("Marcus Reed");
     expect(last()).toBeUndefined();
   });
 
