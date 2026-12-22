@@ -22,12 +22,12 @@
     "e2e": 9922,
     "scripts": 9221,
     "src": 426,
-    "src/app": 29787,
+    "src/app": 29773,
     "src/components": 8417,
     "src/db": 29148,
     "src/features": 21595,
     "src/i18n": 2371,
-    "src/lib": 21264,
+    "src/lib": 21263,
     "src/test": 2922,
     "src/worker": 565
   },
@@ -273,7 +273,7 @@
     "src/db/waivers/waivers-completion.ts": 1204,
     "src/features/bookings/seat-claims/store.ts": 902,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1220,
+    "src/lib/boarding/offline-manifests.ts": 1189,
     "src/lib/waivers/waivers.ts": 1299
   },
   "harness-module-mocks": {

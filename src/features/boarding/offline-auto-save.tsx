@@ -6,10 +6,12 @@ import {
   beginOfflineTenantVerificationRound,
   primeOfflineManifestShell,
   purgeOfflineManifestsExceptShop,
+  saveMissingMedicalAlertWords,
   saveOfflineManifest,
   wipeOfflineMedicalAlerts,
 } from "@/features/boarding/offline";
 import {
+  type OfflineManifestPayload,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
@@ -104,18 +106,20 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
           offlineManifestViewerPersonId(body) ?? undefined,
           tenantRound,
         );
-        await Promise.all(
-          offlineManifestPayloads(body).map((payload) =>
-            saveOfflineManifest(payload, {
+        const mayHoldWords = (payload: OfflineManifestPayload) =>
+          offlineManifestMayHoldMedicalAlertWords(body, payload.manifests[0]?.trip.id);
+        const copies = await Promise.all(
+          offlineManifestPayloads(body).map(async (payload) => {
+            const saved = saveOfflineManifest(payload, {
               // Words this viewer may no longer hold go.
-              keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(
-                body,
-                payload.manifests[0]?.trip.id,
-              ),
+              keepMedicalAlertWords: mayHoldWords(payload),
               tenantRound,
-            }).catch(() => {}),
-          ),
+            });
+            const copy = await saved.catch(() => null);
+            return copy && mayHoldWords(payload) ? copy : null;
+          }),
         );
+        for (const copy of copies) if (copy) await saveMissingMedicalAlertWords(copy);
         lastSuccessAt.current = nowMs();
         markInstalledSaved();
       } catch {

@@ -129,7 +129,8 @@ rules than the rest of the copy (H-20261023-medical-alert-for-the, amendment of 
 - No server payload carries the words: not the manifest page's offline payload, not
   `/api/offline-manifests/upcoming`, not the service worker's refresh. Every copy carries the fact of
   an alert.
-- The words reach a copy only on an explicit save by a permitted reader on that one departure:
+- The words reach a copy only for a permitted reader, by the phone's own background save (amended
+  2026-12-19) asking for the seats whose words it lacks (`saveMissingMedicalAlertWords`):
   `POST /api/offline-manifests/[tripId]/medical-alerts` records `medical_alert_saved_offline` per
   diver, and `saveOfflineMedicalAlerts` writes the words and `medicalAlertsSavedBy` (who, when) into
   the same encrypted record. `saveOfflineManifest` drops any words a payload carries and keeps

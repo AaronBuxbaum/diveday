@@ -4,6 +4,7 @@ import {
   beginOfflineTenantVerificationRound,
   listOfflineManifests,
   purgeOfflineManifestsExceptShop,
+  saveMissingMedicalAlertWords,
   saveOfflineManifest,
   syncOfflineManifest,
   wipeOfflineMedicalAlerts,
@@ -15,6 +16,7 @@ import {
   OFFLINE_MANIFEST_SHELL_VERSION,
   OFFLINE_MANIFEST_SIGN_IN_PATH,
   type OfflineFallbackReason,
+  type OfflineManifestEnvelope,
   offlineManifestMayHoldMedicalAlertWords,
   offlineManifestPayloads,
   offlineManifestShopSlug,
@@ -409,18 +411,22 @@ async function refreshSavedManifests(): Promise<void> {
     // anything is saved for this one (H-20261023-medical-alert-for-the amendment). A body that names
     // nobody wipes them all: fail closed.
     await wipeOfflineMedicalAlerts(offlineManifestViewerPersonId(body) ?? undefined, tenantRound);
+    const copies: OfflineManifestEnvelope[] = [];
     for (const payload of offlineManifestPayloads(body)) {
       // Sequential, not Promise.all: these share one IndexedDB lock inside the
       // store, and a locked phone is not where to discover lock contention.
       // Words this viewer may no longer hold go (security review 2, L3).
-      await saveOfflineManifest(payload, {
-        keepMedicalAlertWords: offlineManifestMayHoldMedicalAlertWords(
-          body,
-          payload.manifests[0]?.trip.id,
-        ),
+      const mayHoldWords = offlineManifestMayHoldMedicalAlertWords(
+        body,
+        payload.manifests[0]?.trip.id,
+      );
+      const copy = await saveOfflineManifest(payload, {
+        keepMedicalAlertWords: mayHoldWords,
         tenantRound,
       }).catch(() => undefined);
+      if (copy && mayHoldWords) copies.push(copy);
     }
+    for (const copy of copies) await saveMissingMedicalAlertWords(copy);
   } catch {
     // Offline, signed out, or the endpoint moved — all the same here.
   }

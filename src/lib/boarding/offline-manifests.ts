@@ -207,7 +207,7 @@ export type OfflineManifestPayload = {
            * payload (H-20261023-medical-alert-for-the): `saveOfflineMedicalAlerts` writes it after a
            * permitted reader's recorded save, and sign-out wipes it. Never on a held seat; gates nothing.
            */
-          medicalAlert?: { text?: string };
+          medicalAlert?: { release?: string; text?: string; textRelease?: string };
           /** A training mark on this seat: a fact and a warning, never a blocker. */
           trainingDive?: {
             courseTitle: string;
@@ -427,39 +427,6 @@ export type OfflineManifestEnvelope = {
 };
 
 export type OfflineMedicalAlertsSavedBy = { personId: string; name: string; savedAt: string };
-
-/** The words by booking id, and the reader as the copy records them. */
-export type OfflineMedicalAlertsResponse = {
-  texts: Record<string, string>;
-  savedBy: OfflineMedicalAlertsSavedBy;
-};
-
-/** Sets alerted divers' words from `texts` and clears the rest; words never add a flag. */
-export function withMedicalAlertWords(
-  manifests: OfflineManifestPayload["manifests"],
-  texts: Readonly<Record<string, string>>,
-): OfflineManifestPayload["manifests"] {
-  return manifests.map((manifest) => ({
-    ...manifest,
-    divers: manifest.divers.map((diver) => {
-      if (!diver.medicalAlert) return diver;
-      const text = Object.hasOwn(texts, diver.bookingId) ? texts[diver.bookingId] : undefined;
-      return { ...diver, medicalAlert: text ? { text } : {} };
-    }),
-  }));
-}
-
-export function medicalAlertWordsOf(
-  manifests: OfflineManifestPayload["manifests"],
-): Record<string, string> {
-  const texts: Record<string, string> = {};
-  for (const manifest of manifests) {
-    for (const diver of manifest.divers) {
-      if (diver.medicalAlert?.text) texts[diver.bookingId] = diver.medicalAlert.text;
-    }
-  }
-  return texts;
-}
 
 /**
  * Everything not yet synced, across all three queues: it decides expiry, the cross-shop purge and
@@ -924,7 +891,9 @@ function offlineMedicalAlert(diver: TripManifest["divers"][number]): {
   medicalAlert?: NonNullable<OfflineDiverRow["medicalAlert"]>;
 } {
   if (!diver.medicalAlert || diver.identityWithheld) return {};
-  return { medicalAlert: {} };
+  return {
+    medicalAlert: diver.medicalAlertRelease ? { release: diver.medicalAlertRelease } : {},
+  };
 }
 
 export function offlineManifestExpiresAt(savedAt: Date, tripEndsAt: Date): Date {

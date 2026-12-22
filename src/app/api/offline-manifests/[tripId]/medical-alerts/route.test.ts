@@ -16,7 +16,7 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
-import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-manifests";
+import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-medical-alerts";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -78,14 +78,22 @@ async function alerted() {
     .returning({ personId: waiverRecords.personId });
   if (!record) throw new Error("expected the release");
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-  return { db, shop, tripId: trip.id, bookingId, diverId: record.personId, owner };
+  asked = [bookingId];
+  return { db, shop, tripId: trip.id, bookingId, recordId, diverId: record.personId, owner };
 }
 
-const call = (tripId: string, headers: Record<string, string> = {}) =>
+let asked: string[] = [];
+
+const call = (
+  tripId: string,
+  headers: Record<string, string> = {},
+  body: unknown = { bookingIds: asked },
+) =>
   POST(
     new Request(`https://diveday.test/api/offline-manifests/${tripId}/medical-alerts`, {
       method: "POST",
       headers: { ...ROLL_CALL_PROTOCOL_HEADERS, ...headers },
+      body: JSON.stringify(body),
     }),
     { params: Promise.resolve({ tripId }) },
   );
@@ -112,13 +120,13 @@ beforeEach(() => {
 
 describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medical-alert-for-the amendment)", () => {
   it("hands the owner the words, records the save on the diver's trail and names who saved", async () => {
-    const { db, shop, tripId, bookingId, diverId, owner } = await alerted();
+    const { db, shop, tripId, bookingId, recordId, diverId, owner } = await alerted();
     vi.mocked(auth).mockResolvedValue(session(shop.id, owner, ["owner"]));
     const response = await call(tripId);
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     const body = (await response.json()) as OfflineMedicalAlertsResponse;
-    expect(body.texts).toEqual({ [bookingId]: ALERT });
+    expect(body.words).toEqual({ [bookingId]: { text: ALERT, release: recordId } });
     expect(body.savedBy.personId).toBe(owner);
     expect(body.savedBy.name).not.toBe("");
     const lines = await savedLines(db, diverId);
@@ -128,7 +136,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
   });
 
   it("hands them to crew the owner or a manager put on the departure, and refuses crew who rostered themselves or whom an instructor rostered", async () => {
-    const { db, shop, tripId, bookingId, diverId, owner } = await alerted();
+    const { db, shop, tripId, bookingId, recordId, diverId, owner } = await alerted();
     const divemaster = await makeStaff(db, shop.id, ["divemaster"]);
     vi.mocked(auth).mockResolvedValue(session(shop.id, divemaster, ["divemaster"]));
     // Not on the crew.
@@ -153,10 +161,20 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
       .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, divemaster)));
     const response = await call(tripId);
     expect(response.status).toBe(200);
-    expect(((await response.json()) as OfflineMedicalAlertsResponse).texts).toEqual({
-      [bookingId]: ALERT,
+    expect(((await response.json()) as OfflineMedicalAlertsResponse).words).toEqual({
+      [bookingId]: { text: ALERT, release: recordId },
     });
     expect((await savedLines(db, diverId)).map((line) => line.actor)).toEqual([divemaster]);
+  });
+
+  it("hands out and records only the seats the copy says it lacks", async () => {
+    const { db, shop, tripId, diverId, owner } = await alerted();
+    vi.mocked(auth).mockResolvedValue(session(shop.id, owner, ["owner"]));
+    const other = await call(tripId, {}, { bookingIds: ["00000000-0000-4000-8000-000000000000"] });
+    expect(((await other.json()) as OfflineMedicalAlertsResponse).words).toEqual({});
+    for (const body of [null, {}, { bookingIds: [] }, { bookingIds: ["everyone"] }])
+      expect((await call(tripId, {}, body)).status).toBe(400);
+    expect(await savedLines(db, diverId)).toEqual([]);
   });
 
   it("refuses no session, a non-uuid departure and another shop's departure, writing nothing", async () => {
@@ -203,6 +221,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
           Origin: "https://shop.example.test",
           "X-Forwarded-Host": "shop.example.test",
         },
+        body: JSON.stringify({ bookingIds: asked }),
       }),
       { params: Promise.resolve({ tripId }) },
     );

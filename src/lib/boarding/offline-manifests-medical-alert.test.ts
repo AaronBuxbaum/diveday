@@ -78,8 +78,8 @@ const save = (diver: Partial<TripManifest["divers"][number]>) =>
 
 describe("the dock copy of a medical alert", () => {
   it("carries the fact and never any words: the server serializes none into a payload", () => {
-    const row = save({ medicalAlert: true });
-    expect(row.medicalAlert).toEqual({});
+    const row = save({ medicalAlert: true, medicalAlertRelease: "r1" });
+    expect(row.medicalAlert).toEqual({ release: "r1" });
     expect(JSON.stringify(row)).not.toContain("EpiPen");
   });
 

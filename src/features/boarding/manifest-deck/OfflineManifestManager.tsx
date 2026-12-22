@@ -15,6 +15,7 @@ import {
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
+import { bookingsNeedingMedicalAlertWords } from "@/lib/boarding/offline-medical-alerts";
 import { nowMs } from "@/lib/time/clock";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { scopedId } from "@/lib/trips/element-id";
@@ -49,6 +50,7 @@ export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
   pendingSummaryOne: string;
   pendingSummaryOther: string;
   savedSummary: string;
+  medicalAlertsOnThisPhone: string;
   refreshingLabel: string;
   refreshNowLabel: string;
   openOfflineRollCall: string;
@@ -93,6 +95,9 @@ export function OfflineManifestManager({
     return () => clearTimeout(timer);
   }, [expiresAt]);
 
+  const holdsMedicalAlerts =
+    saved?.medicalAlertsSavedBy !== undefined &&
+    bookingsNeedingMedicalAlertWords(saved.snapshot.manifests).length === 0;
   const pending = saved ? sendableOfflineEventCount(saved) : 0;
   const rejected = saved ? rejectedOfflineEventCount(saved) : 0;
   const noteEvents = saved ? [...saved.events, ...saved.checklistEvents] : [];
@@ -277,6 +282,9 @@ export function OfflineManifestManager({
                       rejected: String(rejected),
                     })}
                   </p>
+                ) : null}
+                {holdsMedicalAlerts ? (
+                  <p className="mt-1 text-xs text-muted">{copy.medicalAlertsOnThisPhone}</p>
                 ) : null}
               </div>
               <div className="flex flex-col gap-3 sm:min-w-52">

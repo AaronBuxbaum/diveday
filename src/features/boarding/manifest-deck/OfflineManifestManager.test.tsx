@@ -65,6 +65,7 @@ const copy: OfflineManifestManagerCopy = {
   pendingSummaryOne: "1 offline change pending",
   pendingSummaryOther: "{count} offline changes pending",
   savedSummary: "Saved {date} · {pending} waiting to send · {rejected} need a look",
+  medicalAlertsOnThisPhone: "Medical alerts are saved here too.",
   refreshingLabel: "Refreshing…",
   refreshNowLabel: "Refresh now",
   groupHeading: "On this phone",
@@ -621,4 +622,30 @@ describe("OfflineManifestManager", () => {
     expect(await screen.findByText("Expired copy")).toBeVisible();
     expect(screen.queryByText("Recently saved copy")).toBeNull();
   });
+
+  it.each([
+    ["holds every alert's words", { release: "r1", text: "asthma", textRelease: "r1" }, true],
+    ["still lacks a re-signed alert", { release: "r2", text: "asthma", textRelease: "r1" }, false],
+  ])(
+    "says the medical alerts are on this phone only when the copy %s",
+    async (_case, medicalAlert, shown) => {
+      setOnline(false);
+      const saved = envelope();
+      saved.medicalAlertsSavedBy = {
+        personId: "44444444-4444-4444-4444-444444444444",
+        name: "Sal",
+        savedAt: "2026-08-01T08:00:00.000Z",
+      };
+      saved.snapshot.manifests = saved.snapshot.manifests.map((manifest) => ({
+        ...manifest,
+        divers: manifest.divers.map((diver) => ({ ...diver, medicalAlert })),
+      }));
+      vi.mocked(loadOfflineManifest).mockResolvedValue(saved);
+      render(<OfflineManifestManager payload={payload} locale="en-US" copy={copy} />);
+      expect(await screen.findByText("Recently saved copy")).toBeInTheDocument();
+      const line = screen.queryByText("Medical alerts are saved here too.");
+      if (shown) expect(line).toBeInTheDocument();
+      else expect(line).toBeNull();
+    },
+  );
 });

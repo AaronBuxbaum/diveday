@@ -259,7 +259,7 @@ export async function TripManifestPageBody({
                   payload={payload}
                   copy={offlineManifestManagerCopy(t)}
                 >
-                  <ManifestDeviceSettings tripId={tripId} t={t} reader={reader} />
+                  <ManifestDeviceSettings t={t} />
                 </OfflineManifestManager>
                 <EmergencyReferenceCard reference={emergencyReference} copy={emergencyCopy} />
                 <ManifestMilestones

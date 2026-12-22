@@ -211,7 +211,7 @@ export async function readManifestPage(
     meetingPoint,
     // What this reader may do here: start a report, and whose owners were alerted; whether they
     // may read the medical alerts. Never the words: they leave the server only through a
-    // recorded tap or an explicit offline save (H-20261023-medical-alert-for-the).
+    // recorded tap or the phone's own offline save (H-20261023-medical-alert-for-the).
     reader: {
       mayStartIncidentReport,
       alerted: new Set(
@@ -226,14 +226,6 @@ export async function readManifestPage(
       // The server decides on the confirm.
       mayEmergencyReadMedicalAlerts:
         !mayReadMedicalAlerts && (emergencyStanding === "open" || emergencyStanding === "not_yet"),
-      // Offer "Save the medical alerts for offline" (H-20261023-medical-alert-for-the amendment) only to
-      // a reader allowed the words, on a departure where a seat has an alert.
-      mayCarryMedicalAlertsOffline:
-        mayReadMedicalAlerts &&
-        (completeManifests?.[0]?.divers.some(
-          (diver) => diver.medicalAlert && !diver.identityWithheld,
-        ) ??
-          false),
     },
     vessel: vessels.get(tripId) ?? null,
     kitRecord,
