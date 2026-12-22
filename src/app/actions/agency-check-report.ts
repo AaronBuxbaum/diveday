@@ -7,6 +7,7 @@ import { AGENCY_CHECKS } from "@/lib/certifications/agency-check";
 import { agencyCheckReportContext, PAGE_SHAPE_LOG_EVENT } from "@/lib/certifications/page-shape";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { safeJson } from "@/lib/platform/safe-json";
 
 /**
  * Why a check the extension could not finish ended, for DiveDay's log: the agency, a fixed reason,
@@ -90,14 +91,9 @@ export const sendCertCheckTryReportAction = defineAnswer({
     );
     if (!allowed.allowed) return { ok: false };
     if (report.length > 20_000) return { ok: false };
-    let parsed: z.infer<typeof tryReportSchema>;
-    try {
-      const result = tryReportSchema.safeParse(JSON.parse(report));
-      if (!result.success) return { ok: false };
-      parsed = result.data;
-    } catch {
-      return { ok: false };
-    }
+    const result = tryReportSchema.safeParse(safeJson(report));
+    if (!result.success) return { ok: false };
+    const parsed = result.data;
     // A log line holds flat values: each sample as `agency:result`, with what kept it from passing.
     const samples = Object.entries(parsed.samples)
       .map(([agency, sample]) =>

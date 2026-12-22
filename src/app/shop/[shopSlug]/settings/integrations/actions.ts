@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { getShopById } from "@/db/shop-setup/shops";
 import { requireStaffSession } from "@/features/accounts/session";
+import { recordActionFailure } from "@/features/platform/action-failure";
 import {
   formValue,
   parseForm,
@@ -163,7 +164,8 @@ export const saveZapierIntegrationAction = defineAction({
         externalLabel: "Zapier Catch Hook",
         settings: { eventTypes },
       });
-    } catch {
+    } catch (error) {
+      await recordActionFailure("zapier_connect", error, { shopId: session.user.shopId });
       done(path, "failed");
     }
     done(path, "connected");
@@ -227,7 +229,8 @@ export const syncShopifyCatalogAction = defineAction({
       // integration's health; only a sync that moved nothing is "failed".
       if (result.synced === 0 && result.failed > 0) throw new Error(result.firstError ?? "failed");
       synced = result.synced;
-    } catch {
+    } catch (error) {
+      await recordActionFailure("shopify_catalog_sync", error, { shopId: session.user.shopId });
       done(path, "failed");
     }
     done(path, "sync-complete", { count: synced });

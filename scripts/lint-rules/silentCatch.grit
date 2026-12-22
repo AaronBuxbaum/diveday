@@ -1,0 +1,35 @@
+// A failed server action is recorded, never only answered: whoever tapped sees "try again" and
+// nobody else would hear of it. In a "use server" file a catch block, a .catch() handler and a
+// second .then() handler each throw, log(), or call recordActionFailure(). Tests are exempt in
+// biome.json.
+language js
+
+pattern use_server_file() { r"(?s)(?:\s|//[^\n]*\n|/\*.*?\*/)*[\"']use server[\"'].*" }
+
+pattern records() {
+  or {
+    JsThrowStatement(),
+    `log($...)`,
+    `recordActionFailure($...)`
+  }
+}
+
+or {
+  JsCatchClause(body=$body) as $caught where {
+    $program <: use_server_file(),
+    not $body <: contains records(),
+    register_diagnostic(span=$caught, message="silentCatch: this catch drops the error, so a failed action tells nobody but the person who tapped. Delete the try: defineAnswer and defineTokenAnswer take failed: { action, answer }, which records and answers; for one step inside an action call recovered(action, fallback, work) (src/features/platform/action-failure.ts). A catch that must stay throws or calls recordActionFailure(action, error). To read posted JSON use safeJson (src/lib/platform/safe-json.ts).", severity="error")
+  },
+  or {
+    JsCallExpression(callee=JsStaticMemberExpression(member=$method), arguments=$handled) where {
+      $method <: r"catch",
+      $handled <: r"(?s)\(\s*(?:async\b.*|function\b.*|\(.*|[A-Za-z_$][\w$]*\s*(?:=>.*|,?\s*\)))",
+      not $handled <: r"(?s)\(\s*(?:busyOnLockWait|undefined)\s*,?\s*\)"
+    },
+    `$_.then($_, $handled)`
+  } where {
+    $program <: use_server_file(),
+    not $handled <: contains records(),
+    register_diagnostic(span=$handled, message="silentCatch: this handler drops the error, so the failure is recorded nowhere. Call recovered(action, fallback, work) (src/features/platform/action-failure.ts), which records it and answers with the fallback.", severity="error")
+  }
+}

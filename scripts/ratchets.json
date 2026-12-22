@@ -22,7 +22,7 @@
     "e2e": 9922,
     "scripts": 9221,
     "src": 426,
-    "src/app": 29775,
+    "src/app": 29774,
     "src/components": 8417,
     "src/db": 29148,
     "src/features": 21594,
@@ -340,8 +340,17 @@
   },
   "surface-size": {
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    "src/app/(token)": 21258,
-    "src/app/s": 19343
+    "//absorbed": [
+      {
+        "why": "a failed step in a diver's action is recorded through recovered(), a named wrapper two lines longer than the .catch(() => null) it replaces",
+        "files": {
+          "src/app/(token)": "21258 -> 21271",
+          "src/app/s": "19343 -> 19344"
+        }
+      }
+    ],
+    "src/app/(token)": 21271,
+    "src/app/s": 19344
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

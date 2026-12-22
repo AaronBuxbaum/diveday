@@ -1,5 +1,6 @@
 "use server";
 
+import { APIError } from "better-auth/api";
 import { refresh } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,6 +16,7 @@ import {
 } from "@/db/accounts/passkeys";
 import { getDb } from "@/db/client";
 import { isStepUpPurpose, safeStepUpReturnPath } from "@/features/accounts/security-step-up";
+import { recordActionFailure } from "@/features/platform/action-failure";
 import { definePublicAnswer } from "@/features/platform/public-action";
 import { type ActionContext, defineAnswer } from "@/features/platform/server-action";
 import {
@@ -91,7 +93,8 @@ export const completePasskeySignInAction = definePublicAnswer({
         body: { response: parsed.data },
         headers: await headers(),
       });
-    } catch {
+    } catch (error) {
+      if (!(error instanceof APIError)) await recordActionFailure("passkey_sign_in", error);
       return false;
     }
     redirect(
