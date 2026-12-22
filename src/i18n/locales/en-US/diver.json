@@ -4550,11 +4550,12 @@
       "weekBodyCourse": "{tripTitle} starts {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
       "dockNote": "Please be at the dock {dock} early.",
       "daySubject": "{day, select, today {You sail today} other {You sail tomorrow}}: {tripTitle}",
-      "dayBody": "{tripTitle} sails {day, select, today {today} other {tomorrow}}; be at the dock by {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
+      "dayBody": "{tripTitle} sails {day, select, today {today} other {tomorrow}}; be at the dock by {when}.",
       "daySubjectCourse": "{day, select, today {Your course starts today} other {Your course starts tomorrow}}: {tripTitle}",
-      "dayBodyCourse": "{tripTitle} starts {day, select, today {today} other {tomorrow}} at {when}{medical, select, yes {, and a doctor must sign off your medical answers before you dive.} other {{open, plural, =0 {.} one {, and # thing is left to finish.} other {, and # things are left to finish.}}}}",
+      "dayBodyCourse": "{tripTitle} starts {day, select, today {today} other {tomorrow}} at {when}.",
       "flySafe": "Plan to fly no earlier than {count, plural, one {# hour} other {# hours}} after your last dive, and longer if you make decompression stops.",
-      "flySafeAskCrew": "Ask the crew how long to wait before flying."
+      "flySafeAskCrew": "Ask the crew how long to wait before flying.",
+      "medicalReview": "Get a doctor’s sign-off on your medical answers"
     },
     "courseMaterials": {
       "code": "Your eLearning code: {code}",

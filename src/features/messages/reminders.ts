@@ -126,7 +126,6 @@ function checklistFor(
  */
 async function nightBeforeFlySafe(
   db: AppDb,
-  kind: ReminderKind,
   seat: {
     booking: { participantType: ParticipantType };
     person: { id: string };
@@ -139,7 +138,6 @@ async function nightBeforeFlySafe(
   personId?: string;
   flySafeExposureId?: string;
 }> {
-  if (kind !== "trip_reminder_24h") return {};
   const flySafeHours = await readReminderFlySafeHours(db, {
     shop: { id: seat.shop.id },
     person: { id: seat.person.id },
@@ -446,7 +444,19 @@ export async function sendDueReminders(
         locale,
         whatsAppBody,
         notification: {
-          kind: cadence.kind,
+          ...(isDay
+            ? {
+                kind: "trip_reminder_24h",
+                diverName: person.fullName,
+                outstanding,
+                meetingPoint,
+                ...(forecast ? { forecast } : {}),
+                ...(await nightBeforeFlySafe(db, { booking, person, trip, shop })),
+              }
+            : {
+                kind: "trip_reminder_7d",
+                open: outstanding.length + (materialsDue.length > 0 ? 1 : 0),
+              }),
           bookingId: booking.id,
           shopId: shop.id,
           to: person.email,
@@ -455,14 +465,11 @@ export async function sendDueReminders(
           tripTitle: trip.title,
           startsAt: trip.startsAt,
           timezone: shop.timezone,
-          // The medical review has its own sentence.
-          open: outstanding.length + (materialsDue.length > 0 ? 1 : 0),
           dockCallMinutes: shop.dockCallMinutes,
           ...(medicalReview ? { medicalReview: true } : {}),
           readinessUrl,
           ...(inboundEmailOn ? { replyKeywords: true } : {}),
           ...(student ? { courseSession: true } : {}),
-          ...(await nightBeforeFlySafe(db, cadence.kind, { booking, person, trip, shop })),
         },
       });
     } else if (phone) {

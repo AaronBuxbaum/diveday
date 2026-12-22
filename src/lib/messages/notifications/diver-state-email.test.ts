@@ -11,14 +11,13 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     tripTitle: "Two-Tank Reef",
     startsAt: new Date("2026-08-01T13:00:00.000Z"),
     timezone: "America/New_York",
-    open: 0,
     readinessUrl: "https://diveday.test/ready/abc.def",
   };
 
   const night = new Date("2026-07-31T22:00:00.000Z");
 
   it("week_out is the state in the subject, one sentence, the link and the shop's line", () => {
-    const email = diverStateEmail({ ...base, state: "week_out" });
+    const email = diverStateEmail({ ...base, state: "week_out", open: 0 });
     expect(email.subject).toBe("You sail this week: Two-Tank Reef");
     expect(flat(email.text)).toBe(
       [
@@ -35,13 +34,25 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
   });
 
   it("tonight names the dock call time, not the departure", () => {
-    const email = diverStateEmail({ ...base, state: "tonight", now: night, dockCallMinutes: 45 });
+    const email = diverStateEmail({
+      ...base,
+      state: "tonight",
+      outstanding: [],
+      now: night,
+      dockCallMinutes: 45,
+    });
     expect(flat(email.text)).toContain("be at the dock by 8:15 AM EDT.");
   });
 
   it("says today, not tomorrow, once the send is held to the morning of the trip", () => {
     const morning = new Date("2026-08-01T12:01:00.000Z");
-    const email = diverStateEmail({ ...base, state: "tonight", now: morning, dockCallMinutes: 30 });
+    const email = diverStateEmail({
+      ...base,
+      state: "tonight",
+      outstanding: [],
+      now: morning,
+      dockCallMinutes: 30,
+    });
     expect(email.subject).toBe("You sail today: Two-Tank Reef");
     expect(flat(email.text)).toContain("sails today; be at the dock by 8:30 AM EDT.");
     expect(email.text).not.toContain("tomorrow");
@@ -49,13 +60,14 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     const late = diverStateEmail({
       ...base,
       state: "tonight",
+      outstanding: [],
       now: new Date("2026-08-01T03:00:00.000Z"),
     });
     expect(late.subject).toBe("You sail tomorrow: Two-Tank Reef");
   });
 
   it("gives a medical review its own sentence instead of a count", () => {
-    const email = diverStateEmail({ ...base, state: "week_out", medicalReview: true, open: 2 });
+    const email = diverStateEmail({ ...base, state: "week_out", open: 2, medicalReview: true });
     expect(flat(email.text)).toContain(
       "and a doctor must sign off your medical answers before you dive.",
     );
@@ -64,50 +76,113 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
       ...base,
       locale: "es-ES",
       state: "week_out",
+      open: 0,
       medicalReview: true,
     });
     expect(es.text).toContain("un médico debe aprobar");
   });
 
-  it("tonight names the hour and carries none of the old brief", () => {
-    const email = diverStateEmail({ ...base, state: "tonight", now: night });
+  it("tonight is the brief: greeting, dock time, what is left by name, where to meet, conditions, link", () => {
+    const email = diverStateEmail({
+      ...base,
+      state: "tonight",
+      now: night,
+      dockCallMinutes: 30,
+      diverName: "Ana Ruiz",
+      outstanding: ["waiver_pending", "payment_due"],
+      medicalReview: true,
+      meetingPoint: {
+        label: "Slip 4, the east dock",
+        address: "12 Ocean Way, Key Largo",
+        mapQuery: "Slip 4, the east dock, 12 Ocean Way, Key Largo",
+      },
+      forecast: "Calm all day.",
+    });
     expect(email.subject).toBe("You sail tomorrow: Two-Tank Reef");
-    expect(flat(email.text)).toContain(
-      "Two-Tank Reef sails tomorrow; be at the dock by 9:00 AM EDT.",
+    expect(flat(email.text)).toBe(
+      [
+        "Hi Ana,",
+        "",
+        "Two-Tank Reef sails tomorrow; be at the dock by 8:30 AM EDT.",
+        "",
+        "Still to sort before you board:",
+        "- Get a doctor’s sign-off on your medical answers",
+        "- Sign your waiver",
+        "- Settle your balance",
+        "",
+        "Where to go",
+        "Slip 4, the east dock",
+        "12 Ocean Way, Key Largo",
+        "Open in maps: https://www.google.com/maps/search/?api=1&query=Slip%204%2C%20the%20east%20dock%2C%2012%20Ocean%20Way%2C%20Key%20Largo",
+        "",
+        "Conditions: Calm all day.",
+        "",
+        "See what’s left before you sail:",
+        "https://diveday.test/ready/abc.def",
+        "",
+      ].join("\n"),
     );
-    for (const gone of ["Conditions", "What to bring", "Text us", "First boat dive"]) {
-      expect(email.text).not.toContain(gone);
+    expect(email.html).toContain("<li>Sign your waiver</li>");
+    expect(email.html).toMatch(/href="https:[^"]*maps[^"]*"/);
+  });
+
+  it("tonight leaves out each part it has no fact for", () => {
+    const email = diverStateEmail({ ...base, state: "tonight", outstanding: [], now: night });
+    expect(flat(email.text)).toContain("Hi there,\n\nTwo-Tank Reef sails tomorrow;");
+    for (const absent of ["Still to sort", "Where to go", "Conditions"]) {
+      expect(email.text).not.toContain(absent);
     }
+  });
+
+  it("escapes the crew’s and the shop’s words in the night-before html", () => {
+    const email = diverStateEmail({
+      ...base,
+      state: "tonight",
+      outstanding: [],
+      now: night,
+      diverName: "<b>Ana</b>",
+      meetingPoint: { label: "<i>Slip</i>" },
+      forecast: "<u>Calm</u>",
+    });
+    for (const tag of ["<b>", "<i>", "<u>"]) expect(email.html).not.toContain(tag);
   });
 
   it("says what is left in the same sentence, singular and plural", () => {
     const one = diverStateEmail({ ...base, state: "week_out", open: 1 });
     expect(flat(one.text)).toContain("9:00 AM EDT, and 1 thing is left to finish.");
-    const two = diverStateEmail({ ...base, state: "tonight", open: 2, now: night });
+    const two = diverStateEmail({ ...base, state: "week_out", open: 2 });
     expect(two.text).toContain("and 2 things are left to finish.");
-    expect(two.text.split(". ").length).toBe(1);
   });
 
   it("says a course starts, not sails", () => {
-    const week = diverStateEmail({ ...base, state: "week_out", courseSession: true });
+    const week = diverStateEmail({ ...base, state: "week_out", open: 0, courseSession: true });
     expect(week.subject).toBe("Your course starts this week: Two-Tank Reef");
     expect(flat(week.text)).toContain("starts Aug 1");
     expect(week.text).not.toContain("sails");
-    const tonight = diverStateEmail({ ...base, state: "tonight", courseSession: true, now: night });
+    const tonight = diverStateEmail({
+      ...base,
+      state: "tonight",
+      outstanding: [],
+      courseSession: true,
+      now: night,
+    });
     expect(tonight.subject).toBe("Your course starts tomorrow: Two-Tank Reef");
   });
 
   it("keeps the reply line a fact of the channel, under the link", () => {
-    const on = diverStateEmail({ ...base, state: "tonight", replyKeywords: true });
+    const on = diverStateEmail({ ...base, state: "tonight", outstanding: [], replyKeywords: true });
     expect(on.text).toContain("Reply C to cancel your seat");
     expect(on.text.indexOf("Blue Mantis\n")).toBeLessThan(on.text.indexOf("Reply C"));
-    expect(diverStateEmail({ ...base, state: "tonight" }).text).not.toContain("Reply C");
+    expect(diverStateEmail({ ...base, state: "tonight", outstanding: [] }).text).not.toContain(
+      "Reply C",
+    );
   });
 
   it("escapes the shop's words in the html", () => {
     const email = diverStateEmail({
       ...base,
       state: "week_out",
+      open: 0,
       shopName: "<b>Mantis</b>",
       tripTitle: "<i>Reef</i>",
     });
@@ -116,10 +191,16 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
   });
 
   it("is Spanish for a Spanish reader, with the same single sentence", () => {
-    const week = diverStateEmail({ ...base, state: "week_out", locale: "es-ES", open: 2 });
+    const week = diverStateEmail({ ...base, state: "week_out", open: 2, locale: "es-ES" });
     expect(week.subject).toBe("Sales esta semana: Two-Tank Reef");
     expect(week.text).toContain("y te quedan 2 cosas por resolver.");
-    const tonight = diverStateEmail({ ...base, state: "tonight", locale: "es-ES", now: night });
+    const tonight = diverStateEmail({
+      ...base,
+      state: "tonight",
+      outstanding: [],
+      locale: "es-ES",
+      now: night,
+    });
     expect(tonight.subject).toBe("Sales mañana: Two-Tank Reef");
     expect(tonight.text).toContain("sale mañana; preséntate en el muelle a las");
   });
@@ -129,12 +210,15 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     const email = diverStateEmail({
       ...base,
       state: "tonight",
+      outstanding: [],
       now: night,
       dockCallMinutes: 30,
       flySafeHours: 24,
     });
     const lines = flat(email.text).split("\n");
-    expect(lines.slice(0, 3)).toEqual([
+    expect(lines.slice(0, 5)).toEqual([
+      "Hi there,",
+      "",
       "Two-Tank Reef sails tomorrow; be at the dock by 8:30 AM EDT.",
       "",
       "Plan to fly no earlier than 24 hours after your last dive, and longer if you make decompression stops.",
@@ -144,10 +228,11 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     );
     expect(email.html.indexOf("Plan to fly")).toBeLessThan(email.html.indexOf("href="));
     // Hours only: no clock time rides on the line.
-    expect(lines[2]).not.toMatch(/\d:\d\d/);
+    expect(lines[4]).not.toMatch(/\d:\d\d/);
     const spanish = diverStateEmail({
       ...base,
       state: "tonight",
+      outstanding: [],
       locale: "es-ES",
       now: night,
       flySafeHours: 18,
@@ -161,6 +246,7 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     const english = diverStateEmail({
       ...base,
       state: "tonight",
+      outstanding: [],
       now: night,
       flySafeAskCrew: true,
     });
@@ -169,6 +255,7 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
     const spanish = diverStateEmail({
       ...base,
       state: "tonight",
+      outstanding: [],
       locale: "es-ES",
       now: night,
       flySafeAskCrew: true,
@@ -179,15 +266,21 @@ describe("diverStateEmail: week_out and tonight (the reminders)", () => {
   });
 
   it("says nothing about flying without the hours, or on the week-out nudge", () => {
-    const tonight = diverStateEmail({ ...base, state: "tonight", now: night, dockCallMinutes: 30 });
+    const tonight = diverStateEmail({
+      ...base,
+      state: "tonight",
+      outstanding: [],
+      now: night,
+      dockCallMinutes: 30,
+    });
     expect(tonight.text).not.toMatch(/fly/i);
-    const week = diverStateEmail({ ...base, state: "week_out", flySafeHours: 24 });
+    const week = diverStateEmail({ ...base, state: "week_out", open: 0, flySafeHours: 24 });
     expect(week.text).not.toMatch(/fly/i);
     expect(week.html).not.toMatch(/fly/i);
   });
 
   it("omits the link block when the thread link could not be minted", () => {
-    const email = diverStateEmail({ ...base, state: "week_out", readinessUrl: undefined });
+    const email = diverStateEmail({ ...base, state: "week_out", open: 0, readinessUrl: undefined });
     expect(email.text).not.toContain("See what’s left");
     expect(email.html).not.toContain("<a ");
   });

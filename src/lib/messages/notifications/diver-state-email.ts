@@ -1,5 +1,7 @@
-import { diverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
+import { reminderActionText } from "@/i18n/reminder-labels";
 import type { DiverLocale } from "@/i18n/settings";
+import type { ReminderActionCode } from "@/lib/boarding/readiness-summary";
 import { escapeHtml } from "@/lib/platform/html";
 import { type FlySafeResult, flySafeMessageKey } from "@/lib/safety/fly-safe";
 import { nowDate } from "@/lib/time/clock";
@@ -10,31 +12,22 @@ import {
   formatWeekdayTime,
   isSameCalendarDay,
 } from "@/lib/time/format";
+import { type MeetingPoint, meetingPointSection } from "./booking-emails";
 import { emailButton, type NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
 
 /**
- * **The shape every reminder takes: the state in the subject, one sentence,
- * the one link, and the shop's line**. The diver's thread page holds the content (the forecast,
- * what
- * to bring, who to text, the first-timer note, the fly-safe reasoning), so the
- * email is the doorbell rather than a second copy that can drift from it.
+ * **The shape every diver message takes: the state in the subject, one sentence,
+ * the one link, and the shop's line**, added by `withShopSignOff` in `render.ts`.
  *
  * - `week_out`: the 7-day nudge, `trip_reminder_7d`.
- * - `tonight`: the night-before message, `trip_reminder_24h`.
- * - `home`: the after-dive recap, `trip_recap`.
- * - `fly_safe_correction`: the one line correcting a fly-safe wait the
- *   night-before email told a diver, once the departure is marked as
- *   decompression diving, `fly_safe_correction`.
+ * - `tonight`: the night-before brief, `trip_reminder_24h`, which also greets, names what is
+ *   left, says where to meet and gives the forecast.
+ * - `home`: the after-dive recap, `trip_recap`, which greets and thanks.
+ * - `fly_safe_correction`: the one line correcting a fly-safe wait, `fly_safe_correction`.
  *
- * One `notification_kind` value per state is what keeps the once-per-booking
- * dedup rows (`src/lib/messages/reminders.ts`, `src/features/after-the-dive/recap/store.ts`) exact, so a state is
- * a kind, not a field.
- *
- * The reminders carry no greeting: the sender is already the shop. The recap
- * is the warm one: the greeting, the thanks, the crew's highlight of the day,
- * then the fly-safe wait and the link. The shop's line is the sign-off every
- * shop email ends on, added by `withShopSignOff` in `render.ts`.
+ * One `notification_kind` value per state keeps the once-per-booking dedup rows exact, so a
+ * state is a kind, not a field.
  */
 export type DiverStateEmailInput = {
   locale: DiverLocale;
@@ -43,12 +36,9 @@ export type DiverStateEmailInput = {
   startsAt: Date;
   timezone: string;
 } & (
-  | {
-      state: "week_out" | "tonight";
+  | ({
       /** The diver's thread (`/ready`), the one link. */
       readinessUrl?: string;
-      /** How many things the diver still has to finish; the sentence says so when above zero. */
-      open: number;
       /** The shop's dock call; the night-before sentence names the dock time (departure minus this). */
       dockCallMinutes?: number;
       /** A medical answer waits on a doctor; the sentence says so instead of counting it. */
@@ -62,7 +52,16 @@ export type DiverStateEmailInput = {
       /** The fly-safe wait in hours, on the night before a diver's last boat (H-20261022-reminder-fly-safe-in); the line is absent without it. */
       flySafeHours?: number;
       flySafeAskCrew?: boolean;
-    }
+    } & (
+      | { state: "week_out"; open: number }
+      | {
+          state: "tonight";
+          diverName?: string;
+          outstanding: ReminderActionCode[];
+          meetingPoint?: MeetingPoint;
+          forecast?: string;
+        }
+    ))
   | {
       state: "fly_safe_correction";
     }
@@ -80,6 +79,23 @@ export type DiverStateEmailInput = {
       highlight?: string;
     }
 );
+
+function nightBeforeSections(
+  t: DiverTranslator,
+  input: Extract<DiverStateEmailInput, { state: "tonight" }>,
+): { text: string; html: string } {
+  const todo = input.outstanding.map((code) => reminderActionText(t, code));
+  if (input.medicalReview) todo.unshift(t("notifications.tripReminder.medicalReview"));
+  const heading = t("notifications.common.outstandingHeading");
+  const where = meetingPointSection(t, input.meetingPoint);
+  const conditions = input.forecast
+    ? `${t("notifications.brief.conditionsLabel")} ${input.forecast}`
+    : null;
+  return {
+    text: `${todo.length > 0 ? `\n\n${heading}\n${todo.map((item) => `- ${item}`).join("\n")}` : ""}${where.text}${conditions ? `\n\n${conditions}` : ""}`,
+    html: `${todo.length > 0 ? `<p>${escapeHtml(heading)}</p><ul>${todo.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}${where.html}${conditions ? `<p>${escapeHtml(conditions)}</p>` : ""}`,
+  };
+}
 
 export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail {
   const t = diverTranslator(input.locale);
@@ -151,7 +167,7 @@ export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail 
     when: tonight
       ? formatTimeTz(dockAt, input.locale, input.timezone)
       : formatDateTimeTz(input.startsAt, input.locale, input.timezone),
-    open: input.open,
+    open: input.state === "week_out" ? input.open : 0,
     medical: input.medicalReview ? "yes" : "no",
     day,
   };
@@ -170,13 +186,15 @@ export function diverStateEmail(input: DiverStateEmailInput): NotificationEmail 
   // stays under the link on both reminders and nowhere else.
   const keywordOffer = input.replyKeywords ? t("notifications.replyKeyword.offer") : null;
   const link = input.readinessUrl;
+  const greeting = input.state === "tonight" ? notificationGreeting(t, input.diverName) : null;
+  const brief = input.state === "tonight" ? nightBeforeSections(t, input) : { text: "", html: "" };
 
   return {
     subject: t(`notifications.tripReminder.${key}Subject${suffix}`, {
       tripTitle: input.tripTitle,
       day,
     }),
-    text: `${sentence}${flySafe ? `\n\n${flySafe}` : ""}${link ? `\n\n${label}:\n${link}` : ""}\n${keywordOffer ? `\n${keywordOffer}\n` : ""}`,
-    html: `<p>${escapeHtml(sentence)}</p>${flySafe ? `<p>${escapeHtml(flySafe)}</p>` : ""}${link ? emailButton(link, label) : ""}${keywordOffer ? `<p style="font-size: 13px; opacity: 0.8;">${escapeHtml(keywordOffer)}</p>` : ""}`,
+    text: `${greeting ? `${greeting.text}\n\n` : ""}${sentence}${flySafe ? `\n\n${flySafe}` : ""}${brief.text}${link ? `\n\n${label}:\n${link}` : ""}\n${keywordOffer ? `\n${keywordOffer}\n` : ""}`,
+    html: `${greeting ? `<p>${greeting.html}</p>` : ""}<p>${escapeHtml(sentence)}</p>${flySafe ? `<p>${escapeHtml(flySafe)}</p>` : ""}${brief.html}${link ? emailButton(link, label) : ""}${keywordOffer ? `<p style="font-size: 13px; opacity: 0.8;">${escapeHtml(keywordOffer)}</p>` : ""}`,
   };
 }

@@ -54,7 +54,10 @@ const SAMPLES: Notification[] = [
     tripTitle: "Two-Tank Coral Reef Departure",
     startsAt: new Date("2026-09-01T13:00:00Z"),
     timezone: "America/New_York",
-    open: 1,
+    diverName: "Sam Diver",
+    outstanding: ["waiver_pending", "payment_due"],
+    meetingPoint: SAMPLE_MEETING_POINT,
+    forecast: "Light wind all day. Expect water around 84°F and visibility near 60 ft.",
     dockCallMinutes: 30,
     // The diver's last boat: the fly-safe rule in hours under the dock time (H-20261022-reminder-fly-safe-in).
     flySafeHours: 24,

@@ -7,8 +7,7 @@
 
 The 24-hour reminder carried the forecast, what to bring, who to text and a first-timer note, the
 recap carried fly-safe advice, and the thread page the link opens already shows each of them.
-Two surfaces said the same thing and could drift. The roadmap also held the second booking-time
-email as an owner call. Aaron decided on 2026-10-17 (issue #2660, option 2): one shape.
+Two surfaces said the same thing and could drift. Aaron decided on 2026-10-17 (issue #2660, option 2): one shape.
 
 ## Decision
 
@@ -28,9 +27,13 @@ One renderer (`src/lib/messages/notifications/diver-state-email.ts`) and one bun
 - The night-before sentence names the dock time, the departure minus the shop's dock call
   (`dockCallMinutes`, the glossary's dock call time), and says "today" or "tomorrow" by the
   calendar day in the shop's zone, so a send held to the morning of the trip never says "tomorrow".
-  A course session keeps its start and names no dock. A medical answer waiting on a doctor has its
-  own sentence in place of the count (`medicalReview`).
-- The text channels keep their own bodies. The night-before brief is now only the text.
+  A course session keeps its start and names no dock. A medical answer waiting on a doctor is said
+  in its own words (`medicalReview`).
+- **Amended 2026-12-19 (Aaron, #5024): the night-before email is a full brief.** `trip_reminder_24h`
+  alone greets by first name, names the dock time and meeting point (address, map link), lists each
+  outstanding item instead of a count, and gives the conditions. The shop's phone is in the sign-off;
+  the link is for changes.
+- The text channels keep their own bodies.
 - Booking sends one message. The waiver link already rides in the confirmation, so there is no
   second booking-time email; the confirmation keeps its terms, materials and waiver link.
 
@@ -42,7 +45,6 @@ One renderer (`src/lib/messages/notifications/diver-state-email.ts`) and one bun
 
 ## Consequences
 
-- A diver who reads only the email loses the forecast and packing list unless they tap the link,
-  and the link needs a data connection at the dock. WhatsApp carries the whole brief; an SMS its short form.
+- A diver who reads only the email loses the packing list unless they tap the link, and the link
+  needs a data connection at the dock. WhatsApp carries the whole brief; an SMS its short form.
 - One template replaces three per-kind copies, and the thread is the only surface that can go stale.
-- Revisit if no-shows rise after the change; the cost of restoring a line is one bundle key.

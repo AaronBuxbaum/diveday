@@ -7,6 +7,11 @@ import {
   reminderTexts,
 } from "@/lib/messages/notifications";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
+import {
+  type MeetingPointShopRow,
+  meetingPointForMessage,
+  meetingPointOfRows,
+} from "@/lib/trips/meeting-point";
 
 /**
  * The "Messages your divers get" page's question (notifications-15): every
@@ -40,9 +45,8 @@ export const GALLERY_MESSAGE_IDS = [
 ] as const;
 type GalleryMessageId = (typeof GALLERY_MESSAGE_IDS)[number];
 
-export type GalleryShop = {
+export type GalleryShop = MeetingPointShopRow & {
   id: string;
-  name: string;
   timezone: string;
   dockCallMinutes: number;
 };
@@ -77,9 +81,9 @@ function diverMessageGallery(
   const reminder = {
     ...base,
     bookingId: SAMPLE_ID,
-    open: 2,
     dockCallMinutes: shop.dockCallMinutes,
   };
+  const outstanding = ["waiver_pending", "certification_missing"] as const;
   const reminderText = (lead: "week" | "day") =>
     reminderTexts(locale, {
       shopName: shop.name,
@@ -89,7 +93,7 @@ function diverMessageGallery(
       timezone: shop.timezone,
       lead,
       dockCallMinutes: shop.dockCallMinutes,
-      outstanding: ["waiver_pending", "certification_missing"],
+      outstanding: [...outstanding],
       medicalReview: false,
       materials: [],
       diveMode: "boat",
@@ -108,12 +112,31 @@ function diverMessageGallery(
     [
       {
         id: "trip_reminder_7d",
-        notification: { kind: "trip_reminder_7d", ...reminder, readinessUrl: SAMPLE_URL },
+        notification: {
+          kind: "trip_reminder_7d",
+          ...reminder,
+          open: outstanding.length,
+          readinessUrl: SAMPLE_URL,
+        },
         text: reminderText("week"),
       },
       {
         id: "trip_reminder_24h",
-        notification: { kind: "trip_reminder_24h", ...reminder, readinessUrl: SAMPLE_URL },
+        notification: {
+          kind: "trip_reminder_24h",
+          ...reminder,
+          diverName: sample.diverName,
+          outstanding: [...outstanding],
+          meetingPoint: meetingPointForMessage(
+            meetingPointOfRows(shop, {
+              meetingPointLabel: null,
+              meetingPointAddress: null,
+              arrivalLandmark: null,
+              arrivalParkingNote: null,
+            }),
+          ),
+          readinessUrl: SAMPLE_URL,
+        },
         text: reminderText("day"),
       },
       {
