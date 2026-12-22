@@ -940,9 +940,7 @@ export async function openDeckPerson(page: Page, name: string, locale = "en-US")
   const person = page.locator('[data-deck-screen="person"]').filter({ visible: true });
   if (await person.getByRole("heading", { name, exact: true }).count()) return;
   await page.getByRole("button", { name: t("manifest.deck.find"), exact: true }).click();
-  const list = page.locator('[data-deck-screen="find"]');
-  await list.getByRole("searchbox").fill("");
-  await list.getByRole("button", { name, exact: true }).click();
+  await page.locator("#deck-flow ul").getByRole("button", { name, exact: true }).click();
   await expect(person.getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
@@ -977,21 +975,6 @@ export async function openDeckDetails(page: Page, locale = "en-US"): Promise<voi
     })
     .last();
   await openIfClosed(details);
-}
-
-/** One person's receipt: the whole screen at first, then the line kept above the next person. */
-export function deckReceipt(page: Page, name: string, locale = "en-US"): Locator {
-  const undo = staffTranslator(locale)("manifest.deck.undo", { name });
-  return page
-    .locator("[data-deck-receipt]")
-    .filter({ has: page.getByRole("button", { name: undo, exact: true }) });
-}
-
-/** Keeps the receipt on screen: the Deck does not move on while one of its controls has focus. */
-export async function stayOnReceipt(page: Page): Promise<void> {
-  const receipt = page.locator('[data-deck-screen="receipt"]');
-  await receipt.locator("[data-deck-receipt] button").first().focus();
-  await expect(receipt).toBeVisible();
 }
 
 /** The one person's row a Deck screen has open; guest and crew rows keep their own ids. */

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { OfflineTripControls } from "./controls";
-import { NEXT_PERSON_HOLD_MS, RECEIPT_MS } from "./DeckFlow";
+import { DOUBLE_TAP_GUARD_MS, RECEIPT_MS } from "./DeckFlow";
 import { DeckRollCall } from "./DeckRollCall";
 
 beforeEach(() => {
@@ -57,7 +57,7 @@ describe("moving on after a receipt", () => {
     await tap("Record Priya Shah aboard");
     await pass(RECEIPT_MS);
     await tap("Record Marcus Reed aboard");
-    await pass(NEXT_PERSON_HOLD_MS - 1);
+    await pass(DOUBLE_TAP_GUARD_MS - 1);
     expect(screen.getByRole("button", { name: "Record Marcus Reed aboard" })).toBeDisabled();
     await tap("Record Marcus Reed aboard");
     expect(record).toHaveBeenCalledTimes(1);
@@ -124,5 +124,17 @@ describe("staying on the receipt", () => {
     await tap("Record Priya Shah aboard");
     await pass(60_000);
     expect(deckScreen()).toBe("receipt");
+  });
+});
+
+describe("finding a person", () => {
+  it("opens on the whole list again after a search", async () => {
+    open();
+    await tap("Find a person");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Marcus" } });
+    expect(screen.queryByRole("button", { name: "Priya Shah" })).toBeNull();
+    await tap("Marcus Reed");
+    await tap("Find a person");
+    expect(screen.getByRole("button", { name: "Priya Shah" })).toBeVisible();
   });
 });

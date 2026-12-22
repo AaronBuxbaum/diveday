@@ -11,6 +11,7 @@ function signedIn(): SignInResult {
 const fakes = {
   signInDiveDayCredentials: async (_input: unknown): Promise<SignInResult> => signedIn(),
   signInDiveDayMagicLink: async (_input: unknown): Promise<SignInResult> => signedIn(),
+  signInDiveDayPasskey: async (_input: unknown): Promise<SignInResult> => signedIn(),
   completeDiveDaySignIn: async (_input: unknown): Promise<SecondFactorResult> => ({
     status: "signed_in",
     shopSlug: null,
@@ -25,6 +26,7 @@ const fakes = {
 export const authApi = {
   signInDiveDayCredentials: vi.fn(fakes.signInDiveDayCredentials),
   signInDiveDayMagicLink: vi.fn(fakes.signInDiveDayMagicLink),
+  signInDiveDayPasskey: vi.fn(fakes.signInDiveDayPasskey),
   completeDiveDaySignIn: vi.fn(fakes.completeDiveDaySignIn),
   cancelDiveDaySignIn: vi.fn(fakes.cancelDiveDaySignIn),
   signOut: vi.fn(fakes.signOut),
@@ -42,6 +44,7 @@ vi.mock("@/db/accounts/auth", async (importOriginal) => {
 beforeEach(() => {
   authApi.signInDiveDayCredentials.mockReset().mockImplementation(fakes.signInDiveDayCredentials);
   authApi.signInDiveDayMagicLink.mockReset().mockImplementation(fakes.signInDiveDayMagicLink);
+  authApi.signInDiveDayPasskey.mockReset().mockImplementation(fakes.signInDiveDayPasskey);
   authApi.completeDiveDaySignIn.mockReset().mockImplementation(fakes.completeDiveDaySignIn);
   authApi.cancelDiveDaySignIn.mockReset().mockImplementation(fakes.cancelDiveDaySignIn);
   authApi.signOut.mockReset().mockImplementation(fakes.signOut);

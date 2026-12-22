@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, type ReactNode, useContext, useRef, useState } from "react";
+import { PageBodyHydrated } from "@/components/PageBodyHydrated";
 import { PersonAvatar } from "@/components/PersonAvatar";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
@@ -60,8 +61,8 @@ type DeckMutation = {
   observedAt?: string;
   eventId?: string;
   setDeviceNotice: (message: string | null) => void;
-  /** True just after the Deck moves on, while a double tap could still land on the next person. */
   held: boolean;
+  briefUndo?: boolean;
 };
 const DeckMutationContext = createContext<DeckMutation | null>(null);
 export const useDeckMutation = () => useContext(DeckMutationContext);
@@ -90,18 +91,15 @@ export function DeckPersonChip({
 function DeckFind({
   people,
   copy,
-  query,
-  setQuery,
   openPerson,
   navigationClass,
 }: {
   people: DeckPerson[];
   copy: DeckCopy;
-  query: string;
-  setQuery: (value: string) => void;
   openPerson: (id: string) => void;
   navigationClass: string;
 }) {
+  const [query, setQuery] = useState("");
   return (
     <div className="py-4">
       <label htmlFor="deck-find" className="sr-only">
@@ -265,10 +263,8 @@ function DeckPersonHeading({ person, receipt }: { person: DeckPerson; receipt: b
   );
 }
 
-/** How long a receipt stands before the Deck moves on (ADR 20261114-trip-folio-and-individual-deck). */
 export const RECEIPT_MS = 1200;
-/** The next record button lands under the last tap: longer than a double tap, shorter than reading a name. */
-export const NEXT_PERSON_HOLD_MS = 600;
+export const DOUBLE_TAP_GUARD_MS = 600;
 
 type DeckReceipt = {
   id: string;
@@ -289,7 +285,6 @@ function deliveryWords(copy: DeckCopy, receipt: DeckReceipt, person: DeckPerson)
   return pending ? copy.pendingReceipt : copy.sentReceipt;
 }
 
-/** The last person recorded, still one tap from undone after the Deck has moved on. */
 function DeckLastReceipt({
   person,
   receipt,
@@ -305,14 +300,19 @@ function DeckLastReceipt({
   return (
     <div
       data-deck-receipt={person.id}
-      className="mt-2 flex flex-wrap items-center gap-x-3 border-b border-border text-sm"
+      className="mt-2 flex items-center justify-between gap-3 border-b border-border text-sm"
     >
-      <p>
-        <span className="font-semibold">{receiptWords(copy, receipt, isDeparture)}</span>{" "}
-        <span>{deliveryWords(copy, receipt, person)}</span>
+      <p className="min-w-0 wrap-anywhere">
+        <span className="font-semibold">{person.name}</span>
+        {" · "}
+        {receiptWords(copy, receipt, isDeparture)}
+        {" · "}
+        {deliveryWords(copy, receipt, person)}
       </p>
       {deck ? (
-        <DeckMutationContext.Provider value={{ ...deck, eventId: receipt.eventId }}>
+        <DeckMutationContext.Provider
+          value={{ ...deck, eventId: receipt.eventId, briefUndo: true }}
+        >
           {person.undo}
         </DeckMutationContext.Provider>
       ) : null}
@@ -400,7 +400,6 @@ export function DeckFlow({
     "home",
   );
   const [selected, setSelected] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [exception, setException] = useState(false);
   const [observation, setObservation] = useState("");
@@ -408,7 +407,7 @@ export function DeckFlow({
   const [deviceNotice, setDeviceNotice] = useState<string | null>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [held, setHeld] = useState(false);
-  useAfterDelay(held, NEXT_PERSON_HOLD_MS, () => setHeld(false));
+  useAfterDelay(held, DOUBLE_TAP_GUARD_MS, () => setHeld(false));
   const observedAt = observationInstant(observation, timeZone);
   const person = people.find((item) => item.id === selected);
   const hasAttention = Boolean(attention) || people.some((item) => item.attention);
@@ -594,7 +593,7 @@ export function DeckFlow({
                   {person.status ? (
                     <p className="mt-2 text-sm font-semibold">{person.status}</p>
                   ) : null}
-                  <div className="mt-5">{person.record}</div>
+                  <div className="mt-5 [@media(max-height:640px)]:mt-2">{person.record}</div>
                   <div data-device-text-deck-pair className="mt-3 grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -619,7 +618,7 @@ export function DeckFlow({
             </div>
           ) : null}
           {screen === "find" ? (
-            <DeckFind {...{ people, copy, query, setQuery, openPerson, navigationClass }} />
+            <DeckFind {...{ people, copy, openPerson, navigationClass }} />
           ) : null}
           {screen === "attention" ? (
             <div className="space-y-4 py-4">
@@ -648,6 +647,7 @@ export function DeckFlow({
             onFind={() => setScreen("find")}
             onObservation={setObservation}
           />
+          <PageBodyHydrated />
         </section>
       </DeckOpenPersonContext.Provider>
     </DeckMutationContext.Provider>

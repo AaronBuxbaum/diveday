@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import Stripe from "stripe";
 import { describe, expect, it } from "vitest";
 import { nowMs } from "@/lib/time/clock";
-import { verifyStripeWebhook } from "./webhook";
+import { STRIPE_MAX_BODY_BYTES, verifyStripeWebhook } from "./webhook";
 
 const secret = "whsec_test";
 
@@ -155,5 +155,11 @@ describe("stripe webhook verification against hostile headers", () => {
         status: "invalid_signature",
       });
     }
+  });
+});
+
+describe("stripe webhook body cap", () => {
+  it("is one mebibyte, the most a Stripe event body may carry", () => {
+    expect(STRIPE_MAX_BODY_BYTES).toBe(1_048_576);
   });
 });

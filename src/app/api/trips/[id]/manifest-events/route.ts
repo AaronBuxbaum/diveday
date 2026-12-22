@@ -1,13 +1,10 @@
-import { auth } from "@/db/accounts/auth";
-import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
   MAX_MANIFEST_SUBSCRIBERS,
   manifestSubscriberCount,
   subscribeManifestEvents,
 } from "@/db/boarding/manifest-events";
-import { getDb } from "@/db/client";
 import { getTripWithBooked } from "@/db/trips/trips";
-import { isStaff } from "@/lib/accounts/authz";
+import { staffApiRoute } from "@/features/platform/staff-api-route";
 import { log } from "@/lib/platform/log";
 import { uuidParam } from "@/lib/platform/uuid";
 
@@ -127,139 +124,106 @@ function logAtCapacity(tripId: string, subscribers: number): void {
  * own notes (see `send` below) say a throw takes out every *other* viewer. A
  * cheaper wall already exists and is the one that matters: the data routes.
  */
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  // A pre-filter, not the gate. Deliberately ahead of any database work so a
-  // caller with no session — or a token that never claimed a staff role — is
-  // refused without costing a connection (there is a test asserting `getDb` is
-  // never reached on this path). The roles it reads are whatever the JWT was
-  // stamped with at sign-in, which is exactly why it cannot be the last word.
-  if (!session?.user || !isStaff(session.user.roles)) {
-    return Response.json({ error: "authentication_required" }, { status: 401 });
-  }
-  const tripId = uuidParam((await params).id);
-  const db = await getDb();
+export const GET = staffApiRoute<{ id: string }>({
+  run: async ({ request, params, db, shop }) => {
+    const tripId = uuidParam(params.id);
+    // An id that cannot be a uuid names no trip: a 404, not a Postgres 22P02 escaping as a 500.
+    const trip = tripId ? await getTripWithBooked(db, shop.id, tripId) : null;
+    if (!tripId || !trip) return Response.json({ error: "not_found" }, { status: 404 });
 
-  // The gate that decides: live roles, re-read on every subscribe. The session
-  // sets no `expiresIn` (src/db/accounts/auth.ts), so Better Auth's seven-day default
-  // applies, renewed while it is in use — a staffer removed from this shop this
-  // morning can still carry `captain` in their session for days, and `/api/**`
-  // is outside the edge gate (src/proxy.ts), so this handler is the only wall.
-  // `loadActiveStaffRoles` exists for that window (ADR
-  // 20260724-role-authorization): it is null for a deleted person, a disabled
-  // account, or someone who was never this shop's, and the roles it does return
-  // are the `person_roles` of right now.
-  //
-  // Before the trip lookup, unlike the sibling offline-manifest routes, and for
-  // a reason that does not apply here: those sequence the live check after a
-  // *tenant* row read, because `loadActiveStaffRoles` is shop-scoped and would
-  // answer 401 for a session pointing at a vanished shop where the caller is
-  // owed a 404. This route reads no shop row at all — `shopId` comes straight
-  // off the session, and `getTripWithBooked` is a resource lookup *inside* that
-  // tenant. So there is no 404 to protect, and putting the gate first means a
-  // revoked staffer cannot use the difference between 404 and 200 to probe which
-  // trip ids their former shop has.
-  const roles = await loadActiveStaffRoles(db, session.user.shopId, session.user.personId);
-  if (!roles || !isStaff(roles)) {
-    return Response.json({ error: "authentication_required" }, { status: 401 });
-  }
-
-  // An id that cannot be a uuid names no trip: a 404, not a Postgres 22P02 escaping as a 500.
-  const trip = tripId ? await getTripWithBooked(db, session.user.shopId, tripId) : null;
-  if (!tripId || !trip) return Response.json({ error: "not_found" }, { status: 404 });
-
-  const encoder = new TextEncoder();
-  let stop = () => {};
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      // Every write goes through here rather than enqueueing directly: a write
-      // onto an already-closed controller throws, and for the subscription
-      // callback that throw lands inside the shared dispatch loop every other
-      // subscriber in this process rides on (see the cancel() note below).
-      const send = (chunk: string) => {
-        try {
-          controller.enqueue(encoder.encode(chunk));
-        } catch {
-          // Nothing left to write to — retire this subscriber rather than
-          // letting the next heartbeat or notification try again.
+    const encoder = new TextEncoder();
+    let stop = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        // Every write goes through here rather than enqueueing directly: a write
+        // onto an already-closed controller throws, and for the subscription
+        // callback that throw lands inside the shared dispatch loop every other
+        // subscriber in this process rides on (see the cancel() note below).
+        const send = (chunk: string) => {
+          try {
+            controller.enqueue(encoder.encode(chunk));
+          } catch {
+            // Nothing left to write to — retire this subscriber rather than
+            // letting the next heartbeat or notification try again.
+            stop();
+          }
+        };
+        // The instance-level ceiling, checked before subscribing (both
+        // statements are synchronous, so nothing can slip in between). Turning a
+        // viewer away costs it push until it reconnects; *not* turning it away
+        // costs every viewer on this instance, because they all share one
+        // dispatch loop and one direct Postgres connection.
+        //
+        // A refused viewer degrades to a bound, not to silence.
+        // `OfflineManifestManager`'s five-minute poll, its online/visibility
+        // triggers, and Web Push all run independently of this stream, and each
+        // poll re-saves the offline snapshot — so the snapshot's age stays under
+        // 5 minutes, which is a third of the 15 minutes
+        // (`OFFLINE_MANIFEST_CURRENT_MS`) the freshness pill is allowed to call
+        // "current". The pill is computed from that age, never from whether a
+        // stream is up, so it cannot claim a freshness the refusal took away.
+        if (manifestSubscriberCount() >= MAX_MANIFEST_SUBSCRIBERS) {
+          logAtCapacity(tripId, manifestSubscriberCount());
+          send(`retry: ${AT_CAPACITY_RETRY_MS}\n\n`);
+          try {
+            controller.close();
+          } catch {
+            // Already gone — nothing to retire, since nothing was registered.
+          }
+          return;
+        }
+        const unsubscribe = subscribeManifestEvents(shop.id, tripId, () => {
+          send("event: manifest-changed\ndata: {}\n\n");
+        });
+        const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
+        // Wrapped, not passed as `stop` directly: `stop` is still the no-op
+        // placeholder at this line and is reassigned below.
+        const retirement = setTimeout(() => stop(), STREAM_TTL_MS);
+        stop = () => {
+          clearInterval(heartbeat);
+          clearTimeout(retirement);
+          unsubscribe();
+          request.signal.removeEventListener("abort", stop);
+          try {
+            controller.close();
+          } catch {
+            // Already closed (by the client disconnecting first, or by this same stop() running twice
+            // — abort, cancel and the retirement timer can all fire) — fine.
+          }
+        };
+        // The client can disconnect while auth()/getDb()/the trip lookup above
+        // were still awaiting, aborting request.signal before this callback
+        // ever runs — an abort listener registered after the fact never
+        // replays it, which would otherwise leak this subscription and
+        // heartbeat interval for the rest of the warm process's life.
+        if (request.signal.aborted) {
           stop();
+          return;
         }
-      };
-      // The instance-level ceiling, checked before subscribing (both
-      // statements are synchronous, so nothing can slip in between). Turning a
-      // viewer away costs it push until it reconnects; *not* turning it away
-      // costs every viewer on this instance, because they all share one
-      // dispatch loop and one direct Postgres connection.
-      //
-      // A refused viewer degrades to a bound, not to silence.
-      // `OfflineManifestManager`'s five-minute poll, its online/visibility
-      // triggers, and Web Push all run independently of this stream, and each
-      // poll re-saves the offline snapshot — so the snapshot's age stays under
-      // 5 minutes, which is a third of the 15 minutes
-      // (`OFFLINE_MANIFEST_CURRENT_MS`) the freshness pill is allowed to call
-      // "current". The pill is computed from that age, never from whether a
-      // stream is up, so it cannot claim a freshness the refusal took away.
-      if (manifestSubscriberCount() >= MAX_MANIFEST_SUBSCRIBERS) {
-        logAtCapacity(tripId, manifestSubscriberCount());
-        send(`retry: ${AT_CAPACITY_RETRY_MS}\n\n`);
-        try {
-          controller.close();
-        } catch {
-          // Already gone — nothing to retire, since nothing was registered.
-        }
-        return;
-      }
-      const unsubscribe = subscribeManifestEvents(session.user.shopId, tripId, () => {
-        send("event: manifest-changed\ndata: {}\n\n");
-      });
-      const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
-      // Wrapped, not passed as `stop` directly: `stop` is still the no-op
-      // placeholder at this line and is reassigned below.
-      const retirement = setTimeout(() => stop(), STREAM_TTL_MS);
-      stop = () => {
-        clearInterval(heartbeat);
-        clearTimeout(retirement);
-        unsubscribe();
-        request.signal.removeEventListener("abort", stop);
-        try {
-          controller.close();
-        } catch {
-          // Already closed (by the client disconnecting first, or by this same stop() running twice
-          // — abort, cancel and the retirement timer can all fire) — fine.
-        }
-      };
-      // The client can disconnect while auth()/getDb()/the trip lookup above
-      // were still awaiting, aborting request.signal before this callback
-      // ever runs — an abort listener registered after the fact never
-      // replays it, which would otherwise leak this subscription and
-      // heartbeat interval for the rest of the warm process's life.
-      if (request.signal.aborted) {
+        request.signal.addEventListener("abort", stop);
+        // First bytes, sent immediately rather than waiting up to a heartbeat: it flushes the
+        // response through any buffering proxy so the client's `EventSource` reaches its open state
+        // now, and it carries the reconnect delay the retirement above depends on.
+        send(`retry: ${RETRY_MS}\n\n`);
+      },
+      // A consumer can cancel the stream directly (reader.cancel(), or a downstream adapter) without
+      // request.signal itself ever aborting — start()'s abort listener alone misses that.
+      cancel() {
         stop();
-        return;
-      }
-      request.signal.addEventListener("abort", stop);
-      // First bytes, sent immediately rather than waiting up to a heartbeat: it flushes the
-      // response through any buffering proxy so the client's `EventSource` reaches its open state
-      // now, and it carries the reconnect delay the retirement above depends on.
-      send(`retry: ${RETRY_MS}\n\n`);
-    },
-    // A consumer can cancel the stream directly (reader.cancel(), or a downstream adapter) without
-    // request.signal itself ever aborting — start()'s abort listener alone misses that.
-    cancel() {
-      stop();
-    },
-  });
+      },
+    });
 
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      // Not the `private, no-store` the JSON GETs use: this is an SSE stream,
-      // where `no-cache, no-transform` is the standard trio-member — no-store
-      // adds nothing to a response that never completes, and no-transform is
-      // what stops a proxy buffering the event flush.
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    },
-  });
-}
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        // Not the `private, no-store` the JSON GETs use: this is an SSE stream,
+        // where `no-cache, no-transform` is the standard trio-member — no-store
+        // adds nothing to a response that never completes, and no-transform is
+        // what stops a proxy buffering the event flush.
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  },
+});

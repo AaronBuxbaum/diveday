@@ -1,9 +1,11 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
-import { getDb } from "@/db/client";
-import { signInAtFakeGate } from "@/test/fake-session";
-import "@/test/harness";
-import { EMPTY_DB } from "@/test/sentinel-db";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { personRoles } from "@/db/schema";
+import { publicAppUrl } from "@/lib/messages/notifications/app-url";
+import { fileScopedShopContext } from "@/test/db";
+import { signInAsPerson } from "@/test/harness";
+import { redirectedTo, SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 /**
  * The preview's links are built from the configured origin and never from the request: a
@@ -16,20 +18,41 @@ vi.mock("@/features/reports/weekly-digest", () => ({ previewWeeklyDigest: vi.fn(
 const { previewWeeklyDigest } = await import("@/features/reports/weekly-digest");
 const { GET } = await import("./route");
 
+const ctx = fileScopedShopContext();
+
+function preview(shopSlug = ctx.shop.slug) {
+  return GET(new Request(`https://attacker.example/shop/${shopSlug}/me/email/preview`), {
+    params: Promise.resolve({ shopSlug }),
+  });
+}
+
 describe("the Monday email preview", () => {
+  let captainId: string;
+
+  beforeEach(async () => {
+    vi.mocked(previewWeeklyDigest).mockReset();
+    vi.mocked(publicAppUrl).mockReturnValue(null);
+    captainId = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_CAPTAIN_EMAIL);
+    await signInAsPerson(captainId, { claims: { roles: ["owner"] } });
+  });
+
   it("refuses rather than linking to the request's own host when no origin is configured", async () => {
-    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
-    signInAtFakeGate("captain", {
-      personId: "p",
-      shop: { id: "s", slug: "reef-life", name: "Reef Life", defaultLocale: "en-US" },
-    });
+    expect((await preview()).status).toBe(503);
+    expect(previewWeeklyDigest).not.toHaveBeenCalled();
+  });
 
-    const response = await GET(
-      new Request("https://attacker.example/shop/reef-life/me/email/preview"),
-      { params: Promise.resolve({ shopSlug: "reef-life" }) },
-    );
+  it("is a 404 under another shop's slug", async () => {
+    vi.mocked(publicAppUrl).mockReturnValue("https://www.dive.day");
 
-    expect(response.status).toBe(503);
+    expect((await preview("rival-reef")).status).toBe(404);
+    expect(previewWeeklyDigest).not.toHaveBeenCalled();
+  });
+
+  it("sends a staffer whose roles were taken away to sign in, whatever the session says", async () => {
+    vi.mocked(publicAppUrl).mockReturnValue("https://www.dive.day");
+    await ctx.db.delete(personRoles).where(eq(personRoles.personId, captainId));
+
+    expect(await redirectedTo(() => preview())).toBe("/sign-in?session=ended");
     expect(previewWeeklyDigest).not.toHaveBeenCalled();
   });
 });

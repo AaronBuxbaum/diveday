@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadOfflineManifest, saveOfflineManifest } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import "@/test/client-navigation";
+import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { LiveDeck } from "./LiveDeck";
@@ -17,6 +18,7 @@ const t = offlineManifestTranslator("en-US");
 const tripId = payload.manifests[0].trip.id;
 const nora = payload.manifests[0].divers[0].bookingId;
 
+beforeAll(loadLiveDeckWords);
 beforeEach(async () => {
   await saveOfflineManifest(payload);
 });

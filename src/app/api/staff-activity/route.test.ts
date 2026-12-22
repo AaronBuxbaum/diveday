@@ -116,7 +116,7 @@ describe("staff activity endpoint", () => {
     expect((await GET(request("https://diveday.example", "other"))).status).toBe(401);
     const response = await GET(request("https://diveday.example", row.id));
     expect(await response.json()).toEqual({ remainingMs: 1234 });
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     const [after] = await ctx.db
       .select()
       .from(accountSessions)

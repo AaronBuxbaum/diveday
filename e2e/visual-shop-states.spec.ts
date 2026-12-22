@@ -1,8 +1,8 @@
 /** Visual captures: shop-wide states on private shops (empty emergency reference, no nitrox, a logo, trust warnings). */
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { deckReceipt } from "./deck-receipt";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
-  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckDetails,

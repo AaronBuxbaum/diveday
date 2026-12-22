@@ -29,8 +29,10 @@ import {
 import { demoStartDeparture, demoStartFrom } from "@/features/demo/demo-starts";
 import { mintDemoShop } from "@/features/demo/demo-template";
 import { isQuietDemoDevice, QUIET_DEMO_COOKIE } from "@/features/demo/quiet-demo-device";
+import { formValue } from "@/features/platform/form-parse";
+import { definePublicAction } from "@/features/platform/public-action";
 import { defineAnswer } from "@/features/platform/server-action";
-import { defineTokenAnswer, publicDoor } from "@/features/platform/token-action";
+import { defineTokenAnswer, go, publicDoor } from "@/features/platform/token-action";
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
@@ -95,6 +97,14 @@ async function takeDemoSeat(shopId: string): Promise<void> {
   });
 }
 
+async function seatedIn(shopId: string): Promise<boolean> {
+  const session = await auth();
+  return (
+    session?.user?.shopId === shopId ||
+    isDemoSeatFor((await cookies()).get(DEMO_SEAT_COOKIE)?.value, shopId)
+  );
+}
+
 /** Where a demo door that could not open lands. */
 const DEMO_UNAVAILABLE_PATH = "/sign-in?error=demo";
 
@@ -103,10 +113,19 @@ const DEMO_UNAVAILABLE_PATH = "/sign-in?error=demo";
  * `role`; a marketing-page CTA sends only the tag, which defaults here to the
  * owner view it has always opened on.
  */
-function requestedDemoRole(formData?: FormData): DemoRoleId {
-  const raw = formData?.get("role");
+function requestedDemoRole(raw: FormDataEntryValue | null): DemoRoleId {
   return typeof raw === "string" && ENTERABLE_DEMO_ROLES.has(raw) ? (raw as DemoRoleId) : "owner";
 }
+
+const demoUnavailable = () => go(DEMO_UNAVAILABLE_PATH);
+
+const demoEntryForm = z.object({
+  role: formValue().transform(requestedDemoRole),
+  source: formValue().transform(eventSource),
+  landing: formValue().transform(demoLandingFrom),
+});
+
+const previewForm = z.object({ preview: formValue().transform(previewIdFrom).pipe(z.string()) });
 
 /**
  * One-click into the demo: mint a fresh, disposable demo shop with a generated
@@ -121,85 +140,79 @@ function requestedDemoRole(formData?: FormData): DemoRoleId {
  * than on Today. A diver has no staff page to land on, so `landing` means
  * nothing to that role.
  */
-export async function enterDemoAction(formData?: FormData) {
-  // E2E servers use synthetic data and pipe stderr into CI. Phase labels and
-  // durations contain no shop, account, request or person identifiers.
-  const timing = createDemoEntryTiming(runtimeMode().e2eHarness);
-  const role = requestedDemoRole(formData);
-  const source = eventSource(formData?.get("source"));
-  const landing = demoLandingFrom(formData?.get("landing"));
-
-  // Each demo mints a whole seeded shop, so throttle per IP — the reaper bounds
-  // total growth, this bounds the burst one visitor can drive.
-  const ip = await clientIp();
-  if (!(await checkRateLimit(rateLimitKey("demo-create", ip), RATE_LIMITS.demoCreate)).allowed) {
-    redirect(DEMO_UNAVAILABLE_PATH);
-  }
-
-  const db = await getDb();
-  timing?.mark("entry.preflight");
-  // Retry once on the astronomically-rare generated-slug/email collision (23505) so it degrades to
-  // a fresh identity rather than a 500. createDemoShop never redirects, so nothing here swallows a
-  // NEXT_REDIRECT.
-  let minted: { slug: string; ownerEmail: string } | null = null;
-  for (let attempt = 0; attempt < 2 && !minted; attempt++) {
-    try {
-      minted = await mintDemoShop(db, { onTiming: timing?.record, defer: (work) => after(work) });
-    } catch (err) {
-      // Protected evidence leaves no safe slot to mint.
-      if (err instanceof DemoSightingCleanupBlocked) break;
-      const isUniqueViolation = (err as { code?: string } | null)?.code === "23505";
-      if (attempt === 0 && isUniqueViolation) continue;
-      throw err;
+export const enterDemoAction = definePublicAction({
+  input: demoEntryForm,
+  limits: [{ bucket: "demo-create", config: RATE_LIMITS.demoCreate, per: "address" }],
+  limited: demoUnavailable,
+  run: async ({ role, source, landing }) => {
+    // E2E servers use synthetic data and pipe stderr into CI. Phase labels and
+    // durations contain no shop, account, request or person identifiers.
+    const timing = createDemoEntryTiming(runtimeMode().e2eHarness);
+    const db = await getDb();
+    timing?.mark("entry.preflight");
+    // Retry once on the astronomically-rare generated-slug/email collision (23505) so it degrades to
+    // a fresh identity rather than a 500. createDemoShop never redirects, so nothing here swallows a
+    // NEXT_REDIRECT.
+    let minted: { slug: string; ownerEmail: string } | null = null;
+    for (let attempt = 0; attempt < 2 && !minted; attempt++) {
+      try {
+        minted = await mintDemoShop(db, { onTiming: timing?.record, defer: (work) => after(work) });
+      } catch (err) {
+        // Protected evidence leaves no safe slot to mint.
+        if (err instanceof DemoSightingCleanupBlocked) break;
+        const isUniqueViolation = (err as { code?: string } | null)?.code === "23505";
+        if (attempt === 0 && isUniqueViolation) continue;
+        throw err;
+      }
     }
-  }
-  if (!minted) redirect(DEMO_UNAVAILABLE_PATH);
-  timing?.mark("entry.mint-transaction");
-  const { slug, ownerEmail } = minted;
+    if (!minted) return demoUnavailable();
+    timing?.mark("entry.mint-transaction");
+    const { slug, ownerEmail } = minted;
 
-  // Only now is the demo *entered*: the mint succeeded and this visitor has a shop to look at.
-  // Skipped whole for a browser the founder marked as his own
-  // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox nor a
-  // prospect for the funnel.
-  const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
-  if (!quiet) after(() => announceDemoEntry({ slug, role, source }));
+    // Only now is the demo *entered*: the mint succeeded and this visitor has a shop to look at.
+    // Skipped whole for a browser the founder marked as his own
+    // (src/features/demo/quiet-demo-device.ts): his own demo is neither news for his inbox nor a
+    // prospect for the funnel.
+    const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
+    if (!quiet) after(() => announceDemoEntry({ slug, role, source }));
 
-  const shop = await getShopBySlug(db, slug);
-  if (shop) {
-    await takeDemoSeat(shop.id);
-  }
+    const shop = await getShopBySlug(db, slug);
+    if (shop) {
+      await takeDemoSeat(shop.id);
+    }
 
-  timing?.mark("entry.shop-and-seat");
-  // The diver pick previews the customer view — the public schedule needs no
-  // sign-in at all, so it skips straight there instead of minting a session.
-  if (role === "diver") {
-    redirect(publicSchedulePath(slug));
-  }
+    timing?.mark("entry.shop-and-seat");
+    // The diver pick previews the customer view — the public schedule needs no
+    // sign-in at all, so it skips straight there instead of minting a session.
+    if (role === "diver") {
+      return go(publicSchedulePath(slug));
+    }
 
-  let targetEmail = ownerEmail;
-  if (role !== "owner") {
-    // Every minted demo seeds exactly one instructor, divemaster, and captain
-    // (src/db/seed/index.ts), so this always resolves in practice; the owner
-    // fallback just means a picker click can never dead-end even if that changes.
-    targetEmail = (shop ? await demoRoleEmail(db, shop.id, role) : null) ?? ownerEmail;
-  }
+    let targetEmail = ownerEmail;
+    if (role !== "owner") {
+      // Every minted demo seeds exactly one instructor, divemaster, and captain
+      // (src/db/seed/index.ts), so this always resolves in practice; the owner
+      // fallback just means a picker click can never dead-end even if that changes.
+      targetEmail = (shop ? await demoRoleEmail(db, shop.id, role) : null) ?? ownerEmail;
+    }
 
-  let pendingSignIn = false;
-  try {
-    const auth = await getAuth();
-    const signedIn = await auth.api.signInDiveDayCredentials({
-      body: { email: targetEmail, password: DEMO_BYPASS_PASSWORD },
-      headers: await demoSignInHeaders(),
-    });
-    pendingSignIn = signedIn.pending;
-  } catch (error) {
-    if (error instanceof APIError) redirect(DEMO_UNAVAILABLE_PATH);
-    throw error; // unexpected errors propagate
-  }
-  timing?.mark("entry.sign-in");
-  if (pendingSignIn) redirect("/sign-in?error=two-factor");
-  redirect(demoLandingPath(slug, role, landing));
-}
+    let pendingSignIn = false;
+    try {
+      const auth = await getAuth();
+      const signedIn = await auth.api.signInDiveDayCredentials({
+        body: { email: targetEmail, password: DEMO_BYPASS_PASSWORD },
+        headers: await demoSignInHeaders(),
+      });
+      pendingSignIn = signedIn.pending;
+    } catch (error) {
+      if (error instanceof APIError) return demoUnavailable();
+      throw error; // unexpected errors propagate
+    }
+    timing?.mark("entry.sign-in");
+    if (pendingSignIn) return go("/sign-in?error=two-factor");
+    return go(demoLandingPath(slug, role, landing));
+  },
+});
 
 /**
  * Open the demo shop built for one prospect (ADR 20261116-demo-previews): the
@@ -223,61 +236,59 @@ export async function enterDemoAction(formData?: FormData) {
  * visitor left it. A browser the founder marked as his own enters without
  * being counted (`src/features/demo/quiet-demo-device.ts`).
  */
-export async function enterPreviewAction(formData: FormData) {
-  const id = previewIdFrom(formData.get("preview"));
-  if (!id) redirect("/");
+export const enterPreviewAction = definePublicAction({
+  input: previewForm,
+  invalid: () => go("/"),
+  limits: [{ bucket: "preview-open", config: RATE_LIMITS.demoSwitch, per: "address" }],
+  limited: demoUnavailable,
+  run: async ({ preview: id }) => {
+    const db = await getDb();
+    const preview = await findPreview(db, id);
+    const now = nowDate();
+    if (!preview || !previewIsOpen(preview, now)) return go(previewPath(id));
+    const shop = await getShopBySlug(db, preview.shopSlug);
+    // The id, not the slug: a later demo can draw a reaped preview's slug.
+    if (!shop?.isDemo || shop.id !== preview.demoShopId) return go(previewPath(id));
+    const ownerEmail = await demoRoleEmail(db, shop.id, "owner");
+    if (!ownerEmail) return go(previewPath(id));
 
-  const ip = await clientIp();
-  if (!(await checkRateLimit(rateLimitKey("preview-open", ip), RATE_LIMITS.demoSwitch)).allowed) {
-    redirect(DEMO_UNAVAILABLE_PATH);
-  }
-
-  const db = await getDb();
-  const preview = await findPreview(db, id);
-  const now = nowDate();
-  if (!preview || !previewIsOpen(preview, now)) redirect(previewPath(id));
-  const shop = await getShopBySlug(db, preview.shopSlug);
-  // The id, not the slug: a later demo can draw a reaped preview's slug.
-  if (!shop?.isDemo || shop.id !== preview.demoShopId) redirect(previewPath(id));
-  const ownerEmail = await demoRoleEmail(db, shop.id, "owner");
-  if (!ownerEmail) redirect(previewPath(id));
-
-  const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
-  if (!quiet) {
-    try {
-      await db.transaction(async (tx) => {
-        const { first } = await recordPreviewOpen(tx, id, now);
-        // The history was built with the preview; only a day that has
-        // passed since is rebuilt, so a same-day open only signs in.
-        if (first && previewDayIsStale(preview, now, shop.timezone)) {
-          if (await isDemoShopWithDemoOwnerOrCaptainAccount(tx, shop.id)) {
-            await resetDemoSchedule(tx, shop.id, "history");
+    const quiet = isQuietDemoDevice((await cookies()).get(QUIET_DEMO_COOKIE)?.value);
+    if (!quiet) {
+      try {
+        await db.transaction(async (tx) => {
+          const { first } = await recordPreviewOpen(tx, id, now);
+          // The history was built with the preview; only a day that has
+          // passed since is rebuilt, so a same-day open only signs in.
+          if (first && previewDayIsStale(preview, now, shop.timezone)) {
+            if (await isDemoShopWithDemoOwnerOrCaptainAccount(tx, shop.id)) {
+              await resetDemoSchedule(tx, shop.id, "history");
+            }
           }
-        }
-      });
-    } catch (error) {
-      if (!(error instanceof DemoSightingCleanupBlocked)) throw error;
-      redirect(DEMO_UNAVAILABLE_PATH);
+        });
+      } catch (error) {
+        if (!(error instanceof DemoSightingCleanupBlocked)) throw error;
+        return demoUnavailable();
+      }
     }
-  }
 
-  await takeDemoSeat(shop.id);
+    await takeDemoSeat(shop.id);
 
-  let pendingSignIn = false;
-  try {
-    const instance = await getAuth();
-    const signedIn = await instance.api.signInDiveDayCredentials({
-      body: { email: ownerEmail, password: DEMO_BYPASS_PASSWORD },
-      headers: await demoSignInHeaders(),
-    });
-    pendingSignIn = signedIn.pending;
-  } catch (error) {
-    if (error instanceof APIError) redirect(DEMO_UNAVAILABLE_PATH);
-    throw error;
-  }
-  if (pendingSignIn) redirect("/sign-in?error=two-factor");
-  redirect(demoLandingPath(shop.slug, "owner", null));
-}
+    let pendingSignIn = false;
+    try {
+      const instance = await getAuth();
+      const signedIn = await instance.api.signInDiveDayCredentials({
+        body: { email: ownerEmail, password: DEMO_BYPASS_PASSWORD },
+        headers: await demoSignInHeaders(),
+      });
+      pendingSignIn = signedIn.pending;
+    } catch (error) {
+      if (error instanceof APIError) return demoUnavailable();
+      throw error;
+    }
+    if (pendingSignIn) return go("/sign-in?error=two-factor");
+    return go(demoLandingPath(shop.slug, "owner", null));
+  },
+});
 
 export const resetDemoAction = defineAnswer({
   gate: "staff",
@@ -305,7 +316,7 @@ export const dismissDemoStartsAction = defineTokenAnswer({
   run: async (shopSlug): Promise<void> => {
     const db = await getDb();
     const shop = await getShopBySlug(db, shopSlug);
-    if (shop?.isDemo) await dismissDemoStarts(db, shop.id);
+    if (shop?.isDemo && (await seatedIn(shop.id))) await dismissDemoStarts(db, shop.id);
   },
 });
 
@@ -353,11 +364,7 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
   } else {
     // A staff seat is only for somebody already in this shop: signed in here, or holding the seat
     // entering the demo or its diver preview left behind.
-    const session = await auth();
-    const seated =
-      session?.user?.shopId === shop.id ||
-      isDemoSeatFor((await cookies()).get(DEMO_SEAT_COOKIE)?.value, shop.id);
-    if (!seated) redirect("/");
+    if (!(await seatedIn(shop.id))) redirect("/");
 
     // Look the target person up by their role *within this shop* rather than by
     // hardcoded seed emails, so role-switching works on any seeded demo tenant

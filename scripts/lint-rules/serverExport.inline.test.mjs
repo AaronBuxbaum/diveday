@@ -35,21 +35,4 @@ describe("serverExport reads a directive inside a function", () => {
   ])("leaves %s alone", (_name, body) => {
     expect(lint(body)).toEqual([]);
   });
-
-  it("leaves the hand-written sign-out file alone", () => {
-    const file = "src/components/sign-out-action.ts";
-    expect(
-      lint('"use server";\n\nexport async function signOutAction() {\n  redirect("/");\n}', file),
-    ).toEqual([]);
-  });
-
-  it("refuses a second hand-written export beside the sign-out", () => {
-    const file = "src/components/sign-out-action.ts";
-    expect(
-      lint(
-        '"use server";\n\nexport async function signOutAction() {}\nexport async function wipe() {}',
-        file,
-      ),
-    ).toEqual([`${file}:4`]);
-  });
 });

@@ -20,11 +20,12 @@ import {
   bookings,
   peopleWithRemoved,
   personRoles,
+  shops,
   tripsWithDeleted,
   userAccounts,
 } from "@/db/schema";
 import { DEMO_SEAT_COOKIE, signDemoSeat } from "@/features/demo/demo-seat";
-import { resetDemoAction, switchDemoRoleAction } from "./demo";
+import { dismissDemoStartsAction, resetDemoAction, switchDemoRoleAction } from "./demo";
 
 /** Where the action sent the caller, or the error it failed with instead. */
 async function landing(role: string, start?: string): Promise<string> {
@@ -169,6 +170,34 @@ describe("switchDemoRoleAction", () => {
     expect(await auth()).toBeNull();
     expect(await landing("owner")).toBe("/shop/blue-mantis");
     expect(authApi.signInDiveDayCredentials).toHaveBeenCalled();
+  });
+});
+
+describe("dismissDemoStartsAction", () => {
+  const dismissed = async () => {
+    const [row] = await ctx.db
+      .select({ at: shops.demoStartsDismissedAt })
+      .from(shops)
+      .where(eq(shops.id, shopId));
+    return row?.at ?? null;
+  };
+
+  it("does nothing for a stranger who names the shop's slug", async () => {
+    signOut();
+    await dismissDemoStartsAction("blue-mantis");
+    expect(await dismissed()).toBeNull();
+  });
+
+  it("closes the strip for staff of that shop", async () => {
+    await dismissDemoStartsAction("blue-mantis");
+    expect(await dismissed()).toBeInstanceOf(Date);
+  });
+
+  it("closes the strip for a browser holding that shop's seat", async () => {
+    signOut();
+    (await cookies()).set(DEMO_SEAT_COOKIE, signDemoSeat(shopId));
+    await dismissDemoStartsAction("blue-mantis");
+    expect(await dismissed()).toBeInstanceOf(Date);
   });
 });
 

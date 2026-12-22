@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeAll, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import "@/test/client-navigation";
 import { aDeckPayload, aDeckView } from "@/test/deck-view";
+import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { aManifestCrewMember } from "@/test/manifest";
 import { DeckRollCall } from "./DeckRollCall";
 import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 
+beforeAll(loadLiveDeckWords);
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");

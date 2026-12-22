@@ -24,11 +24,6 @@ export function medicalDocumentNotFound() {
   return Response.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
 }
 
-/** A staff GET with no staff session answers 401, the call `src/app/api/search/route.ts` makes. */
-export function medicalDocumentUnauthenticated() {
-  return Response.json({ error: "authentication_required" }, { status: 401, headers: NO_STORE });
-}
-
 export function medicalDocumentResponse(object: { bytes: ArrayBuffer; contentType: string }) {
   return new Response(object.bytes, {
     headers: {

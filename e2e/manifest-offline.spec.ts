@@ -4,10 +4,10 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
-  deckReceipt,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,

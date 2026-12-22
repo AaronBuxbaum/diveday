@@ -45,12 +45,12 @@ No profile has been invented from old artifacts lacking metadata. The empty init
 
 The shared 170 KB gzip floor and forbidden-module markers remain unchanged. `perf:budget` additionally sums distinct route first-load chunks for Today, manifest, public schedule and dive-site catalog. A test proves a route-local dependency fails its ceiling while leaving the shared intersection unchanged. Missing named routes/chunks fail closed. Route-specific ceilings are established from the verified build, with explicitly documented headroom rather than inherited shared-floor assumptions.
 
-Initial ceilings use [CI build 129159418805](https://github.com/AaronBuxbaum/diveday/actions/runs/42616979577/job/129159418805) at exact source `db3280154219ca4817a64792c6bccededa939a8f`, Next 16.4.5 / Node 24.22.0 / Ubuntu 24.04, ordinary E2E image profile. Each cap rounds 105% of the observed gzip KB up to the next 5 KB. This gives roughly 5–7% route headroom without weakening the independent shared 170 KB ceiling (observed 168 KB).
+Initial ceilings use [CI build 129159418805](https://github.com/AaronBuxbaum/diveday/actions/runs/42616979577/job/129159418805) at exact source `db3280154219ca4817a64792c6bccededa939a8f`, Next 16.4.5 / Node 24.22.0 / Ubuntu 24.04, ordinary E2E image profile. Each cap rounds 105% of the observed gzip KB up to the next 5 KB. This gives roughly 5–7% route headroom without weakening the independent shared 170 KB ceiling (observed 168 KB). The Manifest row was measured again on the build that gave the live roll call the saved copy's Deck (#5005): one Deck that marks people without a signal replaces a server-rendered list, and the page carries one language's wording, loaded beside it.
 
 | Route | Observed gzip KB | Ceiling gzip KB |
 | --- | ---: | ---: |
 | Today | 279.3 | 295 |
-| Manifest | 246.7 | 260 |
+| Manifest | 268.2 | 285 |
 | Public schedule | 224.1 | 240 |
 | Dive-site catalog | 289.4 | 305 |
 

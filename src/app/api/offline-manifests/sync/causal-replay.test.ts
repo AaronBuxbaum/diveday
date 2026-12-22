@@ -62,6 +62,7 @@ type Event = {
   meetingDay: number;
   retractsClientEventId?: string;
   physicalPresenceOnly?: boolean;
+  reconcilesEvidence?: boolean;
 };
 async function send(event: Event) {
   const response = await POST(postRequest({ events: [event] }));
@@ -123,7 +124,58 @@ it("syncs an explicit blocked-person physical observation once without convertin
   expect(rows).toHaveLength(1);
   expect(rows[0].captureContext).toMatchObject({ physicalPresenceOnly: true });
 });
+it.each([
+  ["a crew member", "crew", { checkpoint: "departure", status: "boarded" }],
+  ["an after-dive count", "diver", { checkpoint: "after_dive_1", status: "boarded" }],
+  ["a missing mark", "diver", { checkpoint: "departure", status: "not_boarded" }],
+] as const)(
+  "refuses the physical-presence exception on %s and records nothing",
+  async (_, role, over) => {
+    const { db, event } = await capturedEvent(role);
+    const response = await POST(
+      postRequest({ events: [{ ...event, ...over, physicalPresenceOnly: true }] }),
+    );
+    expect(response.status).toBe(400);
+    expect(
+      await db
+        .select()
+        .from(rollCallEventsBothSubjects)
+        .where(eq(rollCallEventsBothSubjects.clientEventId, event.clientEventId)),
+    ).toEqual([]);
+  },
+);
 for (const role of ["diver", "crew"] as const) {
+  it(`keeps what a queued reconciliation observed, and settles the conflict, for ${role}`, async () => {
+    const { db, shop, event } = await capturedEvent(role);
+    const aboard = { ...event, clientEventId: crypto.randomUUID(), status: "boarded" };
+    expect(await send(event)).toMatchObject({ status: "applied" });
+    expect(await send(aboard)).toMatchObject({ status: "applied" });
+    const read = async () => {
+      const manifest = await getTripManifest(db, shop.id, event.tripId, "after_dive_1");
+      return role === "diver"
+        ? manifest?.divers.find((item) => item.bookingId === event.bookingId)
+        : manifest?.crew.find((item) => item.id === event.crewPersonId);
+    };
+    expect((await read())?.rollCallContext?.conflict).toBe(true);
+    const observedEvidenceIds = [event.clientEventId, aboard.clientEventId].map(
+      clientRollCallEvidenceId,
+    );
+    const resolution = {
+      ...aboard,
+      clientEventId: crypto.randomUUID(),
+      observedEvidenceIds,
+      reconcilesEvidence: true,
+    };
+    expect(await send(resolution)).toMatchObject({ status: "applied" });
+    const [row] = await db
+      .select()
+      .from(rollCallEventsBothSubjects)
+      .where(eq(rollCallEventsBothSubjects.clientEventId, resolution.clientEventId));
+    expect(row).toMatchObject({ observedEvidenceIds, reconcilesEvidence: true });
+    const settled = await read();
+    expect(settled?.rollCallContext?.conflict).toBe(false);
+    expect(settled?.rollCall?.state).toBe("boarded");
+  });
   it(`refuses a changed day over real offline sync but accepts an unchanged retry for ${role}`, async () => {
     const { db, shop, trip, event } = await capturedEvent(role);
     await db.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, trip.id));

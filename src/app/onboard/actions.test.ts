@@ -25,17 +25,21 @@ import "@/test/harness";
 // The first day the form's two optional fields describe.
 vi.mock("@/features/shop-setup/first-day/store", () => ({ createFirstDay: vi.fn() }));
 
+import { eq } from "drizzle-orm";
+import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { createFirstDay } from "@/features/shop-setup/first-day/store";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
-import { checkRateLimit } from "@/lib/platform/rate-limit";
+import {
+  checkRateLimit,
+  RATE_LIMIT_MESSAGE,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/platform/rate-limit";
 import { SETUP_LINK_COOKIE } from "@/lib/shop-setup/setup-links";
 import { unseededTestDb } from "@/test/db";
-import "@/test/fake-rate-limit";
-import "@/test/fake-request-ip";
-
-import { eq } from "drizzle-orm";
-import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
+import { refuseRateLimit } from "@/test/fake-rate-limit";
+import { CALLER_IP } from "@/test/fake-request-ip";
 import { onboardAction } from "./actions";
 
 /**
@@ -112,6 +116,19 @@ describe("onboardAction without a setup link", () => {
     expect(await redirectTarget(form)).toBe("/onboard");
   });
 
+  it("sends a throttled address back to its form, reading no database", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ allowed: false, retryAfterMs: 1000 });
+    expect(await submittedError("owner@throttled.example")).toBe("rate_limited");
+    expect(getDb).not.toHaveBeenCalled();
+  });
+
+  it("spends one of the hour's tries on a form with no link", async () => {
+    const form = onboardForm("owner@no-key.example");
+    form.delete("setup");
+    await redirectTarget(form);
+    expect(checkRateLimit).toHaveBeenCalledOnce();
+  });
+
   /**
    * A token in a `Location:` header is a token in every request log, proxy log and history entry
    * the bounce passes through, and an address is personal data in the same places. So the bounce
@@ -143,6 +160,18 @@ describe("onboardAction without a setup link", () => {
     expect(new URLSearchParams(target.split("?")[1]).get("error")).toBe("setup_link_closed");
     expect(await db.select().from(shops)).toEqual([]);
     expect(await db.select().from(userAccounts)).toEqual([]);
+  });
+});
+
+describe("onboardAction over the sign-up rate limit", () => {
+  it("bounces a submission that has a link, before it touches the database", async () => {
+    refuseRateLimit();
+    expect(await submittedError("owner@over-limit.example")).toBe(RATE_LIMIT_MESSAGE);
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      rateLimitKey("onboard", CALLER_IP),
+      RATE_LIMITS.onboard,
+    );
+    expect(getDb).not.toHaveBeenCalled();
   });
 });
 

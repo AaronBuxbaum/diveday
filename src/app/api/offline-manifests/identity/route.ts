@@ -1,7 +1,4 @@
-import {
-  authorizeOfflineManifestStaff,
-  OFFLINE_MANIFEST_NO_STORE,
-} from "@/app/api/offline-manifests/staff-context";
+import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
 import { LOCALE_COOKIE } from "@/i18n/locale-cookie";
 import { negotiateLocale } from "@/i18n/negotiate";
 import { isDiverLocale } from "@/i18n/settings";
@@ -16,15 +13,15 @@ import type {
  * `Accept-Language`. The service worker asks with no page open, so this is
  * the only place its sign-in notification can get its words.
  */
-function readerLocale(request: Request | undefined) {
-  const chosen = request?.headers
+function readerLocale(request: Request) {
+  const chosen = request.headers
     .get("cookie")
     ?.split(";")
     .map((part) => part.trim().split("="))
     .find(([name]) => name === LOCALE_COOKIE)?.[1];
   return isDiverLocale(chosen)
     ? chosen
-    : negotiateLocale(request?.headers.get("accept-language"), null);
+    : negotiateLocale(request.headers.get("accept-language"), null);
 }
 
 /**
@@ -69,10 +66,9 @@ function readerLocale(request: Request | undefined) {
  * disagreed, the purge would read the device's own records as a foreign shop's
  * and delete them.
  */
-export async function GET(request?: Request) {
-  const access = await authorizeOfflineManifestStaff();
-  if (access.ok === false) {
-    if (access.response.status !== 401) return access.response;
+export const GET = staffApiRoute({
+  refused: (reason, request) => {
+    if (reason !== "signed_out") return undefined;
     // Nobody signed in: say so with the words the worker shows when roll
     // call is waiting on a sign-in (mobile-dock-04). No shop, nothing else.
     const t = staffTranslator(readerLocale(request));
@@ -83,14 +79,15 @@ export async function GET(request?: Request) {
         body: t("shared.offlineManifest.signIn.notificationBody"),
       },
     };
-    return Response.json(body, { status: 401, headers: OFFLINE_MANIFEST_NO_STORE });
-  }
-
-  // Only the slug is serialized. The row carries the whole shop record and the
-  // purge needs one field of it, so everything else stops here rather than
-  // riding along — including counts, which would leak how big the board is.
-  // The annotation is the guard: widening this body is a type change the one
-  // reader has to agree to, not something that happens by spreading a row.
-  const body: OfflineManifestIdentityResponse = { shop: { slug: access.shop.slug } };
-  return Response.json(body, { headers: OFFLINE_MANIFEST_NO_STORE });
-}
+    return Response.json(body, { status: 401, headers: STAFF_API_NO_STORE });
+  },
+  run: async ({ shop }) => {
+    // Only the slug is serialized. The row carries the whole shop record and the
+    // purge needs one field of it, so everything else stops here rather than
+    // riding along — including counts, which would leak how big the board is.
+    // The annotation is the guard: widening this body is a type change the one
+    // reader has to agree to, not something that happens by spreading a row.
+    const body: OfflineManifestIdentityResponse = { shop: { slug: shop.slug } };
+    return Response.json(body, { headers: STAFF_API_NO_STORE });
+  },
+});

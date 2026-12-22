@@ -6,9 +6,9 @@ import {
   type OfflineManifestUpcomingResponse,
 } from "../src/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
+import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  deckReceipt,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,

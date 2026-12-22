@@ -139,12 +139,15 @@ function UndoButton({
 }) {
   const { deck, record, toast } = useDeckRecord(controls);
   const [pending, setPending] = useState(false);
+  const brief = deck?.briefUndo === true;
+  const resting = brief ? controls.t("shared.undoToast.undo") : label;
   return (
     <>
       <button
         type="button"
         disabled={disabled || pending}
         aria-busy={pending}
+        aria-label={brief ? label : undefined}
         className={buttonClass({ variant: "link", size: "boat" })}
         onClick={async (event) => {
           if (wasMultiTouch()) {
@@ -159,7 +162,7 @@ function UndoButton({
           }
         }}
       >
-        {pending ? controls.t("words.busy.saving") : label}
+        {pending ? controls.t("words.busy.saving") : resting}
       </button>
       {toast}
     </>

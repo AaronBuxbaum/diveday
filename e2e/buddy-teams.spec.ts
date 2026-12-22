@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  deckReceipt,
   manifestRow,
   openDeckPerson,
   openIfClosed,

@@ -5,6 +5,7 @@ import {
   isViewFile,
   MODULE,
   staffNamespacesIn,
+  TRANSLATOR,
   VIEW,
 } from "./check-offline-manifest-bundle.mjs";
 
@@ -39,7 +40,9 @@ function tree(overrides = {}) {
     [SECTION]:
       "// `orders.title` in a line comment is prose too\nconst s = t(`shared.readiness.status.${status}`);",
     [HELPER]: 'export const line = (t) => t("manifest.souls");',
-    [MODULE]: `${LOCALE_IMPORTS}\nimport { messageFallback } from "./message-fallback";`,
+    [MODULE]: `${LOCALE_IMPORTS}\nimport { manifestTranslatorOver } from "./manifest-translator";`,
+    [TRANSLATOR]:
+      'import type enManifest from "./locales/en-US/staff/manifest.json";\nimport { messageFallback } from "./message-fallback";',
     [FALLBACK]: "export function messageFallback() {}",
     ...overrides,
   };
@@ -104,6 +107,14 @@ describe("bundleProblems", () => {
     );
   });
 
+  it("refuses wording inside the shared translator, which the live page would download twice over", () => {
+    const found = problems({
+      [TRANSLATOR]:
+        'import { messageFallback } from "./message-fallback";\nimport es from "./locales/es-ES/words.json";',
+    });
+    expect(found).toEqual([expect.stringContaining(`${TRANSLATOR}:2: imports wording`)]);
+  });
+
   it("refuses the full staff bundle in a view file, in the module, and an import in the fallback", () => {
     const found = problems({
       [SECTION]: `${tree()[SECTION]}\nimport { staffTranslator } from "@/i18n/staff-messages";`,
@@ -119,12 +130,12 @@ describe("bundleProblems", () => {
     );
   });
 
-  it("refuses a seventh locale import and a module without the fallback", () => {
+  it("refuses a seventh locale import and a module that skips the shared translator", () => {
     const found = problems({
       [MODULE]: `${LOCALE_IMPORTS}\nimport enTrips from "./locales/en-US/staff/trips.json";`,
     });
     expect(found).toEqual([
-      `${MODULE}: no longer imports ./message-fallback.`,
+      `${MODULE}: no longer imports ./manifest-translator.`,
       expect.stringContaining(`${MODULE}: 7 locale imports, expected 6`),
     ]);
   });

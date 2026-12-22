@@ -4,10 +4,10 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody, fragmentedWords } from "./device-text-size-fixture";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckPerson,

@@ -268,16 +268,15 @@ describe("GET /api/search", () => {
       expect((await GET(searchRequest("priya"))).status).toBe(401);
     });
 
-    it("still answers an unresolvable tenant with an empty result set, not a refusal", async () => {
-      // The sequencing the sibling routes protect with their 404, in this route's own currency.
+    it("answers an unresolvable tenant with a 404 and no results", async () => {
       const { personId } = await staffContext();
       vi.mocked(auth).mockResolvedValue(
         staffSession("00000000-0000-4000-8000-000000000000", personId),
       );
 
       const response = await GET(searchRequest("priya"));
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(EMPTY_RESULTS);
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ error: "not_found" });
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     });
 

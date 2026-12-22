@@ -7,10 +7,10 @@ import {
   liveManifestHref,
   offlineTripView,
   SignInToSendNotice,
-  translatorForThisDevice,
 } from "@/features/boarding/manifest-deck";
 import { selectOfflineRollCallDay } from "@/features/boarding/offline";
 import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
+import { translatorForThisDevice } from "./device-translator";
 import { OfflineManifestList } from "./ManifestList";
 import { offlineRecorders } from "./recorders";
 import {

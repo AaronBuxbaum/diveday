@@ -1,10 +1,10 @@
 import type { Page } from "@playwright/test";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody } from "./device-text-size-fixture";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
-  deckReceipt,
   manifestRow,
   openDeckDetails,
   openDeckPerson,

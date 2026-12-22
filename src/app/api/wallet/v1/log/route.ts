@@ -1,11 +1,15 @@
-import { getDb } from "@/db/client";
-import {
-  type AppleRouteParams,
-  appleServiceResponse,
-  configuredWalletPlatforms,
-} from "@/features/boarding/wallet-pass";
+import { configuredWalletPlatforms } from "@/features/boarding/wallet-pass";
+import { beaconRoute } from "@/features/platform/beacon-route";
+import { log } from "@/lib/platform/log";
+import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 
-export async function POST(request: Request, { params }: { params: Promise<AppleRouteParams> }) {
-  if (!configuredWalletPlatforms().includes("apple")) return new Response(null, { status: 404 });
-  return appleServiceResponse(await getDb(), request, await params, "log");
-}
+export const POST = beaconRoute({
+  bucket: "wallet-device-log",
+  limit: RATE_LIMITS.walletDeviceLog,
+  maxBytes: 16_384,
+  answer: 200,
+  record: () => {
+    if (configuredWalletPlatforms().includes("apple"))
+      log("wallet_pass.device_log_received", "info");
+  },
+});

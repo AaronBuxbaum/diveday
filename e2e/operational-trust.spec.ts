@@ -5,9 +5,9 @@ import type {
   OperationalState,
   seedOperationalTrust,
 } from "../src/test/shop-facts/operational-trust";
+import { deckReceipt } from "./deck-receipt";
 import { expect, test } from "./fixtures";
 import {
-  deckReceipt,
   manifestRow,
   offlineCopySaved,
   openDeckDetails,

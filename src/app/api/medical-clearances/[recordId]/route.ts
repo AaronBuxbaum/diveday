@@ -1,16 +1,11 @@
-import { auth } from "@/db/accounts/auth";
-import { canPerson } from "@/db/accounts/authz";
-import { getDb } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
-import { getShopById } from "@/db/shop-setup/shops";
 import { getMedicalClearanceDocument } from "@/db/waivers/waivers";
-import { isStaff } from "@/lib/accounts/authz";
+import { staffApiRoute } from "@/features/platform/staff-api-route";
 import { log } from "@/lib/platform/log";
 import { mediaStorageConfigFromEnvironment, readS3Object } from "@/lib/platform/storage";
 import {
   MEDICAL_CLEARANCE_PREFIX,
   medicalDocumentResponse,
-  medicalDocumentUnauthenticated,
   medicalDocumentNotFound as notFound,
 } from "../document-response";
 
@@ -48,68 +43,52 @@ import {
  * does not exist. A staff GET answers 401 rather than redirecting, the same
  * call `src/app/api/search/route.ts` makes and for the same reason.
  */
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ recordId: string }> },
-) {
-  const session = await auth();
-  // A pre-filter, not the gate, and ahead of any database work: a caller with
-  // no session, or a token that never claimed a staff role, costs no
-  // connection. The roles it reads are whatever the JWT was stamped with at
-  // sign-in, which is exactly why it cannot be the last word.
-  if (!session?.user || !isStaff(session.user.roles)) {
-    return medicalDocumentUnauthenticated();
-  }
+export const GET = staffApiRoute<{ recordId: string }>({
+  allow: "readMedicalClearanceDocument",
+  refused: (reason) => (reason === "signed_out" ? undefined : notFound()),
+  run: async ({ params: { recordId }, db, shop, user }) => {
+    // Scoped by the session's own shop, never a slug or an id from the caller.
+    const document = await getMedicalClearanceDocument(db, shop.id, recordId);
+    if (!document) return notFound();
 
-  const { recordId } = await params;
-  const db = await getDb();
-  const shop = await getShopById(db, session.user.shopId);
-  if (!shop) return notFound();
-  if (!(await canPerson(db, shop.id, session.user.personId, "readMedicalClearanceDocument"))) {
-    return notFound();
-  }
+    const parsed = mediaStorageConfigFromEnvironment();
+    if (!parsed.success) {
+      // Storage is not configured in this environment — the same absence that
+      // makes the *upload* a no-op. A 404 rather than a 500: there is genuinely
+      // no document here to hand back, and the shop has no action to take.
+      return notFound();
+    }
 
-  // Scoped by the session's own shop, never a slug or an id from the caller.
-  const document = await getMedicalClearanceDocument(db, shop.id, recordId);
-  if (!document) return notFound();
+    const object = await readS3Object(document.url, parsed.data, {
+      prefix: MEDICAL_CLEARANCE_PREFIX,
+    });
+    if (!object.ok) {
+      // Logged without the URL: the key names the shop's own storage layout and
+      // this line goes to CloudWatch. The record id is enough to find it again.
+      log("medical_clearance_read_failed", "warn", { recordId, reason: object.error });
+      return notFound();
+    }
 
-  const parsed = mediaStorageConfigFromEnvironment();
-  if (!parsed.success) {
-    // Storage is not configured in this environment — the same absence that
-    // makes the *upload* a no-op. A 404 rather than a 500: there is genuinely
-    // no document here to hand back, and the shop has no action to take.
-    return notFound();
-  }
+    // **Who opened it, on the diver's own record**, the same handle a diver-file export records
+    // with. Without it an owner or manager could read any cleared diver's physician letter,
+    // repeatedly, and the shop would have no way to know, which is what makes the
+    // owner-or-manager gate defensible rather than merely convenient.
+    //
+    // Written after the bytes are in hand, so the trail records a read that
+    // happened rather than one that was attempted and 404'd — and **not**
+    // swallowed, which is the same call the diver-export route makes one door
+    // over. An audit trail that can be skipped by breaking it is not one: if the
+    // shop cannot record who opened this file, the file does not go out.
+    // A `false` means no line was written (no live actor or diver row to name),
+    // and an unrecorded read is refused like any other.
+    const recorded = await recordDiverActivity(db, {
+      shopId: shop.id,
+      personId: document.personId,
+      actorPersonId: user.personId,
+      code: "medical_clearance_opened",
+    });
+    if (!recorded) return notFound();
 
-  const object = await readS3Object(document.url, parsed.data, {
-    prefix: MEDICAL_CLEARANCE_PREFIX,
-  });
-  if (!object.ok) {
-    // Logged without the URL: the key names the shop's own storage layout and
-    // this line goes to CloudWatch. The record id is enough to find it again.
-    log("medical_clearance_read_failed", "warn", { recordId, reason: object.error });
-    return notFound();
-  }
-
-  // **Who opened it, on the diver's own record**, the same handle a diver-file export records
-  // with. Without it an owner or manager could read any cleared diver's physician letter,
-  // repeatedly, and the shop would have no way to know, which is what makes the
-  // owner-or-manager gate defensible rather than merely convenient.
-  //
-  // Written after the bytes are in hand, so the trail records a read that
-  // happened rather than one that was attempted and 404'd — and **not**
-  // swallowed, which is the same call the diver-export route makes one door
-  // over. An audit trail that can be skipped by breaking it is not one: if the
-  // shop cannot record who opened this file, the file does not go out.
-  // A `false` means no line was written (no live actor or diver row to name),
-  // and an unrecorded read is refused like any other.
-  const recorded = await recordDiverActivity(db, {
-    shopId: shop.id,
-    personId: document.personId,
-    actorPersonId: session.user.personId,
-    code: "medical_clearance_opened",
-  });
-  if (!recorded) return notFound();
-
-  return medicalDocumentResponse(object);
-}
+    return medicalDocumentResponse(object);
+  },
+});
