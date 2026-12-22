@@ -1,8 +1,9 @@
-import { logWebhookRefusal } from "@/features/platform/webhook-refusal";
+import { WebhookRefusal, type WebhookRoute, webhookRoute } from "@/features/platform/webhook-route";
+import { type ReadableEnvKey, readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
 import {
   confirmSnsSubscription,
-  readWebhookPayload,
+  SNS_MAX_BODY_BYTES,
   type SnsMessage,
   verifySnsMessage,
 } from "./rules";
@@ -15,41 +16,35 @@ const confirmationEvents = {
 
 export type SnsWebhookName = keyof typeof confirmationEvents;
 
-export type SnsWebhookGate =
-  | { kind: "notification"; message: SnsMessage }
-  | { kind: "response"; response: Response };
+export type SnsWebhookRouteSpec = {
+  readonly webhook: SnsWebhookName;
+  readonly topicArn: ReadableEnvKey;
+  readonly run: (message: SnsMessage) => Promise<Response>;
+};
+
+async function answerHandshake(webhook: SnsWebhookName, message: SnsMessage): Promise<Response> {
+  const confirmed = message.SubscribeURL
+    ? await confirmSnsSubscription(message.SubscribeURL)
+    : false;
+  log(confirmationEvents[webhook], confirmed ? "info" : "warn", {
+    type: message.Type,
+    confirmed,
+  });
+  return new Response(null, { status: 200 });
+}
 
 /** Shared SNS envelope gate for routes with independently pinned topics. */
-export async function gateSnsWebhook(
-  request: Request,
-  topicArn: string | undefined,
-  webhook: SnsWebhookName,
-): Promise<SnsWebhookGate> {
-  const payload = await readWebhookPayload(request);
-  if (payload === null) return { kind: "response", response: new Response(null, { status: 400 }) };
-
-  const verification = await verifySnsMessage(payload, topicArn);
-  if (verification.status !== "verified") {
-    logWebhookRefusal(webhook, verification.status);
-    return {
-      kind: "response",
-      response: new Response(null, {
-        status: verification.status === "not_configured" ? 503 : 400,
-      }),
-    };
-  }
-
-  const { message } = verification;
-  if (message.Type === "SubscriptionConfirmation" || message.Type === "UnsubscribeConfirmation") {
-    const confirmed = message.SubscribeURL
-      ? await confirmSnsSubscription(message.SubscribeURL)
-      : false;
-    log(confirmationEvents[webhook], confirmed ? "info" : "warn", {
-      type: message.Type,
-      confirmed,
-    });
-    return { kind: "response", response: new Response(null, { status: 200 }) };
-  }
-
-  return { kind: "notification", message };
+export function snsWebhookRoute({ webhook, topicArn, run }: SnsWebhookRouteSpec): WebhookRoute {
+  return webhookRoute<SnsMessage>({
+    webhook,
+    maxBytes: SNS_MAX_BODY_BYTES,
+    verify: async ({ payload }) => {
+      const verification = await verifySnsMessage(payload, readEnv(topicArn));
+      return verification.status === "verified"
+        ? verification.message
+        : new WebhookRefusal(verification.status);
+    },
+    run: (message) =>
+      message.Type === "Notification" ? run(message) : answerHandshake(webhook, message),
+  });
 }

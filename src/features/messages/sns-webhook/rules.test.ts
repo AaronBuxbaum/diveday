@@ -1,12 +1,7 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
-import {
-  confirmSnsSubscription,
-  readWebhookPayload,
-  type SnsMessage,
-  verifySnsMessage,
-} from "./rules";
+import { confirmSnsSubscription, type SnsMessage, verifySnsMessage } from "./rules";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const certificatePem = publicKey.export({ type: "spki", format: "pem" }) as string;
@@ -99,7 +94,7 @@ describe("verifySnsMessage", () => {
     expect(result).toEqual({ status: "invalid_signature" });
   });
 
-  it("verifies a signed message with a large body (the size cap lives in readWebhookPayload, not here)", async () => {
+  it("verifies a signed message with a large body (the size cap lives in the webhook door, not here)", async () => {
     const largeMessage = signedNotification({
       messageBody: JSON.stringify({ note: "x".repeat(50_000) }),
     });
@@ -256,20 +251,5 @@ describe("confirmSnsSubscription", () => {
         new Response(null, { status: 302, headers: { Location: "https://evil.example.com/" } }),
       );
     await expect(confirmSnsSubscription(trustedSubscribeUrl, fetchImpl)).resolves.toBe(false);
-  });
-});
-
-describe("readWebhookPayload", () => {
-  function requestWithBody(text: string): Request {
-    return new Request("http://localhost/api/webhooks/ses", { method: "POST", body: text });
-  }
-
-  it("returns the body when under the size cap", async () => {
-    await expect(readWebhookPayload(requestWithBody("{}"))).resolves.toBe("{}");
-  });
-
-  it("returns null for a body over the size cap, without throwing", async () => {
-    const oversized = "x".repeat(300_000);
-    await expect(readWebhookPayload(requestWithBody(oversized))).resolves.toBeNull();
   });
 });

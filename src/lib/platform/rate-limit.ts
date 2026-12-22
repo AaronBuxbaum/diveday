@@ -303,6 +303,7 @@ export const RATE_LIMITS = {
   webVitalsBeacon: perHour(300),
   /** Zero per page view once the policy is right, so tighter than the vitals beacon. */
   cspReport: perHour(120),
+  walletDeviceLog: perHour(60),
   /** One log line each; two failures in a row stop a "Check all". */
   agencyCheckReportByPerson: perHour(30),
   agencyCheckReportByShop: perHour(120),

@@ -3,11 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
+import { getDb } from "@/db/client";
 import { bookings, shops, tripsWithDeleted, walletPasses } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import "@/test/harness";
 import { setRequestLocale } from "@/test/fake-i18n-request";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
-import { appleServiceResponse, walletDepartureResponse, walletUrlForToken } from "./http";
+import { appleWalletRoute, walletDepartureResponse, walletUrlForToken } from "./http";
 
 const ctx = fileScopedShopContext();
 const credentials = generateWalletTestCredentials();
@@ -49,13 +51,57 @@ async function capability() {
 const request = (agent = "") =>
   new Request("https://test.invalid/ready/redacted/wallet", { headers: { "User-Agent": agent } });
 
+const passKit = (
+  kind: "register" | "unregister" | "latest" | "updated",
+  params: Record<string, string>,
+  init: RequestInit = {},
+) =>
+  appleWalletRoute(kind)(
+    new Request("https://test.invalid/api/wallet/v1", { method: "POST", ...init }),
+    { params: Promise.resolve(params) },
+  );
+
+describe("appleWalletRoute", () => {
+  const params = {
+    deviceLibraryIdentifier: "device-1",
+    passTypeIdentifier: "pass.app.diveday.test",
+    serialNumber: "0190a0a0-0000-7000-8000-000000000001",
+  };
+
+  it.each(["register", "unregister", "latest"] as const)(
+    "refuses %s without an ApplePass token before touching the database",
+    async (kind) => {
+      vi.mocked(getDb).mockClear();
+      for (const authorization of ["", "Bearer abcdefghijklmnopqrstuvwx", "ApplePass short"]) {
+        const response = await passKit(kind, params, { headers: { authorization } });
+        expect(response.status).toBe(401);
+      }
+      expect(getDb).not.toHaveBeenCalled();
+    },
+  );
+
+  it("404s a malformed identifier and 400s a missing or oversized registration body", async () => {
+    expect((await passKit("updated", { ...params, deviceLibraryIdentifier: "a/b" })).status).toBe(
+      404,
+    );
+    const headers = { authorization: `ApplePass ${"t".repeat(32)}` };
+    for (const body of ["", "{", JSON.stringify({ pushToken: "a".repeat(5_000) })])
+      expect((await passKit("register", params, { headers, body })).status).toBe(400);
+  });
+
+  it("404s a pass nobody issued, whatever token is offered", async () => {
+    const headers = { authorization: `ApplePass ${"t".repeat(32)}` };
+    expect((await passKit("latest", params, { headers })).status).toBe(404);
+  });
+});
+
 describe("capability-scoped Wallet routes", () => {
   it("is completely dark with no credential, including the PassKit API and invalid tokens", async () => {
     vi.stubEnv("APPLE_PASS_KEY_PEM", "");
     vi.stubEnv("GOOGLE_WALLET_ISSUER_ID", "");
     expect(walletUrlForToken("private-token")).toBeUndefined();
     expect((await walletDepartureResponse(ctx.db, request(), "private-token")).status).toBe(404);
-    expect((await appleServiceResponse(ctx.db, request(), {}, "log")).status).toBe(404);
+    expect((await passKit("latest", {})).status).toBe(404);
   });
   it("gates the link on configuration and the shop switch, and refuses a wrong capability", async () => {
     expect(walletUrlForToken("private-token")).toBe("/ready/private-token/wallet");
@@ -97,22 +143,5 @@ describe("capability-scoped Wallet routes", () => {
     expect(pass.locale).toBe("es-ES");
     const before = JSON.stringify(pass.contentJson);
     expect(before).not.toContain("http");
-  });
-  it("never forwards arbitrary Apple device log bodies into telemetry", async () => {
-    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const body = "authenticationToken=private-secret /ready/another-secret";
-    expect(
-      (
-        await appleServiceResponse(
-          ctx.db,
-          new Request("https://test.invalid/api/wallet/v1/log", { method: "POST", body }),
-          {},
-          "log",
-        )
-      ).status,
-    ).toBe(200);
-    expect(JSON.stringify(spy.mock.calls)).not.toContain("private-secret");
-    expect(JSON.stringify(spy.mock.calls)).not.toContain("another-secret");
-    spy.mockRestore();
   });
 });

@@ -10,8 +10,7 @@ import {
   parseSmsDeliveryEvent,
   parseSmsReply,
 } from "@/features/messages/sms-webhook";
-import { gateSnsWebhook } from "@/features/messages/sns-webhook";
-import { readEnv } from "@/lib/platform/env";
+import { snsWebhookRoute } from "@/features/messages/sns-webhook";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -32,91 +31,91 @@ import { nowDate } from "@/lib/time/clock";
  * Fails closed on an unconfigured topic, an untrusted certificate host, or a
  * bad signature, before any record is read.
  */
-export async function POST(request: Request) {
-  const gate = await gateSnsWebhook(request, readEnv("SMS_SNS_TOPIC_ARN"), "sms");
-  if (gate.kind === "response") return gate.response;
-  const { message } = gate;
-
-  const reply = parseSmsReply(message.Message);
-  if (reply.kind === "late") {
-    // The signed envelope's own time, as for STOP: "said 7:42" is when the
-    // diver sent it, not when a retried delivery reached us.
-    const db = await getDb();
-    const outcome = await markPhoneRunningLate(db, {
-      phone: reply.phone,
-      now: new Date(message.Timestamp),
-      // The shop whose number was texted, or null on the shared sender.
-      shopId: await shopForSmsSender(db, reply.destinationNumber),
-    });
-    const answer = await answerLateByText(db, { phone: reply.phone, outcome });
-    // The number and the booking stay out of the log line.
-    log("sms_webhook.reply_applied", "info", {
-      kind: reply.kind,
-      outcome: outcome.status,
-      answer,
-    });
-    return new Response(null, { status: 200 });
-  }
-  if (reply.kind === "keyword") {
-    const db = await getDb();
-    const outcome = await handleSmsKeyword(db, {
-      phone: reply.phone,
-      body: reply.body,
-      receivedAt: new Date(message.Timestamp),
-      providerMessageId: message.MessageId,
-      senderShopId: await shopForSmsSender(db, reply.destinationNumber),
-    });
-    log("sms_webhook.reply_applied", "info", { kind: reply.kind, outcome });
-    return new Response(null, { status: 200 });
-  }
-  if (reply.kind === "cancel_asked") {
-    const outcome = await noteCancelByText(await getDb(), {
-      phone: reply.phone,
-      word: reply.cancelWord,
-      receivedAt: new Date(message.Timestamp),
-      providerMessageId: message.MessageId,
-    });
-    log("sms_webhook.reply_applied", "info", { kind: reply.kind, seats: outcome.seats });
-    return new Response(null, { status: 200 });
-  }
-  if (reply.kind !== "ignored") {
-    // The signed envelope's own time, not ours: a retried delivery must not
-    // read as newer than a reply the diver sent after it.
-    await recordSmsKeyword(await getDb(), {
-      phone: reply.phone,
-      optedOut: reply.kind === "stop",
-      keywordAt: new Date(message.Timestamp),
-    });
-    // CANCEL stopped texts, not the seat: the shop hears, and the diver gets
-    // their booking link to cancel it themselves (notifications-09).
-    if (reply.kind === "stop" && reply.cancelWord) {
-      await noteCancelByText(await getDb(), {
+export const POST = snsWebhookRoute({
+  webhook: "sms",
+  topicArn: "SMS_SNS_TOPIC_ARN",
+  run: async (message) => {
+    const reply = parseSmsReply(message.Message);
+    if (reply.kind === "late") {
+      // The signed envelope's own time, as for STOP: "said 7:42" is when the
+      // diver sent it, not when a retried delivery reached us.
+      const db = await getDb();
+      const outcome = await markPhoneRunningLate(db, {
+        phone: reply.phone,
+        now: new Date(message.Timestamp),
+        // The shop whose number was texted, or null on the shared sender.
+        shopId: await shopForSmsSender(db, reply.destinationNumber),
+      });
+      const answer = await answerLateByText(db, { phone: reply.phone, outcome });
+      // The number and the booking stay out of the log line.
+      log("sms_webhook.reply_applied", "info", {
+        kind: reply.kind,
+        outcome: outcome.status,
+        answer,
+      });
+      return new Response(null, { status: 200 });
+    }
+    if (reply.kind === "keyword") {
+      const db = await getDb();
+      const outcome = await handleSmsKeyword(db, {
+        phone: reply.phone,
+        body: reply.body,
+        receivedAt: new Date(message.Timestamp),
+        providerMessageId: message.MessageId,
+        senderShopId: await shopForSmsSender(db, reply.destinationNumber),
+      });
+      log("sms_webhook.reply_applied", "info", { kind: reply.kind, outcome });
+      return new Response(null, { status: 200 });
+    }
+    if (reply.kind === "cancel_asked") {
+      const outcome = await noteCancelByText(await getDb(), {
         phone: reply.phone,
         word: reply.cancelWord,
         receivedAt: new Date(message.Timestamp),
         providerMessageId: message.MessageId,
       });
+      log("sms_webhook.reply_applied", "info", { kind: reply.kind, seats: outcome.seats });
+      return new Response(null, { status: 200 });
     }
-    // The number is personal data and stays out of the log line.
-    log("sms_webhook.reply_applied", "info", { kind: reply.kind });
+    if (reply.kind !== "ignored") {
+      // The signed envelope's own time, not ours: a retried delivery must not
+      // read as newer than a reply the diver sent after it.
+      await recordSmsKeyword(await getDb(), {
+        phone: reply.phone,
+        optedOut: reply.kind === "stop",
+        keywordAt: new Date(message.Timestamp),
+      });
+      // CANCEL stopped texts, not the seat: the shop hears, and the diver gets
+      // their booking link to cancel it themselves (notifications-09).
+      if (reply.kind === "stop" && reply.cancelWord) {
+        await noteCancelByText(await getDb(), {
+          phone: reply.phone,
+          word: reply.cancelWord,
+          receivedAt: new Date(message.Timestamp),
+          providerMessageId: message.MessageId,
+        });
+      }
+      // The number is personal data and stays out of the log line.
+      log("sms_webhook.reply_applied", "info", { kind: reply.kind });
+      return new Response(null, { status: 200 });
+    }
+
+    const event = parseSmsDeliveryEvent(message.Message, nowDate());
+    if (event.kind === "ignored") return new Response(null, { status: 200 });
+
+    const result = await applyProviderEmailEvent(await getDb(), {
+      providerMessageId: event.providerMessageId,
+      status: event.status,
+      detail: event.detail,
+      occurredAt: event.occurredAt,
+    });
+    // Every courtesy text has its own delivery row, so `unknown_message` is a
+    // text sent outside them (a keyword answer) or a row retention pruned.
+    log("sms_webhook.delivery_applied", result === "applied" ? "info" : "warn", {
+      providerMessageId: event.providerMessageId,
+      status: event.status,
+      result,
+    });
     return new Response(null, { status: 200 });
-  }
-
-  const event = parseSmsDeliveryEvent(message.Message, nowDate());
-  if (event.kind === "ignored") return new Response(null, { status: 200 });
-
-  const result = await applyProviderEmailEvent(await getDb(), {
-    providerMessageId: event.providerMessageId,
-    status: event.status,
-    detail: event.detail,
-    occurredAt: event.occurredAt,
-  });
-  // Every courtesy text has its own delivery row, so `unknown_message` is a
-  // text sent outside them (a keyword answer) or a row retention pruned.
-  log("sms_webhook.delivery_applied", result === "applied" ? "info" : "warn", {
-    providerMessageId: event.providerMessageId,
-    status: event.status,
-    result,
-  });
-  return new Response(null, { status: 200 });
-}
+  },
+});

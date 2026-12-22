@@ -305,7 +305,6 @@
     "src/app/_components/walk-still-css.test.ts": 1,
     "src/app/(token)/ready/[token]/page.composition.test.ts": 1,
     "src/app/api/test/shop/depart-trip.test.ts": 1,
-    "src/app/api/wallet/routes.composition.test.ts": 1,
     "src/app/edge-refusal-coverage.test.ts": 1,
     "src/app/observability.routes.test.ts": 1,
     "src/app/s/[shopSlug]/page.composition.test.ts": 1,

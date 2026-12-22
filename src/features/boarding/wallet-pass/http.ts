@@ -1,6 +1,8 @@
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
-import type { AppDb } from "@/db/client";
+import { type AppDb, getDb } from "@/db/client";
 import { getShopById } from "@/db/shop-setup/shops";
+import { readCappedText } from "@/features/platform/capped-text";
+import { connectionForRoute } from "@/features/platform/render-connection";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import type { WalletPlatform } from "@/lib/boarding/wallet-passes";
@@ -96,20 +98,26 @@ export type AppleRouteParams = {
   passTypeIdentifier?: string;
   serialNumber?: string;
 };
+type AppleWalletRequest = "register" | "unregister" | "updated" | "latest";
+
+const MAX_REGISTRATION_BYTES = 4_096;
+
+function jsonOrNull(raw: string | null): unknown {
+  try {
+    return JSON.parse(raw ?? "null");
+  } catch {
+    return null;
+  }
+}
+
 const identifier = (text: string | undefined) => !!text && /^[A-Za-z0-9._-]{1,256}$/.test(text);
 
 /** One protocol boundary for all PassKit handlers. Raw device logs are deliberately discarded. */
-export async function appleServiceResponse(
-  db: AppDb,
+async function appleServiceResponse(
   request: Request,
   params: AppleRouteParams,
-  kind: "register" | "unregister" | "updated" | "latest" | "log",
+  kind: AppleWalletRequest,
 ): Promise<Response> {
-  if (!configuredWalletPlatforms().includes("apple")) return empty(404);
-  if (kind === "log") {
-    log("wallet_pass.device_log_received", "info");
-    return empty(200);
-  }
   if (
     !identifier(params.passTypeIdentifier) ||
     (kind !== "latest" && !identifier(params.deviceLibraryIdentifier))
@@ -118,6 +126,7 @@ export async function appleServiceResponse(
   const token =
     /^ApplePass ([A-Za-z0-9_-]{16,256})$/i.exec(request.headers.get("Authorization") ?? "")?.[1] ??
     "";
+  if (!token && kind !== "updated") return empty(401);
   const identity = {
     passTypeIdentifier: params.passTypeIdentifier ?? "",
     serialNumber: params.serialNumber ?? "",
@@ -128,8 +137,9 @@ export async function appleServiceResponse(
     deviceLibraryIdentifier: params.deviceLibraryIdentifier ?? "",
   };
   try {
+    const db = await getDb();
     if (kind === "register") {
-      const body: unknown = await request.json().catch(() => null);
+      const body = jsonOrNull(await readCappedText(request.body, MAX_REGISTRATION_BYTES));
       if (
         !body ||
         typeof body !== "object" ||
@@ -170,4 +180,17 @@ export async function appleServiceResponse(
     log("wallet_pass.request_failed", "error");
     return empty(503);
   }
+}
+
+export type AppleWalletRoute = (
+  request: Request,
+  context: { params: Promise<AppleRouteParams> },
+) => Promise<Response>;
+
+export function appleWalletRoute(kind: AppleWalletRequest, route?: string): AppleWalletRoute {
+  return async (request, context) => {
+    if (route) await connectionForRoute(route);
+    if (!configuredWalletPlatforms().includes("apple")) return empty(404);
+    return appleServiceResponse(request, await context.params, kind);
+  };
 }
