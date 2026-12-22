@@ -283,7 +283,6 @@ test.describe("a rostered captain can't make it", () => {
     staffStorageState: (role: "owner" | "instructor") => Promise<string>;
   };
 
-  /** Sal asks off, Marcus asks on, the owner approves Marcus; ends on the trip's crew. */
   async function askOffAndApprove(
     { page, browser, workerBaseURL, staffStorageState }: Crewing,
     job: "roleCrew" | "roleCaptain",
