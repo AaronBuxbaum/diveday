@@ -4,12 +4,9 @@
 // 20260803-error-boundary-copy-bridge. The general answer it records is that
 // a layout renders *above* error.tsx and can therefore resolve boundary copy
 // server-side; the diver bearer-token routes take that answer through
-// DiverIntlProvider with a single `errorBoundary` namespace. Staff cannot use
-// that mechanism: there is no StaffIntlProvider and staff copy deliberately
-// never crosses to the client as a bundle (src/i18n/staff-messages.ts). The
-// staff-shaped version is a `copy`-prop context — `staffTranslator` resolves
-// three strings in the staff shell's `ShopChrome`, a tiny client provider
-// carries them down — which ships no bundle and is the change to make here.
+// DiverIntlProvider with a single `errorBoundary` namespace. The staff version
+// is a StaffIntlProvider in the staff shell's `ShopChrome` carrying these three
+// strings, and is the change to make here.
 // (The shell's own layout resolves nothing; the translator
 // lives in `_components/ShopChrome.tsx` with the rest of the request reads.)
 // Until

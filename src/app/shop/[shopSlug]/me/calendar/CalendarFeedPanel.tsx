@@ -48,8 +48,7 @@ export function CalendarFeedPanel({
   /** Two panels share this screen, so the create button's weight is the caller's. */
   createVariant: "primary" | "secondary" | "link";
 }) {
-  const t = useStaffTranslations("calendar");
-  const w = useStaffTranslations("words");
+  const t = useStaffTranslations();
   // One state for both buttons.
   const [state, formAction] = useActionState<FeedIssueState, FormData>(
     calendarFeedAction,
@@ -78,17 +77,17 @@ export function CalendarFeedPanel({
             <input type="hidden" name="rotating" value={live ? "true" : "false"} />
             {live ? (
               <InlineConfirm
-                triggerLabel={t("actions.rotate")}
+                triggerLabel={t("calendar.actions.rotate")}
                 triggerClassName={buttonClass({ variant: "secondary", size: "sm" })}
-                message={t("actions.confirmRotate")}
-                confirmLabel={t("actions.confirmRotateButton")}
-                cancelLabel={w("dismiss.neverMind")}
-                pendingLabel={t("actions.rotating")}
+                message={t("calendar.actions.confirmRotate")}
+                confirmLabel={t("calendar.actions.confirmRotateButton")}
+                cancelLabel={t("words.dismiss.neverMind")}
+                pendingLabel={t("calendar.actions.rotating")}
               />
             ) : (
               <ActionButton
-                label={t("actions.create")}
-                pendingLabel={t("actions.creating")}
+                label={t("calendar.actions.create")}
+                pendingLabel={t("calendar.actions.creating")}
                 variant={createVariant}
               />
             )}
@@ -98,12 +97,12 @@ export function CalendarFeedPanel({
               <input type="hidden" name="intent" value="revoke" />
               <input type="hidden" name="scope" value={view.scope} />
               <InlineConfirm
-                triggerLabel={t("actions.turnOff")}
+                triggerLabel={t("calendar.actions.turnOff")}
                 triggerClassName={buttonClass({ variant: "ghost", size: "sm" })}
-                message={t("actions.confirmTurnOff")}
-                confirmLabel={t("actions.confirmTurnOffButton")}
-                cancelLabel={w("dismiss.neverMind")}
-                pendingLabel={t("actions.turningOff")}
+                message={t("calendar.actions.confirmTurnOff")}
+                confirmLabel={t("calendar.actions.confirmTurnOffButton")}
+                cancelLabel={t("words.dismiss.neverMind")}
+                pendingLabel={t("calendar.actions.turningOff")}
               />
             </form>
           ) : null}
@@ -112,40 +111,42 @@ export function CalendarFeedPanel({
       {live && !issued ? (
         <div className="mt-3 text-sm text-muted">
           <p>{view.subscribedLabel}</p>
-          <p className="mt-1">{view.lastReadLabel ?? t("status.neverRead")}</p>
+          <p className="mt-1">{view.lastReadLabel ?? t("calendar.status.neverRead")}</p>
         </div>
       ) : null}
 
       {denied ? (
         <ShopNotice tone="danger" className="mt-4">
-          {t("notice.denied")}
+          {t("calendar.notice.denied")}
         </ShopNotice>
       ) : null}
 
       {issued ? (
         <div className="mt-4 rounded-inset border border-primary/25 bg-primary/5 p-4">
-          <h3 className="text-sm font-semibold text-foreground">{t("newLink.heading")}</h3>
-          <p className="mt-1 text-sm text-foreground">{t("newLink.shownOnce")}</p>
+          <h3 className="text-sm font-semibold text-foreground">{t("calendar.newLink.heading")}</h3>
+          <p className="mt-1 text-sm text-foreground">{t("calendar.newLink.shownOnce")}</p>
           <div className="mt-3 grid gap-2">
             <Copyable
-              label={t("newLink.webcalLabel")}
-              hint={t("newLink.webcalHint")}
+              label={t("calendar.newLink.webcalLabel")}
+              hint={t("calendar.newLink.webcalHint")}
               value={issued.webcalUrl}
-              copyLabel={t("actions.copy")}
-              copiedLabel={w("did.copied")}
-              failedLabel={t("actions.copyFailed")}
+              copyLabel={t("calendar.actions.copy")}
+              copiedLabel={t("words.did.copied")}
+              failedLabel={t("calendar.actions.copyFailed")}
             />
             <Copyable
-              label={t("newLink.httpsLabel")}
-              hint={t("newLink.httpsHint")}
+              label={t("calendar.newLink.httpsLabel")}
+              hint={t("calendar.newLink.httpsHint")}
               value={issued.httpsUrl}
-              copyLabel={t("actions.copy")}
-              copiedLabel={w("did.copied")}
-              failedLabel={t("actions.copyFailed")}
+              copyLabel={t("calendar.actions.copy")}
+              copiedLabel={t("words.did.copied")}
+              failedLabel={t("calendar.actions.copyFailed")}
             />
           </div>
-          <p className="mt-3 text-xs text-muted">{t("warning.shared")}</p>
-          {issued.rotated ? <p className="mt-1 text-xs text-muted">{t("warning.rotate")}</p> : null}
+          <p className="mt-3 text-xs text-muted">{t("calendar.warning.shared")}</p>
+          {issued.rotated ? (
+            <p className="mt-1 text-xs text-muted">{t("calendar.warning.rotate")}</p>
+          ) : null}
         </div>
       ) : null}
     </section>

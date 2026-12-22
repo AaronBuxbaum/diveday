@@ -1,48 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
-import {
-  type BuilderWeek,
-  WeekBoard,
-  type WeekBoardCopy,
-  type WeekEntry,
-  type WeekSpan,
-} from "./WeekBoard";
+import { renderStaff } from "@/test/staff-intl";
+import { type BuilderWeek, WeekBoard, type WeekEntry, type WeekSpan } from "./WeekBoard";
 import { WEEK_DAY_GRID_CLASS, WEEK_EMPTY_DAY_CLASS } from "./week-geometry";
 
 afterEach(cleanup);
 
 /** The week board's own geometry. */
-
-const COPY: WeekBoardCopy = {
-  add: "Add",
-  addDepartureOnDay: "Add a departure on {day}",
-  rowActionsAria: "Move, copy, or remove {ref}",
-  move: "Move",
-  moveAria: "Move {ref}",
-  copy: "Copy",
-  copyAria: "Copy {ref}",
-  remove: "Remove",
-  removeAria: "Remove {ref}",
-  noPriceSet: "No price set",
-  noPriceSetAria: "Set a price for {ref}",
-  noPriceSetAll: "None of these departures has a price yet.",
-  rehearsal: "Rehearsal",
-  rollCallOpen: "Roll call · {count} not counted",
-  rollCallOpenAria: "Finish the dive {dive} roll call for {ref}",
-  dockWaiting: "At the dock · {count} waiting",
-  dockWaitingAria: "{count} waiting at the dock for {ref}",
-  bookedTwice: "Booked twice · {count}",
-  bookedTwiceAria: "{count} booked on another departure at the same time as {ref}",
-  noBoats: "No trips",
-  quietDays: "{first} to {last}",
-  asked: "Asked for",
-  addDeparture: "Add a departure",
-  crewLabel: "Crew:",
-  crewNobodyYet: "nobody yet",
-};
 
 function entry(overrides: Partial<WeekEntry> = {}): WeekEntry {
   return {
@@ -88,12 +55,6 @@ function week(overrides: Partial<BuilderWeek> = {}, entries: WeekEntry[] = []): 
     seatTally: "8 of 12 seats",
     asked: [],
     askedCount: "0 days",
-    words: {
-      previous: "Previous week",
-      next: "Next week",
-      thisWeek: "This week",
-      today: "Today",
-    },
     days: DAY_ISOS.map((dateIso, index) => ({
       dateIso,
       weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index] ?? "",
@@ -110,7 +71,7 @@ function week(overrides: Partial<BuilderWeek> = {}, entries: WeekEntry[] = []): 
 }
 
 function board(weekProps: BuilderWeek, canConfigure = true) {
-  return render(
+  return renderStaff(
     <WeekBoard
       week={weekProps}
       canConfigure={canConfigure}
@@ -118,14 +79,13 @@ function board(weekProps: BuilderWeek, canConfigure = true) {
       openKey={null}
       onToggle={() => {}}
       registerToggle={() => () => {}}
-      copy={COPY}
     />,
   );
 }
 
 /** The classes a `GroupLabel` gives its meta, read off the component itself. */
 function groupMetaClasses(): string[] {
-  const { container } = render(<GroupLabel meta="1 day">Label</GroupLabel>);
+  const { container } = renderStaff(<GroupLabel meta="1 day">Label</GroupLabel>);
   const classes = [...(container.querySelector("span")?.classList ?? [])];
   cleanup();
   return classes;
@@ -517,7 +477,7 @@ describe("the crew line and the crew schedule switch", () => {
     // warning on every boat for a roster the shop does not keep is noise.
     board(week({}, [entry({ dateIso: "2026-08-27", crew: null })]));
     expect(screen.queryByText("nobody yet")).toBeNull();
-    expect(screen.queryByText(new RegExp(COPY.crewLabel))).toBeNull();
+    expect(screen.queryByText(/Crew:/)).toBeNull();
   });
 
   /**
@@ -542,7 +502,7 @@ describe("the crew line and the crew schedule switch", () => {
     const line = screen.getByText("Marcus Webb away Sat, Oct 17 – Sun, Oct 18");
     expect(line.parentElement).toHaveClass("text-warning");
     // The usual crew prints no crew line; the away line stands on its own.
-    expect(screen.queryByText(new RegExp(`${COPY.crewLabel} Marcus`))).toBeNull();
+    expect(screen.queryByText(/Crew: Marcus/)).toBeNull();
     expect(screen.getAllByText(/away/)).toHaveLength(1);
   });
 });

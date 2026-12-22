@@ -64,6 +64,7 @@ function renderDetails(
           endWall: { ...wall, hour: 12 },
           ...days,
           locale: "en-US",
+          timeZone: "America/New_York",
           currency: "USD",
           boats: [],
           lenses: [],

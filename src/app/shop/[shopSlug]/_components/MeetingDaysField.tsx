@@ -3,19 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { byPlace } from "@/components/ui/by-place";
 import { controlClass, DateField, Field } from "@/components/ui/form";
-import { fill } from "@/i18n/fill";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_MEETING_DAY_GAP_DAYS, type MeetingDayHours } from "@/lib/trips/trip-days";
-
-export type MeetingDaysCopy = {
-  daysLabel: string;
-  daysDescription?: string;
-  /** "Day {number}", raw: filled here per later day. */
-  dayLabel: string;
-  /** "Day {number} departs", raw: a later day's own start time. */
-  dayStartLabel: string;
-  /** "Day {number} returns", raw. */
-  dayEndLabel: string;
-};
 
 /** Follow one of the form's own inputs by name; `null` until it has a value. */
 function useFormValue(anchor: React.RefObject<HTMLInputElement | null>, name: string) {
@@ -77,7 +66,8 @@ function shifted(date: string, days: number): string {
  * has to lift its date into state for it.
  */
 export function MeetingDaysField({
-  copy,
+  label,
+  description,
   minDays,
   maxDays,
   defaultCount,
@@ -86,7 +76,8 @@ export function MeetingDaysField({
   disabled = false,
   className,
 }: {
-  copy: MeetingDaysCopy;
+  label: string;
+  description?: string;
   minDays: number;
   maxDays: number;
   defaultCount: number;
@@ -98,6 +89,7 @@ export function MeetingDaysField({
   disabled?: boolean;
   className?: string;
 }) {
+  const t = useStaffTranslations();
   const countRef = useRef<HTMLInputElement>(null);
   const firstDate = useFormValue(countRef, "date");
   const firstStart = useFormValue(countRef, "startTime");
@@ -155,7 +147,7 @@ export function MeetingDaysField({
 
   return (
     <div className={className}>
-      <Field label={copy.daysLabel} description={copy.daysDescription}>
+      <Field label={label} description={description}>
         <input
           ref={countRef}
           name="dayCount"
@@ -183,7 +175,7 @@ export function MeetingDaysField({
         <div className="mt-4 space-y-4">
           {byPlace(laterOffsets, (offset, index) => (
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label={fill(copy.dayLabel, { number: index + 2 })}>
+              <Field label={t("schedule.builder.meetingDayLabel", { number: index + 2 })}>
                 <DateField
                   name="meetingDate"
                   required={!disabled}
@@ -192,7 +184,7 @@ export function MeetingDaysField({
                   onChange={(event) => setOffset(index, event.currentTarget.value)}
                 />
               </Field>
-              <Field label={fill(copy.dayStartLabel, { number: index + 2 })}>
+              <Field label={t("schedule.builder.meetingDayStartLabel", { number: index + 2 })}>
                 <DateField
                   type="time"
                   required={!disabled && ownHours[index] != null}
@@ -207,7 +199,7 @@ export function MeetingDaysField({
                   value={ownHours[index]?.start ?? ""}
                 />
               </Field>
-              <Field label={fill(copy.dayEndLabel, { number: index + 2 })}>
+              <Field label={t("schedule.builder.meetingDayEndLabel", { number: index + 2 })}>
                 <DateField
                   type="time"
                   required={!disabled && ownHours[index] != null}

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { ScheduleBuilder } from "./ScheduleBuilder";
 import {
   actions,
-  COPY,
   loadMovePreflight,
   loadOptions,
   MORE,
@@ -88,12 +88,6 @@ describe("ScheduleBuilder week board", () => {
       seatTally: "14 of 17 seats",
       asked: [],
       askedCount: "0 days",
-      words: {
-        previous: "Previous week",
-        next: "Next week",
-        thisWeek: "This week",
-        today: "Today",
-      },
       days: DAY_ISOS.map((dateIso, index) => ({
         dateIso,
         weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index] ?? "",
@@ -110,7 +104,7 @@ describe("ScheduleBuilder week board", () => {
   }
 
   function board(weekProps: BuilderWeek | null, canConfigure = true) {
-    return render(
+    return renderStaff(
       <ScheduleBuilder
         context={{
           shopSlug: "blue-mantis",
@@ -121,7 +115,7 @@ describe("ScheduleBuilder week board", () => {
           defaultDateIso: "2026-08-27",
           canConfigure,
           locale: "en-US",
-          copy: COPY,
+          timeZoneLabel: "ET",
           more: MORE,
           initialCourse: null,
           openAdd: "closed",
@@ -320,7 +314,7 @@ describe("ScheduleBuilder week board", () => {
     expect(screen.getByLabelText("New date")).toHaveValue("2026-08-27");
     // The time box settles to what it reads and a hidden control submits the
     // HH:MM the server expects (ADR 20260906-before-you-ask, decision 3).
-    expect(screen.getByLabelText("New departure time (America/New_York)")).toHaveValue("7:00 AM");
+    expect(screen.getByLabelText("New departure time (ET)")).toHaveValue("7:00 AM");
     expect(document.querySelector('input[type="hidden"][name="startTime"]')).toHaveValue("07:00");
   });
 
@@ -434,7 +428,7 @@ describe("ScheduleBuilder week board", () => {
     );
     await user.click(screen.getByRole("button", { name: /^Move Open Water Diver/ }));
     expect(screen.getByLabelText("New date")).toHaveValue("2026-08-28");
-    expect(screen.getByLabelText("New departure time (America/New_York)")).toHaveValue("8:00 AM");
+    expect(screen.getByLabelText("New departure time (ET)")).toHaveValue("8:00 AM");
     expect(document.querySelector('input[type="hidden"][name="startTime"]')).toHaveValue("08:00");
     // Three days move together, and the form says so — the same note the
     // stream's own move panel carries for a course.

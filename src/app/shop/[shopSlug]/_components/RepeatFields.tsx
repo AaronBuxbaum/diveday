@@ -1,31 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { calendarDateWeekday, isValidCalendarDate } from "@/lib/time/calendar-date";
-
-export type RepeatFieldsCopy = {
-  howOftenLabel: string;
-  doesntRepeat: string;
-  everyWeek: string;
-  every2Weeks: string;
-  every4Weeks: string;
-  repeatsOnLabel: string;
-  everyDay: string;
-  endsLabel: string;
-  endsNever: string;
-  endsOnChoice: string;
-  endsOnLabel: string;
-  /**
-   * The seven weekday names, Sunday first, already spelled for the request
-   * locale. Calendar data rather than sentences, so they come from `Intl` on the
-   * server (see the board page) instead of seven keys per language — but they
-   * still arrive as props, because a Client Component has no request to
-   * negotiate a locale from and the viewer's browser locale is not the shop's.
-   */
-  weekdayNames: string[];
-};
 
 /** Sunday-first day numbers, matching `src/lib/trips/recurrence.ts`'s bit order. */
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -60,12 +39,13 @@ export type RepeatFieldsInitial = {
  */
 export function RepeatFields({
   startDate,
-  copy,
+  weekdayNames,
   initial,
 }: {
   /** The departure's own date (`YYYY-MM-DD`), whose weekday seeds the picker. */
   startDate: string;
-  copy: RepeatFieldsCopy;
+  /** Sunday first, spelled for the request locale by `Intl` on the server. */
+  weekdayNames: readonly string[];
   /**
    * The cadence to open on. Given, this is the *edit* form: it starts on the
    * shop's real answer, drops "Doesn't repeat" (stopping a run is its own
@@ -74,11 +54,12 @@ export function RepeatFields({
    */
   initial?: RepeatFieldsInitial;
 }) {
+  const t = useStaffTranslations();
   const editing = initial !== undefined;
   const [repeats, setRepeats] = useState(editing);
   const [endsOnDate, setEndsOnDate] = useState(initial?.endsOn != null);
   const startWeekday = isValidCalendarDate(startDate) ? calendarDateWeekday(startDate) : null;
-  const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? []);
+  const [chosen, setChosen] = useState<readonly number[]>(initial?.weekdays ?? []);
   const groupId = useId();
 
   // The picker follows the date field while it is still only a default: a shop
@@ -87,16 +68,14 @@ export function RepeatFields({
   // overwriting an answer somebody actually gave — and an edit form opens on a
   // real answer, so it is touched from the start.
   const [touched, setTouched] = useState(editing);
-  useEffect(() => {
-    if (touched || !repeats || startWeekday === null) return;
-    setWeekdays([startWeekday]);
-  }, [repeats, touched, startWeekday]);
+  const seeded = repeats && startWeekday !== null ? [startWeekday] : [];
+  const weekdays = touched ? chosen : seeded;
 
   const everyDay = weekdays.length === WEEKDAYS.length;
   const toggleWeekday = (day: number) => {
     setTouched(true);
-    setWeekdays((current) =>
-      current.includes(day) ? current.filter((value) => value !== day) : [...current, day],
+    setChosen(
+      weekdays.includes(day) ? weekdays.filter((value) => value !== day) : [...weekdays, day],
     );
   };
 
@@ -106,7 +85,7 @@ export function RepeatFields({
   return (
     <div className="flex flex-col gap-5">
       <FieldGrid columns={2} className="gap-y-5">
-        <Field label={copy.howOftenLabel}>
+        <Field label={t("schedule.builder.howOftenLabel")}>
           <select
             name="repeatIntervalWeeks"
             defaultValue={String(initial?.intervalWeeks ?? 0)}
@@ -115,7 +94,6 @@ export function RepeatFields({
               setRepeats(nextRepeats);
               if (!nextRepeats) {
                 setTouched(false);
-                setWeekdays([]);
                 setEndsOnDate(false);
               }
             }}
@@ -125,21 +103,21 @@ export function RepeatFields({
                 trip page, and it is a different act from changing a cadence —
                 offering it here would let a shop end a run by picking an option
                 labelled as a frequency. */}
-            {editing ? null : <option value="0">{copy.doesntRepeat}</option>}
-            <option value="1">{copy.everyWeek}</option>
-            <option value="2">{copy.every2Weeks}</option>
-            <option value="4">{copy.every4Weeks}</option>
+            {editing ? null : <option value="0">{t("schedule.builder.doesntRepeat")}</option>}
+            <option value="1">{t("schedule.builder.everyWeek")}</option>
+            <option value="2">{t("schedule.builder.every2Weeks")}</option>
+            <option value="4">{t("schedule.builder.every4Weeks")}</option>
           </select>
         </Field>
-        <Field label={copy.endsLabel}>
+        <Field label={t("schedule.builder.endsLabel")}>
           <select
             value={endsOnDate ? "on" : "never"}
             disabled={!repeats}
             onChange={(event) => setEndsOnDate(event.currentTarget.value === "on")}
             className={`${controlClass} disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            <option value="never">{copy.endsNever}</option>
-            <option value="on">{copy.endsOnChoice}</option>
+            <option value="never">{t("schedule.builder.endsNever")}</option>
+            <option value="on">{t("schedule.builder.endsOnChoice")}</option>
           </select>
         </Field>
       </FieldGrid>
@@ -148,7 +126,7 @@ export function RepeatFields({
           the legend is what tells a screen reader they belong together. */}
       <fieldset disabled={!repeats} className="disabled:opacity-60">
         <legend className="text-sm font-medium" id={groupId}>
-          {copy.repeatsOnLabel}
+          {t("schedule.builder.repeatsOnLabel")}
         </legend>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {WEEKDAYS.map((day) => {
@@ -177,7 +155,7 @@ export function RepeatFields({
                   onChange={() => toggleWeekday(day)}
                   className="sr-only"
                 />
-                {copy.weekdayNames[day]}
+                {weekdayNames[day]}
               </label>
             );
           })}
@@ -186,17 +164,17 @@ export function RepeatFields({
             aria-pressed={everyDay}
             onClick={() => {
               setTouched(true);
-              setWeekdays(everyDay ? (startWeekday === null ? [] : [startWeekday]) : [...WEEKDAYS]);
+              setChosen(everyDay ? (startWeekday === null ? [] : [startWeekday]) : [...WEEKDAYS]);
             }}
             className={buttonClass({ variant: "ghost", size: "sm", shape: "pill" })}
           >
-            {copy.everyDay}
+            {t("schedule.builder.everyDay")}
           </button>
         </div>
       </fieldset>
 
       {endsOnDate ? (
-        <Field label={copy.endsOnLabel}>
+        <Field label={t("schedule.builder.endsOnLabel")}>
           <DateField
             name="repeatEndsOn"
             min={startDate}
