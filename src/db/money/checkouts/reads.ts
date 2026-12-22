@@ -150,12 +150,12 @@ export function capturedTotalCents(checkout: BookingCheckout): number {
   );
 }
 
-export async function heldForSeatByCheckout(
+async function seatShareOfCheckout(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
   checkoutId: string,
-): Promise<number> {
+): Promise<{ notReturnedToSeatCents: number; leftOnCheckoutCents: number } | null> {
   const seats = await db
     .select({
       checkout: getViewSelectedFields(fareCheckouts),
@@ -163,6 +163,7 @@ export async function heldForSeatByCheckout(
       tripCents: checkoutBookingsOfEitherPurpose.tripCents,
       gearCents: checkoutBookingsOfEitherPurpose.gearCents,
       passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
+      refundedToSeatCents: checkoutBookingsOfEitherPurpose.refundedToSeatCents,
     })
     .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(fareCheckouts, eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId))
@@ -172,12 +173,75 @@ export async function heldForSeatByCheckout(
         eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
       ),
     );
-  const [first] = seats;
-  if (!first) return 0;
-  const capturedCents = capturedTotalCents(first.checkout);
-  const shares = allocateSettledTotal(seatAsks(first.checkout, seats), capturedCents);
-  const share = shares.get(bookingId) ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
-  return Math.min(share, Math.max(0, capturedCents - first.checkout.refundedCents));
+  const seat = seats.find((row) => row.bookingId === bookingId);
+  if (!seat) return null;
+  const { checkout, refundedToSeatCents } = seat;
+  const capturedCents = capturedTotalCents(checkout);
+  const shares = allocateSettledTotal(seatAsks(checkout, seats), capturedCents);
+  const share = shares.get(bookingId) ?? 0; // mutation-ok: the seat was found above, so it has a share
+  return {
+    notReturnedToSeatCents: Math.max(0, share - refundedToSeatCents),
+    leftOnCheckoutCents: Math.max(0, capturedCents - checkout.refundedCents),
+  };
+}
+
+export async function heldForSeatByCheckout(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  checkoutId: string,
+): Promise<number> {
+  const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
+  return share ? Math.min(share.notReturnedToSeatCents, share.leftOnCheckoutCents) : 0;
+}
+
+export async function shareNotReturnedToSeat(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  checkoutId: string,
+): Promise<number> {
+  const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
+  return share?.notReturnedToSeatCents ?? 0;
+}
+
+export async function capRefundsToSeats(
+  db: DbExecutor,
+  checkout: { shopId: string; id: string },
+  checkoutRefundedCents: number,
+): Promise<number> {
+  const seats = await db
+    .update(checkoutBookingsOfEitherPurpose)
+    .set({
+      refundedToSeatCents: sql`least(${checkoutBookingsOfEitherPurpose.refundedToSeatCents}, ${checkoutRefundedCents}::int)`,
+    })
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, checkout.shopId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
+      ),
+    )
+    .returning({ id: checkoutBookingsOfEitherPurpose.id });
+  return seats.length;
+}
+
+export async function countRefundToSeat(
+  db: DbExecutor,
+  seat: { shopId: string; bookingId: string; checkoutId: string },
+  refundCents: number,
+): Promise<void> {
+  await db
+    .update(checkoutBookingsOfEitherPurpose)
+    .set({
+      refundedToSeatCents: sql`greatest(0, ${checkoutBookingsOfEitherPurpose.refundedToSeatCents} + ${refundCents})`,
+    })
+    .where(
+      and(
+        eq(checkoutBookingsOfEitherPurpose.shopId, seat.shopId),
+        eq(checkoutBookingsOfEitherPurpose.bookingId, seat.bookingId),
+        eq(checkoutBookingsOfEitherPurpose.checkoutId, seat.checkoutId),
+      ),
+    );
 }
 
 /**

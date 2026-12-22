@@ -1,34 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { type PaymentStatus, PaymentStatusControl } from "./PaymentStatusControl";
 
 afterEach(cleanup);
 
-const COPY = {
-  prefix: "Payment:",
-  label: "Payment status",
-  statuses: {
-    unpaid: "Unpaid",
-    deposit_paid: "Deposit paid",
-    paid: "Paid",
-    partly_refunded: "Partly refunded",
-    waived: "Waived",
-    refunded: "Refunded",
-  },
-  update: "Update",
-  updating: "Updating…",
-  amountLabel: "Amount taken",
-  refundAmountLabel: "External amount returned now",
-  refundHint: "Record money already returned",
-  methodLabel: "Paid by",
-  methods: { cash: "Cash", card: "Card", other: "Other" },
-  overPrice: "{amount} more than the seat’s price.",
-  forgiving: { typedAs: "Typed as {raw}" },
-};
-
 function offered(status: PaymentStatus) {
-  render(
+  renderStaff(
     <PaymentStatusControl
       bookingId="booking-1"
       status={status}
@@ -37,7 +16,6 @@ function offered(status: PaymentStatus) {
       sourceNote={null}
       refundNote={null}
       mark={{ amountCents: null, currency: "usd", locale: "en-US" }}
-      copy={COPY}
     />,
   );
   return screen.getAllByRole("option").map((option) => option.textContent);

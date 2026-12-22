@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import {
   groupPromoRows,
   PromoCodeLedger,
@@ -19,7 +20,7 @@ afterEach(cleanup);
  */
 
 const LABELS = { live: "Live", scheduled: "Scheduled", ended: "Ended" } as const;
-const COPY = { copyLabel: "Copy code", copiedLabel: "Copied", failedLabel: "Couldn’t copy" };
+const t = staffTranslator("en-US");
 
 const ROWS: PromoCodeRow[] = [
   {
@@ -50,7 +51,7 @@ const ROWS: PromoCodeRow[] = [
 ];
 
 function renderLedger(rows: readonly PromoCodeRow[] = ROWS) {
-  return render(<PromoCodeLedger rows={rows} labels={LABELS} copy={COPY} />);
+  return render(<PromoCodeLedger rows={rows} labels={LABELS} t={t} />);
 }
 
 /** A row's line of facts: the last paragraph of its content. */

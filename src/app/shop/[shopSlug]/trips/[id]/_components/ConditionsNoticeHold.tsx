@@ -7,19 +7,10 @@ import {
   releaseHeldSendAction,
   undoHeldSendAction,
 } from "@/app/actions/held-sends";
-import { rescheduleCountLine } from "@/app/shop/[shopSlug]/_components/reschedule-hold-copy";
 import { type HeldTicket, SendHold } from "@/components/SendHold";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
-type ConditionsNoticeCopy = {
-  locale: string;
-  telling: string;
-  told: { one: string; other: string };
-  someMissed: { one: string; other: string };
-  notTold: string;
-  undo: string;
-};
-
-export type ConditionsNoticeSnapshot = { ticket: HeldTicket; copy: ConditionsNoticeCopy };
+export type ConditionsNoticeSnapshot = { ticket: HeldTicket; going: boolean };
 
 /**
  * **The divers hear the crew's call** (notifications-11): "Telling divers about the hold…" with
@@ -29,8 +20,9 @@ export function ConditionsNoticeHold({ initial }: { initial: ConditionsNoticeSna
   const [notice] = useState(initial);
   const [result, setResult] = useState<string | null>(null);
   const [undone, setUndone] = useState(false);
+  const t = useStaffTranslations();
   if (!notice) return null;
-  const { ticket, copy } = notice;
+  const { ticket, going } = notice;
   if (result) {
     return (
       <p role="status" className="text-sm">
@@ -41,7 +33,7 @@ export function ConditionsNoticeHold({ initial }: { initial: ConditionsNoticeSna
   if (undone) {
     return (
       <p role="status" className="text-sm text-muted">
-        {copy.notTold}
+        {t("shared.conditionsHold.notTold")}
       </p>
     );
   }
@@ -58,17 +50,26 @@ export function ConditionsNoticeHold({ initial }: { initial: ConditionsNoticeSna
       onOutcome={(outcome) => {
         if (outcome.kind !== "conditions_notice") return;
         const lines = [
-          outcome.told > 0 ? rescheduleCountLine(copy.told, outcome.told, copy.locale) : null,
+          outcome.told > 0
+            ? t(going ? "shared.conditionsHold.toldGoing" : "shared.conditionsHold.toldHold", {
+                count: outcome.told,
+              })
+            : null,
           outcome.failed > 0
-            ? rescheduleCountLine(copy.someMissed, outcome.failed, copy.locale)
+            ? t("shared.rescheduleHold.someMissed", { count: outcome.failed })
             : null,
         ].filter(Boolean);
-        setResult(lines.join(" ") || copy.notTold);
+        setResult(lines.join(" ") || t("shared.conditionsHold.notTold"));
       }}
-      copy={{ sendingNow: copy.telling, undo: copy.undo }}
+      copy={{
+        sendingNow: t(
+          going ? "shared.conditionsHold.tellingGoing" : "shared.conditionsHold.tellingHold",
+        ),
+        undo: t("shared.sendHold.undo"),
+      }}
       className="flex flex-wrap items-center gap-3"
     >
-      <span className="text-sm">{copy.notTold}</span>
+      <span className="text-sm">{t("shared.conditionsHold.notTold")}</span>
     </SendHold>
   );
 }

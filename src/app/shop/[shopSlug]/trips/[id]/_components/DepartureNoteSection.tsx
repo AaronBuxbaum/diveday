@@ -1,10 +1,9 @@
 import { AutoOpenDetails } from "@/components/AutoOpenDetails";
-import { sendHoldCopy } from "@/components/send-hold-copy";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { getDb } from "@/db/client";
 import { lastDayStartsAt, listDepartureNotes } from "@/db/trips/departure-notes";
 import { fill } from "@/i18n/fill";
-import { sayWords, sendLimitWords } from "@/i18n/shared-sentences";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { formatWeekdayTime } from "@/lib/time/format";
@@ -12,6 +11,13 @@ import { DEPARTURE_NOTES_PER_DEPARTURE, departureNoteBlock } from "@/lib/trips/d
 import { holdDepartureNoteAction } from "../departure-note-actions";
 import { DepartureNoteForm } from "./DepartureNoteForm";
 import { FOOT_ROW_BODY, FOOT_ROW_SUMMARY } from "./TripAboutSection";
+
+const NOTE_WORDS = [
+  "desk.departureNote",
+  "words.busy.sending",
+  "shared.sendHold.undo",
+  "shared.limits",
+] as const;
 
 /**
  * **A note to everyone on a departure**, a row on the trip's Details tab beside the
@@ -70,26 +76,9 @@ export async function DepartureNoteSection({
         {block === "limit" ? (
           <p className="text-sm text-muted">{limit}</p>
         ) : block ? null : (
-          <DepartureNoteForm
-            hold={holdDepartureNoteAction.bind(null, trip.id)}
-            copy={{
-              label: t("desk.departureNote.label"),
-              left: t.raw("desk.departureNote.left"),
-              submit: t("desk.departureNote.submit"),
-              sent: t.raw("desk.departureNote.sent"),
-              sendHold: sendHoldCopy(t),
-              refusals: {
-                empty: t("desk.departureNote.refusals.empty"),
-                too_long: t("desk.departureNote.refusals.tooLong"),
-                cancelled: t("desk.departureNote.refusals.cancelled"),
-                past: t("desk.departureNote.refusals.past"),
-                limit,
-                no_recipients: t("desk.departureNote.refusals.noRecipients"),
-                rate_limited: sayWords(t, sendLimitWords("notes")),
-                other: t("desk.departureNote.refusals.other"),
-              },
-            }}
-          />
+          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={NOTE_WORDS}>
+            <DepartureNoteForm hold={holdDepartureNoteAction.bind(null, trip.id)} />
+          </StaffIntlProvider>
         )}
       </div>
     </AutoOpenDetails>

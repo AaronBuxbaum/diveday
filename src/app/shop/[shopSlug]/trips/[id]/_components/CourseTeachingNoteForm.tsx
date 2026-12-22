@@ -7,13 +7,13 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
 import type { CourseTeachingNoteResult } from "@/features/training/course-pulse";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { COURSE_TEACHING_NOTE_MAX } from "@/lib/training/course-pulse";
 
 export function CourseTeachingNoteForm({
   note,
   tripId,
   action,
-  words,
 }: {
   note: string | null;
   tripId: string;
@@ -21,20 +21,8 @@ export function CourseTeachingNoteForm({
     previous: CourseTeachingNoteResult | null,
     form: FormData,
   ) => Promise<CourseTeachingNoteResult>;
-  words: {
-    label: string;
-    audience: string;
-    optional: string;
-    save: string;
-    remove: string;
-    busy: string;
-    saved: string;
-    deleted: string;
-    undo: string;
-    dismiss: string;
-    errors: Record<Extract<CourseTeachingNoteResult, { ok: false }>["reason"], string>;
-  };
 }) {
+  const t = useStaffTranslations();
   const [undoRevision, setUndoRevision] = useState<number | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [result, submit] = useActionState(
@@ -68,7 +56,7 @@ export function CourseTeachingNoteForm({
       {undoRevision && !undoing ? (
         <UndoToast
           placement="inline"
-          message={words.deleted}
+          message={t("trips.coursePulse.deleted")}
           action={async (form) => {
             setUndoing(true);
             await undoAction(form);
@@ -78,17 +66,17 @@ export function CourseTeachingNoteForm({
             undoTrip: tripId,
             undoRevision: String(undoRevision),
           }}
-          pendingLabel={words.busy}
-          undoLabel={words.undo}
-          dismissLabel={words.dismiss}
+          pendingLabel={t("words.busy.saving")}
+          undoLabel={t("shared.undoToast.undo")}
+          dismissLabel={t("shared.undoToast.dismiss")}
         />
       ) : null}
       <form action={submit} className="mt-4">
         <input type="hidden" name="expectedNote" value={expected ?? ""} />
         <Field
-          label={words.label}
-          description={words.audience}
-          hint={words.optional}
+          label={t("trips.coursePulse.noteLabel")}
+          description={t("trips.coursePulse.audience")}
+          hint={t("trips.details.optionalHint")}
           htmlFor="course-teaching-note"
         >
           <textarea
@@ -103,19 +91,19 @@ export function CourseTeachingNoteForm({
         </Field>
         <FieldActions>
           <SubmitButton
-            pendingLabel={words.busy}
+            pendingLabel={t("words.busy.saving")}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
-            {words.save}
+            {t("trips.coursePulse.save")}
           </SubmitButton>
           {expected ? (
             <SubmitButton
               name="intent"
               value="delete"
-              pendingLabel={words.busy}
+              pendingLabel={t("words.busy.saving")}
               className={buttonClass({ variant: "link", size: "sm" })}
             >
-              {words.remove}
+              {t("trips.coursePulse.delete")}
             </SubmitButton>
           ) : null}
         </FieldActions>
@@ -123,9 +111,9 @@ export function CourseTeachingNoteForm({
           {result
             ? result.ok
               ? result.note
-                ? words.saved
+                ? t("trips.coursePulse.saved")
                 : null
-              : words.errors[result.reason]
+              : t(`trips.coursePulse.errors.${result.reason}`)
             : null}
         </FormStatus>
       </form>

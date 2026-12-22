@@ -678,12 +678,9 @@
     "undo": "Deshacer"
   },
   "rescheduleHold": {
-    "toldOne": "Avisamos del nuevo horario a {count} buceador.",
-    "toldOther": "Avisamos del nuevo horario a {count} buceadores.",
-    "toldPlaceOne": "Avisamos del nuevo punto de encuentro a {count} buceador.",
-    "toldPlaceOther": "Avisamos del nuevo punto de encuentro a {count} buceadores.",
-    "someMissedOne": "No pudimos avisar a {count} buceador por correo ni por mensaje.",
-    "someMissedOther": "No pudimos avisar a {count} buceadores por correo ni por mensaje.",
+    "told": "{count, plural, one {Avisamos del nuevo horario a {count} buceador.} other {Avisamos del nuevo horario a {count} buceadores.}}",
+    "toldPlace": "{count, plural, one {Avisamos del nuevo punto de encuentro a {count} buceador.} other {Avisamos del nuevo punto de encuentro a {count} buceadores.}}",
+    "someMissed": "{count, plural, one {No pudimos avisar a {count} buceador por correo ni por mensaje.} other {No pudimos avisar a {count} buceadores por correo ni por mensaje.}}",
     "telling": "Avisando del nuevo horario a los buceadores…",
     "notTold": "Sin avisar. Los buceadores siguen con el horario anterior.",
     "tellingPlace": "Avisando del nuevo punto de encuentro a los buceadores…",
@@ -693,10 +690,8 @@
   "conditionsHold": {
     "tellingHold": "Avisando de la espera a los buceadores…",
     "tellingGoing": "Avisando a los buceadores de que salen…",
-    "toldHoldOne": "Avisamos de la espera a {count} buceador.",
-    "toldHoldOther": "Avisamos de la espera a {count} buceadores.",
-    "toldGoingOne": "Avisamos a {count} buceador de que salen.",
-    "toldGoingOther": "Avisamos a {count} buceadores de que salen.",
+    "toldHold": "{count, plural, one {Avisamos de la espera a {count} buceador.} other {Avisamos de la espera a {count} buceadores.}}",
+    "toldGoing": "{count, plural, one {Avisamos a {count} buceador de que salen.} other {Avisamos a {count} buceadores de que salen.}}",
     "notTold": "Sin avisar."
   },
   "formDraft": {

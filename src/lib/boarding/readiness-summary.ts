@@ -179,6 +179,13 @@ function isReminderActionCode(code: ReadinessBlockerCode): code is ReminderActio
   return REMINDER_ACTIONABLE_CODES.has(code as ReminderActionCode);
 }
 
+const NAMES_THE_WAIVER: ReadonlySet<ReadinessBlockerCode> = new Set([
+  "waiver_not_sent",
+  "waiver_pending",
+  "waiver_lapsed",
+  "waiver_runs_out",
+]);
+
 export type ReminderReadiness = {
   /** What's still on the diver, as codes — resolve via `reminderActionText`. */
   outstanding: ReminderActionCode[];
@@ -192,8 +199,11 @@ export type ReminderReadiness = {
  */
 export function reminderReadiness(items: readonly DiverChecklistItem[]): ReminderReadiness {
   const codes = items.flatMap((item) => item.blockers.map((blocker) => blocker.code));
+  const freshWaiverNamed = codes.some((code) => NAMES_THE_WAIVER.has(code));
   return {
-    outstanding: [...new Set(codes)].filter(isReminderActionCode),
+    outstanding: [...new Set(codes)]
+      .filter(isReminderActionCode)
+      .filter((code) => code !== "waiver_seal_failed" || !freshWaiverNamed),
     medicalReview: codes.includes("medical_review"),
   };
 }

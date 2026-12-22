@@ -32,7 +32,16 @@ const UNITS: TripUnitToCheckIn[] = [
 /** Kit comes back by boat, not by date. */
 describe("PrepBackFromBoat", () => {
   it("counts the units still out and gives each its own row", () => {
-    render(<PrepBackFromBoat units={UNITS} tripId="t1" t={t} idPrefix={undefined} />);
+    render(
+      <PrepBackFromBoat
+        units={UNITS}
+        tripId="t1"
+        t={t}
+        idPrefix={undefined}
+        locale="en-US"
+        timeZone="America/New_York"
+      />,
+    );
     const section = screen.getByRole("region", { name: "Back from the boat" });
     expect(within(section).getByText("2 units to check in")).toBeTruthy();
     const rows = within(section).getAllByRole("listitem");
@@ -45,7 +54,14 @@ describe("PrepBackFromBoat", () => {
 
   it("asks what is wrong before a problem saves, and posts the unit it was tapped on", () => {
     const { container } = render(
-      <PrepBackFromBoat units={UNITS} tripId="t1" t={t} idPrefix={undefined} />,
+      <PrepBackFromBoat
+        units={UNITS}
+        tripId="t1"
+        t={t}
+        idPrefix={undefined}
+        locale="en-US"
+        timeZone="America/New_York"
+      />,
     );
     const [first] = screen.getAllByRole("button", { name: "Back with a problem" });
     if (!first) throw new Error("no problem button");
@@ -60,7 +76,14 @@ describe("PrepBackFromBoat", () => {
 
   it("says nothing when every unit is home", () => {
     const { container } = render(
-      <PrepBackFromBoat units={[]} tripId="t1" t={t} idPrefix={undefined} />,
+      <PrepBackFromBoat
+        units={[]}
+        tripId="t1"
+        t={t}
+        idPrefix={undefined}
+        locale="en-US"
+        timeZone="America/New_York"
+      />,
     );
     expect(container.firstElementChild).toBeNull();
   });
@@ -75,7 +98,16 @@ describe("PrepBackFromBoat", () => {
       bookingId: "b1",
       personName: "Nadia Osei",
     };
-    render(<PrepBackFromBoat units={[...UNITS, fins]} tripId="t1" t={t} idPrefix={undefined} />);
+    render(
+      <PrepBackFromBoat
+        units={[...UNITS, fins]}
+        tripId="t1"
+        t={t}
+        idPrefix={undefined}
+        locale="en-US"
+        timeZone="America/New_York"
+      />,
+    );
     for (const button of screen.getAllByRole("button", { name: "Back with a problem" })) {
       fireEvent.click(button);
     }

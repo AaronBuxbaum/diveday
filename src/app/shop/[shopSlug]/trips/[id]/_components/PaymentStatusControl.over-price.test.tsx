@@ -1,34 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PaymentStatusControl, type PaymentStatusControlCopy } from "./PaymentStatusControl";
+import { renderStaff } from "@/test/staff-intl";
+import { PaymentStatusControl } from "./PaymentStatusControl";
 
 afterEach(cleanup);
 
-const COPY: PaymentStatusControlCopy = {
-  prefix: "Payment:",
-  label: "Payment status",
-  statuses: {
-    unpaid: "Unpaid",
-    deposit_paid: "Deposit paid",
-    paid: "Paid",
-    partly_refunded: "Partly refunded",
-    waived: "Waived",
-    refunded: "Refunded",
-  },
-  update: "Update",
-  updating: "Updating…",
-  amountLabel: "Amount taken",
-  refundAmountLabel: "External amount returned now",
-  refundHint: "Record money already returned",
-  methodLabel: "Paid by",
-  methods: { cash: "Cash", card: "Card", other: "Other" },
-  overPrice: "{amount} more than the seat’s price.",
-  forgiving: { typedAs: "Typed as {raw}" },
-};
-
 function openPaidMark() {
-  render(
+  renderStaff(
     <PaymentStatusControl
       bookingId="booking-1"
       status="unpaid"
@@ -37,13 +16,12 @@ function openPaidMark() {
       sourceNote={null}
       refundNote={null}
       mark={{ amountCents: 12_000, owedCents: 12_000, currency: "usd", locale: "en-US" }}
-      copy={COPY}
     />,
   );
   fireEvent.change(screen.getByRole("combobox", { name: "Payment status" }), {
     target: { value: "paid" },
   });
-  return screen.getByRole("textbox", { name: "Amount taken" });
+  return screen.getByRole("textbox", { name: "Amount received now" });
 }
 
 describe("the Paid mark over the seat's price", () => {

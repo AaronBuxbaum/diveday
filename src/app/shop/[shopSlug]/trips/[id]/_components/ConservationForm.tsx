@@ -11,32 +11,12 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
-import type { ConservationResult } from "@/features/sites/conservation";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { CONSERVATION_KINDS, type ConservationKind } from "@/lib/sites/conservation";
 import { useConservationActions } from "./ConservationActions";
 
-export type ConservationCopy = {
-  kind: string;
-  lionfishHint: string;
-  quantity: string;
-  location: string;
-  note: string;
-  optional: string;
-  save: string;
-  add: string;
-  pending: string;
-  delete: string;
-  deleted: string;
-  undo: string;
-  dismiss: string;
-  saved: string;
-  kinds: Record<ConservationKind, string>;
-  errors: Record<Exclude<ConservationResult, { ok: true }>["reason"], string>;
-};
-
 export function ConservationForm({
   row,
-  copy,
 }: {
   tripId: string;
   row?: {
@@ -47,9 +27,9 @@ export function ConservationForm({
     location: string;
     note: string;
   };
-  copy: ConservationCopy;
 }) {
   const { result, action } = useConservationActions();
+  const t = useStaffTranslations();
   const state = result?.targetId === row?.id ? result : null;
   const [kind, setKind] = useState(row?.kind ?? "litter_kg");
   const [quantity, setQuantity] = useState(row ? String(row.quantity) : "");
@@ -71,7 +51,10 @@ export function ConservationForm({
         </>
       ) : null}
       <FieldGrid columns={2}>
-        <Field label={copy.kind} hint={kind === "lionfish_count" ? copy.lionfishHint : undefined}>
+        <Field
+          label={t("trips.conservation.kind")}
+          hint={kind === "lionfish_count" ? t("trips.conservation.lionfishHint") : undefined}
+        >
           <select
             name="kind"
             value={kind}
@@ -80,12 +63,12 @@ export function ConservationForm({
           >
             {CONSERVATION_KINDS.map((kind) => (
               <option key={kind} value={kind}>
-                {copy.kinds[kind]}
+                {t(`trips.conservation.kinds.${kind}`)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label={copy.quantity}>
+        <Field label={t("trips.conservation.quantity")}>
           <input
             className={controlClass}
             name="quantity"
@@ -98,7 +81,7 @@ export function ConservationForm({
             onChange={(event) => setQuantity(event.target.value)}
           />
         </Field>
-        <Field label={copy.location} hint={copy.optional}>
+        <Field label={t("trips.conservation.location")} hint={t("trips.details.optionalHint")}>
           <input
             className={controlClass}
             name="location"
@@ -108,7 +91,7 @@ export function ConservationForm({
           />
         </Field>
       </FieldGrid>
-      <Field label={copy.note} hint={copy.optional}>
+      <Field label={t("trips.conservation.note")} hint={t("trips.details.optionalHint")}>
         <textarea
           className={textareaClassFor(2)}
           rows={2}
@@ -122,25 +105,25 @@ export function ConservationForm({
         <SubmitButton
           name="operation"
           value="record"
-          pendingLabel={copy.pending}
+          pendingLabel={t("words.busy.saving")}
           className={buttonClass({ variant: row ? "secondary" : "primary" })}
         >
-          {row ? copy.save : copy.add}
+          {row ? t("trips.conservation.save") : t("trips.conservation.add")}
         </SubmitButton>
         {row ? (
           <SubmitButton
             name="operation"
             value="delete"
             formNoValidate
-            pendingLabel={copy.pending}
+            pendingLabel={t("words.busy.saving")}
             className={buttonClass({ variant: "danger" })}
           >
-            {copy.delete}
+            {t("trips.conservation.delete")}
           </SubmitButton>
         ) : null}
       </FieldActions>
       <FormStatus tone={state?.ok ? "success" : "danger"}>
-        {state?.ok && !state.undo ? copy.saved : null}
+        {state?.ok && !state.undo ? t("trips.conservation.saved") : null}
       </FormStatus>
     </form>
   );

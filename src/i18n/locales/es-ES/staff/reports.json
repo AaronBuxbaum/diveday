@@ -58,7 +58,7 @@
     "stripLabel": "Los días del año",
     "stripQuiet": "Sin salidas",
     "stripFull": "85–100% de ocupación",
-    "stripDay": "{day} · {divers, number} buceadores en {boats, number} barcos",
+    "stripDay": "{day} · {divers, plural, one {# buceador} other {# buceadores}} en {boats, plural, one {# barco} other {# barcos}}",
     "stripQuietDay": "{day} · sin salidas",
     "numbersLabel": "Los números del año",
     "figures": {

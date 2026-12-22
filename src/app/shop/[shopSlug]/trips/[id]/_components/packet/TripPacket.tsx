@@ -230,6 +230,7 @@ async function composeTripPacket({
               prep={prep.prep}
               t={t}
               locale={locale}
+              timeZone={shop.timezone}
               shopSlug={shopSlug}
               tripId={tripId}
               rentalItems={shop.rentalItems}

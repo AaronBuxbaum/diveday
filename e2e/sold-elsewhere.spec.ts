@@ -118,11 +118,11 @@ test("a list pasted onto an unpriced trip says what went out, then who is ready"
     );
   await band.getByRole("button", { name: t("trips.pasteList.read") }).click();
   const preview = band.getByTestId("paste-list-preview");
-  await expect(preview.getByText(t("trips.pasteList.toAddOther", { count: 3 }))).toBeVisible();
-  await preview.getByRole("button", { name: t("trips.pasteList.seatOther", { count: 3 }) }).click();
+  await expect(preview.getByText(t("trips.pasteList.toAdd", { count: 3 }))).toBeVisible();
+  await preview.getByRole("button", { name: t("trips.pasteList.seat", { count: 3 }) }).click();
 
   const result = band.getByTestId("paste-list-result");
-  await expect(result.getByText(t("trips.pasteList.addedOther", { count: 3 }))).toBeVisible();
+  await expect(result.getByText(t("trips.pasteList.added", { count: 3 }))).toBeVisible();
   for (const name of ["Pia Pasted", "Omar Pasted", "Lu Pasted"]) {
     await expect(result.getByRole("listitem").filter({ hasText: name })).toContainText(
       t("trips.pasteList.nothingSent"),

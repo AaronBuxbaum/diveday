@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { ConfirmProposals, ProposedUnit } from "./ProposedUnit";
 
 afterEach(cleanup);
 
-const COPY = { line: "Proposed: BCD #3 · L", reveal: "Change" };
-
 function renderRow() {
-  render(
-    <ProposedUnit copy={COPY}>
+  renderStaff(
+    <ProposedUnit unit="BCD #3 · L">
       <select aria-label="BCD · L" />
     </ProposedUnit>,
   );
@@ -49,7 +48,7 @@ describe("ConfirmProposals", () => {
 
   it("sends the picks it was shown, and says nothing when every one took", async () => {
     const confirm = vi.fn().mockResolvedValue({ ok: true, assigned: 2, refused: 0 });
-    render(<ConfirmProposals tripId="t1" picks={picks} confirm={confirm} copy={copy} />);
+    renderStaff(<ConfirmProposals tripId="t1" picks={picks} confirm={confirm} count={2} />);
     fireEvent.click(screen.getByRole("button", { name: copy.action }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith({ tripId: "t1", picks }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -57,7 +56,7 @@ describe("ConfirmProposals", () => {
 
   it("says so when any pick was refused", async () => {
     const confirm = vi.fn().mockResolvedValue({ ok: true, assigned: 1, refused: 1 });
-    render(<ConfirmProposals tripId="t1" picks={picks} confirm={confirm} copy={copy} />);
+    renderStaff(<ConfirmProposals tripId="t1" picks={picks} confirm={confirm} count={2} />);
     fireEvent.click(screen.getByRole("button", { name: copy.action }));
     expect(await screen.findByRole("alert")).toHaveTextContent(copy.refused);
   });

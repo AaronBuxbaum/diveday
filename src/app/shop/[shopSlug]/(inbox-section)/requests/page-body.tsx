@@ -138,16 +138,10 @@ export async function RequestsPageBody({
     if (!route) return undefined;
     return {
       action: replyAction,
-      copy: {
-        open: t("requests.replyForm.open"),
-        label: t("requests.replyForm.label"),
-        destination:
-          route.channel === "email"
-            ? t("requests.replyForm.toEmail", { to: route.to })
-            : t("requests.replyForm.toText", { to: displayStoredPhone(route.to) }),
-        send: t("requests.replyForm.send"),
-        sending: t("words.busy.sending"),
-      },
+      destination:
+        route.channel === "email"
+          ? t("requests.replyForm.toEmail", { to: route.to })
+          : t("requests.replyForm.toText", { to: displayStoredPhone(route.to) }),
       // A private charter is answered with a price for the whole boat.
       quote:
         request.charter && can(session.user.roles, "quoteCharter")

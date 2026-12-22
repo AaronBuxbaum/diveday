@@ -56,15 +56,6 @@ export function SeatFootActions({
       {moveSeat && moveSeat.targets.length > 0 ? (
         <MoveSeatControl
           bookingId={booking.id}
-          copy={{
-            trigger: t("trips.roster.moveSeat"),
-            label: t("trips.roster.moveSeatTo"),
-            note: t("trips.roster.moveSeatNote"),
-            choose: t("trips.roster.moveSeatChoose"),
-            pending: t("trips.roster.moveSeatPending"),
-            submit: t("trips.roster.moveSeatSubmit"),
-            cancel: t("words.dismiss.neverMind"),
-          }}
           targets={moveSeat.targets.map((target) => ({
             ...target,
             availability: t(

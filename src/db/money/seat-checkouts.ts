@@ -1,8 +1,10 @@
 import { and, eq, inArray, max, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { heldForSeatByCheckout } from "@/db/money/checkouts";
+import { heldForSeatByCheckout, shareNotReturnedToSeat } from "@/db/money/checkouts";
+import type { BookingPayment } from "@/db/schema";
 import {
   bookingPaymentEvents,
+  bookingPayments,
   checkoutBookingsOfEitherPurpose,
   fareCheckouts,
   orders,
@@ -143,4 +145,41 @@ export function paidAlongsidePointer(
     ...paidBy.invoiceIds,
   ]);
   return paidBy.checkouts.some((checkout) => checkout.id === checkoutId) && paying.has(pointer);
+}
+
+export async function seatHeldFromCheckout(
+  db: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  checkout: { id: string; stripeSessionId: string },
+): Promise<{ seat: BookingPayment; heldCents: number } | null> {
+  const [seat] = await db
+    .select()
+    .from(bookingPayments)
+    .where(
+      and(
+        eq(bookingPayments.shopId, shopId),
+        eq(bookingPayments.bookingId, bookingId),
+        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
+      ),
+    );
+  if (!seat) return null;
+  const stripeHeldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
+  if (seat.providerRef === checkout.stripeSessionId) return { seat, heldCents: stripeHeldCents };
+  const paidBy = await sourcesThatPaidSeat(db, shopId, bookingId);
+  if (!paidAlongsidePointer(paidBy, checkout.id, seat.providerRef)) return { seat, heldCents: 0 };
+  const shareCents = await shareNotReturnedToSeat(db, shopId, bookingId, checkout.id);
+  return { seat, heldCents: Math.min(stripeHeldCents, shareCents) };
+}
+
+export async function stripeHeldAfterRefund(
+  db: DbExecutor,
+  shopId: string,
+  seat: Pick<BookingPayment, "bookingId" | "amountCents" | "manualHeldCents">,
+  checkoutId: string,
+  refundCents: number,
+): Promise<number> {
+  const heldCents = Math.max(0, (seat.amountCents ?? 0) - seat.manualHeldCents);
+  const elsewhere = await heldOnOtherSources(db, shopId, seat.bookingId, { checkoutId });
+  return Math.max(heldCents - refundCents, Math.min(heldCents, elsewhere.heldCents));
 }
