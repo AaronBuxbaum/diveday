@@ -11,7 +11,6 @@ import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
 import { minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { uuidParam } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
-import { formatTimeZoneGeneric } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
 import { serviceWindowFrom } from "@/lib/trips/service-window";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
@@ -21,7 +20,7 @@ import { BoardPageShell } from "./_components/BoardPageShell";
 import type { BoardSearchParams } from "./_components/board-search-params";
 import { boardWeekView } from "./_components/board-week-view";
 import { builderCoursePriceLabel } from "./_components/builder-course-options";
-import { builderPriceInput, scheduleBuilderMore } from "./_components/builder-inputs";
+import { builderPriceInput, builderReader } from "./_components/builder-inputs";
 import { builderRequestPlan } from "./_components/builder-request-plan";
 import { ScheduleBoardNoticeView } from "./_components/ScheduleBoardNoticeView";
 import {
@@ -277,7 +276,7 @@ export async function ScheduleBoardPageBody({
           key={draftBinding.scope}
           context={{
             shopSlug,
-            locale,
+            ...builderReader(locale, tz),
             addDraft,
             loadPattern: loadWeekdayPatternAction,
             loadTideWindow: loadTideWindowAction,
@@ -291,8 +290,6 @@ export async function ScheduleBoardPageBody({
             defaultDateIso:
               date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : (firstUpcomingDateIso ?? todayIso),
             canConfigure,
-            timeZoneLabel: formatTimeZoneGeneric(locale, tz),
-            more: scheduleBuilderMore(locale),
             initialCourse,
             initialSite,
             requestPlan,

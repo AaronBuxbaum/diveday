@@ -367,8 +367,10 @@ export async function providerProblems(root = process.cwd()) {
   const components = path.join(root, "src/components");
   const rel = (file) => path.relative(root, file).replaceAll(path.sep, "/");
   const sources = new Map();
-  for (const file of [...(await tsxFiles(app)), ...(await tsxFiles(components))]) {
-    sources.set(file, stripComments(await readFile(file, "utf8")));
+  for (const directory of [app, components, path.join(root, "src/features")]) {
+    for (const file of await tsxFiles(directory)) {
+      sources.set(file, stripComments(await readFile(file, "utf8")));
+    }
   }
   const problems = [];
   const graph = importerGraph(root, sources);

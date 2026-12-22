@@ -14,6 +14,7 @@ import {
 async function fixture(files) {
   const root = await mkdtemp(path.join(tmpdir(), "intl-composition-"));
   const baseline = {
+    "src/features/day/DayCard.tsx": "export function DayCard() { return <p />; }",
     "src/components/BookingPartyFields.tsx": '"use client"; const t = useTranslations("party");',
     "src/app/booking/page.tsx":
       'import { BookingPartyFields } from "@/components/BookingPartyFields"; export default function Page() { return <DiverIntlProvider namespaces={["party"]}><BookingPartyFields /></DiverIntlProvider>; }',
@@ -207,6 +208,22 @@ describe("staff copy", () => {
       expect.stringContaining("no StaffIntlProvider"),
     ]);
   });
+});
+
+it("holds a staff component under src/features to the page that renders it", async () => {
+  const card = {
+    "src/features/day/DayCard.tsx":
+      'export function DayCard() { const t = useStaffTranslations(); return <p>{t("schedule.week.quiet")}</p>; }',
+  };
+  const page = (path) => ({
+    "src/app/day/page.tsx": `import { DayCard } from "@/features/day/DayCard"; export default function Page() { return <StaffIntlProvider locale={locale} namespaces={["${path}"]}><DayCard /></StaffIntlProvider>; }`,
+  });
+  const short = await fixture({ ...STAFF_BOARD, ...card, ...page("schedule.builder") });
+  expect((await providerProblems(short)).problems).toEqual([
+    expect.stringContaining("missing namespace(s) schedule.week.quiet"),
+  ]);
+  const whole = await fixture({ ...STAFF_BOARD, ...card, ...page("schedule.week") });
+  expect((await providerProblems(whole)).problems).toEqual([]);
 });
 
 describe("the app as it stands", () => {

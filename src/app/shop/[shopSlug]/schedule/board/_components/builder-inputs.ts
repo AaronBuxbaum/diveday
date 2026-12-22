@@ -6,9 +6,13 @@
 // shell and its own reads are the only ones the reader waits on. See ADR
 // 20260804-instant-navigation.
 import { currencyFractionDigits, maxPriceMajor, type ShopCurrency } from "@/lib/money/money";
-import { formatMoneyCents, weekdayNames } from "@/lib/time/format";
+import { formatMoneyCents, formatTimeZoneGeneric, weekdayNames } from "@/lib/time/format";
 import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from "@/lib/trips/trip-days";
-import type { BuilderMoreOptions, BuilderPriceInput } from "./ScheduleBuilder";
+import type {
+  BuilderMoreOptions,
+  BuilderPriceInput,
+  ScheduleBuilderContext,
+} from "./ScheduleBuilder";
 
 /** The rare half of the add panel: bounds the domain owns, and the reader's weekday names. */
 export function scheduleBuilderMore(locale: string): BuilderMoreOptions {
@@ -16,6 +20,17 @@ export function scheduleBuilderMore(locale: string): BuilderMoreOptions {
     weekdayNames: weekdayNames(locale),
     minDays: MIN_TRIP_DAYS,
     maxDays: MAX_TRIP_DAYS,
+  };
+}
+
+export function builderReader(
+  locale: string,
+  timeZone: string,
+): Pick<ScheduleBuilderContext, "locale" | "timeZoneLabel" | "more"> {
+  return {
+    locale,
+    timeZoneLabel: formatTimeZoneGeneric(locale, timeZone),
+    more: scheduleBuilderMore(locale),
   };
 }
 
