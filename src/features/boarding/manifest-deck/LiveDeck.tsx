@@ -73,7 +73,7 @@ function refusalWords(
 function nameOf(payload: OfflineManifestPayload, id: string): string | undefined {
   const manifest = payload.manifests[0];
   return (
-    manifest?.divers.find((diver) => diver.bookingId === id)?.fullName ??
+    manifest?.divers.find((diver) => diver.bookingId === id)?.fullName ||
     manifest?.crew.find((member) => member.id === id)?.fullName
   );
 }
