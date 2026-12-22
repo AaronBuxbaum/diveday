@@ -17,6 +17,8 @@ import {
   installVisualBuildGuard,
   openDiverProfile,
   PHONE_VIEWPORT,
+  publicReefCard,
+  REEF_TRIP,
   SURFACE_TIMEOUT_MS,
   screenshotFailure,
   settleCaptureFonts,
@@ -289,6 +291,16 @@ test.describe("capture harness", () => {
         }
       });
     }
+  });
+
+  test("the reef card is one card while React's streaming buffer still holds its copy", async ({
+    page,
+  }) => {
+    const list = `<ul aria-label="Trips"><li><a href="#">${REEF_TRIP}</a><p data-schedule-fact>81 °F</p></li></ul>`;
+    await page.setContent(`<main>${list}</main><div hidden id="S:8">${list}</div>`);
+    await expect(page.locator("[data-schedule-fact]")).toHaveCount(2);
+    await expect(publicReefCard(page).locator("[data-schedule-fact]")).toHaveCount(1);
+    await expect(publicReefCard(page).getByRole("link")).toHaveCount(1);
   });
 
   test("a pass that never settles is bounded, reported, and degraded", async ({ page }) => {
