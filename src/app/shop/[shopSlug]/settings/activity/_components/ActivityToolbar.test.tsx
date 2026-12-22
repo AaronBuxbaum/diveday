@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { renderStaff } from "@/test/staff-intl";
 import { ActivityToolbar } from "./ActivityToolbar";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/settings/activity"));
@@ -9,7 +10,7 @@ beforeEach(() => navigateTo("/shop/blue-mantis/settings/activity"));
 afterEach(cleanup);
 
 function renderToolbar() {
-  render(
+  renderStaff(
     <ActivityToolbar
       personId=""
       kind=""
@@ -17,18 +18,8 @@ function renderToolbar() {
       to=""
       people={[]}
       kinds={[]}
-      copy={{
-        personLabel: "Who",
-        personAll: "Everyone",
-        kindLabel: "What",
-        kindAll: "Everything",
-        fromLabel: "From",
-        toLabel: "To",
-        clear: "Clear",
-        count: "84 entries",
-        filter: "Filter",
-        activeRange: "",
-      }}
+      countLabel="84 entries"
+      activeRange=""
     />,
   );
 }

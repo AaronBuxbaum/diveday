@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import type { AddressLookupResult, ShopAddressFields } from "@/lib/shop-setup/address-lookup";
 import { rendersFlush } from "@/test/button-flush";
+import { renderStaff } from "@/test/staff-intl";
 import { AddressSearch } from "./AddressSearch";
 
 // The actions drag better-auth (and the whole Next server runtime) in behind them.
@@ -14,21 +16,10 @@ vi.mock("./shop-actions", () => ({
   saveAddressAction: (form: FormData) => save(form),
 }));
 
+const bundle = STAFF_MESSAGES["en-US"];
 const copy = {
-  searchLabel: "Find your shop",
-  optional: "(optional)",
-  searchPlaceholder: "Your shop’s name or address…",
-  searching: "Looking…",
-  saving: "Saving…",
-  noMatches: "No matches",
-  lookupFailed: "Address lookup isn’t available right now.",
-  lookupResting: "That’s a lot of lookups for one hour, so searching pauses for a bit.",
-  notConfigured: "Address search isn’t available here yet.",
-  suggestionsLabel: "Address suggestions",
-  currentLabel: "Saved address",
-  noneSet: "No address saved yet.",
-  removeLabel: "Remove address",
-  removing: "Removing…",
+  ...bundle.settings.main.address,
+  removeLabel: bundle.settings.main.address.remove,
 };
 
 const EMPTY: ShopAddressFields = {
@@ -59,8 +50,8 @@ const RAINBOW_REEF = {
 };
 
 function renderCard(props: { enabled?: boolean; initial?: ShopAddressFields } = {}) {
-  return render(
-    <AddressSearch initial={props.initial ?? EMPTY} enabled={props.enabled ?? true} copy={copy} />,
+  return renderStaff(
+    <AddressSearch initial={props.initial ?? EMPTY} enabled={props.enabled ?? true} />,
   );
 }
 

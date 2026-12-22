@@ -8,6 +8,7 @@ import type { ShopActivityLine } from "@/db/day/shop-activity";
 import { getShopActivityPage } from "@/features/shop-setup/shop-activity-page";
 import { shopActivityLineText } from "@/i18n/activity-labels";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -132,28 +133,33 @@ export async function ShopActivityPageBody({
       <ShopPageHeader eyebrow={t("settings.main.eyebrow")} title={t("activity.log.title")} />
       <div className="space-y-10">
         <section className="space-y-6">
-          <ActivityToolbar
-            personId={personId ?? ""}
-            kind={kind ?? ""}
-            from={fromDay ? (query.from ?? "") : ""}
-            to={toDay ? (query.to ?? "") : ""}
-            people={staff.map((person) => ({ value: person.id, label: person.name }))}
-            kinds={SHOP_ACTIVITY_KINDS.map((value) => ({
-              value,
-              label: t(`activity.log.kind.${value}`),
-            }))}
-            clearHref={filtered ? basePath : undefined}
-            copy={{
-              personLabel: t("activity.log.personLabel"),
-              personAll: t("activity.log.personAll"),
-              kindLabel: t("activity.log.kindLabel"),
-              kindAll: t("activity.log.kindAll"),
-              fromLabel: t("activity.log.fromLabel"),
-              toLabel: t("activity.log.toLabel"),
-              clear: t("activity.log.clear"),
-              count,
-              filter: t("activity.log.filter"),
-              activeRange:
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={shop.timezone}
+            namespaces={[
+              "activity.log.personLabel",
+              "activity.log.personAll",
+              "activity.log.kindLabel",
+              "activity.log.kindAll",
+              "activity.log.fromLabel",
+              "activity.log.toLabel",
+              "activity.log.clear",
+              "activity.log.filter",
+            ]}
+          >
+            <ActivityToolbar
+              personId={personId ?? ""}
+              kind={kind ?? ""}
+              from={fromDay ? (query.from ?? "") : ""}
+              to={toDay ? (query.to ?? "") : ""}
+              people={staff.map((person) => ({ value: person.id, label: person.name }))}
+              kinds={SHOP_ACTIVITY_KINDS.map((value) => ({
+                value,
+                label: t(`activity.log.kind.${value}`),
+              }))}
+              clearHref={filtered ? basePath : undefined}
+              countLabel={count}
+              activeRange={
                 fromDay || toDay
                   ? [
                       from
@@ -174,9 +180,10 @@ export async function ShopActivityPageBody({
                     ]
                       .filter(Boolean)
                       .join(" · ")
-                  : "",
-            }}
-          />
+                  : ""
+              }
+            />
+          </StaffIntlProvider>
           {log.total === 0 ? (
             <EmptyState
               title={filtered ? t("activity.log.emptyFiltered") : t("activity.log.empty")}

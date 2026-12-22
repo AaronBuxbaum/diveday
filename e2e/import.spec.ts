@@ -14,13 +14,13 @@ import {
 import { PAYMENT_HISTORY_CSV } from "./payment-history-fixture";
 
 const paymentHistoryTwoCopy = staffTranslator("en-US")(
-  "settings.import.wizard.paymentHistoryRowsNoticeOther",
+  "settings.import.wizard.paymentHistoryRowsNotice",
   { count: 2 },
 );
 
 const whatCopy = staffTranslator("en-US")("settings.import.scopeTable.specialtyCards.what");
 const paymentHistoryLineOther2Copy = staffTranslator("en-US")(
-  "settings.import.wizard.result.paymentHistoryLineOther",
+  "settings.import.wizard.result.paymentHistoryLine",
   { count: 2 },
 );
 const importNotAuthorizedCopy = staffTranslator("en-US")("shared.refusal.importNotAuthorized");

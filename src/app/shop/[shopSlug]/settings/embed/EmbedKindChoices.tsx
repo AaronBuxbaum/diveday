@@ -1,21 +1,20 @@
 import { SummaryCaret } from "@/components/ui/disclosure";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { EmbedKind } from "@/lib/public-site/embed-snippets";
-import type { EmbedGeneratorCopy } from "./EmbedGenerator";
 
 /** Common formats lead; every supplied format remains in the same native radio group. */
 export function EmbedKindChoices({
   kind,
   kinds,
   name,
-  copy,
   onChange,
 }: {
   kind: EmbedKind;
   kinds: readonly EmbedKind[];
   name: string;
-  copy: Pick<EmbedGeneratorCopy, "what" | "kinds" | "kindHints" | "moreFormats" | "sharingFormats">;
   onChange: (kind: EmbedKind) => void;
 }) {
+  const t = useStaffTranslations();
   // Different hint lengths stretch the tiles; titles still share the top line.
   const tile = (active: boolean) =>
     `flex min-h-11 flex-col items-start justify-start rounded-lg border px-3 py-2 text-start text-sm transition-colors ${
@@ -35,24 +34,24 @@ export function EmbedKindChoices({
         onChange={() => onChange(k)}
         className="sr-only"
       />
-      <span className="font-semibold">{copy.kinds[k]}</span>
-      <span className="text-xs text-muted">{copy.kindHints[k]}</span>
+      <span className="font-semibold">{t(`settings.embed.kinds.${k}.name`)}</span>
+      <span className="text-xs text-muted">{t(`settings.embed.kinds.${k}.hint`)}</span>
     </label>
   );
 
   return (
     <fieldset>
       <legend id={name} className="sr-only">
-        {copy.what}
+        {t("settings.embed.what")}
       </legend>
       <div className="grid grid-cols-2 gap-2">
         {kinds.filter((k) => k === "calendar" || k === "button").map(kindChoice)}
       </div>
       <details open={kind !== "calendar" && kind !== "button"} className="group/formats mt-3">
         <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary">
-          {copy.moreFormats}
+          {t("settings.embed.moreFormats")}
           {kind !== "calendar" && kind !== "button" ? (
-            <span className="ms-2 text-muted">{copy.kinds[kind]}</span>
+            <span className="ms-2 text-muted">{t(`settings.embed.kinds.${kind}.name`)}</span>
           ) : null}
           <SummaryCaret className="ms-2 size-3 group-open/formats:rotate-90" />
         </summary>
@@ -62,7 +61,7 @@ export function EmbedKindChoices({
             .map(kindChoice)}
         </div>
         {kinds.some((k) => k === "qr" || k === "partner") ? (
-          <p className="mb-2 mt-4 text-sm text-muted">{copy.sharingFormats}</p>
+          <p className="mb-2 mt-4 text-sm text-muted">{t("settings.embed.sharingFormats")}</p>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
           {kinds.filter((k) => k === "qr" || k === "partner").map(kindChoice)}

@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  IMPORT_FIELDS,
-  type ImportAssist,
-  type ImportField,
-  type ImportIssueCode,
-} from "@/lib/records/import";
-import { type ImportActionErrorCode, previewContactImportAction } from "./actions";
+import { staffTranslator } from "@/i18n/staff-messages";
+import type { ImportAssist } from "@/lib/records/import";
+import { renderStaff } from "@/test/staff-intl";
+import { previewContactImportAction } from "./actions";
 import { ImportWizard } from "./ImportWizard";
 import "@/test/client-navigation";
 
@@ -21,175 +18,7 @@ vi.mock("./actions", () => ({
 
 afterEach(cleanup);
 
-const ISSUE_CODES: ImportIssueCode[] = [
-  "email_invalid",
-  "card_marked_unverified",
-  "specialty_not_gated",
-  "specialty_no_card_number",
-  "specialty_imported_verified",
-  "specialty_imported_pending",
-  "agency_unrecognized",
-  "level_names_specialty",
-  "level_is_technical",
-  "level_not_gated",
-  "level_no_card_number",
-  "cert_imported_verified",
-  "cert_imported_pending",
-  "nitrox_imported_verified",
-  "nitrox_imported_pending",
-  "nitrox_no_card_number",
-  "waiver_date_invalid",
-  "waiver_date_future",
-  "waiver_imported",
-  "dob_invalid",
-  "visit_date_unreadable",
-  "visit_no_reference",
-  "visit_no_date",
-  "payment_history_date_unreadable",
-  "payment_history_no_date",
-  "no_name",
-  "manual_identity_conflict",
-  "merged_duplicate",
-  "no_email_new_record",
-  "size_too_long",
-];
-
-const ERROR_CODES: ImportActionErrorCode[] = [
-  "file_too_large",
-  "file_empty",
-  "too_many_columns",
-  "too_many_rows",
-  "cell_too_long_header",
-  "cell_too_long_row",
-  "no_name_column",
-  "not_owner_or_manager",
-  "csv_required",
-  "no_importable_rows",
-  "invalid_mapping",
-];
-
-const COPY = {
-  heading: "Import contacts",
-  chooseFile: "Choose a file",
-  chooseDifferentFile: "Choose a different file",
-  columnTitle: "Column: {header}",
-  fileReadFailed: "Could not read this file. Choose it again.",
-  checkMatches: "Check roster matches",
-  checkingMatches: "Checking roster",
-  matchesStale: "Roster matches are checked again when you import.",
-  matchFailed: "Could not check the roster.",
-  outcomes: {
-    conflict: "Name conflict",
-    create: "New diver",
-    update: "Update existing diver",
-    merge: "Merge",
-    skip: "Skip",
-  },
-  manualMapping: "Match columns",
-  ignoreColumn: "Leave out",
-  manualEvidenceNotice: "Cards need review; collect a new waiver.",
-  recoveryDownload: "Download rows to correct",
-  fieldLabels: Object.fromEntries(IMPORT_FIELDS.map((field) => [field, field])) as Record<
-    ImportField,
-    string
-  >,
-  ignoredMedicalColumns: "Ignored medical columns: {columns}",
-  unmappedColumns: "Unmapped columns: {columns}",
-  waiverRowsNoticeOne: "{count} row carries a waiver",
-  waiverRowsNoticeOther: "{count} rows carry a waiver",
-  visitRowsNoticeOne: "{count} row carries a past visit",
-  visitRowsNoticeOther: "{count} rows carry a past visit",
-  paymentHistoryRowsNoticeOne: "{count} row carries payment history",
-  paymentHistoryRowsNoticeOther: "{count} rows carry payment history",
-  bookingsAfterTodayOne: "{count} booking is after today. Keep it in {system}.",
-  bookingsAfterTodayOther: "{count} bookings are after today. Keep them in {system}.",
-  bookingsAfterTodayMore: "And {count} more.",
-  sourceSystem: "FareHarbor",
-  stats: {
-    diversInFile: "Divers in file",
-    extraCardRows: "Extra card rows",
-    skipped: "Skipped",
-    cards: "Cards",
-    specialties: "Specialties",
-    nitroxCards: "Nitrox cards",
-    waivers: "Waivers",
-    pastVisits: "Past visits",
-    paymentHistory: "Payment history",
-    internalNotes: "Internal notes",
-  },
-  table: {
-    rowNumber: "Row",
-    name: "Name",
-    email: "Email",
-    card: "Card",
-    waiver: "Waiver",
-    notes: "Notes",
-    noName: "No name",
-    skippedBadge: "Skipped",
-    mergedBadge: "Merged into row {row}",
-    certImported: "Imported",
-    certForReview: "For review",
-    certLine: "{level} ({status})",
-    specialtyLine: "{specialty} ({status})",
-    waiverAcceptedImported: "Accepted (imported)",
-    emptyValue: "—",
-  },
-  previewSwipeHint: "Swipe the table to see every column",
-  hiddenRowsNoticeOne: "Showing {limit} of {total} row",
-  hiddenRowsNoticeOther: "Showing {limit} of {total} rows",
-  submitOne: "Import {count} diver",
-  submitOther: "Import {count} divers",
-  submitting: "Importing…",
-  issues: Object.fromEntries(ISSUE_CODES.map((code) => [code, code])) as Record<
-    ImportIssueCode,
-    string
-  >,
-  errors: Object.fromEntries(ERROR_CODES.map((code) => [code, code])) as Record<
-    ImportActionErrorCode,
-    string
-  >,
-  result: {
-    summary: "{addedPart}, {updatedPart}",
-    summaryAddedOne: "Added {added}",
-    summaryAddedOther: "Added {added}",
-    summaryUpdatedOne: "updated {updated}",
-    summaryUpdatedOther: "updated {updated}",
-    cardsLineOne: "Card added: {cards}",
-    cardsLineOther: "Cards added: {cards}",
-    cardsCertificationsOne: "{count} certification",
-    cardsCertificationsOther: "{count} certifications",
-    cardsSpecialtyOne: "{count} specialty",
-    cardsSpecialtyOther: "{count} specialties",
-    cardsNitroxOne: "{count} nitrox",
-    cardsNitroxOther: "{count} nitrox",
-    rowsMergedNote: " ({count} merged)",
-    cardsSkippedNote: " ({count} skipped)",
-    identityConflictsOne: "{count} name conflict",
-    identityConflictsOther: "{count} name conflicts",
-    rowsSkippedNote: " ({count} rows skipped)",
-    cardsHeldByAnother: "{count} cards already held by another diver",
-    specialtyGateNote: "Specialty cards need review",
-    waiversLineOne: "Waiver added: {count}",
-    waiversLineOther: "Waivers added: {count}",
-    waiversSkippedExistingNote: " ({count} already on file)",
-    waiversSkippedMedicalHoldNote: " ({count} on a medical hold)",
-    waiversSkippedNoTemplateNoteOne: " ({count} no template)",
-    waiversSkippedNoTemplateNoteOther: " ({count} no template)",
-    waiverDocumentsFailedNote: " ({count} documents failed)",
-    visitsLineOne: "Visit added: {count}",
-    visitsLineOther: "Visits added: {count}",
-    visitsSkippedNote: " ({count} already on file)",
-    paymentHistoryLineOne: "Payment history added: {count}",
-    paymentHistoryLineOther: "Payment history added: {count}",
-    paymentHistorySkippedNote: " ({count} already on file)",
-    receiptDocumentsFailedNote: " ({count} receipt documents failed)",
-    notesLineOne: "Note added: {count}",
-    notesLineOther: "Notes added: {count}",
-    sizesDeclinedLineOne: "Size kept as a note: {count}",
-    sizesDeclinedLineOther: "Sizes kept as notes: {count}",
-    seeRoster: "See roster",
-  },
-};
+const t = staffTranslator("en-US");
 
 const CSV = "full_name,email\nJane Diver,jane@example.com\n";
 
@@ -202,22 +31,16 @@ describe("a row's issues", () => {
   it("names the column an issue is about, in the words the mapping table uses", async () => {
     // `src/lib/records/import/` emits codes and never words, so an issue that is about one column
     // carries the `ImportField` and the label is resolved here.
-    const copy = {
-      ...COPY,
-      fieldLabels: { ...COPY.fieldLabels, wetsuit_size: "Wetsuit size" },
-      issues: { ...COPY.issues, size_too_long: "{field} “{value}” is too long." },
-    };
-    render(
+    renderStaff(
       <ImportWizard
         diversHref="/shop/blue-mantis/divers"
         intro="Upload contacts.csv"
-        copy={copy}
         locale="en-US"
         timeZone="America/New_York"
       />,
     );
 
-    const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+    const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     await chooseFile(
       input,
       'full_name,wetsuit_size\nOverlong Olive,"Medium Large, long torso, prefers 5mm not 3mm"\n',
@@ -240,16 +63,16 @@ describe("bookings after today", () => {
     // The browser's today, read through the clock in the shop's zone: 03:00 UTC on Oct 23 is still
     // Oct 22 in Key Largo, so a booking on the 23rd has not sailed.
     vi.stubEnv("DIVEDAY_CLOCK", "2026-10-23T03:00:00Z");
-    render(
+    renderStaff(
       <ImportWizard
         diversHref="/shop/blue-mantis/divers"
         intro="Upload contacts.csv"
-        copy={COPY}
+        sourceSystem="FareHarbor"
         locale="en-US"
         timeZone="America/New_York"
       />,
     );
-    const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+    const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     await chooseFile(
       input,
       [
@@ -262,7 +85,9 @@ describe("bookings after today", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("2 bookings are after today. Keep them in FareHarbor."),
+        screen.getByText(
+          t("settings.import.wizard.bookingsAfterToday", { count: 2, system: "FareHarbor" }),
+        ),
       ).toBeInTheDocument();
     });
     const list = screen.getByRole("list", { name: /bookings are after today/i });
@@ -271,23 +96,50 @@ describe("bookings after today", () => {
     expect(list).not.toHaveTextContent("Two-tank Molasses Reef");
   });
 
-  it("says nothing when every booking is today or earlier", async () => {
+  it("says your old system when the page knows none", async () => {
     vi.stubEnv("DIVEDAY_CLOCK", "2026-10-23T03:00:00Z");
-    render(
+    renderStaff(
       <ImportWizard
         diversHref="/shop/blue-mantis/divers"
         intro="Upload contacts.csv"
-        copy={COPY}
         locale="en-US"
         timeZone="America/New_York"
       />,
     );
-    const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+    await chooseFile(
+      screen.getByLabelText(/choose csv file/i, { selector: "input" }),
+      "customer_name,email,booking_date,tour_name\nHana,hana@example.com,2026-11-22,Reef\n",
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          t("settings.import.wizard.bookingsAfterToday", {
+            count: 1,
+            system: t("settings.import.wizard.oldSystem"),
+          }),
+        ),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("says nothing when every booking is today or earlier", async () => {
+    vi.stubEnv("DIVEDAY_CLOCK", "2026-10-23T03:00:00Z");
+    renderStaff(
+      <ImportWizard
+        diversHref="/shop/blue-mantis/divers"
+        intro="Upload contacts.csv"
+        locale="en-US"
+        timeZone="America/New_York"
+      />,
+    );
+    const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     await chooseFile(
       input,
       "customer_name,email,booking_date,tour_name\nHana,hana@example.com,2026-10-22,Reef\n",
     );
-    await waitFor(() => expect(screen.getByText("Divers in file")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText(t("settings.import.wizard.stats.diversInFile"))).toBeInTheDocument(),
+    );
     expect(screen.queryByText(/after today/)).not.toBeInTheDocument();
   });
 });
@@ -301,39 +153,32 @@ describe("a Claude mapping that comes back after the file changed", () => {
           answer = resolve;
         }),
     );
-    const { container } = render(
+    const { container } = renderStaff(
       <ImportWizard
         diversHref="/shop/blue-mantis/divers"
         intro="Upload contacts.csv"
-        copy={COPY}
         locale="en-US"
         timeZone="America/New_York"
-        assist={{
-          map,
-          words: {
-            map: "Map the rest",
-            mapping: "Mapping…",
-            mapHint: "Claude reads a sample",
-            mapNothing: "Nothing to map",
-            suggested: "{field}, suggested",
-            pendingCards: "Cards import for review",
-          },
-        }}
+        assist={map}
       />,
     );
-    const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+    const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     const first = "full_name,email,Neopreno\nAna Old,ana@example.com,M\n";
     const second = "full_name,email,Neopreno\nBea New,bea@example.com,L\n";
 
     await chooseFile(input, first, "first.csv");
-    await userEvent.click(await screen.findByRole("button", { name: "Map the rest" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: t("assistsFront.import.map") }),
+    );
     expect(map).toHaveBeenCalledWith(first);
 
     await chooseFile(input, second, "second.csv");
     await waitFor(() => expect(screen.getByText("Bea New")).toBeInTheDocument());
 
     answer({ headers: { Neopreno: "wetsuit_size" }, levels: {} });
-    await waitFor(() => expect(screen.queryByText("Mapping…")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByText(t("assistsFront.import.mapping"))).not.toBeInTheDocument(),
+    );
 
     expect(screen.getByText("Bea New")).toBeInTheDocument();
     expect(screen.queryByText("Ana Old")).not.toBeInTheDocument();
@@ -344,16 +189,15 @@ describe("a Claude mapping that comes back after the file changed", () => {
 
 describe("manual mapping without an assist", () => {
   it("rescues unknown customer headers, posts the same map as the preview, and resets it for another file", async () => {
-    render(
+    renderStaff(
       <ImportWizard
         diversHref="/shop/blue-mantis/divers"
         intro="Upload"
-        copy={COPY}
         locale="en-US"
         timeZone="America/New_York"
       />,
     );
-    const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+    const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
     await chooseFile(input, "Guest,Mailbox\nLocal Diver,local@example.com");
     await userEvent.selectOptions(await screen.findByLabelText("Guest"), "full_name");
     await userEvent.selectOptions(screen.getByLabelText("Mailbox"), "email");
@@ -362,7 +206,7 @@ describe("manual mapping without an assist", () => {
     expect(document.querySelector<HTMLInputElement>('input[name="manual"]')?.value).toBe(
       '{"Guest":"full_name","Mailbox":"email"}',
     );
-    expect(screen.getByText(COPY.manualEvidenceNotice)).toBeInTheDocument();
+    expect(screen.getByText(t("settings.import.wizard.manualEvidenceNotice"))).toBeInTheDocument();
     await chooseFile(input, CSV, "corrected.csv");
     await waitFor(() => expect(screen.queryByLabelText("Guest")).not.toBeInTheDocument());
     expect(document.querySelector('input[name="manual"]')).toBeNull();
@@ -371,16 +215,15 @@ describe("manual mapping without an assist", () => {
 });
 
 it("clears the old preview immediately while a corrected file is unreadable", async () => {
-  render(
+  renderStaff(
     <ImportWizard
       diversHref="/shop/blue-mantis/divers"
       intro="Upload"
-      copy={COPY}
       locale="en-US"
       timeZone="America/New_York"
     />,
   );
-  const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+  const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
   await chooseFile(input, CSV);
   expect(await screen.findByText("Jane Diver")).toBeInTheDocument();
   const unreadable = new File(["unreadable"], "corrected.csv", { type: "text/csv" });
@@ -390,7 +233,7 @@ it("clears the old preview immediately while a corrected file is unreadable", as
   await userEvent.upload(input, unreadable);
   await waitFor(() => expect(screen.queryByText("Jane Diver")).not.toBeInTheDocument());
   expect(document.querySelector('input[name="csv"]')).toBeNull();
-  expect(await screen.findByText(COPY.fileReadFailed)).toBeInTheDocument();
+  expect(await screen.findByText(t("settings.import.wizard.fileReadFailed"))).toBeInTheDocument();
 });
 
 it("drops a roster snapshot that finishes after the file changes", async () => {
@@ -400,22 +243,23 @@ it("drops a roster snapshot that finishes after the file changes", async () => {
       resolve = done;
     }),
   );
-  render(
+  renderStaff(
     <ImportWizard
       diversHref="/shop/blue-mantis/divers"
       intro="Upload"
-      copy={COPY}
       locale="en-US"
       timeZone="America/New_York"
     />,
   );
-  const input = screen.getByLabelText(/choose a file/i, { selector: "input" });
+  const input = screen.getByLabelText(/choose csv file/i, { selector: "input" });
   await chooseFile(input, CSV);
-  await userEvent.click(screen.getByRole("button", { name: COPY.checkMatches }));
+  await userEvent.click(
+    screen.getByRole("button", { name: t("settings.import.wizard.checkMatches") }),
+  );
   await chooseFile(input, "full_name,email\nOther Diver,other@example.com", "other.csv");
   resolve({ status: "ready", rows: [{ rowNumber: 1, outcome: "update" }] });
   await waitFor(() => expect(screen.getByText("Other Diver")).toBeInTheDocument());
-  expect(screen.queryByText("Update existing diver")).not.toBeInTheDocument();
+  expect(screen.queryByText(t("settings.import.wizard.outcomes.update"))).not.toBeInTheDocument();
 });
 
 it("offers roster conflict rows for correction and excludes them from the submit count", async () => {
@@ -423,19 +267,22 @@ it("offers roster conflict rows for correction and excludes them from the submit
     status: "ready",
     rows: [{ rowNumber: 1, outcome: "conflict" }],
   });
-  render(
+  renderStaff(
     <ImportWizard
       diversHref="/shop/blue-mantis/divers"
       intro="Upload"
-      copy={COPY}
       locale="en-US"
       timeZone="America/New_York"
     />,
   );
-  await chooseFile(screen.getByLabelText(/choose a file/i, { selector: "input" }), CSV);
-  await userEvent.click(screen.getByRole("button", { name: COPY.checkMatches }));
-  await screen.findByText("Name conflict");
-  expect(screen.getByRole("button", { name: "Import 0 divers" })).toBeDisabled();
-  const link = screen.getByRole("link", { name: COPY.recoveryDownload });
+  await chooseFile(screen.getByLabelText(/choose csv file/i, { selector: "input" }), CSV);
+  await userEvent.click(
+    screen.getByRole("button", { name: t("settings.import.wizard.checkMatches") }),
+  );
+  await screen.findByText(t("settings.import.wizard.outcomes.conflict"));
+  expect(
+    screen.getByRole("button", { name: t("settings.import.wizard.submit", { count: 0 }) }),
+  ).toBeDisabled();
+  const link = screen.getByRole("link", { name: t("settings.import.wizard.recoveryDownload") });
   expect(decodeURIComponent(link.getAttribute("href") ?? "")).toContain("manual_identity_conflict");
 });

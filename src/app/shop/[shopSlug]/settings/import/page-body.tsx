@@ -5,6 +5,7 @@ import { proseLinkClass } from "@/components/ui/button";
 import { cardSummaryClass, SectionCard } from "@/components/ui/card";
 import { SummaryCaret } from "@/components/ui/disclosure";
 import { requestLocale } from "@/i18n/request";
+import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { type StaffMessageKey, type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import { IMPORT_HONESTY_TABLE, type ImportScopeRowId } from "@/lib/records/import";
@@ -15,13 +16,14 @@ import { GearImportPanel } from "./GearImportPanel";
 import { ImportKindTabs } from "./ImportKindTabs";
 import { ImportWizard, type ImportWizardAssist } from "./ImportWizard";
 import { importAssists } from "./import-assists";
-import { importWizardCopy } from "./import-wizard-copy";
 import { WebsiteSetupTab } from "./WebsiteSetupTab";
 
 /**
  * **One Import page, a tab per kind of file**: divers, gear history, dive sites and the website.
  */
 const IMPORT_TABS = ["divers", "gear", "dive-sites", "website"] as const;
+
+const EXISTING_IMPORT_MESSAGES = ["gear.import.existing", "words.busy.importing"] as const;
 
 type ImportTab = (typeof IMPORT_TABS)[number];
 
@@ -141,9 +143,6 @@ function diversTab({
   guide: { slug: string; competitor: string } | null;
   assist: ImportWizardAssist | undefined;
 }) {
-  // A switching guide's import button, or the checklist step opened from the set-up request's
-  // answer, says which system the shop is leaving. Only a registered guide's name is ever shown.
-  const sourceSystem = guide?.competitor ?? t("settings.import.wizard.oldSystem");
   return (
     <>
       <p className="mb-6 text-sm text-muted">
@@ -161,16 +160,28 @@ function diversTab({
 
       <div className="space-y-10">
         <p className="text-sm text-muted">{t("settings.import.importantExclusions")}</p>
-        <ImportWizard
-          diversHref={`/shop/${shopSlug}/divers`}
-          intro={t.rich("settings.import.wizard.intro", {
-            mono: (chunks) => <span className="font-mono">{chunks}</span>,
-          })}
-          copy={importWizardCopy(t, sourceSystem)}
+        <StaffIntlProvider
           locale={locale}
           timeZone={timeZone}
-          assist={assist}
-        />
+          namespaces={[
+            "settings.import.wizard",
+            "settings.import.issues",
+            "settings.import.errors",
+            "assistsFront.import",
+            "words.busy.importing",
+          ]}
+        >
+          <ImportWizard
+            diversHref={`/shop/${shopSlug}/divers`}
+            intro={t.rich("settings.import.wizard.intro", {
+              mono: (chunks) => <span className="font-mono">{chunks}</span>,
+            })}
+            sourceSystem={guide?.competitor}
+            locale={locale}
+            timeZone={timeZone}
+            assist={assist}
+          />
+        </StaffIntlProvider>
         <SectionCard as="details" padding="none" className="group/reference">
           <summary
             className={cardSummaryClass({ className: "min-h-11 justify-between p-5 sm:p-6" })}
@@ -223,8 +234,9 @@ export async function ImportPageBody({
   const t = staffTranslator(locale);
   const staysBehind = staysBehindChip(t);
   const base = `/shop/${shopSlug}/settings/import`;
-  const assists = await importAssists(db, shop.id, session.user.personId, t);
+  const assists = await importAssists(db, shop.id, session.user.personId);
   const tab = assists.tab(importTab(what));
+  const timeZone = shop.timezone ?? "UTC";
 
   return (
     <main className={settingsPaneClass()}>
@@ -235,13 +247,25 @@ export async function ImportPageBody({
 
       {tab === "gear" ? (
         <div className="space-y-6">
-          <GearImportPanel t={t} />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={timeZone}
+            namespaces={EXISTING_IMPORT_MESSAGES}
+          >
+            <GearImportPanel t={t} />
+          </StaffIntlProvider>
         </div>
       ) : tab === "website" ? (
         <WebsiteSetupTab db={db} shop={shop} t={t} locale={locale} notice={notice} />
       ) : tab === "dive-sites" ? (
         <div className="space-y-6">
-          <DiveSiteImportPanel t={t} />
+          <StaffIntlProvider
+            locale={locale}
+            timeZone={timeZone}
+            namespaces={EXISTING_IMPORT_MESSAGES}
+          >
+            <DiveSiteImportPanel t={t} />
+          </StaffIntlProvider>
         </div>
       ) : (
         diversTab({
@@ -249,7 +273,7 @@ export async function ImportPageBody({
           shopSlug,
           locale,
           staysBehind,
-          timeZone: shop.timezone ?? "UTC",
+          timeZone,
           assist: assists.wizard,
           guide: from ? getMigrationGuide(from) : null,
         })
