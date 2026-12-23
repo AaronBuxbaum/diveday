@@ -595,7 +595,7 @@ export async function voidCounterOrder(
   db: AppDb,
   input: { shopId: string; orderId: string; actorPersonId: string },
 ): Promise<VoidCounterOrderOutcome> {
-  if (!(await canPerson(db, input.shopId, input.actorPersonId, "manageOrders"))) {
+  if (!(await canPerson(db, input.shopId, input.actorPersonId, "refund"))) {
     return { ok: false, reason: "not_authorized" };
   }
   return voidPaidCounterOrder(db, input.shopId, input.orderId);

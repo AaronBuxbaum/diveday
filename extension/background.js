@@ -3,7 +3,15 @@
 // answer to settle, hand the page's text back, close the tab. It decides
 // nothing; the DiveDay server reads the text (src/lib/certifications/agency-check/ for a
 // card, src/lib/training/elearning-check.ts for a course student's eLearning).
-importScripts("protocol.js", "agencies.js", "fill-ssi.js", "fill.js", "excerpt.js", "shape.js");
+importScripts(
+  "protocol.js",
+  "agencies.js",
+  "fill-ssi.js",
+  "fill-padi.js",
+  "fill.js",
+  "excerpt.js",
+  "shape.js",
+);
 
 const {
   VERSION,
@@ -11,12 +19,14 @@ const {
   ELEARNING,
   PAGE_TEXT_MAX_LENGTH,
   REQUEST_TYPE,
+  PROCESSING,
   SSI_MANUAL_REQUEST_TYPE,
+  PROCESSING_REQUEST_TYPE,
   ELEARNING_REQUEST_TYPE,
   HELLO_REQUEST_TYPE,
   DRY_RUN_REQUEST_TYPE,
   PADI_SESSION_REQUEST_TYPE,
-  SSI_RETURNED_TYPE,
+  MANUAL_RETURNED_TYPE,
   PAGE_SHAPE_WORDS,
   SIGN_IN_PATH: SIGN_IN_PATH_SOURCE,
 } = globalThis.DiveDayCertCheck;
@@ -28,7 +38,14 @@ const {
 // names above, which their top-level constants read. A name one file declares
 // and another reads looks unused to the linter, so biome.json turns that rule
 // off for these scripts; the worker tests load them together instead.
-importScripts("lookup-reply.js", "lookup.js", "ssi.js", "card-checks.js");
+importScripts(
+  "lookup-reply.js",
+  "lookup.js",
+  "manual-tab.js",
+  "ssi.js",
+  "processing.js",
+  "card-checks.js",
+);
 
 function validElearningQuery(query) {
   if (!query || typeof query !== "object") return false;
@@ -65,6 +82,27 @@ function validSsiManualQuery(query) {
     (query.firstName.trim() || query.lastName.trim()) &&
     (query.birthDate === null || /^\d{4}-\d{2}-\d{2}$/.test(query.birthDate))
   );
+}
+
+function validProcessingQuery(query) {
+  if (query?.agency !== "padi") return false;
+  const name = (value) => typeof value === "string" && value.length <= 100;
+  const date = (value) => value === null || /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return (
+    name(query.firstName) &&
+    name(query.lastName) &&
+    query.firstName.trim() !== "" &&
+    (query.email === null || (typeof query.email === "string" && query.email.length <= 254)) &&
+    date(query.birthDate) &&
+    date(query.certifiedOn)
+  );
+}
+
+/** The DiveDay tab a manual step came from, brought back when the staffer closes the agency's. */
+function askedFrom(message, sender) {
+  return typeof message.requestId === "string" && message.requestId.length <= 100
+    ? { tabId: sender.tab.id, windowId: sender.tab.windowId, requestId: message.requestId }
+    : null;
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -126,11 +164,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (message?.type === SSI_MANUAL_REQUEST_TYPE && validSsiManualQuery(message.query)) {
-    const from =
-      typeof message.requestId === "string" && message.requestId.length <= 100
-        ? { tabId: sender.tab.id, windowId: sender.tab.windowId, requestId: message.requestId }
-        : null;
-    openSsiManual(message.query, from).then(sendResponse);
+    openSsiManual(message.query, askedFrom(message, sender)).then(sendResponse);
+    return true;
+  }
+  if (message?.type === PROCESSING_REQUEST_TYPE && validProcessingQuery(message.query)) {
+    openProcessing(message.query, askedFrom(message, sender)).then(sendResponse);
     return true;
   }
   if (!message || message.type !== REQUEST_TYPE || !validQuery(message.query)) {

@@ -19,13 +19,9 @@ export type SendLimitThing = "replies" | "recaps" | "invites" | "links" | "notes
  * backfill, a departure's log) says "an owner" in its own words. Every act here
  * is gated by an `isOwnerOrManager` check in `src/lib/accounts/authz.ts`.
  */
-export type OwnerOrManagerAct =
-  | "whatsapp"
-  | "integrations"
-  | "backup"
-  | "questionnaire"
-  | "invoice"
-  | "bill";
+export type OwnerOrManagerAct = "whatsapp" | "integrations" | "backup" | "questionnaire";
+
+export type CounterAct = "invoice" | "bill";
 
 /** A message key and the values it takes, for a notice table to carry. */
 export type StaffWords = { key: StaffMessageKey; values?: Record<string, string> };
@@ -36,6 +32,10 @@ export function sendLimitWords(thing: SendLimitThing): StaffWords {
 
 export function ownerOrManagerWords(act: OwnerOrManagerAct): StaffWords {
   return { key: "shared.limits.ownerOrManager", values: { act } };
+}
+
+export function counterLimitWords(act: CounterAct): StaffWords {
+  return { key: "shared.limits.counter", values: { act } };
 }
 
 /** Say a notice table's entry: a bare key, or a key with its values. */

@@ -18,10 +18,11 @@ export async function crewSheetFile(
   db: DbExecutor,
   shop: { id: string; slug: string; timezone: string; currency: string },
   month: MonthRef,
+  now: Date,
   locale: string,
 ): Promise<{ fileName: string; csv: string }> {
   const t = staffTranslator(locale);
-  const input = await crewSheetForMonth(db, shop.id, shop.timezone, month);
+  const input = await crewSheetForMonth(db, shop.id, shop.timezone, month, now);
   const csv = buildCrewSheetCsv({
     rows: assembleCrewSheet({ ...input, locale }),
     currency: toShopCurrency(shop.currency),
@@ -33,7 +34,10 @@ export async function crewSheetFile(
       t("settings.crewSheet.column.person"),
       t("settings.crewSheet.column.roles"),
       t("settings.crewSheet.column.departures"),
+      t("settings.crewSheet.column.days"),
       t("settings.crewSheet.column.hours"),
+      t("settings.crewSheet.column.taught"),
+      t("settings.crewSheet.column.certified"),
       t("settings.crewSheet.column.tips"),
       t("settings.crewSheet.column.currency"),
     ],

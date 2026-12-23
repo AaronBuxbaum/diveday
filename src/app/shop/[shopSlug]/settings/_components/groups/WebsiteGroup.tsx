@@ -13,7 +13,7 @@ import { saveShopPhotosAction } from "../../website-actions";
 import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { SectionNotice, SettingsGroup, type SettingsView, WEBSITE_GROUP } from "./kit";
 
-/** The Website group: the storefront's profile, photos, search listing and embed. */
+/** The Website group: the storefront's photos and embed. */
 export function WebsiteGroup({ view }: { view: SettingsView }) {
   const { shop, shopSlug, t, banner, activeSection } = view;
   // The shop-photos picker, in the words every photo picker in the app uses.
@@ -26,11 +26,6 @@ export function WebsiteGroup({ view }: { view: SettingsView }) {
   return (
     <SettingsGroup group={WEBSITE_GROUP} label={t(WEBSITE_GROUP.labelKey)}>
       <InsetGroup>
-        <SettingsDoorRow
-          href={`/shop/${shopSlug}/settings/profile`}
-          heading={t("settings.main.profile.heading")}
-        />
-
         <SettingsRow
           heading={t("settings.main.shopPhotos.heading")}
           value={

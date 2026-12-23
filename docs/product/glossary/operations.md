@@ -2406,6 +2406,7 @@
 - **Waiver completion** — the share of a month's active bookings that carry a signed
   (completed, non-superseded) **waiver record**. The reporting counterpart of the per-trip roster's
   waiver gate.
+- **Front desk** — the staff role (`desk` in `person_role`) for a person who works the counter and never a boat: they book, check in, take payments, and run rentals, work orders and the inbox. They cannot be put on a departure's crew, refund, reach Settings or see Reports. ADR [20260724-role-authorization](../../architecture/decisions/20260724-role-authorization.md).
 - **Staff invite** — an owner/manager adding a named person to the team
   (`/shop/[slug]/settings/team`) with one or more staff roles. Reuses the shop's existing person
   record by email when there is one (a diver about to start crewing keeps their one record — see
@@ -2541,3 +2542,4 @@
   in, never cleared to dive. The leader sends **the boat's list**, a printable page and CSV of every
   answer, whose link dies 14 days after the trip. The list is purged 30 days after the trip. Not the shop's
   **party** (a booking's guests) and not the manifest.
+- **Platform health** — the page at `/platform` that says whether DiveDay itself is all right: a green or red mark and a date for each outside signal and each scheduled job, read once a week (`src/features/platform/platform-health/`, ADR 20261223-platform-health-page). Only the person the founder digest is mailed to can open it. A signal nobody could read is red. Not the public **status page** (`/status`), which answers a shop asking if the app is up right now.

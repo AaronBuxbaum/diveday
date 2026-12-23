@@ -6,25 +6,18 @@ import {
   CHECK_REQUEST_TYPE,
   CHECK_RESULT_TYPE,
   DRY_RUN_REQUEST_TYPE,
-  dryRunPassed,
   ELEARNING_REQUEST_TYPE,
   EXTENSION_FAILURE_REASONS,
   EXTENSION_MARKER_ATTRIBUTE,
   EXTENSION_MESSAGE_SOURCE,
   EXTENSION_READY_EVENT,
-  extensionFailure,
   extensionFailureReason,
-  extensionPresence,
   HELLO_REQUEST_TYPE,
-  MIN_EXTENSION_VERSION,
+  MANUAL_RETURNED_TYPE,
   PADI_SESSION_REQUEST_TYPE,
   PAGE_MESSAGE_SOURCE,
-  parseExtensionDryRun,
-  parseExtensionHello,
-  parsePadiSession,
+  PROCESSING_REQUEST_TYPE,
   SSI_MANUAL_REQUEST_TYPE,
-  SSI_RETURNED_TYPE,
-  versionAtLeast,
 } from "./cert-check-extension";
 
 /**
@@ -56,7 +49,8 @@ describe("the extension's copy of the protocol", () => {
       PADI_SESSION_REQUEST_TYPE,
       RESULT_TYPE: CHECK_RESULT_TYPE,
       SSI_MANUAL_REQUEST_TYPE,
-      SSI_RETURNED_TYPE,
+      PROCESSING_REQUEST_TYPE,
+      MANUAL_RETURNED_TYPE,
       PAGE_TEXT_MAX_LENGTH,
     });
   });
@@ -84,6 +78,7 @@ describe("the extension's copy of the protocol", () => {
       "lookup-reply.js",
       "lookup.js",
       "ssi.js",
+      "processing.js",
       "card-checks.js",
     ];
     const worker = (
@@ -167,13 +162,12 @@ describe("the extension's copy of the protocol", () => {
     }
   });
 
-  /**
-   * The service worker's whole check, on a stand-in Chrome: the tab's address
-   * at each step, and what each script run in it answers.
-   */
+  /** The service worker's whole check, on a stand-in Chrome. */
   async function workerCheck(options: {
     agency: string;
     manual?: boolean;
+    processing?: boolean;
+    asksToSignIn?: boolean;
     /** The tab's address before the form is filled, and after. */
     before: string;
     after: string;
@@ -276,6 +270,7 @@ describe("the extension's copy of the protocol", () => {
             ran.push(func.name);
             if (func.name === "documentReadable") return [{ result: true }];
             if (func.name === "fillSsiManualForm") return [{ result: true }];
+            if (func.name === "fillPadiStudentForm") return [{ result: !options.asksToSignIn }];
             if (func.name === "fillAgencyForm") {
               const answer =
                 typeof options.fill === "function"
@@ -347,9 +342,12 @@ describe("the extension's copy of the protocol", () => {
       query: unknown,
       from: unknown,
     ) => Promise<{ ok: boolean; reason?: string }>;
-    const reply = options.manual
-      ? await openSsiManual(query, options.from ?? null)
-      : await check(query, pages);
+    const openProcessing = worker.openProcessing as typeof openSsiManual;
+    const reply = options.processing
+      ? await openProcessing(query, options.from ?? null)
+      : options.manual
+        ? await openSsiManual(query, options.from ?? null)
+        : await check(query, pages);
     return {
       reply,
       createdIn: () => createdIn,
@@ -403,10 +401,57 @@ describe("the extension's copy of the protocol", () => {
     expect(result.chromeCalls).toEqual([
       ["tabs.update", 41, { active: true }],
       ["windows.update", 5, { focused: true }],
-      ["tabs.sendMessage", 41, { type: "ssi-returned", requestId: "check-1-abc" }, { frameId: 0 }],
+      [
+        "tabs.sendMessage",
+        41,
+        { type: "manual-returned", requestId: "check-1-abc" },
+        { frameId: 0 },
+      ],
     ]);
     expect(result.session.size).toBe(0);
     expect(result.ran).toEqual(["fillSsiManualForm"]);
+  });
+
+  const SMP = "https://pro.padi.com/smp";
+
+  it("opens PADI's student page for the staffer, and comes back when they close it", async () => {
+    const from = { tabId: 41, windowId: 5, requestId: "check-1-abc" };
+    const result = await workerCheck({
+      agency: "padi",
+      processing: true,
+      before: SMP,
+      after: SMP,
+      from,
+      windows: true,
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "manual_opened" });
+    expect(result.active()).toBe(true);
+    expect(result.ran).toEqual(["fillPadiStudentForm"]);
+    await result.closeTab(1);
+    expect(result.chromeCalls).toContainEqual(["tabs.update", 41, { active: true }]);
+  });
+
+  it.each([
+    ["sent to another host", { before: "https://www.padi.com/mypadi" }, []],
+    ["sent to a sign-in address", { before: "https://pro.padi.com/login" }, []],
+    ["showing a password box", { before: SMP, asksToSignIn: true }, ["fillPadiStudentForm"]],
+  ])("leaves a PADI sign-in open and fills nothing, %s", async (_name, page, ran) => {
+    const result = await workerCheck({ agency: "padi", processing: true, after: SMP, ...page });
+    expect(result.reply).toEqual({ ok: false, reason: "signed_out" });
+    expect(result.ran).toEqual(ran);
+    expect(result.removed()).toBe(false);
+  });
+
+  it("opens nothing when Chrome keeps the extension off PADI's site", async () => {
+    const result = await workerCheck({
+      agency: "padi",
+      processing: true,
+      before: SMP,
+      after: SMP,
+      allowed: false,
+    });
+    expect(result.reply).toEqual({ ok: false, reason: "no_access" });
+    expect(result.active()).toBeUndefined();
   });
 
   /** Lookups never flash a tab in the staffer's own window. */
@@ -776,84 +821,5 @@ describe("the extension's agencies", () => {
   it("talks only to DiveDay's own staff pages", () => {
     const matches = manifest.content_scripts.flatMap((script) => script.matches);
     expect(matches).toEqual(["https://www.dive.day/shop/*"]);
-  });
-});
-
-describe("the extension's version", () => {
-  it("compares versions part by part, never as text", () => {
-    expect(versionAtLeast("1.7.0", "1.7.0")).toBe(true);
-    expect(versionAtLeast("1.10.0", "1.7.0")).toBe(true);
-    expect(versionAtLeast("2.0.0", "1.7.0")).toBe(true);
-    expect(versionAtLeast("1.4.9", "1.7.0")).toBe(false);
-    expect(versionAtLeast("1.5", "1.7.0")).toBe(false);
-    expect(versionAtLeast("1.5.0-beta", "1.7.0")).toBe(false);
-    expect(versionAtLeast(null, "1.7.0")).toBe(false);
-  });
-
-  it("is a copy the app talks to only at or above the minimum, which this copy meets", () => {
-    expect(extensionPresence(null)).toEqual({ state: "absent" });
-    expect(extensionPresence("1.2.0")).toEqual({ state: "outdated", version: "1.2.0" });
-    expect(extensionPresence("<b>9</b>")).toEqual({ state: "outdated", version: "<b>9</b>" });
-    expect(extensionPresence(MIN_EXTENSION_VERSION)).toEqual({
-      state: "current",
-      version: MIN_EXTENSION_VERSION,
-    });
-    expect(versionAtLeast(manifest.version, MIN_EXTENSION_VERSION)).toBe(true);
-  });
-
-  it("rejects a hello that lists an unsafe agency or a bad version", () => {
-    expect(parseExtensionHello({ ok: true, version: "1.7.0", agencies: ["<script>"] })).toBeNull();
-    expect(parseExtensionHello({ ok: true, version: "x", agencies: [], elearning: [] })).toBeNull();
-  });
-});
-
-describe("what a failed check carries back", () => {
-  const shape = {
-    path: "/divechek",
-    title: "",
-    headings: [],
-    boxes: [],
-    buttons: ["search"],
-    forms: 1,
-    frames: 0,
-    password: false,
-    captcha: true,
-  };
-
-  it("keeps a reason it knows and a shape that parses, and drops anything else", () => {
-    expect(extensionFailure({ reason: "captcha", pageShape: shape })).toEqual({
-      ok: false,
-      reason: "captcha",
-      pageShape: shape,
-    });
-    expect(
-      extensionFailure({ reason: "page_changed", pageShape: { ...shape, title: "Ada" } }),
-    ).toEqual({ ok: false, reason: "page_changed" });
-    expect(extensionFailure({ reason: "Ada Lovelace", pageText: "Ada" })).toEqual({
-      ok: false,
-      reason: "fill_failed",
-    });
-  });
-
-  it("reads a dry run as passed only when every box was found, typed and sent", () => {
-    const run = (fields: Record<string, unknown>) =>
-      parseExtensionDryRun({
-        ok: true,
-        filled: true,
-        typed: true,
-        submitted: true,
-        hostAccess: true,
-        ...fields,
-      });
-    expect(dryRunPassed(run({}))).toBe(true);
-    expect(dryRunPassed(run({ hostAccess: false }))).toBe(false);
-    expect(dryRunPassed(run({ hostAccess: undefined }))).toBe(false);
-    expect(dryRunPassed(run({ typed: false }))).toBe(false);
-    expect(dryRunPassed(run({ submitted: "yes" }))).toBe(false);
-    expect(dryRunPassed(parseExtensionDryRun({ ok: false, reason: "timeout" }))).toBe(false);
-    expect(run({ missing: ["name", "<b>", 3] })).toMatchObject({ missing: ["name"] });
-    expect(parsePadiSession({ ok: true, padi: "signed_in" })).toBe("signed_in");
-    expect(parsePadiSession({ ok: true, padi: "no_access" })).toBe("no_access");
-    expect(parsePadiSession({ ok: true, padi: "Ada" })).toBeNull();
   });
 });

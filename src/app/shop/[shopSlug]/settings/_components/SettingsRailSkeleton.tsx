@@ -1,5 +1,5 @@
 import { RAIL_ROW_BOX } from "@/components/ui/rail";
-import { SETTINGS_GROUPS, SETTINGS_RAIL_ROWS } from "../settings-groups";
+import { BASICS_GROUP_ID, SETTINGS_GROUPS, SETTINGS_RAIL_ROWS } from "../settings-groups";
 import {
   SETTINGS_RAIL_COLUMN_CLASS,
   SETTINGS_RAIL_CONTENT_CLASS,
@@ -19,7 +19,7 @@ export function SettingsRailSkeleton() {
         className={`${SETTINGS_RAIL_FRAME_CLASS} animate-pulse overflow-y-hidden lg:overflow-x-hidden lg:overflow-y-auto`}
       >
         <div className={SETTINGS_RAIL_CONTENT_CLASS}>
-          {SETTINGS_GROUPS.map((group) => (
+          {SETTINGS_GROUPS.filter((group) => group.id === BASICS_GROUP_ID).map((group) => (
             <div key={group.id} className="contents lg:block">
               <div className={`hidden ${SETTINGS_RAIL_LABEL_CLASS} lg:block`}>
                 <div className={SETTINGS_RAIL_LABEL_WORDS_CLASS}>
@@ -33,6 +33,9 @@ export function SettingsRailSkeleton() {
               ))}
             </div>
           ))}
+          <div className={`${RAIL_ROW_BOX} w-max shrink-0 lg:w-full`}>
+            <div className="h-5 w-36 rounded bg-surface-sunken" />
+          </div>
         </div>
       </div>
     </div>

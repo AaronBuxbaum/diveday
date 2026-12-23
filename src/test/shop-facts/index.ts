@@ -80,6 +80,7 @@ import {
 import { operationalTrustArgs, seedOperationalTrustFact } from "./operational-trust";
 import { prepareOperationsVisual } from "./operations-visual";
 import { makeRoomForPartyWaiverCaptures } from "./party-waiver-capacity-state";
+import { readThePlatformsHealth } from "./platform-signals";
 import { prepareWeatherAlternatives } from "./prepare-weather-alternatives";
 import { introduceAssignedInstructor } from "./public-staff-profile";
 import { boatOnTheWaterArgs, putABoatOnTheWater } from "./put-a-boat-on-the-water";
@@ -206,6 +207,7 @@ const FACTS = {
   ),
   signedInDiver: privateOnly(({ db, shop, now }) => prepareSignedInDiver(db, shop, now)),
   weatherAlternatives: ({ db, shop, now }) => prepareWeatherAlternatives(db, shop.id, now),
+  platformSignals: (context) => readThePlatformsHealth(context),
   noCardDeclared: ({ db, shop, now }) => declareNoCard(db, shop.id, now),
   stuckPayment: ({ db, shop, now }) => leavePaymentUnconfirmed(db, shop.id, now),
   heldForCancelledSeat: ({ db, shop, now }) => holdMoneyForACancelledSeat(db, shop.id, now),

@@ -1,0 +1,28 @@
+{
+  "eyebrow": "Estado de la plataforma",
+  "title": "Estado de la plataforma",
+  "headline": "{red, plural, =0 {Todo va bien} one {Hay # punto que revisar} other {Hay # puntos que revisar}}",
+  "checked": "Última lectura: {time}. Las fechas están en UTC.",
+  "neverChecked": "Aún sin lecturas. La primera será el lunes por la mañana, hora UTC. Las fechas están en UTC.",
+  "signals": "Servicios",
+  "crons": "Tareas programadas",
+  "signal": {
+    "last_dump": "Copia de la base de datos",
+    "restore_drill": "Simulacro de restauración",
+    "cloudwatch_alarms": "Alarmas de CloudWatch",
+    "sentry_issues": "Incidencias de Sentry sin resolver",
+    "pending_approvals": "Aprobaciones pendientes en GitHub",
+    "critical_advisories": "Avisos de seguridad críticos",
+    "scheduled_workflows": "Flujos programados fallidos o atascados",
+    "infra_drift": "Infraestructura desplegada"
+  },
+  "state": {
+    "ok": "Correcto",
+    "attention": "Por revisar",
+    "open": "{count} sin resolver",
+    "not_connected": "Sin conectar",
+    "unreadable": "No se pudo leer",
+    "never": "Aún sin registro",
+    "late": "Con retraso"
+  }
+}

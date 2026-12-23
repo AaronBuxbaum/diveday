@@ -52,6 +52,25 @@ test.describe("as owner", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Dive packages" })).toBeVisible();
   });
 
+  test("Settings opens on Basics, and a door reaches each other group", async ({ page }) => {
+    await page.goto(`/shop/${SHOP}/settings`);
+    const main = page.getByRole("main");
+    const rail = await openSettingsRail(page);
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Basics", "Everything else"]);
+    await expect(main.getByRole("heading", { level: 3, name: "Contact" })).toBeVisible();
+    await expect(main.getByText("Search listing", { exact: true })).toBeHidden();
+    await expect(rail.getByRole("link", { name: "Diver messages" })).toHaveCount(0);
+
+    await main.getByRole("link", { name: "Website", exact: true }).click();
+    await expect(page).toHaveURL(`/shop/${SHOP}/settings#website`);
+    await expect(main.getByRole("heading", { level: 2 })).toHaveText(["Website"]);
+    await expect(rail.getByRole("link", { name: "Shop photos" })).toBeVisible();
+
+    await rail.getByRole("link", { name: "Overview", exact: true }).click();
+    await expect(main.getByRole("heading", { level: 2 }).first()).toHaveText("Basics");
+    await expect(rail.getByRole("link", { name: "Shop photos" })).toHaveCount(0);
+  });
+
   test("a settings sub-page keeps the map beside it, and its own way back", async ({ page }) => {
     // The same rail stays beside the pane at desktop width and becomes a
     // horizontal section bar on a phone (ADR 20260827-clearwater-surface-language,
@@ -62,10 +81,7 @@ test.describe("as owner", () => {
     // Sub-route rows select by pathname — the half of the selection model the
     // scroll-spy must never touch.
     await expect(rail.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "true");
-    await expect(rail.getByRole("link", { name: "Export", exact: true })).not.toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    await expect(rail.locator('[aria-current="true"]')).toHaveCount(1);
     // The directory is beside the page, not inside it: `main` still holds only
     // the destination's own content.
     await expect(

@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "33d539f8-3f73-4afb-a536-68d12023e9dc",
+  "prevIds": [
+    "9600a281-1bea-4808-b85a-184c0f8ff5b1"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "person_role"
+      ],
+      "writes": [
+        "s|enum|public.person_role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"person_role\"]",
+      "set": {
+        "values": [
+          "owner",
+          "manager",
+          "instructor",
+          "assistant_instructor",
+          "divemaster",
+          "captain",
+          "crew",
+          "desk",
+          "diver"
+        ]
+      }
+    }
+  ]
+}

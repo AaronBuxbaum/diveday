@@ -59,6 +59,11 @@
         "title": "Registrando a los buceadores a su llegada",
         "desc": "Check-in muestra quién ha llegado, a quién le falta papeleo y qué hacer al respecto.",
         "tryThis": "Abre el Check-in del próximo barco para registrar a los buceadores a su llegada."
+      },
+      "desk": {
+        "title": "A cargo del mostrador",
+        "desc": "Hoy muestra lo que se resuelve en el mostrador: pagos pendientes, exenciones, tarjetas, alquileres y mensajes.",
+        "tryThis": "Abre el Check-in del próximo barco para registrar a los buceadores a su llegada."
       }
     }
   },

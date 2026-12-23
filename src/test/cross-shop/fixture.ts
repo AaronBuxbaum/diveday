@@ -3,7 +3,10 @@ import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
 import { grantPackageEntitlements } from "@/db/money/dive-packages";
-import { SETTLEMENT_ON_CANCELLED_SEAT } from "@/db/money/payment-operations";
+import {
+  SETTLEMENT_ON_CANCELLED_SEAT,
+  SETTLEMENT_SOURCE_MISMATCH,
+} from "@/db/money/payment-operations";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import { paymentOperationIntents } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
@@ -515,6 +518,12 @@ async function holdReceiptsOnCancelledSeat(
     .values([
       { ...hold, checkoutId: picked.checkoutId as string, stripeObjectId: "py_swept_checkout" },
       { ...hold, orderId: picked.orderId as string, stripeObjectId: "py_swept_order" },
+      {
+        ...hold,
+        errorMessage: SETTLEMENT_SOURCE_MISMATCH,
+        orderId: picked.orderId as string,
+        stripeObjectId: "py_swept_mismatch",
+      },
     ])
     .returning({ id: paymentOperationIntents.id });
   if (!byCheckout) throw new Error("cross-shop fixture: no held receipt in shop A");

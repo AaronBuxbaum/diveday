@@ -30,7 +30,12 @@ import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { textableSeats } from "@/db/waivers/waiver-issue";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
-import { type IssuedCard, issuedCardsForTrip } from "@/features/certifications/agency-processing";
+import {
+  issuedCardsForTrip,
+  processingQuery,
+  type RosterIssuedCard,
+  type SessionIssuedCard,
+} from "@/features/certifications/agency-processing";
 import {
   listInviteSuggestions,
   recentInviteDates,
@@ -425,7 +430,7 @@ export async function getTripGuests(
     }),
     // The cards this session issued, so each one can carry "Processed with
     // PADI". Only a course session issues any.
-    trip.courseId ? issuedCardsForTrip(db, shop.id, tripId) : new Map<string, IssuedCard>(),
+    trip.courseId ? issuedCardsForTrip(db, shop.id, tripId) : new Map<string, SessionIssuedCard>(),
     // On a course session, the charter seats each student was sold only on
     // this course, for the warning in its cancel and move confirmations
     //. Nothing on a charter.
@@ -601,7 +606,7 @@ export async function getTripGuests(
      */
     agencyCheckCardsByPerson,
     /** Per student, the card this session issued and whether the agency has it yet. */
-    issuedCardByPerson,
+    issuedCardByPerson: withProcessing(issuedCardByPerson, roster, shop),
     /** Done, who and when, by person: the roster's capsule and done line read here. */
     courseMaterialsDoneByPerson: courseMaterialsDone,
     /**
@@ -643,6 +648,25 @@ export async function getTripGuests(
       waiver: waiverByBooking,
     },
   };
+}
+
+function withProcessing(
+  issued: ReadonlyMap<string, SessionIssuedCard>,
+  roster: readonly {
+    booking: { identityUnconfirmedAt: Date | null };
+    person: { id: string; fullName: string; dateOfBirth: string | null; email: string | null };
+  }[],
+  shop: { padiChecksEnabled: boolean; timezone: string },
+): Map<string, RosterIssuedCard> {
+  const cards = new Map<string, RosterIssuedCard>();
+  for (const { booking, person } of roster) {
+    const card = issued.get(person.id);
+    if (!card) continue;
+    const identityConfirmed = booking.identityUnconfirmedAt === null;
+    const processing = identityConfirmed ? processingQuery(card, person, shop) : null;
+    cards.set(person.id, { ...card, processing });
+  }
+  return cards;
 }
 
 function elearningQueries(

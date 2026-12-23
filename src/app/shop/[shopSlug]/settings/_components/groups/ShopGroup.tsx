@@ -1,258 +1,32 @@
 import { SubmitButton } from "@/components/SubmitButton";
-import { TimezoneOptions, type TimezoneZoneLabels } from "@/components/TimezoneOptions";
 import { buttonClass } from "@/components/ui/button";
-import { FactLine } from "@/components/ui/FactLine";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
 import { InsetGroup } from "@/components/ui/ledger";
-import { ShopNotice } from "@/components/ui/outcome";
-import type { stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
-import { currencyOptions } from "@/i18n/currency-labels";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import type { StaffMessageKey } from "@/i18n/staff-messages";
-import { toShopCurrency } from "@/lib/money/money";
-import {
-  type CuratedTimeZone,
-  type CuratedTimezoneGroupKey,
-  DEFAULT_TIMEZONE,
-} from "@/lib/time/timezones";
 import { AddressSearch } from "../../AddressSearch";
-import {
-  saveJuniorBuddyPolicyAction,
-  saveTimezoneAction,
-  saveUnitsAction,
-} from "../../shop-actions";
+import { saveJuniorBuddyPolicyAction } from "../../shop-actions";
 import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { SectionNotice, SettingsGroup, type SettingsView, SHOP_GROUP } from "./kit";
 import { searchListingRow, seasonRow } from "./shop-rows";
 
-/** The words for the timezone picker's structure. */
-const TIMEZONE_GROUP_KEYS: Record<CuratedTimezoneGroupKey | "allZones", StaffMessageKey> = {
-  americas: "settings.main.timezone.groups.americas",
-  caribbean: "settings.main.timezone.groups.caribbean",
-  europeRedSea: "settings.main.timezone.groups.europeRedSea",
-  asiaPacific: "settings.main.timezone.groups.asiaPacific",
-  allZones: "settings.main.timezone.groups.allZones",
-};
-
 /**
- * A curated zone's label — how a shop owner names the place rather than how IANA does ("Cancún /
- * Cozumel", not "America/Cancun").
- */
-const CURATED_TIMEZONE_KEYS: Record<CuratedTimeZone, StaffMessageKey> = {
-  "America/New_York": "settings.main.timezone.zones.eastern",
-  "America/Chicago": "settings.main.timezone.zones.central",
-  "America/Denver": "settings.main.timezone.zones.mountain",
-  "America/Los_Angeles": "settings.main.timezone.zones.pacific",
-  "Pacific/Honolulu": "settings.main.timezone.zones.hawaii",
-  "America/Cancun": "settings.main.timezone.zones.cancun",
-  "America/Belize": "settings.main.timezone.zones.belize",
-  "America/Tegucigalpa": "settings.main.timezone.zones.roatan",
-  "America/Cayman": "settings.main.timezone.zones.cayman",
-  "America/Nassau": "settings.main.timezone.zones.nassau",
-  "America/Puerto_Rico": "settings.main.timezone.zones.puertoRico",
-  "America/Curacao": "settings.main.timezone.zones.bonaire",
-  "Europe/London": "settings.main.timezone.zones.london",
-  "Africa/Cairo": "settings.main.timezone.zones.cairo",
-  "Indian/Maldives": "settings.main.timezone.zones.maldives",
-  "Asia/Bangkok": "settings.main.timezone.zones.bangkok",
-  "Asia/Jakarta": "settings.main.timezone.zones.jakarta",
-  "Asia/Singapore": "settings.main.timezone.zones.singapore",
-  "Asia/Makassar": "settings.main.timezone.zones.bali",
-  "Asia/Manila": "settings.main.timezone.zones.manila",
-  "Pacific/Palau": "settings.main.timezone.zones.palau",
-  "Pacific/Fiji": "settings.main.timezone.zones.fiji",
-  "Australia/Sydney": "settings.main.timezone.zones.sydney",
-  "Pacific/Auckland": "settings.main.timezone.zones.auckland",
-};
-
-/**
- * The Shop group: the timezone every date is read through, the units a shop reads its own numbers
- * in, and where it is, then the season, the diving options and the search listing (once "Rarely
- * changed"), and the doors to the shop's registers.
+ * The Shop group: the teen buddy policy and where the shop is, then the season and the search
+ * listing, and the doors to the shop's registers.
  */
 export function ShopGroup({
   view,
-  canPayments,
-  hasPricedRecords,
-  currencyMismatch,
   addressLookupEnabled,
-  boatsWithoutRadioIdentity,
 }: {
   view: SettingsView;
-  canPayments: boolean;
-  hasPricedRecords: boolean;
-  currencyMismatch: ReturnType<typeof stripeCurrencyMismatch>;
   addressLookupEnabled: boolean;
-  /** Live boats with neither a call sign nor an MMSI (review B1), named on the fleet's door. */
-  boatsWithoutRadioIdentity: number;
 }) {
   const { shop, shopSlug, t, locale, banner, activeSection, notSet } = view;
-  const shopCurrency = toShopCurrency(shop.currency);
-  const zoneId = shop.timezone || DEFAULT_TIMEZONE;
-  const timezoneValue =
-    zoneId in CURATED_TIMEZONE_KEYS ? t(CURATED_TIMEZONE_KEYS[zoneId as CuratedTimeZone]) : zoneId;
   // A row that states several facts does it through `FactLine`, so a line wraps only between facts.
   const addressValue =
     [shop.addressStreet, shop.addressLocality].filter(Boolean).join(", ") || notSet;
-  const unitsValue = (
-    <FactLine
-      facts={[
-        t(shop.depthUnit === "feet" ? "settings.main.units.feet" : "settings.main.units.meters"),
-        t(
-          shop.temperatureUnit === "fahrenheit"
-            ? "settings.main.units.fahrenheit"
-            : "settings.main.units.celsius",
-        ),
-        shopCurrency.toUpperCase(),
-      ]}
-    />
-  );
   return (
     <SettingsGroup group={SHOP_GROUP} label={t(SHOP_GROUP.labelKey)}>
       <InsetGroup>
-        <SettingsRow
-          heading={t("settings.main.timezone.heading")}
-          value={timezoneValue}
-          detail={t("settings.main.timezone.detail")}
-          sectionId="timezone"
-          activeSection={activeSection}
-        >
-          <SectionNotice banner={banner} section="timezone" active={activeSection} />
-          <FieldGrid as="form" action={saveTimezoneAction} columns={1} className="mt-4">
-            <Field label={t("settings.main.timezone.label")}>
-              <select
-                name="timezone"
-                required
-                defaultValue={shop.timezone || DEFAULT_TIMEZONE}
-                className={controlClass}
-              >
-                <TimezoneOptions
-                  selected={shop.timezone || DEFAULT_TIMEZONE}
-                  groupLabels={{
-                    americas: t(TIMEZONE_GROUP_KEYS.americas),
-                    caribbean: t(TIMEZONE_GROUP_KEYS.caribbean),
-                    europeRedSea: t(TIMEZONE_GROUP_KEYS.europeRedSea),
-                    asiaPacific: t(TIMEZONE_GROUP_KEYS.asiaPacific),
-                    allZones: t(TIMEZONE_GROUP_KEYS.allZones),
-                  }}
-                  zoneLabels={
-                    Object.fromEntries(
-                      Object.entries(CURATED_TIMEZONE_KEYS).map(([zone, key]) => [zone, t(key)]),
-                    ) as TimezoneZoneLabels
-                  }
-                />
-              </select>
-            </Field>
-            <FieldActions>
-              <SubmitButton
-                pendingLabel={t("words.busy.saving")}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {t("settings.main.timezone.submit")}
-              </SubmitButton>
-            </FieldActions>
-          </FieldGrid>
-        </SettingsRow>
-
-        {/* One row for the three units a shop reads its own numbers in.
-          Depth stays stored in metres and water temperature in Celsius
-          whatever these say (H-20260724-certification-levels-agency-rules); currency is the one that reinterprets
-          rather than converts, which is what its own marker explains. The
-          three are genuinely independent — a Caribbean operator serving
-          American divers publishes feet and Celsius — so they are three
-          fields, not one. */}
-        <SettingsRow
-          heading={t("settings.main.units.heading")}
-          value={unitsValue}
-          sectionId="units"
-          activeSection={activeSection}
-          // The setup checklist's currency-and-depth step links to `settings#units`: this row is
-          // the section that link lands on.
-        >
-          <SectionNotice banner={banner} section="units" active={activeSection} />
-          {/* What Stripe reports for the connected account is advisory, so a
-          disagreement is surfaced rather than silently resolved either way
-          (ADR 20260731-shop-currency). Stripe refuses a session in a currency
-          the account can't settle, so this is the difference between a
-          warning here and a failed checkout later. */}
-          {currencyMismatch ? (
-            <div className="mt-4">
-              <ShopNotice tone="warning" role="status">
-                {t("settings.main.units.currencyMismatch", {
-                  shopCurrency: currencyMismatch.shopCurrency.toUpperCase(),
-                  accountCurrency: currencyMismatch.accountCurrency.toUpperCase(),
-                })}
-              </ShopNotice>
-            </div>
-          ) : null}
-          <FieldGrid as="form" action={saveUnitsAction} columns={2} className="mt-4">
-            <Field label={t("settings.main.units.depthLabel")}>
-              <select name="depthUnit" defaultValue={shop.depthUnit} className={controlClass}>
-                <option value="meters">{t("settings.main.units.meters")}</option>
-                <option value="feet">{t("settings.main.units.feet")}</option>
-              </select>
-            </Field>
-            <Field label={t("settings.main.units.temperatureLabel")}>
-              <select
-                name="temperatureUnit"
-                defaultValue={shop.temperatureUnit}
-                className={controlClass}
-              >
-                <option value="celsius">{t("settings.main.units.celsius")}</option>
-                <option value="fahrenheit">{t("settings.main.units.fahrenheit")}</option>
-              </select>
-            </Field>
-            {/* Owner/manager only (H-20260724-staff-role-reach): this decides what a diver's card is
-            charged in. Hiding it is convenience — `saveUnitsAction` re-checks
-            the gate against live roles for any submission that carries the
-            field anyway. */}
-            {canPayments ? (
-              <Field label={t("settings.main.units.currencyLabel")}>
-                <select
-                  name="currency"
-                  defaultValue={toShopCurrency(shop.currency)}
-                  className={controlClass}
-                >
-                  {currencyOptions(locale).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ) : null}
-            {/* **What changing it will do**, and only once there is
-                something for it to do it to. `price_cents` counts the
-                *current* currency's minor unit and nothing converts on a
-                switch, so a shop that priced a $95 trip and moves to pesos
-                is left with a ninety-five peso trip (ADR
-                20260731-shop-currency). Before any money exists the change
-                is free, and saying this to a shop on its first afternoon
-                would be noise. Informs, never refuses: the
-                shop that genuinely set the wrong currency needs that select
-                to work.
-
-                Outside the `<Field>`, not inside it: `Field`'s contract is
-                a single control, and a second child makes it fall back to
-                wrapping everything in the `<label>` — which folded this
-                sentence into the select's accessible *name* and broke every
-                `getByLabel("Charge and display in")` in the suite. */}
-            {canPayments && hasPricedRecords ? (
-              <p className="text-sm text-warning-strong sm:col-span-2">
-                {t("settings.main.units.currencyRepricingWarning")}
-              </p>
-            ) : null}
-            <FieldActions>
-              <SubmitButton
-                pendingLabel={t("words.busy.saving")}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {t("settings.main.units.submit")}
-              </SubmitButton>
-            </FieldActions>
-          </FieldGrid>
-        </SettingsRow>
-
         <SettingsRow
           heading={t("settings.main.juniorBuddy.heading")}
           value={t(
@@ -333,18 +107,6 @@ export function ShopGroup({
           href={`/shop/${shopSlug}/settings/emergency-reference`}
           heading={t("settings.main.emergency.heading")}
         />
-
-        {shop.hasBoatDiving ? (
-          <SettingsDoorRow
-            href={`/shop/${shopSlug}/boats`}
-            heading={t("boats.heading")}
-            note={
-              boatsWithoutRadioIdentity > 0
-                ? t("boats.radioIdentityMissing", { count: boatsWithoutRadioIdentity })
-                : undefined
-            }
-          />
-        ) : null}
 
         <SettingsDoorRow href={`/shop/${shopSlug}/trip-tags`} heading={t("lenses.heading")} />
 

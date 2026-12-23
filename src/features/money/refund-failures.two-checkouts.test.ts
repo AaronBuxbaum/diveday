@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { setBookingPayment } from "@/db/money/payments";
+import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeCheckout } from "@/test/fakes";
 import {
   BALANCE_CENTS,
   DEPOSIT_CENTS,
@@ -56,6 +58,72 @@ describe("a failed refund on a seat paid by a deposit checkout and a balance che
       amountCents: DEPOSIT_CENTS + BALANCE_CENTS,
     });
   });
+});
+
+it("keeps the seat pointed at its balance when the deposit's refund fails", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+  await two.pay("deposit");
+  await two.pay("balance");
+  await two.refunded("deposit", DEPOSIT_CENTS);
+  await two.failed("deposit", "re_two_deposit", DEPOSIT_CENTS);
+  expect(await two.seat()).toMatchObject({
+    status: "paid",
+    amountCents: DEPOSIT_CENTS + BALANCE_CENTS,
+    providerRef: two.sessionIds.balance,
+  });
+});
+
+it("puts an earlier part refund back on a seat the shop has since given everything back to", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+  await two.pay("deposit");
+  await two.refunded("deposit", 1_000);
+  await refundBookingOnShopCancellation(
+    ctx.db,
+    { shopId: two.shopId, bookingId: two.bookingId },
+    fakeCheckout({
+      refundCheckoutSession: async () => ({ status: "refunded", refundId: "re_the_rest" }),
+    }),
+  );
+  expect(await two.seat()).toMatchObject({ status: "refunded", amountCents: 0 });
+
+  await two.failed("deposit", "re_the_first_part", 1_000);
+
+  expect(await two.seat()).toMatchObject({
+    status: "partly_refunded",
+    amountCents: 1_000,
+    providerRef: two.sessionIds.deposit,
+  });
+});
+
+describe("a failed refund of one of the two charges a cancellation gave back", () => {
+  it.each(["balance", "deposit"] as const)(
+    "puts the %s back on the seat, and points the seat at that charge",
+    async (name) => {
+      const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+      await two.pay("deposit");
+      await two.pay("balance");
+      await refundBookingOnShopCancellation(
+        ctx.db,
+        { shopId: two.shopId, bookingId: two.bookingId },
+        fakeCheckout({
+          refundCheckoutSession: async (_account, sessionId) => ({
+            status: "refunded",
+            refundId: `re_${sessionId}`,
+          }),
+        }),
+      );
+      expect(await two.seat()).toMatchObject({ status: "refunded", amountCents: 0 });
+
+      const cents = name === "deposit" ? DEPOSIT_CENTS : BALANCE_CENTS;
+      await two.failed(name, `re_${two.sessionIds[name]}`, cents);
+
+      expect(await two.seat()).toMatchObject({
+        status: "partly_refunded",
+        amountCents: cents,
+        providerRef: two.sessionIds[name],
+      });
+    },
+  );
 });
 
 describe("a failed refund on a seat whose balance an order invoice paid", () => {

@@ -70,11 +70,11 @@ test.describe("owner", () => {
     expect(response.status()).toBe(200);
     const shares = parseCsv(await response.text())
       .slice(1)
-      .filter((row) => Number(row[4]) > 0)
+      .filter((row) => Number(row[7]) > 0)
       .map((row) => ({
         name: row[0] ?? "",
-        cents: majorToMinor(Number(row[4]), row[5] ?? "usd"),
-        currency: row[5] ?? "usd",
+        cents: majorToMinor(Number(row[7]), row[8] ?? "usd"),
+        currency: row[8] ?? "usd",
       }));
     expect(shares.length).toBeGreaterThan(0);
     expect(shares.every((share) => share.currency === "USD")).toBe(true);

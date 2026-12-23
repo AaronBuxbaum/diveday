@@ -41,6 +41,12 @@ describe("founderDigestEmail (ADR 20261007-founder-metrics)", () => {
     expect(email.text.indexOf("North star")).toBeLessThan(email.text.indexOf("Demo entries"));
   });
 
+  it("ends on the platform health page", () => {
+    const email = founderDigestEmail(digest);
+    expect(email.text.trimEnd()).toMatch(/Platform health: \S*\/platform$/);
+    expect(email.html).toMatch(/<a href="[^"]*\/platform">Platform health<\/a>/);
+  });
+
   it("says a quiet week is quiet rather than dropping its sections", () => {
     const email = founderDigestEmail({
       ...digest,

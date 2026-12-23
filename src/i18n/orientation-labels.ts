@@ -16,7 +16,8 @@ export type OrientationRole =
   | "assistant_instructor"
   | "divemaster"
   | "captain"
-  | "crew";
+  | "crew"
+  | "desk";
 
 /**
  * Precedence when a person holds more than one staff role.
@@ -38,6 +39,7 @@ const ROLE_PRECEDENCE: readonly OrientationRole[] = [
   "divemaster",
   "captain",
   "crew",
+  "desk",
 ];
 
 /** The highest-precedence orientation role this person holds, or null for a diver-only session. */
@@ -104,6 +106,7 @@ export function orientationTourHref(
       // manifest" page without one.
       return nextTripId ? shopPath(shopSlug, "trips", nextTripId, "manifest") : hrefFor("board");
     case "crew":
+    case "desk":
       // The counter is a departure's Trip page once arrivals open, so with no
       // boat today there is no counter to open, and the day is the honest answer.
       return nextTripId ? shopPath(shopSlug, "trips", nextTripId) : hrefFor("today");

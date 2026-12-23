@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { orders } from "@/db/schema";
+import { bookingPayments, orders, stripeRefundFailures } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
@@ -55,7 +55,7 @@ function invoicing(refundId: string): InvoicingProvider {
   };
 }
 
-async function paidOrder() {
+async function paidOrder(on: "seat" | "counter" = "seat") {
   const { db, shop } = ctx;
   await upsertShopStripeAccount(db, shop.id, "acct_test");
   await setShopStripeAccountStatus(db, "acct_test", {
@@ -75,7 +75,7 @@ async function paidOrder() {
       shopId: shop.id,
       personId: entry.person.id,
       createdByPersonId: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
-      bookingId: entry.booking.id,
+      bookingId: on === "seat" ? entry.booking.id : null,
       lineItems: [
         { kind: "trip_fee", description: "Two-tank charter", quantity: 1, unitAmountCents: 20_000 },
       ],
@@ -188,5 +188,34 @@ describe("a fare refund event delivered after its failure", () => {
     expect(late.status).toBe("already_recorded");
     const [after] = await db.select().from(orders).where(eq(orders.id, order.id));
     expect(after).toMatchObject({ status: "paid", amountPaidCents: 20_000, refundedCents: 0 });
+  });
+
+  it("puts a counter order's failed refund back without touching any seat", async () => {
+    const { db, shop, order } = await paidOrder("counter");
+    await refundOrder(db, shop.id, order.id, invoicing("re_late"));
+    const seats = () => db.select().from(bookingPayments).orderBy(bookingPayments.id);
+    const before = await seats();
+    const failed = await recordStripeRefundFailure(db, {
+      stripeAccountId: "acct_test",
+      paymentIntentId: "pi_order_late",
+      refund: {
+        id: "re_late",
+        amountCents: 20_000,
+        currency: "usd",
+        status: "failed",
+        failureReason: "expired_or_canceled_card",
+      },
+      occurredAt: nowDate(),
+    });
+    expect(failed.status).toBe("reversed");
+    const [after] = await db.select().from(orders).where(eq(orders.id, order.id));
+    expect(after).toMatchObject({ status: "paid", amountPaidCents: 20_000, refundedCents: 0 });
+    expect(await seats()).toEqual(before);
+    expect(
+      await db
+        .select({ bookingId: stripeRefundFailures.bookingId })
+        .from(stripeRefundFailures)
+        .where(eq(stripeRefundFailures.orderId, order.id)),
+    ).toEqual([{ bookingId: null }]);
   });
 });

@@ -11,11 +11,14 @@ import {
   type SpecialtyCertification,
   tripsWithDeleted,
 } from "@/db/schema/index";
+import { agencyCheckOffered } from "@/lib/certifications/agency-check";
+import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
+import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
- * **"Processed with PADI"**: whether the shop has
- * told the agency about a card it issued. It records the shop's own act and
+ * **"Processed with PADI"**: whether the shop has told the agency about a card it issued. It records the shop's own act and
  * issues nothing; the agency sends its own card. Every card the shop issues
  * can carry it: a level card, an Enriched Air card and a specialty card, each
  * a `cards` row of its kind, with the same two columns and the one
@@ -43,6 +46,35 @@ export type IssuedCard = {
   processedAt: Date | null;
 };
 
+export type SessionIssuedCard = IssuedCard & { sessionEndsAt: Date };
+
+export type RosterIssuedCard = SessionIssuedCard & { processing: ProcessingQuery | null };
+
+function lastCourseDayOrEarlierTap(card: SessionIssuedCard, timezone: string) {
+  const tappedOn = calendarDateInTimezone(card.issuedAt, timezone);
+  const lastDay = lastDayOfDeparture(card.sessionEndsAt, timezone);
+  return tappedOn < lastDay ? tappedOn : lastDay;
+}
+
+/** Every word of the name goes across, since this becomes a PADI record; the staffer corrects the split. */
+export function processingQuery(
+  card: SessionIssuedCard,
+  student: { fullName: string; dateOfBirth: string | null; email: string | null },
+  shop: { padiChecksEnabled: boolean; timezone: string },
+): ProcessingQuery | null {
+  if (card.agency !== "padi" || card.processedAt || !agencyCheckOffered("padi", shop)) return null;
+  const [firstName, ...rest] = student.fullName.trim().split(/\s+/);
+  if (!firstName) return null;
+  return {
+    agency: "padi",
+    firstName,
+    lastName: rest.join(" "),
+    birthDate: student.dateOfBirth,
+    email: student.email?.trim() || null,
+    certifiedOn: lastCourseDayOrEarlierTap(card, shop.timezone),
+  };
+}
+
 /**
  * The live cards this session issued, by the person who earned each. A
  * session issues its course's one kind of card, so one card per person; the
@@ -52,8 +84,8 @@ export async function issuedCardsForTrip(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<Map<string, IssuedCard>> {
-  const byPerson = new Map<string, IssuedCard>();
+): Promise<Map<string, SessionIssuedCard>> {
+  const byPerson = new Map<string, SessionIssuedCard>();
   for (const kind of CARD_KINDS) {
     const rows = await db
       .select({
@@ -62,8 +94,10 @@ export async function issuedCardsForTrip(
         agency: cards.agency,
         issuedAt: cards.issuedByShopAt,
         processedAt: cards.processedWithAgencyAt,
+        sessionEndsAt: tripsWithDeleted.endsAt,
       })
       .from(cards)
+      .innerJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
       .where(
         and(
           eq(cards.shopId, shopId),
@@ -82,6 +116,7 @@ export async function issuedCardsForTrip(
         agency: row.agency,
         issuedAt: row.issuedAt,
         processedAt: row.processedAt,
+        sessionEndsAt: row.sessionEndsAt,
       });
     }
   }

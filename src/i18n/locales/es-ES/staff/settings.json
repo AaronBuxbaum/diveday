@@ -427,6 +427,7 @@
       "emailCta": "Escribir a {email}"
     },
     "groups": {
+      "basics": "Lo básico",
       "shop": "Centro",
       "team": "Equipo",
       "bookings": "Reservas",
@@ -437,7 +438,8 @@
       "data": "Tus datos"
     },
     "rail": {
-      "ariaLabel": "Secciones de configuración"
+      "ariaLabel": "Secciones de configuración",
+      "overview": "Resumen"
     },
     "whatsapp": {
       "heading": "WhatsApp"
@@ -483,7 +485,7 @@
       "padiChecks": {
         "heading": "Verificación con PADI (beta)",
         "label": "Verificar certificaciones y eLearning de PADI",
-        "description": "Verifica la tarjeta PADI y el eLearning de un buceador con un clic, con la extensión de DiveDay."
+        "description": "Verifica la tarjeta PADI y el eLearning de un buceador con un clic, y rellena el formulario de alumnos de PADI para una certificación que emitiste, con la extensión de DiveDay."
       },
       "claudeSuggestions": {
         "heading": "Sugerencias de IA",
@@ -783,7 +785,8 @@
         "disconnected": "Desconectado"
       },
       "lastSeen": "funcionó por última vez el {date}"
-    }
+    },
+    "everythingElse": "Todo lo demás"
   },
   "dockDay": {
     "save": "Guardar",
@@ -840,6 +843,7 @@
       "divemaster": "Divemaster",
       "captain": "Patrón",
       "crew": "Tripulación",
+      "desk": "Recepción",
       "diver": "Buceador"
     },
     "jobWithRatings": "{job} ({ratings})",
@@ -1038,7 +1042,7 @@
   },
   "crewSheet": {
     "heading": "Hoja de tripulación",
-    "description": "Salidas trabajadas, horas y la parte de las propinas de cada miembro de la tripulación, en un CSV.",
+    "description": "Salidas, días, horas, alumnos enseñados, alumnos certificados y la parte de las propinas de cada miembro de la tripulación, en un CSV.",
     "note": "Registra el mes tal como ocurrió; lo que se le debe a cada persona lo decide tu contabilidad.",
     "monthLabel": "Mes",
     "download": "Descargar hoja de tripulación",
@@ -1046,7 +1050,10 @@
       "person": "Miembro de la tripulación",
       "roles": "Rol",
       "departures": "Salidas",
+      "days": "Días",
       "hours": "Horas",
+      "taught": "Alumnos enseñados",
+      "certified": "Alumnos certificados",
       "tips": "Propinas",
       "currency": "Moneda"
     },
@@ -1550,10 +1557,17 @@
     "buddyCredit": "Fijar el crédito por amigo",
     "groups": {
       "diving": "Buceo",
-      "bookings": "Reservas y dinero",
-      "divers": "Buceadores",
-      "crew": "Tripulación y equipo",
-      "claude": "IA"
+      "bookings": "Reservas",
+      "money": "Precios y propinas",
+      "website": "Tus páginas públicas",
+      "crew": "Tripulación y mostrador"
+    },
+    "groupHints": {
+      "diving": "Cómo buceas y qué registras de cada inmersión.",
+      "bookings": "Cómo consigue plaza un buceador y cómo se entera.",
+      "money": "Lo que cambia el precio que paga un buceador.",
+      "website": "Lo que ven los buceadores antes y después de bucear contigo.",
+      "crew": "Lo que ayuda a tu equipo a llevar el día."
     }
   },
   "tripDefaults": {

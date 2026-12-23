@@ -20,7 +20,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { invalidateTrainingPlansForCrewChange } from "@/db/training/training-plan-crew";
-import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { CREWING_ROLES, mayCrew, STAFF_ROLES } from "@/lib/accounts/authz";
 import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
 import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { nowDate } from "@/lib/time/clock";
@@ -73,7 +73,7 @@ export async function setTripCrew(
   personIds: readonly TripCrewMemberInput[],
   options: CrewChangeOptions = {},
 ): Promise<boolean> {
-  const staff = await listStaff(db, shopId);
+  const staff = (await listStaff(db, shopId)).filter((member) => mayCrew(member.roles));
   const requested = personIds.filter((entry) =>
     staff.some((s) => s.person.id === crewInputPersonId(entry)),
   );
@@ -339,7 +339,10 @@ export async function applyTripCrewChange(
         // A removed person cannot be put on a boat, but must still be
         // takeable off one they were already crewing.
         change.operation === "assign" ? isNull(peopleWithRemoved.deletedAt) : undefined,
-        inArray(personRoles.role, [...STAFF_ROLES]),
+        inArray(
+          personRoles.role,
+          change.operation === "assign" ? [...CREWING_ROLES] : [...STAFF_ROLES],
+        ),
       ),
     )
     .limit(1);
@@ -637,7 +640,7 @@ export async function moveTripCrewMember(
         and(
           eq(people.shopId, shopId),
           eq(people.id, personId),
-          inArray(personRoles.role, [...STAFF_ROLES]),
+          inArray(personRoles.role, [...CREWING_ROLES]),
         ),
       )
       .limit(1);

@@ -3,7 +3,10 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { capRefundsToSeats, countRefundToSeat } from "@/db/money/checkout-shares";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
-import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
+import {
+  hasUndrawnSettlementHold,
+  REFUND_FAILURE_ATTRIBUTION,
+} from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   heldOnOtherSources,
@@ -179,7 +182,11 @@ async function reverseOnOrder(
       })
       .where(eq(orders.id, current.id));
     await recordOrderCollection(tx, current.shopId, current.id, true);
-    if (current.bookingId) {
+    if (
+      // mutation-ok: a null booking matches no row, and the call inside is drilled
+      current.bookingId &&
+      !(await hasUndrawnSettlementHold(tx, current.shopId, { orderId: current.id }))
+    ) {
       const seat = await getBookingPayment(tx, current.shopId, current.bookingId);
       const manualHeldCents = seat?.provider === "mixed" ? seat.manualHeldCents : 0;
       const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
@@ -353,11 +360,12 @@ async function reverseOnCheckout(
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
       const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);
-      const gaveBackBoth = seat?.status === "refunded" && paidBy.checkouts.length > 1;
+      const gaveBackEverything = seat?.status === "refunded";
       if (
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&
-        (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackBoth)
+        (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything) &&
+        !(await hasUndrawnSettlementHold(tx, current.shopId, { checkoutId: current.id }))
       ) {
         await setBookingPayment(tx, {
           shopId: current.shopId,
@@ -367,7 +375,7 @@ async function reverseOnCheckout(
           method: seat.method,
           currency: seat.currency,
           provider: seat.manualHeldCents > 0 ? "mixed" : "stripe",
-          providerRef: gaveBackBoth ? current.stripeSessionId : seat.providerRef,
+          providerRef: gaveBackEverything ? current.stripeSessionId : seat.providerRef,
           operation: "refund_failed",
         });
       }

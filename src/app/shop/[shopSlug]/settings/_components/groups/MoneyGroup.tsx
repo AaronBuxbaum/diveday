@@ -1,64 +1,20 @@
-import { SubmitButton } from "@/components/SubmitButton";
-import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
 import { InsetGroup } from "@/components/ui/ledger";
 import { ShopNotice } from "@/components/ui/outcome";
-import { canAcceptPayments, type getShopStripeAccount } from "@/db/money/stripe-accounts";
-import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
-import { disconnectAction, refreshAction } from "../../money-actions";
-import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
-import { MONEY_GROUP, SectionNotice, SettingsGroup, type SettingsView } from "./kit";
+import { SettingsDoorRow } from "../SettingsRows";
+import { MONEY_GROUP, SettingsGroup, type SettingsView } from "./kit";
 import { buddyCreditRow, passThroughRow } from "./money-rows";
 
-function StatusRow({
-  label,
-  ok,
-  yesLabel,
-  notYetLabel,
-}: {
-  label: string;
-  ok: boolean;
-  yesLabel: string;
-  notYetLabel: string;
-}) {
-  // Badges mark the exceptional state (principle 9): the settled "Yes" reads as quiet muted text,
-  // so a warning pill in this list means something the moment it appears.
-  return (
-    <li className="flex items-center justify-between gap-3 py-1.5 text-sm">
-      <span>{label}</span>
-      {ok ? (
-        <span className="text-muted">{yesLabel}</span>
-      ) : (
-        <Badge tone="warning">{notYetLabel}</Badge>
-      )}
-    </li>
-  );
-}
-
-/** The Money group: tax, a pass-through fee, buddy credit, tips and the Stripe connection. */
+/** The Money group: the bookkeeper's file, a pass-through fee, buddy credit and DiveDay's bill. */
 export function MoneyGroup({
   view,
   canPayments,
-  account,
-  connectConfigured,
   canViewBilling,
 }: {
   view: SettingsView;
   canPayments: boolean;
-  account: Awaited<ReturnType<typeof getShopStripeAccount>>;
-  connectConfigured: boolean;
   canViewBilling: boolean;
 }) {
-  const { shopSlug, t, banner, activeSection } = view;
-  const ready = canAcceptPayments(account);
-  // The one exception the Online payments row states at rest, if it has one.
-  const stripeWarning = !account
-    ? t("settings.main.stripe.summaryNotConnected")
-    : account.disconnectedAt
-      ? t("settings.main.stripe.summaryDisconnected")
-      : ready
-        ? null
-        : t("settings.main.stripe.notReadyBadge");
+  const { shopSlug, t } = view;
   return (
     <SettingsGroup group={MONEY_GROUP} label={t(MONEY_GROUP.labelKey)}>
       <InsetGroup>
@@ -70,106 +26,6 @@ export function MoneyGroup({
           <>
             {passThroughRow(view)}
             {buddyCreditRow(view)}
-
-            <SettingsRow
-              heading={t("settings.main.stripe.rowHeading")}
-              value={
-                stripeWarning ? (
-                  <Badge tone="warning">{stripeWarning}</Badge>
-                ) : account ? (
-                  t("settings.main.stripe.accountEnding", {
-                    last6: account.stripeAccountId.slice(-6),
-                  })
-                ) : null
-              }
-              // A warning pill keeps to the heading's line on a phone; the
-              // account number is a sentence and stacks like any other value.
-              valuePlacement={stripeWarning ? "inline" : "stack"}
-              sectionId="stripe"
-              activeSection={activeSection}
-            >
-              <SectionNotice banner={banner} section="stripe" active={activeSection} />
-              {!account ? (
-                connectConfigured ? (
-                  // A plain <a>, not <Link>: this route 302s to Stripe's OAuth authorize URL, and
-                  // Next's client-side navigation would follow that redirect via fetch — a
-                  // cross-origin request Stripe's CORS policy rejects.
-                  <a
-                    href={`/shop/${shopSlug}/settings/connect`}
-                    className={buttonClass({ className: "mt-4" })}
-                  >
-                    {t("settings.main.stripe.connect")}
-                  </a>
-                ) : (
-                  <div className="mt-4">
-                    <ShopNotice tone="warning" role="status">
-                      {t("settings.main.stripe.notConfiguredWarning", { email: SUPPORT_EMAIL })}
-                    </ShopNotice>
-                  </div>
-                )
-              ) : (
-                <div className="mt-3">
-                  <p className="text-sm text-muted">
-                    {t("settings.main.stripe.accountEnding", {
-                      last6: account.stripeAccountId.slice(-6),
-                    })}
-                  </p>
-                  <ul className="mt-4 divide-y divide-border">
-                    <StatusRow
-                      label={t("settings.main.stripe.chargesEnabled")}
-                      ok={account.chargesEnabled}
-                      yesLabel={t("settings.main.stripe.statusYes")}
-                      notYetLabel={t("settings.main.stripe.statusNotYet")}
-                    />
-                    <StatusRow
-                      label={t("settings.main.stripe.payoutsEnabled")}
-                      ok={account.payoutsEnabled}
-                      yesLabel={t("settings.main.stripe.statusYes")}
-                      notYetLabel={t("settings.main.stripe.statusNotYet")}
-                    />
-                    <StatusRow
-                      label={t("settings.main.stripe.onboardingSubmitted")}
-                      ok={account.detailsSubmitted}
-                      yesLabel={t("settings.main.stripe.statusYes")}
-                      notYetLabel={t("settings.main.stripe.statusNotYet")}
-                    />
-                  </ul>
-                  <div className="mt-5 flex flex-wrap items-center gap-3">
-                    {account.disconnectedAt ? (
-                      connectConfigured ? (
-                        // A plain <a>, not <Link>: this route 302s to Stripe's OAuth authorize URL,
-                        // and Next's client-side navigation would follow that redirect via fetch —
-                        // a cross-origin request Stripe's CORS policy rejects.
-                        <a href={`/shop/${shopSlug}/settings/connect`} className={buttonClass()}>
-                          {t("settings.main.stripe.reconnect")}
-                        </a> // i18n-exempt: JSX ternary punctuation below, not copy — scanner false positive.
-                      ) : null
-                    ) : (
-                      <>
-                        <form action={refreshAction}>
-                          <SubmitButton
-                            pendingLabel={t("settings.main.stripe.refreshing")}
-                            className={buttonClass({
-                              variant: "secondary",
-                            })}
-                          >
-                            {t("settings.main.stripe.refresh")}
-                          </SubmitButton>
-                        </form>
-                        <form action={disconnectAction}>
-                          <SubmitButton
-                            pendingLabel={t("settings.main.stripe.disconnecting")}
-                            className={buttonClass({ variant: "danger" })}
-                          >
-                            {t("settings.main.stripe.disconnect")}
-                          </SubmitButton>
-                        </form>
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-            </SettingsRow>
           </>
         ) : null}
 

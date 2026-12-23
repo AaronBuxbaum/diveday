@@ -48,6 +48,43 @@ export function isReconciliationHold(intent: PaymentOperationIntent): boolean {
   );
 }
 
+type HeldSource = { orderId: string } | { checkoutId: string };
+
+function holdOnSource(source: HeldSource): SQL {
+  return "orderId" in source
+    ? eq(paymentOperationIntents.orderId, source.orderId)
+    : eq(paymentOperationIntents.checkoutId, source.checkoutId);
+}
+
+export function undrawnSettlementHold(): SQL {
+  return and(
+    eq(paymentOperationIntents.status, "started"),
+    inArray(paymentOperationIntents.errorMessage, [
+      SETTLEMENT_AFTER_FINAL_STATE,
+      SETTLEMENT_SOURCE_MISMATCH,
+    ]),
+  ) as SQL;
+}
+
+export async function hasUndrawnSettlementHold(
+  db: DbExecutor,
+  shopId: string,
+  source: HeldSource,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        holdOnSource(source),
+        undrawnSettlementHold(),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function markReconciliationHoldHandled(
   db: AppDb,
   input: { shopId: string; holdId: string; actorPersonId: string },
@@ -97,7 +134,7 @@ export function cancelledSeatHoldWithMoney(): SQL {
 export async function finishRefundedSettlementHolds(
   db: DbExecutor,
   shopId: string,
-  source: { orderId: string } | { checkoutId: string },
+  source: HeldSource,
   refundedCents: number,
 ): Promise<void> {
   await db
@@ -107,9 +144,7 @@ export async function finishRefundedSettlementHolds(
       and(
         eq(paymentOperationIntents.shopId, shopId),
         cancelledSeatHoldWithMoney(),
-        "orderId" in source
-          ? eq(paymentOperationIntents.orderId, source.orderId)
-          : eq(paymentOperationIntents.checkoutId, source.checkoutId),
+        holdOnSource(source),
         lte(paymentOperationIntents.amountCents, refundedCents),
       ),
     );

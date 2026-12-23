@@ -12,6 +12,7 @@ import { controlClass, FormStatus } from "@/components/ui/form";
 import type { TripCrewChange } from "@/db/trips/trips";
 import { fill } from "@/i18n/fill";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { mayCrew } from "@/lib/accounts/authz";
 import { TRIP_CREW_ROLES, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
@@ -133,7 +134,9 @@ function TripCrewSection({
   } = useCrewRoster({ tripId, staff, crewIds, crewRoles, updateCrewAction });
   const onShift = onShiftIds === null ? null : new Set(onShiftIds);
   const away = new Set(awayPersonIds);
-  const hasUnassignedStaff = crew.length < availableStaff.length;
+  const assignable = availableStaff.filter(
+    (entry) => mayCrew(entry.roles) && !crew.some((member) => member.id === entry.id),
+  );
 
   return (
     /* The About row is the disclosure control; this section uses its text as
@@ -158,7 +161,7 @@ function TripCrewSection({
         <EmptyState title={copy.noStaff} nested />
       ) : (
         <div className="flex flex-col gap-3">
-          {hasUnassignedStaff ? (
+          {assignable.length > 0 ? (
             // The placeholder is visible text; aria-label supplies the accessible name.
             <div className="sm:w-fit">
               <select
@@ -173,14 +176,12 @@ function TripCrewSection({
                 className={controlClass}
               >
                 <option value="">{copy.assignOption}</option>
-                {availableStaff
-                  .filter((entry) => !crew.some((member) => member.id === entry.id))
-                  .map((entry) => (
-                    <option key={entry.id} value={entry.id}>
-                      {entry.fullName}
-                      {away.has(entry.id) && copy.awayWarning ? ` — ${copy.awayWarning}` : ""}
-                    </option>
-                  ))}
+                {assignable.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.fullName}
+                    {away.has(entry.id) && copy.awayWarning ? ` — ${copy.awayWarning}` : ""}
+                  </option>
+                ))}
               </select>
             </div>
           ) : null}

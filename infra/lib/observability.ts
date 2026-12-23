@@ -233,6 +233,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "cron_founder_metrics.scan_failed",
       "cron_integrations.scan_failed",
       "cron_platform_backup.census_failed",
+      "cron_platform_health.scan_failed",
       // Every shop cadence is a scan of the hourly shop tick (issue #2715); the
       // line names the scan, and a failure of the whole tick is its scan_failed too.
       "cron_shop_tick.scan_failed",
@@ -434,15 +435,30 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
 ];
 
 /**
- * The metric filter's pattern, in CloudWatch's JSON dialect.
+ * The metric filters' patterns, in CloudWatch's JSON dialect: one filter's worth each, all
+ * publishing the same metric, because CloudFormation refuses a pattern over 1024 characters.
  *
  * `$.level = "error"` and `$.event = "..."` read the fields `log()` writes, so
  * the pattern is only as stable as those key names -- which is exactly why
  * `src/lib/platform/log.ts` documents the line shape as a contract rather than a detail.
  */
-export function filterPatternFor(signal: LogSignal): string {
-  if (signal.level) return `{ $.level = "${signal.level}" }`;
-  const events = signal.events ?? [];
+export function filterPatternsFor(signal: LogSignal): string[] {
+  if (signal.level) return [`{ $.level = "${signal.level}" }`];
+  const patterns: string[] = [];
+  let events: string[] = [];
+  for (const event of signal.events ?? []) {
+    if (events.length > 0 && eventPattern([...events, event]).length > FILTER_PATTERN_MAX_LENGTH) {
+      patterns.push(eventPattern(events));
+      events = [];
+    }
+    events.push(event);
+  }
+  return [...patterns, eventPattern(events)];
+}
+
+export const FILTER_PATTERN_MAX_LENGTH = 1_024;
+
+function eventPattern(events: readonly string[]): string {
   return `{ ${events.map((event) => `$.event = "${event}"`).join(" || ")} }`;
 }
 

@@ -251,6 +251,9 @@ per-shop checkpoint rotates admission order across invocations and weeks, but do
 all shops finish within one weekly period. Each census remains the truthful outcome of its own
 invocation, so a partial pass stays visible to the watchdog.
 
+When the dump is sound, the same check logs its day as the CloudWatch metric `DiveDay/Backups
+NewestDumpDay`, which is the date `/platform` shows (ADR 20261223-platform-health-page).
+
 ### How the census reaches the watchdog
 
 The pass files one object per run whose **key** carries the numbers:

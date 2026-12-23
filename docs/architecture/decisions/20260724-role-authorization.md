@@ -75,6 +75,16 @@ So `can(…, "configureTrips")` guards trip *definition* and bulk schedule manag
 actions above are not gated by it. This split came out of the `dive-domain-expert` review, which
 flagged the first cut as one notch too wide.
 
+## Amendment 2026-12-23: a front desk role
+
+Aaron chose on 2026-12-19 (issue #5078) to add `desk`. A counter hire had to be filed as `crew`, which put them in every crew picker, or as `manager`, which let them refund, delete divers, read reports and change settings.
+
+- **It holds what every staffer holds** (`STAFF_ROLES`) **plus `manageOrders`**: raising an invoice is how the counter takes money that is not already in hand. It has no other row of `PERMISSIONS`.
+- **It cannot refund, and it cannot void a paid counter order.** That void takes the money off Reports, so it moved from `manageOrders` to `refund`. Voiding an unpaid invoice stays with `manageOrders`.
+- **It cannot crew a boat.** `CREWING_ROLES` is `STAFF_ROLES` without it, and every write that puts a person on a departure reads that list: the picker's assign, the whole-crew save, a move, a series' standing crew, and a crew member's own ask. Taking somebody off reads `STAFF_ROLES`, so a person refiled to the desk can still come off a boat they were on. They are not taken off on their own.
+- **Its Today is the whole shop's day with the counter's rows** (`KIND_AUDIENCE`): cards, waivers, money owed, emergency contacts, rentals, work orders, messages, and a person not back aboard. The boat's prep, crew clashes and medical reviews are not in it.
+- **Held beside another role, it adds and never takes away**, as every role does: a captain who also works the counter still crews.
+
 ## Alternatives considered
 
 - **A general permission matrix / RBAC table in the database.** Overkill for six fixed roles and

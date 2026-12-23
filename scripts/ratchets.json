@@ -332,18 +332,12 @@
         "files": {
           "src/db/trips/trip-rescheduled.ts": "902 -> 903"
         }
-      },
-      {
-        "why": "e2e-long-literals: a sentence read from the message bundle by key and parameters takes a few more lines than the literal it replaces",
-        "files": {
-          "e2e/agency-check-extension.spec.ts": "1040 -> 1045"
-        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
-    "e2e/agency-check-extension.spec.ts": 1045,
+    "e2e/agency-check-extension.spec.ts": 940,
     "e2e/dive-sites.spec.ts": 942,
-    "e2e/helpers.ts": 1230,
+    "e2e/helpers.ts": 1229,
     "e2e/marketing.spec.ts": 1827,
     "e2e/visual-front-door.spec.ts": 991,
     "e2e/visual-harness.ts": 1650,

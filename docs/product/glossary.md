@@ -172,6 +172,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Card dispute
 - Checkout sale / tip sale
 - Collection lot
+- Crew month
 - Dashboard refund
 - Desk payment
 - Dive (package unit)
@@ -308,6 +309,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Feature coverage
 - Fill rate
 - Fix list
+- Front desk
 - Group hold
 - Group list
 - Group seat link
@@ -369,6 +371,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Payment event
 - Per-trip crew role
 - Physician clearance
+- Platform health
 - Post-trip recap
 - Pre-departure checklist
 - Predicted conditions

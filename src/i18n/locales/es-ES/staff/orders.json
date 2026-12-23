@@ -157,7 +157,7 @@
     "downloadCsv": "Descargar pedidos (CSV)",
     "notice": {
       "paymentNotConnected": "Los pagos aún no están conectados, así que no hay ninguna cuenta desde la que facturar. Conecta una para empezar a cobrar a los buceadores.",
-      "notAuthorized": "Enviar una factura está limitado a propietarios y gerentes. Pide a uno de ellos que le facture a este buceador.",
+      "notAuthorized": "Enviar una factura está limitado a propietarios, gerentes y recepción. Pide a uno de ellos que le facture a este buceador.",
       "notAuthorizedRefund": "Los reembolsos son solo para propietarios y gerentes.",
       "paidAfterCloseRefunded": "Reembolso enviado",
       "paidAfterCloseInProgress": "Ese reembolso ya está en camino.",

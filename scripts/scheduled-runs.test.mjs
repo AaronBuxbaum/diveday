@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { redScheduledWorkflows, slimRuns } from "../config/scheduled-workflows.mjs";
 import {
   fetchScheduledRuns,
   readScheduledRuns,
   redScheduledText,
-  redScheduledWorkflows,
   SCHEDULED_RUNS_TTL_MS,
-  slimRuns,
 } from "./scheduled-runs.mjs";
 
 const SIM = { name: "Simulate a day", path: ".github/workflows/simulate-day.yml" };

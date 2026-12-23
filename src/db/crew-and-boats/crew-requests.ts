@@ -17,7 +17,7 @@ import {
 } from "@/db/schema";
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { bookedDiversCount, seatNotCancelled } from "@/db/trips/trips-queries";
-import { can, STAFF_ROLES } from "@/lib/accounts/authz";
+import { CREWING_ROLES, can, type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import {
   type AvailabilityBlock,
   type AwayNoteReader,
@@ -73,6 +73,7 @@ async function mayWriteFor(
   actorPersonId: string,
   subjectPersonId: string,
   canManageRoster: boolean,
+  allowed: readonly Role[] = STAFF_ROLES,
 ): Promise<boolean> {
   // Every role, not the first one the join happens to return: a divemaster who
   // also holds `diver` must not be refused because the rows came back in the
@@ -82,7 +83,7 @@ async function mayWriteFor(
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .where(and(eq(people.id, actorPersonId), eq(people.shopId, shopId)));
-  if (!roles.some((row) => STAFF_ROLES.includes(row.role as (typeof STAFF_ROLES)[number]))) {
+  if (!roles.some((row) => allowed.includes(row.role))) {
     return false;
   }
   return canManageRoster || actorPersonId === subjectPersonId;
@@ -518,7 +519,16 @@ export async function requestCrewAssignment(
   return db.transaction(async (tx): Promise<CrewWriteOutcome> => {
     // Nobody asks on somebody else's behalf: a request is a statement about
     // what *you* want to work, so `canManageRoster` buys nothing here.
-    if (!(await mayWriteFor(tx, input.shopId, input.actorPersonId, input.personId, false))) {
+    if (
+      !(await mayWriteFor(
+        tx,
+        input.shopId,
+        input.actorPersonId,
+        input.personId,
+        false,
+        CREWING_ROLES,
+      ))
+    ) {
       return { ok: false, reason: "not_allowed" };
     }
     const [trip] = await tx

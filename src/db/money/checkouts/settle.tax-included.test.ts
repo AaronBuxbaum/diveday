@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { attributableTotalCents, capturedTotalCents } from "@/db/money/checkout-shares";
 import {
   markCheckoutPaidBySessionId,
@@ -12,7 +12,7 @@ import {
   startInput,
 } from "@/db/money/checkouts.test-support";
 import { getBookingPayment } from "@/db/money/payments";
-import { fareCheckouts, shops } from "@/db/schema";
+import { checkoutBookingsOfEitherPurpose, fareCheckouts, shops } from "@/db/schema";
 import { setShopSwitches } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopPricesIncludeTax } from "@/lib/money/tax";
@@ -79,6 +79,61 @@ it("does not let included tax excuse a charge above the listed price", async () 
   expect(settled).toMatchObject({ settledTotalCents: ASKED, collectionNeedsReview: true });
 });
 
+describe("tax added on top", () => {
+  beforeEach(() => setShopSwitches(ctx.db, ctx.shop.id, { pricesIncludeTax: false }));
+
+  async function paidBeforeStripeGaveATotal() {
+    const { checkout } = await opened();
+    await markCheckoutPaidBySessionId(ctx.db, {
+      stripeSessionId: checkout.stripeSessionId,
+      settledTotalCents: null,
+      settledTaxCents: VAT,
+    });
+    return checkout.stripeSessionId;
+  }
+
+  it("still widens the ceiling when a replay leaves the tax out", async () => {
+    const sessionId = await paidBeforeStripeGaveATotal();
+    expect(
+      await markCheckoutPaidBySessionId(ctx.db, {
+        stripeSessionId: sessionId,
+        settledTotalCents: ASKED + VAT,
+      }),
+    ).toMatchObject({
+      settledTotalCents: ASKED + VAT,
+      taxCents: VAT,
+      collectionNeedsReview: false,
+    });
+  });
+
+  it("does not when the replay says there was none", async () => {
+    const sessionId = await paidBeforeStripeGaveATotal();
+    expect(await paid(sessionId, ASKED + VAT, 0)).toMatchObject({
+      settledTotalCents: ASKED,
+      collectionNeedsReview: true,
+    });
+  });
+});
+
+it.each([
+  ["less tax than was paid", ASKED, VAT, false],
+  ["a payment that was all tax", 500, 500, false],
+  ["no tax at all", ASKED, null, false],
+  ["tax on a payment of nothing", 0, 5, true],
+  ["more tax than was asked, and no total", null, ASKED + 1, true],
+])("logs %s only when Stripe's figures cannot both be right", async (_why, total, tax, logs) => {
+  const { checkout } = await opened();
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: checkout.stripeSessionId,
+    settledTotalCents: total,
+    settledTaxCents: tax,
+  });
+  const lines = logged.mock.calls.map(([line]) => String(line));
+  logged.mockRestore();
+  expect(lines.some((line) => line.includes("checkout.tax_over_total"))).toBe(logs);
+});
+
 it("never counts included tax twice when Stripe gives no total", async () => {
   const { checkout } = await opened();
   const row = { ...checkout, settledTotalCents: null, taxCents: VAT };
@@ -106,4 +161,17 @@ it("saves an answer that matches the country as no answer, so a later address st
   const shop = await getShopById(ctx.db, ctx.shop.id);
   expect(shop?.pricesIncludeTax).toBe(false);
   expect(shop && shopPricesIncludeTax(shop)).toBe(false);
+});
+
+it("records no tax on any seat when Stripe reports none", async () => {
+  const { checkout } = await opened();
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: checkout.stripeSessionId,
+    settledTotalCents: ASKED,
+  });
+  const rows = await ctx.db
+    .select({ taxCents: checkoutBookingsOfEitherPurpose.taxCents })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
+  expect(rows.map((row) => row.taxCents)).toEqual([0, 0]);
 });

@@ -839,17 +839,16 @@ export async function seededTripId(
 export async function openSettingsRail(page: Page): Promise<Locator> {
   const rail = page.getByRole("navigation", { name: "Settings sections" });
   await expect(rail).toBeVisible();
-  // A row clicked while the rail still moves its current row into view lands on its neighbour.
-  await expect(rail.locator("[data-settings-rail-scroller]")).toHaveAttribute(
-    "data-rail-settled",
-    "",
-  );
+  // A row clicked while the rail still moves lands on its neighbour.
+  await expect(rail.locator("[data-settings-rail-scroller][data-rail-settled]")).toHaveCount(1);
   return rail;
 }
 
 export async function openSettingsRow(page: Page, heading: string) {
   const rail = await openSettingsRail(page);
-  await rail.getByRole("link", { name: heading, exact: true }).click();
+  const row = rail.getByRole("link", { name: heading, exact: true });
+  if (!(await row.count())) await rail.getByRole("button", { name: "Everything else" }).click();
+  await row.click();
   const details = page
     .locator("details")
     .filter({ has: page.getByRole("heading", { level: 3, name: heading, exact: true }) })

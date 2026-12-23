@@ -1,0 +1,90 @@
+{
+  "naui": {
+    "path": "/services/verify diver certification/",
+    "boxes": [
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "search by _ search by _ enter first"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "search by _ search by _ enter last"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "search by dob search by dob enter date"
+      }
+    ],
+    "password": false,
+    "captcha": false
+  },
+  "sdi": {
+    "path": "/cert search/",
+    "boxes": [
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "_ dob _ dob"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "_ first name _ first name"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "_ last name _ last name"
+      }
+    ],
+    "password": false,
+    "captcha": false
+  },
+  "gue": {
+    "path": "/verifycard",
+    "boxes": [
+      {
+        "tag": "select",
+        "type": "select",
+        "words": "_ select _ select _"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "cert id"
+      }
+    ],
+    "password": false,
+    "captcha": false
+  },
+  "cmas": {
+    "path": "/certifications",
+    "boxes": [
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "code cmas code cmas enter the cmas code"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "name name enter given name given name"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "surname surname enter family name family name"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "words": "_"
+      }
+    ],
+    "password": false,
+    "captcha": false
+  }
+}

@@ -427,6 +427,7 @@
       "emailCta": "Email {email}"
     },
     "groups": {
+      "basics": "Basics",
       "shop": "Shop",
       "team": "Team",
       "bookings": "Bookings",
@@ -437,7 +438,8 @@
       "data": "Your data"
     },
     "rail": {
-      "ariaLabel": "Settings sections"
+      "ariaLabel": "Settings sections",
+      "overview": "Overview"
     },
     "whatsapp": {
       "heading": "WhatsApp"
@@ -483,7 +485,7 @@
       "padiChecks": {
         "heading": "PADI checks (beta)",
         "label": "Check PADI certifications and eLearning with the extension",
-        "description": "Check a diver’s PADI card and eLearning in one click, with the DiveDay extension."
+        "description": "Check a diver’s PADI card and eLearning in one click, and fill in PADI’s student form for a card you issued, with the DiveDay extension."
       },
       "claudeSuggestions": {
         "heading": "AI suggestions",
@@ -783,7 +785,8 @@
         "disconnected": "Disconnected"
       },
       "lastSeen": "last worked {date}"
-    }
+    },
+    "everythingElse": "Everything else"
   },
   "dockDay": {
     "save": "Save",
@@ -840,6 +843,7 @@
       "divemaster": "Divemaster",
       "captain": "Captain",
       "crew": "Crew",
+      "desk": "Front desk",
       "diver": "Diver"
     },
     "jobWithRatings": "{job} ({ratings})",
@@ -1038,7 +1042,7 @@
   },
   "crewSheet": {
     "heading": "Crew sheet",
-    "description": "Departures worked, hours, and each crew member’s share of the month’s tips, as one CSV.",
+    "description": "Departures, days, hours, students taught, students certified, and each crew member’s share of the month’s tips, as one CSV.",
     "note": "It records the month as it happened; what anyone is owed is your bookkeeper’s call.",
     "monthLabel": "Month",
     "download": "Download crew sheet",
@@ -1046,7 +1050,10 @@
       "person": "Crew member",
       "roles": "Role",
       "departures": "Departures",
+      "days": "Days",
       "hours": "Hours",
+      "taught": "Students taught",
+      "certified": "Students certified",
       "tips": "Tips",
       "currency": "Currency"
     },
@@ -1550,10 +1557,17 @@
     "buddyCredit": "Set the buddy credit",
     "groups": {
       "diving": "Diving",
-      "bookings": "Bookings and money",
-      "divers": "Divers",
-      "crew": "Crew and gear",
-      "claude": "AI"
+      "bookings": "Bookings",
+      "money": "Prices and tips",
+      "website": "Your public pages",
+      "crew": "Crew and desk"
+    },
+    "groupHints": {
+      "diving": "How you dive and what you record about it.",
+      "bookings": "The ways a diver gets a seat and hears about it.",
+      "money": "What changes the price a diver pays.",
+      "website": "What divers see before and after they dive with you.",
+      "crew": "What helps your team run the day."
     }
   },
   "tripDefaults": {

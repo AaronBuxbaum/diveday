@@ -16,6 +16,7 @@ import { addCredentialsSecret } from "./stack/credentials-secret";
 import { addGithubCi } from "./stack/github-ci";
 import { addManualActions } from "./stack/manual-actions";
 import { addObservability } from "./stack/observability";
+import { addPlatformHealth } from "./stack/platform-health";
 import { readPreamble } from "./stack/preamble";
 import { addRegSuit } from "./stack/reg-suit";
 import { addRetireAccessKeys } from "./stack/retire-access-keys";
@@ -45,6 +46,7 @@ export class InfraStack extends cdk.Stack {
     const c6 = { ...c5, ...addBackups.call(this, c5) };
     addAddressLookup.call(this, c6);
     const c7 = { ...c6, ...addObservability.call(this, c6) };
+    addPlatformHealth.call(this, c7);
     addRetireAccessKeys.call(this, c7);
     const c8 = { ...c7, ...addCredentialsSecret.call(this, c7) };
     const manual = addManualActions.call(this, c8);

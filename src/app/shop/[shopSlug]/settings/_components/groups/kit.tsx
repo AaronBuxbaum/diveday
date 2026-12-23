@@ -36,6 +36,7 @@ export type SettingsView = {
 type SettingsGroupSpec = (typeof SETTINGS_GROUPS)[number];
 
 export const [
+  BASICS_GROUP,
   SHOP_GROUP,
   TEAM_GROUP,
   BOOKINGS_GROUP,

@@ -1,0 +1,28 @@
+{
+  "eyebrow": "Platform health",
+  "title": "Platform health",
+  "headline": "{red, plural, =0 {Everything is fine} one {# thing needs a look} other {# things need a look}}",
+  "checked": "Last read {time}. Dates are in UTC.",
+  "neverChecked": "Not read yet. The first read is Monday morning, UTC. Dates are in UTC.",
+  "signals": "Services",
+  "crons": "Scheduled jobs",
+  "signal": {
+    "last_dump": "Database dump",
+    "restore_drill": "Restore drill",
+    "cloudwatch_alarms": "CloudWatch alarms",
+    "sentry_issues": "Unresolved Sentry issues",
+    "pending_approvals": "GitHub approvals waiting",
+    "critical_advisories": "Critical security advisories",
+    "scheduled_workflows": "Scheduled workflows red or stuck",
+    "infra_drift": "Infrastructure deployed"
+  },
+  "state": {
+    "ok": "OK",
+    "attention": "Needs a look",
+    "open": "{count} open",
+    "not_connected": "Not connected",
+    "unreadable": "Couldn’t be read",
+    "never": "No record yet",
+    "late": "Late"
+  }
+}

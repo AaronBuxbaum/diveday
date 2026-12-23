@@ -403,6 +403,7 @@ export function rowOutstanding(
               ? {
                   kind: issuedCard.kind,
                   certificationId: issuedCard.certificationId,
+                  processing: issuedCard.processing,
                   agency: processingAgencyName(issuedCard.agency, t),
                   doneLine: issuedCard.processedAt
                     ? t("trips.roster.processedLine", {

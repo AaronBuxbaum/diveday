@@ -1,5 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { getMonthDeparturesWithEmptySeats } from "@/features/bookings/open-seats";
+import { assembleCrewSheet, crewSheetForMonth } from "@/features/crew-and-boats/crew-sheet";
 import { getMonthMoneyDetail } from "@/features/reports/report-lines";
 import {
   crewCountsByTrip,
@@ -29,7 +30,7 @@ export async function getReportsFloor(db: AppDb, shopId: string, currency: strin
  * The month report's question in one call, once the month is chosen: its
  * totals, one page of its departures with their crew counts, the baseline
  * window's totals, the money detail, the departures that left with empty
- * seats, and, while the month is under way, its sailed half.
+ * seats, who worked them, and, while the month is under way, its sailed half.
  */
 export async function getReportsMonth(
   db: AppDb,
@@ -43,27 +44,30 @@ export async function getReportsMonth(
     shopMoney: ShopMoney;
     baselineWindow: { start: Date; end: Date } | null;
     underWay: boolean;
+    locale: string;
   },
 ) {
-  const { month, start, end, now, page, shopMoney, baselineWindow, underWay } = input;
-  const [report, tripPage, baseline, moneyDetail, emptySeats, sailed] = await Promise.all([
-    getMonthlyReport(db, shopId, start, end, shopMoney),
-    pagedMonthlyReportTrips(db, shopId, start, end, { page }),
-    baselineWindow
-      ? getMonthlyReport(db, shopId, baselineWindow.start, baselineWindow.end, shopMoney)
-      : Promise.resolve(null),
-    getMonthMoneyDetail(db, {
-      shopId,
-      startUtc: start,
-      endUtc: end,
-      now,
-      shopMoney,
-      payoutMonth: month,
-    }),
-    // The departures that left with empty seats, on the debrief's own rule.
-    getMonthDeparturesWithEmptySeats(db, shopId, { startUtc: start, endUtc: end }, now),
-    underWay ? getMonthlyReport(db, shopId, start, now, shopMoney) : null,
-  ]);
+  const { month, start, end, now, page, shopMoney, baselineWindow, underWay, locale } = input;
+  const [report, tripPage, baseline, moneyDetail, emptySeats, sailed, crewSheet] =
+    await Promise.all([
+      getMonthlyReport(db, shopId, start, end, shopMoney),
+      pagedMonthlyReportTrips(db, shopId, start, end, { page }),
+      baselineWindow
+        ? getMonthlyReport(db, shopId, baselineWindow.start, baselineWindow.end, shopMoney)
+        : Promise.resolve(null),
+      getMonthMoneyDetail(db, {
+        shopId,
+        startUtc: start,
+        endUtc: end,
+        now,
+        shopMoney,
+        payoutMonth: month,
+      }),
+      // The departures that left with empty seats, on the debrief's own rule.
+      getMonthDeparturesWithEmptySeats(db, shopId, { startUtc: start, endUtc: end }, now),
+      underWay ? getMonthlyReport(db, shopId, start, now, shopMoney) : null,
+      crewSheetForMonth(db, shopId, shopMoney.timeZone, month, now),
+    ]);
   // How many crew were assigned per departure on this page: the number only,
   // never a cost, scoped to the ledger's own page of trips.
   const crewCounts = tripPage.trips.length
@@ -73,5 +77,6 @@ export async function getReportsMonth(
         tripPage.trips.map((trip) => trip.tripId),
       )
     : new Map<string, number>();
-  return { report, tripPage, baseline, moneyDetail, emptySeats, sailed, crewCounts };
+  const crewMonth = assembleCrewSheet({ ...crewSheet, locale }).filter((row) => row.personId);
+  return { report, tripPage, baseline, moneyDetail, emptySeats, sailed, crewCounts, crewMonth };
 }
