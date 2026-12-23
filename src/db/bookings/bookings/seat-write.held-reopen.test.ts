@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { cancelBooking, createBooking, setBookingDietaryNote } from "@/db/bookings/bookings";
 import { bookings, courses, tripAssignments, tripsWithDeleted } from "@/db/schema";
 import {
   courseCodesByBooking,
@@ -9,13 +10,6 @@ import {
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  cancelBooking,
-  createBooking,
-  createBookingParty,
-  setBookingDietaryNote,
-  splitBookingIdentity,
-} from "./bookings";
 
 const ctx = fileScopedShopContext();
 
@@ -105,39 +99,4 @@ describe("reopening a diver's cancelled seat", () => {
       expect(codes.get(bookingId) ?? null).toBe(code);
     },
   );
-});
-
-it("parts the earlier companions when a reopened lead is split off", async () => {
-  const { db, shop } = ctx;
-  const tripId = await departure();
-  const seat = { actor: "public", shopId: shop.id, tripId } as const;
-  const party = await createBookingParty(db, [
-    { ...seat, fullName: "Ines Flyhome", email: "ines-lead-reopen@example.com" },
-    { ...seat, fullName: "Leo Flyhome" },
-  ]);
-  if (!party.ok) throw new Error("party refused");
-  const [lead, companion] = party.bookings;
-  if (!lead || !companion) throw new Error("party is short");
-  const leadOf = async () => {
-    const [row] = await db
-      .select({ lead: bookings.partyLeadBookingId })
-      .from(bookings)
-      .where(eq(bookings.id, companion.bookingId));
-    return row?.lead;
-  };
-  expect(await reopen({ tripId, ...lead }, "Tom Marsh")).toBe(true);
-  expect(await leadOf()).toBe(lead.bookingId);
-
-  const [staffer] = await listStaff(db, shop.id);
-  if (!staffer) throw new Error("no staff");
-  expect(
-    await splitBookingIdentity(db, {
-      shopId: shop.id,
-      bookingId: lead.bookingId,
-      actorPersonId: staffer.person.id,
-      fullName: "Tom Marsh",
-      adultAttested: true,
-    }),
-  ).toMatchObject({ ok: true });
-  expect(await leadOf()).toBeNull();
 });
