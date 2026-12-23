@@ -51,9 +51,17 @@ type WebsiteFraming = {
   offer: { heading: DiverMessageKey; body: DiverMessageKey };
 };
 
+export type MigrationGuideSlug =
+  | "diveshop360"
+  | "eve"
+  | "fareharbor"
+  | "peek"
+  | "rezdy"
+  | "smartwaiver";
+
 export type MigrationGuide = {
   /** URL segment: /switching/<slug>. */
-  slug: string;
+  slug: MigrationGuideSlug;
   /** The incumbent's name as shops know it — a proper name, rendered as-is. */
   competitor: string;
   /** One-line description used on the hub card. */

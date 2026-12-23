@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
-import { spendOpenSightingsOfSeat } from "@/db/boarding/boarding-observations";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,

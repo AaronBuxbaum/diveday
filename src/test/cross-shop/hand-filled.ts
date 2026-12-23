@@ -108,15 +108,15 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/checkouts/reads.ts:heldForSeatByCheckout",
+    "money/checkout-shares.ts:heldForSeatByCheckout",
     (p) => [p.shop.id, p.values.checkoutBookingId, p.values.checkoutId],
   ],
   [
-    "money/checkouts/reads.ts:shareNotReturnedToSeat",
+    "money/checkout-shares.ts:shareNotReturnedToSeat",
     (p) => [p.shop.id, p.values.checkoutBookingId, p.values.checkoutId],
   ],
   [
-    "money/checkouts/reads.ts:countRefundToSeat",
+    "money/checkout-shares.ts:countRefundToSeat",
     (p) => [
       {
         shopId: p.shop.id,
@@ -127,7 +127,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/checkouts/reads.ts:capRefundsToSeats",
+    "money/checkout-shares.ts:capRefundsToSeats",
     (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0],
   ],
   [

@@ -478,7 +478,8 @@ async function handleCancelRequest(
   const { shopId, message, now, answer } = input;
   const personId = message.personId as string;
   const candidates = await cancellableBookings(db, shopId, personId, now);
-  if (candidates.length === 0) {
+  const [firstCandidate] = candidates;
+  if (!firstCandidate) {
     await stampIntent(db, shopId, message.id, "cancel");
     // Left unanswered: a diver asking to cancel something we cannot find is a
     // person who needs a person.
@@ -486,7 +487,7 @@ async function handleCancelRequest(
     return "nothing_to_cancel";
   }
 
-  let subject = candidates[0];
+  let subject = firstCandidate;
   if (candidates.length > 1) {
     // Never guess between two departures: with no thread or reminder to read, hand over.
     const fromThread = await threadedCandidate(db, shopId, message, candidates);

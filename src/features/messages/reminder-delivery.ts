@@ -267,8 +267,7 @@ export async function deliverReminderChannels(
       emailProvider: input.emailProvider,
     },
   );
-  for (let index = 0; index < input.emailWork.length; index += 1) {
-    const work = input.emailWork[index];
+  for (const [index, work] of input.emailWork.entries()) {
     const result = emailDeliveries[index];
     if (!result) {
       input.summary.skipped += 1;

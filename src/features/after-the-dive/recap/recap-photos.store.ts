@@ -29,6 +29,7 @@ import {
 import { isStaff } from "@/lib/accounts/authz";
 import { firstNameOf } from "@/lib/people/person-name";
 import { nowDate } from "@/lib/time/clock";
+import { bookingsLeftAtTheDock } from "./recap-dock.store";
 import { hasSentTripRecap } from "./recap-send.store";
 import {
   MAX_CREW_RECAP_PHOTOS_PER_TRIP,
@@ -36,7 +37,6 @@ import {
   MAX_RECAP_PHOTOS_PER_BOOKING,
   type RecapPhotoView,
 } from "./recap-types";
-import { bookingsLeftAtTheDock } from "./store";
 
 /**
  * A shared photo shows only to the sharer's own boat, and only while their seat

@@ -123,9 +123,9 @@ export function parseBrandColor(input: unknown): { value: string | null; valid: 
   if (input == null) return { value: null, valid: true };
   const raw = String(input).trim();
   if (raw === "") return { value: null, valid: true };
-  const match = /^#?([0-9a-fA-F]{6})$/.exec(raw);
-  if (!match) return { value: null, valid: false };
-  return { value: `#${match[1].toLowerCase()}`, valid: true };
+  const hex = /^#?([0-9a-fA-F]{6})$/.exec(raw)?.[1];
+  if (!hex) return { value: null, valid: false };
+  return { value: `#${hex.toLowerCase()}`, valid: true };
 }
 
 type Rgb = { r: number; g: number; b: number };

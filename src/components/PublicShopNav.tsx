@@ -26,10 +26,12 @@ export interface PublicShopNavItem {
  */
 export function activeNavIndex(pathname: string, items: readonly PublicShopNavItem[]): number {
   let best = -1;
+  let bestLength = -1;
   for (const [index, item] of items.entries()) {
     const matches = pathname === item.href || pathname.startsWith(`${item.href}/`);
-    if (matches && (best === -1 || item.href.length > items[best].href.length)) {
+    if (matches && item.href.length > bestLength) {
       best = index;
+      bestLength = item.href.length;
     }
   }
   return best;

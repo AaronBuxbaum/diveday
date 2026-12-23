@@ -5,11 +5,7 @@ import "@/test/harness";
 
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { createBooking } from "@/db/bookings/bookings";
-import {
-  currentSendActor,
-  type SendActor,
-  withSendActor,
-} from "@/db/messages/notifications/send-actor";
+import { currentSendActor, type SendActor, withSendActor } from "@/db/messages/send-actor";
 import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";

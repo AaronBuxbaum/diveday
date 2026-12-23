@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { type DemoPreview, demoPreviews, shops } from "@/db/schema/index";
 import { createDemoShop, dressPreviewShop } from "@/db/seed";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
 
@@ -43,7 +44,10 @@ export async function issuePreview(
         ...(input.position ?? {}),
       })
       .where(eq(shops.slug, slug));
-    const [shop] = await tx.select({ id: shops.id }).from(shops).where(eq(shops.slug, slug));
+    const shop = firstRow(
+      await tx.select({ id: shops.id }).from(shops).where(eq(shops.slug, slug)),
+      "the preview shop just created",
+    );
     const [preview] = await tx
       .insert(demoPreviews)
       .values({
@@ -59,7 +63,7 @@ export async function issuePreview(
       .returning();
     // The row first: the dress is read from it, here and after every reset.
     await dressPreviewShop(tx, shop.id, now);
-    return preview;
+    return mustExist(preview, "the preview just recorded");
   });
 }
 

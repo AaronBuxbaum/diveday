@@ -5,7 +5,7 @@ import {
 } from "@/db/boarding/erasure-coordinated-send";
 import type { AppDb } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
-import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
+import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-queued";
 import { notificationSendQueue, shops, trips, waiverRecords } from "@/db/schema";
 import {
   type Notification,
@@ -27,13 +27,13 @@ import {
   type TrackedNotification,
 } from "./delivery";
 import { rearmLostFlySafePayload, SENT_ONLY_BEFORE_DEPARTURE } from "./drain-checks";
+import { UNREADABLE_RETRY_MAX_ATTEMPTS } from "./drainable";
 import {
   logSendAbandoned,
   RETRY_QUEUE_MAX_ATTEMPTS,
   retryDueAt,
   sendAttemptsOf,
   thrownErrorDetail,
-  UNREADABLE_RETRY_MAX_ATTEMPTS,
 } from "./queue";
 import { withShopSender } from "./send";
 

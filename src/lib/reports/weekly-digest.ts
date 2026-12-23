@@ -7,6 +7,7 @@ import {
   calendarDateWeekday,
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 
 /**
@@ -29,8 +30,7 @@ export type DigestWeeks = {
 };
 
 function midnightUtc(date: CalendarDate, timeZone: string): Date {
-  const [year, month, day] = date.split("-").map(Number);
-  return wallTimeToUtc({ year, month, day, hour: 0, minute: 0 }, timeZone);
+  return wallTimeToUtc({ ...calendarDateParts(date), hour: 0, minute: 0 }, timeZone);
 }
 
 /** The Monday on or before `date`. */

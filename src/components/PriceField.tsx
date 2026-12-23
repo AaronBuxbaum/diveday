@@ -1,5 +1,5 @@
 import { type ForgivingCopy, ForgivingInput } from "@/components/ui/ForgivingInput";
-import { Field } from "@/components/ui/form";
+import { controlClass, Field } from "@/components/ui/form";
 import { currencySymbol, minorToMajor } from "@/lib/money/money";
 
 /**
@@ -35,6 +35,7 @@ export function PriceField({
   return (
     <Field label={label} hint={hint}>
       <ForgivingInput
+        className={controlClass}
         kind="money"
         id={id}
         name={name}

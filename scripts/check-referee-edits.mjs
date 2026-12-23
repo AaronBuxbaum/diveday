@@ -25,7 +25,7 @@
 //   node scripts/check-referee-edits.mjs --base <ref> [--head HEAD] --body-file <path> [--out <json>]
 //   node scripts/check-referee-edits.mjs --base <ref> --explain      (what to hand the reviewer)
 //
-// CI runs it in the safeguards job on every pull request, against the stack's base, and hands the
+// CI runs it in the `Reviews` job on every pull request, against the stack's base, and hands the
 // JSON to the risk card. Heuristics over source text, so it over-reports a little and says what it saw.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -33,7 +33,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { reviewLaunched, reviewsSection } from "./check-pr-body.mjs";
+import { reviewLaunched, reviewReceived, reviewsSection } from "./check-pr-body.mjs";
 import {
   areasOf,
   escapeHtml,
@@ -41,6 +41,7 @@ import {
   ruleFileKind,
   SNAPSHOT_FILE,
 } from "./guardrail-areas.mjs";
+import { isAncestor, localReceipts, postedReceipts } from "./review-receipt.mjs";
 import { bodySection } from "./risk-card.mjs";
 import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 import { parseNameStatus } from "./warn-untested-logic.mjs";
@@ -273,6 +274,39 @@ const addsExclusion = (file, hunks) =>
   file === "biome.json" &&
   hunks.some((hunk) => hunk.file === file && hunk.added.some((line) => /^\s*"!/.test(line)));
 
+const PINNED_ACTION =
+  /^(?<name>\s*(?:-\s+)?uses:\s+(?<repo>[\w.-]+\/[\w.-]+)(?:\/[\w.-]+)*)@(?<sha>[0-9a-f]{40})\s+#\s*(?<release>v\d+(?:\.\d+)*)\s*$/;
+const PINNED_SCHEMA =
+  /^(?<name>\s*"\$schema":\s*"https:\/\/biomejs\.dev\/schemas)\/(?<release>\d+\.\d+\.\d+)\/schema\.json",?\s*$/;
+const PINS = { ci: PINNED_ACTION, lint: PINNED_SCHEMA };
+
+function isOlderRelease(now, was) {
+  return now.localeCompare(was, "en", { numeric: true }) < 0;
+}
+
+/**
+ * Whether every changed line of a rule file is a pinned version moving forward in place. An action's
+ * new commit must be the one `releaseCommit(repo, release)` answers for the release beside it.
+ */
+export function onlyMovesVersions(file, hunks, releaseCommit) {
+  const pin = PINS[ruleFileKind(file)?.kind];
+  const own = hunks.filter((hunk) => hunk.file === file);
+  if (!pin || own.length === 0) return false;
+  const movesForward = (line, added) => {
+    const was = line.match(pin)?.groups;
+    const now = added.match(pin)?.groups;
+    if (!was || !now || was.name !== now.name) return false;
+    if (isOlderRelease(now.release, was.release)) return false;
+    return !now.repo || releaseCommit(now.repo, now.release) === now.sha;
+  };
+  return own.every(
+    ({ removed, added }) =>
+      removed.length > 0 &&
+      removed.length === added.length &&
+      removed.every((line, at) => movesForward(line, added[at])),
+  );
+}
+
 /** Rule files that decide what every later change is told or allowed to skip. */
 const JUDGES = new Set(["verdict", "allowlist", "policy"]);
 
@@ -304,7 +338,7 @@ const quoteProse = (text, limit = 220) => {
  *   hunks     parseHunks(-U0 patch over the changed files)
  *   body      the pull request body
  */
-export function refereeReport({ changes, before, after, hunks, body }) {
+export function refereeReport({ changes, before, after, hunks, body, releaseCommit = () => null }) {
   const statement = statementOf(body);
   const reason = statement
     ? `The author's reason: "${quoteProse(statement)}"`
@@ -493,6 +527,8 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     } else if (change.status === "D") {
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "removed" });
+    } else if (onlyMovesVersions(change.path, hunks, releaseCommit)) {
+      ruleEdits.push({ ...change, ...kind, how: "bumped" });
     } else if (kind.kind === "lint" && addsExclusion(change.path, hunks)) {
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "exempted" });
@@ -539,6 +575,10 @@ export function refereeReport({ changes, before, after, hunks, body }) {
           'A lint rule\'s scope gained an exclusion (a `"!…"` line): a file or folder it judged is now exempt',
           "Why may that path skip the rule?",
         ),
+      );
+    } else if (edit.how === "bumped") {
+      watch.push(
+        `Only a pinned version moved in ${edit.words} (${plural(edit.added, "line")} of \`${edit.path}\`).`,
       );
     } else if (edit.how === "grew") {
       watch.push(
@@ -587,9 +627,10 @@ export function refereeReport({ changes, before, after, hunks, body }) {
 
 /**
  * Whether the body answers for a loosening: a `## Rules changed` sentence, and a `referee-reviewer`
- * line under `## Reviews launched`. Returns the sentences to fix, empty when nothing loosened or it is answered.
+ * line under `## Reviews launched` unless
+ * its receipt is already here (`reviewed`). Returns the sentences to fix, empty when none.
  */
-export function refereeProblems({ loosens }, body) {
+export function refereeProblems({ loosens }, body, { reviewed = false } = {}) {
   if (loosens === 0) return [];
   const problems = [];
   if (!statementOf(body)) {
@@ -597,7 +638,7 @@ export function refereeProblems({ loosens }, body) {
       `This pull request loosens a rule (${plural(loosens, "change")}) and its "## Rules changed" section says nothing. Write one or two plain sentences: what got looser, and why that is safe. "none" is not an answer to a pull request that edits a test's expected answer, lowers a floor or edits a check.`,
     );
   }
-  if (!reviewLaunched(reviewsSection(body), REFEREE_AGENT)) {
+  if (!reviewed && !reviewLaunched(reviewsSection(body), REFEREE_AGENT)) {
     problems.push(
       `This pull request loosens a rule and its "## Reviews launched" section does not record a \`${REFEREE_AGENT}\` run. Launch it on the rule changes (\`node scripts/check-referee-edits.mjs --base origin/main --explain\` prints what to hand it) and write what it found; "not needed" is no answer once a rule loosened.`,
     );
@@ -628,6 +669,21 @@ function shown(rev, file) {
   }
 }
 
+/** The commit GitHub says an action's release tag points at, or null when it cannot answer. */
+function publishedCommit(repo, release) {
+  try {
+    return String(
+      readBounded("gh", ["api", `repos/${repo}/commits/${release}`, "--jq", ".sha"], {
+        encoding: "utf8",
+        timeoutMs: SUBPROCESS_TIMEOUTS.ghHookRead,
+        stdio: ["ignore", "pipe", "ignore"],
+      }),
+    ).trim();
+  } catch {
+    return null;
+  }
+}
+
 /** The report for `base...head`, with the git reads in one place. */
 export function reportFor({ base, head, body }) {
   const range = `${base}...${head}`;
@@ -648,13 +704,13 @@ export function reportFor({ base, head, body }) {
     added: numstat.get(file)?.added ?? 0,
     removed: numstat.get(file)?.removed ?? 0,
   }));
-  // Test files, for changed answers; product files, for new switched-off rules; biome.json, for
-  // an added exclusion.
   const interesting = changes
     .filter((change) => change.status !== "D")
     .filter(
       (change) =>
-        isTestFile(change.path) || /^src\//.test(change.path) || change.path === "biome.json",
+        isTestFile(change.path) ||
+        /^(?:src|\.github)\//.test(change.path) ||
+        change.path === "biome.json",
     )
     .map((change) => change.path);
   const patch =
@@ -665,6 +721,7 @@ export function reportFor({ base, head, body }) {
     after: (file) => shown(head, file),
     hunks: parseHunks(patch),
     body,
+    releaseCommit: publishedCommit,
   });
   return { report, changes, fork };
 }
@@ -682,6 +739,21 @@ function parseArgs(argv) {
     }
   }
   return args;
+}
+
+/** Whether a referee receipt counts for `head`, which is not HEAD: CI runs this from the base's worktree. */
+function refereeReceived({ fork, head }) {
+  const pr = Number(process.env.PR_NUMBER);
+  let posted = [];
+  if (Number.isInteger(pr) && pr > 0) {
+    try {
+      posted = postedReceipts(pr);
+    } catch (error) {
+      console.warn(`referee-edits: could not read review receipts on #${pr} — ${error.message}`);
+    }
+  }
+  const onBranch = (sha) => isAncestor(sha, head) && !isAncestor(sha, fork);
+  return reviewReceived(REFEREE_AGENT, [...localReceipts(), ...posted], onBranch, isAncestor);
 }
 
 function main() {
@@ -708,7 +780,8 @@ function main() {
     }
     return 0;
   }
-  const problems = refereeProblems(report, body);
+  const reviewed = report.loosens > 0 && refereeReceived({ fork, head: args.head });
+  const problems = refereeProblems(report, body, { reviewed });
   const json = {
     schema: 1,
     loosens: report.loosens,
