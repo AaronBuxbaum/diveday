@@ -417,10 +417,6 @@ async function writeSeat(
       .where(eq(bookings.id, existing.id));
     if (identityUnconfirmed) {
       await retireCourseCode(tx, { shopId: req.shopId, bookingId: existing.id });
-      await tx
-        .update(bookings)
-        .set({ partyLeadBookingId: null })
-        .where(and(eq(bookings.shopId, req.shopId), eq(bookings.partyLeadBookingId, existing.id)));
     }
     await settlePackageCoverage(tx, {
       shopId: req.shopId,

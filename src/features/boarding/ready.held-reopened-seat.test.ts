@@ -1,14 +1,18 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { planPartyTeams } from "@/db/boarding/buddy-teams";
 import {
   cancelBooking,
+  confirmBookingIdentity,
   createBooking,
   createBookingParty,
+  previewPartyCancel,
   selfCancelBooking,
   setBookingDietaryNote,
   setBookingHotelPickup,
   setBookingLastDived,
   setBookingPickupDetails,
+  splitBookingIdentity,
 } from "@/db/bookings/bookings";
 import { bookings, courses, tripAssignments, tripsWithDeleted } from "@/db/schema/index";
 import {
@@ -17,7 +21,13 @@ import {
   recordCourseCodes,
 } from "@/db/training/course-codes";
 import { createTrip, listStaff } from "@/db/trips/trips";
-import { issuePartySeatClaims } from "@/features/bookings/seat-claims";
+import {
+  getClaimPageState,
+  issuePartySeatClaims,
+  openMinorSeatWaiver,
+  partySeatsKeptAfterLeadCancel,
+  partySeatWaiverKey,
+} from "@/features/bookings/seat-claims";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import {
   courseNextStepForBooking,
@@ -26,6 +36,7 @@ import {
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { getBookedCard, getReadyPageData } from "./ready";
+import { markBookingRunningLate } from "./running-late";
 
 const ctx = fileScopedShopContext();
 
@@ -181,12 +192,18 @@ async function leadReopenedAs(typedName: string) {
   const seat = { actor: "public", shopId: shop.id, tripId: trip.id } as const;
   const party = await createBookingParty(db, [
     { ...seat, fullName: "Ines Flyhome", email: "ines-party@example.com" },
-    { ...seat, fullName: "Mia Flyhome" },
+    { ...seat, fullName: "Leo Flyhome" },
+    { ...seat, fullName: "Mia Flyhome", minorDeclared: true },
   ]);
   if (!party.ok) throw new Error("party refused");
-  const [lead, member] = party.bookings;
-  if (!lead || !member) throw new Error("party is short");
-  await cancelBooking(db, shop.id, lead.bookingId);
+  const [lead, leo, member] = party.bookings;
+  if (!lead || !leo || !member) throw new Error("party is short");
+  const leadId = lead.bookingId;
+  const claims = () => issuePartySeatClaims(db, { shopId: shop.id, leadBookingId: leadId });
+  const memberToken = (await claims()).find((claim) => claim.bookingId === member.bookingId)?.claim
+    ?.token;
+  if (!memberToken) throw new Error("no claim link");
+  await cancelBooking(db, shop.id, leadId);
   const reopened = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,
@@ -195,37 +212,147 @@ async function leadReopenedAs(typedName: string) {
     fromNameMatch: { typedName },
   });
   if (!reopened.ok) throw new Error(reopened.reason);
-  expect(reopened.bookingId).toBe(lead.bookingId);
-  const claims = await issuePartySeatClaims(db, {
-    shopId: shop.id,
-    leadBookingId: lead.bookingId,
-  });
+  expect(reopened.bookingId).toBe(leadId);
   return {
-    leadId: lead.bookingId,
+    leadId,
+    leoId: leo.bookingId,
     memberId: member.bookingId,
-    companions: claims.map((claim) => claim.seatName),
+    memberToken,
+    tripId: trip.id,
+    startsAt,
+    companions: async () => (await claims()).map((claim) => claim.seatName),
   };
 }
 
+async function partyKeys(party: { tripId: string; leoId: string; memberId: string }) {
+  const { parties } = await planPartyTeams(ctx.db, ctx.shop.id, party.tripId);
+  return [parties.get(party.leoId), parties.get(party.memberId)];
+}
+
 describe("reopening a party lead's cancelled seat", () => {
-  it("leaves the companions' seats alone when the seat is held", async () => {
+  it("shows the held seat no companion, and its cancel leaves them booked", async () => {
     const { db, shop } = ctx;
-    const { leadId, memberId, companions } = await leadReopenedAs("Tom Marsh");
-    expect(companions).toEqual([]);
-    const cancelled = await selfCancelBooking(db, {
-      shopId: shop.id,
-      bookingId: leadId,
-      withUnclaimedParty: true,
+    const { leadId, leoId, memberId, companions } = await leadReopenedAs("Tom Marsh");
+    const lead = { shopId: shop.id, leadBookingId: leadId };
+    expect(await companions()).toEqual([]);
+    expect(await previewPartyCancel(db, { ...lead, now: nowDate() })).toEqual({
+      goes: 0,
+      stays: 0,
     });
-    expect(cancelled).toMatchObject({ ok: true });
-    const [row] = await db
+    const minor = { ...lead, seatBookingId: memberId };
+    expect(await openMinorSeatWaiver(db, minor)).toEqual({ ok: false });
+    expect(await partySeatWaiverKey(db, minor)).toBeNull();
+    expect(
+      await selfCancelBooking(db, {
+        shopId: shop.id,
+        bookingId: leadId,
+        withUnclaimedParty: true,
+      }),
+    ).toEqual({ ok: true });
+    expect(await partySeatsKeptAfterLeadCancel(db, lead)).toEqual([]);
+    expect(await companions()).toEqual([]);
+    const rows = await db
       .select({ status: bookings.status })
       .from(bookings)
-      .where(eq(bookings.id, memberId));
-    expect(row?.status).toBe("booked");
+      .where(inArray(bookings.id, [leoId, memberId]));
+    expect(rows).toEqual([{ status: "booked" }, { status: "booked" }]);
+  });
+
+  it("keeps the companions' own claim links and their party", async () => {
+    const party = await leadReopenedAs("Tom Marsh");
+    expect(await getClaimPageState(ctx.db, party.memberToken)).toMatchObject({
+      kind: "claimable",
+      data: { parentCanSign: false },
+    });
+    expect(await partyKeys(party)).toEqual([party.leadId, party.leadId]);
+  });
+
+  it("marks only the held seat late from its own link", async () => {
+    const { db, shop } = ctx;
+    const { leadId, leoId, memberId, startsAt } = await leadReopenedAs("Tom Marsh");
+    const now = new Date(startsAt.getTime() - HOUR_MS / 2);
+    expect(
+      await markBookingRunningLate(db, { shopId: shop.id, bookingId: leadId, now }),
+    ).toMatchObject({ status: "marked" });
+    const rows = await db
+      .select({ lateAt: bookings.runningLateAt })
+      .from(bookings)
+      .where(inArray(bookings.id, [leoId, memberId]));
+    expect(rows).toEqual([{ lateAt: null }, { lateAt: null }]);
+  });
+
+  it("gives the lead their party back when the desk confirms them", async () => {
+    const { db, shop } = ctx;
+    const { leadId, companions } = await leadReopenedAs("Tom Marsh");
+    const actorPersonId = await staffer();
+    expect(
+      await confirmBookingIdentity(db, { shopId: shop.id, bookingId: leadId, actorPersonId }),
+    ).toBe(true);
+    expect(await companions()).toEqual(["Leo Flyhome", "Mia Flyhome"]);
+  });
+
+  it("parts the companions from the held diver when the desk splits them off", async () => {
+    const { db, shop } = ctx;
+    const party = await leadReopenedAs("Tom Marsh");
+    expect(await splitOff(party.leadId)).toMatchObject({ ok: true });
+    expect(await party.companions()).toEqual([]);
+    expect(await partyKeys(party)).not.toContain(party.leadId);
+    expect(
+      await selfCancelBooking(db, {
+        shopId: shop.id,
+        bookingId: party.leadId,
+        withUnclaimedParty: true,
+      }),
+    ).toEqual({ ok: true, party: { cancelled: [], stayed: [] } });
   });
 
   it("keeps the party when the lead rebooks under their own name", async () => {
-    expect((await leadReopenedAs("Ines Flyhome")).companions).toEqual(["Mia Flyhome"]);
+    const { companions } = await leadReopenedAs("Ines Flyhome");
+    expect(await companions()).toEqual(["Leo Flyhome", "Mia Flyhome"]);
   });
+});
+
+async function staffer() {
+  const [someone] = await listStaff(ctx.db, ctx.shop.id);
+  if (!someone) throw new Error("no staff");
+  return someone.person.id;
+}
+
+async function splitOff(bookingId: string) {
+  return splitBookingIdentity(ctx.db, {
+    shopId: ctx.shop.id,
+    bookingId,
+    actorPersonId: await staffer(),
+    fullName: "Tom Marsh",
+    adultAttested: true,
+  });
+}
+
+it("leaves a split diver the friends they booked themselves", async () => {
+  const { db, shop } = ctx;
+  const startsAt = new Date(nowDate().getTime() + 480 * HOUR_MS);
+  const trip = await createTrip(db, {
+    shopId: shop.id,
+    title: "Own party",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    capacity: 6,
+    plannedDives: 1,
+  });
+  if (!trip) throw new Error("createTrip refused");
+  const seat = { actor: "public", shopId: shop.id, tripId: trip.id } as const;
+  const party = await createBookingParty(db, [
+    { ...seat, fullName: "Tom Marsh", email: "tom-party@example.com" },
+    { ...seat, fullName: "Ana Marsh" },
+  ]);
+  if (!party.ok) throw new Error("party refused");
+  const leadId = party.bookings[0]?.bookingId;
+  if (!leadId) throw new Error("no lead");
+  await db
+    .update(bookings)
+    .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Tom Marsh" })
+    .where(eq(bookings.id, leadId));
+  expect(await splitOff(leadId)).toMatchObject({ ok: true });
+  const claims = await issuePartySeatClaims(db, { shopId: shop.id, leadBookingId: leadId });
+  expect(claims.map((claim) => claim.seatName)).toEqual(["Ana Marsh"]);
 });

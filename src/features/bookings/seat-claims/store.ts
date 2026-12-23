@@ -10,7 +10,6 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
@@ -23,6 +22,7 @@ import {
   verifyBookingCapability,
 } from "@/db/bookings/booking-capabilities";
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
+import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
@@ -495,8 +495,6 @@ export type PartySeatClaim = {
   payableBalance: boolean;
 };
 
-const partyLead = alias(bookings, "party_lead");
-
 /**
  * Authorization is the caller's verified capability over the lead booking; only seats with that `party_lead_booking_id` in this shop are reachable. Links are recomputed each render, so a reload writes nothing. After departure no links are minted.
  * Ordered seat time, name, then booking id: a party's seats share one millisecond, so a uuid tiebreak alone flipped the panel's order. `full_name`'s ICU collation orders names, but not alphabetically as a user would search.
@@ -564,10 +562,13 @@ export async function issuePartySeatClaims(
       waiverRecords,
       and(eq(waiverRecords.bookingId, bookings.id), isNull(waiverRecords.supersededAt)),
     )
-    // The lead's departure beside every seat: a moved seat does not go with the lead's cancel.
-    .leftJoin(
+    .innerJoin(
       partyLead,
-      and(eq(partyLead.id, bookings.partyLeadBookingId), eq(partyLead.shopId, input.shopId)),
+      and(
+        eq(partyLead.id, bookings.partyLeadBookingId),
+        eq(partyLead.shopId, input.shopId),
+        isNull(partyLead.identityUnconfirmedAt),
+      ),
     )
     .where(
       and(
@@ -689,7 +690,7 @@ async function leadSigningContext(
     .from(bookings)
     .innerJoin(people, and(eq(people.id, bookings.personId), isNull(people.anonymizedAt)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(and(eq(bookings.id, leadBookingId), eq(bookings.shopId, shopId)))
+    .where(leadMayActForParty(shopId, leadBookingId))
     .limit(1);
   return row ? { leadEmail: row.email, timezone: row.timezone } : null;
 }
@@ -872,7 +873,7 @@ export async function partySeatsKeptAfterLeadCancel(
   const [lead] = await db
     .select({ tripId: bookings.tripId })
     .from(bookings)
-    .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
+    .where(leadMayActForParty(input.shopId, input.leadBookingId))
     .limit(1);
   if (!lead) return [];
   const rows = await db

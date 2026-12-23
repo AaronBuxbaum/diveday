@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, isNull, lte, ne, not, or } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
+import { leadMayActForParty, partyLead } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine, recordDiverActivity } from "@/db/platform/operations";
@@ -193,6 +194,7 @@ async function stampWithParty(
   const party = await db
     .select({ id: bookings.id, personId: bookings.personId })
     .from(bookings)
+    .innerJoin(partyLead, leadMayActForParty(shopId, bookingId, partyLead))
     .where(
       and(
         eq(bookings.shopId, shopId),
