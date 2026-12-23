@@ -29,6 +29,7 @@ export const GUARDS = [
   ["route-doors", "check-route-doors.mjs"],
   ["client-values", "check-client-values.mjs"],
   ["id-params", "check-id-params.mjs"],
+  ["type-casts", "check-type-casts.mjs"],
   ["form-controls", "check-form-controls.mjs"],
   ["voice", "check-voice.mjs"],
   ["db-concurrency", "check-db-concurrency.mjs"],
@@ -207,6 +208,7 @@ export const RULE_FILES = {
     "architecture",
     "import-cycles",
     "id-params",
+    "type-casts",
     "assist-prompts",
   ],
   i18n: [
