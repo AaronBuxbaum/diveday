@@ -121,13 +121,14 @@ export function verifyRollCallWitness(
       return null;
     const frontier = canonicalFrontier(decoded[2]);
     if (!frontier || JSON.stringify(frontier) !== JSON.stringify(decoded[2])) return null;
-    if (decoded.length === 4 && (typeof decoded[3] !== "string" || !uuid.test(decoded[3])))
-      return null;
+    const originalPersonId: unknown = decoded[3];
+    const namesPerson = typeof originalPersonId === "string" && uuid.test(originalPersonId);
+    if (decoded.length === 4 && !namesPerson) return null;
     return {
       meetingGeneration: decoded[0],
       assignmentGeneration: decoded[1],
       frontier,
-      ...(decoded.length === 4 ? { originalPersonId: decoded[3] as string } : {}),
+      ...(namesPerson ? { originalPersonId } : {}),
     };
   } catch {
     return null;

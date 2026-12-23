@@ -366,7 +366,7 @@ function useSelectedSection(groups: readonly SettingsRailGroupView[]): string | 
       );
     };
     const selectionChanged = (event: Event) => {
-      const selected = String((event as CustomEvent<unknown>).detail);
+      const selected = String(event instanceof CustomEvent ? event.detail : undefined);
       const group = SETTINGS_GROUPS.find(({ id }) => `group:${id}` === selected);
       setSectionId(sections.find((id) => id === selected) ?? group?.id ?? null);
     };

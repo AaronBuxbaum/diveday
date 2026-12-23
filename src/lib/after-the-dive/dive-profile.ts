@@ -34,8 +34,7 @@ export function profileStats(samples: readonly ProfileSample[]): ProfileStats | 
   if (!first || !last) return null;
   let deepest = first;
   let weighted = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const sample = samples[i] as ProfileSample;
+  for (const [i, sample] of samples.entries()) {
     if (sample.meters > deepest.meters) deepest = sample;
     const next = samples[i + 1];
     if (next) weighted += ((sample.meters + next.meters) / 2) * (next.seconds - sample.seconds);

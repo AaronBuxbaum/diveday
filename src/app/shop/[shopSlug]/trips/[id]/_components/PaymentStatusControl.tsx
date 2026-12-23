@@ -15,6 +15,7 @@ import {
   type MarkRetry,
 } from "@/lib/money/payment-marks";
 import { paymentTransitionAllowed } from "@/lib/money/payment-transition";
+import { keysOf } from "@/lib/platform/typed-record";
 import { formatMoneyCents } from "@/lib/time/format";
 import { PAYMENT_METHOD_WORDS, PAYMENT_STATUS_WORDS } from "./payment-words";
 
@@ -135,7 +136,10 @@ export function PaymentStatusControl({
   return (
     <form
       action={(formData) => {
-        setOptimisticStatus((formData.get("status") as PaymentStatus) ?? status);
+        const posted = formData.get("status");
+        setOptimisticStatus(
+          keysOf(PAYMENT_STATUS_WORDS).find((known) => known === posted) ?? status,
+        );
         return action(formData);
       }}
       className="flex flex-wrap items-center gap-2"
@@ -166,7 +170,12 @@ export function PaymentStatusControl({
             name={isHandMarkStatus(picked) ? "status" : undefined}
             aria-label={t("trips.roster.paymentStatusLabel")}
             value={picked}
-            onChange={(event) => setPicked(event.target.value as PaymentStatus)}
+            onChange={(event) => {
+              const next = keysOf(PAYMENT_STATUS_WORDS).find(
+                (known) => known === event.target.value,
+              );
+              if (next) setPicked(next);
+            }}
             className={controlClass}
           >
             {/* The booking's current status is always among the options, even
@@ -175,7 +184,7 @@ export function PaymentStatusControl({
                 showing the *first* option instead — and one tap of Update would
                 silently move a free seat to unpaid. Order comes from the word
                 map, so the list reads the same for everyone who sees it. */}
-            {(Object.keys(PAYMENT_STATUS_WORDS) as PaymentStatus[])
+            {keysOf(PAYMENT_STATUS_WORDS)
               .filter(
                 (value) =>
                   value === status ||

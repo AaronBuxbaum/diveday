@@ -8,7 +8,7 @@ import { getDb } from "@/db/client";
 import { defineTokenAction, go, throttledLinkDoor } from "@/features/platform/token-action";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
-import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
+import { passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
 
 /**
  * Consumes the invite token and activates the account atomically — a failure between the two must
@@ -25,9 +25,7 @@ export const acceptStaffInvite = defineTokenAction({
     const base = `/invite/${token}`;
     const parsed = passwordConfirmSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) {
-      const code: PasswordConfirmErrorCode | "invalid_input" =
-        (parsed.error.issues[0]?.message as PasswordConfirmErrorCode | undefined) ??
-        "invalid_input";
+      const code = parsed.error.issues[0]?.message ?? "invalid_input";
       return go(`${base}?error=${encodeURIComponent(code)}`);
     }
 

@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   count,
@@ -15,8 +16,10 @@ import { createDemoShop, DEMO_SHOP_TIMEZONE, enforceMintedDemoCap } from "@/db/s
 import { shopDayOf } from "@/lib/day/shop-day";
 import { generateDemoShopIdentity } from "@/lib/demo/demo-identity";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { resealCopiedEvidence } from "./copied-evidence";
+import { keyColumns } from "./key-columns";
 
 /**
  * A visitor's demo shop, minted by copying a shop this process already built
@@ -147,6 +150,8 @@ export async function mintDemoShop(
   return minted;
 }
 
+const rowList = z.array(z.record(z.string(), z.unknown()));
+
 /** The database's own words when a query failed, never the statement, which names every column. */
 function refusalReason(error: unknown): string {
   const cause = error instanceof Error ? error.cause : undefined;
@@ -204,7 +209,10 @@ async function capture(tx: DbExecutor, minted: MintedDemo, day: string): Promise
             ? [
                 {
                   table: key.child,
-                  column: key.childColumns[key.parentColumns.indexOf(column)] as string,
+                  column: mustExist(
+                    key.childColumns[key.parentColumns.indexOf(column)],
+                    `the column of ${key.child} naming ${table.name}.${column}`,
+                  ),
                 },
               ]
             : [],
@@ -235,9 +243,10 @@ async function capture(tx: DbExecutor, minted: MintedDemo, day: string): Promise
         tables
           .map((table) => {
             const copy = copies.get(table.name);
+            const [onlyKey, ...otherKeys] = table.primaryKey;
             const key =
-              table.primaryKey.length === 1
-                ? `array(select ${q(table.primaryKey[0] as string)}::text from ${copy})`
+              onlyKey !== undefined && otherKeys.length === 0
+                ? `array(select ${q(onlyKey)}::text from ${copy})`
                 : "array[]::text[]";
             return `select ${literal(table.name)} as name, coalesce(jsonb_agg(to_jsonb(c)), '[]'::jsonb)::text as json, ${key} as ids from ${copy} c`;
           })
@@ -263,7 +272,7 @@ async function capture(tx: DbExecutor, minted: MintedDemo, day: string): Promise
           )
           .map(q)
           .join(", "),
-        json: (byName.get(table.name) as { json: string }).json,
+        json: mustExist(byName.get(table.name), `the rows of ${table.name}`).json,
       })),
       ids: [
         ...new Set(
@@ -282,7 +291,11 @@ async function capture(tx: DbExecutor, minted: MintedDemo, day: string): Promise
           savepoint,
           sql`select id from public.shops where slug = ${copied.slug}`,
         );
-        const written = await ownedCounts(savepoint, withShop, (again as { id: string }).id);
+        const written = await ownedCounts(
+          savepoint,
+          withShop,
+          mustExist(again, "the copied shop").id,
+        );
         for (const [name, rowsOwned] of template.owned) {
           if (written.get(name) !== rowsOwned) {
             throw new Error(
@@ -321,7 +334,7 @@ async function writeCopy(tx: DbExecutor, template: Template): Promise<MintedDemo
   for (const table of template.tables) {
     const target = pub(table.name);
     await tx.execute(
-      sql`insert into ${sql.raw(target)} (${sql.raw(table.columns)}) select ${sql.raw(table.columns)} from jsonb_populate_recordset(null::${sql.raw(target)}, ${swap(json.get(table.name) as string)}::jsonb)`,
+      sql`insert into ${sql.raw(target)} (${sql.raw(table.columns)}) select ${sql.raw(table.columns)} from jsonb_populate_recordset(null::${sql.raw(target)}, ${swap(mustExist(json.get(table.name), `the rows of ${table.name}`))}::jsonb)`,
     );
   }
   // A seal covers the ids and names just swapped: the copy's evidence is sealed over its own rows.
@@ -350,7 +363,7 @@ function freshTokens(
   for (const [name, columns] of Map.groupBy(template.tokens, (token) => token.table)) {
     const text = json.get(name);
     if (text === undefined) continue;
-    const list: Record<string, unknown>[] = JSON.parse(text);
+    const list = rowList.parse(JSON.parse(text));
     for (const { column } of columns) {
       for (const row of list) {
         const value = row[column];
@@ -383,11 +396,11 @@ async function renumbered(tx: DbExecutor, template: Template): Promise<Map<strin
   for (const { table, column, refs } of template.numbered) {
     const parsed = new Map<string, Record<string, unknown>[]>();
     for (const name of new Set(refs.map((ref) => ref.table))) {
-      parsed.set(name, JSON.parse(json.get(name) as string));
+      parsed.set(name, rowList.parse(JSON.parse(mustExist(json.get(name), `the rows of ${name}`))));
     }
     const old = [
       ...new Set(
-        (parsed.get(table) as Record<string, unknown>[]).map((row) => Number(row[column])),
+        mustExist(parsed.get(table), `the rows of ${table}`).map((row) => Number(row[column])),
       ),
     ].sort((a, b) => a - b);
     if (old.length === 0) continue;
@@ -397,7 +410,7 @@ async function renumbered(tx: DbExecutor, template: Template): Promise<Map<strin
     );
     const fresh = new Map(old.map((id, i) => [id, Number(given[i]?.id)]));
     for (const ref of refs) {
-      for (const row of parsed.get(ref.table) as Record<string, unknown>[]) {
+      for (const row of mustExist(parsed.get(ref.table), `the rows of ${ref.table}`)) {
         const value = row[ref.column];
         if (value !== null && value !== undefined) row[ref.column] = fresh.get(Number(value));
       }
@@ -432,14 +445,14 @@ function jsonText(text: string): string {
 function closure(tables: Table[], keys: ForeignKey[], copies: Map<string, string>): string {
   const byName = new Map(tables.map((table) => [table.name, table]));
   const steps = keys.map((key) => {
-    const child = byName.get(key.child) as Table;
+    const child = mustExist(byName.get(key.child), `the table ${key.child}`);
     const same =
       child.primaryKey.length > 0
         ? child.primaryKey.map((c) => `x.${q(c)} = c.${q(c)}`).join(" and ")
         : "x::text = c::text";
     const named = key.childColumns.map((c) => `c.${q(c)} is not null`).join(" and ");
-    const matching = key.childColumns
-      .map((c, i) => `p.${q(key.parentColumns[i] as string)} = c.${q(c)}`)
+    const matching = keyColumns(key)
+      .map(({ child: c, parent }) => `p.${q(parent)} = c.${q(c)}`)
       .join(" and ");
     return `insert into ${copies.get(key.child)} select c.* from ${pub(key.child)} c where ${named} and exists (select 1 from ${copies.get(key.parent)} p where ${matching}) and not exists (select 1 from ${copies.get(key.child)} x where ${same}); get diagnostics n = row_count; if n > 0 then grew := true; end if;`;
   });

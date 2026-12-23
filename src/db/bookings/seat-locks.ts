@@ -9,34 +9,32 @@ import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
  * `lockSeat` takes the departure, then the seat: the one order every writer
  * that touches both takes (`seat-lock-order.postgres.test.ts`).
  */
-type LockableSeatQuery = { for(strength: LockStrength, config?: LockConfig): unknown };
+type LockableSeatQuery<Locked> = { for(strength: LockStrength, config?: LockConfig): Locked };
 
 type SeatRowLock = { strength?: "update" | "no key update"; of?: LockConfig["of"]; noWait?: true };
 
-export function lockSeatRows<Query extends LockableSeatQuery>(
-  query: Query,
+export function lockSeatRows<Locked>(
+  query: LockableSeatQuery<Locked>,
   lock: SeatRowLock = {},
-): ReturnType<Query["for"]> {
+): Locked {
   const { strength = "update", of, noWait } = lock;
   const config: LockConfig = noWait ? { of, noWait } : { of };
-  return query.for(strength, of || noWait ? config : undefined) as ReturnType<Query["for"]>;
+  return query.for(strength, of || noWait ? config : undefined);
 }
 
-type SeatRowsUnderDeparture = <Query extends LockableSeatQuery>(
-  query: Query,
+type SeatRowsUnderDeparture = <Locked>(
+  query: LockableSeatQuery<Locked>,
   of?: LockConfig["of"],
-) => ReturnType<Query["for"]>;
+) => Locked;
 
 const seatRowsUnderDeparture: SeatRowsUnderDeparture = (query, of) => lockSeatRows(query, { of });
 
-export async function lockDeparture<Query extends LockableSeatQuery>(
+export async function lockDeparture<Locked>(
   tx: DbExecutor,
-  departure: Query,
-): Promise<{ rows: Awaited<ReturnType<Query["for"]>>; seatRows: SeatRowsUnderDeparture }> {
+  departure: LockableSeatQuery<Locked>,
+): Promise<{ rows: Awaited<Locked>; seatRows: SeatRowsUnderDeparture }> {
   await boundLockWaits(tx);
-  const rows = await (departure.for("no key update", { of: tripsWithDeleted }) as ReturnType<
-    Query["for"]
-  >);
+  const rows = await departure.for("no key update", { of: tripsWithDeleted });
   return { rows, seatRows: seatRowsUnderDeparture };
 }
 

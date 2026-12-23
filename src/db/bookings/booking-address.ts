@@ -25,5 +25,5 @@ const anyRecipient = (person: typeof peopleWithRemoved) => ({
 export function bookingRecipient(person: typeof people): ReturnType<typeof liveRecipient>;
 export function bookingRecipient(person: typeof peopleWithRemoved): ReturnType<typeof anyRecipient>;
 export function bookingRecipient(person: typeof people | typeof peopleWithRemoved) {
-  return is(person, PgTable) ? anyRecipient(person) : liveRecipient(person as typeof people);
+  return is(person, PgTable) ? anyRecipient(person) : liveRecipient(person);
 }

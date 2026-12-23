@@ -237,7 +237,8 @@ export async function linkSquareReceipt(
   const config = squareConfigFromEnvironment();
   if (!config) return "not_connected";
   const access = await squareAccess(db, input.shopId, config, fetchImpl);
-  if (!access?.row.settings.squareLocationId) return "not_connected";
+  const locationId = access?.row.settings.squareLocationId;
+  if (!access || !locationId) return "not_connected";
   const receipt = await readSquareReceipt(
     config,
     access.credentials.accessToken,
@@ -245,7 +246,7 @@ export async function linkSquareReceipt(
     fetchImpl,
   );
   if (!receipt) return "unavailable";
-  const merchantId = access.row.externalAccountId as string;
+  const merchantId = access.credentials.merchantId;
   const externalId = `${config.environment}:${merchantId}:${receipt.paymentId}`;
   return db.transaction(async (tx): Promise<SquareReceiptResult> => {
     const [live] = await tx
@@ -263,7 +264,7 @@ export async function linkSquareReceipt(
       !live ||
       live.externalAccountId !== merchantId ||
       live.settings.environment !== config.environment ||
-      live.settings.squareLocationId !== access.row.settings.squareLocationId
+      live.settings.squareLocationId !== locationId
     )
       return "not_connected";
     const [order] = await tx
@@ -286,7 +287,7 @@ export async function linkSquareReceipt(
     );
     const [existing] = await tx.select().from(integrationSyncRecords).where(where);
     if (existing && existing.externalId !== externalId) return "already_linked";
-    const outcome = squareReceiptMatch(receipt, order, live.settings.squareLocationId as string);
+    const outcome = squareReceiptMatch(receipt, order, locationId);
     const evidence = { ...receipt, environment: config.environment, merchantId };
     if (existing) {
       await tx

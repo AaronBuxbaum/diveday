@@ -12,14 +12,10 @@ import {
   peopleWithRemoved,
 } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
-import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
+import type { Notification } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { drainableStatus } from "./drainable";
 import { LOCK_GRACE_MS } from "./queue";
-
-export function reviveQueuedNotification(payload: Notification): Notification {
-  return reviveDates(notificationSchema, payload) as Notification;
-}
 
 /** Recover a correction from its tenant-scoped queue key when its sealed payload is lost. */
 export async function rearmLostFlySafePayload(

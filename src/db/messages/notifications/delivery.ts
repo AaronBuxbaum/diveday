@@ -163,12 +163,11 @@ export async function sendAndRecordNotification(
   }
 
   if ("bookingId" in input && input.bookingId) {
-    const tracked = input as TrackedNotification;
     try {
       await recordNotificationDelivery(db, {
-        shopId: tracked.shopId,
-        bookingId: tracked.bookingId,
-        kind: tracked.kind,
+        shopId: input.shopId,
+        bookingId: input.bookingId,
+        kind: input.kind,
         delivery,
       });
     } catch (error) {

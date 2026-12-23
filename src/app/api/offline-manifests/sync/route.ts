@@ -13,7 +13,7 @@ import {
   offlineSyncInstants,
 } from "@/features/boarding/offline-manifest-snapshots";
 import { staffApiRoute } from "@/features/platform/staff-api-route";
-import { ROLL_CALL_NOTE_MAX, type RollCallCheckpoint } from "@/lib/boarding/manifests";
+import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
 import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import {
@@ -55,7 +55,10 @@ const eventSchema = z
     bookingId: z.string().uuid().optional(),
     crewPersonId: z.string().uuid().optional(),
     tripId: z.string().uuid(),
-    checkpoint: z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-5]$/)]),
+    checkpoint: z.union([
+      z.literal("departure"),
+      z.templateLiteral(["after_dive_", z.literal([1, 2, 3, 4, 5])]),
+    ]),
     /**
      * `cleared` is the retraction — "take that mark off, nobody said it" —
      * and the offline vocabulary carries it (ADR
@@ -330,7 +333,7 @@ export const POST = staffApiRoute({
         tripId: event.tripId,
         recordedByPersonId: session.user.personId,
         status: event.status,
-        checkpoint: event.checkpoint as RollCallCheckpoint,
+        checkpoint: event.checkpoint,
         source: "offline" as const,
         clientEventId: event.clientEventId,
         observedEvidenceIds: event.observedEvidenceIds,

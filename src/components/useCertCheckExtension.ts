@@ -33,6 +33,7 @@ import {
   SSI_MANUAL_REQUEST_TYPE,
   versionAtLeast,
 } from "@/lib/certifications/cert-check-extension";
+import { isRecord } from "@/lib/platform/unknown-value";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
 
 function subscribe(onChange: () => void): () => void {
@@ -91,8 +92,9 @@ function listenForReturns() {
   listeningForReturns = true;
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
-    const data = event.data as Record<string, unknown> | null;
-    if (data?.source !== EXTENSION_MESSAGE_SOURCE || data.type !== MANUAL_RETURNED_TYPE) return;
+    const data: unknown = event.data;
+    if (!isRecord(data)) return;
+    if (data.source !== EXTENSION_MESSAGE_SOURCE || data.type !== MANUAL_RETURNED_TYPE) return;
     if (typeof data.requestId !== "string") return;
     const onReturn = manualReturns.get(data.requestId);
     manualReturns.delete(data.requestId);
@@ -195,9 +197,9 @@ function requestExtension(
     }
     function onMessage(event: MessageEvent) {
       if (event.source !== window || event.origin !== window.location.origin) return;
-      const data = event.data as Record<string, unknown> | null;
+      const data: unknown = event.data;
       if (
-        !data ||
+        !isRecord(data) ||
         data.source !== EXTENSION_MESSAGE_SOURCE ||
         data.type !== CHECK_RESULT_TYPE ||
         data.requestId !== requestId

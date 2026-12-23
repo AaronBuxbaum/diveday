@@ -27,7 +27,7 @@ export function StaffIntlProvider({
   return (
     <NextIntlClientProvider
       locale={resolved}
-      messages={pickStaffMessages(staffMessagesFor(resolved), namespaces) as never}
+      messages={pickStaffMessages(staffMessagesFor(resolved), namespaces)}
       timeZone={timeZone}
       now={nowDate()}
       formats={{}}

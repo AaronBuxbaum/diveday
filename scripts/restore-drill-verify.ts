@@ -27,6 +27,7 @@
  * Output is counts and ids, never a name, an email or a medical answer: the restored database holds
  * production's people, and this prints into a CI log.
  */
+
 import { and, asc, eq, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -38,9 +39,10 @@ import { withExplicitSslMode } from "@/db/platform/connection-string";
 import { people, personRoles, shops, trips, userAccounts } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { tomorrowNoon } from "@/features/day/today";
-import { isStaff, type Role } from "@/lib/accounts/authz";
+import { isStaff } from "@/lib/accounts/authz";
 import { DEMO_BYPASS_PASSWORD, demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { nowDate } from "@/lib/time/clock";
+import { fieldOf } from "../src/lib/platform/unknown-value.ts";
 
 type Departure = { id: string; startsAt: Date };
 
@@ -120,7 +122,7 @@ async function stafferRecords(db: AppDb): Promise<Staffer[]> {
         .select({ role: personRoles.role })
         .from(personRoles)
         .where(eq(personRoles.personId, personId))
-    ).map((row) => row.role as Role);
+    ).map((row) => row.role);
     if (!isStaff(roles)) continue;
     seen.add(person.shopId);
     found.push({ shopId: person.shopId, roles, how: "records" });
@@ -156,7 +158,7 @@ async function main(): Promise<number> {
       .catch(() => undefined);
     void client.query("set search_path to public").catch(() => undefined);
   });
-  const db = drizzle({ client: pool }) as unknown as AppDb;
+  const db: AppDb = drizzle({ client: pool });
   try {
     if (!demoBypassEnabled()) {
       console.error(
@@ -223,15 +225,13 @@ async function main(): Promise<number> {
 /** The name and code only: a pg error message can quote a row. */
 function redacted(error: unknown): string {
   // drizzle wraps the driver's error, so its SQLSTATE is on the cause.
-  const failure = error as
-    | { code?: unknown; cause?: { code?: unknown; message?: unknown } }
-    | undefined;
-  const code = failure?.code ?? failure?.cause?.code;
-  const name = `${(error as Error | undefined)?.name ?? "an error"}${typeof code === "string" ? ` (${code})` : ""}`;
+  const cause = fieldOf(error, "cause");
+  const code = fieldOf(error, "code") ?? fieldOf(cause, "code");
+  const name = `${error instanceof Error ? error.name : "an error"}${typeof code === "string" ? ` (${code})` : ""}`;
   // A missing relation's name is schema, not data: the one message fragment safe to print.
   const missing =
     code === "42P01"
-      ? String(failure?.cause?.message ?? "").match(/^relation "([\w.]+)" does not exist$/)?.[1]
+      ? String(fieldOf(cause, "message") ?? "").match(/^relation "([\w.]+)" does not exist$/)?.[1]
       : undefined;
   return missing ? `${name}, relation ${missing} missing` : name;
 }

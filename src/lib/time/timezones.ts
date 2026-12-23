@@ -93,12 +93,9 @@ export function curatedTimeZones(): string[] {
  * options in it.
  */
 export function supportedTimeZones(): string[] {
-  const supportedValuesOf = (Intl as { supportedValuesOf?: (key: string) => unknown })
-    .supportedValuesOf;
-  if (typeof supportedValuesOf !== "function") return [];
   let values: unknown;
   try {
-    values = supportedValuesOf.call(Intl, "timeZone");
+    values = Intl.supportedValuesOf("timeZone");
   } catch {
     return [];
   }

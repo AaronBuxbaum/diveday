@@ -39,6 +39,17 @@ describe("the extension's version", () => {
   });
 });
 
+describe("how many agencies a hello may name", () => {
+  it.each([
+    [20, true],
+    [21, false],
+  ])("%i agencies: %s", (count, read) => {
+    const agencies = Array(count).fill("padi");
+    const hello = parseExtensionHello({ ok: true, version: "1.7.0", agencies, elearning: [] });
+    expect(hello !== null).toBe(read);
+  });
+});
+
 describe("what a failed check carries back", () => {
   const shape = {
     path: "/divechek",

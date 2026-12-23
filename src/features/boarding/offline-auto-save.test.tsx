@@ -489,6 +489,19 @@ describe("OfflineManifestAutoSave", () => {
       expect(again.queryByText(copy.savingToApp)).toBeNull();
     });
 
+    it("knows an iPhone home-screen app by the flag Safari sets", async () => {
+      setOnline(true);
+      installed(false);
+      vi.stubGlobal("navigator", Object.create(navigator, { standalone: { value: true } }));
+      vi.mocked(primeOfflineManifestShell).mockResolvedValue(undefined);
+      const first = deferred<Response>();
+      vi.mocked(fetch).mockReturnValueOnce(first.promise);
+
+      const { findByText } = render(<OfflineManifestAutoSave copy={copy} />);
+      expect(await findByText(copy.savingToApp)).toBeTruthy();
+      first.resolve(upcomingResponse([]));
+    });
+
     it("says nothing in a browser tab", async () => {
       setOnline(true);
       installed(false);

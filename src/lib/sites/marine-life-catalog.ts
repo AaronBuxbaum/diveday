@@ -516,9 +516,8 @@ export const MARINE_LIFE_CATALOG = [
 export type MarineLifeSlug = (typeof MARINE_LIFE_CATALOG)[number]["slug"];
 
 /** Every catalog entry, keyed by slug -- the picker's own lookup. */
-export const MARINE_LIFE_BY_SLUG = new Map(
-  MARINE_LIFE_CATALOG.map((species) => [species.slug, species]),
-);
+export const MARINE_LIFE_BY_SLUG: ReadonlyMap<string, (typeof MARINE_LIFE_CATALOG)[number]> =
+  new Map(MARINE_LIFE_CATALOG.map((species) => [species.slug, species]));
 
 /**
  * Whether a slug names a species DiveDay still carries.
@@ -529,5 +528,5 @@ export const MARINE_LIFE_BY_SLUG = new Map(
  * the bundles are known to have words for.
  */
 export function isMarineLifeSlug(slug: string): slug is MarineLifeSlug {
-  return MARINE_LIFE_BY_SLUG.has(slug as MarineLifeSlug);
+  return MARINE_LIFE_BY_SLUG.has(slug);
 }

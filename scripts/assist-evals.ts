@@ -7,8 +7,11 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { replyDraftCall, type ThreadLine } from "@/lib/ai/assists/inbox";
+import { CLAUDE_MODELS } from "@/lib/ai/claude/models";
 import { claudeProviderFromEnv } from "@/lib/ai/claude/provider";
 import { callStructured } from "@/lib/ai/claude/structured";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import { gradeReply, rubricReport } from "./assist-evals-rubric.mjs";
 
 type EvalThread = {
@@ -26,9 +29,14 @@ async function main(argv: readonly string[]): Promise<number> {
     console.error("evals:assists needs ANTHROPIC_API_KEY.");
     return 2;
   }
-  const { threads } = JSON.parse(readFileSync("evals/assists/threads.json", "utf8")) as {
-    threads: EvalThread[];
-  };
+  const { threads }: { threads: EvalThread[] } = JSON.parse(
+    readFileSync("evals/assists/threads.json", "utf8"),
+  );
+  const model = value("--model");
+  if (model !== undefined && !isOneOf(keysOf(CLAUDE_MODELS), model)) {
+    console.error(`evals:assists: --model is one of ${keysOf(CLAUDE_MODELS).join(", ")}.`);
+    return 2;
+  }
   const results = [];
   for (const thread of threads) {
     const call = replyDraftCall({
@@ -36,10 +44,9 @@ async function main(argv: readonly string[]): Promise<number> {
       facts: thread.facts,
       thread: thread.thread,
     });
-    const model = value("--model");
     const answer = await callStructured(provider, {
       ...call,
-      ...(model ? { model: model as typeof call.model } : {}),
+      ...(model ? { model } : {}),
     });
     const grade = answer.value
       ? gradeReply(thread.expect, answer.value)

@@ -50,6 +50,7 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { splitCardsByKind } from "@/lib/certifications/card-ledger";
 import { withoutRehearsals } from "@/lib/demo/rehearsal-export";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   type DiverExportBundleInput,
   EXPORT_FILE_NOTES,
@@ -1366,10 +1367,9 @@ export async function loadShopExportCounts(
       scoped("shop_text_translations.csv", "shopTextTranslations"),
   };
 
-  const files = Object.keys(EXPORT_FILE_NOTES) as (keyof typeof EXPORT_FILE_NOTES)[];
   return queryBatches(
     db,
-    files.map((file) => async () => ({
+    keysOf(EXPORT_FILE_NOTES).map((file) => async () => ({
       file,
       note: EXPORT_FILE_NOTES[file],
       count: await tasks[file](),

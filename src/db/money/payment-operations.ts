@@ -16,6 +16,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { countRefundToSeat } from "@/db/money/checkout-shares";
+import { allOf, anyOf } from "@/db/platform/conditions";
 import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
@@ -35,10 +36,10 @@ const HELD_SETTLEMENTS = [
 ];
 
 export function notAHeldSettlement(): SQL {
-  return or(
+  return anyOf(
     isNull(paymentOperationIntents.errorMessage),
     notInArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
-  ) as SQL;
+  );
 }
 
 export function isReconciliationHold(intent: PaymentOperationIntent): boolean {
@@ -58,13 +59,13 @@ function holdOnSource(source: HeldSource): SQL {
 }
 
 export function undrawnSettlementHold(): SQL {
-  return and(
+  return allOf(
     eq(paymentOperationIntents.status, "started"),
     inArray(paymentOperationIntents.errorMessage, [
       SETTLEMENT_AFTER_FINAL_STATE,
       SETTLEMENT_SOURCE_MISMATCH,
     ]),
-  ) as SQL;
+  );
 }
 
 export async function hasUndrawnSettlementHold(
@@ -119,7 +120,7 @@ export async function markReconciliationHoldHandled(
 }
 
 export function cancelledSeatHoldWithMoney(): SQL {
-  return and(
+  return allOf(
     eq(paymentOperationIntents.kind, "refund"),
     eq(paymentOperationIntents.errorMessage, SETTLEMENT_ON_CANCELLED_SEAT),
     or(
@@ -129,7 +130,7 @@ export function cancelledSeatHoldWithMoney(): SQL {
         gt(paymentOperationIntents.amountCents, 0),
       ),
     ),
-  ) as SQL;
+  );
 }
 
 export async function finishRefundedSettlementHolds(
@@ -209,13 +210,13 @@ export async function drawDownCancelledSeatHold(
 }
 
 export function immediatePaymentReconciliation(): SQL {
-  return and(
+  return allOf(
     eq(paymentOperationIntents.status, "started"),
     inArray(paymentOperationIntents.errorMessage, [
       ...HELD_SETTLEMENTS,
       REFUND_FAILURE_ATTRIBUTION,
     ]),
-  ) as SQL;
+  );
 }
 
 export type StartPaymentOperationInput = {
@@ -305,10 +306,10 @@ export async function markPaymentOperationUnanswered(
  * `status = 'started'` and scope conditions.
  */
 export function awaitingStripeReconciliation(): SQL {
-  return or(
+  return anyOf(
     isNotNull(paymentOperationIntents.stripeObjectId),
     eq(paymentOperationIntents.errorMessage, UNANSWERED_BY_STRIPE),
-  ) as SQL;
+  );
 }
 
 /**
@@ -318,12 +319,12 @@ export function awaitingStripeReconciliation(): SQL {
  * the amount still to match. Status is the caller's to add.
  */
 export function heldUnattributedRefund(): SQL {
-  return and(
+  return allOf(
     eq(paymentOperationIntents.kind, "refund"),
     isNotNull(paymentOperationIntents.checkoutId),
     isNotNull(paymentOperationIntents.amountCents),
     like(paymentOperationIntents.errorMessage, "unattributed\\_refund:%"),
-  ) as SQL;
+  );
 }
 
 export type ResolvePaymentOperationInput = {

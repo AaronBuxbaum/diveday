@@ -4,6 +4,7 @@ import type { IntegrationCredentials, IntegrationEvent, ShopIntegration } from "
 import { orderHasIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { minorToMajor } from "@/lib/money/money";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import { nowMs } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
@@ -131,7 +132,8 @@ export async function exchangeQuickBooksCode(
   }).catch(() => null);
   if (!response) return { status: "failed", code: "quickbooks_exchange_unavailable" };
   if (!response.ok) return { status: "failed", code: "quickbooks_exchange_refused" };
-  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  const answer: unknown = await response.json().catch(() => null);
+  const payload = isRecord(answer) ? answer : null;
   const accessToken = typeof payload?.access_token === "string" ? payload.access_token : null;
   const refreshToken = typeof payload?.refresh_token === "string" ? payload.refresh_token : null;
   const expiresIn = typeof payload?.expires_in === "number" ? payload.expires_in : null;
@@ -245,16 +247,14 @@ async function refreshQuickBooksCredentials(
     return null;
   });
   if (!response?.ok) return null;
-  const payload = (await responseJsonWithinDeadline<Record<string, unknown>>(
-    response,
-    signal,
-  ).catch((error: unknown) => {
+  const answer = await responseJsonWithinDeadline(response, signal).catch((error: unknown) => {
     if (error instanceof IntegrationDeliveryDeadlineError) {
       if (deliverySignal?.aborted) throw error;
       throw new QuickBooksRefreshTimeoutError();
     }
     return null;
-  })) as Record<string, unknown> | null;
+  });
+  const payload = isRecord(answer) ? answer : null;
   const accessToken = typeof payload?.access_token === "string" ? payload.access_token : null;
   const refreshToken =
     typeof payload?.refresh_token === "string" ? payload.refresh_token : credentials.refreshToken;
@@ -296,8 +296,8 @@ async function quickBooksRequest(
   | { status: "ok"; data: Record<string, unknown> }
   | { status: "failed"; code: string; retryable: boolean }
 > {
-  if (!integration.externalAccountId)
-    return { status: "failed", code: "quickbooks_missing_realm", retryable: false };
+  const realmId = integration.externalAccountId;
+  if (!realmId) return { status: "failed", code: "quickbooks_missing_realm", retryable: false };
   const stored = await readIntegrationCredentials(integration);
   if (stored.status !== "ok")
     return { status: "failed", code: `quickbooks_${stored.status}`, retryable: false };
@@ -324,14 +324,12 @@ async function quickBooksRequest(
       return { status: "failed", code: "quickbooks_refresh_failed", retryable: false };
   }
 
-  let responseSignal: AbortSignal | undefined;
   const request = async (token: string) => {
     const signal = combineDeliverySignals(deliverySignal, AbortSignal.timeout(REQUEST_TIMEOUT_MS));
-    responseSignal = signal;
-    return untilAborted(
+    const response = await untilAborted(
       () =>
         fetchImpl(
-          `${quickBooksApiOrigin(config.environment)}/v3/company/${encodeURIComponent(integration.externalAccountId as string)}/${input.resource}?${input.query ? `${input.query}&` : ""}minorversion=75&requestid=${encodeURIComponent(input.requestId)}`,
+          `${quickBooksApiOrigin(config.environment)}/v3/company/${encodeURIComponent(realmId)}/${input.resource}?${input.query ? `${input.query}&` : ""}minorversion=75&requestid=${encodeURIComponent(input.requestId)}`,
           {
             signal,
             method: input.method,
@@ -348,10 +346,11 @@ async function quickBooksRequest(
       if (error instanceof IntegrationDeliveryDeadlineError && deliverySignal?.aborted) throw error;
       return null;
     });
+    return response && { response, signal };
   };
 
-  let response = await request(credentials.accessToken);
-  if (response?.status === 401) {
+  let exchange = await request(credentials.accessToken);
+  if (exchange?.response.status === 401) {
     try {
       credentials = await refreshQuickBooksCredentials(
         db,
@@ -369,15 +368,14 @@ async function quickBooksRequest(
     }
     if (!credentials)
       return { status: "failed", code: "quickbooks_refresh_failed", retryable: false };
-    response = await request(credentials.accessToken);
+    exchange = await request(credentials.accessToken);
   }
-  if (!response) return { status: "failed", code: "quickbooks_api_unavailable", retryable: true };
+  if (!exchange) return { status: "failed", code: "quickbooks_api_unavailable", retryable: true };
+  const { response, signal } = exchange;
   let data: Record<string, unknown> | null;
   try {
-    data = await responseJsonWithinDeadline<Record<string, unknown>>(
-      response,
-      responseSignal as AbortSignal,
-    );
+    const answer = await responseJsonWithinDeadline(response, signal);
+    data = isRecord(answer) ? answer : null;
   } catch (error) {
     if (error instanceof IntegrationDeliveryDeadlineError) {
       if (deliverySignal?.aborted) throw error;
@@ -396,9 +394,7 @@ async function quickBooksRequest(
 }
 
 function responseId(data: Record<string, unknown>, entity: string): string | null {
-  const entityValue = data[entity];
-  if (!entityValue || typeof entityValue !== "object") return null;
-  const id = (entityValue as { Id?: unknown }).Id;
+  const id = fieldOf(data[entity], "Id");
   return typeof id === "string" ? id : null;
 }
 
@@ -652,8 +648,8 @@ async function voidQuickBooksSalesReceipt(
     deliverySignal,
   );
   if (read.status !== "ok") return read;
-  const receipt = read.data.SalesReceipt as { SyncToken?: unknown } | undefined;
-  if (typeof receipt?.SyncToken !== "string")
+  const syncToken = fieldOf(read.data.SalesReceipt, "SyncToken");
+  if (typeof syncToken !== "string")
     return { status: "failed", code: "quickbooks_receipt_missing_sync_token", retryable: false };
   const voided = await quickBooksRequest(
     db,
@@ -664,7 +660,7 @@ async function voidQuickBooksSalesReceipt(
       resource: "salesreceipt",
       query: "operation=void",
       requestId: event.id,
-      body: { Id: booked.externalId, SyncToken: receipt.SyncToken, sparse: true },
+      body: { Id: booked.externalId, SyncToken: syncToken, sparse: true },
     },
     fetchImpl,
     deliverySignal,

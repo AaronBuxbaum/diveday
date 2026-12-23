@@ -5,6 +5,7 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffingWarningText } from "@/i18n/staffing-warning-labels";
 import { staffingWarnings, type WarningDeparture } from "@/lib/crew-and-boats/staffing-warnings";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import { CREDENTIAL_KIND_KEYS } from "../../settings/team/credential-kinds";
 
 /** One warning, already in words, and where it can be fixed. */
@@ -53,10 +54,10 @@ export async function crewWarningLines(input: {
     timeZone: input.timeZone,
     now: input.now,
   });
-  const credentialWord = (kind: string) =>
-    Object.hasOwn(CREDENTIAL_KIND_KEYS, kind)
-      ? t(CREDENTIAL_KIND_KEYS[kind as keyof typeof CREDENTIAL_KIND_KEYS])
-      : kind;
+  const credentialWord = (kind: string) => {
+    const known = keysOf(CREDENTIAL_KIND_KEYS).find((candidate) => candidate === kind);
+    return known ? t(CREDENTIAL_KIND_KEYS[known]) : kind;
+  };
   return warnings.map((warning, index) => ({
     key: `${warning.code}-${index}`,
     text: staffingWarningText(t, warning, {

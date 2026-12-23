@@ -69,16 +69,20 @@ export async function enrollmentMinorDeclaredSeats(
     tripStartsAt: Date;
   }[],
 ): Promise<Set<string>> {
-  const marked = seats.filter((seat) => seat.trainingEnrollmentBookingId !== null);
+  const marked = seats.flatMap((seat) =>
+    seat.trainingEnrollmentBookingId === null
+      ? []
+      : [{ ...seat, enrollmentBookingId: seat.trainingEnrollmentBookingId }],
+  );
   const declared = new Set<string>();
   if (marked.length === 0) return declared;
   const enrollments = await readTrainingEnrollments(
     db,
     shopId,
-    marked.map((seat) => seat.trainingEnrollmentBookingId as string),
+    marked.map((seat) => seat.enrollmentBookingId),
   );
   for (const seat of marked) {
-    const enrollment = enrollments.get(seat.trainingEnrollmentBookingId as string) ?? null;
+    const enrollment = enrollments.get(seat.enrollmentBookingId) ?? null;
     const problem = trainingMarkProblem(
       {
         personId: seat.personId,

@@ -1,3 +1,5 @@
+import { keysOf, recordFrom } from "@/lib/platform/typed-record";
+
 /**
  * The shop's staff, shared by both seeders — the canonical `blue-mantis` demo
  * and every freshly-minted per-visitor demo shop — so the two can never drift
@@ -321,11 +323,10 @@ export type Cast<P extends { id: string; fullName: string }> = Readonly<Record<C
 
 /** Resolve the named handles over the inserted rows; a missing name throws. */
 export function buildCast<P extends { id: string; fullName: string }>(rows: readonly P[]): Cast<P> {
-  const handles = {} as Record<CastHandle, P>;
-  for (const handle of Object.keys(castHandles) as CastHandle[]) {
+  const handles = recordFrom(keysOf(castHandles), (handle) => {
     const person = rows.find((row) => row.fullName === castHandles[handle]);
     if (!person) throw new Error(`The seed cast has no ${castHandles[handle]} (${handle}).`);
-    handles[handle] = person;
-  }
+    return person;
+  });
   return { ...handles, all: rows, slot: (index) => rows[index] };
 }

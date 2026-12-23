@@ -9,6 +9,7 @@ import {
   previewIntegrationBackfill,
 } from "@/features/shop-setup/integration-backfill";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateWithYear } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
@@ -49,11 +50,12 @@ export async function EarlierCheckoutsCard({
   notice: string | undefined;
   count: string | undefined;
 }) {
-  const choices = integrations.filter(
-    (row) =>
-      row.status === "connected" &&
-      (BACKFILL_PROVIDERS as readonly string[]).includes(row.provider) &&
-      (row.settings.eventTypes ?? []).includes("order.paid"),
+  const choices = integrations.flatMap((row) =>
+    row.status === "connected" &&
+    isOneOf(BACKFILL_PROVIDERS, row.provider) &&
+    (row.settings.eventTypes ?? []).includes("order.paid")
+      ? [{ ...row, provider: row.provider }]
+      : [],
   );
   if (choices.length === 0) return null;
   const chosen = choices.find((row) => row.id === backfill);
@@ -62,8 +64,8 @@ export async function EarlierCheckoutsCard({
     chosen && from
       ? await previewIntegrationBackfill(db, { shopId, integrationId: chosen.id, since: from })
       : null;
-  const providerName = (provider: string) =>
-    t(`integrations.${provider as (typeof BACKFILL_PROVIDERS)[number]}.name`);
+  const providerName = (provider: (typeof BACKFILL_PROVIDERS)[number]) =>
+    t(`integrations.${provider}.name`);
   const banner = earlierBanner(notice, Number(count) || 0, t);
   const today = toDateInputValue(utcToWallTime(nowDate(), timezone));
   const floor = toDateInputValue(utcToWallTime(backfillFloor(new Date(0)), timezone));
