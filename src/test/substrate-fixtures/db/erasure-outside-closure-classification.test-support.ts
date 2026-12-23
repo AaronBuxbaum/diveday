@@ -24,6 +24,8 @@
  * only way past it is to write a sentence a reviewer can disagree with.
  */
 export const OUTSIDE_CLOSURE_REASONS: Record<string, string> = {
+  platform_signals:
+    "one row per DiveDay check or cron job: when it last ran, a count and a reason code, no shop and no person",
   platform_backup_progress:
     "one per-shop operational checkpoint for attempts, successes and leases, with no diver identity; it is deleted with its shop",
   offline_review_refusals:
