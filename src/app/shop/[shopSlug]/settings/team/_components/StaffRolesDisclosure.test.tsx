@@ -2,6 +2,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { StaffRolesDisclosure } from "./StaffRolesDisclosure";
 
 afterEach(cleanup);
@@ -83,7 +84,7 @@ describe("StaffRolesDisclosure", () => {
 
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    const posted = action.mock.calls[0]?.[0] as FormData;
+    const posted = instance(action.mock.calls[0]?.[0], FormData);
     expect(posted.get("personId")).toBe("person-1");
     expect(posted.get("role_owner")).toBe("on");
     expect(posted.get("role_manager")).toBe("on");
@@ -168,7 +169,7 @@ describe("StaffRolesDisclosure", () => {
     await userEvent.click(toggle());
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    const posted = action.mock.calls[0]?.[0] as FormData;
+    const posted = instance(action.mock.calls[0]?.[0], FormData);
     expect(posted.get("baseline")).toBe("manager");
   });
 

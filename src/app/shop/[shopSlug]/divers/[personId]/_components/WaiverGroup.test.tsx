@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { aDiverProfile } from "@/test/diver-profile";
+import { instance } from "@/test/narrow";
 import type { DiverProfile } from "./shared";
 import { WaiverGroup } from "./WaiverGroup";
 
@@ -389,7 +390,10 @@ describe("the waiver group", () => {
     } as ComponentProps<typeof WaiverGroup>["status"]);
     const options = rowOf(screen.getByRole("button", { name: "Copy link" }));
     const outcome = rowOf(
-      screen.getAllByText(/Confirm you reviewed the medical questionnaire/).at(-1) as Element,
+      instance(
+        screen.getAllByText(/Confirm you reviewed the medical questionnaire/).at(-1),
+        Element,
+      ),
     );
     expect(unsigned.container.querySelector(".divide-y > :first-child")).toBe(options);
     expect(outcome).not.toBe(options);

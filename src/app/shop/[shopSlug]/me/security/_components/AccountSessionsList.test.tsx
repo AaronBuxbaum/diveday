@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { type AccountSessionDisplayRow, AccountSessionsList } from "./AccountSessionsList";
 
 afterEach(cleanup);
@@ -46,7 +47,9 @@ describe("active account sessions", () => {
     const groups = container.querySelectorAll("li.py-3");
     expect(groups).toHaveLength(2);
     expect(groups[0]).toHaveTextContent("Safari · iOS");
-    expect(within(groups[0] as HTMLElement).getAllByText("This device").length).toBeGreaterThan(0);
+    expect(
+      within(instance(groups[0], HTMLElement)).getAllByText("This device").length,
+    ).toBeGreaterThan(0);
     expect(groups[1]).toHaveTextContent("30 sessions");
     // Every session keeps its own Revoke, posting its own id.
     const ids = Array.from(
@@ -65,8 +68,8 @@ describe("active account sessions", () => {
         revokeAction={vi.fn(async () => {})}
       />,
     );
-    const group = container.querySelector("li.py-3") as HTMLElement;
-    const header = group.firstElementChild as HTMLElement;
+    const group = instance(container.querySelector("li.py-3"), HTMLElement);
+    const header = instance(group.firstElementChild, HTMLElement);
     expect(header).toHaveTextContent("Includes this device");
     expect(header).not.toHaveTextContent(/^.*\bThis device/);
     expect(within(group).getAllByText("This device", { exact: true })).toHaveLength(1);
@@ -83,7 +86,7 @@ describe("active account sessions", () => {
       />,
     );
     const showAll = screen.getByText("Show all");
-    const folded = showAll.closest("details") as HTMLElement;
+    const folded = instance(showAll.closest("details"), HTMLElement);
     expect(folded.querySelectorAll("li.py-3")).toHaveLength(2);
     expect(container.querySelectorAll("li.py-3")).toHaveLength(7);
     // Newest first: G and F are seen latest, so A and B are the folded two.

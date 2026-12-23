@@ -7,6 +7,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { callArgs } from "@/test/mock-calls";
 import { AgencyCheck } from "./AgencyCheck";
 import "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/useCertCheckExtension")>()),
@@ -324,7 +325,7 @@ describe("AgencyCheck and the diver's name", () => {
       "López",
       "García López",
     ]);
-    const second = action.mock.calls[1]?.[1] as FormData;
+    const second = instance(action.mock.calls[1]?.[1], FormData);
     expect(second.get("lastName")).toBe("García López");
     expect(await screen.findByRole("button", { name: "Try another spelling" })).toBeVisible();
   });

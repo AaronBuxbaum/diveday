@@ -8,6 +8,7 @@ import type { StaffingView } from "@/features/crew-and-boats/staffing/store";
 import { navigateTo } from "@/test/client-navigation";
 import { signInAtFakeGate } from "@/test/fake-session";
 import "@/test/harness";
+import { instance } from "@/test/narrow";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/staffing"));
 
@@ -156,7 +157,10 @@ describe("staffing page roster snapshot", () => {
     expect(selectors).toHaveLength(7);
     const options = within(selectors[0])
       .getAllByRole("option")
-      .map((option) => ({ value: (option as HTMLOptionElement).value, text: option.textContent }));
+      .map((option) => ({
+        value: instance(option, HTMLOptionElement).value,
+        text: option.textContent,
+      }));
     expect(options).toEqual([
       { value: OTHER_ID, text: "Abe Able" },
       { value: VIEWER_ID, text: "Zoe Zed" },

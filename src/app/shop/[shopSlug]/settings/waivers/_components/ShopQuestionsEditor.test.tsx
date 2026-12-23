@@ -8,6 +8,7 @@ import {
   SHOP_QUESTIONS_MAX,
   type ShopQuestion,
 } from "@/lib/waivers/waiver-questions";
+import { instances } from "@/test/narrow";
 import { type ShopQuestionsCopy, ShopQuestionsEditor } from "./ShopQuestionsEditor";
 import { shopQuestionHealthWords, shopQuestionsCopy } from "./ShopQuestionsPanel";
 
@@ -31,7 +32,7 @@ function posted(container: HTMLElement): unknown {
 }
 
 function promptBoxes(): HTMLInputElement[] {
-  return screen.getAllByLabelText(COPY.promptLabel) as HTMLInputElement[];
+  return instances(screen.getAllByLabelText(COPY.promptLabel), HTMLInputElement);
 }
 
 /** Glossary *Shop question*; dive-domain review B1 and point 2. */

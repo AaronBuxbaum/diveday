@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { TemplateValueComparison } from "./TemplateValueComparison";
 
 afterEach(cleanup);
@@ -65,7 +66,7 @@ describe("template values before replacement", () => {
       const row = screen.getByRole("heading", { name: title }).closest("li");
       expect(row).not.toBeNull();
       expect(
-        within(row as HTMLElement).getByText(t("diveSites.edit.templateUpdates.kept")),
+        within(instance(row, HTMLElement)).getByText(t("diveSites.edit.templateUpdates.kept")),
       ).toBeVisible();
     }
   });

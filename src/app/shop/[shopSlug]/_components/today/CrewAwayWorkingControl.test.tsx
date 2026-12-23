@@ -22,6 +22,7 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
 import { CrewAwayWorkingControl } from "./CrewAwayWorkingControl";
 import { action, boat, hoursFromNow, renderSpine } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 afterEach(cleanup);
 
@@ -73,7 +74,7 @@ describe("CrewAwayWorkingControl", () => {
         }),
       ],
     });
-    const week = document.querySelector("details") as HTMLElement;
+    const week = instance(document.querySelector("details"), HTMLElement);
     expect(within(week).getByRole("button", { name: "Marcus Webb is working it" })).toBeTruthy();
     expect(
       within(week)

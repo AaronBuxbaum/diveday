@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { BRAND_DISPLAY_FONT_CODES, BRAND_LOOKS, DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
+import { instance } from "@/test/narrow";
 import { BrandColorField } from "./BrandColorField";
 import { BrandLooks } from "./BrandLooks";
 
@@ -33,8 +34,8 @@ it("a look fills the colour field and the face the way Save will store them", ()
   const reef = BRAND_LOOKS.find((look) => look.code === "reef");
   if (!reef) throw new Error("no reef look");
   fireEvent.click(screen.getByRole("button", { name: "Reef" }));
-  expect((screen.getByRole("textbox", { name: "Brand color" }) as HTMLInputElement).value).toBe(
-    reef.color,
-  );
-  expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(reef.font);
+  expect(
+    instance(screen.getByRole("textbox", { name: "Brand color" }), HTMLInputElement).value,
+  ).toBe(reef.color);
+  expect(instance(screen.getByRole("combobox"), HTMLSelectElement).value).toBe(reef.font);
 });

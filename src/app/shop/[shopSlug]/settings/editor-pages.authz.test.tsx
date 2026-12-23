@@ -29,6 +29,7 @@ vi.mock("@/lib/accounts/authz", async (importOriginal) => {
 });
 
 import { signInAsPerson } from "@/test/harness";
+import { instance } from "@/test/narrow";
 
 type EditorPage = (props: {
   params: Promise<{ shopSlug: string }>;
@@ -60,7 +61,7 @@ async function outcome(page: EditorPage, slug = "blue-mantis"): Promise<string> 
     await page({ params: Promise.resolve({ shopSlug: slug }), searchParams: Promise.resolve({}) });
     return "rendered";
   } catch (error) {
-    return (error as Error).message;
+    return instance(error, Error).message;
   }
 }
 

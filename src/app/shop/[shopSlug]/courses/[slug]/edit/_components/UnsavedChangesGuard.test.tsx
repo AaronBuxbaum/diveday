@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorSection } from "@/components/editor/EditorSection";
+import { instance } from "@/test/narrow";
 import { UnsavedChangesGuard, UnsavedChangesNote } from "./UnsavedChangesGuard";
 
 afterEach(() => {
@@ -133,10 +134,10 @@ describe("UnsavedChangesGuard", () => {
     );
     render(<Editor subhead="Become a certified diver" />);
 
-    expect((screen.getByLabelText("Subhead") as HTMLInputElement).value).toBe(
+    expect(instance(screen.getByLabelText("Subhead"), HTMLInputElement).value).toBe(
       "Rewritten but never saved",
     );
-    expect((screen.getByLabelText("Live") as HTMLInputElement).checked).toBe(true);
+    expect(instance(screen.getByLabelText("Live"), HTMLInputElement).checked).toBe(true);
     // A form that quietly differs from the row it claims to be editing is
     // worse than one that lost the edit — the writer has no reason to look.
     expect(screen.getByText("Put back")).toBeInTheDocument();
@@ -183,7 +184,7 @@ describe("UnsavedChangesGuard", () => {
     // The debounce has already fired: this is the case that lost the work,
     // because the unmount flush then had no pending timer to rescue it with.
     vi.advanceTimersByTime(600);
-    fireEvent.submit(screen.getByLabelText("Subhead").closest("form") as HTMLFormElement);
+    fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
     expect(screen.queryByText("Unsaved changes")).toBeNull();
     unmount();
 
@@ -198,7 +199,7 @@ describe("UnsavedChangesGuard", () => {
     const { unmount } = render(<Editor />);
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "Saved copy" } });
     vi.advanceTimersByTime(600);
-    fireEvent.submit(screen.getByLabelText("Subhead").closest("form") as HTMLFormElement);
+    fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
     unmount();
 
     // A save that landed moves the row on, and the page comes back holding it.
@@ -227,7 +228,7 @@ describe("UnsavedChangesGuard", () => {
     // Typed again inside the debounce, so the only way the second value reaches
     // storage is the submit flushing it.
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "Posted" } });
-    fireEvent.submit(screen.getByLabelText("Subhead").closest("form") as HTMLFormElement);
+    fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
 
     const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
       name: string;
@@ -258,14 +259,14 @@ describe("UnsavedChangesGuard", () => {
     });
     // A draft is a courtesy; it never breaks the editor it is protecting.
     expect(() => render(<Editor subhead="Still here" />)).not.toThrow();
-    expect((screen.getByLabelText("Subhead") as HTMLInputElement).value).toBe("Still here");
+    expect(instance(screen.getByLabelText("Subhead"), HTMLInputElement).value).toBe("Still here");
     getItem.mockRestore();
   });
 
   it("ignores a draft that is not a list of fields", () => {
     window.sessionStorage.setItem(KEY, "{ not json");
     render(<Editor subhead="Untouched" />);
-    expect((screen.getByLabelText("Subhead") as HTMLInputElement).value).toBe("Untouched");
+    expect(instance(screen.getByLabelText("Subhead"), HTMLInputElement).value).toBe("Untouched");
   });
 
   /**
