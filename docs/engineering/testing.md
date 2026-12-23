@@ -1059,9 +1059,12 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   first-hit compile; the isolated per-worker databases let specs run `fullyParallel`. Every spec
   imports `test`/`expect` from `e2e/fixtures.ts`, not `@playwright/test` directly — the fixtures
   point each worker at its own server and reset the demo shop's schedule (`POST /api/test/reset`)
-  before each test. A server's first reset is a real `resetDemoSchedule` and copies what it wrote;
-  every later one runs the delete half and replays that copy (`src/features/demo/demo-reset-snapshot.ts`, ADR
-  20261024-e2e-reset-replays-a-snapshot); the demos earlier tests minted are deleted the same way,
+  before each test. A reset runs the delete half and replays a copy of what a real
+  `resetDemoSchedule` wrote (`src/features/demo/demo-reset-snapshot.ts`, ADR
+  20261024-e2e-reset-replays-a-snapshot). `pnpm e2e:build` takes that copy once, with the migrated
+  and seeded database, into `.next/e2e-db/` (`scripts/e2e-db-snapshot.ts`), and each server starts
+  from it; a server with no snapshot, or at another `DIVEDAY_CLOCK`, migrates, seeds and takes its
+  own copy on its first reset; the demos earlier tests minted are deleted the same way,
   foreign-key checks settled by set (ADR 20261120-e2e-purge-settles-by-set), and says in a
   `Server-Timing` header how it was served and what it cost. Iterating on a
   single spec, `playwright test <spec>` reuses the existing build; `next start`'s production runtime

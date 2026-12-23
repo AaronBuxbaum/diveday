@@ -13,3 +13,5 @@ export function e2eBuildEnv(env = process.env) {
     NEXT_PUBLIC_SENTRY_DSN: "",
   };
 }
+
+export const E2E_DB_SNAPSHOT_DIR = ".next/e2e-db";
