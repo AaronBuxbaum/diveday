@@ -230,7 +230,7 @@ export async function collectPlatformSignals({
   now: Date;
 }): Promise<Record<PlatformSignalId, SignalReading>> {
   const blocked = externalHttpBlocked(env, fetcher);
-  const read = async (id: PlatformSignalId) => {
+  const readSignal = async (id: PlatformSignalId) => {
     if (blocked) return NOT_CONNECTED;
     try {
       return await READERS[id]({ env, fetcher, now });
@@ -239,14 +239,14 @@ export async function collectPlatformSignals({
     }
   };
   const [dump, drill, alarms, sentry, approvals, advisories, workflows, drift] = await Promise.all([
-    read("last_dump"),
-    read("restore_drill"),
-    read("cloudwatch_alarms"),
-    read("sentry_issues"),
-    read("pending_approvals"),
-    read("critical_advisories"),
-    read("scheduled_workflows"),
-    read("infra_drift"),
+    readSignal("last_dump"),
+    readSignal("restore_drill"),
+    readSignal("cloudwatch_alarms"),
+    readSignal("sentry_issues"),
+    readSignal("pending_approvals"),
+    readSignal("critical_advisories"),
+    readSignal("scheduled_workflows"),
+    readSignal("infra_drift"),
   ]);
   return {
     last_dump: dump,

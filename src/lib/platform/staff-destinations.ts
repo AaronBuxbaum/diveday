@@ -313,7 +313,7 @@ export function staffNavSections(
   const items: StaffNavItem[] = [];
   for (const { section, id } of STAFF_NAV_SECTIONS) {
     if (!sectionOffered(section, offers)) continue;
-    const lead = visible.find((destination) => destination.id === id);
+    const lead = visible.find((candidateDestination) => candidateDestination.id === id);
     const destination =
       lead ??
       (section === "settings"

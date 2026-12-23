@@ -215,7 +215,6 @@ export async function sendPlannedReadinessLink(
   );
   if (result === "raced") return "current_link_live";
   if (!result) return "unavailable";
-  if (result === null) return "unavailable";
   // Never claim mail is on its way when nothing left.
   return result.status === "sent" ? "sent" : "failed";
 }

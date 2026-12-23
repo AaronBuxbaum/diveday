@@ -27,9 +27,10 @@ type VersionApi = {
 export async function purgeS3Versions(
   url: string,
   config: S3StorageConfig,
-  api?: VersionApi,
+  injected?: VersionApi,
 ): Promise<DeleteImageResult> {
   let client: S3Client | undefined;
+  let api = injected;
   const signal = AbortSignal.timeout(20_000);
   try {
     const parsed = new URL(url);

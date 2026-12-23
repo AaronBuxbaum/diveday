@@ -90,7 +90,7 @@ export function LostItemRow({
               >
                 {copy.returned}
               </SubmitButton>
-              {open && item.ownerName && !item.toldChannel ? (
+              {item.ownerName && !item.toldChannel ? (
                 <SubmitButton
                   name="intent"
                   value="tell"

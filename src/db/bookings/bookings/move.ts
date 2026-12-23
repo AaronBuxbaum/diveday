@@ -516,11 +516,12 @@ async function moveBookingIn(
 
 /** A refused seat inside a party move: thrown to roll the whole transaction back. */
 class PartyMoveRefused extends Error {
-  constructor(
-    readonly bookingId: string,
-    readonly outcome: Extract<MoveBookingOutcome, { ok: false }>,
-  ) {
+  readonly bookingId: string;
+  readonly outcome: Extract<MoveBookingOutcome, { ok: false }>;
+  constructor(bookingId: string, outcome: Extract<MoveBookingOutcome, { ok: false }>) {
     super("party move refused");
+    this.bookingId = bookingId;
+    this.outcome = outcome;
   }
 }
 

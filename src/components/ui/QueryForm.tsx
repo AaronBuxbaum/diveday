@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useTransition } from "react";
+import { type ReactNode, type SubmitEvent, useTransition } from "react";
 
 /**
  * A filter form whose URL carries its state: native GET before hydration, router navigation with
@@ -23,7 +23,7 @@ export function QueryForm({
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(keep ?? {})) {

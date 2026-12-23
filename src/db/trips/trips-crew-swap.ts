@@ -14,8 +14,10 @@ import {
 } from "./trips-crew";
 
 class CrewSwapRefused extends Error {
-  constructor(readonly outcome: Extract<TripCrewOutcome, { ok: false }>) {
+  readonly outcome: Extract<TripCrewOutcome, { ok: false }>;
+  constructor(outcome: Extract<TripCrewOutcome, { ok: false }>) {
     super("crew swap refused");
+    this.outcome = outcome;
   }
 }
 

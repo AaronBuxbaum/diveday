@@ -83,8 +83,8 @@ const READY_CLOCK_KEY = "/ready/clock-observation";
 const READY_CLOCK_STATE_HEADER = "x-diveday-ready-copy-time-state";
 
 /** The request marker for one path, inside {@link READY_FORGOTTEN_CACHE_NAME}. */
-function requestKey(pathHash: string): string {
-  return `/ready/request/${pathHash}`;
+function requestKey(hash: string): string {
+  return `/ready/request/${hash}`;
 }
 
 function numericHeader(response: Response, name: string): number | null {

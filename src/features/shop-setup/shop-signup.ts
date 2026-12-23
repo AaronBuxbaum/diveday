@@ -40,8 +40,10 @@ export type ShopSignupOutcome =
 
 /** Thrown inside the transaction to roll it back with a code the caller reads. */
 class SignupRefused extends Error {
-  constructor(readonly reason: ShopSignupRefusal) {
+  readonly reason: ShopSignupRefusal;
+  constructor(reason: ShopSignupRefusal) {
     super(reason);
+    this.reason = reason;
   }
 }
 

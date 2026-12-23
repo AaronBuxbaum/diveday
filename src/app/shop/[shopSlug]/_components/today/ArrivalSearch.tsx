@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef } from "react";
+import { type InputEvent, useEffect, useRef } from "react";
 import { QueryForm } from "@/components/ui/QueryForm";
 import { SearchField } from "@/components/ui/search-field";
 import { useDebouncedCall } from "@/components/use-debounced-call";
@@ -40,7 +40,7 @@ export function ArrivalSearch({
   }, []);
 
   /** Apply after a short pause, so a typed no-match never leaves stale results on screen. */
-  function applySearchOnInput(event: FormEvent<HTMLInputElement>) {
+  function applySearchOnInput(event: InputEvent<HTMLInputElement>) {
     search.cancel();
     const value = event.currentTarget.value.trim();
     if (value === "") {

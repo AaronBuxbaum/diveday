@@ -199,7 +199,7 @@ export function recordedRollCallInstant(
 
 export async function recordRollCall(
   db: AppDb,
-  input: {
+  posted: {
     shopId: string;
     tripId: string;
     bookingId: string;
@@ -237,8 +237,10 @@ export async function recordRollCall(
     occurredAt?: Date;
   },
 ): Promise<RecordRollCallOutcome> {
-  if (input.liveRecountProof && input.meetingDay === undefined)
-    input = { ...input, meetingDay: input.liveRecountProof.meetingDay };
+  const input =
+    posted.liveRecountProof && posted.meetingDay === undefined
+      ? { ...posted, meetingDay: posted.liveRecountProof.meetingDay }
+      : posted;
   // One instant for the event and the boat snapshot it keeps. An
   // offline tap is never dated after its own sync (`offlineEventInstant`).
   const now = nowDate();

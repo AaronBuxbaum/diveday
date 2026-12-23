@@ -652,8 +652,8 @@ export type MedicalReferralRef =
 function referralRef(questionId: string): MedicalReferralRef | null {
   const numbered = /^q(\d+)$/.exec(questionId);
   if (numbered) return { kind: "question", number: Number(numbered[1]) };
-  const [, box, boxNumber] = /^box_([a-g])_(\d+)$/.exec(questionId) ?? [];
-  if (box) return { kind: "box", box: box.toUpperCase(), number: Number(boxNumber) };
+  const [, letter, boxNumber] = /^box_([a-g])_(\d+)$/.exec(questionId) ?? [];
+  if (letter) return { kind: "box", box: letter.toUpperCase(), number: Number(boxNumber) };
   return questionId === "dental_recovery" ? { kind: "dental" } : null;
 }
 

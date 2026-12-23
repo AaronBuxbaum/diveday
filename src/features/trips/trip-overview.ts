@@ -371,7 +371,7 @@ export async function getTripOverview(
           languages: entry.person.spokenLanguages,
         })),
         divers: diverLanguages,
-        shopLanguage: (shop.defaultLocale ?? "").split("-")[0] ?? "",
+        shopLanguage: shop.defaultLocale.split("-")[0] ?? "",
       })
     : { uncovered: [], covered: [] };
 

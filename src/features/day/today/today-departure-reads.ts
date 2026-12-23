@@ -91,21 +91,21 @@ export async function getShopDayDepartures(
 ): Promise<DepartureSummary[]> {
   const wanted = shopDay(day, timeZone);
   // By meeting day, as `getTodayWork` reads today's own cards.
-  const trips = evidence.trips.filter((trip) =>
+  const boardTrips = evidence.trips.filter((trip) =>
     (evidence.meetingDays.get(trip.id) ?? [trip]).some(
       (d) => shopDay(d.startsAt, timeZone) === wanted,
     ),
   );
-  if (trips.length === 0) return [];
-  const tripIds = trips.map((trip) => trip.id);
+  if (boardTrips.length === 0) return [];
+  const tripIds = boardTrips.map((trip) => trip.id);
   const [departureRollCall, departureCrewRollCall, stagesByTrip, facts] = await Promise.all([
     listDepartureRollCallByTrip(db, shopId, tripIds),
     listDepartureCrewRollCallByTrip(db, shopId, tripIds),
     latestTripStagesByTrip(db, shopId, tripIds),
-    departureCardFacts(db, shopId, trips, evidence.meetingDays),
+    departureCardFacts(db, shopId, boardTrips, evidence.meetingDays),
   ]);
   return summarizeDepartures(
-    trips,
+    boardTrips,
     {
       readinessByTrip: evidence.readinessByTrip,
       departureRollCall,

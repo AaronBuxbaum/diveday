@@ -88,17 +88,17 @@ function joined(joiner: string | undefined): string {
 }
 
 function feet(metric: string): number {
-  const meters = Number(metric);
-  const agency = AGENCY_FEET.get(meters);
+  const wholeMeters = Number(metric);
+  const agency = AGENCY_FEET.get(wholeMeters);
   if (agency !== undefined) return agency;
-  const exact = metersToFeet(meters);
-  if (meters < SMALL_METERS) return Math.max(1, Math.round(exact));
-  const step = meters < LENGTH_METERS ? 5 : 10;
+  const exact = metersToFeet(wholeMeters);
+  if (wholeMeters < SMALL_METERS) return Math.max(1, Math.round(exact));
+  const step = wholeMeters < LENGTH_METERS ? 5 : 10;
   const rounded = Math.round(exact / step) * step;
   // A depth deeper than an agency limit never reads at or under that limit's
   // feet: 19 m is not "60 ft". Past the limit the whole foot above it is said.
   for (const limit of COURSE_DEPTHS) {
-    if (meters > limit.meters && rounded <= limit.feet) {
+    if (wholeMeters > limit.meters && rounded <= limit.feet) {
       return Math.max(Math.ceil(exact), limit.feet + 1);
     }
   }

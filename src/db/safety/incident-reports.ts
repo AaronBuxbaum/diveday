@@ -1405,7 +1405,7 @@ export async function getIncidentReportPage(
   const report = await getIncidentReport(db, { shopId, reportId, viewerPersonId: personId });
   if (!report || report.tripId !== tripId) return null;
   const editing = report.status === "draft" && report.mayWrite;
-  const [diveSites, seats, crew, shopStaff] = editing
+  const [siteList, seats, crew, shopStaff] = editing
     ? await Promise.all([
         listDiveSites(db, shopId),
         listIncidentSeatChoices(db, shopId, tripId),
@@ -1413,5 +1413,5 @@ export async function getIncidentReportPage(
         listIncidentShopStaffChoices(db, shopId, tripId),
       ])
     : [[], [], [], []];
-  return { report, editing, choices: { diveSites, seats, crew, shopStaff } };
+  return { report, editing, choices: { diveSites: siteList, seats, crew, shopStaff } };
 }

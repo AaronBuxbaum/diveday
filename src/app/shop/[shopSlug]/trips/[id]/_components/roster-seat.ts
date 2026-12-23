@@ -248,19 +248,21 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // Party payment is offered on the lead while two or more seats owe and
   // none was paid online; the server refuses those payments too.
   const partySeats = rows.roster.filter(
-    (entry) => entry.booking.id === booking.id || entry.booking.partyLeadBookingId === booking.id,
+    (partySeat) =>
+      partySeat.booking.id === booking.id || partySeat.booking.partyLeadBookingId === booking.id,
   );
   const partyOwing = partySeats.filter(
-    (entry) => (paymentMarksByBooking?.get(entry.booking.id)?.balanceOwedCents ?? 0) > 0,
+    (partySeat) => (paymentMarksByBooking?.get(partySeat.booking.id)?.balanceOwedCents ?? 0) > 0,
   );
   const partyOwedCents = partyOwing.reduce(
-    (sum, entry) => sum + (paymentMarksByBooking?.get(entry.booking.id)?.balanceOwedCents ?? 0),
+    (sum, partySeat) =>
+      sum + (paymentMarksByBooking?.get(partySeat.booking.id)?.balanceOwedCents ?? 0),
     0,
   );
   const partyPay =
     requiresPayment &&
     partyOwing.length >= 2 &&
-    !partyOwing.some((entry) => readinessByBooking.get(entry.booking.id)?.paymentProvider)
+    !partyOwing.some((partySeat) => readinessByBooking.get(partySeat.booking.id)?.paymentProvider)
       ? {
           seatCount: partyOwing.length,
           owed: formatMoneyCents(partyOwedCents, markCurrency, locale),

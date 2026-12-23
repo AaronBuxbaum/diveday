@@ -69,7 +69,7 @@ export function foldKnownDiverFacts(sources: KnownDiverSources): KnownDiverFact[
   const facts: KnownDiverFact[] = [];
 
   const verified = sources.certifications
-    .filter((card) => card.status === "verified")
+    .filter((verifiedCard) => verifiedCard.status === "verified")
     .sort((a, b) => certificationRank(b.level) - certificationRank(a.level));
   const card = verified[0];
   if (card) {

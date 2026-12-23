@@ -148,20 +148,19 @@ export async function resolveMediaDeletion(
  */
 async function attemptMediaDeletion(
   db: AppDb,
-  attempt: MediaDeletionAttempt,
+  queued: MediaDeletionAttempt,
   deleteFn: DeleteFn,
 ): Promise<boolean> {
-  if (attempt.kind === "dive_site_photo" && (await diveSitePhotoStillHeld(db, attempt.url))) {
+  if (queued.kind === "dive_site_photo" && (await diveSitePhotoStillHeld(db, queued.url))) {
     // Machinery, not a record anyone points at: the decision it held was withdrawn.
-    await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.id, attempt.id));
+    await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.id, queued.id));
     return false;
   }
-  const [current] = await db
+  const [attempt] = await db
     .select()
     .from(mediaDeletionAttempts)
-    .where(eq(mediaDeletionAttempts.id, attempt.id));
-  if (!current) return false;
-  attempt = current;
+    .where(eq(mediaDeletionAttempts.id, queued.id));
+  if (!attempt) return false;
   const result = await (attempt.purgeVersions
     ? deleteFn(attempt.url, true)
     : deleteFn(attempt.url));

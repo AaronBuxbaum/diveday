@@ -34,7 +34,7 @@ export function DiveSitesPeek({
           // A shell, not a padded card: the photo runs to the card's edge and
           // the text block below it does its own padding.
           <SectionCard as="article" key={site.name} padding="none" className="overflow-hidden">
-            {site.imageUrls?.[0] !== undefined ? (
+            {site.imageUrls[0] !== undefined ? (
               <StoredPhoto
                 src={site.imageUrls[0]}
                 alt={site.name}

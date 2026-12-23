@@ -132,7 +132,7 @@ export async function recordFlySafeTold(
       : [];
     if (!previous) return false;
     const exposureId = input.exposureId ?? crypto.randomUUID();
-    const existing = previous.find((exposure) => exposure.id === exposureId);
+    const existing = previous.find((prior) => prior.id === exposureId);
     if (existing) {
       if (input.accepted && !existing.accepted) {
         existing.accepted = true;

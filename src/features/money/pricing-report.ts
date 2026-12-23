@@ -64,25 +64,25 @@ export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
     .groupBy(plan, pricingVolumeStatements.currency)
     .orderBy(pricingVolumeStatements.currency);
 
-  return PRICING_PLANS.map((plan) => {
-    const shopRow = shopRows.find((row) => row.plan === plan);
+  return PRICING_PLANS.map((pricingPlan) => {
+    const shopRow = shopRows.find((row) => row.plan === pricingPlan);
     return {
-      plan: plan,
-      setupRequests: Number(requests.find((row) => row.plan === plan)?.count ?? 0),
+      plan: pricingPlan,
+      setupRequests: Number(requests.find((row) => row.plan === pricingPlan)?.count ?? 0),
       shops: Number(shopRow?.shops ?? 0),
       cardsAdded: Number(shopRow?.cardsAdded ?? 0),
       firstPaid: Number(shopRow?.firstPaid ?? 0),
       activeNow: Number(shopRow?.activeNow ?? 0),
       canceled: Number(shopRow?.canceled ?? 0),
       revenue: revenueRows
-        .filter((row) => row.plan === plan)
+        .filter((row) => row.plan === pricingPlan)
         .map((row) => ({
           currency: row.currency,
           cents: Number(row.cents),
           payingShops: Number(row.payingShops),
         })),
       volume: volumeRows
-        .filter((row) => row.plan === plan)
+        .filter((row) => row.plan === pricingPlan)
         .map((row) => ({ currency: row.currency, cents: Number(row.cents) })),
     };
   });

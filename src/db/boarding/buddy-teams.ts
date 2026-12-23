@@ -709,7 +709,7 @@ export async function addBuddyTeamMember(
     await lockTeamPeople(tx, input.shopId, input.tripId, [...refs, input.member]);
     const standing = await readTeamMembers(tx, input.shopId, input.tripId, input.teamId);
     if (standing.length === 0) return { ok: false, reason: "team_not_found" };
-    if (standing.some((member) => memberKey(member) === memberKey(input.member))) {
+    if (standing.some((standingMember) => memberKey(standingMember) === memberKey(input.member))) {
       return { ok: false, reason: "duplicate_member" };
     }
     const resolved = await resolveMembers(tx, input.shopId, input.tripId, [input.member]);

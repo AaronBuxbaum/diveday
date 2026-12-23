@@ -36,9 +36,9 @@ export function SeatComingAs({
             defaultValue={booking.participantType}
             className={controlClass}
           >
-            {PARTICIPANT_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {staffParticipantTypeLabel(t, type)}
+            {PARTICIPANT_TYPES.map((typeOption) => (
+              <option key={typeOption} value={typeOption}>
+                {staffParticipantTypeLabel(t, typeOption)}
               </option>
             ))}
           </select>

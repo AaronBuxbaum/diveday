@@ -642,7 +642,7 @@ export async function pullCourseTemplateUpdates(
       shopId,
       courseId: course.id,
       titles: update.latest.standardForms ?? [],
-      offeredBefore: mode === "preserve-shop-edits" ? (update.baseline?.standardForms ?? []) : [],
+      offeredBefore: mode === "preserve-shop-edits" ? (update.baseline.standardForms ?? []) : [],
       maxAgeByTitle: standardFormAgeBounds(getCourseTemplate(update.sourceTemplateSlug)),
     });
     return { status: "updated" as const, course, mode, diff: update.diff };

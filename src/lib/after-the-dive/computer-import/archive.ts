@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { crc32, inflateRawSync } from "node:zlib";
+import { crc32, inflateRawSync as inflateRaw } from "node:zlib";
 import type { ComputerParseOptions } from "./options";
 import { COMPUTER_IMPORT_LIMITS as LIMIT, type ParsedComputerDive, refuse } from "./types";
 
@@ -206,7 +206,7 @@ export function parseComputerArchive(
     else {
       try {
         // Node bounds actual output even if all declared sizes and ratios were forged.
-        const inflated = inflateRawSync(compressed, {
+        const inflated = inflateRaw(compressed, {
           maxOutputLength: Math.max(
             1,
             Math.min(LIMIT.fileBytes, ARCHIVE.outputBytes - totalOutput),

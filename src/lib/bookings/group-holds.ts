@@ -20,7 +20,7 @@ export function groupHoldCheckoutDeadline(
   deadlines: readonly (Date | null)[],
   now: Date,
 ): Date | null | undefined {
-  const held = deadlines.flatMap((deadline) => (deadline ? [deadline.getTime()] : []));
+  const held = deadlines.flatMap((time) => (time ? [time.getTime()] : []));
   if (!held.length) return undefined;
   const deadline = Math.min(...held);
   return deadline - now.getTime() >= 31 * 60 * 1000 ? new Date(deadline) : null;

@@ -682,7 +682,7 @@ export async function sendWeeklyDigestForShop(
     if (sections.length === 0) continue;
     // The claim and its opt-out link land together or not at all, so a
     // failed mint never leaves a week claimed with nothing sent (review D2).
-    const claimed = await db.transaction(async (tx) => {
+    const claimedSend = await db.transaction(async (tx) => {
       const [claim] = await tx
         .insert(weeklyDigestSends)
         .values({ shopId: shop.id, personId: recipient.personId, weekOf: weeks.weekOf })
@@ -695,11 +695,11 @@ export async function sendWeeklyDigestForShop(
       });
       return { claim, token };
     });
-    if (!claimed) {
+    if (!claimedSend) {
       summary.alreadySent += 1;
       continue;
     }
-    const { claim, token } = claimed;
+    const { claim, token } = claimedSend;
     const delivery: NotificationDelivery = await sendNotification(
       db,
       digestNotification({

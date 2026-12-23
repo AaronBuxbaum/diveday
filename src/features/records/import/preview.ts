@@ -52,7 +52,7 @@ export async function previewContactImportMatches(
     let visitOutcome: VisitImportOutcome | undefined;
     if (row.visit) {
       const person = existing.find(
-        (person) => person.email?.toLowerCase() === row.email?.toLowerCase(),
+        (candidatePerson) => candidatePerson.email?.toLowerCase() === row.email?.toLowerCase(),
       );
       // Match the commit identity, never a name alone.
       const identity = row.email?.toLowerCase() ?? `row:${row.rowNumber}`;

@@ -59,8 +59,8 @@ export function departurePaperRule(
   printed: string,
   standaloneLog = false,
 ): string {
-  pageName = pageName.toLowerCase();
-  if (!/^departure-[a-z0-9-]+$/.test(pageName)) throw new Error("Invalid departure page name");
+  const page = pageName.toLowerCase();
+  if (!/^departure-[a-z0-9-]+$/.test(page)) throw new Error("Invalid departure page name");
   // `display: block` on paper: a named page applies to a box, and on screen the wrapper is
   // `contents`. At 8pt a conservative 60 characters fit in the printable width of A4/Letter.
   const facts = identity.flatMap((fact) => paperFactLines(fact));
@@ -72,9 +72,9 @@ export function departurePaperRule(
   const bottomMargin = Math.max(20, 8 + footerLines.length * 4);
   // A standalone log owns the body too: returning to an unnamed page after its
   // last content otherwise makes Chromium append a page containing only a counter.
-  const bodyRule = standaloneLog ? `body:has([data-departure-log]){page:${pageName}}` : "";
-  return `@media print{[data-departure-paper="${pageName}"]{display:block;page:${pageName}}${bodyRule}}
-@page ${pageName}{margin-top:${margin}mm;margin-bottom:${bottomMargin}mm;
+  const bodyRule = standaloneLog ? `body:has([data-departure-log]){page:${page}}` : "";
+  return `@media print{[data-departure-paper="${page}"]{display:block;page:${page}}${bodyRule}}
+@page ${page}{margin-top:${margin}mm;margin-bottom:${bottomMargin}mm;
 @top-left{content:${paperCssString(facts.join("\n"))};white-space:pre-wrap;overflow-wrap:anywhere;font:8pt/1.35 sans-serif;vertical-align:middle;width:100%}
 @bottom-left{content:${paperCssString(footerLines.join("\n"))};font:8pt/1.35 sans-serif;white-space:pre-wrap;width:80%}
 @bottom-right{content:counter(page) " / " counter(pages);font:8pt monospace;width:20%}}

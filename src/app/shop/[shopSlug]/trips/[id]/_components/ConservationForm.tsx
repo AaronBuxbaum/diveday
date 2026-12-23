@@ -61,9 +61,9 @@ export function ConservationForm({
             onChange={(event) => setKind(event.target.value as ConservationKind)}
             className={controlClass}
           >
-            {CONSERVATION_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {t(`trips.conservation.kinds.${kind}`)}
+            {CONSERVATION_KINDS.map((kindOption) => (
+              <option key={kindOption} value={kindOption}>
+                {t(`trips.conservation.kinds.${kindOption}`)}
               </option>
             ))}
           </select>

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { heldSendSecondsLeft } from "@/lib/messages/held-sends";
 
@@ -125,11 +125,11 @@ export function SendHold<Outcome>({
       });
   }, [ticket, seconds, elapsedMs, release, onOutcome]);
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (ticket) return;
     const form = event.currentTarget;
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const submitter = event.nativeEvent.submitter as HTMLButtonElement | null;
     const formData = new FormData(form, submitter ?? undefined);
     let next: HeldTicket;
     try {

@@ -128,9 +128,9 @@ export async function getYearMonthInputs(
   }
   return queryAll(
     db,
-    months.map(({ month, from, to }) => async () => {
+    months.map(({ month: reportMonth, from, to }) => async () => {
       const input = await getMonthlyReport(db, shopId, from, to, options);
-      return { month, input };
+      return { month: reportMonth, input };
     }),
   );
 }
@@ -446,7 +446,7 @@ export async function certifiedHere(
   const byLevel = rows
     .map((row) => ({ level: row.level, count: Number(row.count) }))
     .sort((left, right) => right.count - left.count || left.level.localeCompare(right.level));
-  return { total: byLevel.reduce((sum, row) => sum + row.count, 0), byLevel };
+  return { total: byLevel.reduce((running, row) => running + row.count, 0), byLevel };
 }
 
 /** One crew member's year: certifications issued and boat days at sea. */

@@ -232,10 +232,11 @@ export function offlineRollCallReplayOrder<T extends QueuedRollCallEvent>(
   const ordered: T[] = [];
   while (remaining.length) {
     const pendingIds = new Set(
-      remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
+      remaining.map((queued) => clientRollCallEvidenceId(queued.clientEventId)),
     );
     const index = remaining.findIndex(
-      (event) => !queuedRollCallDependencies(event).some((id) => pendingIds.has(id.toLowerCase())),
+      (candidate) =>
+        !queuedRollCallDependencies(candidate).some((id) => pendingIds.has(id.toLowerCase())),
     );
     if (index < 0) break;
     const [event] = remaining.splice(index, 1);

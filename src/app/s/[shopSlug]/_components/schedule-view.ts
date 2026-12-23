@@ -124,9 +124,9 @@ export function scheduleViewLinks(view: ScheduleView) {
     return params;
   };
   /** Month rail links replace the current month. */
-  const monthHref = (monthKey: string) => {
+  const monthHref = (targetMonthKey: string) => {
     const params = withViewParams(new URLSearchParams());
-    params.set("month", monthKey);
+    params.set("month", targetMonthKey);
     return `${publicSchedulePath(shopSlug)}?${params.toString()}`;
   };
   /** A chip's destination: the current view with the lens swapped, and the cursor dropped. */
@@ -138,13 +138,13 @@ export function scheduleViewLinks(view: ScheduleView) {
     return `${publicSchedulePath(shopSlug)}${query ? `?${query}` : ""}`;
   };
   /** The calendar button's two destinations: the month view (of a chosen month, else of this week on), and back to the list. */
-  const viewHref = (toMonthView: boolean, monthKey: string | null) => {
+  const viewHref = (toMonthView: boolean, targetMonthKey: string | null) => {
     const params = withViewParams(new URLSearchParams());
     params.delete("view");
     params.delete("month");
     if (toMonthView) {
       params.set("view", "month");
-      if (monthKey) params.set("month", monthKey);
+      if (targetMonthKey) params.set("month", targetMonthKey);
     } else if (month) {
       params.set("month", month);
     }

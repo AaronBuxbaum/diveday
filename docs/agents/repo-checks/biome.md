@@ -254,3 +254,16 @@ Refuses a `.offset(…)` anywhere in production `src` that is not written inside
 ## Rules lifted from source-reading tests
 
 The rules that replaced a test reading product source as text (settingsPane onward) are in [biome-sweeps.md](biome-sweeps.md).
+
+## Biome's own rules held at zero on product code
+
+A `biome.json` override turns these on for `src/**` outside tests, test support, stories and `src/test/`, with no suppressions: `noShadow`, `noParameterAssign`, `useDefaultParameterLast`, `noEvolvingTypes` and `useErrorMessage`.
+
+Six were measured on 2026-12-23 and left off:
+
+- `noDeprecatedImports`: its 11 findings (React's `FormEvent` and `MutableRefObject`) are fixed, but the project scanner it needs added 18 s to a 103 s `biome check .`.
+- `noUnnecessaryConditions`: of 131 findings most are refs, closure variables, index reads and overloads the rule types wrongly.
+- `noLeakedRender`: 69 findings, none a number or string that would print.
+- `noNestedPromises`: 6, each a handled chain.
+- `noNamespaceImport`: 8, all namespaces that are used as objects or CommonJS modules.
+- `noUndeclaredDependencies`: 6, all `server-only`, which Next supplies and `package.json` does not list.

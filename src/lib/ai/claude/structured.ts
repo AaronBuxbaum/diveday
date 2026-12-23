@@ -252,7 +252,7 @@ export async function callStructured<S extends z.ZodType>(
       requestId = requestIdOf(message) ?? requestId;
       usage = addUsage(usage, usageOf(message));
       if (message.stop_reason === "tool_use") {
-        const blocks = message.content.filter((block) => block.type === "tool_use");
+        const blocks = message.content.filter((contentBlock) => contentBlock.type === "tool_use");
         const block = blocks[0];
         if (
           clientToolUsed ||

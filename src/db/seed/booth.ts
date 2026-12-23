@@ -601,7 +601,7 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
     open -= 1;
     order += 1;
   }
-  const waiting = [];
+  const waiting: NonNullable<Awaited<ReturnType<typeof firstFree>>>[] = [];
   for (let index = 0; index < WEEKLY_RUN_WAITING; index += 1) {
     const diver = await firstFree(db, { shopId, candidates: pool, used, window: run });
     if (diver) waiting.push(diver);

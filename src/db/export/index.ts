@@ -1095,7 +1095,7 @@ export async function loadShopExportCounts(
   if (!shop) return null;
 
   const specification = (file: keyof typeof EXPORT_FILE_NOTES) => {
-    const spec = SHOP_EXPORT_FILES.find((spec) => spec.file === file);
+    const spec = SHOP_EXPORT_FILES.find((entry) => entry.file === file);
     if (!spec) throw new Error(`export count: missing file ${file}`);
     return spec;
   };

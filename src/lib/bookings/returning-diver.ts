@@ -101,7 +101,8 @@ export function getOrCreateReturningDiverDeviceToken(
     const slotKeys = Array.from({ length: sessionStorage.length }, (_, index) =>
       sessionStorage.key(index),
     ).filter(
-      (storageKey): storageKey is string => storageKey?.startsWith(DEVICE_SLOT_PREFIX) ?? false,
+      (candidateKey): candidateKey is string =>
+        candidateKey?.startsWith(DEVICE_SLOT_PREFIX) ?? false,
     );
     for (const slotKey of slotKeys) {
       const stored = sessionStorage.getItem(slotKey);

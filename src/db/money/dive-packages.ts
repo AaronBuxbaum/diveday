@@ -549,7 +549,7 @@ export async function grantPackageEntitlementsForPaidOrder(
         eq(orderLineItems.kind, "dive_package"),
       ),
     );
-  const granted = [];
+  const granted: Awaited<ReturnType<typeof grantPackageEntitlements>> = [];
   for (const line of lines) {
     if (!line.packageId) continue;
     const [pkg] = await db

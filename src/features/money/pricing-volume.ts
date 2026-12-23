@@ -340,7 +340,8 @@ export async function closePricingMonth(
         ),
       )
       .orderBy(desc(pricingVolumeStatements.month));
-    if (earlier.some((row) => row.month > month)) throw new Error("pricing_close_out_of_order");
+    if (earlier.some((statement) => statement.month > month))
+      throw new Error("pricing_close_out_of_order");
     const coverage = statementCoverage(input.month, input.timeZone, earlier[0]);
     const { now = nowDate() } = input;
     if (coverage.to > now) throw new Error("pricing_close_month_not_finished");
@@ -373,7 +374,7 @@ export async function closePricingMonth(
       .orderBy(asc(fareCheckouts.id));
     const entries = await entriesBefore(tx, input.shopId, currency, coverage.to);
     const alreadyCovered = (at: Date) =>
-      earlier.some((row) => at >= row.coversFrom && at < row.coversTo);
+      earlier.some((statement) => at >= statement.coversFrom && at < statement.coversTo);
     if (
       entries.some((entry) => {
         if (
@@ -388,8 +389,10 @@ export async function closePricingMonth(
       })
     )
       throw new Error("pricing_close_missing_earlier_month");
-    const billed = new Set(earlier.flatMap((row) => row.collections.map((lot) => lot.entryId)));
-    const heldEarlier = new Set(earlier.flatMap((row) => row.heldCheckouts));
+    const billed = new Set(
+      earlier.flatMap((statement) => statement.collections.map((lot) => lot.entryId)),
+    );
+    const heldEarlier = new Set(earlier.flatMap((statement) => statement.heldCheckouts));
     const confirmedLate = collectionLots(entries, null, coverage.from).filter((lot) => {
       const entry = entries.find((candidate) => candidate.id === lot.entryId);
       return (
@@ -413,7 +416,7 @@ export async function closePricingMonth(
         cumulativeReturned += Math.min(lot.amountCents, totalReturned - returnedBefore);
       }
       const credited = earlier
-        .flatMap((row) => row.credits)
+        .flatMap((statement) => statement.credits)
         .filter((credit) => credit.statementId === original.id);
       const alreadyBasis = credited.reduce((sum, credit) => sum + credit.basisCents, 0);
       const alreadyFee = credited.reduce((sum, credit) => sum + credit.feeCents, 0);
