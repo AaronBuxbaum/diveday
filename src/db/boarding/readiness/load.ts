@@ -186,6 +186,7 @@ export type BookingReadinessDetail = {
   statedFree: boolean;
   /** A standing training mark lowered the card the departure asks to nothing: the checklist says so. */
   trainingNoCardAsked: boolean;
+  paidOnlyExtras: boolean;
   readiness: NonNullable<Awaited<ReturnType<typeof getBookingReadiness>>>;
 };
 
@@ -229,6 +230,7 @@ export async function getBookingReadinessDetail(
     siteRequirement: match?.siteRequirement ?? null,
     statedFree: match?.statedFree ?? false,
     trainingNoCardAsked: match?.trainingNoCardAsked ?? false,
+    paidOnlyExtras: match?.paidOnlyExtras ?? false,
     readiness,
   };
 }
@@ -633,6 +635,7 @@ export async function listTripsReadiness(
       nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
       paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
       paymentProvider: paymentByBooking.get(row.booking.id)?.provider ?? null,
+      paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras ?? false,
       readiness: calculateReadiness({
         requirement,
         siteRequirement,
@@ -667,6 +670,7 @@ export async function listTripsReadiness(
         specialtyCertifications: specialtiesByPerson.get(row.person.id) ?? [],
         nitroxCertifications: nitroxByPerson.get(row.person.id) ?? [],
         paymentStatus: paymentByBooking.get(row.booking.id)?.status ?? null,
+        paidOnlyExtras: paymentByBooking.get(row.booking.id)?.paidOnlyExtras ?? false,
         identityUnconfirmed: row.booking.identityUnconfirmedAt !== null,
         courseMinimumAge,
         courseDate,

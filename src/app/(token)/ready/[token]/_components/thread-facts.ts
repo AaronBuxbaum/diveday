@@ -95,17 +95,14 @@ export function readyThreadFacts(data: LiveReadyPage, tripOnRecord: boolean, loc
    * *already* settled, so the diver being asked to pay was the one reader who
    * could not see the figure.
    *
-   * The trip's own list price, in the shop's currency. This is raised only on
-   * an unpaid or refunded booking — `PAYMENT_CLEARED` clears a part-paid
-   * deposit, so a fare is either owed whole or not owed here at all — and an
-   * unpriced departure quotes nothing rather than a guess. A *settled* payment
-   * quotes the receipt instead: what was actually charged is evidence, and it
-   * outranks a list price that may have moved since (ADR
-   * 20260731-shop-currency reasons the same way about currency).
+   * What the seat still owes where an invoice paid part of its price, else the
+   * trip's own list price; an unpriced departure quotes nothing. A *settled*
+   * payment quotes the receipt instead (ADR 20260731-shop-currency).
    */
+  const amountDueCents = fullPriceCents === null ? 0 : (data.depositBalanceCents ?? fullPriceCents);
   const amountDueText =
-    fullPriceCents !== null && fullPriceCents > 0
-      ? formatMoneyCents(fullPriceCents, toShopCurrency(shop.currency), locale)
+    amountDueCents > 0
+      ? formatMoneyCents(amountDueCents, toShopCurrency(shop.currency), locale)
       : null;
   /**
    * The rung this departure actually demands — the stricter of what the shop

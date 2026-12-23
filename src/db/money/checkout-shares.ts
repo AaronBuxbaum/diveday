@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
 import {
@@ -59,10 +59,26 @@ export function capturedTotalCents(checkout: BookingCheckout): number {
   );
 }
 
+const seatAskedCents = sql<number>`(coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})`;
+
+const checkoutAskedCents = sql<number>`(select sum(coalesce(seat.trip_cents, ${fareCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${fareCheckouts.id})`;
+
+export const checkoutChargedCents = sql<number>`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + case when ${fareCheckouts.taxInclusive} then 0 else coalesce(${fareCheckouts.taxCents}, 0) end)`;
+
+export function seatShare(cents: SQL): SQL<number> {
+  return sql<number>`coalesce(round(${cents} * ${seatAskedCents}::numeric / nullif(${checkoutAskedCents}, 0)), 0)::int`;
+}
+
 const paidThisSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.providerRef} = ${fareCheckouts.stripeSessionId} and ${bookingPaymentEvents.provider} in ('stripe', 'mixed') and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
 
 export const fareTakenByCheckouts = (landingSessionId?: string | null) =>
   sql`(select sum(greatest(0, coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) - ${checkoutBookingsOfEitherPurpose.refundedToSeatCents})) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and (${paidThisSeat} or ${landingSessionId ? eq(fareCheckouts.stripeSessionId, landingSessionId) : sql`false`}))`;
+
+const seatShareNotAllReturned = sql`(${checkoutBookingsOfEitherPurpose.refundedToSeatCents} = 0 or ${checkoutBookingsOfEitherPurpose.refundedToSeatCents} + 1 < ${seatShare(checkoutChargedCents)})`;
+
+const chargeNotAllReturned = sql`(${fareCheckouts.refundedCents} = 0 or ${fareCheckouts.refundedCents} < ${checkoutChargedCents})`;
+
+export const checkoutHoldsMoneyForSeat = sql<boolean>`exists (select 1 from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and ${chargeNotAllReturned} and ${seatShareNotAllReturned})`;
 
 async function seatShareOfCheckout(
   db: DbExecutor,

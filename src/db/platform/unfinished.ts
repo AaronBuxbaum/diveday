@@ -29,6 +29,7 @@ import {
   isReconciliationHold,
   SETTLEMENT_ON_CANCELLED_SEAT,
 } from "@/db/money/payment-operations";
+import { paidOnlyExtras } from "@/db/money/seat-fare";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import type {
   MediaDeletionAttempt,
@@ -426,6 +427,7 @@ function shopCancellationRefundQuery(
         amountCents: bookingPayments.amountCents,
         currency: bookingPayments.currency,
         paymentStatus: bookingPayments.status,
+        paidOnlyExtras: paidOnlyExtras.as("paid_only_extras"),
         provider: bookingPayments.provider,
         providerRef: bookingPayments.providerRef,
         owedReason: bookings.cancellationRefundOwedReason,
@@ -476,13 +478,14 @@ type OwedSeatRefundRow = Awaited<ReturnType<typeof shopCancellationRefundQuery>>
 function toShopCancellationRefund({
   kind: _kind,
   paymentStatus,
+  paidOnlyExtras: onlyExtras,
   provider: _provider,
   providerRef: _providerRef,
   owedReason: _owedReason,
   owedBy: _owedBy,
   ...row
 }: OwedSeatRefundRow): OwedShopCancellationRefund {
-  return { ...row, depositOnly: paymentStatus === "deposit_paid" };
+  return { ...row, depositOnly: paymentStatus === "deposit_paid" && !onlyExtras };
 }
 
 const QUEUE_LIMIT = 50;
@@ -504,6 +507,7 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
       amountCents: bookingPayments.amountCents,
       currency: bookingPayments.currency,
       paymentStatus: bookingPayments.status,
+      paidOnlyExtras: paidOnlyExtras.as("paid_only_extras"),
       provider: bookingPayments.provider,
       providerRef: bookingPayments.providerRef,
       owedReason: bookings.cancellationRefundOwedReason,
@@ -536,6 +540,7 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
 function toOwedCancellationRefund({
   kind: _kind,
   paymentStatus: _paymentStatus,
+  paidOnlyExtras: _paidOnlyExtras,
   provider,
   providerRef,
   owedReason,
