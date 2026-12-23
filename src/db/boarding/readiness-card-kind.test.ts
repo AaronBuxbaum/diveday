@@ -9,13 +9,8 @@ import { nowDate } from "@/lib/time/clock";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { wholeCard } from "@/test/whole-card";
-import {
-  reverseCertificationReview,
-  reverseSpecialtyReview,
-  reviewCertification,
-  reviewSpecialtyCertification,
-} from "./readiness/card-review";
-import { deleteCertification, deleteSpecialtyCertification } from "./readiness/certifications";
+import { deleteCard } from "./readiness/card-delete";
+import { reverseCardReview, reviewCard } from "./readiness/card-review";
 
 const ctx = fileScopedShopContext();
 
@@ -77,7 +72,8 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const { db, shopId, personId } = await person();
     const nitrox = await insertCard(db, { shopId, personId, kind: "nitrox", status: "pending" });
 
-    const outcome = await reviewCertification(db, {
+    const outcome = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: nitrox.id,
@@ -92,7 +88,8 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const { db, shopId, personId } = await person();
     const level = await insertCard(db, { shopId, personId, kind: "level", status: "pending" });
 
-    const outcome = await reviewSpecialtyCertification(db, {
+    const outcome = await reviewCard(db, {
+      kind: "specialty",
       reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: level.id,
@@ -109,10 +106,20 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const reviewedAt = nitrox.reviewedAt ?? new Date(0);
 
     expect(
-      await reverseCertificationReview(db, { shopId, certificationId: nitrox.id, reviewedAt }),
+      await reverseCardReview(db, {
+        kind: "level",
+        shopId,
+        certificationId: nitrox.id,
+        reviewedAt,
+      }),
     ).toEqual({ ok: false, reason: "not_found" });
     expect(
-      await reverseSpecialtyReview(db, { shopId, certificationId: nitrox.id, reviewedAt }),
+      await reverseCardReview(db, {
+        kind: "specialty",
+        shopId,
+        certificationId: nitrox.id,
+        reviewedAt,
+      }),
     ).toEqual({ ok: false, reason: "not_found" });
     expect((await reread(db, nitrox)).status).toBe("verified");
   });
@@ -122,8 +129,8 @@ describe("card actions keyed on an id refuse a card of another kind", () => {
     const nitrox = await insertCard(db, { shopId, personId, kind: "nitrox", status: "verified" });
 
     const by = { shopId, certificationId: nitrox.id, deletedByPersonId: personId };
-    expect(await deleteCertification(db, by)).toBe(false);
-    expect(await deleteSpecialtyCertification(db, by)).toBe(false);
+    expect(await deleteCard(db, { ...by, kind: "level" })).toBe(false);
+    expect(await deleteCard(db, { ...by, kind: "specialty" })).toBe(false);
     expect((await reread(db, nitrox)).deletedAt).toBeNull();
   });
 

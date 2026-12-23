@@ -6,7 +6,7 @@ import { bookings, courses, tripAssignments } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { issueShopNitroxCertification } from "./readiness/shop-issued";
+import { issueShopCard } from "./readiness/shop-issued";
 
 const context = fileScopedShopContext();
 it("refuses a diver who is not booked on the session while issuing only pending evidence for its booked student", async () => {
@@ -68,11 +68,11 @@ it("refuses a diver who is not booked on the session while issuing only pending 
       ),
   ).toHaveLength(0);
   const issuer = { shopId: shop.id, tripId: trip.id, issuedByPersonId: instructor.person.id };
-  expect(await issueShopNitroxCertification(db, { ...issuer, personId: stranger.id })).toBeNull();
+  expect(await issueShopCard(db, { kind: "nitrox", ...issuer, personId: stranger.id })).toBeNull();
   // The valid participant proves the course/instructor fixture can issue a record;
   // pending evidence still provides no verified nitrox authorization.
   expect(
-    await issueShopNitroxCertification(db, { ...issuer, personId: seat.personId }),
+    await issueShopCard(db, { kind: "nitrox", ...issuer, personId: seat.personId }),
   ).toMatchObject({
     status: "pending",
     personId: seat.personId,

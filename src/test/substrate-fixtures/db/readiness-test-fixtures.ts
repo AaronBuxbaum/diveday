@@ -1,9 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import {
-  createCertification,
-  reviewCertification,
-  upsertTripRequirements,
-} from "@/db/boarding/readiness";
+import { createCard, reviewCard, upsertTripRequirements } from "@/db/boarding/readiness";
 import { type DiveSpecialty, diveSites } from "@/db/schema/index";
 import { getTripRoster, listStaff, listTripDives } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -77,7 +73,8 @@ export function readinessFixturesFor(ctx: ReturnType<typeof fileScopedShopContex
     shopId: string,
     personId: string,
   ) {
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId,
       personId,
       agency: "padi",
@@ -85,7 +82,8 @@ export function readinessFixturesFor(ctx: ReturnType<typeof fileScopedShopContex
       identifier: `PADI-SITE-GATE-${personId.slice(0, 8)}`,
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shopId),
       shopId,
       certificationId: card.id,

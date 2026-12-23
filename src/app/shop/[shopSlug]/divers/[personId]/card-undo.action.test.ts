@@ -1,13 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  reviewCertification,
-} from "@/db/boarding/readiness";
+import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
-import { createNitroxCertification, verifiedNitroxPersonIds } from "@/db/gear/nitrox";
+import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
@@ -66,7 +62,8 @@ function offeredUndo(tapped: Awaited<ReturnType<typeof markCertifiedAction>>) {
 describe("undoing a one-tap card review", () => {
   it("puts a level card back to pending", async () => {
     const { db, shop, personId } = await context();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -93,7 +90,8 @@ describe("undoing a one-tap card review", () => {
 
   it("puts a specialty card back to pending", async () => {
     const { db, shop, personId } = await context();
-    const card = await createSpecialtyCertification(db, {
+    const card = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -119,7 +117,8 @@ describe("undoing a one-tap card review", () => {
 
   it("puts a nitrox card back to pending and out of the fill gate", async () => {
     const { db, shop, personId } = await context();
-    const card = await createNitroxCertification(db, {
+    const card = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -181,7 +180,8 @@ describe("undoing a one-tap card review", () => {
 
   it("refuses an Undo that names no review, or a nonsense one, and the card stays certified", async () => {
     const { db, shop, personId } = await context();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -213,7 +213,8 @@ describe("undoing a one-tap card review", () => {
    */
   it("does not let a stale Undo wipe a later agency-checked review", async () => {
     const { db, shop, personId } = await context();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -226,7 +227,8 @@ describe("undoing a one-tap card review", () => {
 
     // The agency check re-reviews it a moment later and files its evidence.
     laterBy(1);
-    const rechecked = await reviewCertification(db, {
+    const rechecked = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -251,7 +253,8 @@ describe("undoing a one-tap card review", () => {
 
   it("refuses to undo an agency-checked review even with its exact stamp", async () => {
     const { db, shop, personId } = await context();
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId,
       agency: "padi",
@@ -259,7 +262,8 @@ describe("undoing a one-tap card review", () => {
       identifier: "UNDO-FORGED",
     });
     if (!card) throw new Error("card insert failed");
-    const checked = await reviewCertification(db, {
+    const checked = await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,
@@ -286,14 +290,16 @@ describe("undoing a one-tap card review", () => {
 
   it("refuses a specialty or nitrox Undo once the card has been reviewed again", async () => {
     const { db, shop, personId } = await context();
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId,
       agency: "padi",
       specialty: "wreck",
       identifier: "UNDO-STALE-WRECK",
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId,
       agency: "padi",

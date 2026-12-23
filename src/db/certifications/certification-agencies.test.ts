@@ -1,13 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  createCertification,
-  createSpecialtyCertification,
+  createCard,
   getBookingReadiness,
-  reviewCertification,
+  reviewCard,
   upsertTripRequirements,
 } from "@/db/boarding/readiness";
-import { createNitroxCertification } from "@/db/gear/nitrox";
 import { type CertificationAgency, cards, certificationAgency } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -79,7 +77,8 @@ describe("certification agencies (DOM-L1)", () => {
   it.each(ADDED_AGENCIES)("records a level card issued by %s", async (agency) => {
     const { db, shop, rosterEntry } = await agencyContext();
 
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency,
@@ -100,14 +99,16 @@ describe("certification agencies (DOM-L1)", () => {
   it.each(ADDED_AGENCIES)("records a specialty and a nitrox card issued by %s", async (agency) => {
     const { db, shop, rosterEntry } = await agencyContext();
 
-    const specialty = await createSpecialtyCertification(db, {
+    const specialty = await createCard(db, {
+      kind: "specialty",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency,
       specialty: "deep",
       identifier: `${agency.toUpperCase()}-DEEP-1`,
     });
-    const nitrox = await createNitroxCertification(db, {
+    const nitrox = await createCard(db, {
+      kind: "nitrox",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency,
@@ -123,7 +124,8 @@ describe("certification agencies (DOM-L1)", () => {
     async (agency) => {
       const { db, shop, rosterEntry } = await agencyContext();
 
-      const cavern = await createSpecialtyCertification(db, {
+      const cavern = await createCard(db, {
+        kind: "specialty",
         shopId: shop.id,
         personId: rosterEntry.person.id,
         agency,
@@ -147,7 +149,8 @@ describe("certification agencies (DOM-L1)", () => {
       requiresPayment: false,
     });
 
-    const pending = await createCertification(db, {
+    const pending = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "cmas",
@@ -162,7 +165,8 @@ describe("certification agencies (DOM-L1)", () => {
       (await getBookingReadiness(db, shop.id, rosterEntry.booking.id))?.blockers,
     ).toContainEqual(expect.objectContaining({ code: "certification_pending" }));
 
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: pending.id,
@@ -189,7 +193,8 @@ describe("certification agencies (DOM-L1)", () => {
       requiresPayment: false,
     });
 
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: rosterEntry.person.id,
       agency: "gue",
@@ -197,7 +202,8 @@ describe("certification agencies (DOM-L1)", () => {
       identifier: "GUE-OW-1",
     });
     if (!card) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: card.id,

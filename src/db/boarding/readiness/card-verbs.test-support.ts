@@ -1,32 +1,10 @@
 import type { AppDb } from "@/db/client";
-import {
-  createNitroxCertification,
-  deleteNitroxCertification,
-  reverseNitroxReview,
-  reviewNitroxCertification,
-  unreviewNitroxCertification,
-} from "@/db/gear/nitrox";
 import type { Card, CertificationAgency } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
-import {
-  reverseCertificationReview,
-  reverseSpecialtyReview,
-  reviewCertification,
-  reviewSpecialtyCertification,
-  unreviewCertification,
-  unreviewSpecialtyCertification,
-} from "./card-review";
-import {
-  createCertification,
-  createSpecialtyCertification,
-  deleteCertification,
-  deleteSpecialtyCertification,
-} from "./certifications";
-import {
-  issueShopCertification,
-  issueShopNitroxCertification,
-  issueShopSpecialtyCertification,
-} from "./shop-issued";
+import { deleteCard } from "./card-delete";
+import { reverseCardReview, reviewCard, unreviewCard } from "./card-review";
+import { type CardSubject, createCard } from "./certifications";
+import { issueShopCard } from "./shop-issued";
 
 export type Kind = Card["kind"];
 export const KINDS: readonly Kind[] = ["level", "specialty", "nitrox"];
@@ -35,6 +13,12 @@ type Target = { shopId: string; certificationId: string };
 type Sighting = { agency: CertificationAgency; identifier: string; level: CertificationLevel };
 type Undo = Target & { reviewedAt: Date };
 type Issue = { shopId: string; personId: string; tripId: string; issuedByPersonId: string };
+
+const SUBJECTS: { readonly [K in Kind]: CardSubject & { kind: K } } = {
+  level: { kind: "level", level: "rescue" },
+  specialty: { kind: "specialty", specialty: "deep" },
+  nitrox: { kind: "nitrox" },
+};
 
 /** Every card verb called by kind, so the table in `card-verbs.test.ts` names no writer. */
 export const cardVerbs = {
@@ -49,11 +33,7 @@ export const cardVerbs = {
       selfDeclaredAt?: Date;
     },
   ) {
-    if (kind === "level") return createCertification(db, { ...input, level: "rescue" });
-    if (kind === "specialty") {
-      return createSpecialtyCertification(db, { ...input, specialty: "deep" });
-    }
-    return createNitroxCertification(db, input);
+    return createCard(db, { ...input, ...SUBJECTS[kind] });
   },
   review(
     db: AppDb,
@@ -70,31 +50,18 @@ export const cardVerbs = {
       };
     },
   ) {
-    const reviewed = { ...input, status: "verified" } as const;
-    if (kind === "level") return reviewCertification(db, reviewed);
-    if (kind === "specialty") return reviewSpecialtyCertification(db, reviewed);
-    return reviewNitroxCertification(db, reviewed);
+    return reviewCard(db, { ...input, kind, status: "verified" });
   },
   unreview(db: AppDb, kind: Kind, input: Undo) {
-    if (kind === "level") return unreviewCertification(db, input);
-    if (kind === "specialty") return unreviewSpecialtyCertification(db, input);
-    return unreviewNitroxCertification(db, input);
+    return unreviewCard(db, { ...input, kind });
   },
   reverse(db: AppDb, kind: Kind, input: Undo & { reversingAgencyCheck?: boolean }) {
-    if (kind === "level") return reverseCertificationReview(db, input);
-    if (kind === "specialty") return reverseSpecialtyReview(db, input);
-    return reverseNitroxReview(db, input);
+    return reverseCardReview(db, { ...input, kind });
   },
   remove(db: AppDb, kind: Kind, input: Target & { deletedByPersonId: string }) {
-    if (kind === "level") return deleteCertification(db, input);
-    if (kind === "specialty") return deleteSpecialtyCertification(db, input);
-    return deleteNitroxCertification(db, input);
+    return deleteCard(db, { ...input, kind });
   },
   issue(db: AppDb, kind: Kind, input: Issue) {
-    if (kind === "level") return issueShopCertification(db, { ...input, level: "rescue" });
-    if (kind === "specialty") {
-      return issueShopSpecialtyCertification(db, { ...input, specialty: "deep" });
-    }
-    return issueShopNitroxCertification(db, input);
+    return issueShopCard(db, { ...input, ...SUBJECTS[kind] });
   },
 };

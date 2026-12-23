@@ -2,20 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { refusals } from "./lint-fixtures.mjs";
 
-const call = 'import { issueShopCertification } from "@/db/boarding/readiness";\n';
+const call = 'import { issueShopCard } from "@/db/boarding/readiness";\n';
 
 describe("shopIssuedOneDoor", () => {
-  it.each([
-    "issueShopCertification",
-    "issueShopSpecialtyCertification",
-    "issueShopNitroxCertification",
-  ])("refuses %s outside the roster's course actions", (name) => {
-    const source = `import { ${name} } from "@/db/boarding/readiness";\n`;
+  it("refuses issueShopCard outside the roster's course actions", () => {
     expect(
       refusals(
         {
-          "src/db/trips/trips-record.ts": source,
-          "src/features/boarding/roll-call/close.ts": source,
+          "src/db/trips/trips-record.ts": call,
+          "src/features/boarding/roll-call/close.ts": call,
         },
         "shopIssuedOneDoor",
       ),
@@ -27,10 +22,8 @@ describe("shopIssuedOneDoor", () => {
       refusals(
         {
           "src/app/shop/[shopSlug]/trips/[id]/course-actions.ts": call,
-          "src/db/boarding/readiness/shop-issued.ts":
-            "export async function issueShopCertification() {}\n",
-          "src/db/boarding/readiness/index.ts":
-            'export { issueShopCertification } from "./shop-issued";\n',
+          "src/db/boarding/readiness/shop-issued.ts": "export async function issueShopCard() {}\n",
+          "src/db/boarding/readiness/index.ts": 'export { issueShopCard } from "./shop-issued";\n',
           "src/test/shop-facts/recap-states.ts": call,
           "src/db/boarding/readiness/shop-issued.test.ts": call,
         },

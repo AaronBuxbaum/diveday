@@ -313,7 +313,7 @@
   as "not self-declared" would treat a staff-verified card as displaceable and let an anonymous
   post re-grade it
   ([20260814-self-declared-cards](../../architecture/decisions/20260814-self-declared-cards.md)).
-  The `/ready/[token]` card entry uses `createCertification` separately: it adds its own pending
+  The `/ready/[token]` card entry uses `createCard` separately: it adds its own pending
   card row and refuses a live duplicate shop/agency/identifier, but does not run the list writer's
   anti-displacement check. The capability binds that write to the booked diver, and the `pending`
   status still requires staff review before the card clears readiness.
@@ -383,7 +383,7 @@
   claim stops being what the record rests on. It asks for the **level** as well as the number,
   prefilled with the claim: the likeliest wrong claim is an overstated one, and a sighting that
   copied the number off a genuine Open Water card while keeping the diver's typed "Instructor" would
-  verify the one field nobody looked at. Enforced twice, in `reviewCertification` and in the
+  verify the one field nobody looked at. Enforced twice, in `reviewCard` and in the
   database's own `certifications_identifier_present_unless_self_declared`, so a numberless card can
   never reach `verified` — the constraint catches a *null* **and** a blank number as of 2026-08-15
   (it caught only null before, and `''` satisfied it; the tightened predicate keeps both conjuncts,

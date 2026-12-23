@@ -1,9 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
-  createCertification,
+  createCard,
   getBookingReadiness,
-  reviewCertification,
+  reviewCard,
   upsertTripRequirements,
 } from "@/db/boarding/readiness";
 import {
@@ -423,7 +423,8 @@ describe("getReadyPageData", () => {
       .select({ personId: bookings.personId })
       .from(bookings)
       .where(eq(bookings.id, bookingId));
-    const card = await createCertification(db, {
+    const card = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: seat.personId,
       agency: "padi",
@@ -686,7 +687,8 @@ describe("getBookedCard", () => {
       .from(bookings)
       .where(eq(bookings.id, bookingId));
     if (!nora) throw new Error("booking row missing");
-    const lowerCard = await createCertification(db, {
+    const lowerCard = await createCard(db, {
+      kind: "level",
       shopId: shop.id,
       personId: nora.personId,
       agency: "padi",
@@ -694,7 +696,8 @@ describe("getBookedCard", () => {
       identifier: "PADI-OW-SEAT-CLAIM",
     });
     if (!lowerCard) throw new Error("expected certification to insert");
-    await reviewCertification(db, {
+    await reviewCard(db, {
+      kind: "level",
       reviewedByPersonId: await cardReviewerId(db, shop.id),
       shopId: shop.id,
       certificationId: lowerCard.id,
