@@ -14,7 +14,14 @@ import {
   setBookingPickupDetails,
   splitBookingIdentity,
 } from "@/db/bookings/bookings";
-import { bookings, courses, tripAssignments, tripsWithDeleted } from "@/db/schema/index";
+import {
+  bookings,
+  courses,
+  peopleWithRemoved,
+  personRoles,
+  tripAssignments,
+  tripsWithDeleted,
+} from "@/db/schema/index";
 import {
   courseCodesByBooking,
   issueCourseCode,
@@ -28,6 +35,7 @@ import {
   partySeatsKeptAfterLeadCancel,
   partySeatWaiverKey,
 } from "@/features/bookings/seat-claims";
+import { repointHeldBooking } from "@/features/people/identity-repoint";
 import { recordCourseMaterialsDone } from "@/features/training/course-materials";
 import {
   courseNextStepForBooking,
@@ -304,6 +312,30 @@ describe("reopening a party lead's cancelled seat", () => {
         withUnclaimedParty: true,
       }),
     ).toEqual({ ok: true, party: { cancelled: [], stayed: [] } });
+  });
+
+  it("parts the companions when the desk re-points the seat to a namesake", async () => {
+    const { db, shop } = ctx;
+    const [namesake] = await db
+      .insert(peopleWithRemoved)
+      .values({ shopId: shop.id, fullName: "Ines Flyhome", email: "ines-namesake@example.com" })
+      .returning({ id: peopleWithRemoved.id });
+    if (!namesake) throw new Error("no namesake");
+    await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
+    const { leadId, leoId, memberId, companions } = await leadReopenedAs("Ines Flyhome");
+    const seat = { shopId: shop.id, bookingId: leadId };
+    const actorPersonId = await staffer();
+    expect(
+      await repointHeldBooking(db, { ...seat, actorPersonId, toPersonId: namesake.id }),
+    ).toMatchObject({ ok: true });
+    expect(await confirmBookingIdentity(db, { ...seat, actorPersonId })).toBe(true);
+    expect(await companions()).toEqual([]);
+    await selfCancelBooking(db, { ...seat, withUnclaimedParty: true });
+    const rows = await db
+      .select({ status: bookings.status })
+      .from(bookings)
+      .where(inArray(bookings.id, [leoId, memberId]));
+    expect(rows).toEqual([{ status: "booked" }, { status: "booked" }]);
   });
 
   it("keeps the party when the lead rebooks under their own name", async () => {

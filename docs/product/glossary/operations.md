@@ -564,7 +564,10 @@
   link shows no party and acts on none (`leadMayActForParty`): no claim list, no companion names,
   and its cancel or running-late mark covers that seat alone. The companions stay one party with
   working claim links. Confirming the organizer brings the party back; splitting off a held seat
-  that was cancelled and reopened parts the companions from it.
+  that was cancelled and reopened, or re-pointing it to another diver, parts the companions from
+  it. A seat whose departure changed day, or that was moved or re-pointed, counts as reopened here,
+  so a split then parts the diver's own friends too: they stay booked but lose the group and any
+  unclaimed claim link.
 - **Group hold** — an organizer's explicit reservation of two or more public-booking seats while
   the party pays per seat. It ends after 24 hours or at departure, whichever comes first. Captured
   payments (including deposits and partly refunded payments) and an explicit staff waiver keep
