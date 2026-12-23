@@ -169,7 +169,7 @@ function decide(
  */
 export function publicOnlyLookup(resolve: ResolveHost = resolveHost): LookupFunction {
   return (hostname, options, callback) => {
-    resolve(hostname)
+    void resolve(hostname)
       .then(
         (answers) => decide(hostname, answers, options),
         (error: unknown): LookupDecision => ({

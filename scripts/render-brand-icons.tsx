@@ -71,7 +71,7 @@ async function main() {
 
 // Not top-level await: `tsx` transforms this as CJS (package.json has no
 // `"type": "module"`) and esbuild refuses it there.
-main().catch((error: unknown) => {
+void main().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

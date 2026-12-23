@@ -462,7 +462,7 @@ async function settleOnce(page: Page) {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
-        document.fonts.ready.then(() =>
+        void document.fonts.ready.then(() =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
         );
       }),

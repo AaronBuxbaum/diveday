@@ -146,7 +146,7 @@ export function EmbedGenerator({
   useEffect(() => {
     if (kind !== "qr") return;
     let cancelled = false;
-    import("qrcode").then(async (QRCode) => {
+    void import("qrcode").then(async (QRCode) => {
       const url = await QRCode.toDataURL(target, { margin: 1, width: 240 });
       if (!cancelled) setQr(url);
     });

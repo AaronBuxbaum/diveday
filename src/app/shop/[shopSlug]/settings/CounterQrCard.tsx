@@ -53,7 +53,7 @@ export function CounterQrCard({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    import("qrcode").then(async (QRCode) => {
+    void import("qrcode").then(async (QRCode) => {
       const dataUrl = await QRCode.toDataURL(url, { margin: 1, width: 240 });
       if (!cancelled) setQr(dataUrl);
     });

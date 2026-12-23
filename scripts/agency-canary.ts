@@ -142,7 +142,7 @@ async function main() {
 }
 
 if (process.argv[1]?.endsWith("agency-canary.ts")) {
-  main().catch((error: unknown) => {
+  void main().catch((error: unknown) => {
     console.error(error);
     process.exitCode = 1;
   });

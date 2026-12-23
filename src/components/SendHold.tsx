@@ -113,7 +113,7 @@ export function SendHold<Outcome>({
     if (!ticket || seconds > 0 || busy.current) return;
     busy.current = true;
     setReleasing(true);
-    release(ticket.id)
+    void release(ticket.id)
       .then((result) => {
         if (result.status === "pending") return;
         setTicket(null);

@@ -42,7 +42,7 @@ export function BoardAwake({
     const wakeLock = (navigator as Navigator & { wakeLock?: WakeLockLike }).wakeLock;
     const hold = () => {
       if (!wakeLock || document.visibilityState !== "visible") return;
-      wakeLock
+      void wakeLock
         .request("screen")
         .then((sentinel) => {
           lock = sentinel;
