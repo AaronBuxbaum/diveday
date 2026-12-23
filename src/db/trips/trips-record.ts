@@ -8,6 +8,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { rewindowTripGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
 import { asBoolean, asText } from "@/db/platform/sql-values";
@@ -32,6 +33,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -211,6 +213,12 @@ async function followScheduleEdit(
       .set({ arrivalTrailAfterSeq: arrivalTrailHighWater, seatReopenedAt: now })
       .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId)));
   }
+  // Gear windows are fixed at assign time, so they move with the departure.
+  await rewindowTripGearReservations(tx, {
+    shopId,
+    tripId,
+    window: tripReservationWindow(after, timeZone),
+  });
 }
 
 /** Replaces a departure's meeting days; `true` when any day's window changed. */
