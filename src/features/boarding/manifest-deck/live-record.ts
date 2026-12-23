@@ -155,7 +155,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
     void requestBackgroundFlush();
     return receipt;
   }
-  return { ok: false, reason: kept?.reason === "not_allowed" ? "not_ready" : "error" };
+  return { ok: false, reason: kept?.reason === "blocked" ? "not_ready" : "error" };
 }
 
 export function liveObservedEvidence(

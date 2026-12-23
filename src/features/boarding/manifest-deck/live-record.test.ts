@@ -183,6 +183,18 @@ describe("a tap with no answer", () => {
     });
     expect(await queued()).toEqual([]);
   });
+
+  it("never calls a ready diver blocked because this phone's copy was saved before they booked", async () => {
+    await saveOfflineManifest({
+      ...payload,
+      manifests: [{ ...manifest, divers: manifest.divers.slice(1) }],
+    });
+    expect(await recordLiveTap(tap(answering(new Error("Failed to fetch"))), heard)).toEqual({
+      ok: false,
+      reason: "error",
+    });
+    expect(await queued()).toEqual([]);
+  });
 });
 
 describe("a tap DiveDay answers late", () => {
