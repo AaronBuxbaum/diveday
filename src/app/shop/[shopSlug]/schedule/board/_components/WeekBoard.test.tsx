@@ -226,7 +226,8 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     // was two lines tall and an empty one twice the height of what it says.
     const label = instance(weekday.parentElement, HTMLElement);
     expect([...label.classList].filter((name) => name.startsWith("sm:"))).toEqual([]);
-    for (const at of ["phone", "sm"] as Width[]) {
+    const widths: Width[] = ["phone", "sm"];
+    for (const at of widths) {
       const rail = firstLineCentre(label, at);
       expect(rail).toBe(8 + 32 / 2);
       expect(firstLineCentre(time, at)).toBe(rail);

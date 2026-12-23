@@ -52,7 +52,7 @@ async function invitedRoleLabels(): Promise<unknown> {
   await runAfterCallbacks();
   expect(sendNotification).toHaveBeenCalled();
   const [, payload] = vi.mocked(sendNotification).mock.calls.at(-1) ?? [];
-  return (payload as { roleLabels?: unknown } | undefined)?.roleLabels;
+  return payload && "roleLabels" in payload ? payload.roleLabels : undefined;
 }
 
 describe("the staff invite email", () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { EditorSection } from "@/components/editor/EditorSection";
 import { instance } from "@/test/narrow";
 import { UnsavedChangesGuard, UnsavedChangesNote } from "./UnsavedChangesGuard";
@@ -38,6 +39,14 @@ function Editor({ subhead = "", version = "7" }: { subhead?: string; version?: s
  * The measurement behind all of this: under Cache Components a navigated-away page is *hidden*, not
  * unmounted, so one hop away and back keeps the draft on its own.
  */
+const STORED_FIELDS = z.array(
+  z.strictObject({ name: z.string(), index: z.number(), value: z.string(), checked: z.boolean() }),
+);
+
+function storedFields() {
+  return STORED_FIELDS.parse(JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]"));
+}
+
 describe("UnsavedChangesGuard", () => {
   it("says it is listening once mounted, so a spec can type after hydration", () => {
     // The dirty flag is a React handler; a keystroke before hydration is a native event nobody
@@ -79,10 +88,7 @@ describe("UnsavedChangesGuard", () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
 
     vi.advanceTimersByTime(600);
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "subhead")?.value).toBe("One two");
   });
 
@@ -105,12 +111,7 @@ describe("UnsavedChangesGuard", () => {
     fireEvent.input(screen.getByLabelText("Trigger draft"), { target: { value: "changed" } });
     vi.advanceTimersByTime(600);
 
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      index: number;
-      value: string;
-      checked: boolean;
-    }>;
+    const stored = storedFields();
     expect(stored).toEqual([
       { name: "faq", index: 0, value: "Question", checked: false },
       { name: "faq", index: 1, value: "answer", checked: true },
@@ -166,10 +167,7 @@ describe("UnsavedChangesGuard", () => {
     render(<Editor />);
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "More" } });
     vi.advanceTimersByTime(600);
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "expectedVersion")?.value).toBe("7");
   });
 
@@ -230,10 +228,7 @@ describe("UnsavedChangesGuard", () => {
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "Posted" } });
     fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
 
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "subhead")?.value).toBe("Posted");
     expect(screen.queryByText("Unsaved changes")).toBeNull();
   });
@@ -246,10 +241,7 @@ describe("UnsavedChangesGuard", () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
 
     unmount();
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "subhead")?.value).toBe("Typed, then gone");
   });
 

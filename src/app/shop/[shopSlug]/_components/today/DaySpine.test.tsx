@@ -3,7 +3,6 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_KIND_META } from "@/features/day/today";
-import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 // The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
 // which statically imports its own `"use server"` action file.
@@ -35,6 +34,7 @@ import {
   renderSpine,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { keysOf } from "@/test/keys";
 import { instance } from "@/test/narrow";
 
 afterEach(() => {
@@ -360,7 +360,7 @@ describe("the evening reading", () => {
     expect(screen.getByText("Priya Sharma", { exact: false })).toBeVisible();
   });
 
-  const dangerKinds = (Object.keys(ACTION_KIND_META) as TodayActionKind[]).filter(
+  const dangerKinds = keysOf(ACTION_KIND_META).filter(
     (kind) => ACTION_KIND_META[kind].tone === "danger",
   );
 

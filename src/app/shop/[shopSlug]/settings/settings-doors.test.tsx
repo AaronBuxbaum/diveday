@@ -70,7 +70,7 @@ describe("Settings is the door to everything in its section", () => {
       expect(doors.has(destination.suffix), `${destination.id} (${destination.suffix})`).toBe(
         destination.section === "settings" &&
           (destination.id === "security" ||
-            !(MY_ACCOUNT_DESTINATION_IDS as readonly string[]).includes(destination.id)),
+            !MY_ACCOUNT_DESTINATION_IDS.some((id) => id === destination.id)),
       );
     }
     const shopSuffixes = new Set(

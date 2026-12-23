@@ -19,7 +19,7 @@ import { ShopSheet } from "../../../../print/_components/ShopSheet";
 import { DisputeSheetPaper } from "./_components/DisputeSheetPaper";
 
 const ctx = fileScopedShopContext();
-const steps = vi.hoisted(() => ({ log: [] as string[] }));
+const steps = vi.hoisted((): { log: string[] } => ({ log: [] }));
 
 vi.mock("@/features/money/dispute-sheet", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/money/dispute-sheet")>();

@@ -181,7 +181,7 @@ describe("StaffRolesDisclosure", () => {
 
     await userEvent.click(toggle());
     await userEvent.click(screen.getByLabelText("Owner"));
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (document.activeElement) instance(document.activeElement, HTMLElement).blur();
     expect(document.activeElement).toBe(document.body);
 
     await userEvent.keyboard("{Escape}");

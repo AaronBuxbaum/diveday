@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Shop } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aShop } from "@/test/shop";
 import { firstRunChecklistCopy } from "./first-run-copy";
 
 const shop = (units: Partial<Shop>) =>
-  ({
+  aShop({
     currency: "usd",
     depthUnit: "feet",
     temperatureUnit: "fahrenheit",
@@ -12,7 +13,7 @@ const shop = (units: Partial<Shop>) =>
     addressCountry: null,
     addressRegion: null,
     ...units,
-  }) as Shop;
+  });
 
 /**
  * **The units sentence names every unit the shop was started on**:
