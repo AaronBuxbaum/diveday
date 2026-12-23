@@ -165,6 +165,12 @@ export async function restoreBooking(
         seatReopenedAt: nowDate(),
         turnedAwayReason: null,
         turnedAwayAt: null,
+        // Nor the payment hold it was booked under: staff put this seat back,
+        // and a deadline from its last life would take it off again unasked
+        // (a diver's own cancel keeps `group_hold_until`), or leave it reading
+        // "hold expired" on the organizer's list.
+        groupHoldUntil: null,
+        groupHoldExpiredAt: null,
       })
       .where(and(eq(bookings.id, bookingId), eq(bookings.status, "cancelled")));
     await settlePackageCoverage(tx, {
