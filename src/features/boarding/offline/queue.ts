@@ -335,7 +335,7 @@ async function discardSyncReceiptNotes(
 export async function syncOfflineManifest(
   tripId: string,
   expectedShopSlug?: string,
-  requestTenantRound?: number,
+  requestTenantRound?: number | null,
   options: { refreshWhenQuiet?: boolean } = {},
 ): Promise<OfflineManifestEnvelope | null> {
   const envelope = await loadOfflineManifest(tripId);

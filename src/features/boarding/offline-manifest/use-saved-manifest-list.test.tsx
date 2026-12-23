@@ -372,6 +372,17 @@ describe("useSavedManifestList", () => {
     expect(onRoundLanded).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["one trip's sync landed", [copy("trip-1", "blue-mantis"), null], 1],
+    ["no sync landed", [null, null], 0],
+  ])("notes a landed round only when %s", async (_, answers, times) => {
+    for (const answer of answers) sync.mockResolvedValueOnce(answer);
+    const { run, onRoundLanded, onRoundSuperseded } = listing();
+    await run([copy("trip-1", "blue-mantis", 1), copy("trip-3", "blue-mantis", 1)], "blue-mantis");
+    expect(onRoundLanded).toHaveBeenCalledTimes(times);
+    expect(onRoundSuperseded).not.toHaveBeenCalled();
+  });
+
   it("quarantines when one trip meets a real switch and another only a newer round", async () => {
     sync.mockImplementation(async (tripId) => {
       throw Object.assign(new Error("no"), {

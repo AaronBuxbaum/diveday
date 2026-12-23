@@ -15,6 +15,7 @@ import {
 } from "@/lib/boarding/offline-manifests";
 import { appendOfflineRollCall } from "./queue";
 import {
+  beginOfflineTenantVerificationRound,
   listOfflineManifests,
   loadOfflineManifest,
   saveOfflineManifest,
@@ -112,6 +113,18 @@ describe("the medical alerts' words on a device copy", () => {
     const saved = await saveOfflineManifest(smuggled);
     expect(JSON.stringify(saved)).not.toContain("EpiPen");
     expect(saved.medicalAlertsSavedBy).toBeUndefined();
+  });
+
+  it("refuses words under an older round, and saves them under the newest", async () => {
+    await saveOfflineManifest(payloadFor(TRIP));
+    const older = await beginOfflineTenantVerificationRound();
+    const newest = await beginOfflineTenantVerificationRound();
+    const save = (round: number) =>
+      saveOfflineMedicalAlerts(TRIP, { [ALERTED]: WORDS }, DIVEMASTER, round);
+    await expect(save(older)).rejects.toMatchObject({ code: "round_superseded" });
+    expect(JSON.stringify(await loadOfflineManifest(TRIP))).not.toContain("EpiPen");
+    await save(newest);
+    expect(JSON.stringify(await loadOfflineManifest(TRIP))).toContain("EpiPen");
   });
 
   it("puts the words on flagged divers only, and records who saved them", async () => {

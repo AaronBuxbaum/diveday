@@ -501,7 +501,7 @@ function useReconcileOnce({
     const syncRound = getTenantRound();
     try {
       const changeRevisionAtSync = selectedTripStorageRef.current.changeRevision,
-        next = await syncOfflineManifest(tripId, slug, syncRound ?? undefined, {
+        next = await syncOfflineManifest(tripId, slug, syncRound, {
           refreshWhenQuiet: true,
         });
       if (!next) return;
