@@ -38,8 +38,7 @@ function agencyFromCourseAgency(courseAgency: string | null): CertificationAgenc
   // A course with no stated agency yields "other", the same answer an
   // unrecognised one gets — never a throw, and never a guess at PADI.
   const normalized = (courseAgency ?? "").trim().toLowerCase();
-  return (certificationAgency.enumValues.find((value) => value === normalized) ??
-    "other") as CertificationAgency;
+  return certificationAgency.enumValues.find((value) => value === normalized) ?? "other";
 }
 
 export type NewShopIssuedCertification = {
