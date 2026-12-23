@@ -9,7 +9,7 @@ import { bookings, type people, type peopleWithRemoved } from "@/db/schema";
  * to `people`; a person-scoped send has no seat and reads `people.email`.
  */
 export const bookingAddress = (person: typeof people | typeof peopleWithRemoved) =>
-  sql<string | null>`coalesce(${bookings.deliveryEmail}, ${person.email})`.mapWith(person.email);
+  sql`coalesce(${bookings.deliveryEmail}, ${person.email})`.mapWith(person.email).nullable();
 
 const liveRecipient = (person: typeof people) => ({
   ...getViewSelectedFields(person),

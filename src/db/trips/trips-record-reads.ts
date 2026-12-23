@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 import { cache } from "react";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import {
   bookings,
   courses,
@@ -228,7 +229,9 @@ export async function tripCrewSpokenLanguages(
   tripId: string,
 ): Promise<string[]> {
   const rows = await db
-    .selectDistinct({ language: sql<string>`jsonb_array_elements_text(${people.spokenLanguages})` })
+    .selectDistinct({
+      language: sql`jsonb_array_elements_text(${people.spokenLanguages})`.mapWith(asText),
+    })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     .innerJoin(people, eq(people.id, tripAssignments.personId))

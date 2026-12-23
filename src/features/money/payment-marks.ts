@@ -12,6 +12,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { paidTowardFareCents } from "@/db/money/seat-fare";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -81,7 +82,10 @@ const markColumns = {
   paymentMethod: bookingPayments.method,
   recordedByName: markRecorder.fullName,
   shopCurrency: shops.currency,
-  depositCameFirst: sql<boolean>`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.status} = 'deposit_paid')`,
+  depositCameFirst:
+    sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.status} = 'deposit_paid')`.mapWith(
+      asBoolean,
+    ),
 };
 
 type MarkRow = {

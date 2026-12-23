@@ -30,6 +30,7 @@ import {
   SETTLEMENT_ON_CANCELLED_SEAT,
 } from "@/db/money/payment-operations";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
+import { asInstant, asInteger, asOneOf } from "@/db/platform/sql-values";
 import type {
   MediaDeletionAttempt,
   PaymentOperationIntent,
@@ -417,7 +418,7 @@ function shopCancellationRefundQuery(
   return (
     db
       .select({
-        kind: sql<OwedSeatRefundKind>`'shop_cancellation_refund'`.as("kind"),
+        kind: sql`'shop_cancellation_refund'`.mapWith(asOneOf(OWED_SEAT_REFUND_KINDS)).as("kind"),
         bookingId: bookings.id,
         tripId: tripsWithDeleted.id,
         tripTitle: tripsWithDeleted.title,
@@ -432,7 +433,7 @@ function shopCancellationRefundQuery(
         owedBy: bookings.cancellationRefundOwedBy,
         // When the money became owed, which is when the shop called the trip off
         // -- not when the diver paid.
-        since: sql<Date>`${tripsWithDeleted.cancelledAt}`.as("since"),
+        since: sql`${tripsWithDeleted.cancelledAt}`.mapWith(asInstant).as("since"),
       })
       .from(bookingPayments)
       .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
@@ -470,7 +471,7 @@ const shopCancellationRefunds: KindReader<"shop_cancellation_refund"> = async (
     await shopCancellationRefundQuery(db, shopId, olderThan, options.limit ?? OWED_REFUND_LIMIT)
   ).map(toShopCancellationRefund);
 
-type OwedSeatRefundKind = "shop_cancellation_refund" | "owed_cancellation_refund";
+const OWED_SEAT_REFUND_KINDS = ["shop_cancellation_refund", "owed_cancellation_refund"] as const;
 type OwedSeatRefundRow = Awaited<ReturnType<typeof shopCancellationRefundQuery>>[number];
 
 function toShopCancellationRefund({
@@ -495,7 +496,7 @@ const QUEUE_LIMIT = 50;
 function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
   return db
     .select({
-      kind: sql<OwedSeatRefundKind>`'owed_cancellation_refund'`.as("kind"),
+      kind: sql`'owed_cancellation_refund'`.mapWith(asOneOf(OWED_SEAT_REFUND_KINDS)).as("kind"),
       bookingId: bookings.id,
       tripId: tripsWithDeleted.id,
       tripTitle: tripsWithDeleted.title,
@@ -508,10 +509,9 @@ function owedCancellationRefundQuery(db: AppDb, shopId: string, limit: number) {
       providerRef: bookingPayments.providerRef,
       owedReason: bookings.cancellationRefundOwedReason,
       owedBy: bookings.cancellationRefundOwedBy,
-      since:
-        sql<Date>`coalesce(${bookings.cancellationRefundOwedAt}, ${tripsWithDeleted.startsAt})`.as(
-          "since",
-        ),
+      since: sql`coalesce(${bookings.cancellationRefundOwedAt}, ${tripsWithDeleted.startsAt})`
+        .mapWith(asInstant)
+        .as("since"),
     })
     .from(bookings)
     .innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
@@ -600,7 +600,10 @@ export async function listOwedSeatRefunds(
  * (`listPaidAfterCloseCheckouts`), which already owes it.
  */
 const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan, options) => {
-  const targetRefunded = sql<number>`coalesce(${orders.refundedCents}, ${checkoutsOfEitherPurpose.refundedCents}, 0)`;
+  const targetRefunded =
+    sql`coalesce(${orders.refundedCents}, ${checkoutsOfEitherPurpose.refundedCents}, 0)`.mapWith(
+      asInteger,
+    );
   const rows = await db
     .select({
       id: stripeRefundFailures.id,
@@ -733,7 +736,7 @@ const failedRefunds: KindReader<"failed_refund"> = async (db, shopId, _olderThan
       tripId,
       tripTitle: tripId ? (tripTitle.get(tripId) ?? null) : null,
       diverNames,
-      amountCents: Math.min(row.amountCents, row.owedUntil - Number(row.refundedNow)),
+      amountCents: Math.min(row.amountCents, row.owedUntil - row.refundedNow),
       currency: row.currency,
       failureReason: row.failureReason,
       failedAt: row.failedAt,

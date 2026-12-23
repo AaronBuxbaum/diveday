@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import { asBoolean } from "@/db/platform/sql-values";
 import { shops, waiverRecords } from "@/db/schema";
 import {
   recordKeyOf,
@@ -234,7 +235,7 @@ export function personSealFailed(shopId: SQLWrapper, personId: SQLWrapper) {
   // A column on the readiness row read rather than a read of its own: the
   // render budgets count statements, and the hold rides the query that
   // already joins each seat's person (`listTripsWaiverStatuses`).
-  return sql<boolean>`exists (select 1 from ${waiverRecords} as failed
+  return sql`exists (select 1 from ${waiverRecords} as failed
     where failed.shop_id = ${shopId}
     and failed.person_id = ${personId}
     and failed.integrity_valid = false
@@ -242,5 +243,5 @@ export function personSealFailed(shopId: SQLWrapper, personId: SQLWrapper) {
       where clean.shop_id = failed.shop_id
       and clean.person_id = failed.person_id
       and clean.integrity_valid = true
-      and clean.signed_at > failed.integrity_checked_at))`.mapWith(Boolean);
+      and clean.signed_at > failed.integrity_checked_at))`.mapWith(asBoolean);
 }

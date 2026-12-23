@@ -10,6 +10,7 @@ import {
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
 import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
+import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import {
@@ -140,7 +141,7 @@ export async function listUnattributedRefunds(
       checkoutId: paymentOperationIntents.checkoutId,
       holdId: paymentOperationIntents.id,
       diverName: peopleWithRemoved.fullName,
-      heldCents: sql<number>`coalesce(${paymentOperationIntents.amountCents}, 0)`,
+      heldCents: sql`coalesce(${paymentOperationIntents.amountCents}, 0)`.mapWith(asInteger),
     })
     .from(paymentOperationIntents)
     .innerJoin(

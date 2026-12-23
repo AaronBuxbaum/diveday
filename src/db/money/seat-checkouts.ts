@@ -2,6 +2,7 @@ import { and, eq, inArray, max, ne, notExists, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { heldForSeatByCheckout, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
+import { asInteger, asText } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema";
 import {
   bookingPaymentEvents,
@@ -74,7 +75,7 @@ export async function sourcesThatPaidSeat(
   bookingId: string,
 ): Promise<SeatSources> {
   const invoices = await db
-    .selectDistinct({ invoiceId: sql<string>`${orders.stripeInvoiceId}` })
+    .selectDistinct({ invoiceId: sql`${orders.stripeInvoiceId}`.mapWith(asText) })
     .from(orders)
     .innerJoin(
       bookingPaymentEvents,
@@ -100,8 +101,8 @@ async function invoicesThatPaidSeat(
 ): Promise<HeldElsewhere> {
   const [row] = await db
     .select({
-      heldCents: sql<number>`coalesce(sum(${orders.amountPaidCents}), 0)::int`,
-      refundedCents: sql<number>`coalesce(sum(${orders.refundedCents}), 0)::int`,
+      heldCents: sql`coalesce(sum(${orders.amountPaidCents}), 0)::int`.mapWith(asInteger),
+      refundedCents: sql`coalesce(sum(${orders.refundedCents}), 0)::int`.mapWith(asInteger),
     })
     .from(orders)
     .where(

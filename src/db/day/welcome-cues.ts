@@ -62,8 +62,9 @@ function priorSeats(db: DbExecutor, shopId: string, otherTrips: SQL, now: Date) 
     .select({
       personId: bookings.personId,
       lastDiveAt:
-        sql<Date | null>`max(case when ${bookings.participantType} = 'diver' then ${tripsWithDeleted.startsAt} end)`
+        sql`max(case when ${bookings.participantType} = 'diver' then ${tripsWithDeleted.startsAt} end)`
           .mapWith(tripsWithDeleted.startsAt)
+          .nullable()
           .as("last_dive_at"),
       lastSeatAt: max(tripsWithDeleted.startsAt).as("last_seat_at"),
     })

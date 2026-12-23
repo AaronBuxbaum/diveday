@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import type { DiveSpecialty } from "@/db/schema";
 import { diveSites, tripDives, tripRequirements, trips, tripsWithDeleted } from "@/db/schema";
 import { tripDetailsAreEditable } from "@/db/trips/trip-editability";
@@ -223,7 +224,7 @@ export async function getTripMaxDepthMeters(
 ): Promise<number | null> {
   const [row] = await db
     .select({
-      maxDepth: sql<number | null>`max(${diveSites.maxDepthMeters})`,
+      maxDepth: sql`max(${diveSites.maxDepthMeters})`.mapWith(asInteger).nullable(),
     })
     .from(trips)
     .innerJoin(

@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, countDistinct, eq, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
@@ -78,7 +78,7 @@ export async function monthSightings(
       db
         .select({
           speciesSlug: tripSightings.speciesSlug,
-          trips: sql<number>`count(distinct ${tripSightings.tripId})::int`,
+          trips: countDistinct(tripSightings.tripId),
         })
         .from(tripSightings)
         .innerJoin(
@@ -104,7 +104,7 @@ export async function monthSightings(
     month,
     trips: recorded.size,
     tallies: tallies.map(
-      (row): MonthSpeciesTally => ({ speciesSlug: row.speciesSlug, trips: Number(row.trips) }),
+      (row): MonthSpeciesTally => ({ speciesSlug: row.speciesSlug, trips: row.trips }),
     ),
   });
 }

@@ -1,4 +1,6 @@
+import { asBoolean, asInteger, asOneOf, asText } from "@/db/platform/sql-values";
 import type { PublicReview } from "@/lib/after-the-dive/public-review";
+import { CREW_THANKS_RULINGS } from "@/lib/after-the-dive/reviews";
 
 export type { PublicReview } from "@/lib/after-the-dive/public-review";
 
@@ -236,8 +238,8 @@ export async function getShopReviewAggregate(
 ): Promise<ReviewAggregate> {
   const [row] = await db
     .select({
-      count: sql<number>`count(*)::int`,
-      sum: sql<number>`coalesce(sum(${tripReviews.rating}), 0)::int`,
+      count: count(),
+      sum: sql`coalesce(sum(${tripReviews.rating}), 0)::int`.mapWith(asInteger),
     })
     .from(tripReviews)
     .where(
@@ -258,7 +260,7 @@ export async function getShopReviewAggregate(
  */
 async function countSuppressedReviews(db: DbExecutor, shopId: string): Promise<number> {
   const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: count() })
     .from(tripReviews)
     .where(
       and(
@@ -639,7 +641,7 @@ export async function listShopReviewsForStaff(
           comment: tripReviews.comment,
           isStandout: tripReviews.isStandout,
           isPublished: tripReviews.isPublished,
-          isHidden: sql<boolean>`${tripReviews.isPublished} = false and ${hidden}`,
+          isHidden: sql`${tripReviews.isPublished} = false and ${hidden}`.mapWith(asBoolean),
           diverName: peopleWithRemoved.fullName,
           personId: tripReviews.personId,
           tripId: tripReviews.tripId,
@@ -650,13 +652,13 @@ export async function listShopReviewsForStaff(
           replyBody: reviewReplies.body,
           crewThanks: options.withCrewThanks
             ? tripReviews.crewThanks
-            : sql<string | null>`null::text`,
+            : sql`null::text`.mapWith(asText).nullable(),
           crewThanksFor: options.withCrewThanks
             ? thankedCrew.fullName
-            : sql<string | null>`null::text`,
+            : sql`null::text`.mapWith(asText).nullable(),
           crewThanksRuling: options.withCrewThanks
             ? tripReviews.crewThanksRuling
-            : sql<CrewThanksRuling | null>`null`,
+            : sql`null::text`.mapWith(asOneOf(CREW_THANKS_RULINGS)).nullable(),
         })
         .from(tripReviews)
         .innerJoin(
@@ -742,10 +744,7 @@ export async function countStaffReviewGroups(
   const worklist = waitingWhere(hidden, withCrewThanks);
   const shop = and(eq(tripReviews.shopId, shopId), narrowWhere(narrow));
   const countWhere = async (where: ReturnType<typeof and>) => {
-    const [row] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(tripReviews)
-      .where(where);
+    const [row] = await db.select({ count: count() }).from(tripReviews).where(where);
     return row?.count ?? 0;
   };
   const [waiting, published, suppressed] = await queryAll(db, [

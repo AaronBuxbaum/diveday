@@ -10,11 +10,14 @@ import {
   isNull,
   lt,
   lte,
+  max,
+  min,
   ne,
   or,
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asInteger, countWhere } from "@/db/platform/sql-values";
 import {
   boardingObservations,
   boats,
@@ -178,7 +181,7 @@ export async function listShopDayDepartures(
   // sheet on both and on none of the days between. The row carries the day's
   // own start; a departure with no day rows is read from `trips.starts_at`.
   const dayStart =
-    sql<Date>`coalesce(${tripScheduleDays.startsAt}, ${tripsWithDeleted.startsAt})`.mapWith(
+    sql`coalesce(${tripScheduleDays.startsAt}, ${tripsWithDeleted.startsAt})`.mapWith(
       tripScheduleDays.startsAt,
     );
   const rows = await db
@@ -210,35 +213,35 @@ export async function listShopDayDepartures(
 
 /** The boat's certificate passenger limit as a scalar subquery, shop-scoped; a deleted boat's certificate still binds. */
 export const tripBoatCertifiedPassengers = (trip: TripRows) =>
-  sql<
-    number | null
-  >`(select ${boats.certifiedPassengers} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`;
+  sql`(select ${boats.certifiedPassengers} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`
+    .mapWith(asInteger)
+    .nullable();
 
 /** The same subquery for total persons, crew included: never a seat ceiling. */
 export const tripBoatCertifiedTotalPersons = (trip: TripRows) =>
-  sql<
-    number | null
-  >`(select ${boats.certifiedTotalPersons} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`;
+  sql`(select ${boats.certifiedTotalPersons} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`
+    .mapWith(asInteger)
+    .nullable();
 
 /** Raw total occupants allowed aboard the assigned hull, or null without one. */
 export const tripBoatCapacity = (trip: TripRows) =>
-  sql<
-    number | null
-  >`(select ${boats.capacity} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`;
+  sql`(select ${boats.capacity} from ${boats} where ${boats.id} = ${trip.boatId} and ${boats.shopId} = ${trip.shopId})`
+    .mapWith(asInteger)
+    .nullable();
 
 /** Every assigned crew member reserves one occupant place, whether boarded yet or not. */
 export const tripAssignedCrewCount = (trip: TripRows) =>
-  sql<number>`(select count(*)::int from ${tripAssignments} where ${tripAssignments.tripId} = ${trip.id})`.mapWith(
-    Number,
+  sql`(select count(*)::int from ${tripAssignments} where ${tripAssignments.tripId} = ${trip.id})`.mapWith(
+    asInteger,
   );
 
 /** `sellableSeats` in SQL, for `hasSpace`'s `having`; `certificate-ceiling.test.ts` pins the two together. */
 export function tripSellableSeatsSql(trip: TripRows) {
-  return sql<number>`greatest(0, least(
+  return sql`greatest(0, least(
     ${trip.capacity},
     coalesce(${tripBoatCertifiedPassengers(trip)}, ${trip.capacity}),
     coalesce(${tripBoatCapacity(trip)} - ${tripAssignedCrewCount(trip)}, ${trip.capacity})
-  ))`.mapWith(Number);
+  ))`.mapWith(asInteger);
 }
 
 /** A counted trip row with its seats on sale beside its stated capacity. */
@@ -280,16 +283,10 @@ const seatAwaitedAtDock = and(
 export const liveBookingJoin = (trip: TripRows) => and(eq(bookings.tripId, trip.id), seatHeld);
 
 /** Divers among held seats; `count(bookings.id)` so the left join counts zero. */
-export const bookedDiversCount = () =>
-  sql<number>`count(${bookings.id}) filter (where ${bookings.participantType} = 'diver')`.mapWith(
-    Number,
-  );
+export const bookedDiversCount = () => countWhere(eq(bookings.participantType, "diver"));
 
 /** The snorkelers among the held seats, the same count shape as `bookedDiversCount`. */
-export const bookedSnorkelersCount = () =>
-  sql<number>`count(${bookings.id}) filter (where ${bookings.participantType} = 'snorkeler')`.mapWith(
-    Number,
-  );
+export const bookedSnorkelersCount = () => countWhere(eq(bookings.participantType, "snorkeler"));
 
 /** Held seats and the divers among them (ADR 20261007-participant-types; `docs/engineering/code-notes/db-trips-trips-queries.md`). */
 export async function heldSeatCounts(
@@ -306,9 +303,7 @@ export async function heldSeatCounts(
   const [row] = await tx
     .select({
       aboard: count(bookings.id),
-      divers: sql<number>`count(*) filter (where ${bookings.participantType} = 'diver')`.mapWith(
-        Number,
-      ),
+      divers: countWhere(eq(bookings.participantType, "diver")),
     })
     .from(bookings)
     .where(
@@ -470,8 +465,8 @@ export async function upcomingScheduleRange(
 ): Promise<{ first: Date | null; last: Date | null }> {
   const [range] = await db
     .select({
-      first: sql<string | null>`min(${trips.startsAt})`,
-      last: sql<string | null>`max(${trips.startsAt})`,
+      first: min(trips.startsAt),
+      last: max(trips.startsAt),
     })
     .from(trips)
     .where(
@@ -482,8 +477,5 @@ export async function upcomingScheduleRange(
         gte(trips.startsAt, new Date(now.getTime() - DEPARTURE_BUFFER_MS)),
       ),
     );
-  return {
-    first: range?.first ? new Date(range.first) : null,
-    last: range?.last ? new Date(range.last) : null,
-  };
+  return range ?? { first: null, last: null };
 }

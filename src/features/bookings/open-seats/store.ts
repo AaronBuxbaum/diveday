@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, max, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  max,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
@@ -103,7 +116,7 @@ export async function getTripOpenSeatsDebrief(
   if (!trip) return null;
   const [[seats], neverSentDeal, comparables] = await Promise.all([
     db
-      .select({ booked: sql<number>`count(*)::int`, lastBookingAt: max(bookings.createdAt) })
+      .select({ booked: count(), lastBookingAt: max(bookings.createdAt) })
       .from(bookings)
       .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, trip.id), seatNotCancelled)),
     // Answered by the module that owns last-minute deals.
@@ -137,7 +150,7 @@ export async function getMonthDeparturesWithEmptySeats(
       title: tripsWithDeleted.title,
       startsAt: tripsWithDeleted.startsAt,
       capacity: tripsWithDeleted.capacity,
-      booked: sql<number>`count(${bookings.id})::int`,
+      booked: count(bookings.id),
     })
     .from(tripsWithDeleted)
     .leftJoin(

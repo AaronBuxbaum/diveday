@@ -18,6 +18,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { asText, countWhere } from "@/db/platform/sql-values";
 import {
   bookings,
   type DiveSiteFitTone,
@@ -65,6 +66,7 @@ import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/sites/
 import type { TidePreference } from "@/lib/sites/tides";
 import { nowDate } from "@/lib/time/clock";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
+import { globalDiveSiteMapFields } from "./global-dive-site-map-fields";
 
 export type DiveSiteInput = {
   shopId: string;
@@ -276,9 +278,10 @@ export async function listDiveSiteMapRows(
       locationName: diveSites.locationName,
       latitude: diveSites.forecastLatitude,
       longitude: diveSites.forecastLongitude,
-      description: sql<
-        string | null
-      >`substring(coalesce(nullif(${diveSites.description}, ''), ${diveSites.currentNote}) from 1 for 360)`,
+      description:
+        sql`substring(coalesce(nullif(${diveSites.description}, ''), ${diveSites.currentNote}) from 1 for 360)`
+          .mapWith(asText)
+          .nullable(),
       difficultyLevel: diveSites.difficultyLevel,
       depthMinMeters: diveSites.depthMinMeters,
       maxDepthMeters: diveSites.maxDepthMeters,
@@ -729,13 +732,13 @@ export async function listGlobalDiveSiteTemplates(
     countRows: async () => {
       const [counted] = await db
         .select({
-          total: sql<number>`count(*) filter (where ${matching})`.mapWith(Number),
+          total: countWhere(matching),
           // Versions are immutable, so the map revision hashes identities from the scan the pager already runs.
-          mapRevision: sql<string>`md5(coalesce(string_agg(
+          mapRevision: sql`md5(coalesce(string_agg(
             ${globalDiveSites.id}::text || ':' || ${globalDiveSites.slug} || ':' ||
             ${globalDiveSites.currentVersion}::text || ':' || ${globalDiveSiteVersions.id}::text,
             ',' order by ${globalDiveSites.id}
-          ), ''))`,
+          ), ''))`.mapWith(asText),
         })
         .from(globalDiveSites)
         .innerJoin(globalDiveSiteVersions, currentVersionJoin);
@@ -746,7 +749,7 @@ export async function listGlobalDiveSiteTemplates(
     fetchRows: async (offset, limit) => {
       const order = shopCoordinates
         ? asc(
-            sql<number>`((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) + ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude})`,
+            sql`((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) + ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude})`,
           )
         : asc(globalDiveSites.slug);
 
@@ -806,22 +809,7 @@ export async function listGlobalDiveSiteMapRows(
 ) {
   const briefing = globalDiveSiteVersions.briefing;
   return db
-    .select({
-      templateId: globalDiveSites.id,
-      slug: globalDiveSites.slug,
-      name: sql<string>`${briefing}->>'name'`,
-      locationName: sql<string | null>`${briefing}->>'locationName'`,
-      latitude: sql<number>`(${briefing}->>'forecastLatitude')::double precision`,
-      longitude: sql<number>`(${briefing}->>'forecastLongitude')::double precision`,
-      description: sql<
-        string | null
-      >`substring(coalesce(nullif(${briefing}->>'description', ''), ${briefing}->>'currentNote') from 1 for 360)`,
-      difficultyLevel: sql<DiveSiteDifficulty | null>`${briefing}->>'difficultyLevel'`,
-      difficulty: sql<string | null>`${briefing}->>'difficulty'`,
-      depthMinMeters: sql<number | null>`(${briefing}->>'depthMinMeters')::double precision`,
-      maxDepthMeters: sql<number | null>`(${briefing}->>'maxDepthMeters')::double precision`,
-      depthRange: sql<string | null>`${briefing}->>'depthRange'`,
-    })
+    .select(globalDiveSiteMapFields)
     .from(globalDiveSites)
     .innerJoin(
       globalDiveSiteVersions,

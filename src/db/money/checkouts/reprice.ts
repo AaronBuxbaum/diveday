@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
+import { and, count, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { getShopTax } from "@/db/money/stripe-accounts";
 import type { BookingCheckout } from "@/db/schema";
@@ -173,7 +173,7 @@ export async function retirePendingCheckoutIfRepriced(
   const tax = await getShopTax(db, shopId);
   const { diverCount } = firstRow(
     await db
-      .select({ diverCount: sql<number>`count(*)` })
+      .select({ diverCount: count() })
       .from(checkoutBookingsOfEitherPurpose)
       .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, existing.id)),
     "the count of divers on the checkout",
@@ -185,7 +185,7 @@ export async function retirePendingCheckoutIfRepriced(
       ...tax,
       passThroughCents: passThroughTotalCents(
         parsePassThroughFee((await getShopById(db, shopId))?.passThroughFee),
-        Number(diverCount ?? 0),
+        diverCount ?? 0,
       ),
     })
   ) {

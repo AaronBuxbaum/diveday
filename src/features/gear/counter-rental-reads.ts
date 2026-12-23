@@ -4,6 +4,7 @@ import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import { asText } from "@/db/platform/sql-values";
 import {
   gearItems,
   gearReservations,
@@ -153,7 +154,7 @@ async function counterRentalRows(
       createdAt: gearReservations.createdAt,
       // The full-precision stamp, for grouping: two rentals a microsecond
       // apart are two rentals, which a millisecond `Date` cannot tell.
-      rentalKey: sql<string>`${gearReservations.createdAt}::text`,
+      rentalKey: sql`${gearReservations.createdAt}::text`.mapWith(asText),
       orderId: gearReservations.orderId,
     })
     .from(gearReservations)

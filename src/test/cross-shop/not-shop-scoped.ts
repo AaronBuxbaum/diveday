@@ -185,6 +185,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "platform/catalog.ts:readForeignKeys",
       "platform/catalog.ts:rows",
       "platform/catalog.ts:count",
+      "bookings/unclaimed-offer-seats.ts:unclaimedOfferSeats",
       "platform/query-helpers.ts:queryAll",
       "platform/query-helpers.ts:queryBatches",
       "platform/query-helpers.ts:isTransactionExecutor",
