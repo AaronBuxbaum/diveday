@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness, READINESS_BLOCKERS } from "./readiness";
 import {
   certification,
@@ -22,12 +23,11 @@ import {
 describe("calculateReadiness — the guardian co-signature", () => {
   /** Signed 2026-07-18 at 23:30 New York, which is the 19th in UTC. */
   const signedAt = new Date("2026-07-19T03:30:00.000Z");
-  const minorsSoloWaiver = {
-    ...signedWaiver,
+  const minorsSoloWaiver = aWaiverRecord({
     signedAt,
     completedAt: signedAt,
     guardianSignedAt: null,
-  } as WaiverRecord;
+  });
   const base = {
     participantType: "diver" as const,
     requirement,
@@ -51,7 +51,7 @@ describe("calculateReadiness — the guardian co-signature", () => {
     expect(
       calculateReadiness({
         ...base,
-        waiver: { ...minorsSoloWaiver, guardianSignedAt: signedAt } as WaiverRecord,
+        waiver: aWaiverRecord({ ...minorsSoloWaiver, guardianSignedAt: signedAt }),
         dateOfBirth: "2012-03-04",
       }).status,
     ).toBe("ready");
@@ -99,7 +99,7 @@ describe("calculateReadiness — the guardian co-signature", () => {
     const lateEve = new Date("2026-07-19T09:30:00.000Z");
     const input = {
       ...base,
-      waiver: { ...minorsSoloWaiver, signedAt: lateEve, completedAt: lateEve } as WaiverRecord,
+      waiver: aWaiverRecord({ ...minorsSoloWaiver, signedAt: lateEve, completedAt: lateEve }),
       dateOfBirth: "2008-07-19",
     };
     const result = calculateReadiness({ ...input, timezone: "Pacific/Honolulu" });
@@ -112,8 +112,15 @@ describe("calculateReadiness — the guardian co-signature", () => {
     const minor = { dateOfBirth: "2012-03-04" };
     const cases: Array<[WaiverRecord | null, string]> = [
       [null, "waiver_not_sent"],
-      [{ ...minorsSoloWaiver, status: "pending" } as WaiverRecord, "waiver_pending"],
-      [{ ...minorsSoloWaiver, status: "medical_review" } as WaiverRecord, "medical_review"],
+      [aWaiverRecord({ ...minorsSoloWaiver, status: "pending" }), "waiver_pending"],
+      [
+        aWaiverRecord({
+          ...minorsSoloWaiver,
+          status: "medical_review",
+          medicalReviewRequired: true,
+        }),
+        "medical_review",
+      ],
     ];
     for (const [waiver, expected] of cases) {
       const codes = calculateReadiness({ ...base, ...minor, waiver }).blockers.map((b) => b.code);

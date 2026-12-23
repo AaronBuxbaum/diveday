@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
-import {
-  READINESS_BLOCKERS,
-  type ReadinessBlocker,
-  type ReadinessBlockerCode,
-} from "@/lib/boarding/readiness";
+import { READINESS_BLOCKERS, type ReadinessBlocker } from "@/lib/boarding/readiness";
 import { heldSeatBlockers } from "@/lib/people/identity-match";
+import { keysOf } from "@/test/keys";
+import { aMedicalWaiverMark } from "@/test/manifest";
 import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {
   isHeldSeat,
@@ -37,10 +35,7 @@ const matchedPerson: ManifestDiver = {
       params: { siteDepth: 30, limitDepth: 12, unit: "meters", basis: "junior_age", level: null },
     },
   ],
-  medicalWaiver: {
-    source: "digital",
-    at: new Date("2026-09-01T12:00:00.000Z"),
-  } as ManifestDiver["medicalWaiver"],
+  medicalWaiver: aMedicalWaiverMark({ at: new Date("2026-09-01T12:00:00.000Z") }),
   hotelPickupLocation: "Casa Marina",
   pickupTime: "07:15",
   checkedIn: true,
@@ -55,7 +50,7 @@ const matchedPerson: ManifestDiver = {
     occurredAt: new Date("2026-09-11T12:22:00.000Z"),
     recordedByName: "Keiko Tanaka",
   },
-} as ManifestDiver;
+};
 
 const held = (blockers: ReadinessBlocker[]): ManifestDiver => ({
   ...matchedPerson,
@@ -244,10 +239,10 @@ describe("withholding a held seat's particulars (issue #1690)", () => {
     // `held-seat.ts` cannot import `READINESS_BLOCKERS` (the service worker
     // carries it), so its list is spelled out. This keeps the two in step: a
     // new payment code that the roster keeps on a held seat must be kept here.
-    const codes = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
+    const codes = keysOf(READINESS_BLOCKERS);
     const keptByRoster = heldSeatBlockers([
       { code: "identity_unconfirmed" },
-      ...codes.map((code) => ({ code }) as ReadinessBlocker),
+      ...codes.map((code) => ({ code })),
     ]).map((blocker) => blocker.code);
     expect(new Set(keptByRoster)).toEqual(new Set(SEAT_OWN_BLOCKER_CODES));
   });

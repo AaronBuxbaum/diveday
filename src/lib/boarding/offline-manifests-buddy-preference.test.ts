@@ -56,7 +56,7 @@ function baseManifest(): TripManifest {
       overBoatCapacity: 0,
       notHere: 0,
     },
-  } as TripManifest;
+  };
 }
 
 it.each([undefined, true, false])(

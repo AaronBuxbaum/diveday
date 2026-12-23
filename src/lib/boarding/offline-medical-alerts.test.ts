@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { aManifestDiver } from "@/test/manifest";
 import { anOfflineManifestEnvelope } from "@/test/offline-manifest";
 import type { OfflineManifestPayload } from "./offline-manifests";
 import {
@@ -67,7 +68,7 @@ describe("a diver's alert words on a saved copy", () => {
 
 describe("the alert's fact on a saved copy", () => {
   type Diver = Parameters<typeof offlineMedicalAlert>[0];
-  const diver = (facts: Partial<Diver>) => facts as Diver;
+  const diver = (facts: Partial<Diver>) => aManifestDiver(facts);
 
   it("is the release alone, and nothing for a held seat or a diver without one", () => {
     const alerted = { medicalAlert: true, medicalAlertRelease: "release-1" };

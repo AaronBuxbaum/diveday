@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gearAssignmentNeeds } from "@/lib/gear/gear";
+import type { RentalItemKind } from "@/lib/trips/dive-prep";
+import { keysOf } from "@/test/keys";
 import {
   countParticipants,
   diverSeatLimit,
@@ -177,13 +179,29 @@ describe("joinedDiving", () => {
   });
 });
 
+const RENTAL_ITEM_KINDS = keysOf({
+  bcd: true,
+  regulator: true,
+  wetsuit: true,
+  boots: true,
+  mask: true,
+  fins: true,
+  weights: true,
+  dive_computer: true,
+  gopro: true,
+  drysuit: true,
+  hood: true,
+  gloves: true,
+  torch: true,
+  smb: true,
+} satisfies Record<RentalItemKind, true>);
+
 describe("holdsRegisterKind", () => {
   it("lets a snorkeler hold exactly the tagged units their rentable kit splits into", () => {
-    const expanded = SNORKELER_RENTABLE_KINDS.flatMap((kind) =>
-      gearAssignmentNeeds({
-        kind: kind as Parameters<typeof gearAssignmentNeeds>[0]["kind"],
-        size: null,
-      }).map((need) => need.kind),
+    const rented = RENTAL_ITEM_KINDS.filter((kind) => SNORKELER_RENTABLE_KINDS.includes(kind));
+    expect(rented).toHaveLength(SNORKELER_RENTABLE_KINDS.length);
+    const expanded = rented.flatMap((kind) =>
+      gearAssignmentNeeds({ kind, size: null }).map((need) => need.kind),
     );
     expect([...SNORKELER_REGISTER_KINDS].sort()).toEqual([...new Set(expanded)].sort());
     expect(holdsRegisterKind("snorkeler", "mask")).toBe(true);

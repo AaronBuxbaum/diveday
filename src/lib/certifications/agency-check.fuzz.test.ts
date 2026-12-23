@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { callable } from "@/test/callable";
+import { loadExtensionScripts } from "@/test/extension-scripts";
+import { keysOf } from "@/test/keys";
+import { text } from "@/test/narrow";
 import {
   AGENCY_CHECKS,
   foldText,
@@ -42,19 +46,12 @@ import { certificationRank } from "./certification-levels";
  * anywhere. A failure prints its seed.
  */
 
-await import(/* @vite-ignore */ new URL("../../../extension/protocol.js", import.meta.url).href);
-await import(/* @vite-ignore */ new URL("../../../extension/excerpt.js", import.meta.url).href);
-const { excerptAroundName } = (
-  globalThis as unknown as {
-    DiveDayCertCheck: {
-      excerptAroundName: (text: string, firstName: string, lastName: string) => string;
-    };
-  }
-).DiveDayCertCheck;
+const extension = await loadExtensionScripts("protocol.js", "excerpt.js");
+const excerptAroundName = (page: string, firstName: string, lastName: string) =>
+  text(callable(extension.excerptAroundName)(page, firstName, lastName));
 
 const CASES_PER_AGENCY = 1000;
 const TODAY = "2026-10-15";
-type Level = Parameters<typeof judgeAgencyPage>[0]["level"];
 
 /** xorshift32: a few lines, no dependency, the same pages for the same seed. */
 function random(seed: number) {
@@ -68,13 +65,13 @@ function random(seed: number) {
     return state / 2 ** 32;
   };
   const int = (n: number) => Math.floor(next() * n);
-  const pick = <T>(items: readonly T[]): T => items[int(items.length)] as T;
+  const pick = <T>(items: readonly T[]): T => items[int(items.length)];
   const chance = (p: number) => next() < p;
   const shuffle = <T>(items: readonly T[]): T[] => {
     const copy = [...items];
     for (let i = copy.length - 1; i > 0; i -= 1) {
       const j = int(i + 1);
-      [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+      [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
   };
@@ -171,8 +168,8 @@ const MONTHS = [
 
 /** Every way {@link writeDate} may print a date. */
 function everyWriting(iso: string, agency: JudgedAgency): string[] {
-  const [year, month, day] = iso.split("-") as [string, string, string];
-  const monthName = MONTHS[Number(month) - 1] as string;
+  const [year, month, day] = iso.split("-");
+  const monthName = MONTHS[Number(month) - 1];
   return [
     iso,
     AGENCY_CHECKS[agency].dates === "mdy" ? `${month}/${day}/${year}` : `${day}.${month}.${year}`,
@@ -194,8 +191,8 @@ function randomDate(r: Random, unlike?: string): string {
 
 /** A date as an agency might print it, numeric ones in its own order. */
 function writeDate(iso: string, order: "mdy" | "dmy", r: Random): string {
-  const [year, month, day] = iso.split("-") as [string, string, string];
-  const monthName = MONTHS[Number(month) - 1] as string;
+  const [year, month, day] = iso.split("-");
+  const monthName = MONTHS[Number(month) - 1];
   return r.pick([
     iso,
     order === "mdy" ? `${month}/${day}/${year}` : `${day}.${month}.${year}`,
@@ -315,7 +312,7 @@ function generate(agency: JudgedAgency, seed: number): Case {
   const diver = r.pick(DIVERS);
   const { needs } = AGENCY_CHECKS[agency];
   const wording = LEVEL_WORDING[agency];
-  const levels = Object.keys(wording) as Level[];
+  const levels = keysOf(wording);
   const level = r.pick(levels);
   const birthDate = randomDate(r);
   const number = randomNumber(agency, r);

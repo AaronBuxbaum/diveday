@@ -1,11 +1,13 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { Certification, WaiverRecord } from "@/db/schema";
 import {
   checkDepthCeiling,
   type DepthCeilingCheck,
   diverDepthLimit,
 } from "@/lib/certifications/depth-ceiling";
+import { aCertification } from "@/test/cards";
+import { keysOf } from "@/test/keys";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   ADVISORY_CODES,
   type Advisory,
@@ -25,7 +27,7 @@ import {
   type ReadinessResult,
 } from "./readiness";
 
-const BLOCKER_CODES = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
+const BLOCKER_CODES = keysOf(READINESS_BLOCKERS);
 
 /** One of every advisory code, with the params its type requires. */
 function everyAdvisory(): Advisory[] {
@@ -138,10 +140,10 @@ describe("calculateReadiness", () => {
       minimumCertificationLevel: "advanced_open_water",
       requiredSpecialties: [],
     }),
-    waiver: {
+    waiver: aWaiverRecord({
       status: "completed",
-    } as WaiverRecord,
-    certifications: [{ status: "verified", level: "advanced_open_water" } as Certification],
+    }),
+    certifications: [aCertification({ status: "verified", level: "advanced_open_water" })],
     participantType: "diver",
     now,
   };
@@ -164,7 +166,7 @@ describe("calculateReadiness", () => {
       depthAdvisory: { status: "exceeds", siteDepth: 40, limitDepth: 12 },
       lastDivedBand: "never",
       blockers: everyAdvisory(),
-    } as unknown as ReadinessInput;
+    };
     expect(calculateReadiness(smuggled)).toEqual({ status: "ready", blockers: [] });
   });
 
@@ -183,7 +185,7 @@ describe("calculateReadiness", () => {
         courseDate: "2026-07-20",
         courseMinimumAge: 15,
         dateOfBirth: "2014-01-01",
-      } as ReadinessInput,
+      },
     ];
     for (const input of inputs) {
       const { blockers } = calculateReadiness(input);
@@ -205,8 +207,10 @@ describe("the adapters", () => {
 
   it("carry the depth check's own numbers, in the shop's unit", () => {
     const limit = diverDepthLimit(
-      [{ status: "verified", level: "open_water" } as Certification],
+      [aCertification({ status: "verified", level: "open_water", juniorStatus: "full" })],
       [],
+      "1990-01-01",
+      "2026-07-18",
     );
     expect(depthFinding(checkDepthCeiling(30, limit, "meters"))).toEqual({
       code: "depth_exceeds_ceiling",

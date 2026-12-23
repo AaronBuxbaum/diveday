@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WaiverRecord } from "@/db/schema";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness } from "./readiness";
 import {
   certification,
@@ -22,7 +22,7 @@ describe("physician clearance and the medical block", () => {
     const result = diverReadiness({
       timezone: "UTC",
       requirement,
-      waiver: { ...signedWaiver, status: "medical_review" } as WaiverRecord,
+      waiver: aWaiverRecord({ status: "medical_review" }),
       certifications: [certification()],
       now: heldNow,
     });
@@ -33,12 +33,11 @@ describe("physician clearance and the medical block", () => {
     const result = diverReadiness({
       timezone: "UTC",
       requirement,
-      waiver: {
-        ...signedWaiver,
+      waiver: aWaiverRecord({
         status: "medical_review",
         medicalClearedAt: new Date("2026-07-24T09:00:00.000Z"),
         medicalClearedByPersonId: "staff-1",
-      } as WaiverRecord,
+      }),
       certifications: [certification()],
       now: heldNow,
     });
@@ -54,12 +53,11 @@ describe("physician clearance and the medical block", () => {
     const result = diverReadiness({
       timezone: "UTC",
       requirement,
-      waiver: {
-        ...signedWaiver,
+      waiver: aWaiverRecord({
         status: "medical_review",
         medicalClearedAt: null,
         medicalClearedByPersonId: "staff-1",
-      } as WaiverRecord,
+      }),
       certifications: [certification()],
       now: heldNow,
     });
@@ -93,7 +91,7 @@ describe("the medical block on a departure that does not require the waiver", ()
     const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
-      waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+      waiver: aWaiverRecord(overrides),
       certifications: [certification()],
       now: heldNow,
     });
@@ -114,7 +112,7 @@ describe("the medical block on a departure that does not require the waiver", ()
     const result = diverReadiness({
       timezone: "UTC",
       requirement: null,
-      waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+      waiver: aWaiverRecord(overrides),
       certifications: [certification()],
       now: heldNow,
     });
@@ -126,12 +124,11 @@ describe("the medical block on a departure that does not require the waiver", ()
     const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
-      waiver: {
-        ...signedWaiver,
+      waiver: aWaiverRecord({
         status: "medical_review",
         medicalClearedAt: refusedAt,
         medicalClearedByPersonId: "staff-1",
-      } as WaiverRecord,
+      }),
       certifications: [certification()],
       now: heldNow,
     });
@@ -142,12 +139,11 @@ describe("the medical block on a departure that does not require the waiver", ()
     const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
-      waiver: {
-        ...signedWaiver,
+      waiver: aWaiverRecord({
         status: "medical_review",
         medicalClearedAt: null,
         medicalClearedByPersonId: "staff-1",
-      } as WaiverRecord,
+      }),
       certifications: [certification()],
       now: heldNow,
     });
@@ -156,12 +152,12 @@ describe("the medical block on a departure that does not require the waiver", ()
 
   it.each([
     ["no release at all", null],
-    ["an unsigned release", { status: "pending" }],
+    ["an unsigned release", aWaiverRecord({ status: "pending" })],
   ] as const)("still asks nothing of the release itself with %s", (_label, waiver) => {
     const result = diverReadiness({
       timezone: "UTC",
       requirement: noWaiverRequirement,
-      waiver: waiver as WaiverRecord | null,
+      waiver,
       certifications: [certification()],
       now: heldNow,
     });
@@ -185,11 +181,10 @@ describe("the medical block on a departure that does not require the waiver", ()
     const result = diverReadiness({
       timezone: "UTC",
       requirement,
-      waiver: {
-        ...signedWaiver,
+      waiver: aWaiverRecord({
         status: "medical_review",
         medicalClearanceDeclinedAt: refusedAt,
-      } as WaiverRecord,
+      }),
       certifications: [certification()],
       now: heldNow,
     });
@@ -218,7 +213,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
     const result = calculateReadiness({
       timezone: "UTC",
       requirement,
-      waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+      waiver: aWaiverRecord(overrides),
       certifications: [],
       participantType: "rider",
       now,
@@ -232,7 +227,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
       const result = calculateReadiness({
         timezone: "UTC",
         requirement: null,
-        waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+        waiver: aWaiverRecord(overrides),
         certifications: [],
         participantType: "rider",
         now,
@@ -245,7 +240,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
     const result = calculateReadiness({
       timezone: "UTC",
       requirement,
-      waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+      waiver: aWaiverRecord(overrides),
       certifications: [],
       participantType: "snorkeler",
       now,
@@ -258,7 +253,7 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
     const result = diverReadiness({
       timezone: "UTC",
       requirement,
-      waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+      waiver: aWaiverRecord(overrides),
       certifications: [certification()],
       now,
     });
@@ -267,12 +262,12 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
 
   it.each([
     ["no release", null, "waiver_not_sent"],
-    ["an unsigned release", { status: "pending" }, "waiver_pending"],
+    ["an unsigned release", aWaiverRecord({ status: "pending" }), "waiver_pending"],
   ] as const)("still asks a rider for the release with %s", (_label, waiver, code) => {
     const result = calculateReadiness({
       timezone: "UTC",
       requirement,
-      waiver: waiver as WaiverRecord | null,
+      waiver,
       certifications: [],
       participantType: "rider",
       now,
@@ -283,13 +278,12 @@ describe("calculateReadiness — the medical by participant type (H-20261009-rid
   it("still asks for a guardian on a minor rider's solo signature that a referral held", () => {
     const result = calculateReadiness({
       requirement,
-      waiver: {
-        ...signedWaiver,
+      waiver: aWaiverRecord({
         status: "medical_review",
         signedAt: new Date("2026-07-10T12:00:00.000Z"),
         completedAt: new Date("2026-07-10T12:00:00.000Z"),
         guardianSignedAt: null,
-      } as WaiverRecord,
+      }),
       certifications: [],
       participantType: "rider",
       dateOfBirth: "2012-03-04",

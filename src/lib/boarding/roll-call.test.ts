@@ -306,7 +306,7 @@ describe("medicalHoldAfterDive", () => {
     const checkpoints: RollCallCheckpoint[] = ["departure", "after_dive_1", "after_dive_2"];
     const effective = carryForwardNotBoarded([standing("boarded"), standing("not_boarded")]);
     const at = (index: number) => {
-      const checkpoint = checkpoints[index] as RollCallCheckpoint;
+      const checkpoint = checkpoints[index];
       return medicalHoldAfterDive({
         checkpoint,
         boardedEarlier: boardedBefore(effective.slice(0, index)),

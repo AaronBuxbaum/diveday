@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WaiverRecord } from "@/db/schema";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import type { CourseFormSignature, RequiredCourseForm } from "./course-forms";
 
 /**
@@ -38,11 +38,11 @@ const requirement = aTripRequirement({
   minimumCertificationLevel: null,
   requiredSpecialties: [],
 });
-const waiver = {
+const waiver = aWaiverRecord({
   status: "completed",
   signedAt: now,
   completedAt: now,
-} as WaiverRecord;
+});
 
 function signed(form: RequiredCourseForm): CourseFormSignature {
   return {

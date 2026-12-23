@@ -13,6 +13,7 @@ import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-sho
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { instance, record } from "@/test/narrow";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { departureRollCallForBooking, recordCrewRollCall, recordRollCall } from "./manifests";
 import { getBookingReadiness } from "./readiness";
@@ -142,8 +143,9 @@ async function crewMemberWithASeat(db: AppDb) {
  */
 function failure(settled: PromiseSettledResult<unknown>): string | null {
   if (settled.status === "fulfilled") return null;
-  const error = settled.reason as { message?: string; cause?: { code?: string; message?: string } };
-  return `${error.cause?.code ?? ""} ${error.cause?.message ?? error.message ?? String(error)}`.trim();
+  const error = instance(settled.reason, Error);
+  const cause = error.cause ? record(error.cause) : {};
+  return `${cause.code ?? ""} ${cause.message ?? error.message}`.trim();
 }
 
 async function statusOf(db: AppDb, bookingId: string): Promise<string> {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import {
   type CourseAdmissionInput,
   type CourseAdmissionRule,
@@ -12,7 +13,7 @@ import {
 import { courseSeatCapacity } from "./course-ratios";
 
 const card = (level: Certification["level"], status: Certification["status"]) =>
-  ({ level, status }) as Certification;
+  aCertification({ level, status });
 
 /** PADI Open Water training dives: entry-level ratio, no card asked. */
 const openWater: CourseAdmissionRule = {

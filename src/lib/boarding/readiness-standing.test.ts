@@ -5,6 +5,8 @@ import type {
   NitroxCertification,
   SpecialtyCertification,
 } from "@/db/schema";
+import { aCertification } from "@/test/cards";
+import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
 import type { CertificationLevel } from "./readiness";
 import { validVerifiedCertification } from "./readiness/cards";
 import { type StandingEvidence, standing } from "./readiness/standing";
@@ -19,29 +21,27 @@ const LEVELS: CertificationLevel[] = [
 ];
 
 function card(over: Partial<Certification> = {}): Certification {
-  return {
+  return aCertification({
     status: "verified",
     level: "open_water",
     deletedAt: null,
     selfDeclaredAt: null,
     identifier: "N1",
     ...over,
-  } as Certification;
+  });
 }
 const specialty = (over: Partial<SpecialtyCertification> = {}) =>
-  ({
+  aSpecialtyCertification({
     specialty: "deep",
     status: "verified",
-    importedAt: null,
-    reviewedAt: null,
     ...over,
-  }) as SpecialtyCertification;
+  });
 const nitrox = (over: Partial<NitroxCertification> = {}) =>
-  ({ status: "verified", ...over }) as NitroxCertification;
+  aNitroxCertification({ status: "verified", ...over });
 
 const demand = (over: Partial<Parameters<typeof standing>[0]> = {}) => ({
   minimumCertificationLevel: null,
-  requiredSpecialties: [] as DiveSpecialty[],
+  requiredSpecialties: [],
   requiresNitrox: false,
   ...over,
 });
@@ -85,7 +85,7 @@ describe("standing: the sale threshold is never stricter than verified", () => {
   it("clears at sale whenever it clears at verified, over every demand x evidence", () => {
     let checked = 0;
     for (const required of [null, ...LEVELS]) {
-      for (const requiredSpecialties of [[], ["deep"]] as DiveSpecialty[][]) {
+      for (const requiredSpecialties of [[], ["deep"]] satisfies DiveSpecialty[][]) {
         for (const requiresNitrox of [false, true]) {
           const d = demand({
             minimumCertificationLevel: required,
@@ -116,7 +116,7 @@ describe("standing: the sale threshold is never stricter than verified", () => {
     const d = demand({ minimumCertificationLevel: "rescue", requiresNitrox: true });
     for (const certifications of cards) {
       for (const declaredLevel of [null, ...LEVELS]) {
-        for (const levelsInTraining of [[], ["rescue"]] as CertificationLevel[][]) {
+        for (const levelsInTraining of [[], ["rescue"]] satisfies CertificationLevel[][]) {
           const got = at(
             {
               certifications,

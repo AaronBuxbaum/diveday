@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
+
 import { beforeEach, describe, expect, it } from "vitest";
 import { judgeElearningPage } from "@/lib/training/elearning-check";
+import { callable } from "@/test/callable";
+import { loadExtensionScripts } from "@/test/extension-scripts";
+import { text } from "@/test/narrow";
 import { DIVECHEK_RECORD, judgeAgencyPage, RECORD_LINES } from "./agency-check";
 
 /**
@@ -9,28 +13,19 @@ import { DIVECHEK_RECORD, judgeAgencyPage, RECORD_LINES } from "./agency-check";
  * student's or diver's own lines, never another person's. And the sample
  * page the Card checks Details fills (`extension/sample.js`).
  */
-async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
-}
-await loadExtensionScript("protocol.js");
-await loadExtensionScript("fill-ssi.js");
-await loadExtensionScript("fill.js");
-await loadExtensionScript("excerpt.js");
-await loadExtensionScript("agencies.js");
-await loadExtensionScript("shape.js");
-const {
-  excerptAround,
-  excerptAroundName,
-  DIVECHEK_RECORD: extensionReading,
-} = (
-  globalThis as unknown as {
-    DiveDayCertCheck: {
-      DIVECHEK_RECORD: unknown;
-      excerptAround: (text: string, email: string, firstName: string, lastName: string) => string;
-      excerptAroundName: (text: string, firstName: string, lastName: string) => string;
-    };
-  }
-).DiveDayCertCheck;
+const extension = await loadExtensionScripts(
+  "protocol.js",
+  "fill-ssi.js",
+  "fill.js",
+  "excerpt.js",
+  "agencies.js",
+  "shape.js",
+);
+const { DIVECHEK_RECORD: extensionReading } = extension;
+const excerptAround = (page: string, email: string, firstName: string, lastName: string) =>
+  text(callable(extension.excerptAround)(page, email, firstName, lastName));
+const excerptAroundName = (page: string, firstName: string, lastName: string) =>
+  text(callable(extension.excerptAroundName)(page, firstName, lastName));
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -530,7 +525,7 @@ describe("the extension's sample lookup", () => {
     document.body.innerHTML = `<main id="sample"></main>`;
     window.history.replaceState(null, "", `/sample.html#${agency}`);
     const sent: { result: Record<string, unknown> }[] = [];
-    (globalThis as unknown as { chrome: unknown }).chrome = {
+    const chrome = {
       runtime: {
         sendMessage: (message: { result: Record<string, unknown> }) => sent.push(message),
       },
@@ -542,12 +537,7 @@ describe("the extension's sample lookup", () => {
     const { compileFunction } = await import("node:vm");
     compileFunction(source, ["globalThis", "document", "location", "chrome"], {
       filename: "sample.js",
-    })(
-      globalThis,
-      document,
-      window.location,
-      (globalThis as unknown as { chrome: unknown }).chrome,
-    );
+    })(globalThis, document, window.location, chrome);
     return sent[0]?.result;
   }
 

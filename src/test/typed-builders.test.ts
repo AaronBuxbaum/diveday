@@ -46,6 +46,7 @@ import {
 import { aProfileBooking } from "@/test/profile-booking";
 import { aReadinessRow } from "@/test/readiness-row";
 import { aLiveReadyPage, aPartySeatClaim } from "@/test/ready-page";
+import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
 import { aBooking, aRosterEntry } from "@/test/roster";
 import { aShop } from "@/test/shop";
 import { aCourse, aTrip, aTripRow } from "@/test/trip";
@@ -77,6 +78,8 @@ describe("the typed test builders", () => {
     expectComplete(aShop(), shops);
     expectComplete(anExecutedDive(), executedDives);
     expectComplete(aCertification(), cards);
+    expectComplete(aSpecialtyCertification(), cards);
+    expectComplete(aNitroxCertification(), cards);
     expectComplete(aTripRow(), tripsWithDeleted);
     expectComplete(anUpcomingTrip(), tripsWithDeleted);
     expectComplete(aReadinessRow().booking, bookings);
@@ -301,6 +304,10 @@ describe("the typed test builders", () => {
   it("build cards and marks the table's checks and the engine's derivations accept", () => {
     const reviewed = aCertification({ status: "verified" });
     expect([reviewed.reviewedAt, reviewed.reviewedByPersonId].every(Boolean)).toBe(true);
+    for (const build of [aSpecialtyCertification, aNitroxCertification]) {
+      const seen = build({ status: "verified" });
+      expect([seen.reviewedAt, seen.reviewedByPersonId].every(Boolean)).toBe(true);
+    }
     const imported = aCertification({ status: "verified", importedAt: new Date("2026-06-02") });
     expect([imported.reviewedAt, imported.reviewedByPersonId]).toEqual([null, null]);
     expect(aCertification()).toMatchObject({ kind: "level", specialty: null, status: "pending" });
