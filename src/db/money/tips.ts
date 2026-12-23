@@ -168,8 +168,8 @@ export async function startTipCheckout(
   const customerEmail = row.email;
 
   const account = await getShopStripeAccount(db, row.shopId);
-  if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
-  const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
+  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
+  const stripeAccountId = account.stripeAccountId;
   // The shop's own declared currency, not the connected account's
   // `default_currency` and not a hardcoded "usd":
   // one source of truth for every amount this shop charges, so a tip is

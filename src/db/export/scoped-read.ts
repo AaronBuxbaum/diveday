@@ -10,27 +10,30 @@ import {
   type ExportTableRows,
 } from "./tables";
 
+type TableQuery<Rows> = {
+  where(filter: SQL): { orderBy(...order: SQL[]): PromiseLike<Rows> };
+};
+
+const TABLE_QUERIES: {
+  [K in ExportTableKey]: { everyRow(db: DbExecutor): TableQuery<ExportTableRows<K>> };
+} = EXPORT_TABLES;
+
 async function readWhere<K extends ExportTableKey>(
   db: DbExecutor,
   key: K,
   where: (scope: ExportTableRead["scope"]) => SQL | undefined,
 ): Promise<ExportTableRows<K>> {
-  const { table, order, scope, records } = EXPORT_TABLES[key] as ExportTableRead;
+  const { order, scope, records }: ExportTableRead = EXPORT_TABLES[key];
   const scoped = where(scope);
   const filter = scoped === undefined ? undefined : and(scoped, records);
   if (filter === undefined) {
     // Drizzle drops an undefined WHERE and reads every tenant's rows.
     throw new Error(`export: ${key} read without a tenant filter`);
   }
-  // The entry's table is a union of every table in the list, which drizzle's
-  // builder cannot narrow from a key; the row type comes back through
-  // `ExportTableRows<K>`, which the entry itself pins.
-  const query = db
-    .select()
-    .from(table as never)
-    .where(filter);
-  const rows = order.length > 0 ? await query.orderBy(...order) : await query;
-  return rows as ExportTableRows<K>;
+  return TABLE_QUERIES[key]
+    .everyRow(db)
+    .where(filter)
+    .orderBy(...order);
 }
 
 /**
@@ -88,7 +91,7 @@ export async function readScoped<K extends ExportTableKey>(
   if (scope.kind === "shop") {
     return readWhere(db, key, (columns) => eq(columns.shopColumn, scope.shopId));
   }
-  const { scope: by } = EXPORT_TABLES[key] as ExportTableRead;
+  const { scope: by }: ExportTableRead = EXPORT_TABLES[key];
   const { personColumn, bookingColumn } = by;
   if (personColumn) {
     return readWhere(db, key, (columns) =>
@@ -112,10 +115,10 @@ export async function countShopScoped(
   shopId: string,
   exclusion?: SQL,
 ): Promise<number> {
-  const { table, scope, records } = EXPORT_TABLES[key] as ExportTableRead;
+  const { table, scope, records }: ExportTableRead = EXPORT_TABLES[key];
   const [row] = await db
     .select({ n: count() })
-    .from(table as never)
+    .from(table)
     .where(and(eq(scope.shopColumn, shopId), records, exclusion));
   return row?.n ?? 0;
 }
