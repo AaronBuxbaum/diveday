@@ -179,13 +179,17 @@ const GROUPS: { reason: string; functions: string[] }[] = [
     ],
   },
   {
+    reason:
+      "A piece of a query, tied to the shop of the query it is placed in; it runs nothing alone",
+    functions: ["bookings/unclaimed-offer-seats.ts:unclaimedOfferSeats"],
+  },
+  {
     reason: "Machinery that holds no shop's data: query helpers, the schema catalog, lock settings",
     functions: [
       "platform/catalog.ts:readTables",
       "platform/catalog.ts:readForeignKeys",
       "platform/catalog.ts:rows",
       "platform/catalog.ts:count",
-      "bookings/unclaimed-offer-seats.ts:unclaimedOfferSeats",
       "platform/query-helpers.ts:queryAll",
       "platform/query-helpers.ts:queryBatches",
       "platform/query-helpers.ts:isTransactionExecutor",
