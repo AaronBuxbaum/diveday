@@ -173,7 +173,8 @@ function tallyByDeparture(reads: {
 
 /**
  * Seats a partner's link brought on this window's live departures, as a count
- * (`getMonthlyReport` says why never the slug). None while partner
+ * and never the slug: `partnerLinkUrl` stores no list of partners, so every value in
+ * the column is text an anonymous visitor could have written. None while partner
  * links are off (the Features page); the seats keep their source and count again
  * once the switch is back on.
  */
@@ -390,6 +391,206 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
   );
 }
 
+// Tax for a current booking payment comes from the checkout allocation, but
+// only while that checkout is still the payment row's provider. A later
+// invoice balance replaces the booking payment and has its own tax evidence
+// in `invoiceBookingAmounts`; a deposit that it replaced is recovered by `readRecoveredDeposits`.
+//
+// The pass-through line is collected with the checkout but is not the
+// shop's revenue. It is matched to the current booking payment by Stripe session
+// id so manual payments remain untouched.
+async function currentCheckoutShare(
+  db: DbExecutor,
+  shopId: string,
+  inWindow: SQL | undefined,
+  cents:
+    | typeof checkoutBookingsOfEitherPurpose.taxCents
+    | typeof checkoutBookingsOfEitherPurpose.passThroughCents,
+) {
+  return db
+    .select({ tripId: tripsWithDeleted.id, total: sum(cents) })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(
+      fareCheckouts,
+      and(
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+      ),
+    )
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(
+      bookingPayments,
+      and(
+        eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
+        eq(bookingPayments.shopId, shopId),
+        eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
+      ),
+    )
+    .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
+    .groupBy(tripsWithDeleted.id);
+}
+
+// Older/demo data can contain a paid invoice without the booking-payment
+// mirror (the invoice is still the authoritative collected amount). Use it
+// only when no current payment row exists, avoiding double counting the
+// normal webhook/manual-payment path above.
+async function unmirroredInvoiceRevenue(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+  return db
+    .select({
+      tripId: tripsWithDeleted.id,
+      total: sum(orders.amountPaidCents),
+      tax: sum(orders.taxCents),
+      passThrough: sum(orders.passThroughCents),
+    })
+    .from(orders)
+    .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(
+        inWindow,
+        eq(orders.shopId, shopId),
+        // `partly_refunded` as well as `paid`: `amount_paid_cents` is what the
+        // shop still holds, so the row's own figure is already net of what
+        // went back, and dropping the status entirely would report a
+        // part-refunded invoice as no revenue at all rather than as less of
+        // it.
+        inArray(orders.status, ["paid", "partly_refunded"]),
+        gt(orders.amountPaidCents, 0),
+        not(
+          exists(
+            db
+              .select({ id: bookingPayments.id })
+              .from(bookingPayments)
+              .where(
+                and(
+                  eq(bookingPayments.bookingId, orders.bookingId),
+                  eq(bookingPayments.shopId, shopId),
+                ),
+              ),
+          ),
+        ),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id);
+}
+
+// A paid staff invoice normally mirrors its collected total into
+// `booking_payments`, so the revenue query above deliberately excludes it.
+// Its tax and pass-through allocation still belong in separate report lines,
+// matched by providerRef so an unrelated manual payment on the same booking
+// cannot subtract amounts that were not part of the invoice being reported.
+async function invoiceBookingAmountsByTrip(
+  db: DbExecutor,
+  shopId: string,
+  inWindow: SQL | undefined,
+) {
+  return db
+    .select({
+      tripId: tripsWithDeleted.id,
+      total: sum(orders.taxCents),
+      passThrough: sum(orders.passThroughCents),
+    })
+    .from(orders)
+    .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(
+      bookingPayments,
+      and(
+        eq(bookingPayments.bookingId, orders.bookingId),
+        eq(bookingPayments.shopId, shopId),
+        eq(bookingPayments.providerRef, orders.stripeInvoiceId),
+      ),
+    )
+    .where(
+      and(
+        inWindow,
+        eq(orders.shopId, shopId),
+        inArray(orders.status, ["paid", "partly_refunded"]),
+        gt(orders.amountPaidCents, 0),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id);
+}
+
+// **Orders that belong to no booking**: a gear rental at the counter, a
+// retail sale, an air fill. No departure names them, so they are anchored to
+// when the money arrived (`paid_at`) inside the same window, and counted on
+// the same retained basis as the invoices above (`amount_paid_cents`, net of
+// refunds; a void counter order is zeroed). This is where a payment taken at
+// the counter in cash or on the shop's own card machine reaches Reports (ADR
+// 20261009-counter-payments); a Stripe-invoiced one with no booking was
+// missing from the month for the same reason and arrives here too.
+async function standaloneOrderRevenueBetween(
+  db: DbExecutor,
+  shopId: string,
+  startUtc: Date,
+  endUtc: Date,
+) {
+  return db
+    .select({
+      total: sql`sum(${orders.amountPaidCents} - ${orders.tipCents})`.mapWith(asInteger).nullable(),
+      tax: sum(orders.taxCents),
+      passThrough: sum(orders.passThroughCents),
+    })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.shopId, shopId),
+        isNull(orders.bookingId),
+        inArray(orders.status, ["paid", "partly_refunded"]),
+        gt(orders.amountPaidCents, 0),
+        gte(orders.paidAt, startUtc),
+        lt(orders.paidAt, endUtc),
+      ),
+    );
+}
+
+// Imported source history is not tied to a local trip, so it lives on its
+// own calendar-day timeline rather than pretending an imported booking was a
+// DiveDay departure. It can affect the aggregate only if the import parser
+// named a currency and that currency matches this shop's declared one; other
+// rows remain visible in Orders but are structurally incapable of entering a
+// single-currency report. `direction` is a conservative source classifier,
+// never an order or booking-payment status.
+async function importedFinancialTotalsBetween(
+  db: DbExecutor,
+  shopId: string,
+  startUtc: Date,
+  endUtc: Date,
+  { currency = "usd", timeZone = "UTC" }: { currency?: string; timeZone?: string },
+) {
+  const importStart = calendarDateInTimezone(startUtc, timeZone);
+  const importEnd = calendarDateInTimezone(endUtc, timeZone);
+  return db
+    .select({
+      payments:
+        sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else 0 end), 0)`.mapWith(
+          asInteger,
+        ),
+      refunds:
+        sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'refund' then ${importedPaymentHistory.amountCents} else 0 end), 0)`.mapWith(
+          asInteger,
+        ),
+      count: count(importedPaymentHistory.id),
+    })
+    .from(importedPaymentHistory)
+    .where(
+      and(
+        eq(importedPaymentHistory.shopId, shopId),
+        eq(importedPaymentHistory.currency, currency),
+        isNotNull(importedPaymentHistory.amountCents),
+        inArray(importedPaymentHistory.direction, ["payment", "refund"]),
+        gte(importedPaymentHistory.occurredOn, importStart),
+        lt(importedPaymentHistory.occurredOn, importEnd),
+      ),
+    );
+}
+
 /**
  * The month's numbers, anchored to trips that *departed* in `[startUtc, endUtc)`.
  * Returns the raw per-trip rows and the revenue total; all the derived rates
@@ -437,282 +638,36 @@ export async function getMonthlyReport(
     lt(tripsWithDeleted.startsAt, endUtc),
   );
 
-  const readTripRows = async () => monthTripSpine(db, shopId, inWindow);
-
-  // Tax for a current booking payment comes from the checkout allocation, but
-  // only while that checkout is still the payment row's provider. A later
-  // invoice balance replaces the booking payment and has its own tax evidence
-  // below; a deposit that it replaced is recovered by the query above.
-  const readCurrentCheckoutTax = async () =>
-    db
-      .select({ tripId: tripsWithDeleted.id, total: sum(checkoutBookingsOfEitherPurpose.taxCents) })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(
-        fareCheckouts,
-        and(
-          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-          eq(fareCheckouts.shopId, shopId),
-          eq(fareCheckouts.status, "completed"),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(
-          eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookings.shopId, shopId),
-        ),
-      )
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
-        ),
-      )
-      .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
-      .groupBy(tripsWithDeleted.id);
-
-  // The pass-through line is collected with the checkout but is not the
-  // shop's revenue. Match it to the current booking payment by Stripe session
-  // id so manual payments remain untouched.
-  const readCurrentPassThrough = async () =>
-    db
-      .select({
-        tripId: tripsWithDeleted.id,
-        total: sum(checkoutBookingsOfEitherPurpose.passThroughCents),
-      })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(
-        fareCheckouts,
-        and(
-          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-          eq(fareCheckouts.shopId, shopId),
-          eq(fareCheckouts.status, "completed"),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(
-          eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookings.shopId, shopId),
-        ),
-      )
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
-        ),
-      )
-      .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
-      .groupBy(tripsWithDeleted.id);
-
-  // Older/demo data can contain a paid invoice without the booking-payment
-  // mirror (the invoice is still the authoritative collected amount). Use it
-  // only when no current payment row exists, avoiding double counting the
-  // normal webhook/manual-payment path above.
-  const readInvoiceRevenue = async () =>
-    db
-      .select({
-        tripId: tripsWithDeleted.id,
-        total: sum(orders.amountPaidCents),
-        tax: sum(orders.taxCents),
-        passThrough: sum(orders.passThroughCents),
-      })
-      .from(orders)
-      .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .where(
-        and(
-          inWindow,
-          eq(orders.shopId, shopId),
-          // `partly_refunded` as well as `paid`: `amount_paid_cents` is what the
-          // shop still holds, so the row's own figure is already net of what
-          // went back, and dropping the status entirely would report a
-          // part-refunded invoice as no revenue at all rather than as less of
-          // it.
-          inArray(orders.status, ["paid", "partly_refunded"]),
-          gt(orders.amountPaidCents, 0),
-          not(
-            exists(
-              db
-                .select({ id: bookingPayments.id })
-                .from(bookingPayments)
-                .where(
-                  and(
-                    eq(bookingPayments.bookingId, orders.bookingId),
-                    eq(bookingPayments.shopId, shopId),
-                  ),
-                ),
-            ),
-          ),
-        ),
-      )
-      .groupBy(tripsWithDeleted.id);
-
-  // A paid staff invoice normally mirrors its collected total into
-  // `booking_payments`, so the revenue query above deliberately excludes it.
-  // Its tax and pass-through allocation still belong in separate report lines,
-  // matched by providerRef so an unrelated manual payment on the same booking
-  // cannot subtract amounts that were not part of the invoice being reported.
-  const readInvoiceBookingAmounts = async () =>
-    db
-      .select({
-        tripId: tripsWithDeleted.id,
-        total: sum(orders.taxCents),
-        passThrough: sum(orders.passThroughCents),
-      })
-      .from(orders)
-      .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.bookingId, orders.bookingId),
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, orders.stripeInvoiceId),
-        ),
-      )
-      .where(
-        and(
-          inWindow,
-          eq(orders.shopId, shopId),
-          inArray(orders.status, ["paid", "partly_refunded"]),
-          gt(orders.amountPaidCents, 0),
-        ),
-      )
-      .groupBy(tripsWithDeleted.id);
-
-  // **Orders that belong to no booking**: a gear rental at the counter, a
-  // retail sale, an air fill. No departure names them, so they are anchored to
-  // when the money arrived (`paid_at`) inside the same window, and counted on
-  // the same retained basis as the invoices above (`amount_paid_cents`, net of
-  // refunds; a void counter order is zeroed). This is where a payment taken at
-  // the counter in cash or on the shop's own card machine reaches Reports (ADR
-  // 20261009-counter-payments); a Stripe-invoiced one with no booking was
-  // missing from the month for the same reason and arrives here too.
-  const readStandaloneOrderRevenue = async () =>
-    db
-      .select({
-        total: sql`sum(${orders.amountPaidCents} - ${orders.tipCents})`
-          .mapWith(asInteger)
-          .nullable(),
-        tax: sum(orders.taxCents),
-        passThrough: sum(orders.passThroughCents),
-      })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.shopId, shopId),
-          isNull(orders.bookingId),
-          inArray(orders.status, ["paid", "partly_refunded"]),
-          gt(orders.amountPaidCents, 0),
-          gte(orders.paidAt, startUtc),
-          lt(orders.paidAt, endUtc),
-        ),
-      );
-
-  // Imported source history is not tied to a local trip, so it lives on its
-  // own calendar-day timeline rather than pretending an imported booking was a
-  // DiveDay departure. It can affect the aggregate only if the import parser
-  // named a currency and that currency matches this shop's declared one; other
-  // rows remain visible in Orders but are structurally incapable of entering a
-  // single-currency report. `direction` is a conservative source classifier,
-  // never an order or booking-payment status.
-  const importStart = calendarDateInTimezone(startUtc, options.timeZone ?? "UTC");
-  const importEnd = calendarDateInTimezone(endUtc, options.timeZone ?? "UTC");
-  const readImportedFinancialTotals = async () =>
-    db
-      .select({
-        payments:
-          sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else 0 end), 0)`.mapWith(
-            asInteger,
-          ),
-        refunds:
-          sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'refund' then ${importedPaymentHistory.amountCents} else 0 end), 0)`.mapWith(
-            asInteger,
-          ),
-        count: count(importedPaymentHistory.id),
-      })
-      .from(importedPaymentHistory)
-      .where(
-        and(
-          eq(importedPaymentHistory.shopId, shopId),
-          eq(importedPaymentHistory.currency, options.currency ?? "usd"),
-          isNotNull(importedPaymentHistory.amountCents),
-          inArray(importedPaymentHistory.direction, ["payment", "refund"]),
-          gte(importedPaymentHistory.occurredOn, importStart),
-          lt(importedPaymentHistory.occurredOn, importEnd),
-        ),
-      );
-
-  const readTipTotals = async () => monthTipTotals(db, shopId, inWindow);
-
-  // **How many seats arrived on a partner link this month** — a count, and
-  // deliberately not a list of who.
-  //
-  // Counted on the same basis as `seatsBooked` — active bookings on this
-  // month's live trips — so a shop reading "34 seats" above and "6 arrived on
-  // a partner link" here is reading two slices of one number rather than two
-  // numbers that happen to sit on one page. The referral is on the seat, so a
-  // party of four booked through a hotel's link counts four.
-  //
-  // **The slug never leaves this function**: unrecognised partner links show
-  // as a count, never the stranger's text. `partnerLinkUrl` is stateless — it turns a name a
-  // manager typed into a URL and writes no row — so there is no list of
-  // partners a shop generated, and nothing anywhere can tell a hotel's slug
-  // from one an anonymous visitor invented by hand-editing the storefront URL
-  // and booking a seat. Until a stored partner list exists (deferred with the
-  // rest of the adjacent-business work), *every* value in this column is
-  // attacker-influenceable text, and a monthly report that prints it presents
-  // `call-555-0100-for-cheaper-dives` to an owner as a business fact.
-  //
-  // A count carries none of that payload and still tells the shop the thing
-  // they would otherwise lose: that their partner links are working, and how
-  // hard. The raw slug stays on the booking — the arrival is real, and a
-  // partner list arriving later can name these seats retroactively.
-  //
-  // This replaced a `group by referral_source ... limit 10`. The cap bounded
-  // how many rows could appear; it reserved none of them for a partner the
-  // shop knew, so a quiet month with two genuine partners at one booking each
-  // was fully displaced by an attacker with two bookings per invented slug.
-  const readReferredTotals = async () => partnerReferredSeatsForWindow(db, shopId, inWindow);
-
-  // **The row lever W adds to the month**: seats a diver's own link brought. Counted on this window's live
-  // departures, the basis every other figure on this page uses, and kept apart
-  // from `partnerReferredSeats` above — a hotel and a friend are not the same
-  // fact.
-  const readBuddyReferredSeats = async () =>
-    buddyReferredSeatsForWindow(db, shopId, startUtc, endUtc);
-
   // Four independent reads per pool wave; queryAll serializes each wave
   // on a pinned transaction. No aggregate depends on another aggregate.
   const [tripRows, waiverRows, baseRevenue, recoveredDeposits] = await queryAll(db, [
-    readTripRows,
+    () => monthTripSpine(db, shopId, inWindow),
     () => monthlyWaiverRows(db, shopId, inWindow),
     () => monthlyBaseRevenue(db, shopId, inWindow),
     () => readRecoveredDeposits(db, shopId, inWindow),
   ]);
   const [currentCheckoutTax, currentPassThrough, invoiceRevenue, invoiceBookingAmounts] =
     await queryAll(db, [
-      readCurrentCheckoutTax,
-      readCurrentPassThrough,
-      readInvoiceRevenue,
-      readInvoiceBookingAmounts,
+      () => currentCheckoutShare(db, shopId, inWindow, checkoutBookingsOfEitherPurpose.taxCents),
+      () =>
+        currentCheckoutShare(
+          db,
+          shopId,
+          inWindow,
+          checkoutBookingsOfEitherPurpose.passThroughCents,
+        ),
+      () => unmirroredInvoiceRevenue(db, shopId, inWindow),
+      () => invoiceBookingAmountsByTrip(db, shopId, inWindow),
     ]);
   const [[standaloneOrderRevenue], [importedFinancialTotals], tipTotals, referredTotals] =
     await queryAll(db, [
-      readStandaloneOrderRevenue,
-      readImportedFinancialTotals,
-      readTipTotals,
-      readReferredTotals,
+      () => standaloneOrderRevenueBetween(db, shopId, startUtc, endUtc),
+      () => importedFinancialTotalsBetween(db, shopId, startUtc, endUtc, options),
+      () => monthTipTotals(db, shopId, inWindow),
+      () => partnerReferredSeatsForWindow(db, shopId, inWindow),
     ]);
   const [buddyReferredSeats, seatsByType, billedCents] = await queryAll(db, [
-    readBuddyReferredSeats,
+    () => buddyReferredSeatsForWindow(db, shopId, startUtc, endUtc),
     () => monthlySeatsByType(db, shopId, inWindow),
     () => monthlyBilledCents(db, shopId, inWindow),
   ]);

@@ -193,6 +193,159 @@ function FullWidthRows({
   );
 }
 
+function moveRowsOf(t: StaffTranslator, source: DiverMergeSide, survivor: DiverMergeSide) {
+  const moveRows: { key: string; label: string; source: number; survivor: number }[] = [];
+  for (const group of Object.keys(DIVER_MERGE_COUNT_GROUPS) as DiverMergeCountGroup[]) {
+    moveRows.push({
+      key: group,
+      label: t(GROUP_KEYS[group]),
+      source: source.counts[group],
+      survivor: survivor.counts[group],
+    });
+    if (group === "releases") {
+      moveRows.push({
+        key: "medicalAnswers",
+        label: t("divers.mergePreview.groups.medicalAnswers"),
+        source: source.medicalAnswers,
+        survivor: survivor.medicalAnswers,
+      });
+    }
+  }
+  return moveRows.filter((row) => row.source > 0 || row.survivor > 0);
+}
+
+function MovedCounts({
+  source,
+  survivor,
+  t,
+}: {
+  source: DiverMergeSide;
+  survivor: DiverMergeSide;
+  t: StaffTranslator;
+}) {
+  const shownMoves = moveRowsOf(t, source, survivor);
+  if (shownMoves.length === 0) {
+    return <p className="text-sm text-muted">{t("divers.mergePreview.nothingToMove")}</p>;
+  }
+  return (
+    <table className="w-full table-fixed border-collapse text-sm">
+      <thead>
+        <tr>
+          <th scope="col" className="w-1/2 pb-2 text-start font-normal text-muted">
+            <span className="sr-only">{t("divers.mergePreview.movesHeading")}</span>
+          </th>
+          <th scope="col" className="pb-2 text-end font-normal text-muted">
+            {t("divers.mergePreview.mergedAway")}
+          </th>
+          <th scope="col" className="pb-2 text-end font-normal text-muted">
+            {t("divers.mergePreview.kept")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {shownMoves.map((row) => (
+          <tr key={row.key} className="border-t border-border">
+            <th scope="row" className="py-2 text-start font-normal">
+              {row.label}
+            </th>
+            <td className="py-2 text-end font-semibold tabular-nums">{row.source}</td>
+            <td className="py-2 text-end tabular-nums text-muted">{row.survivor}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function MergeRefusal({
+  refusal,
+  sharedDepartures,
+  shopSlug,
+  locale,
+  timeZone,
+  t,
+}: {
+  refusal: NonNullable<DiverMergePreview["refusal"]>;
+  sharedDepartures: DiverMergePreview["sharedDepartures"];
+  shopSlug: string;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  if (refusal === "booking_conflict") {
+    const departureList = (departures: DiverMergePreview["sharedDepartures"]) => (
+      <ul className="mt-2 grid gap-1">
+        {departures.map((departure) => (
+          <li key={departure.tripId}>
+            <Link
+              href={shopPath(shopSlug, "trips", departure.tripId)}
+              className="font-semibold text-primary hover:underline"
+            >
+              {departure.title} · {formatDateTimeTz(departure.startsAt, locale, timeZone)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
+    // Two live seats are resolved on the departure.
+    const bothLive = sharedDepartures.filter((departure) => !departure.keptSeatOver);
+    const keptOver = sharedDepartures.filter((departure) => departure.keptSeatOver);
+    return (
+      <div className="grid gap-3 text-sm text-danger">
+        {bothLive.length > 0 ? (
+          <div>
+            <p className="font-medium">{t("divers.mergePreview.bookingConflict")}</p>
+            {departureList(bothLive)}
+          </div>
+        ) : null}
+        {keptOver.length > 0 ? (
+          <div>
+            <p className="font-medium">{t("divers.mergePreview.keptSeatCancelled")}</p>
+            {departureList(keptOver)}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  return <p className="text-sm font-medium text-danger">{t(REFUSAL_KEYS[refusal])}</p>;
+}
+
+function DifferentPeopleWarning({
+  preview,
+  t,
+}: {
+  preview: DiverMergePreview;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="rounded-panel border border-warning p-4 text-sm">
+      <h2 className="font-semibold text-warning-strong">
+        {t("divers.mergePreview.differentPeopleHeading")}
+      </h2>
+      <ul className="mt-2 grid gap-1">
+        {preview.warnings.map((warning) => (
+          <li key={warning}>
+            {warning === "releases_under_different_names"
+              ? t("divers.mergePreview.releasesUnderDifferentNames", {
+                  names: preview.releaseNames.join(" · "),
+                })
+              : t(WARNING_KEYS[warning])}
+          </li>
+        ))}
+      </ul>
+      <ChoiceRow
+        type="checkbox"
+        name="acknowledgement"
+        value={preview.acknowledgement}
+        required
+        className="mt-3 font-medium"
+      >
+        {t("divers.mergePreview.acknowledge")}
+      </ChoiceRow>
+    </div>
+  );
+}
+
 /**
  * **Two records, side by side, before they become one.** The record merged away on the left, the
  * record kept on the right; a field the two disagree on is a choice (the kept record's value
@@ -250,26 +403,6 @@ export function MergePreview({
     );
   };
 
-  const counted = (side: DiverMergeSide, group: DiverMergeCountGroup) => side.counts[group];
-  const moveRows: { key: string; label: string; source: number; survivor: number }[] = [];
-  for (const group of Object.keys(DIVER_MERGE_COUNT_GROUPS) as DiverMergeCountGroup[]) {
-    moveRows.push({
-      key: group,
-      label: t(GROUP_KEYS[group]),
-      source: counted(source, group),
-      survivor: counted(survivor, group),
-    });
-    if (group === "releases") {
-      moveRows.push({
-        key: "medicalAnswers",
-        label: t("divers.mergePreview.groups.medicalAnswers"),
-        source: source.medicalAnswers,
-        survivor: survivor.medicalAnswers,
-      });
-    }
-  }
-  const shownMoves = moveRows.filter((row) => row.source > 0 || row.survivor > 0);
-
   // Two records under one name read as one column twice.
   const namesCollide =
     normalizePersonName(source.fullName) === normalizePersonName(survivor.fullName);
@@ -320,45 +453,6 @@ export function MergePreview({
       </th>
     </tr>
   );
-
-  let refusal: ReactNode = null;
-  if (preview.refusal === "booking_conflict") {
-    const departureList = (departures: typeof preview.sharedDepartures) => (
-      <ul className="mt-2 grid gap-1">
-        {departures.map((departure) => (
-          <li key={departure.tripId}>
-            <Link
-              href={shopPath(shopSlug, "trips", departure.tripId)}
-              className="font-semibold text-primary hover:underline"
-            >
-              {departure.title} · {formatDateTimeTz(departure.startsAt, locale, timeZone)}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    );
-    // Two live seats are resolved on the departure.
-    const bothLive = preview.sharedDepartures.filter((departure) => !departure.keptSeatOver);
-    const keptOver = preview.sharedDepartures.filter((departure) => departure.keptSeatOver);
-    refusal = (
-      <div className="grid gap-3 text-sm text-danger">
-        {bothLive.length > 0 ? (
-          <div>
-            <p className="font-medium">{t("divers.mergePreview.bookingConflict")}</p>
-            {departureList(bothLive)}
-          </div>
-        ) : null}
-        {keptOver.length > 0 ? (
-          <div>
-            <p className="font-medium">{t("divers.mergePreview.keptSeatCancelled")}</p>
-            {departureList(keptOver)}
-          </div>
-        ) : null}
-      </div>
-    );
-  } else if (preview.refusal) {
-    refusal = <p className="text-sm font-medium text-danger">{t(REFUSAL_KEYS[preview.refusal])}</p>;
-  }
 
   return (
     <form action={mergeDiverAction.bind(null, source.id)} className="space-y-10">
@@ -421,66 +515,22 @@ export function MergePreview({
       </SectionCard>
 
       <SectionCard title={t("divers.mergePreview.movesHeading")}>
-        {shownMoves.length > 0 ? (
-          <table className="w-full table-fixed border-collapse text-sm">
-            <thead>
-              <tr>
-                <th scope="col" className="w-1/2 pb-2 text-start font-normal text-muted">
-                  <span className="sr-only">{t("divers.mergePreview.movesHeading")}</span>
-                </th>
-                <th scope="col" className="pb-2 text-end font-normal text-muted">
-                  {t("divers.mergePreview.mergedAway")}
-                </th>
-                <th scope="col" className="pb-2 text-end font-normal text-muted">
-                  {t("divers.mergePreview.kept")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {shownMoves.map((row) => (
-                <tr key={row.key} className="border-t border-border">
-                  <th scope="row" className="py-2 text-start font-normal">
-                    {row.label}
-                  </th>
-                  <td className="py-2 text-end font-semibold tabular-nums">{row.source}</td>
-                  <td className="py-2 text-end tabular-nums text-muted">{row.survivor}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="text-sm text-muted">{t("divers.mergePreview.nothingToMove")}</p>
-        )}
+        <MovedCounts source={source} survivor={survivor} t={t} />
       </SectionCard>
 
       <section id="merge" className="space-y-4">
-        {refusal}
+        {preview.refusal ? (
+          <MergeRefusal
+            refusal={preview.refusal}
+            sharedDepartures={preview.sharedDepartures}
+            shopSlug={shopSlug}
+            locale={locale}
+            timeZone={timeZone}
+            t={t}
+          />
+        ) : null}
         {!preview.refusal && preview.warnings.length > 0 ? (
-          <div className="rounded-panel border border-warning p-4 text-sm">
-            <h2 className="font-semibold text-warning-strong">
-              {t("divers.mergePreview.differentPeopleHeading")}
-            </h2>
-            <ul className="mt-2 grid gap-1">
-              {preview.warnings.map((warning) => (
-                <li key={warning}>
-                  {warning === "releases_under_different_names"
-                    ? t("divers.mergePreview.releasesUnderDifferentNames", {
-                        names: preview.releaseNames.join(" · "),
-                      })
-                    : t(WARNING_KEYS[warning])}
-                </li>
-              ))}
-            </ul>
-            <ChoiceRow
-              type="checkbox"
-              name="acknowledgement"
-              value={preview.acknowledgement}
-              required
-              className="mt-3 font-medium"
-            >
-              {t("divers.mergePreview.acknowledge")}
-            </ChoiceRow>
-          </div>
+          <DifferentPeopleWarning preview={preview} t={t} />
         ) : null}
         {!preview.refusal ? (
           <SurvivorSummary survivor={survivor} detailText={detail(survivor)} t={t} />

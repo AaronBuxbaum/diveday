@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { waiverSendCopy } from "@/app/actions/waiver-send-types";
 import { MedicalClearanceControl } from "@/components/MedicalClearanceControl";
 import { medicalClearanceCopy } from "@/components/medical-clearance-copy";
@@ -390,45 +391,29 @@ export function WaiverGroup({
             </p>
           ) : null}
           {earlierRefusal ? (
-            <p className="flex flex-wrap items-baseline gap-x-4 px-5 pb-3 text-sm font-medium text-warning-strong sm:px-6">
-              <span>
-                {t("divers.waiver.earlierRefusal", {
-                  date: formatCalendarDate(physicianAnswerDay(earlierRefusal, timezone), locale),
-                })}
-              </span>
-              <Link
-                href={shopPath(shopSlug, "divers", personId, "waivers", earlierRefusal.recordId)}
-                className={buttonClass({ variant: "link", size: "sm", flush: true })}
-              >
-                {t("divers.waiver.viewRefusedRecord")}
-              </Link>
-            </p>
+            <EarlierRecordLine
+              sentence={t("divers.waiver.earlierRefusal", {
+                date: formatCalendarDate(physicianAnswerDay(earlierRefusal, timezone), locale),
+              })}
+              href={shopPath(shopSlug, "divers", personId, "waivers", earlierRefusal.recordId)}
+              link={t("divers.waiver.viewRefusedRecord")}
+            />
           ) : null}
           {overriddenReferralAt ? (
-            <p className="flex flex-wrap items-baseline gap-x-4 px-5 pb-3 text-sm font-medium text-warning-strong sm:px-6">
-              <span>
-                {t("divers.waiver.referralUnresolved", {
-                  date: formatCalendarDate(
-                    calendarDateInTimezone(overriddenReferralAt, timezone),
-                    locale,
-                  ),
-                })}
-              </span>
-              {overriddenReferral ? (
-                <Link
-                  href={shopPath(
-                    shopSlug,
-                    "divers",
-                    personId,
-                    "waivers",
-                    overriddenReferral.recordId,
-                  )}
-                  className={buttonClass({ variant: "link", size: "sm", flush: true })}
-                >
-                  {t("divers.waiver.viewReferralRecord")}
-                </Link>
-              ) : null}
-            </p>
+            <EarlierRecordLine
+              sentence={t("divers.waiver.referralUnresolved", {
+                date: formatCalendarDate(
+                  calendarDateInTimezone(overriddenReferralAt, timezone),
+                  locale,
+                ),
+              })}
+              href={
+                overriddenReferral
+                  ? shopPath(shopSlug, "divers", personId, "waivers", overriddenReferral.recordId)
+                  : undefined
+              }
+              link={t("divers.waiver.viewReferralRecord")}
+            />
           ) : null}
           {/* **The ways to get it signed, out in the open.** The door already says where the
             release stands, so the body is the routes themselves, each named for what it does.
@@ -443,74 +428,21 @@ export function WaiverGroup({
                   {waiverDetail(diver, t, locale, timezone)}
                 </p>
               ) : null}
-              <WaiverDeliveryActions
-                personId={personId}
-                hasEmail={Boolean(diver.person.email)}
-                // The same rule the send itself applies: a number with no
-                // unambiguous country code cannot be texted, so offering the
-                // button would only ever produce "no number we can text".
-                hasPhone={Boolean(smsRecipient(diver.person.phone))}
-                channelStates={diver.waiverChannels}
-                copy={{
-                  email: t("divers.stats.sendWaiverViaEmail"),
-                  text: t("divers.stats.sendWaiverViaSms"),
-                  link: t("divers.stats.copyWaiverLink"),
-                  stateSent: t("divers.stats.waiverChannelSent"),
-                  stateCopied: t("words.did.copied"),
-                  stateFailed: t("divers.stats.waiverChannelFailed"),
-                  stateUnavailable: t("divers.stats.waiverChannelUnavailable"),
-                }}
-                sendCopy={waiverSendCopy(t)}
-              >
+              <SendRoutes diver={diver} personId={personId} t={t}>
                 {heldForMedical ? null : paperRelease}
-              </WaiverDeliveryActions>
+              </SendRoutes>
             </div>
           ) : null}
           {notCleared ? <div className={FILE_ROW_INSET}>{paperRelease}</div> : null}
-          {clearanceDocument ? (
-            <p className="px-5 pb-3 text-sm sm:px-6">
-              <a
-                href={`/api/medical-clearances/${clearanceDocument.recordId}`}
-                // A new tab, because the response is an attachment and the browser would otherwise
-                // leave this page on a navigation that paints nothing.
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-primary underline underline-offset-2"
-              >
-                {t("divers.waiver.openClearanceDocument")}
-              </a>
-              {/* The file is the diver's, accepted by staff: never read as
-                  staff-sourced evidence. */}
-              {clearanceDocument.fromDiver ? (
-                <span className="text-muted"> · {t("divers.waiver.evaluationFromDiver")}</span>
-              ) : null}
-            </p>
-          ) : null}
+          {clearanceDocument ? <ClearanceDocumentLine document={clearanceDocument} t={t} /> : null}
           {heldForMedical && diver.diverMedicalForm ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pb-3 text-sm sm:px-6">
-              <a
-                href={`/api/medical-clearances/${diver.diverMedicalForm.recordId}/diver-form`}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium text-primary underline underline-offset-2"
-              >
-                {t("divers.waiver.openDiverForm", {
-                  date: formatCalendarDate(
-                    calendarDateInTimezone(diver.diverMedicalForm.sentAt, timezone),
-                    locale,
-                  ),
-                })}
-              </a>
-              <form action={rejectDiverMedicalFormAction.bind(null, personId)}>
-                <input type="hidden" name="recordId" value={diver.diverMedicalForm.recordId} />
-                <SubmitButton
-                  pendingLabel={t("words.busy.deleting")}
-                  className={buttonClass({ variant: "link", size: "sm", flush: true })}
-                >
-                  {t("divers.waiver.rejectDiverForm")}
-                </SubmitButton>
-              </form>
-            </div>
+            <DiverMedicalFormLine
+              form={diver.diverMedicalForm}
+              personId={personId}
+              locale={locale}
+              timezone={timezone}
+              t={t}
+            />
           ) : null}
           {heldForMedical ? (
             <div className={FILE_ROW_INSET}>
@@ -541,5 +473,128 @@ export function WaiverGroup({
         </InsetGroup>
       ) : null}
     </DiverFileGroupDisclosure>
+  );
+}
+
+function EarlierRecordLine({
+  sentence,
+  href,
+  link,
+}: {
+  sentence: string;
+  href?: string;
+  link: string;
+}) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-4 px-5 pb-3 text-sm font-medium text-warning-strong sm:px-6">
+      <span>{sentence}</span>
+      {href ? (
+        <Link href={href} className={buttonClass({ variant: "link", size: "sm", flush: true })}>
+          {link}
+        </Link>
+      ) : null}
+    </p>
+  );
+}
+
+function SendRoutes({
+  diver,
+  personId,
+  t,
+  children,
+}: {
+  diver: DiverProfile;
+  personId: string;
+  t: StaffTranslator;
+  children: ReactNode;
+}) {
+  return (
+    <WaiverDeliveryActions
+      personId={personId}
+      hasEmail={Boolean(diver.person.email)}
+      // The same rule the send itself applies: a number with no
+      // unambiguous country code cannot be texted, so offering the
+      // button would only ever produce "no number we can text".
+      hasPhone={Boolean(smsRecipient(diver.person.phone))}
+      channelStates={diver.waiverChannels}
+      copy={{
+        email: t("divers.stats.sendWaiverViaEmail"),
+        text: t("divers.stats.sendWaiverViaSms"),
+        link: t("divers.stats.copyWaiverLink"),
+        stateSent: t("divers.stats.waiverChannelSent"),
+        stateCopied: t("words.did.copied"),
+        stateFailed: t("divers.stats.waiverChannelFailed"),
+        stateUnavailable: t("divers.stats.waiverChannelUnavailable"),
+      }}
+      sendCopy={waiverSendCopy(t)}
+    >
+      {children}
+    </WaiverDeliveryActions>
+  );
+}
+
+function ClearanceDocumentLine({
+  document,
+  t,
+}: {
+  document: { recordId: string; fromDiver: boolean };
+  t: StaffTranslator;
+}) {
+  return (
+    <p className="px-5 pb-3 text-sm sm:px-6">
+      <a
+        href={`/api/medical-clearances/${document.recordId}`}
+        // A new tab, because the response is an attachment and the browser would otherwise
+        // leave this page on a navigation that paints nothing.
+        target="_blank"
+        rel="noreferrer"
+        className="font-medium text-primary underline underline-offset-2"
+      >
+        {t("divers.waiver.openClearanceDocument")}
+      </a>
+      {/* The file is the diver's, accepted by staff: never read as
+                  staff-sourced evidence. */}
+      {document.fromDiver ? (
+        <span className="text-muted"> · {t("divers.waiver.evaluationFromDiver")}</span>
+      ) : null}
+    </p>
+  );
+}
+
+function DiverMedicalFormLine({
+  form,
+  personId,
+  locale,
+  timezone,
+  t,
+}: {
+  form: NonNullable<DiverProfile["diverMedicalForm"]>;
+  personId: string;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pb-3 text-sm sm:px-6">
+      <a
+        href={`/api/medical-clearances/${form.recordId}/diver-form`}
+        target="_blank"
+        rel="noreferrer"
+        className="font-medium text-primary underline underline-offset-2"
+      >
+        {t("divers.waiver.openDiverForm", {
+          date: formatCalendarDate(calendarDateInTimezone(form.sentAt, timezone), locale),
+        })}
+      </a>
+      <form action={rejectDiverMedicalFormAction.bind(null, personId)}>
+        <input type="hidden" name="recordId" value={form.recordId} />
+        <SubmitButton
+          pendingLabel={t("words.busy.deleting")}
+          className={buttonClass({ variant: "link", size: "sm", flush: true })}
+        >
+          {t("divers.waiver.rejectDiverForm")}
+        </SubmitButton>
+      </form>
+    </div>
   );
 }

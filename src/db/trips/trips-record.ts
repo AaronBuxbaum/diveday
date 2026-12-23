@@ -10,11 +10,7 @@ import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
 import { asBoolean, asText } from "@/db/platform/sql-values";
-import {
-  captureDepartureBoatSafety,
-  departureBoatSafetySnapshot,
-  rebindDepartureBoatSafetyTime,
-} from "@/db/safety/boat-safety";
+import { rebindDepartureBoatSafetyTime } from "@/db/safety/boat-safety";
 import {
   correctFlySafeForTripChange,
   type FlySafeCorrectionOutcome,
@@ -40,12 +36,12 @@ import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips
 import { remainingTripDefaults } from "@/lib/trips/trip-defaults";
 import type { TripDiveMode } from "@/lib/trips/trip-details";
 import { tripSiteList, tripSiteListChanged } from "@/lib/trips/trip-revision";
-import { hasSailed } from "@/lib/trips/trips";
 import {
   recordSiteRunChange,
   recordTripChangeEvent,
   tripSiteRunSnapshot,
 } from "./trip-change-events";
+import { hullRefusal, recordBoatSwap, tripColumnsOf } from "./trip-definition-edit";
 import { tripDetailsAreEditable } from "./trip-editability";
 import { rememberUnnotifiedTripStart } from "./trip-reschedule-marker";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
@@ -293,11 +289,6 @@ function movedCountedMeetingDay(
     if (!same && (moved === null || day + 1 < moved)) moved = day + 1;
   }
   return moved;
-}
-
-/** An integer column's new value, or null on a rehearsal (ADR 20261012-rehearsal-departures). */
-function unlessRehearsal(value: number | null) {
-  return sql`case when ${tripsWithDeleted.isRehearsal} then null else ${value}::integer end`;
 }
 
 export async function editTrip(
@@ -601,23 +592,8 @@ async function updateTripRecord(
         requested.boatId !== undefined ||
         requested.diveMode !== undefined)
     ) {
-      const nextMode = patch.diveMode ?? existing.diveMode;
-      const nextBoatId = patch.boatId === undefined ? existing.boatId : patch.boatId;
-      if (nextMode === "boat" && nextBoatId) {
-        const [hull] = await tx
-          .select({ certifiedPassengers: boats.certifiedPassengers })
-          .from(boats)
-          .where(and(eq(boats.shopId, shopId), eq(boats.id, nextBoatId), isNull(boats.deletedAt)))
-          .limit(1);
-        if (!hull) return { ok: false, reason: "boat_not_found" };
-        if (hull.certifiedPassengers !== null && patch.capacity > hull.certifiedPassengers) {
-          return {
-            ok: false,
-            reason: "capacity_above_certificate",
-            detail: { limit: hull.certifiedPassengers },
-          };
-        }
-      }
+      const refusal = await hullRefusal(tx, shopId, existing, patch);
+      if (refusal) return refusal;
     }
     const yardDay = await yardDayAfterEdit(tx, shopId, tripId, existing, requested, patch);
     if (yardDay) return { ok: false, reason: "boat_out_of_service", on: yardDay };
@@ -648,95 +624,23 @@ async function updateTripRecord(
       .update(tripsWithDeleted)
       .set({
         shopDefaultFields: remainingTripDefaults(existing.shopDefaultFields, existing, requested),
-        title: patch.title,
-        description: patch.description ?? null,
-        meetingPointLabel: patch.meetingPointLabel ?? null,
-        meetingPointAddress: patch.meetingPointAddress ?? null,
-        ...(patch.arrivalLandmark === undefined ? {} : { arrivalLandmark: patch.arrivalLandmark }),
-        ...(patch.arrivalParkingNote === undefined
-          ? {}
-          : { arrivalParkingNote: patch.arrivalParkingNote }),
-        ...(patch.arrivalTransitNote === undefined
-          ? {}
-          : { arrivalTransitNote: patch.arrivalTransitNote }),
-        ...(patch.arrivalLookFor === undefined ? {} : { arrivalLookFor: patch.arrivalLookFor }),
-        ...(patch.arrivalFirstInteraction === undefined
-          ? {}
-          : { arrivalFirstInteraction: patch.arrivalFirstInteraction }),
-        ...(patch.arrivalPhotoUrl === undefined ? {} : { arrivalPhotoUrl: patch.arrivalPhotoUrl }),
-        startsAt: patch.startsAt,
-        endsAt: patch.endsAt,
-        capacity: patch.capacity,
-        // **A rehearsal keeps no price, deposit or minimum** (ADR
-        // 20261012-rehearsal-departures), whatever the details form posts: the
-        // same coercion `insertTripInstance` applies at creation, held here in
-        // SQL against the row's own flag so no edit can make one chargeable.
-        priceCents: unlessRehearsal(patch.priceCents ?? null),
-        depositCents: unlessRehearsal(patch.depositCents ?? null),
-        cancellationWindowHours: unlessRehearsal(patch.cancellationWindowHours ?? null),
-        minimumBookings: unlessRehearsal(patch.minimumBookings ?? null),
-        minimumDecisionHours: unlessRehearsal(
-          patch.minimumBookings ? (patch.minimumDecisionHours ?? null) : null,
-        ),
+        ...tripColumnsOf(patch, existing.courseId !== null),
         plannedDives,
-        // Each omitted rather than defaulted: a caller that did not send the
-        // field is not asking for a change.
-        ...(patch.diveMode === undefined ? {} : { diveMode: patch.diveMode }),
-        ...(patch.boatId === undefined ? {} : { boatId: patch.boatId }),
-        ...(patch.lensId === undefined ? {} : { lensId: patch.lensId }),
-        // A rehearsal stays private (`trips_rehearsal_is_private`): unticking
-        // Private on one is a no-op rather than a constraint error.
-        ...(patch.isPrivate === undefined
-          ? {}
-          : {
-              isPrivate: sql`(${tripsWithDeleted.isRehearsal} or ${patch.isPrivate})`,
-            }),
-        ...(patch.selfGuided === undefined
-          ? {}
-          : { selfGuided: existing.courseId ? false : patch.selfGuided }),
-        ...(patch.exceedsNoDecoLimits === undefined
-          ? {}
-          : { exceedsNoDecoLimits: patch.exceedsNoDecoLimits }),
-        ...(patch.lunchAboard === undefined ? {} : { lunchAboard: patch.lunchAboard }),
-        ...(patch.wetsuitThicknessMm === undefined
-          ? {}
-          : { wetsuitThicknessMm: patch.wetsuitThicknessMm }),
       })
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     if (!trip) return { ok: false, reason: "not_found" };
     await followScheduleEdit(tx, { shopId, tripId, before: existing, after: trip, now: changedAt });
-    // The existing snapshot is mutable until sailing. Keep the replacement
-    // hull under the same trip lock as the swap, without deleting evidence.
-    // Clearing the boat retains its named record; the log labels the mismatch.
     if (patch.boatId !== undefined && patch.boatId !== existing.boatId) {
-      const kept = await departureBoatSafetySnapshot(tx, shopId, tripId);
-      let snapshot: "refreshed" | "kept" | "none" = kept ? "kept" : "none";
-      if (kept && patch.boatId !== null && !hasSailed(existing.startsAt, changedAt)) {
-        const captured = await captureDepartureBoatSafety(tx, shopId, tripId, changedAt);
-        if (captured === "captured") snapshot = "refreshed";
-      }
-      if (patch.changeActorPersonId) {
-        // Historical identity, including a hull the center has since deleted.
-        const [previousBoat] = existing.boatId
-          ? await tx
-              .select({ name: boats.name })
-              .from(boats)
-              .where(and(eq(boats.shopId, shopId), eq(boats.id, existing.boatId)))
-              .limit(1)
-          : [];
-        await recordShopActivityWithin(tx, {
-          shopId,
-          actorPersonId: patch.changeActorPersonId,
-          write: {
-            code: "departure_boat_changed",
-            tripId,
-            fromBoat: previousBoat?.name ?? null,
-            toBoat: replacementBoatName,
-            snapshot,
-          },
-        });
-      }
+      await recordBoatSwap(tx, {
+        shopId,
+        tripId,
+        before: existing,
+        toBoatId: patch.boatId,
+        toBoatName: replacementBoatName,
+        actorPersonId: patch.changeActorPersonId,
+        changedAt,
+      });
     }
     if (drafts) await replaceTripDives(tx, shopId, tripId, drafts);
     // The diver's "What changed" says the day's sites moved, in

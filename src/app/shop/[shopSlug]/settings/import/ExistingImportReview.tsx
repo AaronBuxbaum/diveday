@@ -56,6 +56,31 @@ function issueText(t: StaffTranslator, issue: string) {
 }
 
 type Picked = { file: File; grid: string[][]; mapping: string[]; type: string };
+type ColumnsFor = (type: string) => readonly string[];
+
+async function readPicked(
+  file: File,
+  kind: "gear" | "sites",
+  columnsFor: ColumnsFor,
+  aliases: Record<string, string>,
+) {
+  const csv = await file.text();
+  const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim()));
+  const type =
+    kind === "gear"
+      ? "gear"
+      : grid[0]?.some((header) => normalizeImportKey(header) === "catalog_slug")
+        ? "creatures"
+        : "sites";
+  const mapping = (grid[0] ?? []).map(
+    (header) =>
+      aliases[normalizeImportKey(header)] ??
+      (columnsFor(type).includes(normalizeImportKey(header)) ? normalizeImportKey(header) : ""),
+  );
+  const checked = mapImportColumns(csv, mapping, columnsFor(type));
+  if ("error" in checked && checked.error !== "invalid_mapping") throw new Error(checked.error);
+  return { file, grid, mapping, type };
+}
 
 /** Files remain local until review. Each response belongs to one file/mapping generation. */
 export function ExistingImportReview(props: ComponentProps<typeof ExistingImportVisit>) {
@@ -100,27 +125,7 @@ function ExistingImportVisit({
       )
         throw new Error("import_selection_too_large");
       const next = await Promise.all(
-        files.map(async (file) => {
-          const csv = await file.text();
-          const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim()));
-          const type =
-            kind === "gear"
-              ? "gear"
-              : grid[0]?.some((header) => normalizeImportKey(header) === "catalog_slug")
-                ? "creatures"
-                : "sites";
-          const mapping = (grid[0] ?? []).map(
-            (header) =>
-              aliases[normalizeImportKey(header)] ??
-              (columnsFor(type).includes(normalizeImportKey(header))
-                ? normalizeImportKey(header)
-                : ""),
-          );
-          const checked = mapImportColumns(csv, mapping, columnsFor(type));
-          if ("error" in checked && checked.error !== "invalid_mapping")
-            throw new Error(checked.error);
-          return { file, grid, mapping, type };
-        }),
+        files.map((file) => readPicked(file, kind, columnsFor, aliases)),
       );
       if (current === generation.current) setPicked(next);
     } catch (error) {
@@ -190,127 +195,14 @@ function ExistingImportVisit({
       ) : null}
       {reading ? <p className="text-sm text-muted">{t("words.busy.importing")}</p> : null}
       {byPlace(picked, (file, index) => (
-        <section className="min-w-0 space-y-4">
-          <h3 className="break-words font-medium">{file.file.name}</h3>
-          {kind === "sites" ? (
-            <Field label={t("gear.import.existing.fileType")}>
-              <select
-                className={controlClass}
-                value={file.type}
-                onChange={(event) => {
-                  const type = event.target.value;
-                  change(index, {
-                    type,
-                    mapping: (file.grid[0] ?? []).map((header) =>
-                      columnsFor(type).includes(normalizeImportKey(header))
-                        ? normalizeImportKey(header)
-                        : "",
-                    ),
-                  });
-                }}
-              >
-                <option value="sites">{t("gear.import.existing.sites")}</option>
-                <option value="creatures">{t("gear.import.existing.creatures")}</option>
-              </select>
-            </Field>
-          ) : null}
-          <ChoiceFieldset
-            legend={t("gear.import.existing.mapping")}
-            className="grid gap-3 sm:grid-cols-2"
-          >
-            {byPlace(file.grid[0] ?? [], (header, column) => (
-              <Field label={`${column + 1}. ${header}`}>
-                <select
-                  className={controlClass}
-                  value={file.mapping[column] ?? ""}
-                  onChange={(event) => {
-                    const mapping = [...file.mapping];
-                    mapping[column] = event.target.value;
-                    change(index, { mapping });
-                  }}
-                >
-                  <option value="">{t("gear.import.existing.unmapped")}</option>
-                  {columnsFor(file.type).map((field) => (
-                    <option key={field} value={field}>
-                      {field}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            ))}
-          </ChoiceFieldset>
-          <p className="text-sm text-muted">
-            {t("gear.import.existing.preview")} · {Math.min(60, Math.max(0, file.grid.length - 1))}{" "}
-            / {Math.max(0, file.grid.length - 1)}
-          </p>
-          {result?.rows?.[index] ? (
-            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-              {OUTCOMES.map((outcome) => {
-                const count =
-                  result.rows?.[index]?.filter((row) => row.outcome === outcome).length ?? 0;
-                return count ? (
-                  <li key={outcome}>
-                    {t(`gear.import.existing.${outcome}`)}: {count}
-                  </li>
-                ) : null;
-              })}
-            </ul>
-          ) : null}
-          <section
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard scrolling for a wide CSV table.
-            tabIndex={0}
-            aria-label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
-            className="overflow-x-auto focus-visible:focus-ring"
-          >
-            <Table minWidth="40rem">
-              <THead>
-                <Th>{t("gear.import.existing.row")}</Th>
-                <Th>{t("gear.import.existing.outcome")}</Th>
-                {byPlace(file.grid[0] ?? [], (header) => (
-                  <Th>{header}</Th>
-                ))}
-              </THead>
-              <TBody>
-                {byPlace(file.grid.slice(1, 61), (row, at) => {
-                  const outcome = result?.rows?.[index]?.find(
-                    (entry) => entry.rowNumber === at + 2,
-                  );
-                  return (
-                    <Tr>
-                      <Td>{at + 2}</Td>
-                      <Td>
-                        {outcome
-                          ? t(`gear.import.existing.${outcome.outcome}`)
-                          : t("gear.import.existing.stale")}
-                        {outcome?.issues.length ? (
-                          <p className="break-words text-xs text-muted">
-                            {outcome.issues.map((issue) => issueText(t, issue)).join(" ")}
-                          </p>
-                        ) : null}
-                      </Td>
-                      {byPlace(file.grid[0] ?? [], (_, column) => (
-                        <Td>
-                          <span className="break-words">{row[column] ?? ""}</span>
-                        </Td>
-                      ))}
-                    </Tr>
-                  );
-                })}
-              </TBody>
-            </Table>
-          </section>
-          {result?.rows?.[index]?.some(needsAttention) ? (
-            <a
-              className={buttonClass({ variant: "secondary" })}
-              download={t("gear.import.existing.correctionFilename")}
-              href={`data:text/csv;charset=utf-8,${encodeURIComponent(
-                importCorrectionCsv(file.grid, result.rows[index].filter(needsAttention)),
-              )}`}
-            >
-              {t("gear.import.existing.correction")}
-            </a>
-          ) : null}
-        </section>
+        <PickedFileReview
+          file={file}
+          rows={result?.rows?.[index]}
+          choosesType={kind === "sites"}
+          columnsFor={columnsFor}
+          onChange={(update) => change(index, update)}
+          t={t}
+        />
       ))}
       {result?.error ? (
         <FormStatus>{t(ERROR_KEYS[result.error] ?? "gear.import.existing.failed")}</FormStatus>
@@ -352,6 +244,143 @@ function ExistingImportVisit({
         </div>
       )}
     </div>
+  );
+}
+
+function PickedFileReview({
+  file,
+  rows,
+  choosesType,
+  columnsFor,
+  onChange,
+  t,
+}: {
+  file: Picked;
+  rows: NonNullable<FileImportReview["rows"]>[number] | undefined;
+  choosesType: boolean;
+  columnsFor: ColumnsFor;
+  onChange: (update: Partial<Picked>) => void;
+  t: StaffTranslator;
+}) {
+  return (
+    <section className="min-w-0 space-y-4">
+      <h3 className="break-words font-medium">{file.file.name}</h3>
+      {choosesType ? (
+        <Field label={t("gear.import.existing.fileType")}>
+          <select
+            className={controlClass}
+            value={file.type}
+            onChange={(event) => {
+              const type = event.target.value;
+              onChange({
+                type,
+                mapping: (file.grid[0] ?? []).map((header) =>
+                  columnsFor(type).includes(normalizeImportKey(header))
+                    ? normalizeImportKey(header)
+                    : "",
+                ),
+              });
+            }}
+          >
+            <option value="sites">{t("gear.import.existing.sites")}</option>
+            <option value="creatures">{t("gear.import.existing.creatures")}</option>
+          </select>
+        </Field>
+      ) : null}
+      <ChoiceFieldset
+        legend={t("gear.import.existing.mapping")}
+        className="grid gap-3 sm:grid-cols-2"
+      >
+        {byPlace(file.grid[0] ?? [], (header, column) => (
+          <Field label={`${column + 1}. ${header}`}>
+            <select
+              className={controlClass}
+              value={file.mapping[column] ?? ""}
+              onChange={(event) => {
+                const mapping = [...file.mapping];
+                mapping[column] = event.target.value;
+                onChange({ mapping });
+              }}
+            >
+              <option value="">{t("gear.import.existing.unmapped")}</option>
+              {columnsFor(file.type).map((field) => (
+                <option key={field} value={field}>
+                  {field}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ))}
+      </ChoiceFieldset>
+      <p className="text-sm text-muted">
+        {t("gear.import.existing.preview")} · {Math.min(60, Math.max(0, file.grid.length - 1))} /{" "}
+        {Math.max(0, file.grid.length - 1)}
+      </p>
+      {rows ? (
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+          {OUTCOMES.map((outcome) => {
+            const count = rows.filter((row) => row.outcome === outcome).length;
+            return count ? (
+              <li key={outcome}>
+                {t(`gear.import.existing.${outcome}`)}: {count}
+              </li>
+            ) : null;
+          })}
+        </ul>
+      ) : null}
+      <section
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard scrolling for a wide CSV table.
+        tabIndex={0}
+        aria-label={`${t("gear.import.existing.preview")}: ${file.file.name}`}
+        className="overflow-x-auto focus-visible:focus-ring"
+      >
+        <Table minWidth="40rem">
+          <THead>
+            <Th>{t("gear.import.existing.row")}</Th>
+            <Th>{t("gear.import.existing.outcome")}</Th>
+            {byPlace(file.grid[0] ?? [], (header) => (
+              <Th>{header}</Th>
+            ))}
+          </THead>
+          <TBody>
+            {byPlace(file.grid.slice(1, 61), (row, at) => {
+              const outcome = rows?.find((entry) => entry.rowNumber === at + 2);
+              return (
+                <Tr>
+                  <Td>{at + 2}</Td>
+                  <Td>
+                    {outcome
+                      ? t(`gear.import.existing.${outcome.outcome}`)
+                      : t("gear.import.existing.stale")}
+                    {outcome?.issues.length ? (
+                      <p className="break-words text-xs text-muted">
+                        {outcome.issues.map((issue) => issueText(t, issue)).join(" ")}
+                      </p>
+                    ) : null}
+                  </Td>
+                  {byPlace(file.grid[0] ?? [], (_, column) => (
+                    <Td>
+                      <span className="break-words">{row[column] ?? ""}</span>
+                    </Td>
+                  ))}
+                </Tr>
+              );
+            })}
+          </TBody>
+        </Table>
+      </section>
+      {rows?.some(needsAttention) ? (
+        <a
+          className={buttonClass({ variant: "secondary" })}
+          download={t("gear.import.existing.correctionFilename")}
+          href={`data:text/csv;charset=utf-8,${encodeURIComponent(
+            importCorrectionCsv(file.grid, rows.filter(needsAttention)),
+          )}`}
+        >
+          {t("gear.import.existing.correction")}
+        </a>
+      ) : null}
+    </section>
   );
 }
 

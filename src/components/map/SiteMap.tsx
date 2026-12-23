@@ -217,35 +217,15 @@ export default function SiteMap({
       const keepKey = keepSelectedPopup ? `site:${activePinIdRef.current}` : undefined;
       clearMarkers(keepKey);
 
-      const visibleBounds = mapInstance.getBounds().pad(0.35);
       const mapSize = mapInstance.getSize();
       const inViewport = mapSize.x > 0 && mapSize.y > 0;
       const controlRectangles = mapControlRectangles(mapInstance.getContainer());
-      const visiblePoints = pins
-        .filter((pin) => !inViewport || visibleBounds.contains([pin.latitude, pin.longitude]))
-        .map((pin) => {
-          const projected = mapInstance.project(
-            [pin.latitude, pin.longitude],
-            mapInstance.getZoom(),
-          );
-          return { pin, x: projected.x, y: projected.y };
-        });
-
-      const shopPoint =
-        shopAnchor && inViewport
-          ? mapInstance.project([shopAnchor.latitude, shopAnchor.longitude], mapInstance.getZoom())
-          : null;
-      const { groups } = separateShopAnchor(
-        clusterMapPoints(visiblePoints, activePinIdRef.current),
-        visiblePoints,
-        shopPoint,
-        (pin) =>
-          mapTargetIsVisible(
-            mapInstance.latLngToContainerPoint([pin.latitude, pin.longitude]),
-            58,
-            mapSize,
-            controlRectangles,
-          ),
+      const groups = groupsInView(
+        mapInstance,
+        pins,
+        shopAnchor,
+        activePinIdRef.current,
+        controlRectangles,
       );
       // Geographic shop/site/cluster positions and their distinct roles do
       // not form a uniform control row. Size, focus and overlap rules still apply.
@@ -276,37 +256,10 @@ export default function SiteMap({
         }
 
         if (group.length > 1) {
-          const count = group.length;
-          const label = `${count} ${clusterLabel}`;
-          const button = createClusterButton(count, label);
-          const icon = L.divIcon({
-            html: button,
-            className: "leaflet-site-cluster-marker",
-            iconSize: [44, 44],
-            iconAnchor: [22, 22],
-          });
-          // The first point is a real representative with clear target
-          // spacing; averaging positions would put neighbors together again.
-          const marker = L.marker(position, {
-            icon,
-            keyboard: false,
-            autoPanOnFocus: false,
-            zIndexOffset: 600,
-          }).addTo(mapInstance);
-          const tooltip = document.createElement("span");
-          tooltip.textContent = label;
-          marker.bindTooltip(tooltip, {
-            direction: "top",
-            offset: [0, -15],
-            opacity: 1,
-            className: "leaflet-site-tooltip",
-          });
-          bindTooltipFocus(marker, "button");
-          button.addEventListener("click", (event) => {
-            event.stopPropagation();
-            openMapCluster(L, mapInstance, marker, group, clusterLabel);
-          });
-          markersRef.current.set(`cluster:${groupIndex}`, marker);
+          markersRef.current.set(
+            `cluster:${groupIndex}`,
+            addClusterMarker(L, mapInstance, group, position, clusterLabel),
+          );
           return;
         }
 
@@ -410,6 +363,82 @@ export default function SiteMap({
   }, [activePinId, mapInstance, pins]);
 
   return <div ref={containerRef} className={className} />;
+}
+
+function groupsInView(
+  map: LeafletMap,
+  pins: SiteMapProps["pins"],
+  shopAnchor: SiteMapProps["shopAnchor"],
+  activePinId: string | null,
+  controlRectangles: ReturnType<typeof mapControlRectangles>,
+) {
+  const visibleBounds = map.getBounds().pad(0.35);
+  const mapSize = map.getSize();
+  const inViewport = mapSize.x > 0 && mapSize.y > 0;
+  const visiblePoints = pins
+    .filter((pin) => !inViewport || visibleBounds.contains([pin.latitude, pin.longitude]))
+    .map((pin) => {
+      const projected = map.project([pin.latitude, pin.longitude], map.getZoom());
+      return { pin, x: projected.x, y: projected.y };
+    });
+
+  const shopPoint =
+    shopAnchor && inViewport
+      ? map.project([shopAnchor.latitude, shopAnchor.longitude], map.getZoom())
+      : null;
+  const { groups } = separateShopAnchor(
+    clusterMapPoints(visiblePoints, activePinId),
+    visiblePoints,
+    shopPoint,
+    (pin) =>
+      mapTargetIsVisible(
+        map.latLngToContainerPoint([pin.latitude, pin.longitude]),
+        58,
+        mapSize,
+        controlRectangles,
+      ),
+  );
+  return groups;
+}
+
+function addClusterMarker(
+  L: typeof import("leaflet"),
+  map: LeafletMap,
+  group: Parameters<typeof openMapCluster>[3],
+  position: [number, number],
+  clusterLabel: SiteMapProps["clusterLabel"],
+) {
+  const count = group.length;
+  const label = `${count} ${clusterLabel}`;
+  const button = createClusterButton(count, label);
+  const icon = L.divIcon({
+    html: button,
+    className: "leaflet-site-cluster-marker",
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+  });
+  // The first point is a real representative with clear target
+  // spacing; averaging positions would put neighbors together again.
+  const marker = L.marker(position, {
+    icon,
+    keyboard: false,
+    autoPanOnFocus: false,
+    zIndexOffset: 600,
+  }).addTo(map);
+  const tooltip = document.createElement("span");
+  tooltip.textContent = label;
+  marker.bindTooltip(tooltip, {
+    direction: "top",
+    offset: [0, -15],
+    opacity: 1,
+    className: "leaflet-site-tooltip",
+  });
+  bindTooltipFocus(marker, "button");
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openMapCluster(L, map, marker, group, clusterLabel);
+  });
+  return marker;
 }
 
 function viewArea(map: LeafletMap) {
