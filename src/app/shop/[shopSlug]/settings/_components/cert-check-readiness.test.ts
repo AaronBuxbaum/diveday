@@ -8,12 +8,12 @@ const AGENCIES = [
   { key: "gue", name: "GUE" },
 ];
 const HELLO = {
-  version: "1.9.0",
+  version: "1.10.0",
   agencies: ["ssi", "naui", "sdi", "gue", "padi"],
   elearning: ["padi"],
   blocked: [],
 };
-const CURRENT = { state: "current", version: "1.9.0" } as const;
+const CURRENT = { state: "current", version: "1.10.0" } as const;
 
 /** extension-certs-15, -22: one line from the extension's own answers, no button to press. */
 describe("certCheckReadiness", () => {
@@ -31,11 +31,11 @@ describe("certCheckReadiness", () => {
     const base = { presence: CURRENT, padi: undefined, padiOn: true, agencies: AGENCIES };
     expect(certCheckReadiness({ ...base, hello: undefined })).toEqual({
       state: "asking",
-      version: "1.9.0",
+      version: "1.10.0",
     });
     expect(certCheckReadiness({ ...base, hello: null })).toEqual({
       state: "silent",
-      version: "1.9.0",
+      version: "1.10.0",
     });
   });
 
@@ -50,7 +50,7 @@ describe("certCheckReadiness", () => {
       }),
     ).toEqual({
       state: "current",
-      version: "1.9.0",
+      version: "1.10.0",
       ready: ["SSI", "NAUI", "GUE"],
       blocked: ["SDI"],
       padi: "signed_in",
