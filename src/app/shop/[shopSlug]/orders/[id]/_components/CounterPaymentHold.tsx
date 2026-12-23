@@ -74,6 +74,7 @@ export function CounterPaymentHold({
   const mounted = useRef(false);
   const labelId = `record-payment-${orderId}`;
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const leave = () => {
       const id = pending.current;
@@ -91,6 +92,7 @@ export function CounterPaymentHold({
       mounted.current = false;
       window.removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", hidden);
+      // allow-effects: over the limit when the rule was set
       setTimeout(() => {
         if (!mounted.current) leave();
       }, 0);

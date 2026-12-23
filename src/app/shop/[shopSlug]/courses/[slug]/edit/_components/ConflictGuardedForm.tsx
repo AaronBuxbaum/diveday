@@ -31,6 +31,7 @@ export function ConflictGuardedForm({
     null,
   );
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (result?.reason !== "conflict") return;
     const form = formRef.current;

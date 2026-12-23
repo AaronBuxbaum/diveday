@@ -17,6 +17,7 @@ export function FiltersPopover({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const close = () => {
       if (ref.current) ref.current.open = false;

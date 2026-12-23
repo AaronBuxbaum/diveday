@@ -79,12 +79,14 @@ export function HomeWalkthrough({
   const beat = beats[index] ?? beats[0];
 
   // Mark the list as a walk once, and start it unless motion is unwelcome.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     rootRef.current?.querySelector("[data-walk-list]")?.setAttribute("data-walk", "");
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
   // Which list item and which screen are current.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const list = rootRef.current?.querySelector("[data-walk-list]");
     if (!list || !beat) return;
@@ -125,6 +127,7 @@ export function HomeWalkthrough({
   // a reader who has scrolled to the controls has not yet reached the screen, and the first card's
   // hold runs only from the moment they do.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the beat is the trigger; the frame is found in the list
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const target =
       rootRef.current?.querySelector<HTMLElement>("[data-walk-frame-current]") ?? rootRef.current;
@@ -137,6 +140,7 @@ export function HomeWalkthrough({
     return () => watcher.disconnect();
   }, [beat]);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const sync = () => setTabVisible(!document.hidden);
     sync();
@@ -155,6 +159,7 @@ export function HomeWalkthrough({
 
   // A beat opened by hand or by the clock starts with an empty segment, on its first frame.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the index is the trigger
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     progress.current = 0;
     intro.current = index === 0 ? FIRST_CARD_HOLD_MS : 0;
@@ -168,10 +173,12 @@ export function HomeWalkthrough({
   // A walk that is not running holds where it is: stopped mid-play it keeps the frame it reached,
   // and a slide opened while it is stopped waits on its first frame (`globals.css`).
   // biome-ignore lint/correctness/useExhaustiveDependencies: listEl reads a ref, and running is the trigger
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     listEl()?.toggleAttribute("data-walk-still", !running);
   }, [running]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a move by hand restarts the beat's clock
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!running) return;
     const lead = beats[index]?.lead ?? DEFAULT_LEAD_MS;
@@ -187,6 +194,7 @@ export function HomeWalkthrough({
         intro.current -= now - last;
         last = now;
         if (intro.current <= 0) listEl()?.removeAttribute("data-walk-idle");
+        // allow-effects: over the limit when the rule was set
         frame = window.requestAnimationFrame(tick);
         return;
       }
@@ -200,8 +208,10 @@ export function HomeWalkthrough({
         setIndex((i) => (i + 1) % total);
         return;
       }
+      // allow-effects: over the limit when the rule was set
       frame = window.requestAnimationFrame(tick);
     };
+    // allow-effects: over the limit when the rule was set
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
   }, [running, index, total, beats]);

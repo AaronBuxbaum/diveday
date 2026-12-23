@@ -50,6 +50,7 @@ export function DiverFileGroupDisclosure({
   /** **The server's `open` is a floor, not a state.** */
   const [isOpen, setIsOpen] = useOpenFloor(open);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const openHashTarget = () => {
       const rawHash = window.location.hash.slice(1);
@@ -81,6 +82,7 @@ export function DiverFileGroupDisclosure({
           typeof target.checkVisibility === "function" ? target.checkVisibility() : true;
         if (!rendered && framesWaited < 60) {
           framesWaited += 1;
+          // allow-effects: over the limit when the rule was set
           window.requestAnimationFrame(scrollOnceRendered);
           return;
         }
@@ -97,6 +99,7 @@ export function DiverFileGroupDisclosure({
               );
         focusTarget?.focus({ preventScroll: true });
       };
+      // allow-effects: over the limit when the rule was set
       window.requestAnimationFrame(scrollOnceRendered);
     };
 

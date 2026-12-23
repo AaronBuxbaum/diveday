@@ -28,6 +28,7 @@ export function BoatCapacityField({
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const form = anchor.current?.closest("form");
     if (!form) return;

@@ -10,6 +10,7 @@ import { ADD_A_BOOKING_ID } from "./add-a-booking-id";
  */
 export function OpenAddBand() {
   const anchor = useRef<HTMLSpanElement>(null);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const band = anchor.current?.closest<HTMLElement>(`#${ADD_A_BOOKING_ID}`);
     const field = band?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea");

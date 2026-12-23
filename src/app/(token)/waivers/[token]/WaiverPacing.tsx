@@ -170,6 +170,7 @@ export function WaiverPacing({
     setShopRequiredRemaining(shopOpen);
   }, [medicalTotal]);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     refreshFromDom();
     const observer = new MutationObserver(refreshFromDom);
@@ -181,6 +182,7 @@ export function WaiverPacing({
   // The Questions step waits until the diver has reached the section: once any of it has been on
   // screen, or once focus lands on one of its controls, which is all a browser without the observer
   // has.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const container = containerRef.current;
     if (shopReached || !container) return;

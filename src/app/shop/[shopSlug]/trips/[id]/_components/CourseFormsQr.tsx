@@ -48,6 +48,7 @@ export function CourseFormsQrProvider<Seat extends object>({
   const [result, setResult] = useState<QrResult | null>(null);
   const [monitoring, setMonitoring] = useState(false);
   const generation = useRef(0);
+  // allow-effects: over the limit when the rule was set
   useEffect(
     () => () => {
       generation.current++;

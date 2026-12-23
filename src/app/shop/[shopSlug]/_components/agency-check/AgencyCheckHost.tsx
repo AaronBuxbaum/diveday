@@ -167,6 +167,7 @@ export function useAgencyCheckHost(): HostValue | null {
 }
 
 function pause(ms: number): Promise<void> {
+  // allow-effects: over the limit when the rule was set
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
@@ -236,6 +237,7 @@ export function AgencyCheckHost({
   const inFlight = useRef(false);
   const stopRequested = useRef(false);
   const toasts = useRef(0);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     alive.current = true;
     return () => {

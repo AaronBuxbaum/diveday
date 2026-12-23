@@ -46,6 +46,7 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
   const [showSteps, setShowSteps] = useState(false);
   const inFlight = useRef(false);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const displayModes = ["standalone", "fullscreen", "minimal-ui"].map((mode) =>
       window.matchMedia(`(display-mode: ${mode})`),

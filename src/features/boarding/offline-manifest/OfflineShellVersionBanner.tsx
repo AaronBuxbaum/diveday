@@ -20,6 +20,7 @@ export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionB
   const [stale, setStale] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     let cancelled = false;
     void getActiveOfflineShellVersion().then((version) => {

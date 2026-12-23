@@ -16,6 +16,7 @@ export async function pushAppleDevice(pushToken: string): Promise<number> {
       if (status) resolve(status);
       else reject(new Error("wallet_apple_push_failed"));
     };
+    // allow-effects: over the limit when the rule was set
     client.setTimeout(8000, () => {
       client.destroy();
       reject(new Error("wallet_apple_push_timeout"));

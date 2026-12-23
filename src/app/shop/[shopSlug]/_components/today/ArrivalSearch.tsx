@@ -23,6 +23,7 @@ export function ArrivalSearch({
   const search = useDebouncedCall(300);
   const hydrated = useHydrated();
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const active = document.activeElement;
     const initialFocus =

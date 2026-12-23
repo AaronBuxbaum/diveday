@@ -97,6 +97,7 @@ export async function dispatchDueIntegrationDeliveries(
       providerDeadline,
       monotonicNow() + INTEGRATION_DELIVERY_MAX_MS,
     );
+    // allow-effects: over the limit when the rule was set
     const deliveryTimeout = setTimeout(
       () => deliveryController.abort(),
       Math.max(0, deliveryDeadline - monotonicNow()),

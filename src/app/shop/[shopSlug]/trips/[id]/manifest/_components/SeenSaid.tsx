@@ -33,6 +33,7 @@ export function SeenSaid({
   const query = normalize(said);
   const suggestions = query ? species.filter((item) => normalize(item.name).includes(query)) : [];
   const expanded = open && suggestions.length > 0;
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (expanded && active >= 0)
       document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({ block: "nearest" });

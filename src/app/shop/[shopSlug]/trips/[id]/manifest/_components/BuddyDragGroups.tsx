@@ -81,6 +81,7 @@ export function BuddyDragGroups({
 
   // While someone is held, the page must not scroll under them. Registered
   // only for the duration of the drag, and non-passive so it can cancel.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!heldToken) return;
     const prevent = (event: TouchEvent) => event.preventDefault();
@@ -107,6 +108,7 @@ export function BuddyDragGroups({
     };
     const target = event.currentTarget;
     const pointerId = event.pointerId;
+    // allow-effects: over the limit when the rule was set
     holdTimer.current = setTimeout(() => {
       if (!origin.current) return;
       // Capture so the drag survives the pointer leaving this chip — without

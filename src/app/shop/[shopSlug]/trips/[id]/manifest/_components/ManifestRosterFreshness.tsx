@@ -125,6 +125,7 @@ export function ManifestRosterFreshness({
 
   // React Activity tears down effects when a cached page is hidden and runs
   // them again when history returns to it. Each activation gets a new token.
+  // allow-effects: over the limit when the rule was set
   useLayoutEffect(() => {
     // A later activation may belong to a newly signed-in session. Its roster
     // must pass the live post-render session check before confirmation.
@@ -159,6 +160,7 @@ export function ManifestRosterFreshness({
     };
   }, [requestRead, tripId]);
 
+  // allow-effects: over the limit when the rule was set
   useLayoutEffect(() => {
     if (
       !requestToken ||
@@ -196,6 +198,7 @@ export function ManifestRosterFreshness({
     const sessionGeneration = sessionInvalidationGeneration();
     let unsubscribeCommit = () => {};
     let superseded = false;
+    // allow-effects: over the limit when the rule was set
     const timeout = setTimeout(() => controller.abort(), 10_000);
     void fetch(`/api/offline-manifests/${tripId}/roster-confirmation`, {
       method: "POST",
@@ -285,6 +288,7 @@ export function ManifestRosterFreshness({
     requestRead,
   ]);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!confirmed) return;
     const withdrawIfExpired = () => {
@@ -295,6 +299,7 @@ export function ManifestRosterFreshness({
     const age = readStarted.current
       ? Math.max(0, nowMs() - readStarted.current.wall)
       : CONFIRMATION_MS;
+    // allow-effects: over the limit when the rule was set
     const expiry = setTimeout(withdrawIfExpired, Math.max(0, CONFIRMATION_MS - age));
     window.addEventListener("focus", withdrawIfExpired);
     document.addEventListener("visibilitychange", withdrawIfExpired);

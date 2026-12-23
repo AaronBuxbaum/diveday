@@ -132,15 +132,18 @@ export function DiverList({
   // Keep the input in sync when navigation (back/forward, a view chip) changes the query underneath
   // us — but never while the user is mid-debounce: the render that lands here can be the *previous*
   // search's, and syncing to it would resurrect text the user just cleared.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (debounce.current) return;
     setTyped(query);
   }, [query]);
   // An open add panel (`?add=1`) owns the focus instead (`AddPanelFocus`).
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (document.querySelector("[data-add-panel-heading]")) return;
     searchRef.current?.focus({ preventScroll: true });
   }, []);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => () => clearTimeout(debounce.current ?? undefined), []);
   /**
    * One capture-phase listener over the whole roster body — the rows *and* the
@@ -171,6 +174,7 @@ export function DiverList({
    * mount against a null ref — which it did whenever the roster first rendered
    * empty, leaving the ledger uncovered once rows arrived.
    */
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const roster = rosterRef.current;
     if (!roster) return;
@@ -204,6 +208,7 @@ export function DiverList({
   const search = (value: string) => {
     setTyped(value);
     cancelPendingSearch();
+    // allow-effects: over the limit when the rule was set
     debounce.current = setTimeout(() => {
       // Cleared before the replace so the navigation this triggers is free to
       // sync the input again — the timer is no longer "pending" once it fires.

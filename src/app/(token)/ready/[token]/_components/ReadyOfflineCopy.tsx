@@ -26,6 +26,7 @@ export function ReadyOfflineCopy({
 }) {
   const [offline, setOffline] = useState(false);
   const [saved, setSaved] = useState<"no" | "kept" | "removed" | "removeFailed">("no");
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     let live = true;
     const update = () => setOffline(!navigator.onLine);

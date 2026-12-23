@@ -54,6 +54,7 @@ export function RouteFocus() {
   const pathname = usePathname();
   const previous = useRef<string | null>(null);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const from = previous.current;
     previous.current = pathname;

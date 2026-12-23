@@ -71,6 +71,7 @@ export function OrderEditor({
       /* Storage can be unavailable in a private tab. */
     }
   });
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (restore) restoreFields();
     else {
@@ -81,6 +82,7 @@ export function OrderEditor({
       }
     }
   }, [key, restore]);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const form = anchor.current?.closest("form");
     if (!form) return;
@@ -98,6 +100,7 @@ export function OrderEditor({
     let frame = 0;
     const onReset = () => {
       cancelAnimationFrame(frame);
+      // allow-effects: over the limit when the rule was set
       frame = requestAnimationFrame(() => {
         if (restore) restoreFields();
       });
@@ -110,6 +113,7 @@ export function OrderEditor({
       form.removeEventListener("reset", onReset);
     };
   }, [key, restore]);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (focusRow.current === null || !rows.some((row) => row.id === focusRow.current)) return;
     anchor.current

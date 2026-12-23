@@ -43,6 +43,7 @@ export function OnThisPhoneChip({
   const [onPhone, setOnPhone] = useState(false);
   const [now, setNow] = useState(nowDate);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (typeof matchMedia !== "function" || !matchMedia("(pointer: coarse)").matches) return;
     setOnPhone(true);
@@ -62,6 +63,7 @@ export function OnThisPhoneChip({
       if (changed === tripId) void read();
     });
     // A copy ages while the card sits open.
+    // allow-effects: over the limit when the rule was set
     const tick = setInterval(() => setNow(nowDate()), MINUTE_MS);
     return () => {
       current = false;

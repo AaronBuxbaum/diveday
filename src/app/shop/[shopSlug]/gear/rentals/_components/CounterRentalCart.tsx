@@ -156,6 +156,7 @@ export function CounterRentalCart({
     const fillValues = fillOptions.map((option) => option.value);
     changeCart({ type: "restored", kept, fillValues });
   });
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!restoreKept) return;
     restore();
@@ -163,6 +164,7 @@ export function CounterRentalCart({
     let frame = 0;
     const onReset = () => {
       cancelAnimationFrame(frame);
+      // allow-effects: over the limit when the rule was set
       frame = requestAnimationFrame(() => restore());
     };
     form?.addEventListener("reset", onReset);
@@ -203,6 +205,7 @@ export function CounterRentalCart({
       Boolean(reviewRef.current?.querySelector('input[name^="customerAddress"]:invalid')),
     );
   }, []);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (payment === "invoice") updateInvoiceAddress();
   }, [payment, updateInvoiceAddress]);

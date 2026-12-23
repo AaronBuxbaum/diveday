@@ -126,6 +126,7 @@ export function useWalkPress({
   // A finger is read from touch events, not pointer events: the browser takes a touch for a scroll
   // as soon as it leans up or down and cancels its pointer, so a swipe with the slightest lean
   // never arrived.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;

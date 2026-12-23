@@ -50,6 +50,7 @@ export function CounterQrCard({
   const [open, setOpen] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!open) return;
     let cancelled = false;

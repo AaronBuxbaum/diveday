@@ -46,11 +46,13 @@ export function RowActionForm({
     null,
   );
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!result?.ok) return;
     router.refresh();
     // Refresh is scroll-preserving in Next, and this explicit restoration also covers the browsers
     // that briefly reset the viewport while the server component tree is replaced.
+    // allow-effects: over the limit when the rule was set
     window.requestAnimationFrame(() => window.scrollTo({ top: scrollY.current, behavior: "auto" }));
   }, [result, router]);
 

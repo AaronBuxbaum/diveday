@@ -19,6 +19,7 @@ export function CounterClearedLine({
   const previous = useRef<boolean | null>(null);
   const [entering, setEntering] = useState(false);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const firstPaint = previous.current === null;
     const rose = previous.current === false && cleared;

@@ -41,6 +41,7 @@ export function DayByDayEditor({
   // The plan as the writer last left it, if this visit is a return to unsaved work. These rows live
   // in React state and post one hidden field, so `UnsavedChangesGuard` cannot restore them by
   // assignment — see `draftFieldValue`.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const draft = draftFieldValue(storageKey, "scheduleDaysJson");
     if (!draft || draft === JSON.stringify(initialDays)) return;

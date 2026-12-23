@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { compareEffects, countEffects, isProductCode } from "./check-effects.mjs";
+import { effectLines, isProductCode, judgeEffects } from "./check-effects.mjs";
+
+const judge = (...lines) => judgeEffects("src/app/a/page.tsx", lines.join("\n"));
+const tag = "// allow-effects: over the limit when the rule was set";
 
 describe("what counts as an effect or a timer", () => {
   it("counts effect hooks and timers", () => {
@@ -11,16 +14,17 @@ describe("what counts as an effect or a timer", () => {
       "requestAnimationFrame(paint);",
       "requestIdleCallback(warm);",
     ].join("\n");
-    expect(countEffects(source)).toBe(6);
+    expect(effectLines(source)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
-  it("leaves an import, clearTimeout and a hook that only ends in the name alone", () => {
+  it("leaves an import, a comment, clearTimeout and a hook that only ends in the name alone", () => {
     const source = [
       'import { useEffect } from "react";',
+      "// useEffect(() => {}) is what this replaced",
       "clearTimeout(id);",
       "useTripEffect();",
     ].join("\n");
-    expect(countEffects(source)).toBe(0);
+    expect(effectLines(source)).toEqual([]);
   });
 
   it("holds pages and features, not shared hooks or tests", () => {
@@ -33,26 +37,17 @@ describe("what counts as an effect or a timer", () => {
 });
 
 describe("what a change may do", () => {
-  it("refuses a file that gains a call, naming where it goes", () => {
-    const violations = compareEffects({ "src/app/a/page.tsx": 2 }, { "src/app/a/page.tsx": 1 });
-    expect(violations.join("\n")).toMatch(
-      /src\/app\/a\/page\.tsx: 2 effect or timer calls, 1 more than the 1 banked/,
+  it("refuses an untagged call, naming where it goes", () => {
+    expect(judge("useEffect(() => {});").join()).toMatch(
+      /page\.tsx:1: .*named hook under src\/components or src\/lib/,
     );
-    expect(violations.join("\n")).toMatch(/named hook under src\/components or src\/lib/);
   });
 
-  it("refuses a new file with a call, even one that carries a split", () => {
-    expect(
-      compareEffects({ "src/app/a/panel.tsx": 2 }, { "src/app/a/page.tsx": 3 }).join("\n"),
-    ).toMatch(/src\/app\/a\/panel\.tsx: 2 effect or timer calls in a file with none banked/);
+  it("passes a tagged call", () => {
+    expect(judge(tag, "useEffect(() => {});")).toEqual([]);
   });
 
-  it("lets a file fall or hold", () => {
-    expect(
-      compareEffects(
-        { "src/app/a/page.tsx": 1, "src/app/a/b.tsx": 2 },
-        { "src/app/a/page.tsx": 3, "src/app/a/b.tsx": 2 },
-      ),
-    ).toEqual([]);
+  it("refuses a tag whose call is gone", () => {
+    expect(judge(tag, "const a = 1;").join()).toMatch(/nothing to allow/);
   });
 });

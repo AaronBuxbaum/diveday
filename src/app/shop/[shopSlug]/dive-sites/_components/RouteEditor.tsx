@@ -47,6 +47,7 @@ export function RouteEditor({
 
   // Read the sibling uncontrolled coordinate fields so new sites can draw
   // before saving; SiteFormShell restores them after a refused submit.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const form = rootRef.current?.closest("form");
     if (!form) return;

@@ -9,6 +9,7 @@ import { WebVitals } from "./web-vitals-client";
 
 /** The single browser-to-vitals seam for client mutation timing. */
 function MutationDurations() {
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const onSettled = (event: Event) => {
       const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;

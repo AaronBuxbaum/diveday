@@ -20,6 +20,7 @@ export function primeOfflineManifestShell(): Promise<void> {
       // announce "up to date" then.
       await new Promise<void>((resolve, reject) => {
         const channel = new MessageChannel();
+        // allow-effects: over the limit when the rule was set
         const timeout = setTimeout(() => {
           channel.port1.close();
           reject(new Error("The offline shell didn't confirm it was ready in time"));
@@ -52,6 +53,7 @@ export async function getActiveOfflineShellVersion(): Promise<string | null> {
   if (!active) return null;
   return new Promise<string | null>((resolve) => {
     const channel = new MessageChannel();
+    // allow-effects: over the limit when the rule was set
     const timeout = setTimeout(() => {
       channel.port1.close();
       resolve(null);

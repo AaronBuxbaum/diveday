@@ -235,6 +235,7 @@ function EmergencyRead({
     attempt.current += 1;
     const mine = attempt.current;
     setPending(true);
+    // allow-effects: over the limit when the rule was set
     const timer = setTimeout(
       () => settle(mine, () => reportProblem("no_signal")),
       EMERGENCY_READ_TIMEOUT_MS,

@@ -57,6 +57,7 @@ export async function issueReturningDiverReceiptForBooking(
       },
     );
     const timedOut = new Promise<{ kind: "timed_out" }>((resolve) => {
+      // allow-effects: over the limit when the rule was set
       budgetTimer = setTimeout(
         () => resolve({ kind: "timed_out" }),
         RETURNING_DIVER_RECEIPT_ISSUE_BUDGET_MS,

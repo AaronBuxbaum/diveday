@@ -79,6 +79,7 @@ export function OfflineManifestSheet({
       </p>
     ) : null;
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const expired = () => isOfflineManifestExpired(envelope.snapshot, nowDate());
     // `flushSync`: the browser photographs the page as soon as this returns.
@@ -87,6 +88,7 @@ export function OfflineManifestSheet({
       else flushSync(() => setPrintedAt(nowDate()));
     };
     window.addEventListener("beforeprint", beforePrint);
+    // allow-effects: over the limit when the rule was set
     const timer = window.setInterval(() => {
       if (expired()) onBack();
     }, SHEET_EXPIRY_CHECK_MS);

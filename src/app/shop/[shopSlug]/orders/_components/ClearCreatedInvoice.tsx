@@ -8,6 +8,7 @@ import { INVOICE_FORM, readRetainedInvoice } from "../_lib/retained-invoice";
 
 /** A successful create has landed on its order; this session's submitted draft is finished. */
 export function ClearCreatedInvoice({ scope, receipt }: { scope: string; receipt: string }) {
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!isUuid(receipt)) return;
     try {

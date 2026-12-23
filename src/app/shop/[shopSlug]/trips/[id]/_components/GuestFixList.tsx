@@ -96,6 +96,7 @@ export function GuestFixList({
   const ids = guests.map((guest) => guest.id).join(" ");
 
   // A deep link (`#booking-…`, `#move-booking-…`) opens that guest.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const listed = new Set(ids.split(" "));
     const readHash = () => {
@@ -108,6 +109,7 @@ export function GuestFixList({
   }, [ids]);
 
   // A refused action names its guest again (`bid`), and the list reopens them.
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (initialOpenId && ids.split(" ").includes(initialOpenId)) setOpenId(initialOpenId);
   }, [initialOpenId, ids]);

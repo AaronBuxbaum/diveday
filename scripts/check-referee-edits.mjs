@@ -600,7 +600,7 @@ export function refereeReport({ changes, before, after, hunks, body, releaseComm
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\ballow-[a-z-]+:|including(?:Removed|Deleted)\(/.test(
             line,
           ),
         )

@@ -39,6 +39,13 @@ describe("which comment lines count", () => {
     expect(countComments(source, DECISIONS)).toBe(0);
   });
 
+  it("leaves an exception tag with its reason uncounted, and counts one without", () => {
+    expect(countComments("// allow-effects: over the limit when the rule was set", DECISIONS)).toBe(
+      0,
+    );
+    expect(countComments("// allow-effects", DECISIONS)).toBe(1);
+  });
+
   it("leaves a mutation-ok line with its reason uncounted, and counts one without", () => {
     expect(countComments("// mutation-ok: nothing reads the copy's id", DECISIONS)).toBe(0);
     expect(countComments("// mutation-ok", DECISIONS)).toBe(1);

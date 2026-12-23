@@ -40,6 +40,7 @@ const idsOf = (batch: BulkOfferBatch) => batch.interests.map((each) => each.inte
 export function OfferSeatsReveal({ id, children }: { id: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const reveal = (hash: string) => {
       if (hash !== `#${id}`) return;

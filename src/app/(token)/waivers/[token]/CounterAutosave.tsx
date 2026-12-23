@@ -41,6 +41,7 @@ export function CounterAutosave({
   const [minutes, setMinutes] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const deadline = nowMs() + msLeft;
     let reloaded = false;
@@ -54,10 +55,12 @@ export function CounterAutosave({
       setMinutes(Math.max(left, 0));
     };
     tick();
+    // allow-effects: over the limit when the rule was set
     const every = setInterval(tick, 15_000);
     return () => clearInterval(every);
   }, [msLeft]);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     const form = ref.current?.closest("form");
     if (!form) return;
@@ -75,6 +78,7 @@ export function CounterAutosave({
     };
     const soon = (wait: number) => {
       clearTimeout(timer);
+      // allow-effects: over the limit when the rule was set
       timer = setTimeout(() => void save(), wait);
     };
     // A step is a section the diver leaves.

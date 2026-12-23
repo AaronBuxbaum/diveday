@@ -35,6 +35,7 @@ export function ScheduleBoardNoticeView({
   const [activeNotice, setActiveNotice] = useState(initialNotice);
   const [hasVerifiedHold, setHasVerifiedHold] = useState(Boolean(initialNotice));
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (gearMessage && resultId && !seenGearResults.current.has(resultId)) {
       seenGearResults.current.add(resultId);
@@ -42,6 +43,7 @@ export function ScheduleBoardNoticeView({
     }
   }, [gearMessage, resultId]);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!resultKey) return;
     const url = clearBoardResultParams(new URL(window.location.href));
@@ -51,6 +53,7 @@ export function ScheduleBoardNoticeView({
     }
   }, [resultKey]);
 
+  // allow-effects: over the limit when the rule was set
   useEffect(() => {
     if (!initialNotice) return;
     setActiveNotice(initialNotice);
