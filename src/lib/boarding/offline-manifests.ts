@@ -10,6 +10,7 @@ import { type ArrivalStatus, latestArrival } from "./arrival";
 import type { TrainingMarkCleared, TripManifest } from "./manifest-types";
 import { offlineStoredInstant } from "./offline-events";
 import { heldOfflineRollCallIds, offlineEventInCopy } from "./offline-manifest-events";
+import { offlineMedicalAlert } from "./offline-medical-alerts";
 import type { PreDepartureCheckStatus } from "./pre-departure-check";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
 // The roll-call rules come from `./roll-call`, never `./manifests`: this module is compiled into the
@@ -674,21 +675,29 @@ export type OfflineManifestShop = OfflineManifestPayload["shop"] & {
   buddyTeamsEnabled?: boolean;
 };
 
-export function serializeManifests(
-  manifests: readonly TripManifest[],
-  shop: OfflineManifestShop,
+export function serializeManifests({
+  manifests,
+  shop,
+  resolveBlockerText,
+  checklist = [],
+  boatSafety = null,
+  snags,
+  resolveJuniorAdvisory,
+}: {
+  manifests: readonly TripManifest[];
+  shop: OfflineManifestShop;
   /** The crew's sentence for a blocker (`crewBlockerText`). */
-  resolveBlockerText: (blocker: ReadinessBlocker, diver: TripManifest["divers"][number]) => string,
-  checklist: ReadonlyArray<{
+  resolveBlockerText: (blocker: ReadinessBlocker, diver: TripManifest["divers"][number]) => string;
+  checklist?: ReadonlyArray<{
     id: string;
     label: string;
     check?: { occurredAt: Date; recordedByName: string; note: string | null };
-  }> = [],
-  boatSafety: BoatSafetySection | null = null,
-  snags?: OfflineManifestPayload["snags"],
+  }>;
+  boatSafety?: BoatSafetySection | null;
+  snags?: OfflineManifestPayload["snags"];
   /** One resolved sentence per depth advisory, for confirmed seats only; never gates. */
-  resolveJuniorAdvisory?: (advisory: DepthAdvisory) => string,
-): OfflineManifestPayload {
+  resolveJuniorAdvisory?: (advisory: DepthAdvisory) => string;
+}): OfflineManifestPayload {
   const { buddyTeamsEnabled, ...savedShop } = shop;
   const includeBuddyTeams = buddyTeamsEnabled !== false;
   return {
@@ -822,16 +831,6 @@ function offlineMedicalWarnings(
 }
 
 type OfflineDiverRow = OfflineManifestPayload["manifests"][number]["divers"][number];
-
-/** The alert's fact alone; the words never ride a server payload (H-20261023-medical-alert-for-the). */
-function offlineMedicalAlert(diver: TripManifest["divers"][number]): {
-  medicalAlert?: NonNullable<OfflineDiverRow["medicalAlert"]>;
-} {
-  if (!diver.medicalAlert || diver.identityWithheld) return {};
-  return {
-    medicalAlert: { release: diver.medicalAlertRelease },
-  };
-}
 
 export function offlineManifestExpiresAt(savedAt: Date, tripEndsAt: Date): Date {
   return new Date(

@@ -40,7 +40,7 @@ async function seriesOnHull(input: {
   const timeZone = input.timeZone ?? TZ;
   // The roll reads the shop's zone; the test's transaction rolls this back.
   await db.update(shops).set({ timezone: timeZone }).where(eq(shops.id, shop.id));
-  const boat = await createBoat(db, shop.id, "Hull Y", 12);
+  const boat = await createBoat(db, { shopId: shop.id, name: "Hull Y", capacity: 12 });
   const [first] = input.legs;
   const last = input.legs.at(-1) ?? first;
   const series = await createTripSeriesOrRefusal(db, {
@@ -245,7 +245,7 @@ describe("a template on another shop's hull", () => {
       .values({ name: "Other Reef", slug: "other-reef-yard-edges", timezone: TZ })
       .returning();
     if (!other) throw new Error("other shop insert failed");
-    const foreign = await createBoat(db, other.id, "Their hull", 12);
+    const foreign = await createBoat(db, { shopId: other.id, name: "Their hull", capacity: 12 });
     await refusedBy(
       db,
       "trips_boat_id_fk",

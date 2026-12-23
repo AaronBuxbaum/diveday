@@ -142,7 +142,7 @@ export async function heldOnOtherSources(
   const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides, onSeat?.invoiceIds);
   let heldCents = invoices.heldCents;
   for (const checkout of others)
-    heldCents += await heldForSeatByCheckout(db, shopId, bookingId, checkout.id);
+    heldCents += await heldForSeatByCheckout(db, { shopId, bookingId, checkoutId: checkout.id });
   return {
     heldCents,
     refundedCents: others.reduce(
@@ -186,7 +186,11 @@ export async function seatHeldFromCheckout(
     const paidBy = await sourcesThatPaidSeat(db, shopId, bookingId);
     if (!paidAlongsidePointer(paidBy, checkout.id, seat.providerRef)) return { seat, heldCents: 0 };
   }
-  const shareCents = await shareNotReturnedToSeat(db, shopId, bookingId, checkout.id);
+  const shareCents = await shareNotReturnedToSeat(db, {
+    shopId,
+    bookingId,
+    checkoutId: checkout.id,
+  });
   return { seat, heldCents: Math.min(stripeHeldCents, shareCents) };
 }
 

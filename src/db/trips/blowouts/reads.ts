@@ -494,7 +494,10 @@ export const readTripBlowout = cache(getTripBlowout);
  * only then is the roster read (empty after it). `null` when the departure is
  * not this shop's.
  */
-export async function getBlowoutPage(db: AppDb, shopId: string, tripId: string, personId: string) {
+export async function getBlowoutPage(
+  db: AppDb,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
+) {
   const [trip, blowout, callDay, refund] = await Promise.all([
     getTripWithBooked(db, shopId, tripId),
     readTripBlowout(db, shopId, tripId),

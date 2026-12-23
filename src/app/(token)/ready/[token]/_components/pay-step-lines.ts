@@ -136,6 +136,46 @@ export function packageDiveBreakdown(
   };
 }
 
+export type AtShopAsk = {
+  t: DiverTranslator;
+  locale: string;
+  currency: string;
+  trip:
+    | (Parameters<typeof partyMoneyTerms>[0] & { course: Parameters<typeof partyMoneyTerms>[1] })
+    | null
+    | undefined;
+  partySeats: readonly {
+    claimed: boolean;
+    participantType: ParticipantType;
+    paymentStatus?: string | null;
+    seatHeld?: boolean;
+    differentDeparture?: boolean;
+  }[];
+};
+
+type MoneyAsk = AtShopAsk & {
+  data: {
+    owesAtShop: boolean;
+    paymentsAtShop?: boolean;
+    participantType: ParticipantType;
+    shop: { deskPayment: DeskPayment | null };
+  };
+};
+
+type RentalAsk = AtShopAsk & {
+  data: {
+    owesAtShop: boolean;
+    participantType: ParticipantType;
+    rentalFit: (Partial<Record<RentalFitField, boolean>> & { fitStatedAt: Date | null }) | null;
+    wantsNitrox: boolean;
+    shop: { rentalItems: string[]; rentalPricing: RentalPricing };
+    trip: {
+      plannedDives: number;
+      course: { includedRentalKinds: RentableItemKind[]; nitroxCompatible: boolean } | null;
+    };
+  };
+};
+
 /**
  * **What is owed at the shop, said once**. A
  * pay-at-shop booking named no amount on the page the diver keeps, while
@@ -145,28 +185,7 @@ export function packageDiveBreakdown(
  * claimed seat is its claimant's, on their own page. Null when nothing is
  * owed at the shop.
  */
-export function atShopMoneyLine(
-  t: DiverTranslator,
-  locale: string,
-  currency: string,
-  data: {
-    owesAtShop: boolean;
-    paymentsAtShop?: boolean;
-    participantType: ParticipantType;
-    shop: { deskPayment: DeskPayment | null };
-  },
-  trip:
-    | (Parameters<typeof partyMoneyTerms>[0] & { course: Parameters<typeof partyMoneyTerms>[1] })
-    | null
-    | undefined,
-  partySeats: readonly {
-    claimed: boolean;
-    participantType: ParticipantType;
-    paymentStatus?: string | null;
-    seatHeld?: boolean;
-    differentDeparture?: boolean;
-  }[],
-): string | null {
+export function atShopMoneyLine({ t, locale, currency, data, trip, partySeats }: MoneyAsk) {
   if (!trip || (!data.owesAtShop && !data.paymentsAtShop)) return null;
   const ownGuests = partySeats.filter(
     (seat) => !seat.claimed && seat.seatHeld !== false && !seat.differentDeparture,
@@ -209,24 +228,7 @@ export function atShopMoneyLine(
 }
 
 /** The lead’s stated gear, never guessed or multiplied across their party. */
-export function atShopRentalLines(
-  t: DiverTranslator,
-  locale: string,
-  currency: string,
-  data: {
-    owesAtShop: boolean;
-    participantType: ParticipantType;
-    rentalFit: (Partial<Record<RentalFitField, boolean>> & { fitStatedAt: Date | null }) | null;
-    wantsNitrox: boolean;
-    shop: { rentalItems: string[]; rentalPricing: RentalPricing };
-    trip: {
-      plannedDives: number;
-      course: { includedRentalKinds: RentableItemKind[]; nitroxCompatible: boolean } | null;
-    };
-  },
-  trip: Parameters<typeof atShopMoneyLine>[4],
-  partySeats: Parameters<typeof atShopMoneyLine>[5],
-): string[] {
+export function atShopRentalLines({ t, locale, currency, data, trip, partySeats }: RentalAsk) {
   if (!data.owesAtShop || !trip || !data.rentalFit?.fitStatedAt) return [];
   const included = data.trip.course?.includedRentalKinds ?? [];
   const catalog = seatRentalItems(data.participantType, data.shop.rentalItems);

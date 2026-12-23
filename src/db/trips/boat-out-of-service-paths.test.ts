@@ -35,7 +35,7 @@ const morning = (month: number, day: number, hour = 8) =>
 
 async function hullInTheYard() {
   const { db, shop } = ctx;
-  const boat = await createBoat(db, shop.id, "Hull B", 12);
+  const boat = await createBoat(db, { shopId: shop.id, name: "Hull B", capacity: 12 });
   await db
     .update(boats)
     .set({
@@ -163,7 +163,7 @@ describe("moveTrip onto a hull in the yard", () => {
       .values({ name: "Other Reef", slug: "other-reef-out-of-service", timezone: TZ })
       .returning();
     if (!other) throw new Error("other shop insert failed");
-    const foreign = await createBoat(db, other.id, "Their hull", 12);
+    const foreign = await createBoat(db, { shopId: other.id, name: "Their hull", capacity: 12 });
     await refusedBy(
       db,
       "trips_boat_id_fk",
@@ -259,7 +259,7 @@ describe("createTripSeries on a hull in the yard", () => {
       .values({ name: "Other Reef", slug: "other-reef-series-hull", timezone: TZ })
       .returning();
     if (!other) throw new Error("other shop insert failed");
-    const foreign = await createBoat(db, other.id, "Their hull", 12);
+    const foreign = await createBoat(db, { shopId: other.id, name: "Their hull", capacity: 12 });
     expect(
       await createTripSeriesOrRefusal(db, weekly(shop.id, foreign.id, WED, "2030-12-04")),
     ).toBeNull();
@@ -326,7 +326,7 @@ describe("rollSeriesForward on a hull booked into the yard later", () => {
 
   async function openEndedOn(weekdays: number[]) {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Hull C", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Hull C", capacity: 12 });
     const start = wallTimeToUtc({ year: 2030, month: 8, day: 7, hour: 8, minute: 0 }, TZ);
     // Wednesday 2030-08-07: the first 120 days stop short of December.
     const series = await createTripSeriesOrRefusal(db, {
@@ -423,7 +423,7 @@ describe("rollSeriesForward on a hull booked into the yard later", () => {
 describe("reinstateTrip onto a hull now in the yard", () => {
   async function calledOff(tripId: string) {
     const { db, shop } = ctx;
-    await setTripStatus(db, shop.id, tripId, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId, status: "cancelled" });
   }
   async function statusOf(tripId: string) {
     const [row] = await ctx.db
@@ -524,7 +524,7 @@ describe("reinstateTrip onto a hull now in the yard", () => {
 describe("a soft-deleted hull", () => {
   it("is refused for a single add", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Retired hull", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Retired hull", capacity: 12 });
     await deleteBoat(db, shop.id, boat.id);
     expect(
       await createTrip(db, {
@@ -540,7 +540,7 @@ describe("a soft-deleted hull", () => {
 
   it("is refused for a series", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Retired hull", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Retired hull", capacity: 12 });
     await deleteBoat(db, shop.id, boat.id);
     const start = morning(12, 4);
     expect(

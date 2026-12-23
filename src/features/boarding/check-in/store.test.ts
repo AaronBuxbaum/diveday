@@ -234,7 +234,13 @@ describe("counter check-in", () => {
     });
     expect(outcome).toMatchObject({ ok: true, bookingId: booking.id });
 
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
 
     await expect(
       checkInBooking(db, {
@@ -656,7 +662,13 @@ describe("the counter check-in recorder must be live staff (defense in depth)", 
         recordedByPersonId: staff.id,
       }),
     ).resolves.toMatchObject({ ok: true, bookingId: booking.id });
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
     expect(await trailFor(db, booking.id, before)).toMatchObject([{ actorPersonId: staff.id }]);
 
     // Demotion is the case the hand-rolled join did catch, and the rewrite must

@@ -100,13 +100,11 @@ export default async function DiveSitePage({
   if (!resolved) notFound();
   const { db, shop, site: siteRow } = resolved;
   const { locale, t } = await requestTranslator(shop.defaultLocale);
+  const fields = ["description", "marineLifeDescription"] as const;
   // The shop's own Spanish briefing for a reader in Spanish (`shop-translate`),
   // read alongside the briefing extras and departures, which need only the id.
   const [site, extras, departures] = await Promise.all([
-    withTranslatedFields(db, shop, locale, "dive_site", siteRow, [
-      "description",
-      "marineLifeDescription",
-    ]),
+    withTranslatedFields(db, { shop, locale, kind: "dive_site", row: siteRow, fields }),
     listDiveSiteBriefingExtras(db, shop.id, [siteRow.id]),
     listUpcomingDeparturesForSite(db, shop.id, siteRow.id),
   ]);

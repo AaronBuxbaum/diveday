@@ -183,12 +183,11 @@ it("holds an invalidated passenger mark until a current witnessed recount", asyn
   expect(await listRollCallGaps(db, shop.id, nowDate(), undefined, { historical: true })).toEqual(
     [],
   );
-  const closeout = await getDayCloseout(
-    db,
-    shop.id,
-    shop.timezone,
-    new Date(trip.endsAt.getTime() + 60_000),
-  );
+  const closeout = await getDayCloseout(db, {
+    shopId: shop.id,
+    timeZone: shop.timezone,
+    now: new Date(trip.endsAt.getTime() + 60_000),
+  });
   expect(
     closeout.departures.find((departure) => departure.tripId === trip.id)?.uncounted,
   ).toBeGreaterThan(0);

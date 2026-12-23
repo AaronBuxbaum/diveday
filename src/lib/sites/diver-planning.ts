@@ -207,15 +207,23 @@ const ON_THE_WATER = new Set<DockDayStep>(["boatRide", "dive", "surfaceInterval"
  * One departure's day on the clock. The published return wins: the water chain is truncated at the
  * first beat that does not fit, never filtered. Without `endsAt` only the dock beats render.
  */
-export function dockDayTimeline(
-  startsAt: Date,
-  rhythm: DockDayRhythm,
-  endsAt?: Date,
+export function dockDayTimeline({
+  startsAt,
+  rhythm,
+  endsAt,
   plannedDives = 2,
-  siteBottomTimes?: SiteBottomTimes,
-  legTravelTimes?: LegTravelTimes,
-  diveMode: DiveMode = "boat",
-): DockDayBeat[] {
+  siteBottomTimes,
+  legTravelTimes,
+  diveMode = "boat",
+}: {
+  startsAt: Date;
+  rhythm: DockDayRhythm;
+  endsAt?: Date;
+  plannedDives?: number;
+  siteBottomTimes?: SiteBottomTimes;
+  legTravelTimes?: LegTravelTimes;
+  diveMode?: DiveMode;
+}): DockDayBeat[] {
   const beats: DockDayBeat[] = [];
   const offsets = dockDayOffsets(rhythm, plannedDives, siteBottomTimes, legTravelTimes, diveMode);
   for (const [index, offset] of offsets.entries()) {
@@ -333,17 +341,24 @@ export function exposureSuitFor(celsius: number): ExposureSuit {
 export type PersonalGearCode = "mask" | "fins" | "snorkel" | "boots";
 const PERSONAL_GEAR: readonly PersonalGearCode[] = ["mask", "fins", "snorkel", "boots"];
 
-export function packingConfidence(
-  shopItems: string[],
-  /** `Date` for `fitStatedAt` alone: an explicit null is a note-only row that packs like none. */
-  rental: null | Record<string, boolean | string | Date | null>,
-  /** Whether the shop runs a briefing (`briefingMinutes > 0`), so the page never promises one it does not run. */
+export function packingConfidence({
+  shopItems,
+  rental,
   briefs = true,
+  courseIncluded = [],
+  rentedAtShop = [],
+  includedPersonalGear = [],
+}: {
+  shopItems: string[];
+  /** `Date` for `fitStatedAt` alone: an explicit null is a note-only row that packs like none. */
+  rental: null | Record<string, boolean | string | Date | null>;
+  /** Whether the shop runs a briefing (`briefingMinutes > 0`), so the page never promises one it does not run. */
+  briefs?: boolean;
   /** Rental kinds the course fee includes (empty on a charter). */
-  courseIncluded: readonly RentableItemKind[] = [],
-  rentedAtShop: readonly RentableItemKind[] = [],
-  includedPersonalGear: readonly CoursePersonalGear[] = [],
-): {
+  courseIncluded?: readonly RentableItemKind[];
+  rentedAtShop?: readonly RentableItemKind[];
+  includedPersonalGear?: readonly CoursePersonalGear[];
+}): {
   bring: string[];
   /** Personal gear to bring, said before the shop's own list. */
   bringPersonal: PersonalGearCode[];

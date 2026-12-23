@@ -382,16 +382,16 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     if (!manifest) throw new Error("manifest missing");
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: shop.slug,
         name: shop.name,
         timezone: shop.timezone,
         emergencyReference: shop.emergencyReference,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const crew = JSON.stringify(payload.manifests[0]?.crew);
     expect(crew).toContain(staff.fullName);
     expect(crew).not.toContain("Marta Okonkwo");

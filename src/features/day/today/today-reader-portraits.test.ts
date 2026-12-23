@@ -1,20 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, personRoles } from "@/db/schema";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
-const EN = staffTranslator("en-US");
 const ctx = fileScopedShopContext();
 
 describe("Today crew portraits", () => {
   it("keeps each crew photo paired with its person across multiple roles and leaves roll call unchanged", async () => {
     const { db, shop } = ctx;
-    const read = async () =>
-      (await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN)).departures[0];
+    const read = async () => (await getTodayWork(db, unfilteredToday(shop))).departures[0];
     const before = await read();
     if (!before || before.crew.length < 2)
       throw new Error("seed departure needs at least two crew");
@@ -43,8 +40,7 @@ describe("Today crew portraits", () => {
   });
   it("keeps historical crew names but hides photos after deletion or removal of staff roles", async () => {
     const { db, shop } = ctx;
-    const read = async () =>
-      (await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN)).departures[0];
+    const read = async () => (await getTodayWork(db, unfilteredToday(shop))).departures[0];
     const before = await read();
     if (!before || before.crew.length < 2) throw new Error("seed departure needs two crew");
     const [deleted, removed] = before.crew;

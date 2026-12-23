@@ -56,7 +56,7 @@ export const confirmDiverIdentityAction = defineAction({
     const { bookingId } = form;
     if (!uuidParam(bookingId)) return land(back);
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     // Which emergency contact stands, when the seat's and the record's differ
     // (dive-domain review H3); anything else posted is no answer.
     const heldContactPosted = form.heldContact;
@@ -100,7 +100,7 @@ export const splitDiverIdentityAction = defineAction({
     const { bookingId } = form;
     if (!uuidParam(bookingId)) return land(back);
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     // Who the new diver is, beyond a name.
     const email = blankableDiverEmailSchema.safeParse(form.email.trim());
     const phone = diverPhoneSchema.safeParse(form.phone);
@@ -152,7 +152,7 @@ export const repointDiverIdentityAction = defineAction({
     if (!uuidParam(bookingId)) return land(back);
     if (!uuidParam(toPersonId)) return land(back, "invalid", { extra: { bid: bookingId } });
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     const moved = await repointHeldBooking(db, {
       shopId: s.user.shopId,
       bookingId,
@@ -244,7 +244,12 @@ export const saveRosterEmergencyContactAction = defineAction({
     const parsed = emergencyContactSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(back, "invalid");
     const dbi = ctx.db;
-    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
+    await requireRosterBooking(dbi, {
+      shopId: s.user.shopId,
+      tripId,
+      bookingId,
+      back: noticeUrl(back, "invalid"),
+    });
     const name = (parsed.data.emergencyContactName ?? "").trim();
     const phone = (parsed.data.emergencyContactPhone ?? "").trim();
     await recordBookingEmergencyContact(dbi, {

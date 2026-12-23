@@ -45,7 +45,7 @@ async function billingContext() {
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const maya = await diver(db, shop.id, "Maya Bill");
   const reg = await piece(db, shop.id, maya.id);
-  const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+  const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
   return { db, shop, owner, maya, ticket };
 }
 

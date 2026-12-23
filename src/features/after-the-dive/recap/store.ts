@@ -307,7 +307,12 @@ async function loadRecapPageData(
       })
       .from(priorVisits)
       .where(and(eq(priorVisits.shopId, row.shopId), eq(priorVisits.personId, row.personId))),
-    listRecapPhotosForBooking(db, row.shopId, bookingId, row.tripId, dock.then(leftAtTheDockOf)),
+    listRecapPhotosForBooking(db, {
+      shopId: row.shopId,
+      bookingId,
+      tripId: row.tripId,
+      leftAtDock: dock.then(leftAtTheDockOf),
+    }),
     getShopStripeAccount(db, row.shopId),
     getLatestTipForBooking(db, row.shopId, bookingId),
     // Only a verified card this shop issued from this departure is this session's credential.
@@ -348,7 +353,7 @@ async function loadRecapPageData(
     tripConservationFacts(db, row.shopId, row.tripId, now),
     dock,
     // Only the record reads this; the day, the dive-day count and fly-safe stay the whole boat's.
-    satOutDives(db, row.shopId, row.tripId, bookingId),
+    satOutDives(db, { shopId: row.shopId, tripId: row.tripId, bookingId }),
   ]);
   if (!trip) return null;
   const dives = plannedDives.filter(({ dive }) => !satOut.has(dive.diveNumber));

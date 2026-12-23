@@ -23,7 +23,12 @@ export async function SignedWaiverSheetPageBody({
 }: StaffPageBodyProps<{ shopSlug: string; personId: string; recordId: string }>) {
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
-  const record = await getSignedWaiverPage(db, shop.id, personId, recordId, session.user.personId);
+  const record = await getSignedWaiverPage(db, {
+    shopId: shop.id,
+    personId,
+    recordId,
+    readerPersonId: session.user.personId,
+  });
   if (!record) notFound();
   return (
     <SheetDocument

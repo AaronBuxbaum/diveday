@@ -174,17 +174,15 @@ describe("a departure that meets on two Saturdays", () => {
       const at = new Date(instant);
       vi.stubEnv("DIVEDAY_CLOCK", instant);
       const evidence = await inHorizonReadiness(db, s.id, at);
-      const work = await getTodayWork(
-        db,
-        s.id,
-        s.slug,
-        shopClock({ timezone: ZONE }, at),
-        undefined,
-        staffTranslator("en-US"),
-        undefined,
-        false,
+      const work = await getTodayWork(db, {
+        shopId: s.id,
+        shopSlug: s.slug,
+        clock: shopClock({ timezone: ZONE }, at),
+        personId: undefined,
+        t: staffTranslator("en-US"),
+        includeOpsAlerts: false,
         evidence,
-      );
+      });
       const day = await getShopDayDepartures(db, s.id, ZONE, at, evidence);
       return { today: work.departures.map((d) => d.tripId), day: day.map((d) => d.tripId) };
     };

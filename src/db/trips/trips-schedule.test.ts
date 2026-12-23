@@ -29,7 +29,7 @@ const ctx = fileScopedShopContext();
 
 it("rebinds known-unsailed boat provenance when the schedule builder moves a departure", async () => {
   const { db, shop } = ctx;
-  const boat = await createBoat(db, shop.id, "Provenance Hull", 12);
+  const boat = await createBoat(db, { shopId: shop.id, name: "Provenance Hull", capacity: 12 });
   const startsAt = new Date(nowDate().getTime() + 3_600_000);
   const trip = await createTrip(db, {
     shopId: shop.id,

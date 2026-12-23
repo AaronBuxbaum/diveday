@@ -195,9 +195,7 @@ async function recordUnlessRecent(
  */
 export async function medicalAlertForSeat(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<{ personId: string; text: string } | null> {
   // The seat must be this shop's and on this departure before anything is
   // resolved: a booking id from elsewhere answers nothing.
@@ -296,7 +294,13 @@ export async function medicalAlertsForOfflineSave(
     .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId)))
     .limit(1);
   if (!trip) return { ok: false, reason: "not_found" };
-  if (!(await canPersonReadMedicalAlertOnTrip(db, input.shopId, input.readerId, trip.id))) {
+  if (
+    !(await canPersonReadMedicalAlertOnTrip(db, {
+      shopId: input.shopId,
+      personId: input.readerId,
+      tripId: trip.id,
+    }))
+  ) {
     return { ok: false, reason: "forbidden" };
   }
   const [reader] = await db
@@ -440,15 +444,18 @@ export async function emergencyReadMedicalAlert(
   db: DbExecutor,
   input: { shopId: string; tripId: string; bookingId: string; readerId: string },
 ): Promise<{ ok: true; text: string } | { ok: false; reason?: "not_yet" | "closed" }> {
-  const standing = await emergencyMedicalAlertStanding(
-    db,
-    input.shopId,
-    input.readerId,
-    input.tripId,
-  );
+  const standing = await emergencyMedicalAlertStanding(db, {
+    shopId: input.shopId,
+    personId: input.readerId,
+    tripId: input.tripId,
+  });
   if (standing === "refused") return { ok: false };
   if (standing !== "open") return { ok: false, reason: standing };
-  const alert = await medicalAlertForSeat(db, input.shopId, input.tripId, input.bookingId);
+  const alert = await medicalAlertForSeat(db, {
+    shopId: input.shopId,
+    tripId: input.tripId,
+    bookingId: input.bookingId,
+  });
   if (!alert) return { ok: false };
   const recorded = await recordDiverActivity(db, {
     shopId: input.shopId,

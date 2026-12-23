@@ -57,7 +57,11 @@ async function lateRemoval(options: { bookedAs?: string; renameTo?: string }) {
       .set({ fullName: options.renameTo })
       .where(eq(peopleWithRemoved.id, first.person.id));
   }
-  const before = await getIncidentExport(db, shop.id, reef.id, owner.id);
+  const before = await getIncidentExport(db, {
+    shopId: shop.id,
+    tripId: reef.id,
+    generatedByPersonId: owner.id,
+  });
   expect(before?.timeline).toContainEqual(
     expect.objectContaining({ kind: "roster_change", subjectName: "Jo Smith" }),
   );
@@ -67,7 +71,7 @@ async function lateRemoval(options: { bookedAs?: string; renameTo?: string }) {
     actorPersonId: owner.id,
   });
   expect(erased.ok).toBe(true);
-  return getIncidentExport(db, shop.id, reef.id, owner.id);
+  return getIncidentExport(db, { shopId: shop.id, tripId: reef.id, generatedByPersonId: owner.id });
 }
 
 describe("an erased diver's seat change on the departure log", () => {
@@ -125,7 +129,11 @@ describe("a held seat's late lines, once the seat is split off", () => {
       adultAttested: true,
     });
     if (!split.ok) throw new Error(`split refused: ${split.reason}`);
-    const before = await getIncidentExport(db, shop.id, reef.id, owner.id);
+    const before = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: owner.id,
+    });
     expect(JSON.stringify(before?.timeline)).toContain("Jo Smith");
     const erased = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -133,7 +141,11 @@ describe("a held seat's late lines, once the seat is split off", () => {
       actorPersonId: owner.id,
     });
     expect(erased.ok).toBe(true);
-    const after = await getIncidentExport(db, shop.id, reef.id, owner.id);
+    const after = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: owner.id,
+    });
     expect(JSON.stringify(after)).not.toContain("Jo Smith");
   });
 });

@@ -57,17 +57,17 @@ export async function sendJoinMail(
   let confirmationSent = false;
   if (lead?.person.email && trip && leadPersonId) {
     try {
+      const seat = { shopId: shop.id, bookingId: primaryBookingId };
       const fenced = await withErasureCoordinatedBookingSend(
         db,
         {
-          shopId: shop.id,
-          bookingId: primaryBookingId,
+          ...seat,
           expectedPersonId: leadPersonId,
           expectedTripId: trip.id,
           expectedEmail: lead.person.email,
         },
         async (tx) => {
-          const freshLead = await getBookingForTrip(tx, shop.id, trip.id, primaryBookingId);
+          const freshLead = await getBookingForTrip(tx, { ...seat, tripId: trip.id });
           const freshTrip = await getTripWithBooked(tx, shop.id, trip.id);
           if (!freshLead?.person.email || !freshTrip) return null;
           const readiness = await issueBookingCapability(tx, {

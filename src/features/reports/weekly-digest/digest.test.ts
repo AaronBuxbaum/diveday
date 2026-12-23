@@ -147,7 +147,7 @@ describe("this week's passenger capacity", () => {
   it("counts the boat's passenger places after assigned crew reserve seats", async () => {
     const { db, shop, monday } = await context();
     const before = await readWeeklyDigestFacts(db, shop, monday);
-    const boat = await createBoat(db, shop.id, "Four occupants", 4);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Four occupants", capacity: 4 });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Digest crew capacity",
@@ -347,9 +347,8 @@ describe("previewWeeklyDigest", () => {
       await readWeeklyDigestFacts(db, shop, monday);
       expect(read).toHaveBeenCalledTimes(1);
       const reports = await read.mock.results[0].value;
-      const args: Parameters<typeof todayReader.getTodayWork> = [...read.mock.calls[0]];
-      args[7] = false;
-      const staff = await todayReader.getTodayWork(...args);
+      const [readDb, asked] = read.mock.calls[0];
+      const staff = await todayReader.getTodayWork(readDb, { ...asked, includeOpsAlerts: false });
       expect(reports.actionsWithoutOpsAlerts).toEqual(staff.actions);
     } finally {
       read.mockRestore();

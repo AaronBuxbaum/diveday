@@ -243,9 +243,13 @@ describe("moveBooking", () => {
       [from.id, "seat_released"],
       [to.id, "seat_taken"],
     ] as const) {
-      expect((await listCatchUpSince(db, shop.id, tripId, actor)).events).toEqual([]);
       expect(
-        (await listCatchUpSince(db, shop.id, tripId, observer)).events.map((event) => event.kind),
+        (await listCatchUpSince(db, { shopId: shop.id, tripId, personId: actor })).events,
+      ).toEqual([]);
+      expect(
+        (await listCatchUpSince(db, { shopId: shop.id, tripId, personId: observer })).events.map(
+          (event) => event.kind,
+        ),
       ).toEqual([kind]);
     }
   });
@@ -454,7 +458,7 @@ describe("moveBooking", () => {
       now: new Date(nowMs() - 60_000),
     });
     if (asked.status !== "recorded") throw new Error(`expected recorded, got ${asked.status}`);
-    expect(await hasMoveAsk(db, shop.id, seat.bookingId)).toBe(true);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId: seat.bookingId })).toBe(true);
 
     expect(await move(db, shop.id, from.id, to.id, seat.bookingId)).toMatchObject({ ok: true });
     const [row] = await db
@@ -462,7 +466,7 @@ describe("moveBooking", () => {
       .from(inboundMessages)
       .where(eq(inboundMessages.id, asked.id));
     expect(row?.answeredAt).not.toBeNull();
-    expect(await hasMoveAsk(db, shop.id, seat.bookingId)).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId: seat.bookingId })).toBe(false);
   });
 
   it("leaves a help request the old crew already handled on the old departure", async () => {

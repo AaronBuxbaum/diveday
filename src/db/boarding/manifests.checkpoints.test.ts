@@ -69,9 +69,13 @@ describe("the manifest names a crew member rostered on two overlapping boats", (
   /** The dock copy, serialized exactly as `saveOfflineManifest` does. */
   function dockCopy(
     manifest: NonNullable<Awaited<ReturnType<typeof getTripManifest>>>,
-    shop: Parameters<typeof serializeManifests>[1],
+    shop: Parameters<typeof serializeManifests>[0]["shop"],
   ) {
-    return serializeManifests([manifest], shop, (blocker) => blocker.code).manifests[0];
+    return serializeManifests({
+      manifests: [manifest],
+      shop,
+      resolveBlockerText: (blocker) => blocker.code,
+    }).manifests[0];
   }
 
   it("names the other departure on that person's row", async () => {

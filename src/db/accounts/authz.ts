@@ -188,9 +188,7 @@ export async function canPersonActOnKind(
  */
 export async function canPersonReadMedicalAlertOnTrip(
   db: DbExecutor,
-  shopId: string,
-  personId: string,
-  tripId: string,
+  { shopId, personId, tripId }: { shopId: string; personId: string; tripId: string },
 ): Promise<boolean> {
   const roles = await loadActiveStaffRoles(db, shopId, personId);
   if (roles === null) return false;
@@ -244,10 +242,12 @@ export async function canPersonReadMedicalAlert(
  */
 export async function emergencyMedicalAlertStanding(
   db: DbExecutor,
-  shopId: string,
-  personId: string,
-  tripId: string,
-  now: Date = nowDate(),
+  {
+    shopId,
+    personId,
+    tripId,
+    now = nowDate(),
+  }: { shopId: string; personId: string; tripId: string; now?: Date },
 ): Promise<EmergencyReadWindow | "refused"> {
   const roles = await loadActiveStaffRoles(db, shopId, personId);
   if (roles === null) return "refused";

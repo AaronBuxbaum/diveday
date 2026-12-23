@@ -20,7 +20,12 @@ describe("searchShop", () => {
   it("reads a % or _ in the query as the character, not a wildcard", async () => {
     const { db, shop } = ctx;
     for (const needle of ["%%", "__"]) {
-      const found = await searchShop(db, shop.id, needle, "America/New_York", "en-US");
+      const found = await searchShop(db, {
+        shopId: shop.id,
+        rawQuery: needle,
+        timeZone: "America/New_York",
+        locale: "en-US",
+      });
       expect(found.divers).toEqual([]);
       expect(found.courses).toEqual([]);
     }
@@ -29,10 +34,20 @@ describe("searchShop", () => {
   it("finds a diver by a case-insensitive substring of their name, email, or phone", async () => {
     const { db, shop } = ctx;
 
-    const byName = await searchShop(db, shop.id, "priya", "America/New_York", "en-US");
+    const byName = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "priya",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(byName.divers.map((d) => d.fullName)).toContain("Priya Sharma");
 
-    const byNameSubstring = await searchShop(db, shop.id, "SHARMA", "America/New_York", "en-US");
+    const byNameSubstring = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "SHARMA",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(byNameSubstring.divers.map((d) => d.fullName)).toContain("Priya Sharma");
   });
 
@@ -51,9 +66,19 @@ describe("searchShop", () => {
       .set({ fullName: "José Muñoz" })
       .where(eq(peopleWithRemoved.id, diver.id));
 
-    const plain = await searchShop(db, shop.id, "jose munoz", "America/New_York", "en-US");
+    const plain = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "jose munoz",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(plain.divers.map((d) => d.fullName)).toContain("José Muñoz");
-    const accented = await searchShop(db, shop.id, "Muñóz", "America/New_York", "en-US");
+    const accented = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "Muñóz",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(accented.divers.map((d) => d.fullName)).toContain("José Muñoz");
   });
 
@@ -72,16 +97,31 @@ describe("searchShop", () => {
       .returning();
     if (!unit) throw new Error("gear insert returned no row");
 
-    const byTag = await searchShop(db, shop.id, "REG-07", "America/New_York", "en-US");
+    const byTag = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "REG-07",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(byTag.gear.map((g) => g.id)).toContain(unit.id);
     expect(byTag.gear[0]?.status).toBe("needs_service");
     expect(byTag.gear[0]?.detail).toBe("SP-99814");
 
     // The field you reach for when a manufacturer issues a recall.
-    const bySerial = await searchShop(db, shop.id, "99814", "America/New_York", "en-US");
+    const bySerial = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "99814",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(bySerial.gear.map((g) => g.id)).toContain(unit.id);
 
-    const byBrand = await searchShop(db, shop.id, "scubapro", "America/New_York", "en-US");
+    const byBrand = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "scubapro",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(byBrand.gear.map((g) => g.id)).toContain(unit.id);
   });
 
@@ -94,7 +134,12 @@ describe("searchShop", () => {
       .returning();
     if (!fresh) throw new Error("shop insert returned no row");
 
-    const result = await searchShop(db, fresh.id, "reg", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: fresh.id,
+      rawQuery: "reg",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.gear).toEqual([]);
   });
 
@@ -107,7 +152,12 @@ describe("searchShop", () => {
       deletedAt: new Date("2026-07-01T00:00:00.000Z"),
     });
 
-    const result = await searchShop(db, shop.id, "BCD #14", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "BCD #14",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.gear).toEqual([]);
   });
 
@@ -120,10 +170,20 @@ describe("searchShop", () => {
       .returning();
     if (!person) throw new Error("person insert returned no row");
 
-    const asTyped = await searchShop(db, shop.id, "3055550199", "America/New_York", "en-US");
+    const asTyped = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "3055550199",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(asTyped.divers.map((d) => d.id)).toContain(person.id);
 
-    const asStored = await searchShop(db, shop.id, "(305) 555-0199", "America/New_York", "en-US");
+    const asStored = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "(305) 555-0199",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(asStored.divers.map((d) => d.id)).toContain(person.id);
   });
 
@@ -131,7 +191,12 @@ describe("searchShop", () => {
     // The digit floor: "pr" must not drag every phone column through a
     // normalising scan, and a name query must still answer as a name query.
     const { db, shop } = ctx;
-    const result = await searchShop(db, shop.id, "priya", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "priya",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.divers.map((d) => d.fullName)).toContain("Priya Sharma");
   });
 
@@ -144,10 +209,20 @@ describe("searchShop", () => {
       .returning();
     if (!person) throw new Error("person insert returned no row");
 
-    const atFloor = await searchShop(db, shop.id, "8877", "America/New_York", "en-US");
+    const atFloor = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "8877",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(atFloor.divers.map((d) => d.id)).toContain(person.id);
 
-    const belowFloor = await searchShop(db, shop.id, "877", "America/New_York", "en-US");
+    const belowFloor = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "877",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(belowFloor.divers.map((d) => d.id)).not.toContain(person.id);
   });
 
@@ -167,7 +242,12 @@ describe("searchShop", () => {
       .limit(1);
     if (!trip) throw new Error("seed trip missing");
 
-    const result = await searchShop(db, shop.id, "Spiegel Grove", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "Spiegel Grove",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.trips.map((t) => t.id)).toContain(trip.id);
   });
 
@@ -194,13 +274,12 @@ describe("searchShop", () => {
           },
         ])
         .returning();
-      const results = await searchShop(
-        db,
-        shop.id,
-        "Twin twilight charter",
-        "America/New_York",
+      const results = await searchShop(db, {
+        shopId: shop.id,
+        rawQuery: "Twin twilight charter",
+        timeZone: "America/New_York",
         locale,
-      );
+      });
       expect(new Set(results.trips.map((trip) => trip.detail)).size).toBe(2);
       for (const trip of results.trips) {
         // UTC has crossed midnight; the shop is still on August 22.
@@ -248,7 +327,13 @@ describe("searchShop", () => {
     expect(inserted).toHaveLength(12);
     const titleById = new Map(inserted.map((trip) => [trip.id, trip.title]));
 
-    const result = await searchShop(db, shop.id, "Nearness Charter", "UTC", "en-US", now);
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "Nearness Charter",
+      timeZone: "UTC",
+      locale: "en-US",
+      now,
+    });
 
     const titles = result.trips.map((trip) => titleById.get(trip.id));
     expect(titles).toHaveLength(8);
@@ -278,22 +363,31 @@ describe("searchShop", () => {
       .returning();
     if (!otherPriya) throw new Error("insert failed");
 
-    const resultForShop = await searchShop(db, shop.id, "priya", "America/New_York", "en-US");
+    const resultForShop = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "priya",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(resultForShop.divers.map((d) => d.id)).not.toContain(otherPriya.id);
 
-    const resultForOtherShop = await searchShop(
-      db,
-      otherShop.id,
-      "priya",
-      "America/New_York",
-      "en-US",
-    );
+    const resultForOtherShop = await searchShop(db, {
+      shopId: otherShop.id,
+      rawQuery: "priya",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(resultForOtherShop.divers.map((d) => d.id)).toEqual([otherPriya.id]);
   });
 
   it("returns nothing for a below-minimum-length query", async () => {
     const { db, shop } = ctx;
-    const result = await searchShop(db, shop.id, "p", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "p",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result).toEqual({
       divers: [],
       trips: [],
@@ -329,14 +423,24 @@ describe("searchShop", () => {
     if (!ticket) throw new Error("ticket insert failed");
 
     for (const query of ["52", "#52", "priya sharma"]) {
-      const found = await searchShop(db, shop.id, query, "America/New_York", "en-US");
+      const found = await searchShop(db, {
+        shopId: shop.id,
+        rawQuery: query,
+        timeZone: "America/New_York",
+        locale: "en-US",
+      });
       expect(found.workOrders).toContainEqual({
         id: ticket.id,
         label: "#52 · Priya Sharma",
         detail: "Second stage free-flows",
       });
     }
-    const spanish = await searchShop(db, shop.id, "52", "America/New_York", "es-ES");
+    const spanish = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "52",
+      timeZone: "America/New_York",
+      locale: "es-ES",
+    });
     expect(spanish.workOrders.find((hit) => hit.id === ticket.id)?.label).toBe(
       "N.º 52 · Priya Sharma",
     );
@@ -345,7 +449,12 @@ describe("searchShop", () => {
       .update(workOrders)
       .set({ deletedAt: new Date("2026-03-20T00:00:00Z") })
       .where(eq(workOrders.id, ticket.id));
-    const gone = await searchShop(db, shop.id, "52", "America/New_York", "en-US");
+    const gone = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "52",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(gone.workOrders.some((hit) => hit.id === ticket.id)).toBe(false);
   });
 
@@ -358,7 +467,12 @@ describe("searchShop", () => {
       .limit(1);
     if (!site) throw new Error("seed dive site missing");
 
-    const result = await searchShop(db, shop.id, "Spiegel Grove", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "Spiegel Grove",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.diveSites.map((s) => s.id)).toContain(site.id);
   });
 
@@ -372,7 +486,12 @@ describe("searchShop", () => {
       .limit(1);
     if (!course) throw new Error("seed course missing");
 
-    const result = await searchShop(db, shop.id, course.title, "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: course.title,
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.courses.map((c) => c.id)).toContain(course.id);
   });
 
@@ -391,7 +510,12 @@ describe("searchShop", () => {
       .limit(1);
     if (!buyer) throw new Error("seed order's buyer missing");
 
-    const result = await searchShop(db, shop.id, buyer.fullName, "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: buyer.fullName,
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.orders.map((o) => o.id)).toContain(order.id);
   });
 
@@ -408,7 +532,12 @@ describe("searchShop", () => {
       .returning();
     if (!otherSite) throw new Error("insert failed");
 
-    const result = await searchShop(db, shop.id, "Priya's Point", "America/New_York", "en-US");
+    const result = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: "Priya's Point",
+      timeZone: "America/New_York",
+      locale: "en-US",
+    });
     expect(result.diveSites.map((s) => s.id)).not.toContain(otherSite.id);
   });
 });

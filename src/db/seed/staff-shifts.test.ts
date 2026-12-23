@@ -408,14 +408,13 @@ it("shows known credential history for the demo's completed crew sailings", asyn
   const { getSafetyMonth } = await import("@/features/safety/safety-report/store");
   const { nowDate } = await import("@/lib/time/clock");
   const now = nowDate();
-  const report = await getSafetyMonth(
-    db,
-    shop.id,
-    new Date(now.getTime() - 35 * 86400_000),
+  const report = await getSafetyMonth(db, {
+    shopId: shop.id,
+    from: new Date(now.getTime() - 35 * 86400_000),
+    to: now,
+    timeZone: shop.timezone,
     now,
-    shop.timezone,
-    now,
-  );
+  });
   expect(report.crewSailings).toBeGreaterThan(0);
   expect(report.unknownCredentialSailings).toBe(0);
 });

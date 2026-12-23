@@ -109,13 +109,13 @@ it("requires an explicit choice and matches the new live receipt before resolvin
   fireEvent.click(screen.getByLabelText("Boarded"));
   fireEvent.click(screen.getByRole("button", { name: "Save mark" }));
   await waitFor(() =>
-    expect(store.completeOfflineRollCallConfirmation).toHaveBeenCalledWith(
-      "trip-1",
-      "old-observation",
-      "confirmation-1",
-      "blue-mantis",
-      1,
-    ),
+    expect(store.completeOfflineRollCallConfirmation).toHaveBeenCalledWith({
+      tripId: "trip-1",
+      eventId: "old-observation",
+      confirmationId: "confirmation-1",
+      shopSlug: "blue-mantis",
+      tenantRound: 1,
+    }),
   );
   expect(JSON.parse(fetcher.mock.calls[2][1].body)).toMatchObject({
     status: "boarded",
@@ -221,13 +221,13 @@ it("releases only an exact durable no-write refusal so the observation can be re
   fireEvent.click(screen.getByLabelText("Boarded"));
   fireEvent.click(screen.getByRole("button", { name: "Save mark" }));
   await waitFor(() =>
-    expect(store.releaseOfflineRollCallConfirmation).toHaveBeenCalledWith(
-      "trip-1",
-      "old-observation",
-      "confirmation-1",
-      "blue-mantis",
-      1,
-    ),
+    expect(store.releaseOfflineRollCallConfirmation).toHaveBeenCalledWith({
+      tripId: "trip-1",
+      eventId: "old-observation",
+      confirmationId: "confirmation-1",
+      shopSlug: "blue-mantis",
+      tenantRound: 1,
+    }),
   );
   expect(store.completeOfflineRollCallConfirmation).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Delete mark" })).toBeVisible();

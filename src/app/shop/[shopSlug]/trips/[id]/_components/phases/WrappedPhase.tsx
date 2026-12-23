@@ -56,7 +56,7 @@ export async function WrappedPhase({
     await Promise.all([
       readManifestView({ ...context, shopSlug: shop.slug, tripId, locale, t }),
       cancelled ? [] : listTripUnitsToCheckIn(db, shop.id, tripId),
-      listTripIncidentReports(db, shop.id, tripId, personId),
+      listTripIncidentReports(db, { shopId: shop.id, tripId, viewerPersonId: personId }),
       // The money record is for whoever may read the shop's reports.
       can(session.user.roles, "viewShopReports") ? getTripMoney(db, shop, tripId) : null,
       // This trip's own guests whose flying guidance needs a follow-up.

@@ -55,14 +55,12 @@ export const applySeriesDetailsAction = defineAction({
     const back = seriesPath(ctx, tripId);
     const s = ctx.session;
     const db = ctx.db;
-    const result = await applyDetailsToFutureSeries(
-      db,
-      s.user.shopId,
+    const result = await applyDetailsToFutureSeries(db, {
+      shopId: s.user.shopId,
       seriesId,
-      tripId,
-      undefined,
-      s.user.personId,
-    );
+      sourceTripId: tripId,
+      actorPersonId: s.user.personId,
+    });
     const crew =
       result && form.crewSwitch === "shown"
         ? await setSeriesStandingCrew(db, {

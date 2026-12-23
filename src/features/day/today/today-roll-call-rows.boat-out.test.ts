@@ -24,6 +24,7 @@ import {
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { sortStationRows } from "./day-spine";
+import { unfilteredToday } from "./today.test-support";
 import { countBlockedDiversNextBoatDay } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
 import { afterDiveRow, rollCallRow, rollCallRows } from "./today-roll-call-test-fixtures";
@@ -47,7 +48,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       });
       await boardAtDeparture(db, { shopId: shop.id, tripId: trip.id, staffId, bookingIds });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       expect(rollCallRows(work, trip.id)).toEqual([]);
     });
 
@@ -74,7 +75,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
       }
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       const row = rollCallRow(work, trip.id, "after_dive_uncounted");
       expect(row?.urgency).toBe("imminent");
       expect(row?.detail).toContain("Boat is out");
@@ -107,7 +108,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         checkpoint: "after_dive_1",
       });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       expect(rollCallRow(work, trip.id, "missing_diver")?.urgency).toBe("imminent");
     });
 
@@ -157,7 +158,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         const readiness = await listTripReadiness(db, shop.id, trip.id);
         expect(readiness.every((row) => row.readiness.status === "blocked")).toBe(true);
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         const rows = rowsFor(work, trip.id);
         expect(rows.map((row) => row.kind)).toEqual(["blocked_aboard"]);
         expect(rows[0]?.id).toContain(boarded);
@@ -170,7 +171,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       it("counts the diver aboard in the nav badge until the boat is home", async () => {
         const { db, shop } = ctx;
         const { trip, staffId } = await sailedNinetyMinutesAgo();
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         const badge = await countBlockedDiversNextBoatDay(db, shop.id, shopClock(shop));
         // The one boarded diver, not the one left ashore on a boat that has gone.
         expect(work.blockedAboard).toBeGreaterThanOrEqual(1);
@@ -200,7 +201,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
         expect(recorded.ok).toBe(true);
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         expect(rowsFor(work, trip.id)).toEqual([]);
         expect(work.outTripIds).not.toContain(trip.id);
       });
@@ -229,7 +230,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
         expect(recorded.ok).toBe(true);
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         // A live boat with no crew assigned also files its own row; the diver's is the one kept.
         expect(rowsFor(work, trip.id).map((row) => row.kind)).toContain("blocked_aboard");
       });
@@ -244,7 +245,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
         await boardAtDeparture(db, { shopId: shop.id, tripId: trip.id, staffId, bookingIds });
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         expect(rowsFor(work, trip.id)).toEqual([]);
         expect(work.outTripIds).not.toContain(trip.id);
       });
@@ -277,27 +278,13 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         expect(recorded.ok).toBe(true);
 
         const afterMidnight = new Date(midnight + 5 * 60 * 1000);
-        const work = await getTodayWork(
-          db,
-          shop.id,
-          shop.slug,
-          shopClock(shop, afterMidnight),
-          undefined,
-          EN,
-        );
+        const work = await getTodayWork(db, unfilteredToday(shop, afterMidnight));
         expect(rowsFor(work, trip.id).map((row) => row.kind)).toEqual(["blocked_aboard"]);
         expect(work.outTripIds).toContain(trip.id);
 
         // Both readers let go together once the hour past its return is over.
         const later = new Date(endsAt + HOUR);
-        const home = await getTodayWork(
-          db,
-          shop.id,
-          shop.slug,
-          shopClock(shop, later),
-          undefined,
-          EN,
-        );
+        const home = await getTodayWork(db, unfilteredToday(shop, later));
         expect(rowsFor(home, trip.id)).toEqual([]);
         expect(home.outTripIds).not.toContain(trip.id);
       });
@@ -333,25 +320,11 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         expect((await tap(new Date(dayTwo - 7 * HOUR))).ok).toBe(true);
 
         const dayTwoMorning = new Date(dayTwo + 10 * HOUR);
-        const out = await getTodayWork(
-          db,
-          shop.id,
-          shop.slug,
-          shopClock(shop, dayTwoMorning),
-          undefined,
-          EN,
-        );
+        const out = await getTodayWork(db, unfilteredToday(shop, dayTwoMorning));
         expect(out.outTripIds).toContain(course.id);
 
         expect((await tap(new Date(dayTwo + 15 * HOUR))).ok).toBe(true);
-        const home = await getTodayWork(
-          db,
-          shop.id,
-          shop.slug,
-          shopClock(shop, new Date(dayTwo + 15.5 * HOUR)),
-          undefined,
-          EN,
-        );
+        const home = await getTodayWork(db, unfilteredToday(shop, new Date(dayTwo + 15.5 * HOUR)));
         expect(home.outTripIds).not.toContain(course.id);
       });
 
@@ -370,7 +343,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           checkpoint: "after_dive_1",
         });
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         expect(rowsFor(work, trip.id)).toEqual([]);
         expect(work.outTripIds).toContain(trip.id);
       });
@@ -393,13 +366,13 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           .where(eq(rollCallEventsBothSubjects.id, result.eventId));
         vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
         try {
-          let work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          let work = await getTodayWork(db, unfilteredToday(shop));
           expect(rowsFor(work, trip.id)).toEqual([]);
           await db
             .update(tripsTable)
             .set({ offlineMeetingGeneration: 1 })
             .where(eq(tripsTable.id, trip.id));
-          work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          work = await getTodayWork(db, unfilteredToday(shop));
           expect(rowsFor(work, trip.id).map((row) => row.kind)).toContain("blocked_aboard");
         } finally {
           vi.unstubAllEnvs();
@@ -436,7 +409,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           checkpoint: "after_dive_1",
         });
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         expect(rowsFor(work, fixture.trip.id).map((row) => row.kind)).toEqual(["blocked_aboard"]);
       });
 
@@ -497,7 +470,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           const readiness = await listTripReadiness(db, shop.id, trip.id);
           expect(readiness.every((row) => row.readiness.status === "blocked")).toBe(true);
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           const rows = rowsFor(work, trip.id);
           expect(rows.map((row) => row.kind)).toEqual(["blocked_aboard"]);
           expect(rows[0]?.id).toContain(pickedUp);
@@ -511,7 +484,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           const { db, shop } = ctx;
           const { trip, pickedUp } = await twoSiteDay("not_boarded");
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           const rows = rowsFor(work, trip.id);
           expect(rows.map((row) => row.kind)).toEqual(["blocked_aboard"]);
           expect(rows[0]?.id).toContain(pickedUp);
@@ -522,7 +495,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           const { trip } = await twoSiteDay("none");
           await db.update(tripsTable).set(calledOffColumns()).where(eq(tripsTable.id, trip.id));
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           expect(rowsFor(work, trip.id).map((row) => row.kind)).toEqual(["blocked_aboard"]);
           expect(work.outTripIds).toContain(trip.id);
         });
@@ -539,7 +512,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
             occurredAt: new Date(nowMs() + 1000),
           });
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           expect(rowsFor(work, trip.id)).toEqual([]);
         });
 
@@ -551,7 +524,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
             .set({ status: "cancelled" })
             .where(eq(bookingsTable.id, pickedUp));
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           expect(rowsFor(work, trip.id)).toEqual([]);
         });
 
@@ -575,7 +548,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
             checkpoint: "after_dive_1",
           });
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           expect(rowsFor(work, fixture.trip.id).map((row) => row.kind)).not.toContain(
             "blocked_aboard",
           );
@@ -587,7 +560,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
           const { db, shop } = ctx;
           const { trip, pickedUp } = await twoSiteDay("none", -3.5);
 
-          const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+          const work = await getTodayWork(db, unfilteredToday(shop));
           expect(work.departures.some((departure) => departure.tripId === trip.id)).toBe(true);
           const kinds = rowsFor(work, trip.id)
             .filter((row) => row.id.includes(pickedUp))
@@ -604,7 +577,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         const { trip, boarded } = await sailedNinetyMinutesAgo();
         await db.update(tripsTable).set(calledOffColumns()).where(eq(tripsTable.id, trip.id));
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         const rows = rowsFor(work, trip.id);
         expect(rows.map((row) => row.kind)).toEqual(["blocked_aboard"]);
         expect(rows[0]?.id).toContain(boarded);
@@ -620,7 +593,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
         await db.update(tripsTable).set(calledOffColumns()).where(eq(tripsTable.id, trip.id));
 
-        const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+        const work = await getTodayWork(db, unfilteredToday(shop));
         expect(rowsFor(work, trip.id)).toEqual([]);
         expect(work.outTripIds).not.toContain(trip.id);
       });
@@ -664,7 +637,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         });
       }
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       // Nobody was ever unaccounted for in the water, so no after-dive row.
       expect(afterDiveRow(work, trip.id)).toBeUndefined();
       // The unfinished dock count is still stated — quietly, in its own words,
@@ -695,7 +668,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         bookingIds: bookingIds.slice(0, 2),
       });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       const rows = rollCallRows(work, trip.id);
       expect(rows.map((row) => row.kind).sort()).toEqual([
         "roll_call_departure_open",
@@ -712,7 +685,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       // words of a person who may be in the water.
       const { trip } = await returnedTrip(db, shop.id, { endedHoursAgo: 2, divers: 3 });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       const rows = rollCallRows(work, trip.id);
       expect(rows.map((row) => row.kind)).toEqual(["roll_call_not_started"]);
       const [row] = rows;
@@ -758,7 +731,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         })),
       );
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       const [row] = rollCallRows(work, trip.id);
       expect(row?.kind).toBe("roll_call_missing_diver");
       const prefix = `Day 1 · ${formatDateTimeTz(trip.endsAt, "en-US", shop.timezone)}: `;
@@ -778,7 +751,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         .set({ participantType: "rider" })
         .where(eq(bookingsTable.id, riderSeat));
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       const [row] = rollCallRows(work, trip.id);
       expect(row?.detail).toBe(
         `Day 1 · ${formatDateTimeTz(trip.endsAt, "en-US", shop.timezone)}: No roll call recorded for 2 people.`,
@@ -791,7 +764,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       // month of missing dock counts would bury the rows that matter.
       const { trip } = await returnedTrip(db, shop.id, { endedHoursAgo: 24 * 5, divers: 3 });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       expect(rollCallRows(work, trip.id)).toEqual([]);
     });
   });
@@ -839,7 +812,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       });
       await boardAtDeparture(db, { shopId: shop.id, tripId: newest.id, staffId, bookingIds });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       expect(rollCallRow(work, newest.id, "after_dive_uncounted")?.detail).toContain(
         "3 of 3 people",
       );
@@ -853,14 +826,13 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       });
       await boardAtDeparture(db, { shopId: shop.id, tripId: trip.id, staffId, bookingIds });
 
-      const otherWork = await getTodayWork(
-        db,
-        "00000000-0000-4000-8000-000000000000",
-        "other-shop",
-        shopClock(shop),
-        undefined,
-        EN,
-      );
+      const otherWork = await getTodayWork(db, {
+        shopId: "00000000-0000-4000-8000-000000000000",
+        shopSlug: "other-shop",
+        clock: shopClock(shop),
+        personId: undefined,
+        t: EN,
+      });
 
       expect(rollCallRows(otherWork, trip.id)).toEqual([]);
       expect(otherWork.actions.every((action) => !action.kind.startsWith("roll_call_"))).toBe(true);
@@ -874,7 +846,7 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
       });
       await boardAtDeparture(db, { shopId: shop.id, tripId: trip.id, staffId, bookingIds });
 
-      const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+      const work = await getTodayWork(db, unfilteredToday(shop));
       const [first] = sortStationRows(work.actions);
 
       expect(first?.id).toBe(`roll-call:${trip.id}:after_dive_uncounted:after_dive_1`);

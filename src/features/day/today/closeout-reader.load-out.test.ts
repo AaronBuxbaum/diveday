@@ -36,7 +36,12 @@ describe("readDayLoadOut (in-memory PGlite)", () => {
     const { db, shop } = ctx;
     // The seed always has a boat sailing today, so mid-morning the day is not closing.
     const midMorning = new Date(nowMs() + 60 * 60 * 1000);
-    const state = await getDayCloseout(db, shop.id, shop.timezone, midMorning, shop);
+    const state = await getDayCloseout(db, {
+      shopId: shop.id,
+      timeZone: shop.timezone,
+      now: midMorning,
+      loadOutShop: shop,
+    });
     expect(state.tomorrow).toBeUndefined();
   });
 });

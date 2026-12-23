@@ -258,7 +258,11 @@ describe("a draft, then a filed report", () => {
     expect(
       await fileIncidentReport(db, { shopId: shop.id, reportId, tripId, actorPersonId: crew.id }),
     ).toEqual({ ok: false, reason: "filed" });
-    const view = await getIncidentReport(db, shop.id, reportId, crew.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId,
+      viewerPersonId: crew.id,
+    });
     expect(view?.status).toBe("filed");
     expect(view?.fields.whatHappened).toBe(complete.whatHappened);
     expect(view?.filedByName).toBe(crew.fullName);
@@ -281,7 +285,10 @@ describe("a draft, then a filed report", () => {
     expect(
       await fileIncidentReport(db, { shopId: shop.id, reportId, tripId, actorPersonId: crew.id }),
     ).toEqual({ ok: true });
-    expect((await getIncidentReport(db, shop.id, reportId, crew.id))?.fields.kind).toBe("fatality");
+    expect(
+      (await getIncidentReport(db, { shopId: shop.id, reportId, viewerPersonId: crew.id }))?.fields
+        .kind,
+    ).toBe("fatality");
 
     const input = await loadShopExportBundleInput(db, shop.id);
     const file = input?.tables.find((candidate) => candidate.file === "incident_reports.csv");
@@ -301,7 +308,11 @@ describe("a draft, then a filed report", () => {
       actorPersonId: crew.id,
       fields: { ...complete, oxygenGiven: false, oxygenMinutes: 10 },
     });
-    const view = await getIncidentReport(db, shop.id, reportId, crew.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId,
+      viewerPersonId: crew.id,
+    });
     expect(view?.fields.oxygenMinutes).toBeNull();
   });
 
@@ -357,7 +368,11 @@ describe("a draft, then a filed report", () => {
         body: "Diver called: discharged from the clinic, no treatment needed.",
       }),
     ).toEqual({ ok: true });
-    const view = await getIncidentReport(db, shop.id, reportId, owner.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId,
+      viewerPersonId: owner.id,
+    });
     expect(view?.addenda).toMatchObject([
       {
         body: "Diver called: discharged from the clinic, no treatment needed.",
@@ -381,6 +396,7 @@ describe("who reads what", () => {
   it("shows a crew member their own reports and the owner every report", async () => {
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
+    const departure = { shopId: shop.id, tripId: f.trip.id };
     const mine = await startIncidentReport(db, {
       shopId: shop.id,
       tripId: f.trip.id,
@@ -393,21 +409,36 @@ describe("who reads what", () => {
     });
     if (!mine.ok || !owners.ok) throw new Error("expected two drafts");
 
-    const crewList = await listTripIncidentReports(db, shop.id, f.trip.id, f.crew.id);
+    const crewList = await listTripIncidentReports(db, { ...departure, viewerPersonId: f.crew.id });
     expect(crewList.mayStart).toBe(true);
     expect(crewList.reports.map((row) => row.id)).toEqual([mine.reportId]);
-    expect(await getIncidentReport(db, shop.id, owners.reportId, f.crew.id)).toBeNull();
+    expect(
+      await getIncidentReport(db, {
+        shopId: shop.id,
+        reportId: owners.reportId,
+        viewerPersonId: f.crew.id,
+      }),
+    ).toBeNull();
 
-    const ownerList = await listTripIncidentReports(db, shop.id, f.trip.id, f.owner.id);
+    const ownerList = await listTripIncidentReports(db, {
+      ...departure,
+      viewerPersonId: f.owner.id,
+    });
     expect(ownerList.reports.map((row) => row.id).sort()).toEqual(
       [mine.reportId, owners.reportId].sort(),
     );
 
     // Not on the crew, not an owner: nothing, and no door.
-    const ashore = await listTripIncidentReports(db, shop.id, f.trip.id, f.ashore.id);
+    const ashore = await listTripIncidentReports(db, { ...departure, viewerPersonId: f.ashore.id });
     expect(ashore).toEqual({ mayStart: false, reports: [] });
     // And a foreign shop's id reads as nothing at all.
-    expect(await getIncidentReport(db, OTHER_SHOP, mine.reportId, f.owner.id)).toBeNull();
+    expect(
+      await getIncidentReport(db, {
+        shopId: OTHER_SHOP,
+        reportId: mine.reportId,
+        viewerPersonId: f.owner.id,
+      }),
+    ).toBeNull();
   });
 
   it("refuses another staffer's draft to anyone but its author and the owner", async () => {
@@ -460,19 +491,31 @@ describe("who reads what", () => {
   it("lists a departure's reports for its log to owners and managers only", async () => {
     const { db, shop } = ctx;
     const f = await fixture(db, shop.id);
+    const departure = { shopId: shop.id, tripId: f.trip.id };
     const started = await startIncidentReport(db, {
       shopId: shop.id,
       tripId: f.trip.id,
       actorPersonId: f.crew.id,
     });
     if (!started.ok) throw new Error("expected a draft");
-    const forOwner = await listDepartureLogIncidentReports(db, shop.id, f.trip.id, f.owner.id);
+    const forOwner = await listDepartureLogIncidentReports(db, {
+      ...departure,
+      viewerPersonId: f.owner.id,
+    });
     expect(forOwner?.map((row) => row.reportId)).toContain(started.reportId);
     // The writer reads their own report, but not the departure's list of them,
     // and a refusal is null rather than an empty list, so a log built for them
     // fails closed instead of saying the departure has no reports.
-    expect(await listDepartureLogIncidentReports(db, shop.id, f.trip.id, f.crew.id)).toBeNull();
-    expect(await listDepartureLogIncidentReports(db, OTHER_SHOP, f.trip.id, f.owner.id)).toBeNull();
+    expect(
+      await listDepartureLogIncidentReports(db, { ...departure, viewerPersonId: f.crew.id }),
+    ).toBeNull();
+    expect(
+      await listDepartureLogIncidentReports(db, {
+        shopId: OTHER_SHOP,
+        tripId: f.trip.id,
+        viewerPersonId: f.owner.id,
+      }),
+    ).toBeNull();
   });
 
   it("lists the shop's unfiled drafts, oldest first, to owners and managers only", async () => {
@@ -557,7 +600,11 @@ describe("the people in a report", () => {
       }),
     ).toEqual({ ok: true });
 
-    const view = await getIncidentReport(db, shop.id, started.reportId, f.crew.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId: started.reportId,
+      viewerPersonId: f.crew.id,
+    });
     expect(view?.people.map((person) => [person.kind, person.name, person.involvement])).toEqual([
       ["booking", f.seat.person.fullName, "affected"],
       ["outsider", "Skipper of the Marlin", "witness"],
@@ -568,7 +615,13 @@ describe("the people in a report", () => {
     if (!outsider) throw new Error("expected the outsider");
     expect(await removeIncidentPerson(db, { ...base, rowId: outsider.id })).toEqual({ ok: true });
     expect(
-      (await getIncidentReport(db, shop.id, started.reportId, f.crew.id))?.people,
+      (
+        await getIncidentReport(db, {
+          shopId: shop.id,
+          reportId: started.reportId,
+          viewerPersonId: f.crew.id,
+        })
+      )?.people,
     ).toHaveLength(2);
   });
 
@@ -642,7 +695,11 @@ describe("erasing a diver named in a report", () => {
       }),
     ).toMatchObject({ ok: true });
 
-    const view = await getIncidentReport(db, shop.id, started.reportId, f.owner.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId: started.reportId,
+      viewerPersonId: f.owner.id,
+    });
     expect(view?.status).toBe("filed");
     expect(view?.fields.whatHappened).toBe(`${name} surfaced coughing. Oxygen started at once.`);
     expect(view?.fields.oxygenMinutes).toBe(25);
@@ -692,7 +749,11 @@ describe("a held seat in a report", () => {
         involvement: "affected",
       }),
     ).toEqual({ ok: true });
-    const view = await getIncidentReport(db, shop.id, started.reportId, f.owner.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId: started.reportId,
+      viewerPersonId: f.owner.id,
+    });
     expect(view?.people.map((person) => person.name)).toEqual(["Jo Smith"]);
     expect(JSON.stringify(view)).not.toContain(matchedName);
   });
@@ -724,12 +785,22 @@ describe("discarding a draft", () => {
     expect(await discardIncidentDraft(d.db, d.target(d.f.owner.id))).toEqual({ ok: true });
     expect((await d.row())?.deletedAt).not.toBeNull();
     // Gone to the departure's list, the shop's list, the page, and every write.
-    const list = await listTripIncidentReports(d.db, d.shop.id, d.f.trip.id, d.f.owner.id);
+    const list = await listTripIncidentReports(d.db, {
+      shopId: d.shop.id,
+      tripId: d.f.trip.id,
+      viewerPersonId: d.f.owner.id,
+    });
     expect(list.reports).toHaveLength(0);
     const from = new Date("2000-01-01T00:00:00Z");
     const to = new Date("2100-01-01T00:00:00Z");
     expect(await listShopIncidentReports(d.db, d.shop.id, d.f.owner.id, from, to)).toHaveLength(0);
-    expect(await getIncidentReport(d.db, d.shop.id, d.started.reportId, d.f.owner.id)).toBeNull();
+    expect(
+      await getIncidentReport(d.db, {
+        shopId: d.shop.id,
+        reportId: d.started.reportId,
+        viewerPersonId: d.f.owner.id,
+      }),
+    ).toBeNull();
     expect(await recordIncidentDraft(d.db, { ...d.target(d.f.crew.id), fields: complete })).toEqual(
       {
         ok: false,

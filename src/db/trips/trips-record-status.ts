@@ -173,11 +173,19 @@ export async function setTripStatus(
   // lock must first hold the revision fence (the blow-out and one-trip cancel
   // do so), preserving dispatch's fence-before-row ordering.
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  status: "cancelled",
-  now: Date = nowDate(),
-  options: { actorPersonId?: string | null } = {},
+  {
+    shopId,
+    tripId,
+    status,
+    now = nowDate(),
+    actorPersonId,
+  }: {
+    shopId: string;
+    tripId: string;
+    status: "cancelled";
+    now?: Date;
+    actorPersonId?: string | null;
+  },
 ) {
   return db.transaction(async (tx) => {
     // This seam is also used directly with AppDb, so make the fence and status
@@ -214,7 +222,7 @@ export async function setTripStatus(
         await recordCrewCalledOff(tx, {
           shopId,
           tripIds: [tripId],
-          actorPersonId: options.actorPersonId ?? null,
+          actorPersonId: actorPersonId ?? null,
           now,
         });
       }

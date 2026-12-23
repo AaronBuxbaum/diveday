@@ -20,7 +20,10 @@ describe("getAccountSecurityPage", () => {
       .from(userAccounts)
       .limit(1);
     if (!account?.personId) throw new Error("setup: no seeded account");
-    const page = await getAccountSecurityPage(db, account.personId, ctx.shop.id);
+    const page = await getAccountSecurityPage(db, {
+      personId: account.personId,
+      shopId: ctx.shop.id,
+    });
     expect(page?.accountId).toBe(account.id);
     expect(Array.isArray(page?.sessions)).toBe(true);
   });
@@ -33,23 +36,33 @@ describe("getAccountSecurityPage", () => {
       phone: null,
       origin: "waitlist",
     });
-    expect(await getAccountSecurityPage(ctx.db, person.id, ctx.shop.id)).toBeNull();
+    expect(
+      await getAccountSecurityPage(ctx.db, { personId: person.id, shopId: ctx.shop.id }),
+    ).toBeNull();
   });
 
   it("is null for a missing person", async () => {
-    expect(await getAccountSecurityPage(ctx.db, randomUUID(), ctx.shop.id)).toBeNull();
+    expect(
+      await getAccountSecurityPage(ctx.db, { personId: randomUUID(), shopId: ctx.shop.id }),
+    ).toBeNull();
   });
 
   it("does not expose an existing account through another shop or a deleted person", async () => {
     const [account] = await ctx.db.select().from(userAccounts).limit(1);
     if (!account) throw new Error("setup: no seeded account");
-    expect(await getAccountSecurityPage(ctx.db, account.personId, ctx.shop.id)).not.toBeNull();
-    expect(await getAccountSecurityPage(ctx.db, account.personId, randomUUID())).toBeNull();
+    expect(
+      await getAccountSecurityPage(ctx.db, { personId: account.personId, shopId: ctx.shop.id }),
+    ).not.toBeNull();
+    expect(
+      await getAccountSecurityPage(ctx.db, { personId: account.personId, shopId: randomUUID() }),
+    ).toBeNull();
     await ctx.db
       .update(peopleWithRemoved)
       .set({ deletedAt: nowDate() })
       .where(eq(peopleWithRemoved.id, account.personId));
-    expect(await getAccountSecurityPage(ctx.db, account.personId, ctx.shop.id)).toBeNull();
+    expect(
+      await getAccountSecurityPage(ctx.db, { personId: account.personId, shopId: ctx.shop.id }),
+    ).toBeNull();
   });
 
   it("shows factor-management proof only for this session's unexpired security grant", async () => {
@@ -74,7 +87,11 @@ describe("getAccountSecurityPage", () => {
     const [current, other] = sessions;
     if (!current || !other) throw new Error("setup: missing browser sessions");
     const read = (sessionId?: string) =>
-      getAccountSecurityPage(db, account.personId, shop.id, sessionId);
+      getAccountSecurityPage(db, {
+        personId: account.personId,
+        shopId: shop.id,
+        accountSessionId: sessionId,
+      });
     const binding = { userAccountId: account.id, accountSessionId: current.id };
 
     await grantStepUp(db, { ...binding, purpose: "money" });

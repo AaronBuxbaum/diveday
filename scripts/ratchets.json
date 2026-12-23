@@ -354,26 +354,26 @@
     "scripts/visual-affected.test.mjs": 1008,
     "scripts/visual-report-lib.test.mjs": 915,
     "src/db/boarding/buddy-teams.ts": 1063,
-    "src/db/boarding/roll-call-causal-store.ts": 948,
+    "src/db/boarding/roll-call-causal-store.ts": 946,
     "src/db/bookings/booking-capabilities.ts": 1232,
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 961,
-    "src/db/bookings/interests.ts": 1000,
+    "src/db/bookings/interests.ts": 998,
     "src/db/export/index.ts": 1417,
     "src/db/people/diver-merge.ts": 1029,
     "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1052,
-    "src/db/safety/incident-reports.ts": 1419,
+    "src/db/safety/incident-reports.ts": 1417,
     "src/db/schema/payments.ts": 1093,
     "src/db/sites/dive-sites.ts": 1429,
-    "src/db/training/course-forms.ts": 1827,
+    "src/db/training/course-forms.ts": 1826,
     "src/db/trips/trip-rescheduled.ts": 906,
-    "src/db/trips/trips-series.ts": 1496,
+    "src/db/trips/trips-series.ts": 1487,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1126,
+    "src/lib/boarding/offline-manifests.ts": 1125,
     "src/lib/waivers/waivers.ts": 1299
   },
   "harness-module-mocks": {
@@ -453,22 +453,10 @@
         "files": {
           "src/app/(token)": "21245 -> 21304"
         }
-      },
-      {
-        "why": "Prices that include tax say so on the trip page (#5110)",
-        "files": {
-          "src/app/s": "19304 -> 19318"
-        }
-      },
-      {
-        "why": "a live seat's spine is its own function, so a held seat's thread cannot be handed the diver's facts",
-        "files": {
-          "src/app/(token)": "21337 -> 21386"
-        }
       }
     ],
-    "src/app/(token)": 21386,
-    "src/app/s": 19318
+    "src/app/(token)": 21384,
+    "src/app/s": 19317
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

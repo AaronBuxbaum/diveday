@@ -4,6 +4,7 @@ import type { OfflineManifestPayload } from "./offline-manifests";
 import {
   bookingsNeedingMedicalAlertWords,
   medicalAlertWordsOf,
+  offlineMedicalAlert,
   withMedicalAlertWords,
 } from "./offline-medical-alerts";
 
@@ -61,5 +62,17 @@ describe("a diver's alert words on a saved copy", () => {
   it("never flag a diver with no alert", () => {
     const { manifests, bookingId } = manifestsWith(undefined);
     expect(alertOf(withMedicalAlertWords(manifests, { [bookingId]: WORDS }))).toBeUndefined();
+  });
+});
+
+describe("the alert's fact on a saved copy", () => {
+  type Diver = Parameters<typeof offlineMedicalAlert>[0];
+  const diver = (facts: Partial<Diver>) => facts as Diver;
+
+  it("is the release alone, and nothing for a held seat or a diver without one", () => {
+    const alerted = { medicalAlert: true, medicalAlertRelease: "release-1" };
+    expect(offlineMedicalAlert(diver(alerted))).toEqual({ medicalAlert: { release: "release-1" } });
+    expect(offlineMedicalAlert(diver({ ...alerted, identityWithheld: true }))).toEqual({});
+    expect(offlineMedicalAlert(diver({ medicalAlert: false }))).toEqual({});
   });
 });

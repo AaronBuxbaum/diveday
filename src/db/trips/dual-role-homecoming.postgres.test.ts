@@ -66,7 +66,11 @@ describePostgres("dual-role homecoming physical totals", () => {
     }
     const at = new Date(reef.endsAt.getTime() + 2 * 60 * 60 * 1000);
     const read = async () =>
-      assembleEveningClose((await getDayCloseout(db, shop.id, shop.timezone, at)).departures, at);
+      assembleEveningClose(
+        (await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, now: at }))
+          .departures,
+        at,
+      );
     const before = await read();
     expect(before.out).toBe(before.divers + before.crew - 1);
     const own = before.stations.find((station) => station.tripId === reef.id);

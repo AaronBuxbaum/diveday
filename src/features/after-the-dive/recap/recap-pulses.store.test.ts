@@ -132,7 +132,11 @@ describe("submitRecapPulse", () => {
     const { db, shop, ownerId, bookingIds } = await pulseContext();
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["gear"] });
     const [open] = await listOpenRecapPulses(db, shop.id);
-    await markRecapPulseAddressed(db, shop.id, open.id, ownerId);
+    await markRecapPulseAddressed(db, {
+      shopId: shop.id,
+      pulseId: open.id,
+      actorPersonId: ownerId,
+    });
     expect(await listOpenRecapPulses(db, shop.id)).toHaveLength(0);
 
     // New words are a new thing to answer, not the old thing still closed.
@@ -296,14 +300,26 @@ describe("the shop's panel", () => {
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["timing"] });
     const [open] = await listOpenRecapPulses(db, shop.id);
 
-    expect(await markRecapPulseAddressed(db, shop.id, open.id, ownerId)).toBe(true);
+    expect(
+      await markRecapPulseAddressed(db, {
+        shopId: shop.id,
+        pulseId: open.id,
+        actorPersonId: ownerId,
+      }),
+    ).toBe(true);
     expect(await listOpenRecapPulses(db, shop.id)).toHaveLength(0);
     const [row] = await rowsFor(db, bookingIds[0]);
     expect(row.addressedAt).not.toBeNull();
     expect(row.addressedByPersonId).toBe(ownerId);
 
     // Idempotent: a second tap on a phone is not a refusal.
-    expect(await markRecapPulseAddressed(db, shop.id, open.id, ownerId)).toBe(true);
+    expect(
+      await markRecapPulseAddressed(db, {
+        shopId: shop.id,
+        pulseId: open.id,
+        actorPersonId: ownerId,
+      }),
+    ).toBe(true);
   });
 
   it("keeps a pulse about a departure the shop later took off the board", async () => {
@@ -349,7 +365,13 @@ describe("the shop's panel", () => {
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["gear"] });
     const [open] = await listOpenRecapPulses(db, shop.id);
 
-    expect(await markRecapPulseAddressed(db, OTHER_SHOP_ID, open.id, ownerId)).toBe(false);
+    expect(
+      await markRecapPulseAddressed(db, {
+        shopId: OTHER_SHOP_ID,
+        pulseId: open.id,
+        actorPersonId: ownerId,
+      }),
+    ).toBe(false);
     expect(await listOpenRecapPulses(db, shop.id)).toHaveLength(1);
   });
 });

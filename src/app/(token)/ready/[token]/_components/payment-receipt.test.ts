@@ -28,15 +28,14 @@ async function receiptFor(
   overrides: LiveReadyPageOverrides = {},
 ) {
   const payment = (await db.getBookingPayment()) ?? null;
-  return resolvePaymentReceipt(
-    handle,
-    "shop",
-    "booking",
+  return resolvePaymentReceipt(handle, {
+    shopId: "shop",
+    bookingId: "booking",
     returnedFromCheckout,
     fullPriceCents,
     maySeeCreditBalance,
-    aLiveReadyPage({ payment, ...overrides }),
-  );
+    loaded: aLiveReadyPage({ payment, ...overrides }),
+  });
 }
 
 afterEach(() => {

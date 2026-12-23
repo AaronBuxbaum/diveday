@@ -100,8 +100,12 @@ describe("recorded collection volume", () => {
     const f = await fixture();
     await f.hold(3_000, "2031-06-15T12:00:00Z");
     await f.hold(10_000, "2031-07-15T12:00:00Z");
-    expect(await processedVolumeCents(f.db, f.shop.id, JUNE, ZONE)).toBe(3_000);
-    expect(await processedVolumeCents(f.db, f.shop.id, JULY, ZONE)).toBe(7_000);
+    expect(
+      await processedVolumeCents(f.db, { shopId: f.shop.id, month: JUNE, timeZone: ZONE }),
+    ).toBe(3_000);
+    expect(
+      await processedVolumeCents(f.db, { shopId: f.shop.id, month: JULY, timeZone: ZONE }),
+    ).toBe(7_000);
   });
   it("uses the shop-local month and excludes collections during free time", async () => {
     const f = await fixture();
@@ -109,7 +113,12 @@ describe("recorded collection volume", () => {
     await f.hold(3_000, "2031-06-15T12:00:00Z");
     await f.hold(5_000, "2031-06-20T12:00:00Z");
     expect(
-      await processedVolumeCents(f.db, f.shop.id, JUNE, ZONE, new Date("2031-06-16T00:00:00Z")),
+      await processedVolumeCents(f.db, {
+        shopId: f.shop.id,
+        month: JUNE,
+        timeZone: ZONE,
+        freeUntil: new Date("2031-06-16T00:00:00Z"),
+      }),
     ).toBe(2_000);
     expect(billableWindow(statementCoverage(JUNE, ZONE), null)).toEqual({
       from: new Date("2031-06-01T04:00:00Z"),

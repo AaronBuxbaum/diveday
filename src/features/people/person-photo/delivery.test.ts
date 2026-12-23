@@ -25,7 +25,7 @@ it("only returns a live person's current asset in the given shop", async () => {
     .set({ diverPhotoPath: url })
     .where(eq(peopleWithRemoved.id, person.id));
   const read = (shopId = shop.id, asset = id) =>
-    currentPrivatePersonPhoto(db, shopId, person.id, asset);
+    currentPrivatePersonPhoto(db, { shopId, personId: person.id, assetId: asset });
   expect(await read()).toBe(url);
   expect(await read("00000000-0000-4000-8000-000000000000")).toBeNull();
   expect(await read(shop.id, other)).toBeNull();

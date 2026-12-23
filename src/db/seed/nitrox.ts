@@ -13,12 +13,20 @@ import { reviewedBy } from "./review";
  */
 export async function seedNitrox(
   db: DbExecutor,
-  shopId: string,
-  cast: Cast<{ id: string; fullName: string }>,
-  wreck: { id: string },
-  bookingRows: { id: string; tripId: string; personId: string }[],
-  /** The staffer every verified card here was checked by — see `reviewedBy`. */
-  reviewerId: string,
+  {
+    shopId,
+    cast,
+    wreck,
+    bookingRows,
+    reviewerId,
+  }: {
+    shopId: string;
+    cast: Cast<{ id: string; fullName: string }>;
+    wreck: { id: string };
+    bookingRows: { id: string; tripId: string; personId: string }[];
+    /** The staffer every verified card here was checked by — see `reviewedBy`. */
+    reviewerId: string;
+  },
 ): Promise<void> {
   // Two verified EANx cards, one still pending review.
   await db.insert(cards).values([

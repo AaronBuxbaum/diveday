@@ -437,9 +437,7 @@ export async function listBookableDivers(
 /** Whether `personId` already holds a seat on the departure (a cancelled seat is not one). */
 export async function isSeatedOnTrip(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<boolean> {
   const [booked] = await db
     .select({ id: bookings.id })
@@ -464,11 +462,9 @@ export async function isSeatedOnTrip(
  */
 export async function getBookableDiver(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<BookableDiver | null> {
-  if (await isSeatedOnTrip(db, shopId, tripId, personId)) return null;
+  if (await isSeatedOnTrip(db, { shopId, tripId, personId })) return null;
 
   const [row] = await db
     .select({ person: getViewSelectedFields(people) })

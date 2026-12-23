@@ -56,14 +56,13 @@ describe("applyDetailsToFutureSeries and the site-change ledger", () => {
       });
     }
 
-    const applied = await applyDetailsToFutureSeries(
-      db,
-      shop.id,
-      result.series.id,
-      source.id,
-      at("2030-08-15T00:00:00.000Z"),
-      actor,
-    );
+    const applied = await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
+      seriesId: result.series.id,
+      sourceTripId: source.id,
+      now: at("2030-08-15T00:00:00.000Z"),
+      actorPersonId: actor,
+    });
     expect(applied).toEqual({ updated: 2, skipped: 0 });
 
     const siteEntries = (tripId: string) =>

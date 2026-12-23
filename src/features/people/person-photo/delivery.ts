@@ -6,9 +6,7 @@ import { privatePersonPhotoId } from "@/lib/people/person-photo";
 /** Only the current private asset on a live person in this shop may be read. */
 export async function currentPrivatePersonPhoto(
   db: DbExecutor,
-  shopId: string,
-  personId: string,
-  assetId: string,
+  { shopId, personId, assetId }: { shopId: string; personId: string; assetId: string },
 ): Promise<string | null> {
   const [person] = await db
     .select({ path: people.diverPhotoPath })

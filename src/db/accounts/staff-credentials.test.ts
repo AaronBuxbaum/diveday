@@ -165,7 +165,13 @@ describe("createStaffCredential", () => {
     expect(
       await createStaffCredential(db, { ...card(staff, shop.id), kind: "other" }),
     ).not.toBeNull();
-    expect(await deleteStaffCredential(db, shop.id, first.id, staff)).toBe(true);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: first.id,
+        deletedByPersonId: staff,
+      }),
+    ).toBe(true);
     expect(await createStaffCredential(db, card(staff, shop.id))).not.toBeNull();
   });
 });
@@ -197,7 +203,13 @@ describe("listStaffCredentials", () => {
       .update(peopleWithRemoved)
       .set({ deletedAt: new Date("2026-06-01T00:00:00Z") })
       .where(eq(peopleWithRemoved.id, departed));
-    expect(await deleteStaffCredential(db, shop.id, removed.id, staff)).toBe(true);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: removed.id,
+        deletedByPersonId: staff,
+      }),
+    ).toBe(true);
 
     const listed = (await listStaffCredentials(db, shop.id)).filter((row) =>
       ["A", "B", "C", "D", "E"].includes(row.credential.identifier ?? ""),
@@ -255,7 +267,13 @@ describe("reviewStaffCredential", () => {
     const review = { credentialId: row.id, status: "verified" as const, reviewedByPersonId: staff };
 
     expect(await reviewStaffCredential(db, { ...review, shopId: OTHER_SHOP })).toBeNull();
-    expect(await deleteStaffCredential(db, shop.id, row.id, staff)).toBe(true);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: row.id,
+        deletedByPersonId: staff,
+      }),
+    ).toBe(true);
     expect(await reviewStaffCredential(db, { ...review, shopId: shop.id })).toBeNull();
   });
 });
@@ -266,9 +284,27 @@ describe("deleteStaffCredential", () => {
     const row = await createStaffCredential(db, card(staff, shop.id));
     if (!row) throw new Error("expected the credential to file");
 
-    expect(await deleteStaffCredential(db, OTHER_SHOP, row.id, staff)).toBe(false);
-    expect(await deleteStaffCredential(db, shop.id, row.id, staff)).toBe(true);
-    expect(await deleteStaffCredential(db, shop.id, row.id, staff)).toBe(false);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: OTHER_SHOP,
+        credentialId: row.id,
+        deletedByPersonId: staff,
+      }),
+    ).toBe(false);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: row.id,
+        deletedByPersonId: staff,
+      }),
+    ).toBe(true);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: row.id,
+        deletedByPersonId: staff,
+      }),
+    ).toBe(false);
 
     const ids = (await listStaffCredentials(db, shop.id)).map((r) => r.credential.id);
     expect(ids).not.toContain(row.id);

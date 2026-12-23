@@ -83,6 +83,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [copy-types](repo-checks/copy-types.md)
 - [route-doors](repo-checks/route-doors.md)
 - [client-values](repo-checks/client-values.md)
+- [id-params](repo-checks/id-params.md)
 - [form-controls](repo-checks/form-controls.md)
 - [voice](repo-checks/voice.md)
 - [image-sizes](repo-checks/image-sizes.md)

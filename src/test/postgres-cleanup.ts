@@ -75,14 +75,21 @@ function assertNoIdleErrors(idleErrors: Error[]): void {
 }
 
 /** Register teardown before CREATE: a lost reply can still mean a committed database. */
-export async function prepareScratchDatabase(
-  name: string,
-  pools: FixturePool[],
-  idleErrors: Error[],
-  runAdmin: RunAdministrative,
-  registerCleanup: (cleanup: () => Promise<void>) => void,
-  template?: string,
-) {
+export async function prepareScratchDatabase({
+  name,
+  pools,
+  idleErrors,
+  runAdmin,
+  registerCleanup,
+  template,
+}: {
+  name: string;
+  pools: FixturePool[];
+  idleErrors: Error[];
+  runAdmin: RunAdministrative;
+  registerCleanup: (cleanup: () => Promise<void>) => void;
+  template?: string;
+}) {
   registerCleanup(() => cleanupScratchDatabase(name, pools, idleErrors, runAdmin));
   await runAdmin("scratch database CREATE", (admin) =>
     admin.query(`CREATE DATABASE "${name}"${template ? ` TEMPLATE "${template}"` : ""}`),

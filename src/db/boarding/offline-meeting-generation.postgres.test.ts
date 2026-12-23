@@ -677,7 +677,7 @@ describePostgres("witnessed offline projection", () => {
     );
     const closeAt = new Date(trip.endsAt.getTime() + 60_000);
     const beforeClose = (
-      await getDayCloseout(pg.db, shop.id, shop.timezone, closeAt)
+      await getDayCloseout(pg.db, { shopId: shop.id, timeZone: shop.timezone, now: closeAt })
     ).departures.find((row) => row.tripId === trip.id);
     if (!beforeClose) throw new Error("closeout fixture missing");
     let entered!: () => void;
@@ -735,7 +735,7 @@ describePostgres("witnessed offline projection", () => {
     expect(after?.recountRequired).toBe(1);
     expect(after?.sailed).toBe((before?.sailed ?? 0) - 1);
     const afterClose = (
-      await getDayCloseout(pg.db, shop.id, shop.timezone, closeAt)
+      await getDayCloseout(pg.db, { shopId: shop.id, timeZone: shop.timezone, now: closeAt })
     ).departures.find((row) => row.tripId === trip.id);
     expect(afterClose?.sailed).toBe(beforeClose.sailed - 1);
     expect(afterClose?.uncounted).toBeGreaterThan(0);

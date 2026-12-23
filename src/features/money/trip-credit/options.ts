@@ -8,9 +8,7 @@ import { unsupportedTripCreditSource } from "./sources";
 /** Advisory quotes only. Redemption repeats every eligibility and price check under locks. */
 export async function tripCreditBookingOptions(
   db: DbExecutor,
-  shopId: string,
-  personId: string,
-  bookingId?: string,
+  { shopId, personId, bookingId }: { shopId: string; personId: string; bookingId?: string },
 ) {
   const rows = await db
     .select({ booking: bookings, trip: getViewSelectedFields(trips) })

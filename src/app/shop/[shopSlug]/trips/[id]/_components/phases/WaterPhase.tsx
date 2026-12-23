@@ -46,7 +46,11 @@ export async function WaterPhase({
   const door = hasDoor ? { href: rollCallHref, label: t("trips.clock.rollCall") } : null;
   const [view, incidents] = await Promise.all([
     readManifestView({ ...context, shopSlug: shop.slug, tripId, locale, t }),
-    listTripIncidentReports(context.db, shop.id, tripId, context.session.user.personId),
+    listTripIncidentReports(context.db, {
+      shopId: shop.id,
+      tripId,
+      viewerPersonId: context.session.user.personId,
+    }),
   ]);
   // The same single row Wrapped up says, when a report exists.
   const reports = (

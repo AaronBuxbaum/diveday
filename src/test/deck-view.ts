@@ -238,7 +238,15 @@ export function aDeckView({
       stage: stageStrip.stage,
       seats: manifest.divers,
     },
-    paperIdentity: manifestPaperIdentity(shop, trip, null, checkpoint, LOCALE, t, "Keiko Tanaka"),
+    paperIdentity: manifestPaperIdentity({
+      shop,
+      trip,
+      vessel: null,
+      checkpoint,
+      locale: LOCALE,
+      t,
+      printedBy: "Keiko Tanaka",
+    }),
   };
 }
 

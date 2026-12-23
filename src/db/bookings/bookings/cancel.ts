@@ -290,7 +290,15 @@ export async function selfCancelBooking(
     // A diver the desk has checked in is a day-of state too, read from the
     // arrival trail under this lock: a pre-trip link must not
     // cancel somebody the counter is looking at.
-    if (hasArrived(await standingArrivalStatus(tx, input.shopId, row.tripId, input.bookingId))) {
+    if (
+      hasArrived(
+        await standingArrivalStatus(tx, {
+          shopId: input.shopId,
+          tripId: row.tripId,
+          bookingId: input.bookingId,
+        }),
+      )
+    ) {
       return { ok: false, reason: "not_cancellable" };
     }
 

@@ -62,7 +62,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop } = await context();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const reg = await piece(db, shop.id, maya.id);
-    const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
     const email = fakeEmail();
 
     const first = await sendWorkOrderReadyNotice(
@@ -92,7 +92,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop } = await context();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const reg = await piece(db, shop.id, maya.id);
-    const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
     const email = fakeEmail();
     await sendWorkOrderReadyNotice(
       db,
@@ -121,7 +121,7 @@ describe("the ready-for-pickup message", () => {
     const maya = await diver(db, shop.id, "Maya Pressure");
     const tech = await diver(db, shop.id, "Theo Bench");
     const reg = await piece(db, shop.id, maya.id);
-    const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
     const email = fakeEmail();
     await sendWorkOrderReadyNotice(
       db,
@@ -143,7 +143,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop } = await context();
     const sam = await diver(db, shop.id, "Sam Tide", { email: null, phone: "+13055550142" });
     const reg = await piece(db, shop.id, sam.id);
-    const ticket = await readyTicket(db, shop.id, sam.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: sam.id, pieceId: reg.id });
     const sms = fakeSms();
     const whatsapp = fakeCourtesy();
 
@@ -166,7 +166,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop } = await context();
     const sam = await diver(db, shop.id, "Sam Tide", { email: null, phone: "+13055550142" });
     const reg = await piece(db, shop.id, sam.id);
-    const ticket = await readyTicket(db, shop.id, sam.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: sam.id, pieceId: reg.id });
     const sms = fakeSms();
 
     const outcome = await sendWorkOrderReadyNotice(
@@ -183,7 +183,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop } = await context();
     const lee = await diver(db, shop.id, "Lee Quiet", { email: null });
     const reg = await piece(db, shop.id, lee.id);
-    const ticket = await readyTicket(db, shop.id, lee.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: lee.id, pieceId: reg.id });
 
     expect(
       await sendWorkOrderReadyNotice(
@@ -226,7 +226,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop } = await context();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const reg = await piece(db, shop.id, maya.id);
-    const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
     await setWorkOrderStatus(db, {
       shopId: shop.id,
       workOrderId: ticket.id,
@@ -246,7 +246,7 @@ describe("the ready-for-pickup message", () => {
     const { db, shop, demo } = await context();
     const maya = await diver(db, shop.id, "Maya Pressure");
     const reg = await piece(db, shop.id, maya.id);
-    const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+    const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
 
     expect(await sendWorkOrderReadyNotice(db, { shopId: demo.id, workOrderId: ticket.id })).toEqual(
       { ok: false, reason: "not_found" },
@@ -267,7 +267,7 @@ async function billingContext() {
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   const maya = await diver(db, shop.id, "Maya Bill");
   const reg = await piece(db, shop.id, maya.id);
-  const ticket = await readyTicket(db, shop.id, maya.id, reg.id);
+  const ticket = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: reg.id });
   return { db, shop, owner, maya, ticket };
 }
 
@@ -574,7 +574,7 @@ describe("what Today asks about the bench", () => {
     });
     if (!late.ok) throw new Error("ticket refused");
     const bcd = await piece(db, shop.id, maya.id, { kind: "bcd" });
-    const ready = await readyTicket(db, shop.id, maya.id, bcd.id);
+    const ready = await readyTicket(db, { shopId: shop.id, personId: maya.id, pieceId: bcd.id });
     // The shop's own unit, done a week ago: nobody is coming to collect it.
     const unit = await createGearItem(db, { shopId: shop.id, kind: "regulator", label: "Reg #8" });
     if (!unit.ok) throw new Error("unit insert failed");

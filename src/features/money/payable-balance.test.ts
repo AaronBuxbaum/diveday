@@ -49,12 +49,10 @@ beforeEach(async () => {
     stripe.provider,
   );
   if (!deposit.ok) throw new Error(deposit.reason);
-  await markCheckoutPaidBySessionId(
-    ctx.db,
-    deposit.checkout.stripeSessionId,
-    undefined,
-    DEPOSIT * ctx.bookingIds.length,
-  );
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: deposit.checkout.stripeSessionId,
+    settledTotalCents: DEPOSIT * ctx.bookingIds.length,
+  });
   advanceClock();
 });
 
@@ -72,7 +70,10 @@ async function payTheRest() {
     stripe.provider,
   );
   if (!rest.ok) throw new Error(rest.reason);
-  await markCheckoutPaidBySessionId(ctx.db, rest.checkout.stripeSessionId, undefined, BALANCE);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: rest.checkout.stripeSessionId,
+    settledTotalCents: BALANCE,
+  });
 }
 
 const readyBalance = async () => liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents;

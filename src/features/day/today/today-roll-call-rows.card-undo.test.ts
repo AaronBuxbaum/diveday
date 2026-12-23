@@ -8,17 +8,15 @@ import {
 } from "@/db/boarding/readiness";
 import { createPerson } from "@/db/people/people";
 import { bookings as bookingsTable } from "@/db/schema";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
-const EN = staffTranslator("en-US");
 const ctx = fileScopedShopContext();
 
 /**
@@ -81,7 +79,7 @@ describe("a card review undone after the diver boarded", () => {
       new Date(trip.startsAt.getTime() + 5 * 60 * 1000),
     );
     const aboardRows = async () =>
-      (await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN)).actions.filter(
+      (await getTodayWork(db, unfilteredToday(shop))).actions.filter(
         (action) => action.departure?.tripId === trip.id && action.kind === "blocked_aboard",
       );
     // Cleared on the card: nothing to say about them aboard.

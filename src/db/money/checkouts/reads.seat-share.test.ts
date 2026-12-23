@@ -27,12 +27,12 @@ beforeEach(async () => {
   );
   if (!started.ok) throw new Error(started.reason);
   checkout = started.checkout;
-  await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId);
+  await markCheckoutPaidBySessionId(ctx.db, { stripeSessionId: checkout.stripeSessionId });
 });
 
 describe("what a checkout still holds for a seat", () => {
   const held = (shopId = ctx.shop.id, bookingId = seat) =>
-    heldForSeatByCheckout(ctx.db, shopId, bookingId, checkout.id);
+    heldForSeatByCheckout(ctx.db, { shopId, bookingId, checkoutId: checkout.id });
   const refunded = (refundedCents: number) =>
     ctx.db
       .update(checkoutsOfEitherPurpose)

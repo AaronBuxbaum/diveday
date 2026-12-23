@@ -170,7 +170,13 @@ describe("the month's money by line", () => {
         },
       })
       .where(eq(orders.id, order.id));
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.lines).toEqual([{ line: "retail", cents: 10000 }]);
     await db
       .update(orders)
@@ -183,7 +189,13 @@ describe("the month's money by line", () => {
         tipCents: 150,
       })
       .where(eq(orders.id, order.id));
-    const partial = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const partial = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(partial.lines).toEqual([{ line: "retail", cents: 5000 }]);
   });
 
@@ -205,7 +217,13 @@ describe("the month's money by line", () => {
       paidAt: new Date("2031-05-31T23:00:00Z"),
     });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.lines).toEqual([
       { line: "courses", cents: 25_000 },
       { line: "rentals", cents: 4_000 },
@@ -234,7 +252,13 @@ describe("the month's money by line", () => {
       .insert(workOrderBills)
       .values({ shopId: shop.shopId, workOrderId: ticket.id, orderId: order.id });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.lines).toEqual([{ line: "gearBench", cents: 7_500 }]);
   });
 
@@ -303,7 +327,13 @@ describe("the month's money by line", () => {
       { settledTotalCents: 40_000, taxCents: 0, refundedCents: 10_000 },
     );
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.lines).toEqual([
       { line: "courses", cents: 30_000 },
       { line: "funDives", cents: 18_000 },
@@ -390,7 +420,13 @@ describe("what left the month's money", () => {
     });
     await payout(db, shop.shopId, { id: "po_july", arrivalDate: JULY });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.out).toEqual({
       refundedCents: 7_500,
       discountedCents: 3_300,
@@ -411,7 +447,13 @@ describe("what left the month's money", () => {
     const other = await freshShop(db);
     await payout(db, other.shopId, { id: "po_other", arrivalDate: MID_JUNE });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.out).toEqual({
       refundedCents: 0,
       discountedCents: 0,
@@ -432,18 +474,17 @@ describe("what left the month's money", () => {
     await payout(db, shop.shopId, { id: "po_june_first", arrivalDate: JUNE });
     await payout(db, shop.shopId, { id: "po_july_first", arrivalDate: JULY });
 
-    const detail = await getMonthMoneyDetail(
-      db,
-      shop.shopId,
-      miamiJune,
-      miamiJuly,
-      NOW,
-      SHOP_MONEY,
-      {
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: miamiJune,
+      endUtc: miamiJuly,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+      payoutMonth: {
         year: 2031,
         month: 6,
       },
-    );
+    });
     expect(detail.payouts).toHaveLength(1);
     expect(detail.payouts[0]?.arrivalDate).toEqual(JUNE);
   });
@@ -469,7 +510,13 @@ describe("money taken at the counter, tax included", () => {
       paidAt: new Date("2031-05-20T12:00:00Z"),
     });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.counterTaxIncludedCents).toBe(13_700);
   });
 
@@ -478,7 +525,13 @@ describe("money taken at the counter, tax included", () => {
     const shop = await freshShop(db);
     await paidOrder(db, shop, [{ kind: "rental", cents: 10_000 }], { taxCents: 700 });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.counterTaxIncludedCents).toBe(0);
   });
 });
@@ -529,7 +582,13 @@ describe("money taken outside Stripe", () => {
     await marked(reef, { updatedAt: MID_JUNE, status: "waived", amountCents: null });
     await marked(reef, { updatedAt: MID_JUNE, status: "refunded", amountCents: 0 });
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.lines).toEqual([
       { line: "courses", cents: 5_000 },
       { line: "funDives", cents: 9_000 },
@@ -564,7 +623,13 @@ describe("money taken outside Stripe", () => {
     await imported("2031-06-10", "payment", 3_300, "eur");
     await imported("2031-06-10", "payment", null);
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.lines).toEqual([{ line: "imported", cents: 40_000 }]);
   });
 });
@@ -619,18 +684,23 @@ describe("package dives the shop still owes", () => {
       .set({ expiresAt: new Date("2031-06-25T23:59:59Z") })
       .where(eqId(rows[4]?.id ?? ""));
 
-    const june = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const june = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     // 10 − 3 spent − 1 lapsed = 6, at the $400 paid over 10 dives.
     expect(june.packageDivesOwed).toEqual({ dives: 6, valueCents: 24_000 });
     // May's report predates the sale.
-    const may = await getMonthMoneyDetail(
-      db,
-      shop.shopId,
-      new Date("2031-05-01T00:00:00Z"),
-      JUNE,
-      NOW,
-      SHOP_MONEY,
-    );
+    const may = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: new Date("2031-05-01T00:00:00Z"),
+      endUtc: JUNE,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(may.packageDivesOwed).toEqual({ dives: 0, valueCents: 0 });
   });
 
@@ -647,7 +717,13 @@ describe("package dives the shop still owes", () => {
         refundedCents: sql`total_cents`,
       })
       .where(eqOrder(order.id));
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.packageDivesOwed).toEqual({ dives: 0, valueCents: 0 });
   });
 });
@@ -668,7 +744,13 @@ describe("returning divers", () => {
     await book(db, shop.shopId, juneOne, newcomer);
     await book(db, shop.shopId, juneTwo, newcomer);
 
-    const detail = await getMonthMoneyDetail(db, shop.shopId, JUNE, JULY, NOW, SHOP_MONEY);
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.shopId,
+      startUtc: JUNE,
+      endUtc: JULY,
+      now: NOW,
+      shopMoney: SHOP_MONEY,
+    });
     expect(detail.divers).toEqual({ total: 2, returning: 1 });
   });
 });

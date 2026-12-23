@@ -111,14 +111,13 @@ export const reviewRowAction = defineAnswer({
         return { ok: false, reviewId, reason: "error" };
       }
       if (!form.ruling) return { ok: false, reviewId, reason: "error" };
-      const outcome = await ruleCrewThanks(
-        ctx.db,
-        session.user.shopId,
+      const outcome = await ruleCrewThanks(ctx.db, {
+        shopId: session.user.shopId,
         reviewId,
-        form.ruling,
-        session.user.personId,
-        nowDate(),
-      );
+        ruling: form.ruling,
+        actorPersonId: session.user.personId,
+        at: nowDate(),
+      });
       if (outcome !== true) return { ok: false, reviewId, reason: "error" };
       ctx.revalidate(reviews);
       // The crew member's Today carries the line, so it is that page that changes.
@@ -218,12 +217,11 @@ export const markPulseAddressedAction = defineAction({
     const parsed = parseForm(pulseForm, ctx.form);
     if (!parsed.ok) return land(reviews, "error");
     const { pulseId } = parsed.data;
-    const marked = await markRecapPulseAddressed(
-      db,
-      session.user.shopId,
+    const marked = await markRecapPulseAddressed(db, {
+      shopId: session.user.shopId,
       pulseId,
-      session.user.personId,
-    );
+      actorPersonId: session.user.personId,
+    });
     // `noticeUrl`, never a hand-built string: it escapes the value and normalises
     // the code to kebab (src/lib/platform/staff-notices.ts).
     if (!marked) return land(reviews, "error");

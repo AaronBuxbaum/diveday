@@ -38,6 +38,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ACTION_KIND_META } from "./action-kind-meta";
 import type { TodayAction } from "./today";
+import { unfilteredToday } from "./today.test-support";
 import { pushEquipmentRows } from "./today-equipment-rows";
 import { getTodayWork } from "./today-reader";
 import { rowsContext } from "./today-rows-test-fixtures";
@@ -157,14 +158,7 @@ describe("rental fits on the queue, read through getTodayWork", () => {
           (action.diver?.items.some((item) => item === "rental size" || item === "kit") ||
             /^(size-missing|kit-unasked):/.test(action.id)),
       );
-    const flagged = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const flagged = await getTodayWork(db, unfilteredToday(shop));
     expect(sizeRows(flagged).length).toBeGreaterThan(0);
 
     const rents = {
@@ -194,14 +188,7 @@ describe("rental fits on the queue, read through getTodayWork", () => {
         bcdSize: fitSize.parse("M"),
       });
     }
-    const stillPartial = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const stillPartial = await getTodayWork(db, unfilteredToday(shop));
     expect(sizeRows(stillPartial).length).toBeGreaterThan(0);
 
     for (const entry of roster) {
@@ -217,14 +204,7 @@ describe("rental fits on the queue, read through getTodayWork", () => {
       });
     }
 
-    const cleared = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const cleared = await getTodayWork(db, unfilteredToday(shop));
     expect(sizeRows(cleared)).toEqual([]);
   });
 });
@@ -245,14 +225,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
 
   it("the seeded fleet alone puts nothing on the queue — its clocks and windows are all ahead", async () => {
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.actions.filter((action) => action.kind.startsWith("gear_"))).toEqual([]);
   });
 
@@ -272,14 +245,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     });
     if (!reserved.ok) throw new Error("reserve refused");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `gear-overdue:${booking.personId}`);
     expect(row).toMatchObject({
       kind: "gear_overdue",
@@ -293,14 +259,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
       shopId: shop.id,
       reservationId: reserved.reservation.id,
     });
-    const cleared = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const cleared = await getTodayWork(db, unfilteredToday(shop));
     expect(cleared.actions.some((action) => action.id === `gear-overdue:${booking.personId}`)).toBe(
       false,
     );
@@ -328,14 +287,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     await reserve("BCD #92", shiftCalendarDate(today, -2));
     await reserve("BCD #93", shiftCalendarDate(today, -1));
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter(
       (action) => action.kind === "gear_overdue" && action.detail.includes("BCD #9"),
     );
@@ -365,14 +317,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     });
     if (!reserved.ok) throw new Error("reserve refused");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter((action) => action.kind === "gear_due_back");
     // One row for every return today, naming people and never the units,
     // and opening the Rentals list.
@@ -421,14 +366,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
       nextDueOn: shiftCalendarDate(today, 305),
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const lapsedRow = work.actions.find((action) => action.id === `gear-service:${lapsed.item.id}`);
     expect(lapsedRow).toMatchObject({
       kind: "gear_service_due",
@@ -447,13 +385,19 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
   it("puts expired kit ashore and lapsed boat papers on one owner row each, never twice", async () => {
     const { db, shop } = ctx;
     const today = calendarDateInTimezone(nowDate(), shop.timezone);
-    const hull = await createBoat(db, shop.id, "Papers Hull", 12, null, {
-      certifiedPassengers: 12,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: null,
-      registrationExpiresOn: null,
-      insuranceExpiresOn: shiftCalendarDate(today, -2),
+    const hull = await createBoat(db, {
+      shopId: shop.id,
+      name: "Papers Hull",
+      capacity: 12,
+      description: null,
+      papers: {
+        certifiedPassengers: 12,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: null,
+        registrationExpiresOn: null,
+        insuranceExpiresOn: shiftCalendarDate(today, -2),
+      },
     });
     // Aboard a hull with no departure today: the owner's errand, not a boat row.
     const aed = await createGearItem(db, {
@@ -471,14 +415,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
       nextDueOn: shiftCalendarDate(today, -3),
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.actions.find((a) => a.id === `boat-safety:kit:${aed.item.id}`)).toMatchObject({
       kind: "boat_safety_expired",
       urgency: "now",
@@ -504,23 +441,22 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
   it("raises a paper inside its window as a quiet owner errand before it lapses", async () => {
     const { db, shop } = ctx;
     const today = calendarDateInTimezone(nowDate(), shop.timezone);
-    const hull = await createBoat(db, shop.id, "Inspection Hull", 12, null, {
-      certifiedPassengers: null,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      // 75 days out: inside the inspection's 90-day window.
-      inspectionDueOn: shiftCalendarDate(today, 75),
-      registrationExpiresOn: null,
-      insuranceExpiresOn: null,
+    const hull = await createBoat(db, {
+      shopId: shop.id,
+      name: "Inspection Hull",
+      capacity: 12,
+      description: null,
+      papers: {
+        certifiedPassengers: null,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        // 75 days out: inside the inspection's 90-day window.
+        inspectionDueOn: shiftCalendarDate(today, 75),
+        registrationExpiresOn: null,
+        insuranceExpiresOn: null,
+      },
     });
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.actions.find((a) => a.id === `boat-safety:boat:${hull.id}`)).toMatchObject({
       kind: "boat_papers_due",
       urgency: "later",
@@ -567,14 +503,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
       nextDueOn: shiftCalendarDate(today, -3),
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.actions.find((a) => a.id === `boat-safety-kit:${reef.id}`)).toMatchObject({
       kind: "boat_safety_kit",
       subject: hull?.name,
@@ -606,25 +535,17 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
 
     // Gear servicing switched off on the Features page: no bench row, no ticket lost.
     await db.update(shopsTable).set({ workOrdersEnabled: false }).where(eq(shopsTable.id, shop.id));
-    const off = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const off = await getTodayWork(db, unfilteredToday(shop));
     expect(off.actions.filter((action) => action.kind.startsWith("work_order_"))).toEqual([]);
     await db.update(shopsTable).set({ workOrdersEnabled: true }).where(eq(shopsTable.id, shop.id));
 
-    const otherWork = await getTodayWork(
-      db,
-      "00000000-0000-4000-8000-000000000000",
-      "other-shop",
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const otherWork = await getTodayWork(db, {
+      shopId: "00000000-0000-4000-8000-000000000000",
+      shopSlug: "other-shop",
+      clock: shopClock(shop),
+      personId: undefined,
+      t: staffTranslator("en-US"),
+    });
     expect(otherWork.actions.filter((action) => action.kind.startsWith("gear_"))).toEqual([]);
   });
 
@@ -669,14 +590,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     });
     if (!moved.ok) throw new Error("move refused");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const lateRow = work.actions.find(
       (action) => action.id === `work-order-late:${late.workOrder.id}`,
     );
@@ -699,26 +613,18 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
       .update(workOrdersTable)
       .set({ readyAt: new Date(nowMs() - 8 * 24 * 60 * 60 * 1000) })
       .where(eq(workOrdersTable.id, ready.workOrder.id));
-    const weekOn = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const weekOn = await getTodayWork(db, unfilteredToday(shop));
     expect(
       weekOn.actions.find((action) => action.id === `work-order-uncollected:${ready.workOrder.id}`),
     ).toMatchObject({ kind: "work_order_uncollected", urgency: "later" });
 
-    const otherWork = await getTodayWork(
-      db,
-      "00000000-0000-4000-8000-000000000000",
-      "other-shop",
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const otherWork = await getTodayWork(db, {
+      shopId: "00000000-0000-4000-8000-000000000000",
+      shopSlug: "other-shop",
+      clock: shopClock(shop),
+      personId: undefined,
+      t: staffTranslator("en-US"),
+    });
     expect(otherWork.actions.filter((action) => action.kind.startsWith("work_order_"))).toEqual([]);
   });
 
@@ -754,14 +660,7 @@ describe("gear register rows (ADR 20260815-minimal-gear-register)", () => {
     if (!customer.ok || !fleet.ok) throw new Error("ticket refused");
 
     await db.update(shopsTable).set({ workOrdersEnabled: false }).where(eq(shopsTable.id, shop.id));
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(work.actions.some((a) => a.id === `work-order-late:${customer.workOrder.id}`)).toBe(
       false,
@@ -794,14 +693,7 @@ describe("staff credentials on Today (one row per staffer)", () => {
       if (!made) throw new Error("credential refused");
     }
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter(
       (action) =>
         action.kind === "staff_credential_due" && action.subject === staff.person.fullName,

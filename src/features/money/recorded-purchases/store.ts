@@ -30,9 +30,7 @@ export async function recordPurchase(
 /** Recording belongs to every live staff role, independently of Stripe setup. */
 export async function getPurchaseForm(
   db: AppDb,
-  shopId: string,
-  personId: string,
-  customerId?: string,
+  { shopId, personId, customerId }: { shopId: string; personId: string; customerId?: string },
 ) {
   const roles = await loadActiveStaffRoles(db, shopId, personId);
   if (!roles || !isStaff(roles)) return null;

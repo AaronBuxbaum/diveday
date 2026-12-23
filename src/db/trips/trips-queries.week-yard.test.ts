@@ -43,7 +43,7 @@ describe("weekBoard's held hulls", () => {
 
   it("names each hull with the days it is held: a liveaboard, a course, a night dive, last week's late boat", async () => {
     const { db, shop } = ctx;
-    const hull = await createBoat(db, shop.id, "Hull A", 12);
+    const hull = await createBoat(db, { shopId: shop.id, name: "Hull A", capacity: 12 });
     await departure(hull.id, [10, 8], [12, 17]);
     await departure(hull.id, [6, 8], [8, 16], {
       scheduleDays: [

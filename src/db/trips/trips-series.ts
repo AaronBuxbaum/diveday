@@ -1296,7 +1296,14 @@ function crewKey(crew: readonly { personId: string; tripRole: TripCrewRole | nul
     .join(",");
 }
 
-export type SeriesDetailApplyResult = { updated: number; skipped: number };
+type SeriesDetails = {
+  shopId: string;
+  seriesId: string;
+  sourceTripId: string;
+  now?: Date;
+  /** Who applied it, for each moved date's site-change ledger entry. */
+  actorPersonId?: string | null;
+};
 
 /**
  * Copy one date's details onto every future still-scheduled sibling; date, crew, roster and status stay.
@@ -1304,13 +1311,8 @@ export type SeriesDetailApplyResult = { updated: number; skipped: number };
  */
 export async function applyDetailsToFutureSeries(
   db: AppDb,
-  shopId: string,
-  seriesId: string,
-  sourceTripId: string,
-  now: Date = nowDate(),
-  /** Who applied it, for each moved date's site-change ledger entry. */
-  actorPersonId: string | null = null,
-): Promise<SeriesDetailApplyResult | null> {
+  { shopId, seriesId, sourceTripId, now = nowDate(), actorPersonId = null }: SeriesDetails,
+): Promise<{ updated: number; skipped: number } | null> {
   return db.transaction(async (tx) => {
     const [source] = await tx
       .select()
@@ -1348,18 +1350,13 @@ export async function applyDetailsToFutureSeries(
       .orderBy(asc(tripsWithDeleted.id));
     const candidateTripIds = candidateIds.map((candidate) => candidate.id);
     await lockTripRevisionNotificationFences(tx, shopId, candidateTripIds);
+    const isCandidate = and(siblingScope, inArray(tripsWithDeleted.id, candidateTripIds));
 
     // Lock every sibling (`for no key update`) before counting seats, rechecking eligibility after any wait.
     await tx
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
-      .where(
-        and(
-          isNull(tripsWithDeleted.deletedAt),
-          siblingScope,
-          inArray(tripsWithDeleted.id, candidateTripIds),
-        ),
-      )
+      .where(and(isNull(tripsWithDeleted.deletedAt), isCandidate))
       .orderBy(asc(tripsWithDeleted.id))
       .for("no key update");
     const siblings = await tx
@@ -1377,13 +1374,7 @@ export async function applyDetailsToFutureSeries(
       // The seats somebody is holding, as everywhere else: a no-show has
       // released theirs (`seatHeld`).
       .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
-      .where(
-        and(
-          isNull(tripsWithDeleted.deletedAt),
-          siblingScope,
-          inArray(tripsWithDeleted.id, candidateTripIds),
-        ),
-      )
+      .where(and(isNull(tripsWithDeleted.deletedAt), isCandidate))
       .groupBy(tripsWithDeleted.id, boats.id)
       .orderBy(asc(tripsWithDeleted.id));
 

@@ -94,7 +94,10 @@ export async function piece(
   return outcome.item;
 }
 
-export async function readyTicket(db: AppDb, shopId: string, personId: string, pieceId: string) {
+export async function readyTicket(
+  db: AppDb,
+  { shopId, personId, pieceId }: { shopId: string; personId: string; pieceId: string },
+) {
   const outcome = await createWorkOrder(db, {
     shopId,
     personId,

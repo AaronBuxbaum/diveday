@@ -40,21 +40,23 @@ describe("the boat at sea", () => {
 
   it("reads still out at her open dive 2 count today, and loud on the record", async () => {
     const { db, shop, trip } = await boatAtSea();
-    const today = await getDayCloseout(db, shop.id, shop.timezone, nowDate());
+    const today = await getDayCloseout(db, {
+      shopId: shop.id,
+      timeZone: shop.timezone,
+      now: nowDate(),
+    });
     expect(today.departures.find((d) => d.tripId === trip.id)).toMatchObject({
       status: "still_out",
       gapReason: null,
       diveNumber: 2,
       uncounted: AT_SEA_STILL_DOWN,
     });
-    const record = await getDayCloseout(
-      db,
-      shop.id,
-      shop.timezone,
-      nowDate(),
-      undefined,
-      today.shopDay,
-    );
+    const record = await getDayCloseout(db, {
+      shopId: shop.id,
+      timeZone: shop.timezone,
+      now: nowDate(),
+      day: today.shopDay,
+    });
     expect(record.departures.find((d) => d.tripId === trip.id)).toMatchObject({
       status: "unreconciled",
       gapReason: "after_dive_uncounted",
@@ -70,7 +72,7 @@ describe("the boat at sea", () => {
     if (!shop) throw new Error('expected the seeded "blue-mantis" demo shop');
     const now = new Date(nowDate().getTime());
 
-    const state = await getDayCloseout(db, shop.id, shop.timezone, now);
+    const state = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, now });
     const dawn = state.departures.find((departure) => {
       const wall = utcToWallTime(departure.startsAt, shop.timezone);
       return wall.hour === 5 && wall.minute === 30;
@@ -91,7 +93,11 @@ describe("the boat at sea", () => {
     expect(state.carryover?.endsAt.getTime()).toBeLessThan(dawn?.startsAt.getTime() ?? 0);
 
     await db.update(shops).set({ timezone: "Pacific/Honolulu" }).where(eq(shops.id, shop.id));
-    const afterTimezoneEdit = await getDayCloseout(db, shop.id, "Pacific/Honolulu", now);
+    const afterTimezoneEdit = await getDayCloseout(db, {
+      shopId: shop.id,
+      timeZone: "Pacific/Honolulu",
+      now,
+    });
     expect(
       afterTimezoneEdit.departures.filter(
         (departure) => departure.tripId === state.carryover?.tripId,
@@ -108,6 +114,8 @@ describe("the boat at sea", () => {
     expect(afterTimezoneEdit.carryover).toBeUndefined();
 
     await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
-    expect((await getDayCloseout(db, shop.id, "Pacific/Honolulu", now)).carryover).toBeUndefined();
+    expect(
+      (await getDayCloseout(db, { shopId: shop.id, timeZone: "Pacific/Honolulu", now })).carryover,
+    ).toBeUndefined();
   });
 });

@@ -239,7 +239,7 @@ describe("emailFreshReadinessLink", () => {
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!trip) throw new Error("expected a seeded trip");
     // Cancelled the way a blow-out cancels it: the bookings stay.
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
 
     expect(await emailFreshReadinessLink(db, token)).toBe("unavailable");
     expect(sent).not.toHaveBeenCalled();

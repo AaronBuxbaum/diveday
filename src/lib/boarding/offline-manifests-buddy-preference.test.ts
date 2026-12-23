@@ -87,17 +87,17 @@ it.each([undefined, true, false])(
       },
     ];
     const before = structuredClone(manifest);
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
         buddyTeamsEnabled,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const saved = payload.manifests[0];
     if (buddyTeamsEnabled === false) {
       expect(saved?.crew[0]).not.toHaveProperty("buddyTeamNames");

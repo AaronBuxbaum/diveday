@@ -641,7 +641,7 @@ describe("editing a departure's boat, mode and public sale", () => {
       .values({ name: "Other Reef", slug: "other-reef-hulls", timezone: "America/New_York" })
       .returning();
     if (!other) throw new Error("second shop insert failed");
-    const theirs = await createBoat(db, other.id, "Their Boat", 12);
+    const theirs = await createBoat(db, { shopId: other.id, name: "Their Boat", capacity: 12 });
 
     const outcome = await editTrip(db, shop.id, trip.id, { ...patch(trip), boatId: theirs.id });
 

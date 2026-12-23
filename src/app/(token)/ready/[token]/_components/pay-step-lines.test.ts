@@ -86,30 +86,64 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
   const seat = (claimed: boolean) => ({ claimed, participantType: "diver" as const });
 
   it("says one seat's figure, due at the shop", () => {
-    expect(atShopMoneyLine(t, "en-US", "usd", owes, trip, [])).toBe(
-      "Your seat: $95.00, due at the shop.",
-    );
+    expect(
+      atShopMoneyLine({ t, locale: "en-US", currency: "usd", data: owes, trip, partySeats: [] }),
+    ).toBe("Your seat: $95.00, due at the shop.");
   });
 
   it("counts the lead's unclaimed party seats, and leaves a claimed seat to its claimant", () => {
-    expect(atShopMoneyLine(t, "en-US", "usd", owes, trip, [seat(false), seat(true)])).toBe(
-      "2 seats: $190.00, due at the shop. 1 claimed seat is paid from its own page.",
-    );
+    expect(
+      atShopMoneyLine({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: owes,
+        trip,
+        partySeats: [seat(false), seat(true)],
+      }),
+    ).toBe("2 seats: $190.00, due at the shop. 1 claimed seat is paid from its own page.");
   });
 
   it("says how the desk takes money, when the shop has said (ideas item 21)", () => {
     const desk = { ...owes, shop: { deskPayment: "card_and_cash" as const } };
-    expect(atShopMoneyLine(t, "en-US", "usd", desk, trip, [])).toBe(
-      "Your seat: $95.00, due at the shop. Pay by card or cash when you arrive.",
-    );
-    expect(atShopMoneyLine(t, "en-US", "usd", desk, trip, [seat(false), seat(true)])).toBe(
+    expect(
+      atShopMoneyLine({ t, locale: "en-US", currency: "usd", data: desk, trip, partySeats: [] }),
+    ).toBe("Your seat: $95.00, due at the shop. Pay by card or cash when you arrive.");
+    expect(
+      atShopMoneyLine({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: desk,
+        trip,
+        partySeats: [seat(false), seat(true)],
+      }),
+    ).toBe(
       "2 seats: $190.00, due at the shop. 1 claimed seat is paid from its own page. Pay by card or cash when you arrive.",
     );
   });
 
   it("says nothing when nothing is owed at the shop", () => {
-    expect(atShopMoneyLine(t, "en-US", "usd", { ...owes, owesAtShop: false }, trip, [])).toBeNull();
-    expect(atShopMoneyLine(t, "en-US", "usd", owes, null, [])).toBeNull();
+    expect(
+      atShopMoneyLine({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: { ...owes, owesAtShop: false },
+        trip,
+        partySeats: [],
+      }),
+    ).toBeNull();
+    expect(
+      atShopMoneyLine({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: owes,
+        trip: null,
+        partySeats: [],
+      }),
+    ).toBeNull();
   });
 
   it("still states an unpaid unclaimed guest's fare when the lead has paid", () => {
@@ -122,14 +156,14 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
     };
     const paid = { ...guest, paymentStatus: "paid" };
     expect(
-      atShopMoneyLine(
+      atShopMoneyLine({
         t,
-        "en-US",
-        "usd",
-        { ...owes, owesAtShop: false, paymentsAtShop: true },
+        locale: "en-US",
+        currency: "usd",
+        data: { ...owes, owesAtShop: false, paymentsAtShop: true },
         trip,
-        [guest, paid],
-      ),
+        partySeats: [guest, paid],
+      }),
     ).toBe("1 guest: $95.00, due at the shop.");
   });
 
@@ -142,14 +176,14 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
       differentDeparture: false,
     };
     expect(
-      atShopMoneyLine(
+      atShopMoneyLine({
         t,
-        "en-US",
-        "usd",
-        { ...owes, owesAtShop: false, paymentsAtShop: true },
+        locale: "en-US",
+        currency: "usd",
+        data: { ...owes, owesAtShop: false, paymentsAtShop: true },
         trip,
-        [guest],
-      ),
+        partySeats: [guest],
+      }),
     ).toBe("1 guest: $95.00, due at the shop.");
   });
 
@@ -162,14 +196,14 @@ describe("atShopMoneyLine (fourth UX review, item 5)", () => {
       differentDeparture: false,
     };
     expect(
-      atShopMoneyLine(
+      atShopMoneyLine({
         t,
-        "en-US",
-        "usd",
-        { ...owes, owesAtShop: false, paymentsAtShop: true },
+        locale: "en-US",
+        currency: "usd",
+        data: { ...owes, owesAtShop: false, paymentsAtShop: true },
         trip,
-        [guest],
-      ),
+        partySeats: [guest],
+      }),
     ).toBe("Check with the shop about your guests’ remaining balance.");
   });
 });
@@ -188,17 +222,31 @@ describe("saved rental estimate beside the seat amount", () => {
     trip: { plannedDives: 2, course: null },
   };
   it("adds the saved rental to the seat, not a second per-person fare", () => {
-    const lines = atShopRentalLines(t, "en-US", "usd", data, trip, []);
+    const lines = atShopRentalLines({
+      t,
+      locale: "en-US",
+      currency: "usd",
+      data,
+      trip,
+      partySeats: [],
+    });
     expect(lines).toContain("Your estimated rental: $45.00.");
     expect(lines).toContain(
       "Estimated total at the shop: $135.00. The crew confirms the rental at the dock.",
     );
   });
   it("adds only this diver’s gear to the party fare, never multiplying their fit", () => {
-    const lines = atShopRentalLines(t, "en-US", "usd", data, trip, [
-      { claimed: false, participantType: "diver" },
-      { claimed: true, participantType: "diver" },
-    ]);
+    const lines = atShopRentalLines({
+      t,
+      locale: "en-US",
+      currency: "usd",
+      data,
+      trip,
+      partySeats: [
+        { claimed: false, participantType: "diver" },
+        { claimed: true, participantType: "diver" },
+      ],
+    });
     expect(lines).toContain(
       "Estimated total at the shop: $225.00. The crew confirms the rental at the dock.",
     );
@@ -207,28 +255,42 @@ describe("saved rental estimate beside the seat amount", () => {
     );
   });
   it("does not invent an estimate for an unstated fit, paid seat, or included course gear", () => {
-    expect(atShopRentalLines(t, "en-US", "usd", { ...data, rentalFit: null }, trip, [])).toEqual(
-      [],
-    );
     expect(
-      atShopRentalLines(
+      atShopRentalLines({
         t,
-        "en-US",
-        "usd",
-        { ...data, rentalFit: { ...data.rentalFit, fitStatedAt: null } },
+        locale: "en-US",
+        currency: "usd",
+        data: { ...data, rentalFit: null },
         trip,
-        [],
-      ),
+        partySeats: [],
+      }),
     ).toEqual([]);
-    expect(atShopRentalLines(t, "en-US", "usd", { ...data, owesAtShop: false }, trip, [])).toEqual(
-      [],
-    );
     expect(
-      atShopRentalLines(
+      atShopRentalLines({
         t,
-        "en-US",
-        "usd",
-        {
+        locale: "en-US",
+        currency: "usd",
+        data: { ...data, rentalFit: { ...data.rentalFit, fitStatedAt: null } },
+        trip,
+        partySeats: [],
+      }),
+    ).toEqual([]);
+    expect(
+      atShopRentalLines({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: { ...data, owesAtShop: false },
+        trip,
+        partySeats: [],
+      }),
+    ).toEqual([]);
+    expect(
+      atShopRentalLines({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: {
           ...data,
           trip: {
             ...data.trip,
@@ -236,8 +298,8 @@ describe("saved rental estimate beside the seat amount", () => {
           },
         },
         trip,
-        [],
-      ),
+        partySeats: [],
+      }),
     ).toEqual([]);
   });
   it("does not conceal selected gear whose price the shop has not published", () => {
@@ -246,9 +308,16 @@ describe("saved rental estimate beside the seat amount", () => {
       rentalFit: { ...data.rentalFit, rentsBcd: true },
       shop: { ...data.shop, rentalItems: ["weights", "bcd"] },
     };
-    expect(atShopRentalLines(t, "en-US", "usd", unpriced, trip, [])).toContain(
-      t("ready.rentalEstimateUnpriced"),
-    );
+    expect(
+      atShopRentalLines({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: unpriced,
+        trip,
+        partySeats: [],
+      }),
+    ).toContain(t("ready.rentalEstimateUnpriced"));
   });
   it("discloses an unpriced nitrox fill alongside priced gear", () => {
     const fill = {
@@ -256,18 +325,25 @@ describe("saved rental estimate beside the seat amount", () => {
       wantsNitrox: true,
       shop: { ...data.shop, rentalItems: ["weights", "nitrox"] },
     };
-    expect(atShopRentalLines(t, "en-US", "usd", fill, trip, [])).toContain(
-      t("ready.rentalEstimateUnpriced"),
-    );
+    expect(
+      atShopRentalLines({ t, locale: "en-US", currency: "usd", data: fill, trip, partySeats: [] }),
+    ).toContain(t("ready.rentalEstimateUnpriced"));
   });
   it("keeps an all-unpriced rental visible without inventing a numeric total", () => {
     const unknown = {
       ...data,
       shop: { ...data.shop, rentalPricing: { ...data.shop.rentalPricing, perItemCents: {} } },
     };
-    expect(atShopRentalLines(t, "en-US", "usd", unknown, trip, [])).toEqual([
-      t("ready.rentalEstimateUnpricedOnly"),
-    ]);
+    expect(
+      atShopRentalLines({
+        t,
+        locale: "en-US",
+        currency: "usd",
+        data: unknown,
+        trip,
+        partySeats: [],
+      }),
+    ).toEqual([t("ready.rentalEstimateUnpricedOnly")]);
   });
 });
 

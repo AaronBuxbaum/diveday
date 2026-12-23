@@ -17,7 +17,12 @@ const ctx = fileScopedShopContext();
 /** ADR 20260906-before-you-ask, decision 3: the card's facts come from the home's own readers. */
 describe("paletteAnswerFacts", () => {
   it("finds the departure a diver is next on, with the readiness the roster shows", async () => {
-    const results = await searchShop(ctx.db, ctx.shop.id, "priya", ctx.shop.timezone, "en-US");
+    const results = await searchShop(ctx.db, {
+      shopId: ctx.shop.id,
+      rawQuery: "priya",
+      timeZone: ctx.shop.timezone,
+      locale: "en-US",
+    });
     const [priya] = results.divers;
     if (!priya) throw new Error("seed has no Priya");
     const facts = await paletteAnswerFacts(ctx.db, {
@@ -98,7 +103,7 @@ describe("paletteAnswerFacts", () => {
     const deleted = await makeTrip("Palette deleted", new Date("2031-11-02T16:00:00.000Z"));
     const { to } = shopDaysBounds(date, date, timeZone);
     await makeTrip("Palette next day boundary", to);
-    await setTripStatus(db, shop.id, cancelled.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: cancelled.id, status: "cancelled" });
     await db
       .update(tripsWithDeleted)
       .set({ deletedAt: now })
@@ -304,7 +309,11 @@ describe("paletteAnswerFacts", () => {
   });
 
   it("reports the boat's remaining passenger capacity after assigned crew", async () => {
-    const boat = await createBoat(ctx.db, ctx.shop.id, "Eight total occupants", 8);
+    const boat = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Eight total occupants",
+      capacity: 8,
+    });
     const startsAt = new Date("2031-08-01T12:00:00Z");
     const trip = await createTrip(ctx.db, {
       shopId: ctx.shop.id,

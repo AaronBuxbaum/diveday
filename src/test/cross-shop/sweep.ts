@@ -57,12 +57,20 @@ type Callable = (db: AppDb, ...args: unknown[]) => unknown;
 /** Call `fn` as `perspective` inside a rolled-back savepoint and judge the answer. */
 export async function sweepCall(
   db: AppDb,
-  fixture: Pick<TwoShops, "a" | "fingerprint" | "changedTables" | "crossLinks" | "writeCount">,
-  fn: DbFunction,
-  call: Callable,
-  perspective: Perspective,
-  /** Arguments written by hand, for a function whose type discovery cannot read. */
-  handFilled?: HandFill,
+  {
+    fixture,
+    fn,
+    call,
+    perspective,
+    handFilled,
+  }: {
+    fixture: Pick<TwoShops, "a" | "fingerprint" | "changedTables" | "crossLinks" | "writeCount">;
+    fn: DbFunction;
+    call: Callable;
+    perspective: Perspective;
+    /** Arguments written by hand, for a function whose type discovery cannot read. */
+    handFilled?: HandFill;
+  },
 ): Promise<CallOutcome> {
   const key = functionKey(fn);
   const args = handFilled ? handFilled(perspective) : argumentsFor(fn, perspective);

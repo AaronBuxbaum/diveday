@@ -86,7 +86,12 @@ async function signWaiver(seat: Awaited<ReturnType<typeof paidSeat>>) {
 }
 
 const sheetFor = (seat: Awaited<ReturnType<typeof paidSeat>>) =>
-  getDisputeSheet(seat.db, seat.shop.id, seat.order.id, seat.shop.name, "UTC");
+  getDisputeSheet(seat.db, {
+    shopId: seat.shop.id,
+    orderId: seat.order.id,
+    shopName: seat.shop.name,
+    timezone: "UTC",
+  });
 
 describe("getDisputeSheet", () => {
   it("assembles the order, signature, check-in and roll call for one seat", async () => {
@@ -324,7 +329,11 @@ describe("getDisputeSheet", () => {
           ),
         );
     expect(
-      await recordDisputeSheetOpened(seat.db, seat.shop.id, seat.order.id, seat.staff.id),
+      await recordDisputeSheetOpened(seat.db, {
+        shopId: seat.shop.id,
+        orderId: seat.order.id,
+        actorPersonId: seat.staff.id,
+      }),
     ).toBe(true);
     expect(await lines()).toHaveLength(1);
     await seat.db
@@ -332,7 +341,11 @@ describe("getDisputeSheet", () => {
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Mx Booked Stranger" })
       .where(eq(bookings.id, seat.entry.booking.id));
     expect(
-      await recordDisputeSheetOpened(seat.db, seat.shop.id, seat.order.id, seat.staff.id),
+      await recordDisputeSheetOpened(seat.db, {
+        shopId: seat.shop.id,
+        orderId: seat.order.id,
+        actorPersonId: seat.staff.id,
+      }),
     ).toBe(false);
     expect(await lines()).toHaveLength(1);
   });
@@ -344,8 +357,22 @@ describe("getDisputeSheet", () => {
       .values({ name: "Elsewhere Diving", slug: "elsewhere-dispute", timezone: "UTC" })
       .returning({ id: shops.id });
     if (!other) throw new Error("shop insert failed");
-    expect(await getDisputeSheet(seat.db, other.id, seat.order.id, "Elsewhere", "UTC")).toBeNull();
-    expect(await getDisputeSheet(seat.db, seat.shop.id, "not-a-uuid", "x", "UTC")).toBeNull();
+    expect(
+      await getDisputeSheet(seat.db, {
+        shopId: other.id,
+        orderId: seat.order.id,
+        shopName: "Elsewhere",
+        timezone: "UTC",
+      }),
+    ).toBeNull();
+    expect(
+      await getDisputeSheet(seat.db, {
+        shopId: seat.shop.id,
+        orderId: "not-a-uuid",
+        shopName: "x",
+        timezone: "UTC",
+      }),
+    ).toBeNull();
 
     await seat.db.update(orders).set({ bookingId: null }).where(eq(orders.id, seat.order.id));
     expect(await sheetFor(seat)).toBeNull();

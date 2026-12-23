@@ -139,16 +139,16 @@ for (const role of ["diver", "crew"] as const) {
     ).toMatchObject({ ok: true });
     const manifest = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
     if (!manifest) throw new Error("fixture missing manifest");
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: shop.slug,
         name: shop.name,
         timezone: shop.timezone,
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      () => "",
-    );
+      resolveBlockerText: () => "",
+    });
     const copy: OfflineManifestSnapshot = {
       version: OFFLINE_MANIFEST_RECORD_VERSION,
       ...payload,

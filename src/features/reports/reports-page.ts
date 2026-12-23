@@ -55,7 +55,14 @@ export async function getReportsMonth(
       baselineWindow
         ? getMonthlyReport(db, shopId, baselineWindow.start, baselineWindow.end, shopMoney)
         : Promise.resolve(null),
-      getMonthMoneyDetail(db, shopId, start, end, now, shopMoney, month),
+      getMonthMoneyDetail(db, {
+        shopId,
+        startUtc: start,
+        endUtc: end,
+        now,
+        shopMoney,
+        payoutMonth: month,
+      }),
       // The departures that left with empty seats, on the debrief's own rule.
       getMonthDeparturesWithEmptySeats(db, shopId, { startUtc: start, endUtc: end }, now),
       underWay ? getMonthlyReport(db, shopId, start, now, shopMoney) : null,

@@ -153,13 +153,12 @@ export async function seatPaidByTwoCheckouts(
         });
         return;
       }
-      await markCheckoutPaidBySessionId(
-        on,
-        checkouts[name].stripeSessionId,
-        ACCOUNT,
-        checkouts[name].totalCents,
-        0,
-      );
+      await markCheckoutPaidBySessionId(on, {
+        stripeSessionId: checkouts[name].stripeSessionId,
+        expectedAccountId: ACCOUNT,
+        settledTotalCents: checkouts[name].totalCents,
+        settledTaxCents: 0,
+      });
     },
     refunded: async (name, cumulativeCents, on = db) => {
       advanceClock();

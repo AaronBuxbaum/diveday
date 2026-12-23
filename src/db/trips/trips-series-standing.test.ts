@@ -254,7 +254,12 @@ describe("a run's standing crew (2026-10-12): applied per date, never assumed", 
     });
     if (!calledOff) throw new Error("charter not created");
     expect(await setTripCrew(run.db, run.shop.id, calledOff.id, [run.crew.other])).toBe(true);
-    await setTripStatus(run.db, run.shop.id, calledOff.id, "cancelled", run.now);
+    await setTripStatus(run.db, {
+      shopId: run.shop.id,
+      tripId: calledOff.id,
+      status: "cancelled",
+      now: run.now,
+    });
 
     await rollSeriesForward(
       run.db,

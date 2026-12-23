@@ -580,9 +580,7 @@ export async function openMissingAlerts(
 /** Whether this person may start a report here; the write re-checks. */
 export async function mayStartTripIncidentReport(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<boolean> {
   return mayStartIncidentReport(await loadIncidentViewer(db, shopId, tripId, personId));
 }
@@ -964,9 +962,11 @@ export type IncidentReportView = {
 /** One readable report, or null for foreign, missing or unreadable alike. */
 export async function getIncidentReport(
   db: DbExecutor,
-  shopId: string,
-  reportId: string,
-  viewerPersonId: string,
+  {
+    shopId,
+    reportId,
+    viewerPersonId,
+  }: { shopId: string; reportId: string; viewerPersonId: string },
 ): Promise<IncidentReportView | null> {
   const filers = alias(includingRemoved(peopleWithRemoved), "incident_filers");
   const finders = alias(includingRemoved(peopleWithRemoved), "incident_finders");
@@ -1168,9 +1168,7 @@ function toLine(row: {
 /** A departure's reports this viewer may see, and whether they may start one. */
 export async function listTripIncidentReports(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  viewerPersonId: string,
+  { shopId, tripId, viewerPersonId }: { shopId: string; tripId: string; viewerPersonId: string },
 ): Promise<{ mayStart: boolean; reports: IncidentReportLine[] }> {
   const viewer = await loadIncidentViewer(db, shopId, tripId, viewerPersonId);
   if (viewer.roles === null) return { mayStart: false, reports: [] };
@@ -1265,9 +1263,7 @@ export type DepartureLogIncidentReport = {
 /** A departure's reports for its log, metadata only, owners and managers only. */
 export async function listDepartureLogIncidentReports(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  viewerPersonId: string,
+  { shopId, tripId, viewerPersonId }: { shopId: string; tripId: string; viewerPersonId: string },
 ): Promise<DepartureLogIncidentReport[] | null> {
   const roles = await loadActiveStaffRoles(db, shopId, viewerPersonId);
   if (
@@ -1399,12 +1395,14 @@ async function listIncidentShopStaffChoices(
 /** One report's page and, for a writable draft, its pickers; null when unreadable or not on `tripId`. */
 export async function getIncidentReportPage(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  reportId: string,
-  personId: string,
+  {
+    shopId,
+    tripId,
+    reportId,
+    personId,
+  }: { shopId: string; tripId: string; reportId: string; personId: string },
 ) {
-  const report = await getIncidentReport(db, shopId, reportId, personId);
+  const report = await getIncidentReport(db, { shopId, reportId, viewerPersonId: personId });
   if (!report || report.tripId !== tripId) return null;
   const editing = report.status === "draft" && report.mayWrite;
   const [diveSites, seats, crew, shopStaff] = editing

@@ -69,7 +69,13 @@ describe("restoreBooking (undo of a roster removal)", () => {
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("already_active");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
     expect(row?.status).toBe("booked");
-    expect(await standingArrivalStatus(db, shop.id, open.id, booked.bookingId)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: open.id,
+        bookingId: booked.bookingId,
+      }),
+    ).toBe("arrived");
   });
 
   it("scopes to the shop and reports unknown bookings", async () => {
@@ -378,7 +384,7 @@ describe("restoreBooking (undo of a roster removal)", () => {
     const booked = await bookVisitor(db, shop.id, open.id);
     if (!booked.ok) throw new Error("setup booking failed");
     await cancelBooking(db, shop.id, booked.bookingId);
-    await setTripStatus(db, shop.id, open.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
 
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("trip_cancelled");
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
@@ -437,7 +443,7 @@ describe("restoreBooking (undo of a roster removal)", () => {
     await cancelBooking(db, shop.id, booked.bookingId);
 
     // Stood down, so the undo has nowhere to land...
-    await setTripStatus(db, shop.id, open.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
     expect(await restoreBooking(db, shop.id, booked.bookingId)).toBe("trip_cancelled");
     // ...and back on, so it does. This is the whole reason the refusal is
     // allowed to be a refusal: the notice tells the crew to reinstate the trip

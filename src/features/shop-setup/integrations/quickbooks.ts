@@ -499,11 +499,19 @@ async function ensureQuickBooksItem(
 
 export async function deliverQuickBooksEvent(
   db: DbExecutor,
-  integration: ShopIntegration,
-  event: IntegrationEvent,
-  config: QuickBooksConfig,
-  fetchImpl: QuickBooksFetch = fetch,
-  deliverySignal?: AbortSignal,
+  {
+    integration,
+    event,
+    config,
+    fetchImpl = fetch,
+    deliverySignal,
+  }: {
+    integration: ShopIntegration;
+    event: IntegrationEvent;
+    config: QuickBooksConfig;
+    fetchImpl?: QuickBooksFetch;
+    deliverySignal?: AbortSignal;
+  },
 ): Promise<{ status: "delivered" } | { status: "failed"; code: string; retryable: boolean }> {
   if (event.eventType === "order.voided") {
     return voidQuickBooksSalesReceipt(db, integration, event, config, fetchImpl, deliverySignal);

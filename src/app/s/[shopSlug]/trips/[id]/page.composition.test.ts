@@ -45,7 +45,7 @@ describe("the trip page's gates", () => {
     expect(SOURCE).not.toContain("getBookingForTrip(");
     expect(READS_SOURCE.split("getBookingForTrip(").length - 1).toBe(1);
     expect(READS_SOURCE).toMatch(
-      /\(capability\) =>\s*capability \? getBookingForTrip\(db, shop\.id, tripId, capability\.bookingId\) : null,/,
+      /\(capability\) =>\s*capability\s*\? getBookingForTrip\(db, \{ shopId: shop\.id, tripId, bookingId: capability\.bookingId \}\)\s*: null,/,
     );
     expect(READS_SOURCE).toContain(
       "isEmbed || !shop.reviewsEnabled ? null : getShopReviewAggregate(db, shop.id)",

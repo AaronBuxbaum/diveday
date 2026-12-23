@@ -83,10 +83,14 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
         payload: { ...orderPayload(5000, 5000), customer: null },
       });
       if (!event) throw new Error("event fixture failed");
-      expect(await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl)).toEqual({
+      expect(
+        await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl }),
+      ).toEqual({
         status: "delivered",
       });
-      expect(await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl)).toEqual({
+      expect(
+        await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl }),
+      ).toEqual({
         status: "delivered",
       });
     }
@@ -138,10 +142,14 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     });
     if (!first || !second) throw new Error("event fixture failed");
 
-    expect(await deliverQuickBooksEvent(db, integration, first, CONFIG, fetchImpl)).toEqual({
+    expect(
+      await deliverQuickBooksEvent(db, { integration, event: first, config: CONFIG, fetchImpl }),
+    ).toEqual({
       status: "delivered",
     });
-    expect(await deliverQuickBooksEvent(db, integration, second, CONFIG, fetchImpl)).toEqual({
+    expect(
+      await deliverQuickBooksEvent(db, { integration, event: second, config: CONFIG, fetchImpl }),
+    ).toEqual({
       status: "delivered",
     });
 
@@ -172,8 +180,8 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     });
     if (!event) throw new Error("event fixture failed");
 
-    await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl);
-    await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl);
+    await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl });
+    await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl });
 
     expect(calls).toBe(1);
   });
@@ -199,8 +207,8 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     });
     if (!event) throw new Error("event fixture failed");
 
-    await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl);
-    await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl);
+    await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl });
+    await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl });
 
     expect(calls).toBe(1);
   });
@@ -223,7 +231,9 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     });
     if (!event) throw new Error("event fixture failed");
 
-    expect(await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl)).toEqual({
+    expect(
+      await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl }),
+    ).toEqual({
       status: "failed",
       code: "quickbooks_payload_invalid",
       retryable: false,
@@ -255,7 +265,13 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     });
 
     await expect(
-      deliverQuickBooksEvent(db, integration, event, CONFIG, fetchMock, controller.signal),
+      deliverQuickBooksEvent(db, {
+        integration,
+        event,
+        config: CONFIG,
+        fetchImpl: fetchMock,
+        deliverySignal: controller.signal,
+      }),
     ).rejects.toThrow("Integration delivery deadline exceeded");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -284,7 +300,12 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
     const fetchMock = vi.fn(async () => {
       throw new IntegrationDeliveryDeadlineError();
     });
-    const result = await deliverQuickBooksEvent(db, expired, event, CONFIG, fetchMock);
+    const result = await deliverQuickBooksEvent(db, {
+      integration: expired,
+      event,
+      config: CONFIG,
+      fetchImpl: fetchMock,
+    });
 
     expect(result).toEqual({
       status: "failed",
@@ -348,7 +369,9 @@ describe("deliverQuickBooksEvent — voids", () => {
     const event = await voidEvent(db, shop.id);
     const { calls, fetchImpl } = recordingFetch();
 
-    expect(await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl)).toEqual({
+    expect(
+      await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl }),
+    ).toEqual({
       status: "delivered",
     });
     expect(calls).toHaveLength(2);
@@ -359,7 +382,7 @@ describe("deliverQuickBooksEvent — voids", () => {
     expect(calls[1]?.body).toEqual({ Id: "55", SyncToken: "3", sparse: true });
 
     // A redelivered void is a no-op.
-    await deliverQuickBooksEvent(db, integration, event, CONFIG, fetchImpl);
+    await deliverQuickBooksEvent(db, { integration, event, config: CONFIG, fetchImpl });
     expect(calls).toHaveLength(2);
   });
 
@@ -368,13 +391,12 @@ describe("deliverQuickBooksEvent — voids", () => {
     const integration = await connectedIntegration(db, shop.id);
     const { calls, fetchImpl } = recordingFetch();
     expect(
-      await deliverQuickBooksEvent(
-        db,
+      await deliverQuickBooksEvent(db, {
         integration,
-        await voidEvent(db, shop.id),
-        CONFIG,
+        event: await voidEvent(db, shop.id),
+        config: CONFIG,
         fetchImpl,
-      ),
+      }),
     ).toEqual({ status: "delivered" });
     expect(calls).toHaveLength(0);
   });
@@ -395,8 +417,10 @@ describe("deliverQuickBooksEvent — voids", () => {
     const { calls, fetchImpl } = recordingFetch();
 
     // The void delivered first (the paid one was still retrying): nothing booked, nothing to undo.
-    await deliverQuickBooksEvent(db, integration, voided, CONFIG, fetchImpl);
-    expect(await deliverQuickBooksEvent(db, integration, paid, CONFIG, fetchImpl)).toEqual({
+    await deliverQuickBooksEvent(db, { integration, event: voided, config: CONFIG, fetchImpl });
+    expect(
+      await deliverQuickBooksEvent(db, { integration, event: paid, config: CONFIG, fetchImpl }),
+    ).toEqual({
       status: "delivered",
     });
     expect(calls).toHaveLength(0);

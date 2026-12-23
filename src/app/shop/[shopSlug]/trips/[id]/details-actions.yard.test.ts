@@ -21,7 +21,7 @@ import { saveDetailsSection } from "./details-actions";
 
 async function hullInTheYard(name: string, from: string, until: string) {
   const { db, shop } = ctx;
-  const boat = await createBoat(db, shop.id, name, 12);
+  const boat = await createBoat(db, { shopId: shop.id, name, capacity: 12 });
   await db
     .update(boats)
     .set({ outOfServiceFrom: from, outOfServiceUntil: until, outOfServiceReason: "Survey" })

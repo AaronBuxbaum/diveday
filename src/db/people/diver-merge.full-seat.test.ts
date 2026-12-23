@@ -263,7 +263,11 @@ describe("diver record merge, a seat that is already over", () => {
       status: "cancelled",
     });
 
-    const preview = await getDiverMergePreview(db, shop.id, duplicate.id, kept.personId);
+    const preview = await getDiverMergePreview(db, {
+      shopId: shop.id,
+      personId: duplicate.id,
+      survivorId: kept.personId,
+    });
     expect(preview?.refusal).toBeNull();
     expect(
       await mergeDiverRecords({
@@ -296,7 +300,11 @@ describe("diver record merge, a seat that is already over", () => {
     });
     expect((await merge(f)).ok).toBe(true);
 
-    const log = await getIncidentExport(f.db, f.shop.id, f.trip.id, f.owner.id);
+    const log = await getIncidentExport(f.db, {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      generatedByPersonId: f.owner.id,
+    });
     const names = (log?.timeline ?? []).flatMap((entry) =>
       "subjectName" in entry ? [entry.subjectName] : [],
     );
@@ -349,7 +357,11 @@ describe("diver record merge, a seat that is already over", () => {
       .where(eq(peopleWithRemoved.id, f.survivor.id));
     expect((await merge(f)).ok).toBe(true);
 
-    const log = await getIncidentExport(f.db, f.shop.id, f.trip.id, f.owner.id);
+    const log = await getIncidentExport(f.db, {
+      shopId: f.shop.id,
+      tripId: f.trip.id,
+      generatedByPersonId: f.owner.id,
+    });
     const logNames = (log?.timeline ?? []).flatMap((entry) =>
       "subjectName" in entry ? [entry.subjectName] : [],
     );

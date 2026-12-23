@@ -29,7 +29,11 @@ describe("a departure's assigned hull", () => {
       .insert(shops)
       .values({ name: "Other Shop", slug: "other-shop-hull", timezone: "America/New_York" })
       .returning({ id: shops.id });
-    const theirBoat = await createBoat(db, other.id, "Their Reef Runner", 6);
+    const theirBoat = await createBoat(db, {
+      shopId: other.id,
+      name: "Their Reef Runner",
+      capacity: 6,
+    });
 
     const trip = await createTrip(db, {
       shopId: shop.id,
@@ -49,7 +53,7 @@ describe("a departure's assigned hull", () => {
 
   it("accepts the shop's own hull", async () => {
     const { db, shop } = ctx;
-    const ours = await createBoat(db, shop.id, "Our Reef Runner", 6);
+    const ours = await createBoat(db, { shopId: shop.id, name: "Our Reef Runner", capacity: 6 });
 
     const trip = await createTrip(db, {
       shopId: shop.id,

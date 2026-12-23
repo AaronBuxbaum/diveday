@@ -41,8 +41,9 @@ export const showSeatMedicalAlertAction = defineAnswer({
     const trip = uuidParam(bound.tripId);
     const seat = uuidParam(bound.bookingId);
     if (!trip || !seat) return { ok: false };
-    if (!(await canPersonReadMedicalAlertOnTrip(db, shopId, personId, trip))) return { ok: false };
-    const alert = await medicalAlertForSeat(db, shopId, trip, seat);
+    if (!(await canPersonReadMedicalAlertOnTrip(db, { shopId, personId, tripId: trip })))
+      return { ok: false };
+    const alert = await medicalAlertForSeat(db, { shopId, tripId: trip, bookingId: seat });
     if (!alert) return { ok: false };
     const recorded = await recordMedicalAlertTrailLine(db, {
       shopId,

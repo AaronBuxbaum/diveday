@@ -63,7 +63,7 @@ async function stranded() {
   const { db, shop } = ctx;
   const off = await departure(db, shop.id, "Called-off reef", 2 * DAY_MS);
   const nora = await seat(db, shop.id, off.id, "Nora Quinn");
-  await setTripStatus(db, shop.id, off.id, "cancelled");
+  await setTripStatus(db, { shopId: shop.id, tripId: off.id, status: "cancelled" });
   return { db, shop, off, nora };
 }
 
@@ -192,6 +192,6 @@ describe("the ask from the cancelled card", () => {
         bookingId: nora.bookingId,
       }),
     ).toMatchObject({ ok: true, owedCents: 0 });
-    expect(await hasMoveAsk(db, shop.id, nora.bookingId)).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId: nora.bookingId })).toBe(false);
   });
 });

@@ -15,7 +15,11 @@ export async function PageBody({
   surface: { session, db, shop },
   params: { shopSlug, id: tripId },
 }: StaffPageBodyProps<{ shopSlug: string; id: string }>) {
-  const result = await getHowItWentPage(db, shop.id, tripId, session.user.personId);
+  const result = await getHowItWentPage(db, {
+    shopId: shop.id,
+    tripId,
+    personId: session.user.personId,
+  });
   if (!result.allowed) redirect(noticeUrl(shopPath(shopSlug), "log-not-authorized"));
   if (!result.page) notFound();
   const locale = await requestLocale(shop.defaultLocale);

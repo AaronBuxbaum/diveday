@@ -42,14 +42,13 @@ it.each([
     [dayBefore, 0],
     [dayOf, 1],
   ] as const) {
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock({ timezone }, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock({ timezone }, now),
+      personId: undefined,
+      t: staffTranslator("en-US"),
+    });
     const requests = work.actions.filter((action) => action.helpRequest?.requestId === requestId);
     expect(requests).toHaveLength(expectedCount);
     if (expectedCount === 1) {

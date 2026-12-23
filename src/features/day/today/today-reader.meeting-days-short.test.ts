@@ -65,17 +65,15 @@ describe("a two-day course shorter than 24 hours", () => {
         evidence.trips.map((t) => t.id),
         instant,
       ).toEqual([trip.id]);
-      const work = await getTodayWork(
-        db,
-        s.id,
-        s.slug,
+      const work = await getTodayWork(db, {
+        shopId: s.id,
+        shopSlug: s.slug,
         clock,
-        undefined,
-        staffTranslator("en-US"),
-        undefined,
-        false,
+        personId: undefined,
+        t: staffTranslator("en-US"),
+        includeOpsAlerts: false,
         evidence,
-      );
+      });
       const day = await getShopDayDepartures(db, s.id, ZONE, at, evidence);
       const board = await todaysDepartures(db, s.id, clock);
       expect(

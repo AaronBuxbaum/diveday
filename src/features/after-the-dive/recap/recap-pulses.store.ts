@@ -197,9 +197,7 @@ export async function listOpenRecapPulses(
  */
 export async function markRecapPulseAddressed(
   db: AppDb,
-  shopId: string,
-  pulseId: string,
-  actorPersonId: string,
+  { shopId, pulseId, actorPersonId }: { shopId: string; pulseId: string; actorPersonId: string },
 ): Promise<boolean> {
   if (!isUuid(pulseId) || !isUuid(actorPersonId)) return false;
   const updated = await db

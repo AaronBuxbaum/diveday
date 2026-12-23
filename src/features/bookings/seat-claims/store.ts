@@ -183,9 +183,9 @@ function deadClaimCause(
 /** A checked-in seat is not claimed from under the person at the counter. Read from the arrival trail; status says nothing about arrival. */
 async function seatSeenAtDesk(
   db: DbExecutor,
-  booking: Pick<typeof bookings.$inferSelect, "id" | "shopId" | "tripId">,
+  { shopId, tripId, id }: Pick<typeof bookings.$inferSelect, "id" | "shopId" | "tripId">,
 ): Promise<boolean> {
-  return hasArrived(await standingArrivalStatus(db, booking.shopId, booking.tripId, booking.id));
+  return hasArrived(await standingArrivalStatus(db, { shopId, tripId, bookingId: id }));
 }
 
 function claimableNow(

@@ -98,7 +98,13 @@ describe("a counter arrival queued with no signal", () => {
       }),
     ).resolves.toMatchObject({ ok: true, bookingId: booking.id });
 
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
 
     // The sync response never reached the boat and the batch was sent again.
     await expect(
@@ -279,7 +285,13 @@ describe("a counter arrival queued with no signal", () => {
     expect(outcome).toEqual({ ok: false, reason: "retraction_superseded" });
 
     // The desk's sighting stands. The diver is still checked in.
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
   });
 
   it("applies an undo that still names the statement standing", async () => {
@@ -424,7 +436,13 @@ describe("a counter arrival queued with no signal", () => {
       }),
     ).resolves.toMatchObject({ ok: true, bookingId: booking.id });
 
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
   });
 
   /**
@@ -516,7 +534,13 @@ describe("a counter arrival queued with no signal", () => {
       }),
     ).resolves.toEqual({ ok: false, reason: "boarded" });
 
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
     const arrivals = await db
       .select()
       .from(bookingArrivalEvents)

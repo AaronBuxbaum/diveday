@@ -540,7 +540,9 @@ describe("undoBookingNoShow", () => {
     ).toMatchObject({ ok: true });
     expect(await statusOf(ctx.db, ctx.bookingId)).toBe("booked");
     const { db, shop, trip, bookingId } = ctx;
-    expect(await standingArrivalStatus(db, shop.id, trip.id, bookingId)).toBe("arrived");
+    expect(await standingArrivalStatus(db, { shopId: shop.id, tripId: trip.id, bookingId })).toBe(
+      "arrived",
+    );
     expect(await heldSeats(ctx.db, ctx.trip.id)).toBe(seatsBefore);
   });
 
@@ -695,7 +697,9 @@ describe("undoBookingNoShow", () => {
   it("refuses an undo onto a departure the shop canceled in between", async () => {
     const { db, shop, trip, staffId, bookingId, now } = await context();
     await markBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now });
-    expect(await setTripStatus(db, shop.id, trip.id, "cancelled")).toBeTruthy();
+    expect(
+      await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" }),
+    ).toBeTruthy();
 
     expect(
       await undoBookingNoShow(db, { shopId: shop.id, bookingId, recordedByPersonId: staffId, now }),

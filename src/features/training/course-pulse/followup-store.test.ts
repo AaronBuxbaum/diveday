@@ -32,7 +32,11 @@ async function fixture() {
     .update(bookings)
     .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Student awaiting identity check" })
     .where(eq(bookings.id, seat.booking.id));
-  const pulse = await getCoursePulse(db, shop.id, course.id, owner.person.id);
+  const pulse = await getCoursePulse(db, {
+    shopId: shop.id,
+    tripId: course.id,
+    personId: owner.person.id,
+  });
   const student = pulse?.rows.find((row) => row.items.length);
   if (!student) throw new Error("Missing student with preparation to finish");
   return {
@@ -74,7 +78,11 @@ describe("course preparation follow-up ownership", () => {
       .update(userAccounts)
       .set({ status: "disabled" })
       .where(eq(userAccounts.personId, input.personId));
-    let pulse = await getCoursePulse(db, shop.id, course.id, manager.person.id);
+    let pulse = await getCoursePulse(db, {
+      shopId: shop.id,
+      tripId: course.id,
+      personId: manager.person.id,
+    });
     expect(pulse?.followupByBooking.get(input.bookingId)).toMatchObject({
       ownerId: input.personId,
       canRelease: true,
@@ -83,7 +91,11 @@ describe("course preparation follow-up ownership", () => {
       .update(peopleWithRemoved)
       .set({ deletedAt: nowDate() })
       .where(eq(peopleWithRemoved.id, input.personId));
-    pulse = await getCoursePulse(db, shop.id, course.id, manager.person.id);
+    pulse = await getCoursePulse(db, {
+      shopId: shop.id,
+      tripId: course.id,
+      personId: manager.person.id,
+    });
     expect(pulse?.followupByBooking.get(input.bookingId)).toMatchObject({
       ownerId: input.personId,
       ownerName: null,
@@ -116,7 +128,11 @@ describe("course preparation follow-up ownership", () => {
   it("claims and releases work, preserving source preparedness and an atomic activity trail", async () => {
     const { db, shop, course, student, input } = await fixture();
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: true });
-    const pulse = await getCoursePulse(db, shop.id, course.id, input.personId);
+    const pulse = await getCoursePulse(db, {
+      shopId: shop.id,
+      tripId: course.id,
+      personId: input.personId,
+    });
     expect(pulse?.rows.find((row) => row.bookingId === student.bookingId)).toEqual(student);
     expect(pulse?.followupByBooking.get(student.bookingId)).toMatchObject({
       ownerId: input.personId,
@@ -129,9 +145,9 @@ describe("course preparation follow-up ownership", () => {
       await claimCourseFollowup(db, { ...input, intent: "release", expectedRevision: 1 }),
     ).toEqual({ ok: true });
     expect(
-      (await getCoursePulse(db, shop.id, course.id, input.personId))?.followupByBooking.get(
-        student.bookingId,
-      ),
+      (
+        await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: input.personId })
+      )?.followupByBooking.get(student.bookingId),
     ).toMatchObject({ ownerId: null, at: null, revision: 2 });
     const audit = await db
       .select()

@@ -187,7 +187,12 @@ describe("the cross-shop sweep", () => {
     const canaries = readFunctions({ "canary.ts": CANARY_SOURCE });
     const canary = async (name: string) => {
       const fn = canaries.find((candidate) => candidate.name === name) as DbFunction;
-      return sweepCall(ctx.db, fixture, fn, CANARIES[name] as Callable, fixture.asB);
+      return sweepCall(ctx.db, {
+        fixture,
+        fn,
+        call: CANARIES[name] as Callable,
+        perspective: fixture.asB,
+      });
     };
     const read = await canary("leakyRead");
     expect(read.evidence.length, "a cross-shop read is caught").toBeGreaterThan(0);
@@ -211,9 +216,21 @@ describe("the cross-shop sweep", () => {
     let sawShopA = 0;
     for (const { fn, handFilled } of of("swept")) {
       const call = await implementation(fn);
-      const asB = await sweepCall(ctx.db, fixture, fn, call, fixture.asB, handFilled);
+      const asB = await sweepCall(ctx.db, {
+        fixture,
+        fn,
+        call,
+        perspective: fixture.asB,
+        handFilled,
+      });
       if (leaked(asB)) leaks.push(describeLeak(asB));
-      const asA = await sweepCall(ctx.db, fixture, fn, call, fixture.asA, handFilled);
+      const asA = await sweepCall(ctx.db, {
+        fixture,
+        fn,
+        call,
+        perspective: fixture.asA,
+        handFilled,
+      });
       if (asA.evidence.length > 0) sawShopA++;
       if (asA.evidence.length === 0 && asA.changed.length === 0 && asA.shape === asB.shape) {
         unproven.push(`| ${asA.key} | ${asA.error ?? asA.answer} |`);

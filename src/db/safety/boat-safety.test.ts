@@ -75,19 +75,32 @@ async function otherShop(db: AppDb) {
 describe("boat papers", () => {
   it("round-trips the certificate and the three paper dates", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Paper Hull", 12, null, {
-      certifiedPassengers: 14,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: "2027-03-01",
-      registrationExpiresOn: "2027-01-31",
-      insuranceExpiresOn: null,
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Paper Hull",
+      capacity: 12,
+      description: null,
+      papers: {
+        certifiedPassengers: 14,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: "2027-03-01",
+        registrationExpiresOn: "2027-01-31",
+        insuranceExpiresOn: null,
+      },
     });
     expect(boat).toMatchObject({ certifiedPassengers: 14, inspectionDueOn: "2027-03-01" });
 
-    await editBoat(db, shop.id, boat.id, "Paper Hull", 12, null, {
-      ...PAPERS_CLEAR,
-      insuranceExpiresOn: "2026-12-31",
+    await editBoat(db, {
+      shopId: shop.id,
+      boatId: boat.id,
+      name: "Paper Hull",
+      capacity: 12,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        insuranceExpiresOn: "2026-12-31",
+      },
     });
     expect(await getBoatById(db, shop.id, boat.id)).toMatchObject({
       certifiedPassengers: null,
@@ -98,18 +111,30 @@ describe("boat papers", () => {
 
   it("leaves the papers alone when an edit does not carry them", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Kept Papers", 12, null, {
-      ...PAPERS_CLEAR,
-      certifiedPassengers: 10,
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Kept Papers",
+      capacity: 12,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        certifiedPassengers: 10,
+      },
     });
-    await editBoat(db, shop.id, boat.id, "Kept Papers II", 12);
+    await editBoat(db, { shopId: shop.id, boatId: boat.id, name: "Kept Papers II", capacity: 12 });
     expect((await getBoatById(db, shop.id, boat.id))?.certifiedPassengers).toBe(10);
   });
 
   it("refuses a certificate that allows nobody aboard", async () => {
     const { db, shop } = ctx;
     await expect(
-      createBoat(db, shop.id, "Zero Hull", 6, null, { ...PAPERS_CLEAR, certifiedPassengers: 0 }),
+      createBoat(db, {
+        shopId: shop.id,
+        name: "Zero Hull",
+        capacity: 6,
+        description: null,
+        papers: { ...PAPERS_CLEAR, certifiedPassengers: 0 },
+      }),
     ).rejects.toThrow();
   });
 });
@@ -117,7 +142,7 @@ describe("boat papers", () => {
 describe("aboard a boat", () => {
   it("hangs safety kit on one of this shop's live boats", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Kit Hull", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Kit Hull", capacity: 12 });
     const aed = await kit(db, shop.id, {
       kind: "aed",
       label: "AED kit hull",
@@ -129,8 +154,8 @@ describe("aboard a boat", () => {
   it("refuses another shop's boat, and a deleted one", async () => {
     const { db, shop } = ctx;
     const other = await otherShop(db);
-    const theirs = await createBoat(db, other.id, "Their Hull", 12);
-    const gone = await createBoat(db, shop.id, "Gone Hull", 12);
+    const theirs = await createBoat(db, { shopId: other.id, name: "Their Hull", capacity: 12 });
+    const gone = await createBoat(db, { shopId: shop.id, name: "Gone Hull", capacity: 12 });
     await deleteBoat(db, shop.id, gone.id);
     for (const boatId of [theirs.id, gone.id]) {
       expect(
@@ -146,7 +171,7 @@ describe("aboard a boat", () => {
 
   it("never puts rental gear aboard, and clears a unit that stops being safety kit", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Rental Hull", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Rental Hull", capacity: 12 });
     const bcd = await kit(db, shop.id, {
       kind: "bcd",
       label: "BCD aboard?",
@@ -171,7 +196,7 @@ describe("aboard a boat", () => {
 
   it("keeps the hull when an edit does not say", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Steady Hull", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Steady Hull", capacity: 12 });
     const aed = await kit(db, shop.id, { kind: "aed", label: "AED steady", aboardBoatId: boat.id });
     const edited = await editGearItem(db, {
       shopId: shop.id,
@@ -199,11 +224,17 @@ describe("departureBoatSafety", () => {
   // Total persons and the certificate's own expiry, read off the hull.
   it("counts the crew against total persons, and says the certificate's expiry", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Persons Hull", 10, null, {
-      ...PAPERS_CLEAR,
-      certifiedPassengers: 10,
-      certifiedTotalPersons: 12,
-      coiExpiresOn: "2026-10-05",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Persons Hull",
+      capacity: 10,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        certifiedPassengers: 10,
+        certifiedTotalPersons: 12,
+        coiExpiresOn: "2026-10-05",
+      },
     });
     const safety = await departureBoatSafety(db, shop.id, {
       boatId: boat.id,
@@ -226,12 +257,18 @@ describe("departureBoatSafety", () => {
 
   it("speaks for this hull's kit and papers, and nobody else's", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Check Hull", 14, null, {
-      ...PAPERS_CLEAR,
-      certifiedPassengers: 12,
-      insuranceExpiresOn: "2026-10-30",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Check Hull",
+      capacity: 14,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        certifiedPassengers: 12,
+        insuranceExpiresOn: "2026-10-30",
+      },
     });
-    const elsewhere = await createBoat(db, shop.id, "Other Hull", 14);
+    const elsewhere = await createBoat(db, { shopId: shop.id, name: "Other Hull", capacity: 14 });
     const aed = await kit(db, shop.id, { kind: "aed", label: "AED check", aboardBoatId: boat.id });
     await clock(db, shop.id, aed.id, "aed_pads", "2026-10-21");
     const flares = await kit(db, shop.id, {
@@ -285,8 +322,8 @@ describe("departureBoatSafety", () => {
 
   it("says the O2 kit is missing when it was pulled, deleted or moved to the other hull", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Bare Hull", 14);
-    const other = await createBoat(db, shop.id, "Other Bare Hull", 14);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Bare Hull", capacity: 14 });
+    const other = await createBoat(db, { shopId: shop.id, name: "Other Bare Hull", capacity: 14 });
     const o2 = await kit(db, shop.id, { kind: "o2_kit", label: "O2 bare", aboardBoatId: boat.id });
     const read = async () =>
       (
@@ -324,7 +361,7 @@ describe("departureBoatSafety", () => {
 
   it("asks for no AED from a shop that has never registered one", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Plain Hull", 14);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Plain Hull", capacity: 14 });
     const safety = await departureBoatSafety(db, shop.id, {
       boatId: boat.id,
       passengers: BOOKED(2),
@@ -336,7 +373,7 @@ describe("departureBoatSafety", () => {
 
   it("names kit flagged for service", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Bench Hull", 14);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Bench Hull", capacity: 14 });
     const o2 = await kit(db, shop.id, { kind: "o2_kit", label: "O2 bench", aboardBoatId: boat.id });
     await setGearItemStatus(db, { shopId: shop.id, gearItemId: o2.id, status: "needs_service" });
     const safety = await departureBoatSafety(db, shop.id, {
@@ -362,9 +399,15 @@ describe("departureBoatSafety", () => {
       }),
     ).toBeNull();
     const other = await otherShop(db);
-    const theirs = await createBoat(db, other.id, "Their Check Hull", 6, null, {
-      ...PAPERS_CLEAR,
-      certifiedPassengers: 1,
+    const theirs = await createBoat(db, {
+      shopId: other.id,
+      name: "Their Check Hull",
+      capacity: 6,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        certifiedPassengers: 1,
+      },
     });
     expect(
       await departureBoatSafety(db, shop.id, {
@@ -380,12 +423,18 @@ describe("departureBoatSafety", () => {
 describe("todayBoatSafety", () => {
   it("raises a departure's missing and lapsing life-safety kit, and leaves the rest as errands", async () => {
     const { db, shop } = ctx;
-    const sailing = await createBoat(db, shop.id, "Sailing Hull", 14, null, {
-      ...PAPERS_CLEAR,
-      registrationExpiresOn: "2026-10-01",
-      inspectionDueOn: "2026-12-20",
+    const sailing = await createBoat(db, {
+      shopId: shop.id,
+      name: "Sailing Hull",
+      capacity: 14,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        registrationExpiresOn: "2026-10-01",
+        inspectionDueOn: "2026-12-20",
+      },
     });
-    const moored = await createBoat(db, shop.id, "Moored Hull", 14);
+    const moored = await createBoat(db, { shopId: shop.id, name: "Moored Hull", capacity: 14 });
     const flares = await kit(db, shop.id, {
       kind: "flares",
       label: "Flares sailing",
@@ -442,9 +491,15 @@ describe("todayBoatSafety", () => {
 
   it("raises a paper that is only due as an errand that has not lapsed", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Due Hull", 14, null, {
-      ...PAPERS_CLEAR,
-      insuranceExpiresOn: "2026-11-30",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Due Hull",
+      capacity: 14,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        insuranceExpiresOn: "2026-11-30",
+      },
     });
     const { errands } = await todayBoatSafety(db, shop.id, { todayLocal: TODAY, departures: [] });
     expect(errands).toContainEqual(
@@ -455,10 +510,16 @@ describe("todayBoatSafety", () => {
   // Dive-domain review D3: every role sees a lapsed certificate on the departure.
   it("raises a lapsed certificate or inspection on a departure sailing today", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Lapsed Hull", 14, null, {
-      ...PAPERS_CLEAR,
-      coiExpiresOn: "2026-10-01",
-      insuranceExpiresOn: "2026-10-01",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Lapsed Hull",
+      capacity: 14,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        coiExpiresOn: "2026-10-01",
+        insuranceExpiresOn: "2026-10-01",
+      },
     });
     const { departures } = await todayBoatSafety(db, shop.id, {
       todayLocal: TODAY,
@@ -471,9 +532,15 @@ describe("todayBoatSafety", () => {
 
   it("forgets a boat the shop deleted", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Sold Hull", 14, null, {
-      ...PAPERS_CLEAR,
-      insuranceExpiresOn: "2026-09-01",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Sold Hull",
+      capacity: 14,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        insuranceExpiresOn: "2026-09-01",
+      },
     });
     await deleteBoat(db, shop.id, boat.id);
     const { departures, errands } = await todayBoatSafety(db, shop.id, {
@@ -507,7 +574,7 @@ describe("departureBoatSafetyFor", () => {
 
   it("reuses an already read boat identity without another trip lookup", async () => {
     const { db, shop } = await seededShopContext();
-    const boat = await createBoat(db, shop.id, "Known Hull", 14);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Known Hull", capacity: 14 });
     const trip = await departure(db, shop.id, boat.id, "2026-10-09T18:00:00Z");
     const counted = countQueries(db);
     const input = {
@@ -534,7 +601,7 @@ describe("departureBoatSafetyFor", () => {
 
   it("judges next week's boat by next week's date, and says nothing for one that has sailed", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Dated Hull", 14);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Dated Hull", capacity: 14 });
     const aed = await kit(db, shop.id, { kind: "aed", label: "AED dated", aboardBoatId: boat.id });
     // In date today, lapsed by the 20th.
     await clock(db, shop.id, aed.id, "aed_pads", "2026-10-15");
@@ -561,9 +628,15 @@ describe("departureBoatSafetyFor", () => {
 
   it("says insurance good today ends before a later departure, not that it ended", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Policy Hull", 14, null, {
-      ...PAPERS_CLEAR,
-      insuranceExpiresOn: "2026-10-15",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Policy Hull",
+      capacity: 14,
+      description: null,
+      papers: {
+        ...PAPERS_CLEAR,
+        insuranceExpiresOn: "2026-10-15",
+      },
     });
     const trip = await departure(db, shop.id, boat.id, "2026-10-20T12:00:00Z");
     const safety = await departureBoatSafetyFor(db, shop.id, {
@@ -599,8 +672,8 @@ describe("the kit record the printed packet reads (fourth review, item 17)", () 
 
   it("names the in-service kit aboard the departure's own boat and its last check", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Mantis I", 12);
-    const other = await createBoat(db, shop.id, "Mantis II", 14);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Mantis I", capacity: 12 });
+    const other = await createBoat(db, { shopId: shop.id, name: "Mantis II", capacity: 14 });
     const o2 = await kit(db, shop.id, { kind: "o2_kit", label: "O2 Kit A", aboardBoatId: boat.id });
     await kit(db, shop.id, { kind: "first_aid_kit", label: "Trauma bag", aboardBoatId: boat.id });
     // The other hull's kit and a kit on the bench never reach this boat's sheet.
@@ -649,7 +722,7 @@ describe("the kit record the printed packet reads (fourth review, item 17)", () 
 
   it("never reads another shop's departure", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Mantis I", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Mantis I", capacity: 12 });
     const trip = await departureOn(db, shop.id, boat.id);
     const other = await otherShop(db);
     expect(await departureKitRecord(db, other.id, trip.id)).toBeNull();

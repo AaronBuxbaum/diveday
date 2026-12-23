@@ -45,7 +45,11 @@ async function opened() {
 }
 
 const paid = (sessionId: string, total: number, tax: number) =>
-  markCheckoutPaidBySessionId(ctx.db, sessionId, undefined, total, tax);
+  markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: sessionId,
+    settledTotalCents: total,
+    settledTaxCents: tax,
+  });
 
 const seats = () =>
   Promise.all(ctx.bookingIds.map((id) => getBookingPayment(ctx.db, ctx.shop.id, id)));
@@ -80,14 +84,21 @@ describe("tax added on top", () => {
 
   async function paidBeforeStripeGaveATotal() {
     const { checkout } = await opened();
-    await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId, undefined, null, VAT);
+    await markCheckoutPaidBySessionId(ctx.db, {
+      stripeSessionId: checkout.stripeSessionId,
+      settledTotalCents: null,
+      settledTaxCents: VAT,
+    });
     return checkout.stripeSessionId;
   }
 
   it("still widens the ceiling when a replay leaves the tax out", async () => {
     const sessionId = await paidBeforeStripeGaveATotal();
     expect(
-      await markCheckoutPaidBySessionId(ctx.db, sessionId, undefined, ASKED + VAT),
+      await markCheckoutPaidBySessionId(ctx.db, {
+        stripeSessionId: sessionId,
+        settledTotalCents: ASKED + VAT,
+      }),
     ).toMatchObject({
       settledTotalCents: ASKED + VAT,
       taxCents: VAT,
@@ -113,7 +124,11 @@ it.each([
 ])("logs %s only when Stripe's figures cannot both be right", async (_why, total, tax, logs) => {
   const { checkout } = await opened();
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-  await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId, undefined, total, tax);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: checkout.stripeSessionId,
+    settledTotalCents: total,
+    settledTaxCents: tax,
+  });
   const lines = logged.mock.calls.map(([line]) => String(line));
   logged.mockRestore();
   expect(lines.some((line) => line.includes("checkout.tax_over_total"))).toBe(logs);
@@ -150,7 +165,10 @@ it("saves an answer that matches the country as no answer, so a later address st
 
 it("records no tax on any seat when Stripe reports none", async () => {
   const { checkout } = await opened();
-  await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId, undefined, ASKED);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: checkout.stripeSessionId,
+    settledTotalCents: ASKED,
+  });
   const rows = await ctx.db
     .select({ taxCents: checkoutBookingsOfEitherPurpose.taxCents })
     .from(checkoutBookingsOfEitherPurpose)

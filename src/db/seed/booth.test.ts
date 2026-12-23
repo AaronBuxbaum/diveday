@@ -236,7 +236,12 @@ describe("the demo's booth stories", () => {
       thisMonth(),
       shopMonthBounds({ year: wall.year, month: wall.month }, TZ),
     ]) {
-      const safety = await getSafetyMonth(db, shop.id, month.from, month.to, TZ);
+      const safety = await getSafetyMonth(db, {
+        shopId: shop.id,
+        from: month.from,
+        to: month.to,
+        timeZone: TZ,
+      });
       expect(safety.departuresBack).toBeGreaterThan(0);
       expect(safety.openRollCalls).toEqual([]);
       expect(safety.rollCallsClosed).toBe(safety.departuresBack);
@@ -366,9 +371,15 @@ describe("the demo month's Reports", () => {
       if ((trip.netCents ?? 0) > 0) expect(trip.boatName).toBeTruthy();
       if (/night|dusk/i.test(trip.title)) expect(trip.kindName).toBe("After dark");
     }
-    const detail = await getMonthMoneyDetail(db, shop.id, from, to, nowDate(), {
-      currency: "usd",
-      timeZone: TZ,
+    const detail = await getMonthMoneyDetail(db, {
+      shopId: shop.id,
+      startUtc: from,
+      endUtc: to,
+      now: nowDate(),
+      shopMoney: {
+        currency: "usd",
+        timeZone: TZ,
+      },
     });
     const courseLine = detail.lines.find((line) => line.line === "courses")?.cents ?? 0;
     const courseKind = byKind.find((row) => row.kind.kind === "course")?.netCents ?? 0;

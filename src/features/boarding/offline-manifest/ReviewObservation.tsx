@@ -102,13 +102,13 @@ export function ReviewObservation({
         receipt?.confirmationId === prepared.confirmationId ? receipt.status : undefined;
       if (response.status === 409 && named === "not_applied") {
         onReviewEnvelope(
-          await releaseOfflineRollCallConfirmation(
-            event.tripId,
-            event.clientEventId,
-            prepared.confirmationId,
-            tenant.shopSlug,
-            tenant.round,
-          ),
+          await releaseOfflineRollCallConfirmation({
+            tripId: event.tripId,
+            eventId: event.clientEventId,
+            confirmationId: prepared.confirmationId,
+            shopSlug: tenant.shopSlug,
+            tenantRound: tenant.round,
+          }),
         );
         setCurrent(null);
         setStatus(null);
@@ -118,13 +118,13 @@ export function ReviewObservation({
       if (!response.ok || (named !== "applied" && named !== "duplicate"))
         throw new Error("confirmation unavailable");
       onReviewEnvelope(
-        await completeOfflineRollCallConfirmation(
-          event.tripId,
-          event.clientEventId,
-          prepared.confirmationId,
-          tenant.shopSlug,
-          tenant.round,
-        ),
+        await completeOfflineRollCallConfirmation({
+          tripId: event.tripId,
+          eventId: event.clientEventId,
+          confirmationId: prepared.confirmationId,
+          shopSlug: tenant.shopSlug,
+          tenantRound: tenant.round,
+        }),
       );
     } catch {
       setError(true);
@@ -135,14 +135,14 @@ export function ReviewObservation({
 
   const confirm = (selected: "boarded" | "not_boarded", context: Confirmation["context"]) =>
     settle(selected, async (tenant) => {
-      const prepared = await prepareOfflineRollCallConfirmation(
-        event.tripId,
-        event.clientEventId,
-        selected,
-        tenant.shopSlug,
-        tenant.round,
+      const prepared = await prepareOfflineRollCallConfirmation({
+        tripId: event.tripId,
+        eventId: event.clientEventId,
+        status: selected,
+        shopSlug: tenant.shopSlug,
+        tenantRound: tenant.round,
         context,
-      );
+      });
       const retained = await loadOfflineManifest(event.tripId);
       if (retained) onReviewEnvelope(retained);
       return prepared;

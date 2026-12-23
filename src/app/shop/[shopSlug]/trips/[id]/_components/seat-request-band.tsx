@@ -117,6 +117,10 @@ async function readSalvagePerson(
 ): Promise<{ query: string; candidates: BookableDiver[] } | undefined> {
   const id = search.person ? uuidParam(search.person) : null;
   if (!id || (search.diverq?.trim() ?? "") !== "") return undefined;
-  const candidate = await getBookableDiver(db, where.shop.id, where.tripId, id);
+  const candidate = await getBookableDiver(db, {
+    shopId: where.shop.id,
+    tripId: where.tripId,
+    personId: id,
+  });
   return candidate ? { query: candidate.person.fullName, candidates: [candidate] } : undefined;
 }

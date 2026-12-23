@@ -473,16 +473,15 @@ export async function getTripGuests(
       dealRequirement,
     ),
     textableSeats(db, shop.id, roster.map(textReachOf)),
-    fixListFacts(
-      db,
-      shop.id,
+    fixListFacts(db, {
+      shopId: shop.id,
       tripId,
-      trip.startsAt,
-      roster.map(({ booking }) => booking.id),
-      roster
+      startsAt: trip.startsAt,
+      bookingIds: roster.map(({ booking }) => booking.id),
+      owingBookingIds: roster
         .filter(({ booking }) => (paymentMarksByBooking.get(booking.id)?.balanceOwedCents ?? 0) > 0)
         .map(({ booking }) => booking.id),
-    ),
+    }),
   ]);
 
   const heldSeatLastDiveDay = lastDiveDayBySeat(heldSeats, heldLastDiveDays);

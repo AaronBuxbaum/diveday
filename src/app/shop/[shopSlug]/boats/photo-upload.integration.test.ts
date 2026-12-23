@@ -42,7 +42,7 @@ describe("boat photo upload", () => {
     const { db, shop } = ctx;
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
     await signInAsPerson(owner);
-    const boat = await createBoat(db, shop.id, "Photo boat", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Photo boat", capacity: 8 });
     const form = () => {
       const data = new FormData();
       data.set("boatId", boat.id);

@@ -444,7 +444,11 @@ async function applyStripeChargeRefund(
       current.id,
       delta,
     );
-    const shareCents = await shareNotReturnedToSeat(tx, current.shopId, seat.bookingId, current.id);
+    const shareCents = await shareNotReturnedToSeat(tx, {
+      shopId: current.shopId,
+      bookingId: seat.bookingId,
+      checkoutId: current.id,
+    });
     const remaining = stripeRemaining + manualHeldCents;
     await setBookingPayment(tx, {
       shopId: current.shopId,

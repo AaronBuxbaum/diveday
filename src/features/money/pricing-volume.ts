@@ -120,12 +120,21 @@ function collectionLots(
 /** Native-currency collections actually recorded received, after same-month reversals. */
 export async function processedVolumeCents(
   db: DbExecutor,
-  shopId: string,
-  month: MonthRef,
-  timeZone: string,
-  freeUntil: Date | null = null,
-  endedAt: Date | null = null,
-  currency?: ShopCurrency,
+  {
+    shopId,
+    month,
+    timeZone,
+    freeUntil = null,
+    endedAt = null,
+    currency,
+  }: {
+    shopId: string;
+    month: MonthRef;
+    timeZone: string;
+    freeUntil?: Date | null;
+    endedAt?: Date | null;
+    currency?: ShopCurrency;
+  },
 ): Promise<number> {
   const ownCurrency = currency ?? (await getShopCurrency(db, shopId));
   const [previous] = await db

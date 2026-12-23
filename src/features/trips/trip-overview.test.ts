@@ -29,7 +29,11 @@ async function context() {
 }
 
 async function overviewFor(ctx: Awaited<ReturnType<typeof context>>) {
-  const overview = await getTripOverview(ctx.db, ctx.shop, ctx.tripId, ctx.actor);
+  const overview = await getTripOverview(ctx.db, {
+    shop: ctx.shop,
+    tripId: ctx.tripId,
+    actorPersonId: ctx.actor,
+  });
   if (!overview) throw new Error("overview missing for the seeded trip");
   return overview;
 }
@@ -38,7 +42,11 @@ describe("getTripOverview", () => {
   it("answers null for a trip that is not this shop's", async () => {
     const ctx = await context();
     expect(
-      await getTripOverview(ctx.db, ctx.shop, "00000000-0000-4000-8000-000000000000", ctx.actor),
+      await getTripOverview(ctx.db, {
+        shop: ctx.shop,
+        tripId: "00000000-0000-4000-8000-000000000000",
+        actorPersonId: ctx.actor,
+      }),
     ).toBeNull();
   });
 
@@ -165,22 +173,20 @@ describe("getTripOverview", () => {
       const overview = await overviewFor(ctx);
       const endsAt = overview.trip.endsAt.getTime();
 
-      const stillOut = await getTripOverview(
-        ctx.db,
-        ctx.shop,
-        ctx.tripId,
-        ctx.actor,
-        new Date(endsAt + 59 * 60_000),
-      );
+      const stillOut = await getTripOverview(ctx.db, {
+        shop: ctx.shop,
+        tripId: ctx.tripId,
+        actorPersonId: ctx.actor,
+        now: new Date(endsAt + 59 * 60_000),
+      });
       expect(stillOut?.pulseNeeded).toBe(true);
 
-      const home = await getTripOverview(
-        ctx.db,
-        ctx.shop,
-        ctx.tripId,
-        ctx.actor,
-        new Date(endsAt + 61 * 60_000),
-      );
+      const home = await getTripOverview(ctx.db, {
+        shop: ctx.shop,
+        tripId: ctx.tripId,
+        actorPersonId: ctx.actor,
+        now: new Date(endsAt + 61 * 60_000),
+      });
       expect(home?.pulseNeeded).toBe(false);
       expect(home?.pulse).toEqual({
         blocked: 0,

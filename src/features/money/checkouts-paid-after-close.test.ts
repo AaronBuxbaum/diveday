@@ -98,12 +98,11 @@ describe("a completion for a checkout DiveDay already closed", () => {
   it("records the captured money for staff and still marks nothing paid", async () => {
     const { db, shop, reef, bookingId, checkout } = await closedCheckout();
 
-    const result = await markCheckoutPaidBySessionId(
-      db,
-      checkout.stripeSessionId,
-      "acct_test",
-      17_500,
-    );
+    const result = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
 
     expect(result).toBeNull();
     const after = await row(db, checkout.id);
@@ -128,9 +127,17 @@ describe("a completion for a checkout DiveDay already closed", () => {
 
   it("keeps the first report on a redelivery", async () => {
     const { db, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     const first = await row(db, checkout.id);
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 99_999);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 99_999,
+    });
     const second = await row(db, checkout.id);
     expect(second?.paidAfterCloseAt).toEqual(first?.paidAfterCloseAt);
     expect(second?.paidAfterCloseCents).toBe(17_500);
@@ -138,19 +145,30 @@ describe("a completion for a checkout DiveDay already closed", () => {
 
   it("falls back to the asked total when Stripe reports none", async () => {
     const { db, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test");
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+    });
     expect((await row(db, checkout.id))?.paidAfterCloseCents).toBe(checkout.totalCents);
   });
 
   it("records nothing for another account's event", async () => {
     const { db, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_someone_else", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_someone_else",
+      settledTotalCents: 17_500,
+    });
     expect((await row(db, checkout.id))?.paidAfterCloseAt).toBeNull();
   });
 
   it("is not another shop's to see", async () => {
     const { db, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     expect(await listPaidAfterCloseCheckouts(db, "00000000-0000-4000-8000-000000000000")).toEqual(
       [],
     );
@@ -160,7 +178,11 @@ describe("a completion for a checkout DiveDay already closed", () => {
 describe("refundPaidAfterCloseCheckout", () => {
   it("refunds what is still owed through the shop's account, once", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     const calls: { account: string; session: string; key: string; amount?: number }[] = [];
     const provider = fakeCheckout({
       async refundCheckoutSession(account, session, key, amount) {
@@ -225,7 +247,11 @@ describe("refundPaidAfterCloseCheckout", () => {
 
   it("leaves it owed when Stripe refuses", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     const outcome = await refundPaidAfterCloseCheckout(
       db,
       { shopId: shop.id, checkoutId: checkout.id, actorPersonId: ACTOR },
@@ -242,7 +268,11 @@ describe("refundPaidAfterCloseCheckout", () => {
 
   it("never sends a second refund after Stripe left the first unanswered", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     let calls = 0;
     const provider = (status: "unanswered" | "refunded") =>
       fakeCheckout({
@@ -289,7 +319,11 @@ describe("refundPaidAfterCloseCheckout", () => {
 
   it("refuses another shop's checkout", async () => {
     const { db, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     expect(
       await refundPaidAfterCloseCheckout(
         db,
@@ -305,7 +339,11 @@ describe("refundPaidAfterCloseCheckout", () => {
 
   it("refuses when the shop's account no longer takes payments", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     await setShopStripeAccountStatus(db, "acct_test", {
       chargesEnabled: false,
       payoutsEnabled: false,
@@ -324,7 +362,11 @@ describe("refundPaidAfterCloseCheckout", () => {
 
   it("refuses a second refund while the first is still at Stripe", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     await db
       .insert(paymentOperationIntents)
       .values({ shopId: shop.id, kind: "refund", checkoutId: checkout.id });
@@ -343,7 +385,11 @@ describe("refundPaidAfterCloseCheckout", () => {
 describe("a refund made in the Stripe dashboard", () => {
   it("takes the money off the queue, and a redelivery adds nothing", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     await recordCheckoutPaymentIntent(db, {
       stripeSessionId: checkout.stripeSessionId,
       paymentIntentId: "pi_late",
@@ -367,7 +413,11 @@ describe("a refund made in the Stripe dashboard", () => {
   // its echo here would count it again when a human reconciles it.
   it("waits on our own confirmed refund however old, as every other refund does", async () => {
     const { db, shop, checkout } = await closedCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId, "acct_test", 17_500);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 17_500,
+    });
     await recordCheckoutPaymentIntent(db, {
       stripeSessionId: checkout.stripeSessionId,
       paymentIntentId: "pi_echo",

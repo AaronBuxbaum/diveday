@@ -46,7 +46,7 @@ describe("a departure's cancellation time", () => {
 
   it("is stamped by the call-off and cleared by the reinstatement", async () => {
     const { db, shopId, tripId } = await departure();
-    const cancelled = await setTripStatus(db, shopId, tripId, "cancelled");
+    const cancelled = await setTripStatus(db, { shopId, tripId, status: "cancelled" });
     expect(cancelled?.cancelledAt).toBeInstanceOf(Date);
     const restored = await reinstateTrip(db, shopId, tripId);
     expect(restored.ok && restored.trip.cancelledAt).toBeNull();
@@ -70,7 +70,7 @@ describe("the owed refunds on a called-off departure", () => {
       currency: "usd",
       method: "cash",
     });
-    const cancelled = await setTripStatus(db, shopId, tripId, "cancelled");
+    const cancelled = await setTripStatus(db, { shopId, tripId, status: "cancelled" });
     const calledOffAt = cancelled?.cancelledAt;
     if (!calledOffAt) throw new Error("call-off missing its time");
     const owed = async (olderThan: Date) =>

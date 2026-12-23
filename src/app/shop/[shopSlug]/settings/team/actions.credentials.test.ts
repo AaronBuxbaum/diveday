@@ -215,7 +215,7 @@ describe("renewing a staff credential", () => {
     advanceClock(3 * 86_400_000);
     const from = new Date("2000-01-01T00:00:00Z");
     const to = new Date("2100-01-01T00:00:00Z");
-    const before = await getSafetyMonth(db, shop.id, from, to, shop.timezone);
+    const before = await getSafetyMonth(db, { shopId: shop.id, from, to, timeZone: shop.timezone });
     expect(before.unknownCredentialSailings).toBeGreaterThan(0);
     expect(before.lapsedSailings.some((row) => row.personId === member.id)).toBe(false);
 
@@ -247,7 +247,7 @@ describe("renewing a staff credential", () => {
     expect(await redirectedTo(() => deleteStaffCredentialAction(deletion))).toBe(
       `/shop/${shop.slug}/settings/team?notice=credential-deleted`,
     );
-    const after = await getSafetyMonth(db, shop.id, from, to, shop.timezone);
+    const after = await getSafetyMonth(db, { shopId: shop.id, from, to, timeZone: shop.timezone });
     expect(after.unknownCredentialSailings).toBeGreaterThan(0);
     expect(after.lapsedSailings.some((row) => row.personId === member.id)).toBe(false);
     const year = await getSafetyYear(db, shop.id, Number(day.slice(0, 4)), shop.timezone);

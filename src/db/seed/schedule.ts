@@ -338,14 +338,13 @@ const THE_DAY: readonly SeedStep[] = [
   demo((db, c) => seedLenses(db, c.shopId)),
   demo((db, c) => seedPromos(db, c.shopId, c.bookings.promoRedemptionBooking)),
   demo((db, c) =>
-    seedNitrox(
-      db,
-      c.shopId,
-      c.cast,
-      c.bookings.wreck,
-      c.bookings.bookingRows,
-      c.staff.instructor.id,
-    ),
+    seedNitrox(db, {
+      shopId: c.shopId,
+      cast: c.cast,
+      wreck: c.bookings.wreck,
+      bookingRows: c.bookings.bookingRows,
+      reviewerId: c.staff.instructor.id,
+    }),
   ),
   demo((db, c) => seedRentalFit(db, c.shopId, c.customers)),
   // The rental fleet on the wall, after the bookings so a few units can be
@@ -545,14 +544,13 @@ const THE_DAY: readonly SeedStep[] = [
   // A status-only medical-review hold: a fail-closed waiver path without health answers. Production medical
   // handling: H-20260730-jurisdiction-waiver-text-medical, H-20260730-evidence-retention-period-deletion, H-20260724-current-typed-name-explicit.
   demo((db, c) =>
-    seedMedicalReview(
-      db,
-      c.shopId,
-      c.bookings.waiverTemplate,
-      c.trips,
-      c.staff.instructor.id,
-      c.shop.isCanonical,
-    ),
+    seedMedicalReview(db, {
+      shopId: c.shopId,
+      waiverTemplate: c.bookings.waiverTemplate,
+      tripRows: c.trips,
+      reviewerId: c.staff.instructor.id,
+      canonical: c.shop.isCanonical,
+    }),
   ),
   // The morning handoff on today's reef boat (src/db/seed/desk-handoff.ts), written by the instructor so the
   // owner is behind; after every scenario that can block a diver here.

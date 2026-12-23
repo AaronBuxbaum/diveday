@@ -24,7 +24,7 @@ export const readSamePersonAction = defineAnswer({
   ): Promise<{ heading: string; lines: string[] } | null> => {
     const { db } = ctx;
     const shop = await ctx.shop();
-    const pair = await readUnsurePair(db, shop.id, sourceId, survivorId);
+    const pair = await readUnsurePair(db, { shopId: shop.id, sourceId, survivorId });
     if (!pair) return null;
     const locale = await requestLocale(shop.defaultLocale);
     const value = await runAssist(db, {

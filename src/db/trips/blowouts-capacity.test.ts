@@ -50,7 +50,11 @@ describe("trip blowout alternatives with assigned crew", () => {
       .limit(1);
     if (!owner) throw new Error("seeded owner missing");
 
-    const boat = await createBoat(db, shop.id, "Two total occupants", 2);
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Two total occupants",
+      capacity: 2,
+    });
     const candidateTitle = "Crew-reserved alternative";
     const candidate = await createTrip(db, {
       shopId: shop.id,
