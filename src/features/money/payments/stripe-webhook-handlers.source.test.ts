@@ -2,13 +2,17 @@ import { describe, expect, it } from "vitest";
 import { paymentIntentToResolve } from "./stripe-webhook-handlers";
 import type { StripeWebhookEvent } from "./webhook";
 
-function event(type: string, object: unknown, account: string | null = "acct_1") {
+function event(
+  type: string,
+  object: Record<string, unknown>,
+  account: string | null = "acct_1",
+): StripeWebhookEvent {
   return {
     id: "evt_1",
     type,
     account: account ?? undefined,
     data: { object },
-  } as StripeWebhookEvent;
+  };
 }
 
 describe("paymentIntentToResolve", () => {

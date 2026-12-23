@@ -21,7 +21,7 @@ import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } fro
 import { cleanupPrivatePersonPhotos } from "./cleanup";
 import { changePrivatePersonPhoto } from "./write";
 
-const { requests } = vi.hoisted(() => ({ requests: [] as string[] }));
+const { requests }: { requests: string[] } = vi.hoisted(() => ({ requests: [] }));
 // Stub only the outbound S3 transport; all lifecycle and DB functions are real.
 vi.mock("@aws-sdk/client-s3", () => {
   class Command {

@@ -9,13 +9,14 @@ import {
   stripeWebhookEvents,
 } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
+import { keysOf } from "@/test/keys";
 import { RETENTION_DAYS, type RetainedTable } from "./rules";
 import { PRUNE_ARMS, PRUNE_TIME_BUDGET_MS, pruneExpiredRecords } from "./store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = new Date("2026-08-03T00:00:00.000Z");
 const STALE = new Date(NOW.getTime() - (RETENTION_DAYS.stripe_webhook_events + 1) * DAY_MS);
-const TABLES = Object.keys(PRUNE_ARMS) as RetainedTable[];
+const TABLES = keysOf(PRUNE_ARMS);
 let db: AppDb;
 
 // Fresh committed database: a file-scoped rollback transaction would hide the

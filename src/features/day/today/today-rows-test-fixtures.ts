@@ -1,21 +1,76 @@
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TodayAction } from "./today";
+import type { TodayWave } from "./today-reader";
 import type { TodayRowsContext } from "./today-rows-context";
 
 /** The frozen test clock's moment: a Tuesday morning in Key Largo. */
 export const NOW = new Date("2026-07-21T13:30:00Z");
 
-/**
- * A row builder's context with an empty window and an empty wave, so a test
- * names only the answers its builder reads. The wave is cast: each builder
- * reads its own handful of fields, and a test spells exactly those.
- */
+function quietWave(overrides: Partial<TodayWave>): TodayWave {
+  return {
+    departureRollCall: new Map(),
+    departureCrewRollCall: new Map(),
+    boatWork: new Map(),
+    seatWanted: new Map(),
+    courseCrewCounts: new Map(),
+    deliveryIssues: [],
+    lastMinuteWindows: [],
+    rollCallGaps: [],
+    stagesByTrip: new Map(),
+    crewClashState: {
+      departures: [],
+      clashes: new Map(),
+      boatClashes: new Map(),
+      crew: new Map(),
+      divers: new Map(),
+      outTripIds: [],
+    },
+    boardedAnywhere: new Map(),
+    sharedWelcomeSeats: new Map(),
+    helpRequests: [],
+    handledHelp: [],
+    rawStaff: [],
+    credentialRows: [],
+    diveIntents: new Map(),
+    boatNames: new Map(),
+    crewByTrip: new Map(),
+    meetingWindows: new Map(),
+    plannedSites: new Map(),
+    boatsOut: { out: [], blocked: [] },
+    opsAlerts: null,
+    reviewsAwaiting: { count: 0, onlyId: null },
+    unanswered: 0,
+    openDateRequests: 0,
+    shopUnits: {
+      unitsConfirmedAt: null,
+      currency: "usd",
+      depthUnit: "feet",
+      emergencyReference: { lines: [], vessel: "", shoreContact: "", plan: "" },
+      temperatureUnit: "fahrenheit",
+      lostFoundEnabled: true,
+      workOrdersEnabled: true,
+    },
+    overdueGear: [],
+    dueBackGear: [],
+    gearServiceDueRows: [],
+    fitAdjustedReturns: [],
+    boatSafety: { departures: [], errands: [] },
+    workOrdersNeedingAttention: [],
+    crewedAssignments: null,
+    openOrders: new Map(),
+    unfiledIncidentDrafts: [],
+    crewAway: new Map(),
+    boatSnags: [],
+    ...overrides,
+  };
+}
+
 export function rowsContext(
-  wave: Record<string, unknown> = {},
+  wave: Partial<TodayWave> = {},
   overrides: Partial<TodayRowsContext> = {},
 ): TodayRowsContext {
   return {
-    wave: wave as unknown as TodayRowsContext["wave"],
+    wave: quietWave(wave),
     inWindow: [],
     readinessByTrip: new Map(),
     todayTrips: [],

@@ -124,9 +124,11 @@ describe("stripeBillingProvider", () => {
     expect(result).toEqual({ status: "ok", value: "cus_123" });
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe("https://api.stripe.com/v1/customers");
-    const headers = (init?.headers ?? {}) as Record<string, string>;
-    expect(headers["Idempotency-Key"]).toMatch(/^diveday-billing-customer-shop-1-[0-9a-f]{16}$/);
-    expect(headers.Authorization).toBe("Bearer sk_test_billing");
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Idempotency-Key")).toMatch(
+      /^diveday-billing-customer-shop-1-[0-9a-f]{16}$/,
+    );
+    expect(headers.get("Authorization")).toBe("Bearer sk_test_billing");
     expect(sentBody(fetchMock).get("metadata[shop_id]")).toBe("shop-1");
   });
 
@@ -136,7 +138,7 @@ describe("stripeBillingProvider", () => {
     const key = async (shopName: string) => {
       await provider.createCustomer({ shopId: "shop-1", shopName, email: null });
       const init = fetchMock.mock.calls.at(-1)?.[1];
-      return ((init?.headers ?? {}) as Record<string, string>)["Idempotency-Key"];
+      return new Headers(init?.headers).get("Idempotency-Key");
     };
     const first = await key("Blue Mantis");
     expect(await key("Blue Mantis")).toBe(first);
@@ -190,7 +192,7 @@ describe("stripeBillingProvider", () => {
         ...overrides,
       });
       const init = fetchMock.mock.calls.at(-1)?.[1];
-      return ((init?.headers ?? {}) as Record<string, string>)["Idempotency-Key"];
+      return new Headers(init?.headers).get("Idempotency-Key");
     };
     const first = await key({});
     expect(first).toMatch(/^diveday-billing-checkout-shop-1-[0-9a-f]{16}$/);
@@ -392,7 +394,7 @@ describe("configured pricing in Stripe", () => {
       lines: [
         { kind: "monthly_amount", unitAmountCents: 2_900 },
         { kind: "price", priceId: "price_metered", metered: true },
-      ],
+      ] satisfies CheckoutLine[],
     });
     expect(
       checkoutSale(
@@ -479,7 +481,7 @@ describe("configured pricing in Stripe", () => {
       lines: [
         { kind: "monthly_amount", unitAmountCents: 2_900 },
         { kind: "price", priceId: "price_metered", metered: true },
-      ] as CheckoutLine[],
+      ] satisfies CheckoutLine[],
       currency: "usd" as const,
       customerId: "cus_123",
       successUrl: "https://dive.day/ok",
@@ -567,8 +569,8 @@ describe("configured pricing in Stripe", () => {
       identifier: "diveday-fee-s-2026-09",
       timestamp: String(Math.floor(at.getTime() / 1000)),
     });
-    const headers = (fetchMock.mock.calls[0]?.[1]?.headers ?? {}) as Record<string, string>;
-    expect(headers["Idempotency-Key"]).toBe("diveday-fee-s-2026-09");
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("Idempotency-Key")).toBe("diveday-fee-s-2026-09");
   });
 
   it("reports yen as whole yen, and rupiah in Stripe's hundredths", async () => {
@@ -656,12 +658,12 @@ describe("configured pricing in Stripe", () => {
     let items: unknown[] = [];
     const fetchMock = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       const method = init?.method ?? "GET";
-      const headers = (init?.headers ?? {}) as Record<string, string>;
+      const headers = new Headers(init?.headers);
       calls.push({
         method,
         url: String(url),
         body: new URLSearchParams(String(init?.body ?? "")),
-        key: headers["Idempotency-Key"],
+        key: headers.get("Idempotency-Key") ?? undefined,
       });
       if (method === "GET") return new Response(JSON.stringify({ data: items }));
       if (String(url).endsWith("/v1/invoiceitems")) {

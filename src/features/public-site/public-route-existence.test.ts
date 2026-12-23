@@ -6,7 +6,9 @@ import type { AppDb } from "@/db/client";
 import { courses, diveSites, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
+import { callable } from "@/test/callable";
 import { fileScopedShopContext } from "@/test/db";
+import { instance, record } from "@/test/narrow";
 import { publicRouteLookup } from "./public-route-existence";
 import type { PublicRouteQuery } from "./public-route-shape";
 
@@ -23,16 +25,16 @@ async function routeExists(db: AppDb, shape: PublicRouteQuery): Promise<boolean>
  */
 function countingDb(db: AppDb): { db: AppDb; reads: () => number } {
   let reads = 0;
-  const counting = new Proxy(db as object, {
+  const counting = new Proxy(db, {
     get(target, property, receiver) {
       const value = Reflect.get(target, property, receiver);
       if (property !== "select" || typeof value !== "function") return value;
       return (...args: unknown[]) => {
         reads += 1;
-        return (value as (...called: unknown[]) => unknown).apply(target, args);
+        return callable(value).apply(target, args);
       };
     },
-  }) as AppDb;
+  });
   return { db: counting, reads: () => reads };
 }
 
@@ -237,9 +239,9 @@ describe("a slug the driver cannot send", () => {
     expect(raised).toBeInstanceOf(Error);
     // Class 22, data exception: a server received the statement and refused it,
     // which is exactly what tells the classifier nothing is down.
-    expect((raised as { cause?: { code?: string } })?.cause?.code).toBe("22021");
+    expect(record(instance(raised, Error).cause).code).toBe("22021");
     // drizzle leaves bound parameters out of its wrapper unless a client opts into `paramsInErrors`.
-    expect(String((raised as Error).message)).toContain('"shops"."slug" = $1');
-    expect(String((raised as Error).message)).not.toContain(slug);
+    expect(instance(raised, Error).message).toContain('"shops"."slug" = $1');
+    expect(instance(raised, Error).message).not.toContain(slug);
   });
 });

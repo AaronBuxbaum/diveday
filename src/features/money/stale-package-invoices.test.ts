@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { orderLineItems, orders, peopleWithRemoved, shops } from "@/db/schema/index";
-import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { DAY_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeInvoicing } from "@/test/fake-invoicing";
 import {
   PUBLIC_PACKAGE_INVOICE_DAYS,
   STALE_VOID_ALERT_AFTER,
@@ -23,7 +23,7 @@ const NOW = new Date("2026-10-16T03:07:00.000Z");
 
 function recordingInvoicing(answer: "voided" | "failed" = "voided", stripeStatus = "open") {
   const voided: string[] = [];
-  const provider = {
+  const provider = fakeInvoicing({
     async voidInvoice(_account: string, invoiceId: string) {
       voided.push(invoiceId);
       return { status: answer };
@@ -42,7 +42,7 @@ function recordingInvoicing(answer: "voided" | "failed" = "voided", stripeStatus
         },
       };
     },
-  } as unknown as InvoicingProvider;
+  });
   return { provider, voided };
 }
 

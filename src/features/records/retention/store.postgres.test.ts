@@ -14,8 +14,8 @@ import {
   tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
+import { keysOf } from "@/test/keys";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import type { RetainedTable } from "./rules";
 import {
   initializeRetentionPruneState,
   PRUNE_ARMS,
@@ -23,7 +23,7 @@ import {
   reserveRetentionPruneTable,
 } from "./store";
 
-const TABLES = Object.keys(PRUNE_ARMS) as RetainedTable[];
+const TABLES = keysOf(PRUNE_ARMS);
 afterEach(() => vi.restoreAllMocks());
 
 // These guarantees require separate server connections; PGlite cannot prove them.

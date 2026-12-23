@@ -19,11 +19,11 @@ import {
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { guardianSignatureMissing, signingDate } from "@/lib/people/guardian";
-import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
+import { instance } from "@/test/narrow";
 import { commitContactImport } from "@/test/words-wiring";
 import { accountPersonId, personByEmail } from "./store.test-support";
 
@@ -556,14 +556,14 @@ describe("commitContactImport — imported waiver acceptance (ADR 20260724-impor
       if (!record?.signedAt) throw new Error(`${email} has no signed record`);
       return record;
     };
-    const signer = { dateOfBirth: "2007-06-15" as CalendarDate, timezone, minorDeclared: false };
+    const signer = { dateOfBirth: "2007-06-15", timezone, minorDeclared: false };
 
     const onBirthday = await signedRecord("bea.import@example.com");
-    expect(signingDate(onBirthday.signedAt as Date, timezone)).toBe("2025-06-15");
+    expect(signingDate(instance(onBirthday.signedAt, Date), timezone)).toBe("2025-06-15");
     expect(guardianSignatureMissing(onBirthday, signer)).toBe(false);
 
     const signedAtSeventeen = await signedRecord("eve.import@example.com");
-    expect(signingDate(signedAtSeventeen.signedAt as Date, timezone)).toBe("2025-06-14");
+    expect(signingDate(instance(signedAtSeventeen.signedAt, Date), timezone)).toBe("2025-06-14");
     expect(guardianSignatureMissing(signedAtSeventeen, signer)).toBe(true);
   });
 

@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { text } from "@/test/narrow";
 import { securityHeaderRules } from "./security-headers";
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "app");
@@ -39,7 +40,7 @@ function routesNestedUnderToken(
     if (!entry.isDirectory()) {
       // Only a `page`/`route` module makes a directory addressable.
       if (belowToken && /^(page|route)\.tsx?$/.test(entry.name) && trail.length > 1) {
-        found.push({ prefix: trail[0] as string, rest: trail.slice(1) });
+        found.push({ prefix: text(trail[0]), rest: trail.slice(1) });
       }
       continue;
     }

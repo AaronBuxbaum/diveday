@@ -80,14 +80,6 @@ it.each([
     rows,
     rowsContext(
       {
-        boatsOut: { out: [], blocked: [] },
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
         rollCallGaps: [
           {
             tripId: "reef",
@@ -100,6 +92,7 @@ it.each([
             reason: "after_dive_uncounted",
             diveNumber: 2,
             uncounted: 2,
+            awaiting: 2,
             total: 11,
             rosterSize: 11,
             underway: false,
@@ -128,7 +121,6 @@ it.each([
     pushRollCallRows(
       rows,
       rowsContext({
-        boatsOut: { out: [], blocked: [] },
         rollCallGaps: [
           {
             tripId: "reef",
@@ -141,6 +133,7 @@ it.each([
             reason: "after_dive_uncounted",
             diveNumber: 2,
             uncounted: 2,
+            awaiting: 2,
             total: 11,
             rosterSize: 11,
             underway: false,
@@ -149,13 +142,6 @@ it.each([
             shoreAlertedAt: shore ? sentAt : null,
           },
         ],
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
       }),
     );
     show(rows);

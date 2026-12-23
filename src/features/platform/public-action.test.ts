@@ -106,6 +106,7 @@ describe("definePublicAnswer", () => {
       run: async ([word]) => word,
     });
     expect(await ask("reef")).toBe("reef");
-    expect(await (ask as (word: unknown) => Promise<string | null>)(7)).toBeNull();
+    // @ts-expect-error a number where the action takes a word
+    expect(await ask(7)).toBeNull();
   });
 });

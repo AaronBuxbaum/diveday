@@ -8,6 +8,7 @@ import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { text } from "@/test/narrow";
 import {
   listOpenLostItems,
   listTripLostItems,
@@ -426,7 +427,7 @@ describe("with Lost and found switched off", () => {
       actorPersonId: null,
     });
     if (!kept.ok) throw new Error(kept.reason);
-    const personId = kept.item.personId as string;
+    const personId = text(kept.item.personId);
     expect((await openLostItemsByPerson(db, shop.id, [personId])).get(personId)).toEqual([
       "Yellow snorkel",
     ]);

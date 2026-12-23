@@ -16,18 +16,19 @@ import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { record, text } from "@/test/narrow";
 import { sendFindMyBookingLinks } from "./find-my-booking";
 
-const failBooking = vi.hoisted(() => ({ id: null as string | null }));
+const failBooking: { id: string | null } = vi.hoisted(() => ({ id: null }));
 
 // Wraps `issueBookingCapability` so one test can make one booking's mint throw; the rest passes through.
 vi.mock("@/db/bookings/booking-capabilities", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/bookings/booking-capabilities")>();
   return {
     ...actual,
-    issueBookingCapability: vi.fn(async (db: unknown, input: { bookingId: string }) => {
+    issueBookingCapability: vi.fn<typeof actual.issueBookingCapability>(async (db, input) => {
       if (input.bookingId === failBooking.id) throw new Error("simulated mint failure");
-      return actual.issueBookingCapability(db as never, input as never);
+      return actual.issueBookingCapability(db, input);
     }),
   };
 });
@@ -89,7 +90,7 @@ describe("sendFindMyBookingLinks", () => {
     });
 
     expect(sent).toHaveBeenCalledTimes(1);
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(notification.kind).toBe("readiness_link");
     // Only ever to the stored address, whatever case the request typed.
     expect(notification.to).toBe("nora@example.com");
@@ -109,7 +110,7 @@ describe("sendFindMyBookingLinks", () => {
     });
 
     expect(sent).toHaveBeenCalledTimes(1);
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(notification.to).toBe("nora@example.com");
   });
 
@@ -197,7 +198,7 @@ describe("sendFindMyBookingLinks", () => {
     // No trip-prep link for a boat that has sailed. The address has no current
     // booking at all, so it gets that day's log entry (H-20261014-other-days-send-fresh): a recap link.
     expect(sent).toHaveBeenCalledTimes(1);
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(notification).toMatchObject({ purpose: "log_entry", to: "nora@example.com" });
     expect(String(notification.readinessUrl)).toContain("/recap/");
   });
@@ -238,11 +239,10 @@ describe("sendFindMyBookingLinks", () => {
     expect(sent).toHaveBeenCalledTimes(1);
     // The delivery row is what the once-a-day guard reads; the mock records
     // none, so stand one in as the real send would have.
-    const first = sent.mock.calls[0]?.[0] as { bookingId: string } | undefined;
-    if (!first) throw new Error("expected a send");
+    const first = record(sent.mock.calls[0]?.[0]);
     await db.insert(notificationDeliveries).values({
       shopId: shop.id,
-      bookingId: first.bookingId,
+      bookingId: text(first.bookingId),
       kind: "readiness_link",
       status: "sent",
       attemptedAt: now,
@@ -342,9 +342,7 @@ describe("sendFindMyBookingLinks", () => {
     });
 
     expect(sent).toHaveBeenCalledTimes(2);
-    const bookingIds = sent.mock.calls.map(
-      (call) => (call[0] as Record<string, unknown>).bookingId,
-    );
+    const bookingIds = sent.mock.calls.map((call) => record(call[0]).bookingId);
     expect(new Set(bookingIds).size).toBe(2);
   });
 
@@ -428,7 +426,7 @@ describe("sendFindMyBookingLinks", () => {
     });
 
     expect(sent).toHaveBeenCalledTimes(1);
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(notification.bookingId).toBe(okBookingId);
     expect(
       await hasLiveDeliveredReadinessLink(db, {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
+import { text } from "@/test/narrow";
 import {
   PREVIEW_TTL_MS,
   parseDepartureTime,
@@ -11,7 +12,7 @@ import {
 } from "./rules";
 
 /** Any real brand colour; the canonical demo's own, so no hex is typed here. */
-const BLUE = DEMO_SHOP_BRAND.brandColor as string;
+const BLUE = text(DEMO_SHOP_BRAND.brandColor);
 
 describe("previewIdFrom", () => {
   it("accepts a row id in either case and nothing else", () => {

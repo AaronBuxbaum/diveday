@@ -7,6 +7,7 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { verifyCourseFormIntegrity } from "@/lib/training/course-form-integrity";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { unseededTestDb } from "@/test/db";
+import { text } from "@/test/narrow";
 import { mintDemoShop } from "./demo-template";
 
 type Db = Awaited<ReturnType<typeof unseededTestDb>>;
@@ -37,7 +38,7 @@ async function ownedByTable(db: Awaited<ReturnType<typeof unseededTestDb>>, slug
     );
     if (Number(row?.n) > 0) counts[name] = Number(row?.n);
   }
-  return { id: shop?.id as string, counts };
+  return { id: text(shop?.id), counts };
 }
 
 describe("mintDemoShop", () => {

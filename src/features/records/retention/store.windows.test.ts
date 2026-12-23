@@ -6,6 +6,7 @@ import { userAccounts } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { keysOf } from "@/test/keys";
 import { pendingProofRetentionFixtures } from "@/test/retention-pending-sign-in";
 import { schemaTableNames } from "@/test/schema-tables";
 import { writeBackupDeliveryClaimFixture } from "@/test/substrate-fixtures/db/retention-backup-delivery-claims.test-support";
@@ -405,7 +406,7 @@ const STALE_AND_FRESH = {
 } satisfies Record<RetainedTable, (fixture: Fixture, at: Date, n: 0 | 1) => Promise<string>>;
 
 describe("every retention window deletes", () => {
-  it.each(Object.keys(RETENTION_DAYS) as RetainedTable[])(
+  it.each(keysOf(RETENTION_DAYS))(
     "%s: takes the row past its window and keeps the one inside it",
     async (table) => {
       const base = await retentionContext();
