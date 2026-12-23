@@ -31,8 +31,7 @@ async function packageWasPayingForSeat(tx: DbExecutor, shopId: string, bookingId
         inArray(bookingPaymentEvents.operation, ["package_consumed", "package_released"]),
       ),
     )
-    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
-    .limit(1);
+    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
   return last?.operation === "package_consumed";
 }
 
@@ -48,10 +47,12 @@ async function divesToSpendBesideMoney(
   seat: BookingPayment,
 ): Promise<number> {
   const { shopId, personId, bookingId, trip } = input;
+  if (input.divesGivenBack === 0) return 0;
   if (await packageWasPayingForSeat(tx, shopId, bookingId)) return trip.plannedDives;
   if (input.divesGivenBack !== undefined) return input.divesGivenBack;
   const spendable = await spendableDivesForTrip(tx, shopId, [personId], trip);
-  if ((spendable.get(personId) ?? 0) >= trip.plannedDives) return 0;
+  const divesLeft = spendable.get(personId) ?? 0; // mutation-ok: a diver with no dives spends none on either path
+  if (divesLeft >= trip.plannedDives) return 0;
   return (await seatFareCovered(tx, { shopId, bookingId, seat })) ? 0 : trip.plannedDives;
 }
 

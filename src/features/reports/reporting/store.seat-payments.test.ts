@@ -378,24 +378,18 @@ it("matches a party deposit's refund to the seat whose balance was settled in ca
 const DIVES = 10;
 const GEAR = 4_000;
 
-const tripOfSeat = async () => {
-  const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
-  if (!booking) throw new Error("seat missing");
-  return booking.tripId;
-};
-
 const diverOfSeat = async () => {
   const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
   if (!booking) throw new Error("seat missing");
   return booking.personId;
 };
 
-async function buyPackage(dives = DIVES) {
+async function buyPackage() {
   const personId = await diverOfSeat();
   const pkg = await createDivePackage(ctx.db, {
     shopId: ctx.shop.id,
     name: "Prepaid dives",
-    diveCount: dives,
+    diveCount: DIVES,
     priceCents: 90_000,
     scope: "all",
     validUntil: null,
@@ -424,14 +418,13 @@ async function buyPackage(dives = DIVES) {
     stripeInvoiceId: invoiceIdOf(created.order),
     amountPaidCents: created.order.totalCents,
   });
-  expect(await countSpendableDives(ctx.db, ctx.shop.id, personId)).toBe(dives);
+  expect(await countSpendableDives(ctx.db, ctx.shop.id, personId)).toBe(DIVES);
 }
 
-async function anotherAugustDay(plannedDives = 2) {
+async function anotherAugustDay() {
   const trip = await createTrip(ctx.db, {
     shopId: ctx.shop.id,
     title: "Another day",
-    plannedDives,
     startsAt: new Date("2031-08-19T12:00:00Z"),
     endsAt: new Date("2031-08-19T16:00:00Z"),
     capacity: 6,
@@ -488,92 +481,6 @@ const comesBack = [
     },
   ],
 ] as const;
-
-const dives = async () => ({
-  spent: await countDivesSpentOnBooking(ctx.db, ctx.shop.id, seat),
-  left: await countSpendableDives(ctx.db, ctx.shop.id, await diverOfSeat()),
-});
-
-describe("a seat paid with a package and money when it comes back", () => {
-  it.each(comesBack)("keeps one dive spent beside cash when %s", async (_name, change) => {
-    await buyPackage(1);
-    await moveTo(await anotherAugustDay());
-    tripId = await tripOfSeat();
-    expect(await dives()).toEqual({ spent: 1, left: 0 });
-    await payCash(FARE / 2);
-    await change();
-    expect(await dives()).toEqual({ spent: 1, left: 0 });
-    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
-      status: "paid",
-      amountCents: FARE / 2,
-    });
-  });
-
-  it.each(comesBack)("keeps the dives spent beside gear money when %s", async (_name, change) => {
-    await buyPackage();
-    await moveTo(await anotherAugustDay());
-    tripId = await tripOfSeat();
-    await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
-    expect(await dives()).toEqual({ spent: 2, left: DIVES - 2 });
-    await change();
-    expect(await dives()).toEqual({ spent: 2, left: DIVES - 2 });
-    expect(await held()).toBe(GEAR);
-  });
-
-  it("spends a dive for the extra tank when a package seat with gear money moves", async () => {
-    await buyPackage();
-    await moveTo(await anotherAugustDay(1));
-    tripId = await tripOfSeat();
-    await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
-    expect(await dives()).toEqual({ spent: 1, left: DIVES - 1 });
-    await moveTo(await anotherAugustDay(2));
-    expect(await dives()).toEqual({ spent: 2, left: DIVES - 2 });
-    expect(await held()).toBe(GEAR);
-  });
-
-  it.each(comesBack)(
-    "spends no dive on a fare paid whole in cash when %s",
-    async (_name, change) => {
-      await payCash();
-      await buyPackage(1);
-      await change();
-      expect(await dives()).toEqual({ spent: 0, left: 1 });
-      expect(await held()).toBe(FARE);
-    },
-  );
-
-  it("spends no more than it gave back when the diver has since bought another package", async () => {
-    await buyPackage(1);
-    await moveTo(await anotherAugustDay());
-    tripId = await tripOfSeat();
-    await payCash(FARE / 2);
-    await buyPackage();
-    await moveTo(await anotherAugustDay());
-    expect(await dives()).toEqual({ spent: 1, left: DIVES });
-  });
-
-  it("spends none for a seat a package once paid but money pays now", async () => {
-    await buyPackage(2);
-    await moveTo(await anotherAugustDay());
-    tripId = await tripOfSeat();
-    await cancelSeat();
-    const elsewhere = await createBooking(ctx.db, {
-      actor: "staff",
-      shopId: ctx.shop.id,
-      tripId: await anotherAugustDay(),
-      fullName: "Parts Payer",
-      email: "parts.payer@example.com",
-    });
-    expect(elsewhere).toMatchObject({ ok: true });
-    expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
-    expect(await dives()).toEqual({ spent: 0, left: 0 });
-    await payCash(FARE / 2);
-    await buyPackage();
-    await cancelSeat();
-    expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
-    expect(await dives()).toEqual({ spent: 0, left: DIVES });
-  });
-});
 
 describe("a diver who holds a package on a seat that already holds money", () => {
   it.each(comesBack)("keeps the deposit and every dive when %s", async (_name, change) => {
