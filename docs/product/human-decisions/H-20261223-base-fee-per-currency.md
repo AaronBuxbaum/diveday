@@ -13,7 +13,7 @@ One rule that prices the base fee in every currency a shop may choose, used by b
 
 ## Outcome
 
-**Decided 2026-12-23 (Aaron Buxbaum, on issue #5440), accepting the recommendation:** "derive it from the USD amount at a fixed rate, rounded to a friendly number per currency, stored per currency so the plan copy and Checkout match. That needs no decision per shop and no new setting."
+**Decided 2026-12-23 (Aaron Buxbaum, in the project thread), accepting the recommendation on issue #5440:** "derive it from the USD amount at a fixed rate, rounded to a friendly number per currency, stored per currency so the plan copy and Checkout match. That needs no decision per shop and no new setting."
 
 How it is held:
 

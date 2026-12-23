@@ -1066,6 +1066,7 @@
     "closingTitle": "Todas las funciones y todos los accesos del personal están en el precio",
     "percentArm": {
       "cadence": "del dinero registrado como recibido en DiveDay{hasBase, select, yes {, más {base} al mes} other {, sin cuota mensual}}",
+      "currencyAnswer": "DiveDay factura en la moneda en la que cobra el centro. Si todavía no podemos facturar en esa moneda, acordamos cómo hacerlo antes de cualquier cargo.",
       "whatCountsQuestion": "¿Qué cuenta para el {percent}?",
       "whatCountsAnswer": "El dinero registrado como recibido en DiveDay, ya sea por internet, en efectivo, por transferencia, con tu propia terminal o por otro medio. Los depósitos cuentan cuando se reciben; una reserva sin pagar no cuenta. Los paquetes cuentan al venderse, nunca otra vez al canjearse. Se excluyen las propinas, los impuestos y los cargos de terceros registrados por separado, y el historial importado. Si no hay un desglose de impuestos, cuenta el importe completo. Los reembolsos generan un crédito con el porcentaje original."
     },

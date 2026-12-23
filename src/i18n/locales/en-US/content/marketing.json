@@ -1066,6 +1066,7 @@
     "closingTitle": "Every feature and every staff login are in the price",
     "percentArm": {
       "cadence": "of money recorded as received in DiveDay{hasBase, select, yes {, plus {base} a month} other {, with no monthly fee}}",
+      "currencyAnswer": "DiveDay bills in the currency your shop takes payments in. If we can’t bill that currency yet, we agree a setup with you before any charge.",
       "whatCountsQuestion": "What counts toward the {percent}?",
       "whatCountsAnswer": "Money recorded as received in DiveDay, whether paid online, in cash, by bank transfer, on your own card machine or another method. Deposits count when received; an unpaid booking does not. Packages count when sold, never again when redeemed. Separately recorded tips, tax and pass-through fees, and imported history, are excluded. An amount without a separate tax breakdown counts in full. Refunds receive a credit at the original rate."
     },
