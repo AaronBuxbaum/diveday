@@ -333,7 +333,7 @@
         }
       },
       {
-        "why": "the demo's test-card rule: only trips that require payment ask for a card, and the packages page names the card (#4338)",
+        "why": "main already holds this length; the count had not been banked",
         "files": {
           "e2e/visual-harness.ts": "1647 -> 1653"
         }
