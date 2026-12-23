@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { DiverMessageKey } from "@/i18n/messages";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import { guideHref, guideOfSource, switchingHref } from "@/lib/reports/funnel";
 
@@ -206,9 +207,8 @@ export function parseSetupRequest(raw: Partial<Record<SetupField, unknown>>): Se
   const fieldErrors: Partial<Record<SetupField, SetupFieldError>> = {};
   for (const issue of parsed.error.issues) {
     const field = issue.path[0];
-    if (typeof field !== "string" || !SETUP_FIELDS.includes(field as SetupField)) continue;
-    if (fieldErrors[field as SetupField]) continue;
-    fieldErrors[field as SetupField] = issue.message === "required" ? "required" : "invalid";
+    if (!isOneOf(SETUP_FIELDS, field) || fieldErrors[field]) continue;
+    fieldErrors[field] = issue.message === "required" ? "required" : "invalid";
   }
   return { ok: false, fieldErrors };
 }

@@ -1,6 +1,8 @@
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import type { CatchUpKind } from "@/lib/day/catch-up";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 
 /**
@@ -455,7 +457,7 @@ export const ACTIVITY_REDACTED = {
 
 /** Whether a stored value is a code this build knows; a newer build's code renders an honest fallback. */
 export function isActivityCode(value: string): value is ActivityCode {
-  return (ACTIVITY_CODES as readonly string[]).includes(value);
+  return isOneOf(ACTIVITY_CODES, value);
 }
 
 /** The stored names as a flat string map; `jsonb` is read defensively so one bad line never takes a page down. */
@@ -487,7 +489,7 @@ const DESK_ONLY_KINDS = {
 export type DeskOnlyCode = keyof typeof DESK_ONLY_KINDS;
 
 /** Every desk-only code, for the table's checks, the trail filter and retention. */
-export const DESK_ONLY_CODES = Object.keys(DESK_ONLY_KINDS) as readonly DeskOnlyCode[];
+export const DESK_ONLY_CODES: readonly DeskOnlyCode[] = keysOf(DESK_ONLY_KINDS);
 
 export function isDeskOnlyCode(value: string): value is DeskOnlyCode {
   return Object.hasOwn(DESK_ONLY_KINDS, value);
@@ -538,11 +540,9 @@ export function deskCodesFeeding(kind: CatchUpKind): string[] {
 /** Which catch-up sentence a stored line feeds, or null. */
 export function catchUpKind(code: string, rawParams: unknown): CatchUpKind | null {
   if (isDeskOnlyCode(code)) return DESK_ONLY_KINDS[code];
-  if (Object.hasOwn(TRAIL_DESK_KINDS, code)) {
-    return TRAIL_DESK_KINDS[code as keyof typeof TRAIL_DESK_KINDS];
-  }
-  if (!Object.hasOwn(TRAIL_DESK_KINDS_BY_PARAMS, code)) return null;
+  if (isOneOf(keysOf(TRAIL_DESK_KINDS), code)) return TRAIL_DESK_KINDS[code];
+  if (!isOneOf(keysOf(TRAIL_DESK_KINDS_BY_PARAMS), code)) return null;
   const feeds: (params: Record<string, string>) => CatchUpKind | null =
-    TRAIL_DESK_KINDS_BY_PARAMS[code as keyof typeof TRAIL_DESK_KINDS_BY_PARAMS];
+    TRAIL_DESK_KINDS_BY_PARAMS[code];
   return feeds(activityParams(rawParams));
 }

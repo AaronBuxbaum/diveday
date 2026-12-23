@@ -30,6 +30,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { allocateSettledTotal } from "@/lib/money/payments/settlement";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -99,8 +100,8 @@ export const tipPaidKey = (tipId: string) => `tip:${tipId}:paid`;
 export type OnlyIntegration = { id: string; nextAttemptAt: Date };
 
 export function eventIsSubscribed(settings: unknown, eventType: string): boolean {
-  if (!settings || typeof settings !== "object" || Array.isArray(settings)) return false;
-  const eventTypes = (settings as { eventTypes?: unknown }).eventTypes;
+  if (!isRecord(settings) || Array.isArray(settings)) return false;
+  const eventTypes = settings.eventTypes;
   return Array.isArray(eventTypes) && eventTypes.includes(eventType);
 }
 
@@ -522,9 +523,9 @@ export async function hydrateIntegrationEventPayload(
   event: IntegrationEvent,
 ): Promise<IntegrationEvent> {
   const payload = event.payload;
-  const customer = (payload as { customer?: unknown }).customer;
-  if (!customer || typeof customer !== "object" || Array.isArray(customer)) return event;
-  const personId = (customer as { id?: unknown }).id;
+  const customer = payload.customer;
+  if (!isRecord(customer) || Array.isArray(customer)) return event;
+  const personId = customer.id;
   if (typeof personId !== "string") return event;
 
   const [person] = await db

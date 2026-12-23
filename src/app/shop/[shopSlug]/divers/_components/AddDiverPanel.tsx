@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { bindFormDraft, draftForForm } from "@/app/actions/form-draft-props";
 import { seatExistingDiverAction } from "@/app/actions/seat-diver";
-import { SEAT_SURFACES, type SeatSurfaceId } from "@/app/actions/seat-diver-surfaces";
+import { SEAT_SURFACES } from "@/app/actions/seat-diver-surfaces";
 import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions";
 import { FormDraft } from "@/components/FormDraft";
 import { formDraftCopy } from "@/components/form-draft-copy";
@@ -23,6 +23,7 @@ import { noDiveDayNeedsSaying } from "@/lib/people/name-match-evidence";
 import { diverSearchPrefill } from "@/lib/people/person-fields";
 import { addPanelCloseHref } from "@/lib/platform/add-panel";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import { uuidParam } from "@/lib/platform/uuid";
 import { createDiverFormAction } from "../add-diver-actions";
 import { NOTICES } from "./add-diver-notices";
@@ -128,10 +129,7 @@ export async function AddDiverPanel({
   const draftBinding = bindFormDraft(session.user);
   const keptScope = keptTypedScope(shopSlug, session.user.personId);
 
-  const surface =
-    surfaceParam && Object.hasOwn(SEAT_SURFACES, surfaceParam)
-      ? (surfaceParam as SeatSurfaceId)
-      : null;
+  const surface = keysOf(SEAT_SURFACES).find((id) => id === surfaceParam) ?? null;
   const isWaitlist = waitlistParam === "true";
   const tripId = tripIdParam?.trim() || null;
   // The rest of a party can be typed on the form for a boat, but not for a date

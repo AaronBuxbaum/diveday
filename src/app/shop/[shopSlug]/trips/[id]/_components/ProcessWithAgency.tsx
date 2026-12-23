@@ -10,6 +10,7 @@ import type {
   ProcessingAgency,
   ProcessingQuery,
 } from "@/lib/certifications/cert-check-extension";
+import { keysOf } from "@/lib/platform/typed-record";
 
 const AGENCY_OUTCOME_KEYS = {
   padi: {
@@ -31,9 +32,8 @@ function outcomeKey(reason: ExtensionFailureReason, agency: ProcessingAgency) {
   if (reason === "manual_opened" || reason === "signed_out") {
     return AGENCY_OUTCOME_KEYS[agency][reason];
   }
-  return reason in OUTCOME_KEYS
-    ? OUTCOME_KEYS[reason as keyof typeof OUTCOME_KEYS]
-    : "trips.roster.processFailed";
+  const known = keysOf(OUTCOME_KEYS).find((candidate) => candidate === reason);
+  return known ? OUTCOME_KEYS[known] : "trips.roster.processFailed";
 }
 
 /**

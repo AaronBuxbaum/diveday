@@ -15,15 +15,11 @@ import {
   land,
   reasonNotice,
 } from "@/features/platform/server-action";
-import { GEAR_KIND_ORDER, type GearItemKind } from "@/lib/gear/gear";
+import { GEAR_KIND_ORDER } from "@/lib/gear/gear";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 
-// Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no
-// fleet position is a compile error; zod's `enum` wants a mutable non-empty tuple.
-const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
-
 const unitFormSchema = z.object({
-  kind: single(z.enum(kindValues)),
+  kind: single(z.enum(GEAR_KIND_ORDER)),
   label: single(z.string().trim().max(80)),
   // **The fit cap, not a number that happens to match it.** A unit's size is copied verbatim into
   // `rental_fit_profiles.bcd_size` and its siblings by `keepRentalFitAction`, where every form caps

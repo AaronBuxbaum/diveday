@@ -1,4 +1,5 @@
 import { CREWING_ROLES, type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { recordFrom } from "@/lib/platform/typed-record";
 
 /**
  * **What a Today row can be, and who may act on it.** The two tables below the
@@ -247,6 +248,7 @@ export const TODAY_SEVERITY_TIERS = [
 
 export type TodayActionKind = (typeof TODAY_SEVERITY_TIERS)[number][number];
 
-export const KIND_SEVERITY = Object.fromEntries(
-  TODAY_SEVERITY_TIERS.flatMap((tier, rank) => tier.map((kind) => [kind, rank])),
-) as Record<TodayActionKind, number>;
+export const KIND_SEVERITY: Record<TodayActionKind, number> = recordFrom(
+  TODAY_SEVERITY_TIERS.flat(),
+  (kind) => TODAY_SEVERITY_TIERS.findIndex((tier) => tier.some((member) => member === kind)),
+);

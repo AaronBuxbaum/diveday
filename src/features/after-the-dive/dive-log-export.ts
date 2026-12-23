@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { csvCell } from "@/lib/records/export";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -29,9 +30,7 @@ const DIVE_LOG_FORMATS = ["csv", "uddf"] as const;
 export type DiveLogFormat = (typeof DIVE_LOG_FORMATS)[number];
 
 export function diveLogFormat(raw: string | null): DiveLogFormat | null {
-  return (DIVE_LOG_FORMATS as readonly string[]).includes(raw ?? "")
-    ? (raw as DiveLogFormat)
-    : null;
+  return isOneOf(DIVE_LOG_FORMATS, raw) ? raw : null;
 }
 
 function wallClock(entry: DiveLogEntry) {

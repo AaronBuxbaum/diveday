@@ -1,6 +1,7 @@
-import { eq, getTableName, or, type SQL, sql } from "drizzle-orm";
-import { getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
+import { eq, getTableName, is, type SQL, sql } from "drizzle-orm";
+import { getTableConfig, type PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
+import { anyOf } from "@/db/platform/conditions";
 import * as schema from "@/db/schema";
 
 type ForeignKey = {
@@ -31,16 +32,12 @@ function clearedThroughSiblings(keys: ForeignKey[]): ForeignKey[] {
 function schemaTables(): Map<string, SchemaTable> {
   const tables = new Map<string, SchemaTable>();
   for (const value of Object.values(schema)) {
-    let config: ReturnType<typeof getTableConfig>;
-    try {
-      config = getTableConfig(value as PgTable);
-    } catch {
-      continue;
-    }
-    const name = getTableName(value as PgTable);
+    if (!is(value, PgTable)) continue;
+    const config = getTableConfig(value);
+    const name = getTableName(value);
     if (tables.has(name)) continue;
     tables.set(name, {
-      table: value as PgTable,
+      table: value,
       shopId: config.columns.find((column) => column.name === "shop_id"),
       foreignKeys: clearedThroughSiblings(
         config.foreignKeys
@@ -122,9 +119,9 @@ export function shopRows(name: string, shopId: string): SQL {
       const parent = shopTable(key.parent);
       return sql`(${sql.join(key.columns, sql`, `)}) in (select ${sql.join(key.parentColumns, sql`, `)} from ${parent.table} where ${shopRows(key.parent, shopId)})`;
     });
-  const reach = [...ownShop, ...throughParents];
-  if (reach.length === 0) throw new Error(`shop rows: ${name} reaches no shop`);
-  return or(...reach) as SQL;
+  const [first, ...rest] = [...ownShop, ...throughParents];
+  if (!first) throw new Error(`shop rows: ${name} reaches no shop`);
+  return anyOf(first, ...rest);
 }
 
 export type ShopRowsScope = (name: string, rows: SQL) => SQL | null;

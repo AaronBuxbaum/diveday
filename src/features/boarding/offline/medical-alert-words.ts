@@ -5,20 +5,29 @@ import {
   type OfflineMedicalAlertWords,
 } from "@/lib/boarding/offline-medical-alerts";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import { OfflineManifestError, saveOfflineMedicalAlerts } from "./storage";
 
 const ATTEMPTS = 2;
 
 function parsed(body: unknown): OfflineMedicalAlertsResponse | null {
-  const { words, savedBy } = (body ?? {}) as Partial<OfflineMedicalAlertsResponse>;
-  if (!words || typeof savedBy?.personId !== "string" || typeof savedBy.name !== "string")
-    return null;
+  const words = fieldOf(body, "words");
+  const savedBy = fieldOf(body, "savedBy");
+  const personId = fieldOf(savedBy, "personId");
+  const name = fieldOf(savedBy, "name");
+  const savedAt = fieldOf(savedBy, "savedAt");
+  if (!isRecord(words) || typeof personId !== "string" || typeof name !== "string") return null;
   const read: Record<string, OfflineMedicalAlertWords> = {};
   for (const [bookingId, alert] of Object.entries(words)) {
-    if (typeof alert?.text === "string" && typeof alert.release === "string")
-      read[bookingId] = { text: alert.text, release: alert.release };
+    const text = fieldOf(alert, "text");
+    const release = fieldOf(alert, "release");
+    if (typeof text === "string" && typeof release === "string")
+      read[bookingId] = { text, release };
   }
-  return { words: read, savedBy };
+  return {
+    words: read,
+    savedBy: { personId, name, savedAt: typeof savedAt === "string" ? savedAt : "" },
+  };
 }
 
 /** Written only under the background save's own round, so a sign-out that starts a newer one ends that save. */

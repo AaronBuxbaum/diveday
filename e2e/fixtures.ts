@@ -8,6 +8,7 @@ import { ARRIVAL_MAP_PROBES, MAP_REACHABILITY_PROBES } from "../src/lib/sites/ma
 import { shopDayBounds } from "../src/lib/time/zoned";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "./browser-clock";
 import { currentStaffStorageStateGeneration, signInAs } from "./helpers";
+import { refuseToKeepStorage } from "./offline-storage-answer";
 import { assertDemoReset } from "./reset-check";
 import { E2E_FROZEN_CLOCK, e2eBaseURL } from "./servers";
 import { mintOnboardFormPath } from "./setup-link";
@@ -577,6 +578,7 @@ export const test = base.extend<
     });
 
     await pinBrowserClock(context, E2E_FROZEN_CLOCK);
+    await refuseToKeepStorage(context);
 
     await context.addInitScript(() => {
       const isOfflineCookie = document.cookie

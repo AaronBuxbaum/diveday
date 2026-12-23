@@ -1,5 +1,6 @@
 import * as webpush from "web-push";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * Web Push transport for the manifest's third refresh trigger (ADR 20260804-manifest-web-push): signs,
@@ -106,8 +107,7 @@ export type SendNotification = (
 ) => Promise<unknown>;
 
 function statusOf(error: unknown): number | null {
-  if (typeof error !== "object" || error === null) return null;
-  const status = (error as { statusCode?: unknown }).statusCode;
+  const status = fieldOf(error, "statusCode");
   return typeof status === "number" ? status : null;
 }
 

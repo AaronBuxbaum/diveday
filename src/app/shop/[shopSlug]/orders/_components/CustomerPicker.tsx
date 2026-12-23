@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field } from "@/components/ui/form";
 import type { OrderableCustomer } from "@/db/money/orders";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { searchOrderCustomersAction } from "../customer-search-actions";
 
@@ -16,11 +17,17 @@ function readKeptCustomer(key: string): OrderableCustomer | null {
   try {
     const raw = window.sessionStorage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { at?: unknown; customer?: Partial<OrderableCustomer> };
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return null;
     const { at, customer } = parsed;
     if (typeof at !== "number" || nowMs() - at > KEPT_FOR_MS) return null;
-    if (typeof customer?.id !== "string" || typeof customer.fullName !== "string") return null;
-    return { id: customer.id, fullName: customer.fullName, email: customer.email ?? null };
+    if (!isRecord(customer)) return null;
+    if (typeof customer.id !== "string" || typeof customer.fullName !== "string") return null;
+    return {
+      id: customer.id,
+      fullName: customer.fullName,
+      email: typeof customer.email === "string" ? customer.email : null,
+    };
   } catch {
     return null;
   }

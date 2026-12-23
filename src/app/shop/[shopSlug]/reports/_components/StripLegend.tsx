@@ -18,7 +18,7 @@ export function StripLegend({ t }: { t: StaffTranslator }) {
         <li key={label} className="flex items-center gap-2">
           <span
             aria-hidden="true"
-            className={`size-3 rounded-sm ${FILL_CLASS[index as keyof typeof FILL_CLASS]}`}
+            className={`size-3 rounded-sm ${Object.values(FILL_CLASS)[index]}`}
           />
           {label}
         </li>

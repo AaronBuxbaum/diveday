@@ -1,3 +1,5 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 /**
  * **A referral student** (glossary "Referral student"): a
  * course seat whose student finished theory and confined water with another
@@ -15,7 +17,5 @@ export type ReferralPaper = (typeof REFERRAL_PAPERS)[number];
 
 /** Narrows an untrusted form value to one of the two papers, or null. */
 export function parseReferralPaper(value: unknown): ReferralPaper | null {
-  return typeof value === "string" && (REFERRAL_PAPERS as readonly string[]).includes(value)
-    ? (value as ReferralPaper)
-    : null;
+  return isOneOf(REFERRAL_PAPERS, value) ? value : null;
 }

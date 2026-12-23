@@ -36,7 +36,7 @@ export async function readGearNote(
     .limit(1);
   const note = row?.note?.trim();
   if (!note) return null;
-  return { note, rentalItems: (row?.rentalItems as string[] | null) ?? [] };
+  return { note, rentalItems: row?.rentalItems ?? [] };
 }
 
 /** `YYYY-MM` of an instant, in UTC: a month is the grain the read needs. */

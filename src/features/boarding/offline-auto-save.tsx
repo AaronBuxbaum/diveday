@@ -18,6 +18,7 @@ import {
   offlineManifestViewerPersonId,
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowMs } from "@/lib/time/clock";
 
 // The single-trip cadence (ADR 20260726-shopwide-offline-manifest-priming). Failures stay silent: the next trigger retries.
@@ -32,7 +33,7 @@ function runsInstalled(): boolean {
   if (typeof window.matchMedia !== "function") return false;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
+    fieldOf(navigator, "standalone") === true
   );
 }
 

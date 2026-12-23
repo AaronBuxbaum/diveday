@@ -591,6 +591,28 @@ describe("a release on a held seat (issue #2125)", () => {
   });
 });
 
+describe("a counter link", () => {
+  it("knows the phone that claimed it from any other", async () => {
+    const { db, shop, booking } = await waiverContext();
+    const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.id, now });
+    if (!issued.ok) throw new Error("expected a waiver link");
+    const { token } = await mintCapability(db, {
+      purpose: "waiver_link",
+      shopId: shop.id,
+      subjectId: issued.recordId,
+      now,
+      expiresAt: new Date(now.getTime() + 60 * 60_000),
+    });
+    const door = (device?: string) => waiverLinkDoor(db, token, { device, now });
+
+    expect(await door()).toMatchObject({ door: "counter", ownDevice: false });
+    const device = await claimCounterLink(db, token, now);
+    if (!device) throw new Error("the first phone was refused");
+    expect(await door(device)).toMatchObject({ door: "counter", ownDevice: true });
+    expect(await door("another-phone")).toMatchObject({ door: "counter", ownDevice: false });
+  });
+});
+
 describe("a bearer that names nothing opens nothing", () => {
   it("treats an empty token as unavailable at every door, never as a match", async () => {
     const { db } = await waiverContext();

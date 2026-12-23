@@ -5,6 +5,7 @@ import { useActionState, useEffect, useLayoutEffect, useRef } from "react";
 import { FormStatus, StickyFormActions } from "@/components/ui/form";
 import { useHydrated } from "@/components/use-hydrated";
 import type { DiveSiteFormError, SubmittedFormValues } from "@/features/sites/dive-sites";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { SITE_FORM_REFUSAL_SECTION } from "./site-form-sections";
 
 /**
@@ -101,18 +102,16 @@ export function SiteFormShell({
     }
     // The Navigation API also catches browser Back and Forward. A click
     // fallback covers same-app links in browsers without that API.
-    const navigation = (window as Window & { navigation?: EventTarget }).navigation;
+    const navigation =
+      "navigation" in window && window.navigation instanceof EventTarget
+        ? window.navigation
+        : undefined;
     function navigate(event: Event) {
-      const destination = (
-        event as Event & {
-          destination?: { url: string; sameDocument: boolean };
-          hashChange?: boolean;
-        }
-      ).destination;
+      const destination = fieldOf(event, "destination");
       if (
         !event.cancelable ||
-        !destination?.sameDocument ||
-        (event as Event & { hashChange?: boolean }).hashChange
+        !fieldOf(destination, "sameDocument") ||
+        fieldOf(event, "hashChange")
       )
         return;
       if (warn() && !window.confirm(leaveWarning)) event.preventDefault();
@@ -128,7 +127,7 @@ export function SiteFormShell({
         event.altKey
       )
         return;
-      const link = (event.target as Element | null)?.closest("a[href]");
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
       if (!(link instanceof HTMLAnchorElement) || link.target || link.download) return;
       const target = new URL(link.href, window.location.href);
       if (

@@ -43,7 +43,7 @@ function factsOnFile(seat: Seat, context: RosterRowContext) {
   const { locale, shopTimezone: timeZone } = trip;
   const readiness = rows.readinessByBooking.get(booking.id);
   const card = [...(readiness?.certifications ?? [])].sort(
-    (a, b) => certificationRank(b.level as never) - certificationRank(a.level as never),
+    (a, b) => certificationRank(b.level) - certificationRank(a.level),
   )[0];
   const waiver = seat.currentWaiver;
   const signed =

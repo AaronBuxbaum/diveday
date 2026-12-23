@@ -17,5 +17,5 @@ export type Copy = {
 export function resolveCopy(t: StaffTranslator, copy: Copy): string {
   // The key is a union, so the translator wants the intersection of every key's values; the
   // bundle's own ICU check (`pnpm check:locale`) is what vouches that params match the key.
-  return t(copy.key, copy.params as never);
+  return t(copy.key, copy.params);
 }

@@ -26,7 +26,7 @@ const RETIRED: ReadonlyArray<readonly [table: string, column: string]> = [
 
 describe("the retired token columns", () => {
   it.each(RETIRED)("%s.%s no longer exists", async (table, column) => {
-    const found = await ctx.db.execute(
+    const found = await ctx.db.execute<Record<string, unknown>>(
       sql`select 1 from information_schema.columns
           where table_schema = current_schema() and table_name = ${table} and column_name = ${column}`,
     );

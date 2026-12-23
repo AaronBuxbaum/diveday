@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui/button";
 import { Field, FieldActions, FormStatus, textareaClassFor } from "@/components/ui/form";
 import { sayWords, sendLimitWords } from "@/i18n/shared-sentences";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   DEPARTURE_NOTE_MAX,
   DEPARTURE_NOTES_PER_DEPARTURE,
@@ -37,11 +38,8 @@ function refusalText(t: ReturnType<typeof useStaffTranslations>, reason: string)
     return t("desk.departureNote.refusals.limit", { max: DEPARTURE_NOTES_PER_DEPARTURE });
   }
   if (reason === "rate_limited") return sayWords(t, sendLimitWords("notes"));
-  return t(
-    Object.hasOwn(REFUSAL_KEYS, reason)
-      ? REFUSAL_KEYS[reason as keyof typeof REFUSAL_KEYS]
-      : REFUSAL_KEYS.other,
-  );
+  const known = keysOf(REFUSAL_KEYS).find((candidate) => candidate === reason);
+  return t(known ? REFUSAL_KEYS[known] : REFUSAL_KEYS.other);
 }
 
 /**

@@ -1,4 +1,5 @@
 import { buildCsv } from "@/lib/platform/csv";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,
@@ -19,15 +20,15 @@ export function mapImportColumns(csv: string, mapping: unknown, allowed: readonl
   if (grid.length - 1 > MAX_IMPORT_ROWS) return { error: "too_many_rows" } as const;
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
     return { error: "cell_too_long" } as const;
+  if (!Array.isArray(mapping)) return { error: "invalid_mapping" } as const;
+  const headers = mapping.filter((field) => isOneOf(allowed, field));
   if (
-    !Array.isArray(mapping) ||
-    mapping.length !== sourceHeaders.length ||
-    mapping.some((field) => typeof field !== "string" || !allowed.includes(field)) ||
-    new Set(mapping).size !== mapping.length ||
-    grid.some((row) => row.length > mapping.length)
+    headers.length !== mapping.length ||
+    headers.length !== sourceHeaders.length ||
+    new Set(headers).size !== headers.length ||
+    grid.some((row) => row.length > headers.length)
   )
     return { error: "invalid_mapping" } as const;
-  const headers = mapping as string[];
   // This is an internal transport, not a spreadsheet download. Preserve exact
   // values; only the correction download below neutralizes formulas.
   const cell = (value: string) =>

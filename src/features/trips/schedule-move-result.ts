@@ -1,5 +1,6 @@
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { deriveLabelKey, signPayload, tagMatches } from "@/lib/platform/signed-token";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { nowMs } from "@/lib/time/clock";
 
 const PURPOSE = "schedule-move-result-v1";
@@ -50,22 +51,24 @@ export function verifyScheduleMoveResult(
     const decoded = Buffer.from(body, "base64url").toString("utf8");
     if (Buffer.from(decoded, "utf8").toString("base64url") !== body) return null;
     const value: unknown = JSON.parse(decoded);
-    if (!value || typeof value !== "object") return null;
-    const payload = value as Partial<Payload>;
+    if (!isRecord(value)) return null;
+    const { purpose, id, gearReleased, issuedAt } = value;
     if (
-      payload.purpose !== PURPOSE ||
-      payload.shopId !== shopId ||
-      typeof payload.id !== "string" ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.id) ||
-      !Number.isSafeInteger(payload.gearReleased) ||
-      (payload.gearReleased as number) < 0 ||
-      !Number.isSafeInteger(payload.issuedAt)
+      purpose !== PURPOSE ||
+      value.shopId !== shopId ||
+      typeof id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) ||
+      typeof gearReleased !== "number" ||
+      !Number.isSafeInteger(gearReleased) ||
+      gearReleased < 0 ||
+      typeof issuedAt !== "number" ||
+      !Number.isSafeInteger(issuedAt)
     ) {
       return null;
     }
-    const age = nowMs() - (payload.issuedAt as number);
+    const age = nowMs() - issuedAt;
     if (age > MAX_AGE_MS || age < -MAX_FUTURE_SKEW_MS) return null;
-    return { id: payload.id, gearReleased: payload.gearReleased as number };
+    return { id, gearReleased };
   } catch {
     return null;
   }

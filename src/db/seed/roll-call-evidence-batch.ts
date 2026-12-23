@@ -22,7 +22,7 @@ type ProjectionColumns = Pick<
   "meetingDay" | "status" | "causalFrontier" | "evidenceConflict" | "evidenceOrderingUnknown"
 >;
 
-function subjectOf(value: SeedRollCallEvidenceInput): RollCallCausalSubject | null {
+export function subjectOf(value: SeedRollCallEvidenceInput): RollCallCausalSubject | null {
   const common = {
     shopId: value.shopId,
     tripId: value.tripId,
@@ -207,7 +207,7 @@ export async function seedRollCallEvidenceBatch(
     const authored = events.map((value) =>
       value.seq === undefined
         ? { ...value, seq: Number(mustExist(reserved[cursor++], "a reserved sequence number").seq) }
-        : value,
+        : { ...value, seq: value.seq },
     );
     const seen = new Map<string, Set<string>>();
     let ties = false;
@@ -239,7 +239,7 @@ export async function seedRollCallEvidenceBatch(
       return written;
     }
 
-    const values: (typeof rollCallEventsBothSubjects.$inferInsert)[] = [];
+    const values: (typeof rollCallEventsBothSubjects.$inferInsert & { id: string })[] = [];
     const pending = new Map<string, typeof rollCallEventsBothSubjects.$inferInsert>();
     const returnedProjection = new Map<string, ProjectionColumns>();
     const existingRevisions = new Map<
@@ -298,7 +298,7 @@ export async function seedRollCallEvidenceBatch(
         observedEvidenceIds: observed ?? null,
         reconcilesEvidence: value.reconcilesEvidence ?? false,
         retractsEventId: retractsEventId ?? null,
-        seq: value.seq as number,
+        seq: value.seq,
       };
       const projection = projectionColumns(scope, day, next);
       const inserted = {
@@ -363,7 +363,7 @@ export async function seedRollCallEvidenceBatch(
     // Preserve authored return order without relying on SQL RETURNING order.
     const byId = new Map(written.map((row) => [row.id, row]));
     return values.map((value) => {
-      const row = byId.get(value.id as string);
+      const row = byId.get(value.id);
       if (!row) throw new Error("seedRollCallEvidence: insert returned no row");
       // Scalar authors return INSERT's prefix projection, before refresh;
       // stored rows can legitimately carry a later prefix revision above.

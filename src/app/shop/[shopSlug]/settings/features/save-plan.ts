@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FeaturesPageWrite, ShopSwitches } from "@/db/shop-setup/shop-switches";
 import { allValues, checkbox, formValue, readForm } from "@/features/platform/form-parse";
 import { REPLY_NOTES_MAX_LENGTH } from "@/lib/ai/assists/inbox";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import {
   FEATURE_ROWS,
@@ -28,13 +29,14 @@ export const PRICES_INCLUDE_TAX_FIELD = "pricesIncludeTax";
 
 const DIVING_FIELDS = ["hasBoatDiving", "hasShoreDiving", "hasPoolDiving"] as const;
 
-const featureForm = z.object({
-  [ROWS_FIELD]: allValues(),
-  ...Object.fromEntries(FEATURE_ROWS.map((row) => [switchField(row.id), checkbox()])),
-  ...Object.fromEntries(
-    [...DIVING_FIELDS, PRICES_INCLUDE_TAX_FIELD].map((name) => [name, checkbox()]),
+const rowsForm = z.object({ [ROWS_FIELD]: allValues() });
+
+const featureForm = z.object(
+  recordFrom(
+    [...FEATURE_ROWS.map((row) => switchField(row.id)), ...DIVING_FIELDS, PRICES_INCLUDE_TAX_FIELD],
+    () => checkbox(),
   ),
-});
+);
 
 const notesForm = z.object({
   [REPLY_NOTES_DRAWN_FIELD]: checkbox(),
@@ -63,10 +65,8 @@ export function planFeatureSave(
   formData: FormData,
   gates: ReadonlySet<FeatureRowGate>,
 ): FeatureSavePlan {
-  const form = readForm(featureForm, formData) as Record<string, boolean> & {
-    [ROWS_FIELD]: FormDataEntryValue[];
-  };
-  const listed = new Set(form[ROWS_FIELD]);
+  const form = readForm(featureForm, formData);
+  const listed = new Set(readForm(rowsForm, formData)[ROWS_FIELD]);
   const rows = FEATURE_ROWS.filter((row) => listed.has(row.id) && gates.has(row.gate));
   if (rows.length === 0) return { kind: "nothing" };
 

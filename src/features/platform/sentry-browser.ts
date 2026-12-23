@@ -1,4 +1,5 @@
 import type * as SentrySdk from "@sentry/nextjs";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * The browser's Sentry, loaded when idle (ADR 20260727-sentry-error-monitoring-q7fk2p), off the first-load floor. Until then two listeners remember errors and hand them over marked unhandled; a root-boundary report loads it at once.
@@ -31,11 +32,10 @@ export function deferSentry<Sdk extends SentryBrowserSdk>(options: {
     if (early.length < EARLY_ERROR_LIMIT) early.push({ error, type });
   };
   const onError: Listener = (event) => {
-    const { error, message } = event as { error?: unknown; message?: unknown };
-    remember(error ?? message, "onerror");
+    remember(fieldOf(event, "error") ?? fieldOf(event, "message"), "onerror");
   };
   const onRejection: Listener = (event) => {
-    remember((event as { reason?: unknown }).reason, "onunhandledrejection");
+    remember(fieldOf(event, "reason"), "onunhandledrejection");
   };
   options.target.addEventListener("error", onError);
   options.target.addEventListener("unhandledrejection", onRejection);
