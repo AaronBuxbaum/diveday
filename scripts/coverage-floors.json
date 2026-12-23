@@ -130,13 +130,6 @@
         "src/db/boarding/manifests/aboard-reads.ts": "86.66 -> 85.71",
         "src/lib/boarding/offline-manifests.ts": "99.65 -> 99.61"
       }
-    },
-    {
-      "why": "covered dead code was deleted (accountedFor, the standing-records list), so the same tests cover a smaller file",
-      "files": {
-        "src/db/waivers/waivers-requests.ts": "94.17 -> 94.11",
-        "src/lib/boarding/roll-call-causality.ts": "95.04 -> 94.79"
-      }
     }
   ],
   "src/db/accounts/account-security.ts": 96,
@@ -218,7 +211,7 @@
   "src/db/waivers/waivers-medical-holds.ts": 100,
   "src/db/waivers/waivers-medical-types.ts": 100,
   "src/db/waivers/waivers-medical.ts": 90.35,
-  "src/db/waivers/waivers-requests.ts": 94.11,
+  "src/db/waivers/waivers-requests.ts": 94.17,
   "src/db/waivers/waivers-templates.ts": 85.1,
   "src/db/waivers/waivers-trip-status.ts": 50,
   "src/features/boarding/check-in/arrival-elsewhere.store.ts": 90,
@@ -348,7 +341,7 @@
   "src/lib/boarding/readiness/cards.ts": 100,
   "src/lib/boarding/readiness/requirements.ts": 100,
   "src/lib/boarding/readiness/standing.ts": 100,
-  "src/lib/boarding/roll-call-causality.ts": 94.79,
+  "src/lib/boarding/roll-call-causality.ts": 95.04,
   "src/lib/boarding/roll-call-days.ts": 98.83,
   "src/lib/boarding/roll-call-gaps.ts": 100,
   "src/lib/boarding/roll-call-offline-causality.ts": 93.97,

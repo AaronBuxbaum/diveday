@@ -62,7 +62,7 @@ export const SCHEDULE_PAGE_SIZE = 14;
  * to the rows and another to the count that pages them.
  */
 function upcomingTripScope(
-  shopId: string,
+  shopIds: readonly string[],
   bounds: {
     from: Date;
     monthEnd?: Date;
@@ -92,7 +92,7 @@ function upcomingTripScope(
   },
 ) {
   return and(
-    eq(tripsWithDeleted.shopId, shopId),
+    inArray(tripsWithDeleted.shopId, [...shopIds]),
     bounds.tripId ? eq(tripsWithDeleted.id, bounds.tripId) : undefined,
     eq(tripsWithDeleted.status, "scheduled"),
     bounds.publicOnly ? eq(tripsWithDeleted.isPrivate, false) : undefined,
@@ -188,7 +188,7 @@ export async function pagedUpcomingTripsWithCounts(
   // so this filter resumes exactly after (or, reading back, exactly
   // before) the row the cursor names.
   const pageScope = and(
-    upcomingTripScope(shopId, { ...options, from: lowerBound }),
+    upcomingTripScope([shopId], { ...options, from: lowerBound }),
     afterDate && after && !Number.isNaN(afterDate.getTime())
       ? or(
           gt(tripsWithDeleted.startsAt, afterDate),
@@ -300,6 +300,44 @@ export async function pagedUpcomingTripsWithCounts(
   };
 }
 
+export async function openPublicFunDives(
+  db: AppDb,
+  shopIds: readonly string[],
+  window: { from: Date; to: Date },
+): Promise<{ id: string; shopId: string; title: string; startsAt: Date; seatsLeft: number }[]> {
+  const sellable = tripSellableSeatsSql(tripsWithDeleted);
+  const rows = await db
+    .select({
+      id: tripsWithDeleted.id,
+      shopId: tripsWithDeleted.shopId,
+      title: tripsWithDeleted.title,
+      startsAt: tripsWithDeleted.startsAt,
+      sellable,
+      booked: count(bookings.id),
+    })
+    .from(tripsWithDeleted)
+    .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
+    .where(
+      and(
+        isNull(tripsWithDeleted.deletedAt),
+        upcomingTripScope(shopIds, {
+          from: window.from,
+          monthEnd: window.to,
+          tripType: "fun_dive",
+          publicOnly: true,
+          notHeld: true,
+        }),
+      ),
+    )
+    .groupBy(tripsWithDeleted.id)
+    .having(hasSpaceHaving(true))
+    .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
+  return rows.map(({ sellable: seats, booked, ...trip }) => ({
+    ...trip,
+    seatsLeft: Math.max(0, seats - booked),
+  }));
+}
+
 export type UpcomingTripOffsetPage = {
   trips: TripWithBookedCount[];
   page: number;
@@ -352,7 +390,7 @@ export async function offsetUpcomingTripsWithCounts(
   const now = options.now ?? nowDate();
   const existingBooking = alias(bookings, "picker_existing_booking");
   const scope = and(
-    upcomingTripScope(shopId, {
+    upcomingTripScope([shopId], {
       from: options.includeDepartureBuffer ? new Date(now.getTime() - DEPARTURE_BUFFER_MS) : now,
       monthEnd: options.monthEnd,
       tripType: options.tripType,

@@ -2,4 +2,10 @@
 
 export { type GearToPack, gearToPack } from "./gear-to-pack";
 export type { TripPrep, TripPrepShop } from "./store";
-export { getRentalTicket, getTripPrep, getTripPrepPage, screenGearPicks } from "./store";
+export {
+  getRentalTicket,
+  getTripPrep,
+  getTripPrepPage,
+  listPrepChecklists,
+  screenGearPicks,
+} from "./store";

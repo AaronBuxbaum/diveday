@@ -30,6 +30,7 @@ export {
   courseSeatRefusal,
   courseStudentSeatCap,
   tripAdmissionFor,
+  tripAdmissionsFor,
   tripCourseCrewCounts,
   tripCourseCrewCountsFor,
 } from "./course-seats";

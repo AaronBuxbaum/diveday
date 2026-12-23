@@ -7,7 +7,7 @@ import {
   type SeatDiverRefusal,
   seatDiver,
 } from "@/features/bookings/seat-diver";
-import { findSimilarDivers } from "@/features/people/divers";
+import { findSimilarDiversFor } from "@/features/people/divers";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { phoneForStorage } from "@/lib/people/phone";
 import type { PastedPerson } from "./read";
@@ -71,9 +71,12 @@ export async function matchPastedPeople(
           )
       : [];
 
-  const matches: PasteMatch[] = [];
-  // One at a time, so two hundred rows do not take every pooled connection.
-  for (const [index, person] of pasted.entries()) {
+  const similar = await findSimilarDiversFor(
+    db,
+    shopId,
+    pasted.map((person) => person.fullName),
+  );
+  return pasted.map((person, index) => {
     const phone = stored[index];
     const contact = byContact
       .filter(
@@ -82,7 +85,7 @@ export async function matchPastedPeople(
           (phone !== null && phone !== undefined && row.phone === phone),
       )
       .map((row) => ({ ...row, byContact: true }));
-    const named = (await findSimilarDivers(db, shopId, person.fullName))
+    const named = (similar[index] ?? [])
       .filter((diver) => !contact.some((row) => row.id === diver.id))
       .map((diver) => ({
         id: diver.id,
@@ -92,9 +95,8 @@ export async function matchPastedPeople(
         byContact: false,
       }));
     const sure = contact.find((row) => personNamesMatch(row.fullName, person.fullName));
-    matches.push({ candidates: [...contact, ...named], choice: sure?.id ?? PASTE_NEW_PERSON });
-  }
-  return matches;
+    return { candidates: [...contact, ...named], choice: sure?.id ?? PASTE_NEW_PERSON };
+  });
 }
 
 export type PastedSeatRequest = Pick<PastedPerson, "row" | "fullName" | "email" | "phone"> & {

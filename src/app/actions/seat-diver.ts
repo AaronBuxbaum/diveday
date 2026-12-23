@@ -10,7 +10,7 @@ import {
   seatDiver,
   seatParty,
 } from "@/features/bookings/seat-diver";
-import { findSimilarDivers } from "@/features/people/divers";
+import { findSimilarDivers, findSimilarDiversFor } from "@/features/people/divers";
 import { discardFormDraft } from "@/features/platform/form-drafts";
 import {
   blankAsAbsent,
@@ -369,8 +369,10 @@ async function seatPartyFromForm({
 
   const db = await getDb();
   const unsettled = everyone.filter((member) => member.match === undefined);
-  const matched = await Promise.all(
-    unsettled.map((member) => findSimilarDivers(db, session.user.shopId, member.fullName)),
+  const matched = await findSimilarDiversFor(
+    db,
+    session.user.shopId,
+    unsettled.map((member) => member.fullName),
   );
   const onFile = unsettled.filter((_, index) => (matched[index]?.length ?? 0) > 0);
   if (onFile.length > 0) {
@@ -385,8 +387,10 @@ async function seatPartyFromForm({
   const chosen = everyone.filter(
     (member) => member.match !== undefined && member.match !== PARTY_NEW_PERSON,
   );
-  const shown = await Promise.all(
-    chosen.map((member) => findSimilarDivers(db, session.user.shopId, member.fullName)),
+  const shown = await findSimilarDiversFor(
+    db,
+    session.user.shopId,
+    chosen.map((member) => member.fullName),
   );
   if (chosen.some((member, index) => !shown[index]?.some((diver) => diver.id === member.match))) {
     back("diver-invalid");
