@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";

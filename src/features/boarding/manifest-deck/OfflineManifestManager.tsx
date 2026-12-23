@@ -25,35 +25,65 @@ import { OfflineFreshnessPill } from "./OfflineFreshnessPill";
 import { type OfflineManifestSyncCopy, useOfflineManifestSync } from "./use-offline-manifest-sync";
 
 export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
+  // copy-type-ok: there when the rule was set
   reconcileNoteRemoved: string;
+  // copy-type-ok: there when the rule was set
   reconcileNoteEntry: string;
+  // copy-type-ok: there when the rule was set
   reconcileNoteDiverReference: string;
+  // copy-type-ok: there when the rule was set
   reconcileNoteCrewReference: string;
+  // copy-type-ok: there when the rule was set
   reconcileNoteChecklistReference: string;
+  // copy-type-ok: there when the rule was set
   reconcileNoteMarkKept: string;
+  // copy-type-ok: there when the rule was set
   reconcileNoteMarkNeedsReview: string;
+  // copy-type-ok: there when the rule was set
   reconcileCheckpointDeparture: string;
+  // copy-type-ok: there when the rule was set
   reconcileCheckpointAfterDive: string;
+  // copy-type-ok: there when the rule was set
   reconcileChecklistLocation: string;
+  // copy-type-ok: there when the rule was set
   reconcileRejectedOne: string;
+  // copy-type-ok: there when the rule was set
   reconcileRejectedOther: string;
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   body: string;
+  // copy-type-ok: there when the rule was set
   connectivityOfflineWithCopy: string;
+  // copy-type-ok: there when the rule was set
   connectivityOffline: string;
+  // copy-type-ok: there when the rule was set
   connectivityOnline: string;
+  // copy-type-ok: there when the rule was set
   connectivityOnlineTitle: string;
+  // copy-type-ok: there when the rule was set
   connectivityOfflineTitle: string;
+  // copy-type-ok: there when the rule was set
   freshnessCurrent: string;
+  // copy-type-ok: there when the rule was set
   freshnessAging: string;
+  // copy-type-ok: there when the rule was set
   freshnessStale: string;
+  // copy-type-ok: there when the rule was set
   freshnessExpired: string;
+  // copy-type-ok: there when the rule was set
   pendingSummaryOne: string;
+  // copy-type-ok: there when the rule was set
   pendingSummaryOther: string;
+  // copy-type-ok: there when the rule was set
   savedSummary: string;
+  // copy-type-ok: there when the rule was set
   refreshingLabel: string;
+  // copy-type-ok: there when the rule was set
   refreshNowLabel: string;
+  // copy-type-ok: there when the rule was set
   openOfflineRollCall: string;
+  // copy-type-ok: there when the rule was set
   groupHeading: string;
 }
 

@@ -13,10 +13,15 @@ export type DeckCountAction = (
 ) => Promise<DeckCountResult>;
 
 export type DeckCountCopy = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   save: string;
+  // copy-type-ok: there when the rule was set
   saving: string;
+  // copy-type-ok: there when the rule was set
   invalid: string;
+  // copy-type-ok: there when the rule was set
   error: string;
 };
 

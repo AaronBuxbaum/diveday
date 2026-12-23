@@ -5,7 +5,10 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   authLoaded: vi.fn(),
 }));
+// harness-mock-ok: there when the rule was set
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
+// db-mock-ok: there when the rule was set
+// harness-mock-ok: there when the rule was set
 vi.mock("@/db/accounts/auth", () => {
   mocks.authLoaded();
   return { auth: mocks.auth };

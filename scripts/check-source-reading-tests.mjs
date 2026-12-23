@@ -1,10 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { judgeFileTag } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A test under `src` asserts on what a component renders or a function returns, never on the text of a product source file: the tests that still read one are a named list that may only shrink.
+// A test under `src` asserts on what a component renders or a function returns, never on the text of a product source file: one that must says `source-read-ok: <why>` in a comment.
 
 const ROOT = process.cwd();
 const GUARD = "source-reading-tests";
@@ -110,25 +110,13 @@ export function readerHelpers(sources, known = KNOWN_READER_HELPERS) {
   return helpers;
 }
 
-export function compareSourceReads(counts, allowed) {
-  const problems = [];
-  for (const [file, count] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
-    const limit = allowed[file] ?? 0;
-    if (count > limit) {
-      problems.push(
-        limit === 0
-          ? `${file}: reads product source as text (${count}), and it is not on the list. ${FIX}`
-          : `${file}: ${count} source reads, ${limit} allowed. ${FIX}`,
-      );
-    }
-  }
-  const fallen = Object.entries(allowed).filter(([file, limit]) => (counts[file] ?? 0) < limit);
-  if (fallen.length > 0) {
-    problems.push(
-      `${fallen.map(([file]) => file).join(", ")}: fewer source reads than listed. Bank it in this change: \`node scripts/check-source-reading-tests.mjs --write\`.`,
-    );
-  }
-  return problems;
+export function judgeSourceReads(file, source, reads) {
+  return judgeFileTag({
+    file,
+    source,
+    guard: "source-read",
+    breach: reads > 0 ? `reads product source as text (${reads}). ${FIX}` : null,
+  });
 }
 
 async function codeFiles(root, include) {
@@ -151,43 +139,22 @@ async function countReads() {
       (relative) => HELPER_FILE.test(relative) && !TEST_FILE.test(relative),
     ),
   );
-  const counts = {};
-  for (const [file, source] of Object.entries(
+  return Object.entries(
     await codeFiles(TESTS_ROOT, (relative) => TEST_FILE.test(relative)),
-  )) {
-    const reads = sourceReads(source, { helpers, file });
-    if (reads > 0) counts[file] = reads;
-  }
-  return counts;
+  ).map(([file, source]) => ({ file, source, reads: sourceReads(source, { helpers, file }) }));
 }
 
 async function main() {
-  const counts = await countReads();
-  const { counts: allowed, exists } = await readCounts(ROOT, GUARD);
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: GUARD,
-        counts,
-        allowed,
-        exists,
-        note: "Tests under src that read a product source file as text, with how many reads each. Written by `node scripts/check-source-reading-tests.mjs --write`. A file may only leave the list or read less — see scripts/check-source-reading-tests.mjs.",
-        refusal: FIX,
-        absorb,
-        summary: () => `${Object.keys(counts).length} tests read product source`,
-      }),
-    );
-  }
-  const problems = compareSourceReads(counts, allowed);
+  const files = await countReads();
+  const problems = files.flatMap(({ file, source, reads }) =>
+    judgeSourceReads(file, source, reads),
+  );
   if (problems.length > 0) {
     console.error(`source-reading-tests:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     process.exit(1);
   }
-  console.log(
-    `source-reading-tests: ${Object.keys(counts).length} listed tests read product source, none new`,
-  );
+  const tagged = files.filter(({ reads }) => reads > 0).length;
+  console.log(`source-reading-tests: ${tagged} tagged tests read product source`);
 }
 
 if (import.meta.main) await main();

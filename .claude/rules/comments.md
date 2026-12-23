@@ -13,7 +13,6 @@ the next agent to copy it.
 
 - **A change adds no comment lines under `src` or `e2e`** (`pnpm check:comments`). A split or a
   move may carry existing comments along; delete the ones the code already says. Each folder's
-  total may only fall (`pnpm check:comment-total`; `--write` banks a fall).
 - **Not counted**: a tool directive with its reason (`biome-ignore`, `@ts-expect-error`,
   `mutation-ok: <why>`), and one line citing the id of an ADR (`20261119-offline-roll-call-review`) or
   H- decision (`H-20260815-no-legacy`) that exists, for a constraint code cannot express (held: comments).

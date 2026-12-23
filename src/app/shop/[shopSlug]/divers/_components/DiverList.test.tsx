@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

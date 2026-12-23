@@ -9,17 +9,28 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 
 export type PaymentActionCopy = {
+  // copy-type-ok: there when the rule was set
   copyLink: string;
+  // copy-type-ok: there when the rule was set
   linkCopied: string;
+  // copy-type-ok: there when the rule was set
   copyFailed: string;
+  // copy-type-ok: there when the rule was set
   resendInvoice: string;
+  // copy-type-ok: there when the rule was set
   resending: string;
+  // copy-type-ok: there when the rule was set
   invoiceResent: string;
   errors: {
+    // copy-type-ok: there when the rule was set
     notFound: string;
+    // copy-type-ok: there when the rule was set
     notOpen: string;
+    // copy-type-ok: there when the rule was set
     notConfigured: string;
+    // copy-type-ok: there when the rule was set
     failed: string;
+    // copy-type-ok: there when the rule was set
     rateLimited: string;
   };
 };

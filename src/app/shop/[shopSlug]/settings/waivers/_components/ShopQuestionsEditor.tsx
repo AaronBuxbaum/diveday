@@ -23,36 +23,59 @@ import {
  * Component never translates for itself.
  */
 export type ShopQuestionsCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   intro: string;
+  // copy-type-ok: there when the rule was set
   alreadyAsked: string;
+  // copy-type-ok: there when the rule was set
   optionalAdvice: string;
+  // copy-type-ok: there when the rule was set
   empty: string;
+  // copy-type-ok: there when the rule was set
   add: string;
+  // copy-type-ok: there when the rule was set
   full: string;
+  // copy-type-ok: there when the rule was set
   promptLabel: string;
+  // copy-type-ok: there when the rule was set
   kindLabel: string;
   kinds: Record<ShopQuestionKind, string>;
+  // copy-type-ok: there when the rule was set
   requiredLabel: string;
+  // copy-type-ok: there when the rule was set
   optionsLabel: string;
+  // copy-type-ok: there when the rule was set
   optionsHint: string;
+  // copy-type-ok: there when the rule was set
   moveUp: string;
+  // copy-type-ok: there when the rule was set
   moveDown: string;
+  // copy-type-ok: there when the rule was set
   delete: string;
   /** The non-blocking line beside a prompt that names a health word. */
+  // copy-type-ok: there when the rule was set
   healthWarning: string;
   /** "Question {number}", already a template with `{number}` to fill. */
+  // copy-type-ok: there when the rule was set
   questionLabel: string;
   /**
    * What is wrong with one question, by the rule the server refuses on
    * (`shopQuestionProblem`), shown under the control it is about.
    */
   problems: {
+    // copy-type-ok: there when the rule was set
     promptEmpty: string;
+    // copy-type-ok: there when the rule was set
     promptTooLong: string;
+    // copy-type-ok: there when the rule was set
     optionsCount: string;
+    // copy-type-ok: there when the rule was set
     optionTooLong: string;
+    // copy-type-ok: there when the rule was set
     duplicateOption: string;
+    // copy-type-ok: there when the rule was set
     controlCharacter: string;
   };
 };

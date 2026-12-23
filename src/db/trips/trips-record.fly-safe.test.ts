@@ -17,6 +17,7 @@ import { editTrip } from "./trips-record";
 
 const hooks = vi.hoisted(() => ({ explode: false }));
 
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/safety/fly-safe-correction", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/safety/fly-safe-correction")>();
   return {

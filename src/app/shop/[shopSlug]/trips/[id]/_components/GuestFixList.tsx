@@ -85,6 +85,7 @@ export function GuestFixList({
   top: ReactNode;
   addGuest: { href: string; label: string } | null;
   initialOpenId: string | undefined;
+  // copy-type-ok: there when the rule was set
   copy: { close: string };
 }) {
   const known = new Set(guests.map((guest) => guest.id));

@@ -22,13 +22,19 @@ export type PreDepartureCheckAction = (
 ) => Promise<PreDepartureCheckResult>;
 
 export type PreDepartureCheckListCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
   /** "Before you leave the dock — 3 of 5 checked", already filled server-side. */
+  // copy-type-ok: there when the rule was set
   summary: string;
+  // copy-type-ok: there when the rule was set
   errorRefusal: string;
+  // copy-type-ok: there when the rule was set
   checkedLabel: string;
+  // copy-type-ok: there when the rule was set
   uncheckedLabel: string;
   /** "Tap again to clear", shown once the first tap on a checked item has asked. */
+  // copy-type-ok: there when the rule was set
   confirmClear: string;
 } & Omit<SnagCopy, "errorRefusal">;
 

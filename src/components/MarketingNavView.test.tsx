@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { MarketingNavView } from "./MarketingNavView";
 
+// harness-mock-ok: there when the rule was set
 vi.mock("next/navigation", () => ({
   usePathname: () => {
     throw new Error("URL data is unavailable in the static navigation fallback");

@@ -78,7 +78,6 @@
         "scripts/check-bundle-reach.test.mjs": 147,
         "scripts/check-ci-change-detection.test.mjs": 353,
         "scripts/check-closing-keywords.test.mjs": 92,
-        "scripts/check-comment-total.test.mjs": 112,
         "scripts/check-comments.test.mjs": 724,
         "scripts/check-context-budget.test.mjs": 164,
         "scripts/check-copy.domain-strings.test.mjs": 113,

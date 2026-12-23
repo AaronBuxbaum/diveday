@@ -35,6 +35,7 @@ export function CounterAutosave({
   msLeft: number;
   /** When the code closes, as the reader's clock time, formatted on the server. */
   closesAt: string;
+  // copy-type-ok: there when the rule was set
   copy: { minutesOne: string; minutesOther: string; closesAt: string; saved: string };
 }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -12,10 +12,14 @@ import { ErrorToast } from "@/components/Toast";
  */
 export type ImageUploadTileCopy = {
   /** The tile's own words, and its accessible name: "Add a photo". */
+  // copy-type-ok: there when the rule was set
   add: string;
   /** Shown on the tile while the picked photo is on its way up. */
+  // copy-type-ok: there when the rule was set
   adding: string;
+  // copy-type-ok: there when the rule was set
   wrongTypeSuffix: string;
+  // copy-type-ok: there when the rule was set
   tooBigSuffix: string;
 };
 

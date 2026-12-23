@@ -6,9 +6,13 @@ import { FormStatus } from "@/components/ui/form";
 import type { YourDayLinkState } from "../your-days-actions";
 
 export type YourDayRowWords = {
+  // copy-type-ok: there when the rule was set
   open: string;
+  // copy-type-ok: there when the rule was set
   opening: string;
+  // copy-type-ok: there when the rule was set
   rateLimited: string;
+  // copy-type-ok: there when the rule was set
   unavailable: string;
 };
 

@@ -6,7 +6,9 @@ import { heldSendSecondsLeft } from "@/lib/messages/held-sends";
 
 export type SendHoldCopy = {
   /** "Sending…" — said for the whole hold, beside Undo. */
+  // copy-type-ok: there when the rule was set
   sendingNow: string;
+  // copy-type-ok: there when the rule was set
   undo: string;
 };
 

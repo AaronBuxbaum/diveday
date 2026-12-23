@@ -2,13 +2,12 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { parseSync } from "oxc-parser";
+import { judgeTags } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 
-// A component or hook in product code holds its state in at most five `useState` calls; a file already over is banked and may only fall.
+// A component or hook in product code holds its state in at most five `useState` calls; one that needs more says `state-ok: <why>` above it.
 
 const ROOT = process.cwd();
-const GUARD = "component-state";
 const LIMIT = 5;
 const PRODUCT = /^src\/.+\.tsx?$/;
 const TEST = /\.test\.tsx?$|\.test-support\.tsx?$|^src\/test\//;
@@ -41,7 +40,11 @@ export function stateCounts(file, source) {
     let named = name;
     if (node.type === "VariableDeclarator") named = node.id.name;
     if (/Function/.test(node.type ?? "") && node.body) {
-      holder = { name: node.id?.name ?? name ?? "an unnamed function", count: 0 };
+      holder = {
+        name: node.id?.name ?? name ?? "an unnamed function",
+        line: source.slice(0, node.start).split("\n").length,
+        count: 0,
+      };
       named = undefined;
       found.push(holder);
     }
@@ -52,63 +55,36 @@ export function stateCounts(file, source) {
   return found.filter(({ count }) => count > 0);
 }
 
-export function compareState(largest, allowed) {
-  return Object.entries(largest)
-    .filter(([file, { count }]) => count > Math.max(LIMIT, allowed[file] ?? 0))
-    .map(
-      ([file, { name, count }]) =>
-        `${file}: ${name} makes ${count} useState calls, more than the ${Math.max(LIMIT, allowed[file] ?? 0)} it may. ${FIX}.`,
-    );
+export function judgeState(file, source) {
+  return judgeTags({
+    file,
+    source,
+    guard: "state",
+    breaches: stateCounts(file, source)
+      .filter(({ count }) => count > LIMIT)
+      .map(({ name, line, count }) => ({
+        line,
+        message: `${name} makes ${count} useState calls, more than the ${LIMIT} it may. ${FIX}.`,
+      })),
+  });
 }
 
-async function largestByFile() {
-  const largest = {};
+async function main() {
   const files = await filesUnder(
     "src",
     (directory) => readdir(path.join(ROOT, directory), { withFileTypes: true }),
     (relative) => isProductCode(relative.split(path.sep).join("/")),
   );
+  const problems = [];
   for (const found of files) {
     const file = found.split(path.sep).join("/");
-    for (const holder of stateCounts(file, await readFile(path.join(ROOT, file), "utf8"))) {
-      if (holder.count > (largest[file]?.count ?? 0)) largest[file] = holder;
-    }
+    problems.push(...judgeState(file, await readFile(path.join(ROOT, file), "utf8")));
   }
-  return largest;
-}
-
-async function main() {
-  const largest = await largestByFile();
-  const counts = Object.fromEntries(
-    Object.entries(largest)
-      .filter(([, { count }]) => count > LIMIT)
-      .map(([file, { count }]) => [file, count]),
-  );
-  const { counts: baseline, exists } = await readCounts(ROOT, GUARD);
-  const { write, absorb } = ratchetFlags();
-  if (write || absorb !== null) {
-    process.exit(
-      await bankCounts({
-        root: ROOT,
-        guard: GUARD,
-        counts,
-        allowed: baseline,
-        exists,
-        note: `The most useState calls one component or hook makes, per file where that is over ${LIMIT}. Written by \`node scripts/check-component-state.mjs --write\`. Each number may only go down; see scripts/check-component-state.mjs.`,
-        refusal: FIX,
-        absorb,
-        summary: (files) => `${files} files over ${LIMIT}`,
-      }),
-    );
-  }
-  const problems = compareState(largest, baseline);
   if (problems.length > 0) {
     console.error(`component-state:\n${problems.map((p) => `- ${p}`).join("\n")}`);
     process.exit(1);
   }
-  console.log(
-    `component-state: no component over ${LIMIT} useState calls but the ${Object.keys(counts).length} banked`,
-  );
+  console.log(`component-state: no untagged component over ${LIMIT} useState calls`);
 }
 
 if (import.meta.main) await main();

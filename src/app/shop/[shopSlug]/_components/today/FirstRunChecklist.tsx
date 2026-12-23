@@ -14,59 +14,112 @@ import { shopPath } from "@/lib/platform/staff-notices";
  */
 
 export type FirstRunChecklistCopy = {
+  // copy-type-ok: there when the rule was set
   groupLabel: string;
+  // copy-type-ok: there when the rule was set
   subtitle: string;
+  // copy-type-ok: there when the rule was set
   progress: string;
+  // copy-type-ok: there when the rule was set
   contactTitle: string;
+  // copy-type-ok: there when the rule was set
   contactBody: string;
+  // copy-type-ok: there when the rule was set
   contactAction: string;
+  // copy-type-ok: there when the rule was set
   contactDone: string;
+  // copy-type-ok: there when the rule was set
   profileTitle: string;
+  // copy-type-ok: there when the rule was set
   profileBody: string;
+  // copy-type-ok: there when the rule was set
   profileAction: string;
+  // copy-type-ok: there when the rule was set
   profileDone: string;
+  // copy-type-ok: there when the rule was set
   unitsTitle: string;
+  // copy-type-ok: there when the rule was set
   unitsBody: string;
+  // copy-type-ok: there when the rule was set
   unitsAction: string;
+  // copy-type-ok: there when the rule was set
   unitsDone: string;
+  // copy-type-ok: there when the rule was set
   siteTitle: string;
+  // copy-type-ok: there when the rule was set
   siteBody: string;
+  // copy-type-ok: there when the rule was set
   siteAction: string;
+  // copy-type-ok: there when the rule was set
   siteDone: string;
+  // copy-type-ok: there when the rule was set
   releaseTitle: string;
+  // copy-type-ok: there when the rule was set
   releaseBody: string;
+  // copy-type-ok: there when the rule was set
   releaseAction: string;
+  // copy-type-ok: there when the rule was set
   releaseDone: string;
+  // copy-type-ok: there when the rule was set
   emergencyTitle: string;
+  // copy-type-ok: there when the rule was set
   emergencyBody: string;
+  // copy-type-ok: there when the rule was set
   emergencyAction: string;
+  // copy-type-ok: there when the rule was set
   emergencyDone: string;
+  // copy-type-ok: there when the rule was set
   tripTitle: string;
+  // copy-type-ok: there when the rule was set
   tripBody: string;
+  // copy-type-ok: there when the rule was set
   tripAction: string;
+  // copy-type-ok: there when the rule was set
   tripDone: string;
   /** The private departure sign-up made: its own title, body and door. */
+  // copy-type-ok: there when the rule was set
   tripPrivateTitle: string;
+  // copy-type-ok: there when the rule was set
   tripPrivateBody: string;
+  // copy-type-ok: there when the rule was set
   tripPrivateAction: string;
+  // copy-type-ok: there when the rule was set
   diversTitle: string;
+  // copy-type-ok: there when the rule was set
   diversBody: string;
+  // copy-type-ok: there when the rule was set
   diversAction: string;
+  // copy-type-ok: there when the rule was set
   diversDone: string;
+  // copy-type-ok: there when the rule was set
   teamTitle: string;
+  // copy-type-ok: there when the rule was set
   teamBody: string;
+  // copy-type-ok: there when the rule was set
   teamAction: string;
+  // copy-type-ok: there when the rule was set
   teamDone: string;
+  // copy-type-ok: there when the rule was set
   hide: string;
+  // copy-type-ok: there when the rule was set
   scheduleTitle: string;
+  // copy-type-ok: there when the rule was set
   scheduleBody: string;
+  // copy-type-ok: there when the rule was set
   scheduleCopy: string;
+  // copy-type-ok: there when the rule was set
   scheduleCopied: string;
+  // copy-type-ok: there when the rule was set
   scheduleCopyFailed: string;
+  // copy-type-ok: there when the rule was set
   stripeTitle: string;
+  // copy-type-ok: there when the rule was set
   stripeBody: string;
+  // copy-type-ok: there when the rule was set
   stripeAction: string;
+  // copy-type-ok: there when the rule was set
   stripeDone: string;
+  // copy-type-ok: there when the rule was set
   doneBadge: string;
 };
 

@@ -16,6 +16,7 @@ export function ArrivalSearch({
   copy,
 }: {
   query: string;
+  // copy-type-ok: there when the rule was set
   copy: { label: string; placeholder: string };
 }) {
   const searchRef = useRef<HTMLInputElement>(null);

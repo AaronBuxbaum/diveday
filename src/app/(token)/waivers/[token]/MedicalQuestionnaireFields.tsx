@@ -16,14 +16,21 @@ import { CourtesyCopy } from "./CourtesyCopy";
  * `useTranslations()` for itself.
  */
 export type MedicalQuestionnaireCopy = {
+  // copy-type-ok: there when the rule was set
   yesLabel: string;
+  // copy-type-ok: there when the rule was set
   noLabel: string;
   /** Shown under a yes that genuinely means a physician has to sign off. */
+  // copy-type-ok: there when the rule was set
   referralReassurance: string;
   /** Shown under a yes that only opens a Box of follow-up questions. */
+  // copy-type-ok: there when the rule was set
   followUpReassurance: string;
+  // copy-type-ok: there when the rule was set
   outcomeClear: string;
+  // copy-type-ok: there when the rule was set
   outcomeReferral: string;
+  // copy-type-ok: there when the rule was set
   outcomeFollowUpsOpen: string;
 };
 

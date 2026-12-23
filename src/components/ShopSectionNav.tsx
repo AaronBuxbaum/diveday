@@ -45,10 +45,13 @@ import {
  * server-side only.
  */
 export type ShopSectionNavCopy = {
+  // copy-type-ok: there when the rule was set
   navAriaLabel: string;
   sections: Record<StaffSection, string>;
+  // copy-type-ok: there when the rule was set
   more: string;
   /** More's last row: the boats saved on this phone, `/offline-manifest` (mobile-dock-06). */
+  // copy-type-ok: there when the rule was set
   savedBoats: string;
 };
 

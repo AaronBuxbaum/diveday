@@ -5,20 +5,35 @@ import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/componen
 
 /** Words for {@link IdentityCheck}, resolved by the page (staff copy is server-side). */
 export type IdentityCheckWords = {
+  // copy-type-ok: there when the rule was set
   different: string;
+  // copy-type-ok: there when the rule was set
   newNameLabel: string;
+  // copy-type-ok: there when the rule was set
   dateOfBirthLabel: string;
+  // copy-type-ok: there when the rule was set
   emailLabel: string;
+  // copy-type-ok: there when the rule was set
   phoneLabel: string;
+  // copy-type-ok: there when the rule was set
   optional: string;
+  // copy-type-ok: there when the rule was set
   adultAttested: string;
+  // copy-type-ok: there when the rule was set
   split: string;
+  // copy-type-ok: there when the rule was set
   splitting: string;
+  // copy-type-ok: there when the rule was set
   another: string;
+  // copy-type-ok: there when the rule was set
   anotherLegend: string;
+  // copy-type-ok: there when the rule was set
   anotherNote: string;
+  // copy-type-ok: there when the rule was set
   openRecord: string;
+  // copy-type-ok: there when the rule was set
   repoint: string;
+  // copy-type-ok: there when the rule was set
   repointing: string;
 };
 

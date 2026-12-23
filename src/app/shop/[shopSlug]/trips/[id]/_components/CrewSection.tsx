@@ -18,50 +18,70 @@ import type { StaffList } from "./types";
 import { useCrewRoster } from "./use-crew-roster";
 
 export type CrewSectionCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
   /** Shown when the course has zero instructors assigned (`courseCrewGap` "no_instructor"). */
+  // copy-type-ok: there when the rule was set
   courseNeedsInstructor: string;
   /** Pre-rendered — already carries the booked/capacity numbers — or null when the gap isn't `over_ratio`. */
+  // copy-type-ok: there when the rule was set
   overRatioWarning: string | null;
   /**
    * The shop's own diver-to-divemaster target, pre-rendered with the numbers in it, or null when
    * this departure already meets it (`src/features/crew-and-boats/divemaster-ratio.ts`).
    */
+  // copy-type-ok: there when the rule was set
   underTargetNote: string | null;
   /**
    * Pre-rendered, or null when every booked diver who signalled a language preference is covered by
    * the assigned crew's recorded languages — same tone and reasoning as `underTargetNote`.
    */
+  // copy-type-ok: there when the rule was set
   languageGapNote: string | null;
   /**
    * Pre-rendered with the names in it, or null when no rostered professional's recorded rating
    * lapses before this departure.
    */
+  // copy-type-ok: there when the rule was set
   ratingLapsedNote: string | null;
   /** No staff exist in the shop at all yet, so there's nobody to assign. */
+  // copy-type-ok: there when the rule was set
   noStaff: string;
   /** Staff exist, but nobody is on this trip's crew yet. */
+  // copy-type-ok: there when the rule was set
   notAssignedYet: string;
+  // copy-type-ok: there when the rule was set
   assignLabel: string;
+  // copy-type-ok: there when the rule was set
   assignOption: string;
   /** `{name}` placeholder, filled per crew member client-side. */
+  // copy-type-ok: there when the rule was set
   unassignAria: string;
+  // copy-type-ok: there when the rule was set
   assignFailed: string;
   /**
    * The one refusal with a reason worth reading: the person just picked is already crewing another
    * departure at these hours, so `changeTripCrew` turned the assignment down (`crew_clash`,
    * src/db/trips/trips-crew.ts).
    */
+  // copy-type-ok: there when the rule was set
   assignClash: string;
   /** `{departure}` — the other boat this person is on at the same hours. */
+  // copy-type-ok: there when the rule was set
   clash: string;
+  // copy-type-ok: there when the rule was set
   onShift: string;
+  // copy-type-ok: there when the rule was set
   notOnShift: string;
+  // copy-type-ok: there when the rule was set
   awayWarning?: string;
   /** Null when the shop keeps no crew schedule, so there is no week to go to. */
+  // copy-type-ok: there when the rule was set
   manageShifts: string | null;
   /** The per-trip role picker: its `{name}` aria template, its "not specified" option, and each job. */
+  // copy-type-ok: there when the rule was set
   roleAria: string;
+  // copy-type-ok: there when the rule was set
   roleUnspecified: string;
   roleOptions: Record<TripCrewRole, string>;
 };

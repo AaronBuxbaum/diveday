@@ -70,6 +70,7 @@ export const MIN_TRIGGERED_GAP_MS = 90 * 1000;
  * Saves a device copy of every trip in the shop's rolling window, whichever staff page is open.
  * Overlap with the per-trip save is fine: `saveOfflineManifest` is idempotent.
  */
+// copy-type-ok: there when the rule was set
 export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string } }) {
   const [savingToApp, setSavingToApp] = useState(false);
   const inFlight = useRef<Promise<void> | null>(null);

@@ -13,6 +13,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import * as bounds from "./lock-bounds";
 
+// db-mock-ok: there when the rule was set
 vi.mock("./lock-bounds", async (importOriginal) => {
   const real = await importOriginal<typeof import("./lock-bounds")>();
   return { ...real, boundLockWaits: vi.fn(real.boundLockWaits) };

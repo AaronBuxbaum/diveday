@@ -55,6 +55,7 @@ export function ManifestRosterFreshness({
   readCompletedAt: number;
   readCompletedLabel: string;
   requireCommit?: boolean;
+  // copy-type-ok: there when the rule was set
   copy: { unconfirmed: string; confirmed: string };
   compact?: boolean;
 }) {

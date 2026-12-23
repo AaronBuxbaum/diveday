@@ -27,18 +27,29 @@ export type SnagViewItem = {
 };
 
 export type SnagCopy = {
+  // copy-type-ok: there when the rule was set
   snagsHeading: string;
+  // copy-type-ok: there when the rule was set
   snagFixed: string;
+  // copy-type-ok: there when the rule was set
   snagStillThere: string;
+  // copy-type-ok: there when the rule was set
   snagSaving: string;
+  // copy-type-ok: there when the rule was set
   noteProblem: string;
   /** "Which item?", the picker over the list's lines. */
+  // copy-type-ok: there when the rule was set
   noteItemLabel: string;
   /** "Pick an item", the picker's empty first choice: nothing is preselected. */
+  // copy-type-ok: there when the rule was set
   noteItemPlaceholder: string;
+  // copy-type-ok: there when the rule was set
   noteLabel: string;
+  // copy-type-ok: there when the rule was set
   noteSave: string;
+  // copy-type-ok: there when the rule was set
   noteRefused: string;
+  // copy-type-ok: there when the rule was set
   errorRefusal: string;
 };
 

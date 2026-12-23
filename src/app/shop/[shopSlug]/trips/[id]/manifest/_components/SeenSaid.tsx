@@ -5,6 +5,7 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import type { SightingResult } from "../actions";
 
+// copy-type-ok: there when the rule was set
 export type SeenSaidCopy = { label: string; add: string; adding: string };
 
 /** A catalog suggestion is optional: the crew can always record their own words. */

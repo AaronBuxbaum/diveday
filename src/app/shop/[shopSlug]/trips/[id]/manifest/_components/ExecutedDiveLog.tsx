@@ -29,36 +29,57 @@ import { SpeciesPicker } from "./SpeciesPicker";
  * a refusal could be shown beside the form that caused it.
  */
 export type ExecutedDiveLabels = {
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   actualSite: string;
+  // copy-type-ok: there when the rule was set
   unknown: string;
+  // copy-type-ok: there when the rule was set
   maxDepth: string;
+  // copy-type-ok: there when the rule was set
   diveDate: string;
+  // copy-type-ok: there when the rule was set
   changeDiveDate: string;
+  // copy-type-ok: there when the rule was set
   enteredAt: string;
+  // copy-type-ok: there when the rule was set
   exitedAt: string;
+  // copy-type-ok: there when the rule was set
   visibility: string;
+  // copy-type-ok: there when the rule was set
   current: string;
   /** Under visibility and current while the shop publishes its Morning Report. */
+  // copy-type-ok: there when the rule was set
   onMorningReport: string;
+  // copy-type-ok: there when the rule was set
   observedSpecies: string;
   /** The six words that say this is not an internal note. */
+  // copy-type-ok: there when the rule was set
   observedSpeciesHint: string;
   /** The empty option: a dive where nothing stood out is an ordinary dive. */
   /** "Add “{name}”", the name filled in as it is typed. */
+  // copy-type-ok: there when the rule was set
   speciesAddTyped: string;
+  // copy-type-ok: there when the rule was set
   speciesPlaceholder: string;
   /**
    * **Why the boat did not dive the plan**. Four coded reasons plus an empty option, because this
    * one reaches a diver's own record and has to arrive in their language.
    */
+  // copy-type-ok: there when the rule was set
   planChangeReason: string;
   planChangeReasonOptions: Record<PlanChangeReason, string>;
   /** The staff-only note beside it, and the six words that say so. */
+  // copy-type-ok: there when the rule was set
   planChangeNote: string;
+  // copy-type-ok: there when the rule was set
   planChangeNoteHint: string;
+  // copy-type-ok: there when the rule was set
   optional: string;
+  // copy-type-ok: there when the rule was set
   save: string;
+  // copy-type-ok: there when the rule was set
   saved: string;
   /** One per refusal `saveExecutedDiveAction` can return. */
   refusals: Record<Extract<ExecutedDiveResult, { status: "error" }>["reason"], string>;

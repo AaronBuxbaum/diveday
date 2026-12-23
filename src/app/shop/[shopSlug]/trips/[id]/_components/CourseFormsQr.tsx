@@ -11,15 +11,24 @@ import { fill } from "@/i18n/fill";
 type QrResult = { ok: true; qr: string } | { ok: false; guardianCheck?: true };
 type ShowOptions = { guardianPresent?: boolean };
 type Copy = {
+  // copy-type-ok: there when the rule was set
   show: string;
+  // copy-type-ok: there when the rule was set
   showFor: string;
+  // copy-type-ok: there when the rule was set
   title: string;
+  // copy-type-ok: there when the rule was set
   scan: string;
+  // copy-type-ok: there when the rule was set
   close: string;
+  // copy-type-ok: there when the rule was set
   loading: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
   /** A minor's code waits on the desk saying a guardian is here to co-sign. */
+  // copy-type-ok: there when the rule was set
   guardianCheck?: string;
+  // copy-type-ok: there when the rule was set
   guardianConfirm?: string;
 };
 type Selection = { bookingId: string; name: string };

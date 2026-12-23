@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

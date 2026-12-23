@@ -14,6 +14,7 @@ const ctx = fileScopedShopContext();
  * keep blocking one that is back. Mocked at the seam, as the other writers'
  * announcements are (`manifest-publishers.test.ts`).
  */
+// db-mock-ok: there when the rule was set
 vi.mock("./manifest-events", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./manifest-events")>();
   return { ...actual, publishManifestEventsForPerson: vi.fn(async () => {}) };

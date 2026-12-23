@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 import { eq } from "drizzle-orm";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

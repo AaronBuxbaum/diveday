@@ -30,13 +30,20 @@ import { fill } from "@/i18n/fill";
 
 /** The words on the three delivery buttons, resolved server-side. */
 export type WaiverDeliveryCopy = {
+  // copy-type-ok: there when the rule was set
   email: string;
+  // copy-type-ok: there when the rule was set
   text: string;
+  // copy-type-ok: there when the rule was set
   link: string;
   /** What each channel's last outcome is called, for the button's own name. */
+  // copy-type-ok: there when the rule was set
   stateSent: string;
+  // copy-type-ok: there when the rule was set
   stateCopied: string;
+  // copy-type-ok: there when the rule was set
   stateFailed: string;
+  // copy-type-ok: there when the rule was set
   stateUnavailable: string;
 };
 

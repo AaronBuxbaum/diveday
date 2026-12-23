@@ -10,15 +10,25 @@ import type { DoctorFormState } from "./doctor-core";
 const IDLE: DoctorFormState = { status: "idle" };
 
 export type DoctorFormCopy = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   choose: string;
+  // copy-type-ok: there when the rule was set
   chooseAnother: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   sending: string;
+  // copy-type-ok: there when the rule was set
   sent: string;
+  // copy-type-ok: there when the rule was set
   invalid: string;
+  // copy-type-ok: there when the rule was set
   rate: string;
+  // copy-type-ok: there when the rule was set
   closed: string;
+  // copy-type-ok: there when the rule was set
   unavailable: string;
 };
 

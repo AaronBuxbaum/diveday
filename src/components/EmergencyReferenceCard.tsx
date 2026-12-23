@@ -19,17 +19,23 @@ import {
  * is the standard user here (design principle 6).
  */
 export type EmergencyReferenceCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
   /** The absence, stated, when the shop has recorded nothing — never a hidden panel. */
+  // copy-type-ok: there when the rule was set
   empty: string;
+  // copy-type-ok: there when the rule was set
   vesselLabel: string;
+  // copy-type-ok: there when the rule was set
   callSignLabel: string;
+  // copy-type-ok: there when the rule was set
   mmsiLabel: string;
   /**
    * "Working channel (VHF):" — the boat's working channel.
    * Never a bare "Channel": on a card headed "In an emergency" that reads as
    * the channel to call on (dock review B1).
    */
+  // copy-type-ok: there when the rule was set
   workingChannelLabel: string;
   /**
    * "not recorded", for a boat whose row holds no working channel. Absent,
@@ -37,10 +43,14 @@ export type EmergencyReferenceCopy = {
    * a fact there).
    * The distress line under it stays either way.
    */
+  // copy-type-ok: there when the rule was set
   workingChannelNotRecorded?: string;
   /** The fixed line under it: distress and calling stay on VHF 16. */
+  // copy-type-ok: there when the rule was set
   distressChannel: string;
+  // copy-type-ok: there when the rule was set
   shoreContactLabel: string;
+  // copy-type-ok: there when the rule was set
   planLabel: string;
 };
 

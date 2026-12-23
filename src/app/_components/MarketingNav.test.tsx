@@ -3,6 +3,7 @@ import { requestLocale, setRequestLocale } from "@/test/fake-i18n-request";
 
 const auth = vi.fn();
 
+// harness-mock-ok: there when the rule was set
 vi.mock("@/db/accounts/auth", () => ({ auth: () => auth() }));
 vi.mock("@/app/actions/demo", () => ({ enterDemoAction: async () => {} }));
 

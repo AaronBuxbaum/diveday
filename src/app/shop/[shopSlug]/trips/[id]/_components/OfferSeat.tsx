@@ -18,16 +18,25 @@ import { useOfferDiscountBlank } from "./OfferDiscount";
 export type OfferSeatCopy = {
   /** The held send's undo row (ADR 20260906-before-you-ask, decision 2). */
   hold: SendHoldCopy;
+  // copy-type-ok: there when the rule was set
   offerSeat: string;
+  // copy-type-ok: there when the rule was set
   sent: string;
+  // copy-type-ok: there when the rule was set
   couldntSend: string;
   /** "Write to {name}" */
+  // copy-type-ok: there when the rule was set
   writeTo: string;
   /** "Copy message for {name}" */
+  // copy-type-ok: there when the rule was set
   copyFor: string;
+  // copy-type-ok: there when the rule was set
   copied: string;
+  // copy-type-ok: there when the rule was set
   copyFailed: string;
+  // copy-type-ok: there when the rule was set
   emailSubject: string;
+  // copy-type-ok: there when the rule was set
   emailBody: string;
 };
 

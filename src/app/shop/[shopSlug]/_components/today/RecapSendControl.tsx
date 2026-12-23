@@ -16,17 +16,29 @@ function remainingLabel(remainingMs: number, lessThanMinute: string): string {
 }
 
 export type RecapSendControlCopy = {
+  // copy-type-ok: there when the rule was set
   waiting: string;
+  // copy-type-ok: there when the rule was set
   due: string;
+  // copy-type-ok: there when the rule was set
   paused: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
+  // copy-type-ok: there when the rule was set
   noScheduledReturn: string;
+  // copy-type-ok: there when the rule was set
   send: string;
+  // copy-type-ok: there when the rule was set
   sending: string;
+  // copy-type-ok: there when the rule was set
   pause: string;
+  // copy-type-ok: there when the rule was set
   pausing: string;
+  // copy-type-ok: there when the rule was set
   unpause: string;
+  // copy-type-ok: there when the rule was set
   unpausing: string;
+  // copy-type-ok: there when the rule was set
   lessThanMinute: string;
 };
 

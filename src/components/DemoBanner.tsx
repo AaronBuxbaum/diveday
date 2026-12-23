@@ -21,13 +21,20 @@ interface DemoRoleInfo {
 }
 
 interface DemoBannerCopy extends DemoStartCopy {
+  // copy-type-ok: there when the rule was set
   shopLabel: string;
+  // copy-type-ok: there when the rule was set
   viewingAs: string;
+  // copy-type-ok: there when the rule was set
   switchRole: string;
+  // copy-type-ok: there when the rule was set
   sharedWarning: string;
+  // copy-type-ok: there when the rule was set
   current: string;
+  // copy-type-ok: there when the rule was set
   switchAction: string;
   /** Shown when `switchDemoRoleAction` throws — the tap must not fail silently. */
+  // copy-type-ok: there when the rule was set
   switchFailed: string;
 }
 

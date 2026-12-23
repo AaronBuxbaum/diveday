@@ -25,6 +25,7 @@ const { mailFaults } = vi.hoisted(() => {
   };
   return { mailFaults };
 });
+// db-mock-ok: there when the rule was set
 vi.mock("./notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./notifications")>();
   return {
@@ -42,6 +43,7 @@ vi.mock("./notifications", async (importOriginal) => {
     },
   };
 });
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/waivers/waiver-issue", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/waivers/waiver-issue")>();
   return {

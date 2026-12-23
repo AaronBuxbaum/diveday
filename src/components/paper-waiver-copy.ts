@@ -17,7 +17,9 @@ import type { PaperWaiverRefusal } from "@/lib/waivers/paper-waiver-form";
  * shows up as a blank client-only page.
  */
 export type PaperWaiverCopy = {
+  // copy-type-ok: there when the rule was set
   markSignedOnPaper: string;
+  // copy-type-ok: there when the rule was set
   medicalAttestationLabel: string;
   /**
    * The same attestation with one clause more, for a diver who is a minor
@@ -33,9 +35,13 @@ export type PaperWaiverCopy = {
    * decides which one to draw, from the `requiresGuardian` boolean it already
    * takes.
    */
+  // copy-type-ok: there when the rule was set
   medicalAttestationMinorLabel: string;
+  // copy-type-ok: there when the rule was set
   recording: string;
+  // copy-type-ok: there when the rule was set
   recordPaperSignature: string;
+  // copy-type-ok: there when the rule was set
   neverMind: string;
   /**
    * The guardian half of the form, shown only for a diver who is a minor
@@ -44,15 +50,20 @@ export type PaperWaiverCopy = {
    * keeps `requiresGuardian` a single boolean rather than a copy handoff.
    */
   guardian: {
+    // copy-type-ok: there when the rule was set
     nameLabel: string;
+    // copy-type-ok: there when the rule was set
     relationshipLabel: string;
+    // copy-type-ok: there when the rule was set
     relationshipChoose: string;
+    // copy-type-ok: there when the rule was set
     relationshipOptions: Array<{ value: GuardianRelationship; label: string }>;
     /**
      * The namesake confirmation, drawn only on a form that has already been
      * refused for it. Resolved unconditionally like the rest —
      * the surface decides whether it appears.
      */
+    // copy-type-ok: there when the rule was set
     namesakeLabel: string;
   };
   /**
@@ -62,6 +73,7 @@ export type PaperWaiverCopy = {
    * typed values back — so the words come down with the rest of
    * the copy instead of being resolved from a `?notice=` on the way back in.
    */
+  // copy-type-ok: there when the rule was set
   refusals: Record<PaperWaiverRefusal, { text: string; tone: NoticeTone }>;
 };
 

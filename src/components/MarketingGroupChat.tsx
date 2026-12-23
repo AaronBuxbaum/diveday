@@ -184,8 +184,11 @@ function drawnOffset(row: HTMLElement) {
 const SLIDE = { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
 
 export type GroupChatLabels = {
+  // copy-type-ok: there when the rule was set
   group: string;
+  // copy-type-ok: there when the rule was set
   members: string;
+  // copy-type-ok: there when the rule was set
   stamp: string;
   names: Record<Crew, string>;
   typing: Record<Crew, string>;
@@ -193,20 +196,32 @@ export type GroupChatLabels = {
   avatars: Record<Crew, ReactNode>;
   lines: readonly string[];
   card: {
+    // copy-type-ok: there when the rule was set
     title: string;
+    // copy-type-ok: there when the rule was set
     readyBefore: string;
+    // copy-type-ok: there when the rule was set
     readyAfter: string;
+    // copy-type-ok: there when the rule was set
     needsYou: string;
+    // copy-type-ok: there when the rule was set
     diver: string;
     /** The diver's profile picture. */
     avatar: ReactNode;
+    // copy-type-ok: there when the rule was set
     unsigned: string;
+    // copy-type-ok: there when the rule was set
     nudge: string;
+    // copy-type-ok: there when the rule was set
     sent: string;
+    // copy-type-ok: there when the rule was set
     signed: string;
   };
+  // copy-type-ok: there when the rule was set
   composer: string;
+  // copy-type-ok: there when the rule was set
   replay: string;
+  // copy-type-ok: there when the rule was set
   note: string;
 };
 

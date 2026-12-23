@@ -8,12 +8,18 @@ import type { AnsweredMedicalQuestion } from "@/lib/waivers/medical";
 import type { ShowMedicalAnswersResult } from "../actions";
 
 export type MedicalAnswersCopy = {
+  // copy-type-ok: there when the rule was set
   yes: string;
+  // copy-type-ok: there when the rule was set
   no: string;
+  // copy-type-ok: there when the rule was set
   show: string;
+  // copy-type-ok: there when the rule was set
   showing: string;
   /** Says the tap is recorded before anyone makes it. */
+  // copy-type-ok: there when the rule was set
   showHint: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
 };
 

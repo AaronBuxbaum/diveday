@@ -19,33 +19,58 @@ import { keysOf } from "@/lib/platform/typed-record";
 import type { DockRiderState } from "../dock-rider-actions";
 
 export type DockRiderCopy = {
+  // copy-type-ok: there when the rule was set
   door: string;
+  // copy-type-ok: there when the rule was set
   name: string;
+  // copy-type-ok: there when the rule was set
   phone: string;
+  // copy-type-ok: there when the rule was set
   optional: string;
+  // copy-type-ok: there when the rule was set
   emergencyName: string;
+  // copy-type-ok: there when the rule was set
   emergencyPhone: string;
+  // copy-type-ok: there when the rule was set
   dateOfBirth: string;
+  // copy-type-ok: there when the rule was set
   aboardAs: string;
+  // copy-type-ok: there when the rule was set
   ridesAlong: string;
+  // copy-type-ok: there when the rule was set
   snorkels: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   pending: string;
   /** Templates: `{name}` is filled here with whoever was just added. */
+  // copy-type-ok: there when the rule was set
   added: string;
+  // copy-type-ok: there when the rule was set
   addedOwesRelease: string;
   /** The hand-over when no email took the release: sign on paper, or here. */
+  // copy-type-ok: there when the rule was set
   releaseHandOver: string;
+  // copy-type-ok: there when the rule was set
   openRelease: string;
+  // copy-type-ok: there when the rule was set
   owesPayment: string;
+  // copy-type-ok: there when the rule was set
   owesOther: string;
   refusals: {
+    // copy-type-ok: there when the rule was set
     trip_full: string;
+    // copy-type-ok: there when the rule was set
     trip_unavailable: string;
+    // copy-type-ok: there when the rule was set
     participant_type_unavailable: string;
+    // copy-type-ok: there when the rule was set
     departed: string;
+    // copy-type-ok: there when the rule was set
     already_aboard: string;
+    // copy-type-ok: there when the rule was set
     invalid: string;
+    // copy-type-ok: there when the rule was set
     other: string;
   };
 };

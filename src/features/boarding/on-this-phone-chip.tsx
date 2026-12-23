@@ -37,6 +37,7 @@ export function OnThisPhoneChip({
   tripId: string;
   locale: string;
   timeZone: string;
+  // copy-type-ok: there when the rule was set
   words: { saved: string; stale: string; expired: string; notSaved: string };
 }) {
   const [saved, setSaved] = useState<SavedStamp | null | undefined>(undefined);

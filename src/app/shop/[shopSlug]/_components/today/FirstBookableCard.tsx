@@ -5,12 +5,19 @@ import { TONE_PANEL_LG_CLASS } from "@/components/ui/card";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 
 export type FirstBookableCardCopy = {
+  // copy-type-ok: there when the rule was set
   heading: string;
+  // copy-type-ok: there when the rule was set
   body: string;
+  // copy-type-ok: there when the rule was set
   linkLabel: string;
+  // copy-type-ok: there when the rule was set
   copy: string;
+  // copy-type-ok: there when the rule was set
   copied: string;
+  // copy-type-ok: there when the rule was set
   copyFailed: string;
+  // copy-type-ok: there when the rule was set
   viewAsDiver: string;
 };
 

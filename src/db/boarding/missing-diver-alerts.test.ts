@@ -36,6 +36,7 @@ import {
 // The push half of the send path, counted and made to throw on demand: the
 // email half reports a provider failure as a status, so a throw is the database's.
 const push = vi.hoisted(() => ({ calls: 0, throws: false, reaches: 0 }));
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
   return {

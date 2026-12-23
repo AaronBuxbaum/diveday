@@ -17,7 +17,9 @@ import {
 
 export type FormDraftCopy = {
   /** "Picked up from the desk, {time}." */
+  // copy-type-ok: there when the rule was set
   pickedUp: string;
+  // copy-type-ok: there when the rule was set
   startOver: string;
 };
 

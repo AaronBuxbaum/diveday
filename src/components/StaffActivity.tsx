@@ -17,6 +17,7 @@ export function StaffActivity({
   copy,
 }: {
   sessionId: string;
+  // copy-type-ok: there when the rule was set
   copy: { title: string; body: string; retry: string; signIn: string };
 }) {
   const [locked, setLocked] = useState(false);

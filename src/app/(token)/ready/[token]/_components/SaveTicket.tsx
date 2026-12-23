@@ -20,6 +20,7 @@ export function SaveTicket({
 }: {
   postcard: PostcardImage;
   fileName: string;
+  // copy-type-ok: there when the rule was set
   copy: { save: string; saving: string; failed: string };
 }) {
   const [state, setState] = useState<"idle" | "saving" | "failed">("idle");

@@ -8,10 +8,13 @@ import type { BuddyMemberOption } from "./BuddyTeamsPanel";
 /** Every word this renders, resolved server-side — `staffTranslator` is server-only. */
 export type BuddyDragCopy = {
   /** How to pair by dragging, said once above the groups. */
+  // copy-type-ok: there when the rule was set
   hint: string;
   /** Announced while a person is held, with `{name}` filled in. */
+  // copy-type-ok: there when the rule was set
   holding: string;
   /** Announced when a drag is over someone, with `{a}` and `{b}`. */
+  // copy-type-ok: there when the rule was set
   over: string;
 };
 

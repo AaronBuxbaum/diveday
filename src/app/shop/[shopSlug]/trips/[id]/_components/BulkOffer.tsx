@@ -25,8 +25,10 @@ export type BulkOfferBatch = {
 /** What the panel says once the send has answered; templates, filled in the browser. */
 export type BulkOfferResultCopy = {
   /** "{sent} of {total} sent." */
+  // copy-type-ok: there when the rule was set
   sent: string;
   /** "Already emailed in the last 24 hours: {names}." */
+  // copy-type-ok: there when the rule was set
   alreadyEmailed: string;
 };
 

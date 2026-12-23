@@ -35,13 +35,21 @@ export function PdfDraftButton({
   draft: (formData: FormData) => Promise<PdfDraftAnswer>;
   fieldId: string;
   words: {
+    // copy-type-ok: there when the rule was set
     label: string;
+    // copy-type-ok: there when the rule was set
     hint: string;
+    // copy-type-ok: there when the rule was set
     draft: string;
+    // copy-type-ok: there when the rule was set
     drafting: string;
+    // copy-type-ok: there when the rule was set
     failed: string;
+    // copy-type-ok: there when the rule was set
     tooLong: string;
+    // copy-type-ok: there when the rule was set
     leftOutHeading: string;
+    // copy-type-ok: there when the rule was set
     leftOutReason: { signature: string; medical: string };
   };
 }) {

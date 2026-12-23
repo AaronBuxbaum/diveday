@@ -31,13 +31,18 @@ export type StageStripAction = (
 ) => Promise<TripStageResult>;
 
 export type StageStripCopy = {
+  // copy-type-ok: there when the rule was set
   legend: string;
+  // copy-type-ok: there when the rule was set
   errorRefusal: string;
   /** The five taps, in the order the crew works through them. */
+  // copy-type-ok: there when the rule was set
   taps: { stage: TripStage; label: string; shortLabel: string }[];
   /** "Keiko Tanaka · 7:04 AM", composed server-side, or undefined if nobody has said anything. */
+  // copy-type-ok: there when the rule was set
   recordedLine?: string;
   /** A tap saved before the departure's day: said so, with the day it starts to show. */
+  // copy-type-ok: there when the rule was set
   earlyLine?: string;
   /**
    * The last after-dive roll call still has somebody unmarked (batch 6, item
@@ -50,17 +55,23 @@ export type StageStripCopy = {
    * and this is the way to the dive count, beside the roll call.
    */
   rollCallOpen?: {
+    // copy-type-ok: there when the rule was set
     line: string;
+    // copy-type-ok: there when the rule was set
     openLabel: string;
+    // copy-type-ok: there when the rule was set
     href: string;
+    // copy-type-ok: there when the rule was set
     plan?: { label: string; href: string };
   };
   /**
    * The last after-dive count is still open (`homewardCheckpointGap`), so Home asks first and names
    * the count.
    */
+  // copy-type-ok: there when the rule was set
   homeConfirm?: { question: string; confirmLabel: string; backLabel: string };
   /** The shown Home was said with people not counted: "Home with 2 not counted". */
+  // copy-type-ok: there when the rule was set
   homeNotCounted?: string;
 };
 

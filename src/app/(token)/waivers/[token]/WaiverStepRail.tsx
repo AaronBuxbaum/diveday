@@ -77,11 +77,13 @@ const WAIVER_RAIL_ORDER = ["release", "medical", "questions", "sign"] as const;
 
 /** The rail's names: the three every release has, and Questions when the shop asks any. */
 export type WaiverRailLabels = Record<Exclude<WaiverRailSegmentId, "questions">, string> & {
+  // copy-type-ok: there when the rule was set
   questions?: string;
   /**
    * Each step's state in words, read after its name ("Release, done"), so a
    * step's state never rests on ink alone (dive-domain review, B56).
    */
+  // copy-type-ok: there when the rule was set
   states?: { done: string; open: string };
 };
 

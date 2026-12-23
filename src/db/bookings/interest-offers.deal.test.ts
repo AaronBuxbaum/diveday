@@ -14,6 +14,7 @@ const ctx = fileScopedShopContext();
  * before Stripe, the departure rows after it, the interest's own unsubscribe link,
  * and the 24-hour cold-send window a deal skips rather than fails on.
  */
+// db-mock-ok: there when the rule was set
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return { ...actual, sendNotification: vi.fn() };

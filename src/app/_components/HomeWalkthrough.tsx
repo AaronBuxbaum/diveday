@@ -22,14 +22,22 @@ export type WalkBeat = {
 };
 
 export type WalkLabels = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   position: string;
+  // copy-type-ok: there when the rule was set
   pause: string;
+  // copy-type-ok: there when the rule was set
   play: string;
+  // copy-type-ok: there when the rule was set
   previous: string;
+  // copy-type-ok: there when the rule was set
   next: string;
   /** A segment of the bar, which jumps to its step: "Go to step {n}". */
+  // copy-type-ok: there when the rule was set
   goTo: string;
+  // copy-type-ok: there when the rule was set
   hint: string;
 };
 

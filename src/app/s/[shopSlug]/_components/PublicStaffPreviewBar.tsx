@@ -12,6 +12,7 @@ export function PublicStaffPreviewBar({
   words,
 }: {
   shopSlug: string;
+  // copy-type-ok: there when the rule was set
   words: { short: string; long: string; board: string; manage: string };
 }) {
   const pathname = usePathname();

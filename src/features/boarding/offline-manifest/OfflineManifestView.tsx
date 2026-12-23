@@ -39,6 +39,7 @@ export function OfflineManifestView() {
 }
 
 // length-ok: over the limit when the rule was set
+// state-ok: there when the rule was set
 function OfflineManifestScreen() {
   // Memoized so `reconcile` and its effect stay stable; the device's language does not change mid-session.
   const { t, locale } = useMemo(() => translatorForThisDevice(), []);

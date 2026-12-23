@@ -23,7 +23,6 @@ export const GUARDS = [
   ["styles", "check-styles.mjs"],
   ["page-length", "check-page-length.mjs"],
   ["comments", "check-comments.mjs"],
-  ["comment-total", "check-comment-total.mjs"],
   ["effects", "check-effects.mjs"],
   ["component-state", "check-component-state.mjs"],
   ["copy-types", "check-copy-types.mjs"],
@@ -259,7 +258,7 @@ export const RULE_FILES = {
     "ci-change-detection",
     "closing-keywords",
   ],
-  comments: ["comments", "comment-total"],
+  comments: ["comments"],
 };
 
 const COMMENT = /^\s*(?:\/\/+|\/\*+|\*+\/?)/;

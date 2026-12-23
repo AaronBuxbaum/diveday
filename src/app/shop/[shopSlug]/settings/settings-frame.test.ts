@@ -1,3 +1,4 @@
+// source-read-ok: there when the rule was set
 // **Every settings destination keeps the settings rail**, and bookkeeper settings live on the
 // hub, not on Reports.
 import { readFile } from "node:fs/promises";

@@ -75,18 +75,30 @@ function noteDispositionCount(
 }
 
 export interface OfflineManifestSyncCopy {
+  // copy-type-ok: there when the rule was set
   checkingDevice: string;
+  // copy-type-ok: there when the rule was set
   reconcilePendingOne: string;
+  // copy-type-ok: there when the rule was set
   reconcilePendingOther: string;
+  // copy-type-ok: there when the rule was set
   reconcileCaughtUp: string;
+  // copy-type-ok: there when the rule was set
   reconcileErrorFallback: string;
   /** The staff session ended: roll call waits on a sign-in, not on signal. */
+  // copy-type-ok: there when the rule was set
   reconcileSignIn: string;
+  // copy-type-ok: there when the rule was set
   reconcilePaused: string;
+  // copy-type-ok: there when the rule was set
   savingMessage: string;
+  // copy-type-ok: there when the rule was set
   saveErrorFallback: string;
+  // copy-type-ok: there when the rule was set
   offlineWithSavedCopy: string;
+  // copy-type-ok: there when the rule was set
   offlineNoSavedCopy: string;
+  // copy-type-ok: there when the rule was set
   refreshNoSignal: string;
 }
 

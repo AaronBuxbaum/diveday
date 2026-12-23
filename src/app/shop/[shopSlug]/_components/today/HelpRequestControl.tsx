@@ -18,22 +18,39 @@ import { controlClass } from "@/components/ui/form";
 import { LedgerRow, type LedgerRowKindTone } from "@/components/ui/ledger";
 
 export type HelpRequestCopy = {
+  // copy-type-ok: there when the rule was set
   complete: string;
+  // copy-type-ok: there when the rule was set
   confirm: string;
+  // copy-type-ok: there when the rule was set
   cancel: string;
+  // copy-type-ok: there when the rule was set
   selector: string;
+  // copy-type-ok: there when the rule was set
   speakFirst: string;
+  // copy-type-ok: there when the rule was set
   saving: string;
+  // copy-type-ok: there when the rule was set
   assigned: string;
+  // copy-type-ok: there when the rule was set
   completed: string;
+  // copy-type-ok: there when the rule was set
   undone: string;
+  // copy-type-ok: there when the rule was set
   reopened: string;
+  // copy-type-ok: there when the rule was set
   stale: string;
+  // copy-type-ok: there when the rule was set
   invalidHelper: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
+  // copy-type-ok: there when the rule was set
   undoRefused: string;
+  // copy-type-ok: there when the rule was set
   undo: string;
+  // copy-type-ok: there when the rule was set
   undoPending: string;
+  // copy-type-ok: there when the rule was set
   dismiss: string;
 };
 

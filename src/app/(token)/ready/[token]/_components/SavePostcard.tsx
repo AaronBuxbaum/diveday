@@ -78,11 +78,17 @@ import {
  * Holds no copy: every string is a `copy` prop, like `PrintRecordButton`.
  */
 export type SavePostcardCopy = {
+  // copy-type-ok: there when the rule was set
   lineLabel: string;
+  // copy-type-ok: there when the rule was set
   lineHint: string;
+  // copy-type-ok: there when the rule was set
   linePlaceholder: string;
+  // copy-type-ok: there when the rule was set
   save: string;
+  // copy-type-ok: there when the rule was set
   saving: string;
+  // copy-type-ok: there when the rule was set
   failed: string;
 };
 

@@ -10,14 +10,23 @@ import type { DoctorAnswersState } from "./doctor-core";
 const LOCKED: DoctorAnswersState = { status: "locked" };
 
 export type DoctorAnswersCopy = {
+  // copy-type-ok: there when the rule was set
   prompt: string;
+  // copy-type-ok: there when the rule was set
   birthdate: string;
+  // copy-type-ok: there when the rule was set
   submit: string;
+  // copy-type-ok: there when the rule was set
   submitting: string;
+  // copy-type-ok: there when the rule was set
   mismatch: string;
+  // copy-type-ok: there when the rule was set
   rate: string;
+  // copy-type-ok: there when the rule was set
   closed: string;
+  // copy-type-ok: there when the rule was set
   whole: string;
+  // copy-type-ok: there when the rule was set
   note: string;
 };
 

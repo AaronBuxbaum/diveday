@@ -7,8 +7,11 @@ import { getActiveOfflineShellVersion } from "@/features/boarding/offline";
 import { OFFLINE_MANIFEST_SHELL_VERSION } from "@/lib/boarding/offline-manifests";
 
 export type OfflineShellVersionBannerCopy = {
+  // copy-type-ok: there when the rule was set
   staleBanner: string;
+  // copy-type-ok: there when the rule was set
   updateBanner: string;
+  // copy-type-ok: there when the rule was set
   refreshButton: string;
 };
 

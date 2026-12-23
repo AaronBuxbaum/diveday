@@ -8,14 +8,23 @@ import { translationSourceId } from "@/lib/ai/assists/shop-translate";
 import { AssistFillButton } from "./AssistFillButton";
 
 export type TranslationEditorCopy = {
+  // copy-type-ok: there when the rule was set
   label: string;
+  // copy-type-ok: there when the rule was set
   draft: string;
+  // copy-type-ok: there when the rule was set
   drafting: string;
+  // copy-type-ok: there when the rule was set
   save: string;
+  // copy-type-ok: there when the rule was set
   saving: string;
+  // copy-type-ok: there when the rule was set
   saved: string;
+  // copy-type-ok: there when the rule was set
   error: string;
+  // copy-type-ok: there when the rule was set
   stale: string;
+  // copy-type-ok: there when the rule was set
   staleSave: string;
 };
 

@@ -3,8 +3,11 @@
 import { useOnline } from "@/components/use-online";
 
 export type ConnectivityStatusCopy = {
+  // copy-type-ok: there when the rule was set
   online: string;
+  // copy-type-ok: there when the rule was set
   onlineTitle: string;
+  // copy-type-ok: there when the rule was set
   offlineTitle: string;
 };
 
