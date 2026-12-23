@@ -54,7 +54,8 @@ questions (deposits, cancellation, refunds, tax); this ADR only settles the *mec
   `account.application.deauthorized` for every connected account (Stripe includes the connected
   account id as the event's `account` field). `invoice.paid` marks the matching order `paid` and,
   when the order carries a `booking_id`, calls the existing `setBookingPayment(status: "paid",
-  provider: "stripe", providerRef: invoiceId)` — the exact escape hatch the prior ADR described, so
+  provider: "stripe", providerRef: invoiceId)` (since 2026-12-23 `deposit_paid` when the fare is not
+  covered, ADR 20260721-deposit-cancellation-policy) — the exact escape hatch the prior ADR described, so
   the shared readiness rule is untouched. `account.updated` keeps `charges_enabled`/
   `payouts_enabled`/`details_submitted` current without staff needing to reload the settings page.
   Order pages also offer a manual "Refresh status" action (a direct `GET` to the invoice) so a shop

@@ -8,7 +8,7 @@
 import { and, eq } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
-import { paidTowardFareCents } from "@/db/money/checkouts";
+import { paidTowardFareCents } from "@/db/money/seat-fare";
 import {
   bookingPayments,
   bookings,

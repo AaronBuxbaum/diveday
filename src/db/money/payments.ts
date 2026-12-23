@@ -33,6 +33,7 @@ import {
   SETTLEMENT_SOURCE_MISMATCH,
 } from "./payment-operations";
 import { heldOnOtherSources, sourcesThatPaidSeat } from "./seat-checkouts";
+import { seatFareCovered } from "./seat-fare";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -373,7 +374,8 @@ async function withOtherSourcesHeld(
   tx: AppTransaction,
   receipt: SetPaymentInput,
 ): Promise<SetPaymentInput> {
-  if (receipt.provider !== "stripe" || !receipt.receiptSource) return receipt;
+  const isPartOfTheFare = receipt.provider === "stripe" || receipt.status === "deposit_paid";
+  if (!isPartOfTheFare || !receipt.receiptSource) return receipt;
   const { heldCents } = await heldOnOtherSources(
     tx,
     receipt.shopId,
@@ -381,6 +383,31 @@ async function withOtherSourcesHeld(
     receipt.receiptSource,
   );
   return { ...receipt, amountCents: (receipt.amountCents ?? 0) + heldCents }; // mutation-ok: a checkout's settlement always names its amount
+}
+
+async function statusTheFareAllows(
+  tx: AppTransaction,
+  input: SetPaymentInput,
+  current: BookingPayment | null,
+): Promise<PaymentStatus> {
+  const { shopId, bookingId } = input;
+  if (current?.status === "paid") return input.status;
+  if (input.operation === "order_settled" && input.status === "paid") {
+    const covered = await seatFareCovered(tx, { shopId, bookingId, seat: current });
+    return covered === false ? "deposit_paid" : "paid";
+  }
+  const addsToAPartPaidSeat = current?.status === "deposit_paid" && current.provider === "stripe";
+  if (input.status === "deposit_paid" && input.provider === "stripe" && addsToAPartPaidSeat) {
+    const landingSessionId = input.providerRef ?? undefined;
+    const covered = await seatFareCovered(tx, {
+      shopId,
+      bookingId,
+      seat: current,
+      landingSessionId,
+    });
+    return covered ? "paid" : "deposit_paid";
+  }
+  return input.status;
 }
 
 /**
@@ -429,8 +456,9 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
       return null;
     }
     const current = await currentPayment(tx, input.shopId, input.bookingId);
-    if (!isFinalPaymentStatus(input.status)) {
-      const refusal = paymentTransitionRefusal(current, { status: input.status }, "provider");
+    const status = await statusTheFareAllows(tx, input, current);
+    if (!isFinalPaymentStatus(status)) {
+      const refusal = paymentTransitionRefusal(current, { status }, "provider");
       if (input.provider === "stripe" && current && current.providerRef !== input.providerRef) {
         if (await providerSourceWasApplied(tx, input)) return current;
         const joinsASibling =
@@ -458,8 +486,11 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
       }
       // A first paid webhook can arrive after staff have already taken cash.
       // Reconcile only the online portion, retaining the independent receipt.
+      const joinsHandMoney =
+        input.provider === "stripe" ||
+        (input.operation === "order_settled" && status === "deposit_paid");
       if (
-        input.provider === "stripe" &&
+        joinsHandMoney &&
         current &&
         (current.provider === null || current.provider === "mixed") &&
         ["paid", "deposit_paid", "partly_refunded"].includes(current.status) &&
@@ -470,7 +501,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
           status:
             current.status === "paid" || current.status === "partly_refunded"
               ? current.status
-              : input.status,
+              : status,
           amountCents: (input.amountCents ?? 0) + current.manualHeldCents,
           manualHeldCents: current.manualHeldCents,
           method: current.method,
@@ -479,9 +510,8 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
         });
       }
     }
-    const receipt = await withOtherSourcesHeld(tx, input);
-    const aDepositLeavesAPaidSeatPaid =
-      current?.status === "paid" && input.status === "deposit_paid";
+    const receipt = await withOtherSourcesHeld(tx, { ...input, status });
+    const aDepositLeavesAPaidSeatPaid = current?.status === "paid" && status === "deposit_paid";
     return setBookingPayment(
       tx,
       aDepositLeavesAPaidSeatPaid ? { ...receipt, status: "paid" } : receipt,

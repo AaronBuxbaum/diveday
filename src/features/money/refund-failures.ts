@@ -192,10 +192,12 @@ async function reverseOnOrder(
       const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
         orderId: current.id,
       });
+      const neverPaidInFull = !(await seatWasPaid(tx, current.shopId, current.bookingId));
+      const restored = status === "paid" && neverPaidInFull ? "deposit_paid" : status;
       await setBookingPayment(tx, {
         shopId: current.shopId,
         bookingId: current.bookingId,
-        status: checkouts.refundedCents > 0 ? "partly_refunded" : status,
+        status: checkouts.refundedCents > 0 ? "partly_refunded" : restored,
         amountCents: amountPaidCents + manualHeldCents + checkouts.heldCents,
         manualHeldCents,
         method: manualHeldCents > 0 ? (seat?.method ?? null) : null,
@@ -267,6 +269,21 @@ async function restoreRefundedSeat(
     operation: "refund_failed",
   });
   return seat.bookingId;
+}
+
+async function seatWasPaid(tx: AppTransaction, shopId: string, bookingId: string) {
+  const [paid] = await tx
+    .select({ id: bookingPaymentEvents.id })
+    .from(bookingPaymentEvents)
+    .where(
+      and(
+        eq(bookingPaymentEvents.shopId, shopId),
+        eq(bookingPaymentEvents.bookingId, bookingId),
+        eq(bookingPaymentEvents.status, "paid"),
+      ),
+    )
+    .limit(1);
+  return paid !== undefined;
 }
 
 async function largestHolding(tx: AppTransaction, shopId: string, bookingId: string) {

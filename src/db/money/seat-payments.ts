@@ -23,7 +23,7 @@
 import { and, eq, gte, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
-import { paidTowardFareCents } from "@/db/money/checkouts";
+import { paidTowardFareCents } from "@/db/money/seat-fare";
 import { personNameMatch } from "@/db/people/person-search";
 import {
   bookingPayments,

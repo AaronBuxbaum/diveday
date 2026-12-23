@@ -10,8 +10,8 @@ import {
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { paidTowardFareCents } from "@/db/money/checkouts";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { paidTowardFareCents } from "@/db/money/seat-fare";
 import {
   bookingPaymentEvents,
   bookingPayments,

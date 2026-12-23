@@ -40,10 +40,17 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
   wherever a deposit is taken: "Pay the rest now" on the diver's `/ready` page, and a line in the
   week-out reminder. It is a second `fare` checkout for one seat (`startBalanceCheckout`), settling
   through `setBookingPaymentIfNotFinal` from `deposit_paid` to `paid`. The desk can still take it.
-  - **The balance is the list price less the fare the deposit took** (`depositBalanceOf`). Gear, tax
-    and the shop's fee paid beside a deposit never reduce it, on the diver's page or at the desk. Where that fare is not certain (no
-    recorded amount, an invoice, a mixed payment, a package dive), no button shows and the desk
-    collects. Nor does it while an open invoice bills the seat's fare: the amount still shows, and
+  - **The balance is the list price less the fare the seat's receipts took** (`depositBalanceOf`,
+    `src/db/money/seat-fare.ts`): checkouts, and the trip, course, e-learning and deposit lines of
+    paid invoices. Gear, extras, tax and the shop's fee never reduce it, on the diver's page or at the
+    desk. Where that fare is not certain (no recorded amount, a mixed payment, a package dive), no
+    button shows and the desk collects.
+  - **A paid invoice makes a seat `paid` only when that fare reaches the list price** (amended
+    2026-12-23). Otherwise the seat is `deposit_paid`, which still clears boarding. A seat already
+    `paid` stays paid, and a seat with no list price reads `paid`. An invoice settled at the counter
+    shows the balance, but the desk collects it (`deskCollects`). A shop that invoices less than the
+    price on purpose marks the seat Paid by hand.
+  - No button shows either while an open invoice bills the seat's fare: the amount still shows, and
     the desk collects it. An open invoice for anything else leaves the button.
   - **Two charges are refunded as two.** Stripe refuses a refund larger than its own charge, so
     `refundSeat` gives back one charge at a time, each with its own claim, key and entry. If the

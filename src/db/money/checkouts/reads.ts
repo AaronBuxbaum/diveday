@@ -1,9 +1,8 @@
-import { and, desc, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, getViewSelectedFields, inArray, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import type { BookingCheckout } from "@/db/schema";
 import {
-  bookingPayments,
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
@@ -89,15 +88,6 @@ export async function getLatestCheckoutForBooking(
 ): Promise<BookingCheckout | null> {
   return latestCheckoutForBookingIds(db, shopId, [bookingId]);
 }
-
-/** The fare a deposit took, as a column beside a joined `bookings` and `booking_payments`; null when no deposit checkout took it. */
-export const depositFareCents = sql<
-  number | null
->`(select coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookingPayments.shopId} and ${fareCheckouts.stripeSessionId} = ${bookingPayments.providerRef} and ${fareCheckouts.status} = 'completed' and ${fareCheckouts.isDeposit} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} limit 1)`;
-
-export const paidTowardFareCents = sql<
-  number | null
->`coalesce(${depositFareCents}, ${bookingPayments.amountCents})`;
 
 /**
  * Record the `cus_…` Stripe created for this session, once Stripe says one

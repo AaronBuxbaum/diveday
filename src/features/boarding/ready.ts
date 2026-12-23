@@ -383,7 +383,7 @@ export async function getReadyPageData(
     canPay,
     payableBalanceCents:
       depositBalance &&
-      !depositBalance.invoiceOpen &&
+      !depositBalance.deskCollects &&
       mayPayBalanceOnline(row, row.personEmail, stripeAccount)
         ? depositBalance.balanceCents
         : null,

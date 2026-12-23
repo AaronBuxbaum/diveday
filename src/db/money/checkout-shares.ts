@@ -1,7 +1,12 @@
 import { and, eq, getViewSelectedFields, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
-import { checkoutBookingsOfEitherPurpose, fareCheckouts } from "@/db/schema";
+import {
+  bookingPaymentEvents,
+  bookings,
+  checkoutBookingsOfEitherPurpose,
+  fareCheckouts,
+} from "@/db/schema";
 import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
 import { taxAddedCents } from "@/lib/money/tax";
 
@@ -53,6 +58,11 @@ export function capturedTotalCents(checkout: BookingCheckout): number {
     attributableTotalCents(checkout) + taxAddedCents(checkout, checkout.taxCents)
   );
 }
+
+const paidThisSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.providerRef} = ${fareCheckouts.stripeSessionId} and ${bookingPaymentEvents.provider} in ('stripe', 'mixed') and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
+
+export const fareTakenByCheckouts = (landingSessionId?: string) =>
+  sql`(select sum(greatest(0, coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) - ${checkoutBookingsOfEitherPurpose.refundedToSeatCents})) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and (${paidThisSeat} or ${landingSessionId ? eq(fareCheckouts.stripeSessionId, landingSessionId) : sql`false`}))`;
 
 async function seatShareOfCheckout(
   db: DbExecutor,

@@ -306,7 +306,7 @@ describe("paying the rest online", () => {
     expect(invoiced).toMatchObject({ ok: true });
     expect(await depositBalanceOf(ctx.db, ctx.shop.id, seat)).toMatchObject({
       balanceCents: BALANCE,
-      invoiceOpen: true,
+      deskCollects: true,
     });
     expect(await startBalanceCheckout(ctx.db, input(), stripe().provider)).toEqual({
       ok: false,
