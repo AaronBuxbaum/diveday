@@ -3,8 +3,8 @@ import { createTrip } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 
 export async function boatTripFixture(db: AppDb, shop: { id: string }) {
-  const hull = await createBoat(db, shop.id, "Reef Runner", 12);
-  const spare = await createBoat(db, shop.id, "Blue Horizon", 12);
+  const hull = await createBoat(db, { shopId: shop.id, name: "Reef Runner", capacity: 12 });
+  const spare = await createBoat(db, { shopId: shop.id, name: "Blue Horizon", capacity: 12 });
   const trip = await createTrip(db, {
     shopId: shop.id,
     title: "Two-Tank Reef",

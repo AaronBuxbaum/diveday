@@ -143,7 +143,13 @@ export default async function CoursePage({
     courseDepthFormat(t, shop.depthUnit),
   );
   // The shop's own Spanish summary for a reader in Spanish (`shop-translate`).
-  const course = await withTranslatedFields(db, shop, locale, "course", resolved, ["summary"]);
+  const course = await withTranslatedFields(db, {
+    shop,
+    locale,
+    kind: "course",
+    row: resolved,
+    fields: ["summary"],
+  });
 
   const certificationRequired = course.minimumCertificationLevel
     ? t("course.certificationOrHigher", {
@@ -254,14 +260,7 @@ export default async function CoursePage({
         t={t}
         facts={facts}
         inquiryHref={inquiryHref}
-        nextDate={courseHeroDate(
-          sessions,
-          shopSlug,
-          shop.timezone,
-          locale,
-          t,
-          shop.waitlistEnabled,
-        )}
+        nextDate={courseHeroDate({ sessions, shopSlug, shop, locale, t })}
         admission={admission}
       />
       {jumpItems.length > 1 ? (

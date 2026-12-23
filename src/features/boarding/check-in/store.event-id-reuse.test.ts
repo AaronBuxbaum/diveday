@@ -63,7 +63,13 @@ describe("an offline event id reused for a different operation", () => {
     });
 
     expect(outcome).toEqual({ ok: false, reason: "snapshot_invalid" });
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("arrived");
     const trail = await db
       .select()
       .from(bookingArrivalEvents)
@@ -98,6 +104,12 @@ describe("an offline event id reused for a different operation", () => {
     });
 
     expect(outcome).toEqual({ ok: false, reason: "snapshot_invalid" });
-    expect(await standingArrivalStatus(db, shop.id, booking.tripId, booking.id)).toBe("cleared");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: booking.tripId,
+        bookingId: booking.id,
+      }),
+    ).toBe("cleared");
   });
 });

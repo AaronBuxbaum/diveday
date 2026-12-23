@@ -340,7 +340,11 @@ describe("after the dive", () => {
 
   it("answers a canceled departure on the branch a canceled departure reaches", async () => {
     for (const seat of [await seatBeforeTheDive(), await seatAfterTheDive()]) {
-      await setTripStatus(ctx.db, ctx.shop.id, seat.tripId, "cancelled");
+      await setTripStatus(ctx.db, {
+        shopId: ctx.shop.id,
+        tripId: seat.tripId,
+        status: "cancelled",
+      });
       const [trip] = await ctx.db
         .select({ status: tripsWithDeleted.status })
         .from(tripsWithDeleted)

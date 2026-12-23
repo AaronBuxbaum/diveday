@@ -28,6 +28,7 @@ export const GUARDS = [
   ["copy-types", "check-copy-types.mjs"],
   ["route-doors", "check-route-doors.mjs"],
   ["client-values", "check-client-values.mjs"],
+  ["id-params", "check-id-params.mjs"],
   ["form-controls", "check-form-controls.mjs"],
   ["voice", "check-voice.mjs"],
   ["db-concurrency", "check-db-concurrency.mjs"],
@@ -202,6 +203,7 @@ export const RULE_FILES = {
     "unknownCast",
     "architecture",
     "import-cycles",
+    "id-params",
     "assist-prompts",
   ],
   i18n: [

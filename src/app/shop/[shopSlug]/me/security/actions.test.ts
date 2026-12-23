@@ -114,14 +114,12 @@ async function passkeyOnlyOwner() {
   if (!start) throw new Error("registration unavailable");
   const authenticator = passkeyAuthenticator();
   expect(
-    await registerAccountPasskey(
-      db,
-      binding,
+    await registerAccountPasskey(db, binding, {
       rp,
-      start.handle,
-      authenticator.register(start.options.challenge, rp.origin, rp.rpId),
-      "Phone",
-    ),
+      handle: start.handle,
+      response: authenticator.register(start.options.challenge, rp.origin, rp.rpId),
+      name: "Phone",
+    }),
   ).toBe(true);
   await signIn(owner.personId, owner.sessionId);
   return owner;

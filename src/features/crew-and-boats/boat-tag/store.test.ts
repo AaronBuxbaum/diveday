@@ -27,7 +27,11 @@ function noonOfQuietDay() {
 
 describe("boatTagLanding", () => {
   it("opens the boat's departure today for live crew of its shop", async () => {
-    const boat = await createBoat(ctx.db, ctx.shop.id, "Tag Runner", 12);
+    const boat = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Tag Runner",
+      capacity: 12,
+    });
     const now = noonOfQuietDay();
     const trip = await createTrip(ctx.db, {
       shopId: ctx.shop.id,
@@ -43,7 +47,11 @@ describe("boatTagLanding", () => {
   });
 
   it("says the boat has nothing today rather than guessing another day", async () => {
-    const boat = await createBoat(ctx.db, ctx.shop.id, "Quiet Hull", 12);
+    const boat = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Quiet Hull",
+      capacity: 12,
+    });
     expect(
       await boatTagLanding(ctx.db, {
         boatId: boat.id,
@@ -54,7 +62,11 @@ describe("boatTagLanding", () => {
   });
 
   it("tells someone who is not this shop's crew nothing about the boat", async () => {
-    const boat = await createBoat(ctx.db, ctx.shop.id, "Private Hull", 12);
+    const boat = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Private Hull",
+      capacity: 12,
+    });
     expect(
       await boatTagLanding(ctx.db, { boatId: boat.id, personId: UNKNOWN, now: noonOfQuietDay() }),
     ).toEqual({ kind: "not_crew" });
@@ -71,7 +83,7 @@ describe("boatTagLanding", () => {
   });
 
   it("stays on the morning boat while its crew says it is at sea, past the clock's rule", async () => {
-    const boat = await createBoat(ctx.db, ctx.shop.id, "Late Hull", 12);
+    const boat = await createBoat(ctx.db, { shopId: ctx.shop.id, name: "Late Hull", capacity: 12 });
     const now = noonOfQuietDay();
     const morning = await createTrip(ctx.db, {
       shopId: ctx.shop.id,
@@ -106,7 +118,11 @@ describe("boatTagLanding", () => {
   });
 
   it("opens day two of a course that began on an earlier day", async () => {
-    const boat = await createBoat(ctx.db, ctx.shop.id, "Course Hull", 12);
+    const boat = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Course Hull",
+      capacity: 12,
+    });
     const now = noonOfQuietDay();
     const dayTwo = new Date(now.getTime() + 1 * HOUR);
     const dayOne = new Date(dayTwo.getTime() - 24 * HOUR);

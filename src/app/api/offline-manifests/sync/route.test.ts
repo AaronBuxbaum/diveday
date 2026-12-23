@@ -721,7 +721,9 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
     };
     expect(body.results).toEqual([{ clientEventId: event.clientEventId, status: "applied" }]);
 
-    expect(await standingArrivalStatus(db, shop.id, trip.id, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, { shopId: shop.id, tripId: trip.id, bookingId: booking.id }),
+    ).toBe("arrived");
   });
 
   /**
@@ -783,7 +785,9 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
 
     const [saved] = await db.select().from(bookings).where(eq(bookings.id, booking.id));
     expect(saved?.status).toBe("booked");
-    expect(await standingArrivalStatus(db, shop.id, trip.id, booking.id)).toBe("cleared");
+    expect(
+      await standingArrivalStatus(db, { shopId: shop.id, tripId: trip.id, bookingId: booking.id }),
+    ).toBe("cleared");
   });
 
   it("refuses an unauthenticated caller's arrival batch without touching the database", async () => {
@@ -858,7 +862,9 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
       }),
     );
     expect(smuggled.status).toBe(200);
-    expect(await standingArrivalStatus(db, shop.id, trip.id, booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, { shopId: shop.id, tripId: trip.id, bookingId: booking.id }),
+    ).toBe("arrived");
     expect(await rollCallEventIds(db, shop.id)).toEqual(before);
   });
 });

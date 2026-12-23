@@ -366,11 +366,18 @@ export type PendingMoveAsk = { note: string; sentAt: Date };
 /** The standing request for this live booking's current departure (H-20261014-ask-to-move); re-joined against a concurrent move. */
 export async function getPendingMoveAsk(
   db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  knownTripId?: string,
-  /** The called-off card's ask (`recordMoveAsk`'s `calledOff`): it stands only on a cancelled departure. */
-  options: { calledOff?: true } = {},
+  {
+    shopId,
+    bookingId,
+    knownTripId,
+    calledOff,
+  }: {
+    shopId: string;
+    bookingId: string;
+    knownTripId?: string;
+    /** The called-off card's ask (`recordMoveAsk`'s `calledOff`): it stands only on a cancelled departure. */
+    calledOff?: true;
+  },
 ): Promise<PendingMoveAsk | null> {
   const tripId =
     knownTripId ??
@@ -411,7 +418,7 @@ export async function getPendingMoveAsk(
         eq(inboundMessages.providerMessageId, moveAskProviderId(bookingId, tripId)),
         isNull(inboundMessages.answeredAt),
         isNull(inboundMessages.deletedAt),
-        options.calledOff
+        calledOff
           ? and(
               eq(trips.status, "cancelled"),
               // `askLapsedByCallOff`, in SQL: an ask from before the call-off does not stand.
@@ -428,12 +435,14 @@ export async function getPendingMoveAsk(
 /** Whether this booking's current departure has a standing request (H-20261014-ask-to-move). */
 export async function hasMoveAsk(
   db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  knownTripId?: string,
-  options: { calledOff?: true } = {},
+  {
+    shopId,
+    bookingId,
+    knownTripId,
+    calledOff,
+  }: { shopId: string; bookingId: string; knownTripId?: string; calledOff?: true },
 ): Promise<boolean> {
-  return (await getPendingMoveAsk(db, shopId, bookingId, knownTripId, options)) !== null;
+  return (await getPendingMoveAsk(db, { shopId, bookingId, knownTripId, calledOff })) !== null;
 }
 
 /** The shop a reply-to token names, or null for a token nobody holds. */

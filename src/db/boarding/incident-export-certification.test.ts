@@ -82,7 +82,11 @@ describe("departure-log certification captures", () => {
       occurredAt: nowDate(),
       clientEventId: "11111111-1111-4111-8111-111111111111",
     });
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     const entry = doc?.roster.find((row) => row.bookingId === first.booking.id);
     expect(entry?.certificationsAtCapture).toBeNull();
     expect(entry?.certifications.find((row) => row.identifier === "LATE-REVIEW")).toMatchObject({
@@ -124,12 +128,20 @@ describe("departure-log certification captures", () => {
         status: "boarded",
       }),
     ).toMatchObject({ ok: true });
-    const before = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const before = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     await db
       .update(cards)
       .set({ status: "pending", reviewedAt: null, reviewedByPersonId: null })
       .where(and(eq(cards.kind, "level"), eq(cards.id, card.id)));
-    const after = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const after = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     const entry = after?.roster.find((row) => row.bookingId === first.booking.id);
     expect(
       entry?.certificationsAtCapture?.find((row) => row.identifier === "BOARD-CARD"),
@@ -147,7 +159,11 @@ describe("departure-log certification captures", () => {
         status: "cleared",
       }),
     ).toMatchObject({ ok: true });
-    const undone = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const undone = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(
       undone?.roster.find((row) => row.bookingId === first.booking.id)?.certificationsAtCapture,
     ).toBeNull();
@@ -161,7 +177,11 @@ describe("departure-log certification captures", () => {
         status: "boarded",
       }),
     ).toMatchObject({ ok: true });
-    const reboarded = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const reboarded = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(
       reboarded?.roster
         .find((row) => row.bookingId === first.booking.id)
@@ -181,7 +201,11 @@ describe("departure-log certification captures", () => {
       offlineSnapshotSavedAt: savedAt,
     };
     expect(await recordRollCall(db, offline)).toMatchObject({ ok: true });
-    const afterOffline = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const afterOffline = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(
       afterOffline?.roster.find((row) => row.bookingId === first.booking.id)
         ?.certificationsAtCapture,
@@ -197,7 +221,11 @@ describe("departure-log certification captures", () => {
       }),
     ).toMatchObject({ ok: true });
     expect(await recordRollCall(db, offline)).toMatchObject({ ok: true, duplicate: true });
-    const afterReplay = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const afterReplay = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(
       afterReplay?.roster
         .find((row) => row.bookingId === first.booking.id)
@@ -350,7 +378,11 @@ describe("departure-log certification captures", () => {
     ]);
     expect(scrubbedDiver?.certificationSnapshotStartedAt).not.toBeNull();
     expect(scrubbedDiver?.certificationSnapshotCapturedAt).not.toBeNull();
-    const exported = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const exported = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     const entry = exported?.roster.find((row) => row.bookingId === first.booking.id);
     expect(entry?.certificationsAtCapture).toEqual([
       expect.objectContaining({ agency: "padi", level: "rescue", status: "verified" }),

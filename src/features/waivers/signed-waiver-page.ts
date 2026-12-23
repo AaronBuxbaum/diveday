@@ -14,10 +14,12 @@ import { getSignedRecordShopAnswers, getSignedWaiverForDiver } from "@/db/waiver
  */
 export async function getSignedWaiverPage(
   db: AppDb,
-  shopId: string,
-  personId: string,
-  recordId: string,
-  readerPersonId: string,
+  {
+    shopId,
+    personId,
+    recordId,
+    readerPersonId,
+  }: { shopId: string; personId: string; recordId: string; readerPersonId: string },
 ) {
   const [readsMedicalAnswers, canOpenEvaluation, readsShopAnswers, readsMedicalAlert] =
     await Promise.all([

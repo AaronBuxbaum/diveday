@@ -128,7 +128,7 @@ describe("offerSeats with a discount", () => {
 
   it("caps promo redemptions at the boat's passenger places after assigned crew reserves seats", async () => {
     const { db, shop, trip } = await context();
-    const boat = await createBoat(db, shop.id, "Eight aboard", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Eight aboard", capacity: 8 });
     await db
       .update(tripsWithDeleted)
       .set({ boatId: boat.id })

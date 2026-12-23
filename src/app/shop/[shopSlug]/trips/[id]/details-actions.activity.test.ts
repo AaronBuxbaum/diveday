@@ -269,7 +269,11 @@ describe("a priced course's session fee", () => {
 describe("saving details after changing the assigned boat", () => {
   async function onCertifiedBoat() {
     const result = await context();
-    const boat = await createBoat(result.db, result.shop.id, "Six seats", 6);
+    const boat = await createBoat(result.db, {
+      shopId: result.shop.id,
+      name: "Six seats",
+      capacity: 6,
+    });
     await result.db.update(boats).set({ certifiedPassengers: 6 }).where(eq(boats.id, boat.id));
     await result.db
       .update(tripsWithDeleted)
@@ -325,7 +329,11 @@ describe("saving details after changing the assigned boat", () => {
 
   it("saves the chosen boat when the shop has only one dive mode", async () => {
     const { db, shop, trip } = await onCertifiedBoat();
-    const replacement = await createBoat(db, shop.id, "Twelve seats", 12);
+    const replacement = await createBoat(db, {
+      shopId: shop.id,
+      name: "Twelve seats",
+      capacity: 12,
+    });
     await db.update(boats).set({ certifiedPassengers: 12 }).where(eq(boats.id, replacement.id));
     await db.update(tripsWithDeleted).set({ capacity: 8 }).where(eq(tripsWithDeleted.id, trip.id));
     const form = detailsForm(trip, shop.timezone, 0);
@@ -342,7 +350,7 @@ describe("saving details after changing the assigned boat", () => {
 
   it("refuses against the selected boat’s certificate and keeps the old boat", async () => {
     const { db, shop, trip, boat } = await onCertifiedBoat();
-    const smaller = await createBoat(db, shop.id, "Four seats", 4);
+    const smaller = await createBoat(db, { shopId: shop.id, name: "Four seats", capacity: 4 });
     await db.update(boats).set({ certifiedPassengers: 4 }).where(eq(boats.id, smaller.id));
     const form = detailsForm(trip, shop.timezone, 0);
     form.set("boatId", smaller.id);

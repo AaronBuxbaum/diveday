@@ -110,7 +110,12 @@ describe("a seat change on the departure's trail", () => {
         and(eq(activityEvents.tripId, trip.id), eq(activityEvents.code, "booking_turned_away")),
       );
     expect(line).toEqual({ subject: person.id, booking: bookingId });
-    const doc = await getIncidentExport(db, shop.id, trip.id, owner.id, late);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      generatedByPersonId: owner.id,
+      generatedAt: late,
+    });
     expect(doc?.timeline.filter((entry) => entry.kind === "roster_change")).toEqual([
       expect.objectContaining({ action: "turned_away", subjectName: person.fullName, reason }),
     ]);

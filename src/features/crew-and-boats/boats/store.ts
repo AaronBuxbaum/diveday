@@ -257,13 +257,22 @@ async function upcomingBoatDepartures(
 
 export async function createBoat(
   db: AppDb,
-  shopId: string,
-  name: string,
-  capacity: number,
-  description: string | null = null,
-  papers?: BoatPapersInput,
-  /** The staffer saving it, for the papers' activity line (records review 2). */
-  actorPersonId?: string,
+  {
+    shopId,
+    name,
+    capacity,
+    description = null,
+    papers,
+    actorPersonId,
+  }: {
+    shopId: string;
+    name: string;
+    capacity: number;
+    description?: string | null;
+    papers?: BoatPapersInput;
+    /** The staffer saving it, for the papers' activity line (records review 2). */
+    actorPersonId?: string;
+  },
 ): Promise<Boat> {
   const [boat] = await db
     .insert(boats)

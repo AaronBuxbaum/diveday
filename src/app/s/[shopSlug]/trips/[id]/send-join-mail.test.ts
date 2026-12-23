@@ -94,7 +94,7 @@ async function joinMail(seats: { bookingId: string; personId: string }[], tripId
   await sendJoinMail(db, {
     shop,
     trip: await getTripWithBooked(db, shop.id, tripId),
-    lead: await getBookingForTrip(db, shop.id, tripId, lead.bookingId),
+    lead: await getBookingForTrip(db, { shopId: shop.id, tripId, bookingId: lead.bookingId }),
     primaryBookingId: lead.bookingId,
     bookings: seats,
     ownLocale: null,

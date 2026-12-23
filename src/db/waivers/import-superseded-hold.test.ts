@@ -376,7 +376,11 @@ describe("merging a duplicate over a medical hold (issue #3815)", () => {
     sourceId: string,
     survivorId: string,
   ) {
-    const preview = await getDiverMergePreview(f.db, f.shop.id, sourceId, survivorId);
+    const preview = await getDiverMergePreview(f.db, {
+      shopId: f.shop.id,
+      personId: sourceId,
+      survivorId,
+    });
     return mergeDiverRecords({
       db: f.db,
       shopId: f.shop.id,

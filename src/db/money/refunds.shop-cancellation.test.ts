@@ -138,12 +138,10 @@ async function paidBookingContext(
     fakeCheckout({ status: "refunded", refundId: "re_seed" }),
   );
   if (!start.ok) throw new Error("checkout start failed");
-  await markCheckoutPaidBySessionId(
-    db,
-    start.checkout.stripeSessionId,
-    undefined,
-    options.settledTotalCents ?? null,
-  );
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: start.checkout.stripeSessionId,
+    settledTotalCents: options.settledTotalCents ?? null,
+  });
 
   const askedCents = REEF_PRICE_CENTS * 2 + (options.gearCents ?? 0);
   const appliedPercent = options.tripDiscountPercent ?? options.discountPercent ?? 0;
@@ -333,7 +331,11 @@ describe("owed shop-cancellation refunds", () => {
   /** A paid party on a departure the shop then called off, with no refund run. */
   async function cancelledDepartureContext() {
     const context = await paidBookingContext(48);
-    await setTripStatus(context.db, context.shop.id, context.reef.id, "cancelled");
+    await setTripStatus(context.db, {
+      shopId: context.shop.id,
+      tripId: context.reef.id,
+      status: "cancelled",
+    });
     return context;
   }
 

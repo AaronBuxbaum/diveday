@@ -43,20 +43,32 @@ async function fixtures() {
 describe("getOrderDetailPage — what the order page offers", () => {
   it("offers the dispute sheet for an order raised for a seat, and no counter void on an unpaid one", async () => {
     const { db, shop, owner, bookedInvoice } = await fixtures();
-    const page = await getOrderDetailPage(db, shop.id, bookedInvoice.id, owner);
+    const page = await getOrderDetailPage(db, {
+      shopId: shop.id,
+      orderId: bookedInvoice.id,
+      personId: owner,
+    });
     expect(page?.can).toMatchObject({ disputeSheet: true, voidCounter: false });
   });
 
   it("offers a counter void for a paid counter sale, and no dispute sheet without a seat", async () => {
     const { db, shop, owner, paidCounterSale } = await fixtures();
-    const page = await getOrderDetailPage(db, shop.id, paidCounterSale.id, owner);
+    const page = await getOrderDetailPage(db, {
+      shopId: shop.id,
+      orderId: paidCounterSale.id,
+      personId: owner,
+    });
     expect(page?.can).toMatchObject({ disputeSheet: false, voidCounter: true });
   });
 
   it("offers neither to a captain, whatever the order", async () => {
     const { db, shop, captain, bookedInvoice, paidCounterSale } = await fixtures();
     for (const order of [bookedInvoice, paidCounterSale]) {
-      const page = await getOrderDetailPage(db, shop.id, order.id, captain);
+      const page = await getOrderDetailPage(db, {
+        shopId: shop.id,
+        orderId: order.id,
+        personId: captain,
+      });
       expect(page?.can).toMatchObject({ disputeSheet: false, voidCounter: false });
     }
   });

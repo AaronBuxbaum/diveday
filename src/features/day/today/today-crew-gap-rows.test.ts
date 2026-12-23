@@ -10,12 +10,11 @@ import {
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { aBoardCourse, anUpcomingTrip } from "@/test/upcoming-trip";
 import type { TodayAction } from "./today";
+import { unfilteredToday } from "./today.test-support";
 import { pushCrewGapRows } from "./today-crew-gap-rows";
 import { getTodayWork } from "./today-reader";
 import { NOW, rowsContext } from "./today-rows-test-fixtures";
@@ -142,14 +141,7 @@ describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
     shop: Awaited<ReturnType<typeof courseSessionToday>>["shop"],
     trip: { id: string; startsAt: Date; endsAt: Date },
   ) {
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const view = await getStaffingView(
       db,
       shop.id,
@@ -240,14 +232,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     const { db, shop } = ctx;
     const reef = await uncrewedReefTrip(db, shop.id);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     const row = work.actions.find((action) => action.id === `uncrewed:${reef.id}`);
     expect(row?.kind).toBe("uncrewed_departure");
@@ -268,18 +253,11 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     const { db, shop } = ctx;
     const reef = await reefTrip(db, shop.id);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-      undefined,
-      false,
-      undefined,
-      null,
-    );
+    const work = await getTodayWork(db, {
+      ...unfilteredToday(shop),
+      includeOpsAlerts: false,
+      diversPerDivemaster: null,
+    });
 
     const crewRows = work.actions.filter(
       (action) =>
@@ -302,14 +280,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
       { personId: divemaster.person.id, tripRole: "divemaster" },
     ]);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(work.actions.some((action) => action.id === `uncrewed:${reef.id}`)).toBe(false);
     const row = work.actions.find((action) => action.id === `crew-target:${reef.id}`);
@@ -336,14 +307,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
         .map((entry) => ({ personId: entry.person.id, tripRole: "divemaster" as const })),
     );
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(
       work.actions.some(
@@ -364,14 +328,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     });
     if (!trip) throw new Error("failed to create trip");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(
       work.actions.some(
@@ -459,14 +416,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
         ),
       );
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     // Exactly one *crew-gap* row for this departure — the one-row rule, asserted
     // over all three ids rather than as the absence of the two the old
@@ -478,18 +428,11 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     // shop that keeps no roster (a null target, `shopCrewTarget`) loses the
     // divemaster half of the sentence and keeps the half the agency ratio
     // refuses seats on.
-    const noRoster = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-      undefined,
-      false,
-      undefined,
-      null,
-    );
+    const noRoster = await getTodayWork(db, {
+      ...unfilteredToday(shop),
+      includeOpsAlerts: false,
+      diversPerDivemaster: null,
+    });
     expect(crewGapKindsFor(noRoster, trip.id)).toEqual(["instructor_missing"]);
   });
 
@@ -549,14 +492,7 @@ describe("uncrewed and below-target departures (issue #732)", () => {
         ),
       );
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(crewGapKindsFor(work, trip.id)).toEqual(["instructor_missing"]);
   });
@@ -577,26 +513,12 @@ describe("uncrewed and below-target departures (issue #732)", () => {
     const reef = await uncrewedReefTrip(db, shop.id);
     // The same trip the first test in this block proves *does* raise the row,
     // so the only thing that changed is the mark.
-    const before = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const before = await getTodayWork(db, unfilteredToday(shop));
     expect(before.actions.some((action) => action.id === `uncrewed:${reef.id}`)).toBe(true);
 
     await db.update(tripsTable).set({ selfGuided: true }).where(eq(tripsTable.id, reef.id));
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(
       work.actions.some(
         (action) => action.id === `uncrewed:${reef.id}` || action.id === `crew-target:${reef.id}`,

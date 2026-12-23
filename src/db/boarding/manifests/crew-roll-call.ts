@@ -251,12 +251,11 @@ export async function recordCrewRollCall(
         const source = input.source ?? "live";
 
         // This checks the event author; crew and divers remain historical subjects of the manifest.
-        const authorization = await authorizeCrewRollCallId(
-          tx,
-          input.shopId,
-          input.recordedByPersonId,
-          input.clientEventId,
-        );
+        const authorization = await authorizeCrewRollCallId(tx, {
+          shopId: input.shopId,
+          personId: input.recordedByPersonId,
+          clientEventId: input.clientEventId,
+        });
         if (!authorization.ok) return authorization;
         const staffId = authorization.staffId;
         const { captureCredentials, mayWriteNote } = await lockCrewRollCallEvidence(

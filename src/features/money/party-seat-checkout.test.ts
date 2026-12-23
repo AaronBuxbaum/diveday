@@ -104,7 +104,7 @@ describe("startPartySeatCheckout", () => {
     expect(seen.requests).toHaveLength(1);
     expect(seen.requests[0]?.lineItems).toHaveLength(1);
     expect(seen.requests[0]?.lineItems[0]?.quantity).toBe(1);
-    await markCheckoutPaidBySessionId(f.db, outcome.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(f.db, { stripeSessionId: outcome.checkout.stripeSessionId });
     const [seatAfter] = await issuePartySeatClaims(f.db, {
       shopId: f.shop.id,
       leadBookingId: f.leadBookingId,
@@ -204,7 +204,7 @@ describe("startPartySeatCheckout", () => {
     const f = await leadWithSeat();
     const first = await startPartySeatCheckout(f.db, input(f), recordingCheckout().provider);
     if (!first.ok) throw new Error("first checkout failed");
-    await markCheckoutPaidBySessionId(f.db, first.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(f.db, { stripeSessionId: first.checkout.stripeSessionId });
     const seen = recordingCheckout();
     const second = await startPartySeatCheckout(f.db, input(f), seen.provider);
     expect(second).toEqual({ ok: false, reason: "already_paid" });
@@ -232,8 +232,15 @@ describe("startPartySeatCheckout", () => {
     if (!seat.ok) throw new Error(`seat checkout failed: ${seat.reason}`);
     expect(seat.checkout.stripeSessionId).not.toBe(party.checkout.stripeSessionId);
 
-    await markCheckoutPaidBySessionId(f.db, seat.checkout.stripeSessionId, "acct_test");
-    await markCheckoutPaidBySessionId(f.db, party.checkout.stripeSessionId, "acct_test", 36_000);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: seat.checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+    });
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: party.checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 36_000,
+    });
 
     const owed = await listPaidAfterCloseCheckouts(f.db, f.shop.id);
     expect(owed.map((o) => o.checkoutId)).toEqual([party.checkout.id]);
@@ -248,7 +255,11 @@ describe("startPartySeatCheckout", () => {
     const stripe = recordingCheckout();
     const deposit = await startPartySeatCheckout(f.db, input(f), stripe.provider);
     if (!deposit.ok) throw new Error(`deposit failed: ${deposit.reason}`);
-    await markCheckoutPaidBySessionId(f.db, deposit.checkout.stripeSessionId, "acct_test", 5_000);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: deposit.checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 5_000,
+    });
     const [seat] = await issuePartySeatClaims(f.db, {
       shopId: f.shop.id,
       leadBookingId: f.leadBookingId,

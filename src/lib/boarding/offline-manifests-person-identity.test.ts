@@ -31,13 +31,14 @@ it("carries confirmed physical identity but never a held person's identifier", (
     timezone: "UTC",
     emergencyReference: EMPTY_EMERGENCY_REFERENCE,
   };
-  expect(serializeManifests([manifest], shop, () => "").manifests[0]?.divers[0]?.personId).toBe(
-    "private-person",
-  );
+  expect(
+    serializeManifests({ manifests: [manifest], shop, resolveBlockerText: () => "" }).manifests[0]
+      ?.divers[0]?.personId,
+  ).toBe("private-person");
   const passenger = manifest.divers[0];
   if (!passenger) throw new Error("passenger fixture missing");
   passenger.identityClaim = { bookedAs: "Held Name" };
-  const held = serializeManifests([manifest], shop, () => "");
+  const held = serializeManifests({ manifests: [manifest], shop, resolveBlockerText: () => "" });
   expect(held.manifests[0]?.divers[0]?.personId).toBeUndefined();
   expect(JSON.stringify(held)).not.toContain("private-person");
 });
@@ -75,16 +76,16 @@ it("saves unresolved count markers for both passengers and crew", () => {
       },
     ],
   });
-  const saved = serializeManifests(
-    [manifest],
-    {
+  const saved = serializeManifests({
+    manifests: [manifest],
+    shop: {
       slug: "test",
       name: "Test",
       timezone: "UTC",
       emergencyReference: EMPTY_EMERGENCY_REFERENCE,
     },
-    () => "",
-  );
+    resolveBlockerText: () => "",
+  });
   expect(saved.manifests[0]?.crew[0]?.recountRequired).toBe(true);
   expect(saved.manifests[0]?.crew[0]?.historicalReviewRequired).toBe(true);
   expect(saved.manifests[0]?.divers[0]?.historicalReviewRequired).toBe(true);

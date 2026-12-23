@@ -16,7 +16,7 @@ describe("getBoatDay (in-memory PGlite)", () => {
       .returning();
     if (!shop) throw new Error("shop fixture missing");
     const boat = async (name: string) => {
-      const created = await createBoat(db, shop.id, name, 12);
+      const created = await createBoat(db, { shopId: shop.id, name, capacity: 12 });
       if (!created) throw new Error("boat fixture missing");
       return created;
     };

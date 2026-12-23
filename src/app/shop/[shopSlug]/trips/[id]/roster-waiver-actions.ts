@@ -37,7 +37,7 @@ export const sendNewWaiverAction = defineAction({
     const s = ctx.session;
     if (!uuidParam(bookingId)) return land(back);
     const dbi = ctx.db;
-    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(dbi, { shopId: s.user.shopId, tripId, bookingId, back });
     if (!(await ctx.allowed())) return ctx.refuse();
     // A fresh link is an email to someone outside the shop; bound how many one
     // staff member can fire in an hour before anything is retired or sent.
@@ -106,7 +106,7 @@ export const markRosterWaiverInPersonAction = defineAnswer({
     // redirected, so there is exactly one shape of refusal to read.
     const dbi = ctx.db;
     // A seat from another departure is answered the way a missing one is.
-    if (!(await isRosterBooking(dbi, s.user.shopId, tripId, bookingId))) {
+    if (!(await isRosterBooking(dbi, { shopId: s.user.shopId, tripId, bookingId }))) {
       return paperWaiverRefused("booking_not_found", ctx.form);
     }
     const outcome = await recordInPersonWaiver(dbi, {

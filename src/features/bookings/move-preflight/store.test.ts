@@ -334,7 +334,11 @@ describe("getMovePreflight", () => {
   it("carries the boat clash for the hours it is being moved into, ahead of the crew", async () => {
     const timeZone = "Pacific/Honolulu";
     await ctx.db.update(shops).set({ timezone: timeZone }).where(eq(shops.id, ctx.shop.id));
-    const hull = await createBoat(ctx.db, ctx.shop.id, "Preflight Hull", 20);
+    const hull = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Preflight Hull",
+      capacity: 20,
+    });
     const moving = await createTrip(ctx.db, {
       shopId: ctx.shop.id,
       title: "The hull being moved",
@@ -398,8 +402,16 @@ describe("getMovePreflight's turnaround line", () => {
 
   async function hullPair(otherStartsAt: string, otherEndsAt: string, sameHull = true) {
     await ctx.db.update(shops).set({ timezone: timeZone }).where(eq(shops.id, ctx.shop.id));
-    const hull = await createBoat(ctx.db, ctx.shop.id, "Turnaround Hull", 20);
-    const otherHull = await createBoat(ctx.db, ctx.shop.id, "Other Hull", 20);
+    const hull = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Turnaround Hull",
+      capacity: 20,
+    });
+    const otherHull = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Other Hull",
+      capacity: 20,
+    });
     const moving = await departure("Morning Reef", "2030-08-01T08:00:00Z", "2030-08-01T12:00:00Z", {
       boatId: hull.id,
     });

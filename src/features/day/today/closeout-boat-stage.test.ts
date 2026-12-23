@@ -15,10 +15,10 @@ it("keeps a completed seeded roll call separate from an overdue boat's recorded 
   const [staff] = await listStaff(db, shop.id);
   if (!trip || !staff) throw new Error("fixture departure or staff missing");
   const read = async () =>
-    (await getDayCloseout(db, shop.id, shop.timezone)).departures.find(
+    (await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone })).departures.find(
       (row) => row.tripId === trip.id,
     );
-  const completed = await getDayCloseout(db, shop.id, shop.timezone);
+  const completed = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
   for (const moved of departures) {
     expect(completed.departures.find((row) => row.tripId === moved.id)?.status).toBe("all_home");
   }

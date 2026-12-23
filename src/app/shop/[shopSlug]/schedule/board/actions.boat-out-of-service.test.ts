@@ -30,7 +30,7 @@ async function ownerWithHullInTheYard() {
   const { db, shop } = ctx;
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(owner);
-  const boat = await createBoat(db, shop.id, "Hull B", 12);
+  const boat = await createBoat(db, { shopId: shop.id, name: "Hull B", capacity: 12 });
   // In the yard three days, a fortnight out.
   await db
     .update(boats)

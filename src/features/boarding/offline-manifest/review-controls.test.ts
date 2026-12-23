@@ -7,14 +7,14 @@ function controls(opts: { resolved?: string | null; round?: number | null } = {}
   const verified = { current: "blue-mantis" as string | null };
   const storage = { current: { changeRevision: 0 } as SelectedTripStorageState };
   const dispatch = vi.fn();
-  const made = offlineReviewControls(
-    async () => (opts.resolved === undefined ? "blue-mantis" : opts.resolved),
-    () => (opts.round === undefined ? 2 : opts.round),
-    verified,
-    storage,
-    "trip-1",
-    dispatch,
-  );
+  const made = offlineReviewControls({
+    resolveTenant: async () => (opts.resolved === undefined ? "blue-mantis" : opts.resolved),
+    getTenantRound: () => (opts.round === undefined ? 2 : opts.round),
+    verifiedTenantSlugRef: verified,
+    selectedTripStorageRef: storage,
+    tripId: "trip-1",
+    dispatchSaved: dispatch,
+  });
   return { ...made, storage, dispatch };
 }
 

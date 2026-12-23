@@ -180,7 +180,11 @@ describe("the departure log", () => {
     "uses the same session-scoped record on screen and paper (print=%s)",
     async (print) => {
       await renderLog(print);
-      expect(exportRead).toHaveBeenCalledWith("shop-id", TRIP_ID, "person-owner");
+      expect(exportRead).toHaveBeenCalledWith({
+        shopId: "shop-id",
+        tripId: TRIP_ID,
+        personId: "person-owner",
+      });
     },
   );
 });

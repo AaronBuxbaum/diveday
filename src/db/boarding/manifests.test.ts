@@ -165,7 +165,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
 
   it("answers one seat's own departure result, for the diver's own page", async () => {
     const { db, shop, reef, booking, staff } = await manifestContext();
-    expect(await departureRollCallForBooking(db, shop.id, reef.id, booking.booking.id)).toBeNull();
+    expect(
+      await departureRollCallForBooking(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBeNull();
 
     const issued = await issueWaiverRequest(db, {
       shopId: shop.id,
@@ -184,9 +190,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       recordedByPersonId: staff.id,
       status: "not_boarded",
     });
-    expect(await departureRollCallForBooking(db, shop.id, reef.id, booking.booking.id)).toBe(
-      "not_boarded",
-    );
+    expect(
+      await departureRollCallForBooking(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBe("not_boarded");
 
     // The newest event wins, exactly as it does for the roster readers above.
     await recordRollCall(db, {
@@ -196,9 +206,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       recordedByPersonId: staff.id,
       status: "boarded",
     });
-    expect(await departureRollCallForBooking(db, shop.id, reef.id, booking.booking.id)).toBe(
-      "boarded",
-    );
+    expect(
+      await departureRollCallForBooking(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBe("boarded");
   });
 
   it("answers whether the crew put a seat on the water at any checkpoint", async () => {
@@ -207,7 +221,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     // all, and the desk must not be able to call them absent
     // (`inAfterDivePopulation`, src/features/day/today/today-reader.ts).
     const { db, shop, reef, booking, staff } = await manifestContext();
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, booking.booking.id)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBeNull();
 
     // No waiver: readiness gates boarding at the dock only, so an after-dive
     // head count takes the diver as they are.
@@ -219,8 +239,20 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       status: "boarded",
       checkpoint: "after_dive_1",
     });
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, booking.booking.id)).toBe("boarded");
-    expect(await departureRollCallForBooking(db, shop.id, reef.id, booking.booking.id)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBe("boarded");
+    expect(
+      await departureRollCallForBooking(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBeNull();
 
     // A named `cleared` undo drops it back out: nothing stands anywhere then.
     await recordRollCall(db, {
@@ -232,7 +264,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       checkpoint: "after_dive_1",
       retractsEventId: boarded.ok ? boarded.eventId : undefined,
     });
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, booking.booking.id)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBeNull();
   });
 
   /**
@@ -260,8 +298,16 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       recordedByPersonId: staff.id,
       status: "not_boarded",
     });
-    expect(await departureRollCallForBooking(db, shop.id, reef.id, seatId)).toBe("not_boarded");
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seatId)).toBeNull();
+    expect(
+      await departureRollCallForBooking(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: seatId,
+      }),
+    ).toBe("not_boarded");
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seatId }),
+    ).toBeNull();
 
     // That dock result is the only row this seat has, and it stays false: the
     // trap this reader is built to avoid is composing on
@@ -280,7 +326,9 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       status: "not_boarded",
       checkpoint: "after_dive_1",
     });
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seatId)).toBe("missing_after_dive");
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seatId }),
+    ).toBe("missing_after_dive");
 
     // A `cleared` there undoes a mistake; the dock's result still does not count.
     await recordRollCall(db, {
@@ -292,7 +340,9 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       checkpoint: "after_dive_1",
       retractsEventId: missing.ok ? missing.eventId : undefined,
     });
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seatId)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seatId }),
+    ).toBeNull();
   });
 
   /**
@@ -327,7 +377,9 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     if (!seat) throw new Error("expected the crew member's own seat");
 
     // Nothing in either trail yet.
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seat.id)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seat.id }),
+    ).toBeNull();
 
     await expect(
       recordCrewRollCall(db, {
@@ -340,7 +392,9 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       }),
     ).resolves.toMatchObject({ ok: true });
 
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seat.id)).toBe("missing_after_dive");
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seat.id }),
+    ).toBe("missing_after_dive");
     // And the desk is refused on that seat, which is the whole point of the
     // second read: the refusal is what stops the release.
     expect(
@@ -386,7 +440,9 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       }),
     ).resolves.toMatchObject({ ok: true });
 
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seat.id)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seat.id }),
+    ).toBeNull();
   });
 
   it("carries the counter check-in status onto the manifest, independent of roll call (task 149)", async () => {

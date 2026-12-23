@@ -55,6 +55,13 @@ it("tells the diver the same balance as the desk after a cash deposit and an onl
   const desk = (await getOrderBookingContext(db, shop.id, bookingId))?.balanceOwedCents;
   expect(desk).toBe(9_000);
   const page = liveSeat(await getReadyPageData(db, bookingId));
-  const receipt = await resolvePaymentReceipt(db, shop.id, bookingId, false, 12_000, false, page);
+  const receipt = await resolvePaymentReceipt(db, {
+    shopId: shop.id,
+    bookingId,
+    returnedFromCheckout: false,
+    fullPriceCents: 12_000,
+    maySeeCreditBalance: false,
+    loaded: page,
+  });
   expect(receipt).toMatchObject({ isDeposit: true, balanceDueCents: desk });
 });

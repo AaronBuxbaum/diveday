@@ -182,9 +182,13 @@ describePostgres("offline evidence across a boat change", () => {
       if (order === "intake first") {
         expect(person).toMatchObject({ recountRequired: true });
         expect(manifest?.summary.recountRequired).toBe(1);
-        expect(await onTheWaterByRollCall(pg.db, shop.id, trip.id, subject.booking.id)).toBe(
-          "uncertain",
-        );
+        expect(
+          await onTheWaterByRollCall(pg.db, {
+            shopId: shop.id,
+            tripId: trip.id,
+            bookingId: subject.booking.id,
+          }),
+        ).toBe("uncertain");
         const counts = await departureCounts(pg.db, shop.id, [trip.id], { readiness: new Map() });
         expect(counts.get(trip.id)).toMatchObject({
           recountRequired: 1,
@@ -285,9 +289,13 @@ describePostgres("offline evidence across a boat change", () => {
               .get(trip.id)
               ?.get(subject.booking.id),
           ).toBe("not_boarded");
-        expect(await onTheWaterByRollCall(pg.db, shop.id, trip.id, subject.booking.id)).toBe(
-          checkpoint === "departure" ? null : "missing_after_dive",
-        );
+        expect(
+          await onTheWaterByRollCall(pg.db, {
+            shopId: shop.id,
+            tripId: trip.id,
+            bookingId: subject.booking.id,
+          }),
+        ).toBe(checkpoint === "departure" ? null : "missing_after_dive");
         const freshEvent = recounted?.divers.find((diver) => diver.bookingId === subject.booking.id)
           ?.rollCall?.eventId;
         if (!freshEvent) throw new Error("fresh recount event missing");

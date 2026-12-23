@@ -53,30 +53,47 @@ describe("ready page invalidation ordering", () => {
 
     expect(await forgetReadyPage(store.storage, oldPath, NOW)).toBe(true);
     expect(
-      await saveReadyPage(store.storage, currentPath, page("current token"), NOW, currentRequest),
+      await saveReadyPage({
+        storage: store.storage,
+        path: currentPath,
+        response: page("current token"),
+        now: NOW,
+        request: currentRequest,
+      }),
     ).toBe(true);
     expect(
-      await saveReadyPage(store.storage, oldPath, page("stale old token"), NOW, oldRequest),
+      await saveReadyPage({
+        storage: store.storage,
+        path: oldPath,
+        response: page("stale old token"),
+        now: NOW,
+        request: oldRequest,
+      }),
     ).toBe(false);
     expect(await readyPageFallback(store.storage, currentPath, NOW)).toBeDefined();
 
     vi.resetModules();
     const restarted = await import("./ready-page-cache");
     expect(
-      await restarted.saveReadyPage(
-        store.storage,
-        oldPath,
-        page("stale after restart"),
-        NOW,
-        oldRequest,
-      ),
+      await restarted.saveReadyPage({
+        storage: store.storage,
+        path: oldPath,
+        response: page("stale after restart"),
+        now: NOW,
+        request: oldRequest,
+      }),
     ).toBe(false);
   });
 
   it("preserves another token's saved copy when the forgotten token's marker write fails", async () => {
     const oldPath = `/ready/${TOKEN}`;
     const currentPath = `/ready/${OTHER}`;
-    await saveReadyPage(store.storage, currentPath, page("current token"), NOW);
+    await saveReadyPage({
+      storage: store.storage,
+      path: currentPath,
+      response: page("current token"),
+      now: NOW,
+    });
     await beginReadyPageRequest(store.storage, oldPath);
     const baseOpen = store.storage.open.bind(store.storage);
     const broken = {
@@ -100,7 +117,12 @@ describe("ready page invalidation ordering", () => {
   it("preserves another token's offline copy when cancellation state is recorded for this path", async () => {
     const forgottenPath = `/ready/${TOKEN}`;
     const currentPath = `/ready/${OTHER}`;
-    await saveReadyPage(store.storage, currentPath, page("current token"), NOW);
+    await saveReadyPage({
+      storage: store.storage,
+      path: currentPath,
+      response: page("current token"),
+      now: NOW,
+    });
     await beginReadyPageRequest(store.storage, currentPath);
 
     expect(await forgetReadyPage(store.storage, forgottenPath, NOW)).toBe(true);
@@ -111,7 +133,12 @@ describe("ready page invalidation ordering", () => {
 
   it("does not serve a matching copy after the marker persists but deletion is interrupted", async () => {
     const path = `/ready/${TOKEN}`;
-    await saveReadyPage(store.storage, path, page("cancelled copy"), NOW);
+    await saveReadyPage({
+      storage: store.storage,
+      path,
+      response: page("cancelled copy"),
+      now: NOW,
+    });
     const baseOpen = store.storage.open.bind(store.storage);
     const interrupted = {
       delete: async (name: string) =>
@@ -136,7 +163,7 @@ describe("ready page invalidation ordering", () => {
 
   it("fails closed when durable cancellation state cannot be read", async () => {
     const path = `/ready/${TOKEN}`;
-    await saveReadyPage(store.storage, path, page("saved copy"), NOW);
+    await saveReadyPage({ storage: store.storage, path, response: page("saved copy"), now: NOW });
     const broken = {
       delete: store.storage.delete.bind(store.storage),
       open: async (name: string) => {
@@ -189,14 +216,20 @@ describe("ready page invalidation ordering", () => {
     expect(await forgetting).toBe(true);
     const request = await currentRequest;
     expect(
-      await saveReadyPage(store.storage, currentPath, page("current token"), NOW, request),
+      await saveReadyPage({
+        storage: store.storage,
+        path: currentPath,
+        response: page("current token"),
+        now: NOW,
+        request,
+      }),
     ).toBe(true);
   });
 
   it("serializes terminal path checks with a concurrent request for another token", async () => {
     const path = `/ready/${TOKEN}`;
     const otherPath = `/ready/${OTHER}`;
-    await saveReadyPage(store.storage, path, page("old token"), NOW);
+    await saveReadyPage({ storage: store.storage, path, response: page("old token"), now: NOW });
     const terminalRequest = await beginReadyPageRequest(store.storage, path);
     const baseOpen = store.storage.open.bind(store.storage);
     let blockNextMatch = true;
@@ -227,14 +260,28 @@ describe("ready page invalidation ordering", () => {
       },
     };
     stubSnapshotReply(new Response("Not found", { status: 404 }));
-    const terminal = saveReadyPage(racing, path, livePage("Cancelled"), NOW, terminalRequest);
+    const terminal = saveReadyPage({
+      storage: racing,
+      path,
+      response: livePage("Cancelled"),
+      now: NOW,
+      request: terminalRequest,
+    });
     await matchEntered;
     const newerRequest = beginReadyPageRequest(store.storage, otherPath);
     releaseMatch?.();
 
     expect(await terminal).toBe(false);
     const next = await newerRequest;
-    expect(await saveReadyPage(store.storage, otherPath, page("new token"), NOW, next)).toBe(true);
+    expect(
+      await saveReadyPage({
+        storage: store.storage,
+        path: otherPath,
+        response: page("new token"),
+        now: NOW,
+        request: next,
+      }),
+    ).toBe(true);
     expect(await readyPageFallback(store.storage, otherPath, NOW)).toBeDefined();
   });
 });

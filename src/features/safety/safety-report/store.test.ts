@@ -15,7 +15,12 @@ const FAR_FUTURE = new Date("2100-01-01T00:00:00Z");
 describe("getSafetyMonth", () => {
   it("accounts for every departure that came home, closed or not", async () => {
     const { db, shop } = ctx;
-    const month = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const month = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     expect(month.departuresBack).toBeGreaterThan(0);
     expect(month.rollCallsClosed + month.openRollCalls.length).toBe(month.departuresBack);
   });
@@ -24,7 +29,12 @@ describe("getSafetyMonth", () => {
     const { db, shop } = ctx;
     const owner = (await listStaff(db, shop.id)).find((member) => member.roles.includes("owner"));
     if (!owner) throw new Error("expected an owner");
-    const before = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const before = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     const params = {
       actor: owner.person.fullName,
       diver: "A diver",
@@ -49,21 +59,30 @@ describe("getSafetyMonth", () => {
         occurredAt: new Date("2026-06-15T12:00:00Z"),
       },
     ]);
-    const after = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const after = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     expect(after.certOverrides).toBe(before.certOverrides + 1);
-    const july = await getSafetyMonth(
-      db,
-      shop.id,
-      new Date("2026-07-01T00:00:00Z"),
-      new Date("2026-08-01T00:00:00Z"),
-      shop.timezone,
-    );
+    const july = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: new Date("2026-07-01T00:00:00Z"),
+      to: new Date("2026-08-01T00:00:00Z"),
+      timeZone: shop.timezone,
+    });
     expect(july.certOverrides).toBe(0);
   });
 
   it("names a departure that came home with nobody on its crew (fourth review, item 13)", async () => {
     const { db, shop } = ctx;
-    const before = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const before = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     // The demo's sailed boats all carry crew now, so its record reads clean.
     expect(before.noCrewDepartures).toEqual([]);
     const [crewed] = await db
@@ -82,20 +101,35 @@ describe("getSafetyMonth", () => {
       .limit(1);
     if (!crewed) throw new Error("expected a crewed history boat");
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, crewed.tripId));
-    const after = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const after = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     expect(after.noCrewDepartures.map((row) => row.tripId)).toEqual([crewed.tripId]);
     // Review F1: "sailed" is a boat's word; the same day from the beach is not listed.
     await db
       .update(tripsWithDeleted)
       .set({ diveMode: "shore" })
       .where(eq(tripsWithDeleted.id, crewed.tripId));
-    const ashore = await getSafetyMonth(db, shop.id, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const ashore = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     expect(ashore.noCrewDepartures).toEqual([]);
   });
 
   it("reads nothing of another shop's", async () => {
     const { db, shop } = ctx;
-    const month = await getSafetyMonth(db, OTHER_SHOP, FAR_PAST, FAR_FUTURE, shop.timezone);
+    const month = await getSafetyMonth(db, {
+      shopId: OTHER_SHOP,
+      from: FAR_PAST,
+      to: FAR_FUTURE,
+      timeZone: shop.timezone,
+    });
     expect(month).toMatchObject({ departuresBack: 0, certOverrides: 0, crewSailings: 0 });
   });
 });

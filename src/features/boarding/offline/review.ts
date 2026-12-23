@@ -12,14 +12,21 @@ import {
 } from "./storage";
 
 /** Reserve the live confirmation identity durably before any request is sent. */
-export async function prepareOfflineRollCallConfirmation(
-  tripId: string,
-  eventId: string,
-  status: "boarded" | "not_boarded",
-  shopSlug: string,
-  tenantRound: number,
-  context: { snapshotId: string; meetingDay: number; witness: string },
-): Promise<{
+export async function prepareOfflineRollCallConfirmation({
+  tripId,
+  eventId,
+  status,
+  shopSlug,
+  tenantRound,
+  context,
+}: {
+  tripId: string;
+  eventId: string;
+  status: "boarded" | "not_boarded";
+  shopSlug: string;
+  tenantRound: number;
+  context: { snapshotId: string; meetingDay: number; witness: string };
+}): Promise<{
   confirmationId: string;
   event: OfflineRollCallEvent;
   context: { snapshotId: string; meetingDay: number; witness: string };
@@ -50,13 +57,19 @@ export async function prepareOfflineRollCallConfirmation(
 }
 
 /** Record a confirmed live receipt without calling the original offline observation synced. */
-export async function completeOfflineRollCallConfirmation(
-  tripId: string,
-  eventId: string,
-  confirmationId: string,
-  shopSlug: string,
-  tenantRound: number,
-): Promise<OfflineManifestEnvelope> {
+export async function completeOfflineRollCallConfirmation({
+  tripId,
+  eventId,
+  confirmationId,
+  shopSlug,
+  tenantRound,
+}: {
+  tripId: string;
+  eventId: string;
+  confirmationId: string;
+  shopSlug: string;
+  tenantRound: number;
+}): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope || envelope.snapshot.shop.slug !== shopSlug)
@@ -73,13 +86,19 @@ export async function completeOfflineRollCallConfirmation(
 }
 
 /** Release only the exact ID for which the server committed a no-write refusal. */
-export async function releaseOfflineRollCallConfirmation(
-  tripId: string,
-  eventId: string,
-  confirmationId: string,
-  shopSlug: string,
-  tenantRound: number,
-): Promise<OfflineManifestEnvelope> {
+export async function releaseOfflineRollCallConfirmation({
+  tripId,
+  eventId,
+  confirmationId,
+  shopSlug,
+  tenantRound,
+}: {
+  tripId: string;
+  eventId: string;
+  confirmationId: string;
+  shopSlug: string;
+  tenantRound: number;
+}): Promise<OfflineManifestEnvelope> {
   return withManifestLock(tripId, async () => {
     const envelope = await loadOfflineManifest(tripId);
     if (!envelope || envelope.snapshot.shop.slug !== shopSlug)

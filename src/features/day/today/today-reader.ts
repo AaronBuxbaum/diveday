@@ -343,25 +343,40 @@ async function readTodayWave(
 
 export async function getTodayWork(
   db: AppDb,
-  shopId: string,
-  shopSlug: string,
-  clock: ShopClock,
-  personId: string | undefined,
-  /** Text for the blocked-diver rows (`blockedDiverActions`), in the caller's request locale. */
-  t: StaffTranslator,
-  locale = "en-US",
-  /** Owner/manager chores (ADR 20260723-owner-reporting): true only from a caller that already checked `can(…, "viewShopReports")`. */
-  includeOpsAlerts = false,
-  /** Horizon evidence from `inHorizonReadiness` when the caller already ran it this request; omitted, the queue runs its own. */
-  evidence?: HorizonReadinessEvidence,
-  /** The shop's divemaster target (`shops.divers_per_divemaster`), defaulted so callers like the close-out reader need not thread the shop row. */
-  diversPerDivemaster: number | null = DEFAULT_DIVERS_PER_DIVEMASTER,
-  /** Multi-role viewers see the union; owners and managers see all. Omitted, everything. */
-  roles?: readonly Role[],
-  /** False for a caller that never reads `highWind` (the weekly digest): no request goes out. */
-  withForecast = true,
-  /** For the unfiled incident reports row, re-checked live rather than from the JWT. Omitted, never raised. */
-  viewerPersonId?: string,
+  {
+    shopId,
+    shopSlug,
+    clock,
+    personId,
+    t,
+    locale = "en-US",
+    includeOpsAlerts = false,
+    evidence,
+    diversPerDivemaster = DEFAULT_DIVERS_PER_DIVEMASTER,
+    roles,
+    withForecast = true,
+    viewerPersonId,
+  }: {
+    shopId: string;
+    shopSlug: string;
+    clock: ShopClock;
+    personId: string | undefined;
+    /** Text for the blocked-diver rows (`blockedDiverActions`), in the caller's request locale. */
+    t: StaffTranslator;
+    locale?: string;
+    /** Owner/manager chores (ADR 20260723-owner-reporting): true only from a caller that already checked `can(…, "viewShopReports")`. */
+    includeOpsAlerts?: boolean;
+    /** Horizon evidence from `inHorizonReadiness` when the caller already ran it this request; omitted, the queue runs its own. */
+    evidence?: HorizonReadinessEvidence;
+    /** The shop's divemaster target (`shops.divers_per_divemaster`), defaulted so callers like the close-out reader need not thread the shop row. */
+    diversPerDivemaster?: number | null;
+    /** Multi-role viewers see the union; owners and managers see all. Omitted, everything. */
+    roles?: readonly Role[];
+    /** False for a caller that never reads `highWind` (the weekly digest): no request goes out. */
+    withForecast?: boolean;
+    /** For the unfiled incident reports row, re-checked live rather than from the JWT. Omitted, never raised. */
+    viewerPersonId?: string;
+  },
 ): Promise<TodayWork & { actionsWithoutOpsAlerts: TodayAction[] }> {
   const { timeZone, now } = clock;
   const { to: horizon } = operationalWindow(now);

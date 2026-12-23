@@ -225,13 +225,12 @@ export async function seedMixedDeposit(db: AppDb, shop: { id: string }, now: Dat
     bookingId: fact.bookingId,
     tripCents: 5_000,
   });
-  await markCheckoutPaidBySessionId(
-    db,
-    checkout.stripeSessionId,
-    checkout.stripeAccountId,
-    5_000,
-    0,
-  );
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: checkout.stripeSessionId,
+    expectedAccountId: checkout.stripeAccountId,
+    settledTotalCents: 5_000,
+    settledTaxCents: 0,
+  });
   return fact;
 }
 

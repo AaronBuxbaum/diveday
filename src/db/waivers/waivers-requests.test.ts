@@ -171,7 +171,7 @@ describe("waiver records (in-memory PGlite)", () => {
 
   it("does not issue a waiver for a canceled trip", async () => {
     const { db, shop, trip, booking } = await waiverContext();
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
     expect(
       await issueWaiverRequest(db, {
         shopId: shop.id,
@@ -208,7 +208,7 @@ describe("waiver records (in-memory PGlite)", () => {
 
   it("opens nothing in the thread for a seat on a canceled trip", async () => {
     const { db, shop, trip, booking, person } = await waiverContext();
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
     expect(
       await openWaiverInThread(db, {
         shopId: shop.id,

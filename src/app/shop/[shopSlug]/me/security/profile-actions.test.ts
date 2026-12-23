@@ -70,7 +70,10 @@ describe("account public profile", () => {
   it("does not read an account profile through another shop", async () => {
     const id = await captain();
     expect(
-      await getAccountSecurityPage(ctx.db, id, "11111111-1111-4111-8111-111111111111"),
+      await getAccountSecurityPage(ctx.db, {
+        personId: id,
+        shopId: "11111111-1111-4111-8111-111111111111",
+      }),
     ).toBeNull();
   });
 });

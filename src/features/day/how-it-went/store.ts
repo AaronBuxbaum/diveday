@@ -81,16 +81,18 @@ export type HowItWentMeta = {
 /** How it went for one departure, behind the departure log's owner-only gate. `page` is null for another shop's trip. */
 export async function getHowItWentPage(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
-  now: Date = nowDate(),
+  {
+    shopId,
+    tripId,
+    personId,
+    now = nowDate(),
+  }: { shopId: string; tripId: string; personId: string; now?: Date },
 ): Promise<
   { allowed: false } | { allowed: true; page: { meta: HowItWentMeta; recap: HowItWent } | null }
 > {
   if (!(await canPerson(db, shopId, personId, "exportIncidentRecord"))) return { allowed: false };
   const [doc, blocked, fits, manifests] = await Promise.all([
-    getIncidentExport(db, shopId, tripId, personId, now),
+    getIncidentExport(db, { shopId, tripId, generatedByPersonId: personId, generatedAt: now }),
     listCountedAboardBlockedByTrip(db, shopId, [tripId]),
     rentalFitByBooking(db, shopId, tripId),
     getTripManifests(db, shopId, tripId),

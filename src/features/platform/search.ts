@@ -43,13 +43,21 @@ export const EMPTY_RESULTS: SearchResults = {
 
 export async function searchShop(
   db: AppDb,
-  shopId: string,
-  rawQuery: string,
-  timeZone: string,
-  /** Passed in: a hard-coded default is invisible from the palette. */
-  locale: string,
-  /** Through the app clock so the e2e frozen instant reaches the ordering. */
-  now: Date = nowDate(),
+  {
+    shopId,
+    rawQuery,
+    timeZone,
+    locale,
+    now = nowDate(),
+  }: {
+    shopId: string;
+    rawQuery: string;
+    timeZone: string;
+    /** Passed in: a hard-coded default is invisible from the palette. */
+    locale: string;
+    /** Through the app clock so the e2e frozen instant reaches the ordering. */
+    now?: Date;
+  },
 ): Promise<SearchResults> {
   const query = rawQuery.trim();
   if (query.length < MIN_QUERY) return EMPTY_RESULTS;

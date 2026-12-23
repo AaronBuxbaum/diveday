@@ -523,7 +523,7 @@ describe("gear reservations", () => {
       screen: SETUP_PICK,
     });
 
-    await setTripStatus(db, shop.id, maya.trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: maya.trip.id, status: "cancelled" });
 
     const cancelledTrip = await listTripGearAssignments(db, shop.id, maya.trip.id);
     // The un-collected wetsuit went back on the wall; the checked-out BCD is

@@ -58,10 +58,14 @@ describePostgres("offline evidence across trip cancellation", () => {
         .from(tripsWithDeleted)
         .where(eq(tripsWithDeleted.id, trip.id));
       if (!before) throw new Error("trip missing");
-      expect(await setTripStatus(pg.db, shop.id, trip.id, "cancelled")).toMatchObject({
+      expect(
+        await setTripStatus(pg.db, { shopId: shop.id, tripId: trip.id, status: "cancelled" }),
+      ).toMatchObject({
         status: "cancelled",
       });
-      expect(await setTripStatus(pg.db, shop.id, trip.id, "cancelled")).toMatchObject({
+      expect(
+        await setTripStatus(pg.db, { shopId: shop.id, tripId: trip.id, status: "cancelled" }),
+      ).toMatchObject({
         status: "cancelled",
       });
       expect(await reinstateTrip(pg.db, shop.id, trip.id)).toMatchObject({ ok: true });

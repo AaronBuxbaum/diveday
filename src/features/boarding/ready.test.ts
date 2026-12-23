@@ -96,7 +96,7 @@ describe("getReadyPageData", () => {
     const { db, shop, trip, booking } = await seededBooking();
     expect(liveSeat(await getReadyPageData(db, booking.id)).departureCancelled).toBe(false);
 
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
 
     const data = liveSeat(await getReadyPageData(db, booking.id));
     expect(data.departureCancelled).toBe(true);
@@ -616,7 +616,7 @@ describe("getBookedCard", () => {
     const { db, shop, open, bookingId } = await unpaidBooking();
     await cancelBooking(db, shop.id, bookingId);
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.bookingCancelled).toBe(true);
-    await setTripStatus(db, shop.id, open.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
     expect((await getBookedCard(db, { shopId: shop.id, bookingId }))?.departureCancelled).toBe(
       true,
     );

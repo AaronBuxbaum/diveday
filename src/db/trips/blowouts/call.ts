@@ -241,7 +241,11 @@ async function setUpTripBlowout(
     const sameCallTripIds =
       existing?.sameCallTripIds ?? (await scopedWeatherCallTripIds(tx, input.shopId, alsoCalled));
     if (trip.status === "scheduled") {
-      await setTripStatus(tx, input.shopId, input.tripId, "cancelled", now, {
+      await setTripStatus(tx, {
+        shopId: input.shopId,
+        tripId: input.tripId,
+        status: "cancelled",
+        now,
         actorPersonId: input.calledByPersonId,
       });
     }

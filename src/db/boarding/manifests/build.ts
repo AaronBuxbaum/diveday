@@ -402,7 +402,7 @@ export async function getTripManifests(
     ]),
   );
   const historical = (subjectId: string) =>
-    recountHasUnknownDay(recount, shopId, tripId, subjectId);
+    recountHasUnknownDay(recount, { shopId, tripId, subjectId });
   return checkpoints.map((checkpoint, index) =>
     buildTripManifest({
       trip: tripInput,

@@ -4,9 +4,7 @@ import { currentTripCreditCoverage, tripCreditBalance } from "@/db/money/trip-cr
 /** A credit receipt proves current coverage, never merely a provider label. */
 export async function tripCreditReceipt(
   db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  entryId: string,
+  { shopId, bookingId, entryId }: { shopId: string; bookingId: string; entryId: string },
 ) {
   const debit = await currentTripCreditCoverage(db, shopId, bookingId);
   if (!debit || debit.id !== entryId) return null;

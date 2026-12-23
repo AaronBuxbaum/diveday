@@ -224,16 +224,16 @@ export function PackingLists({
   locale: string;
 }) {
   const courseSession = trip.course != null;
-  const packing = packingConfidence(
-    shop.packingList,
-    rentalFit ?? null,
-    shop.briefingMinutes > 0,
-    trip.course?.includedRentalKinds ?? [],
-    offeredRentableItems(shop.rentalItems)
+  const packing = packingConfidence({
+    shopItems: shop.packingList,
+    rental: rentalFit ?? null,
+    briefs: shop.briefingMinutes > 0,
+    courseIncluded: trip.course?.includedRentalKinds ?? [],
+    rentedAtShop: offeredRentableItems(shop.rentalItems)
       .filter((item) => shop.rentalPricing.perItemCents[item.kind] !== 0)
       .map((item) => item.kind),
-    trip.course?.includedPersonalGear ?? [],
-  );
+    includedPersonalGear: trip.course?.includedPersonalGear ?? [],
+  });
   const logbook = packsLogbook({
     shopSuggests: shop.packingLogbook,
     courseSession,
@@ -337,15 +337,15 @@ export function PackingSection({
             <div>
               <ol className="relative mt-4 space-y-0 text-sm">
                 {(() => {
-                  const timeline = dockDayTimeline(
-                    trip.startsAt,
-                    shop,
-                    trip.endsAt,
-                    trip.plannedDives,
+                  const timeline = dockDayTimeline({
+                    startsAt: trip.startsAt,
+                    rhythm: shop,
+                    endsAt: trip.endsAt,
+                    plannedDives: trip.plannedDives,
                     siteBottomTimes,
                     legTravelTimes,
-                    trip.diveMode,
-                  );
+                    diveMode: trip.diveMode,
+                  });
                   return timeline.map((entry, entryIndex) => (
                     <li
                       key={`${entry.step}-${entry.number ?? 0}`}

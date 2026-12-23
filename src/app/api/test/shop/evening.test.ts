@@ -151,7 +151,7 @@ describe("the evening fact", () => {
     // writes — which would be indistinguishable from having tried and failed.
     expect(body.eventsWritten).toBeNull();
 
-    const closeout = await getDayCloseout(db, shop.id, shop.timezone);
+    const closeout = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
     const evening = assembleEveningClose(closeout.departures);
     // The day is over — that half has always worked — and the moment is not
     // claimed, because nobody has been counted back off any of these boats.
@@ -182,7 +182,7 @@ describe("the evening fact", () => {
 
     const gaps = await listRollCallGaps(db, shop.id, nowDate(), [atSea.id]);
     expect(gaps.map((gap) => gap.reason)).toEqual([]);
-    const closeout = await getDayCloseout(db, shop.id, shop.timezone);
+    const closeout = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
     const station = closeout.departures.find((departure) => departure.tripId === atSea.id);
     expect(station?.status).toBe("all_home");
   });
@@ -197,7 +197,7 @@ describe("the evening fact", () => {
     expect(body.moved).toBeGreaterThan(0);
     expect(body.eventsWritten).toBeGreaterThan(0);
 
-    const closeout = await getDayCloseout(db, shop.id, shop.timezone);
+    const closeout = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
     const evening = assembleEveningClose(closeout.departures);
     expect(evening.allHome).toBe(true);
     // `allHome` is only worth photographing if there were divers to bring back: `out > 0` is part
@@ -221,7 +221,7 @@ describe("the evening fact", () => {
     const returns = await listFitAdjustedReturns(db, shop.id, shopDayBounds(now, shop.timezone));
     expect(returns).toHaveLength(1);
 
-    const closeout = await getDayCloseout(db, shop.id, shop.timezone, now);
+    const closeout = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, now });
     const changed = closeout.departures.filter((departure) => departure.planChanges.length > 0);
     expect(changed).toHaveLength(1);
     expect(changed[0]?.planChanges[0]?.siteName).toEqual(expect.any(String));
@@ -236,7 +236,7 @@ describe("the evening fact", () => {
     vi.mocked(getDb).mockResolvedValue(db);
 
     expect((await POST(seedRequest({ heads: "1" }))).status).toBe(400);
-    const closeout = await getDayCloseout(db, shop.id, shop.timezone);
+    const closeout = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
     expect(assembleEveningClose(closeout.departures).allHome).toBe(false);
   });
 

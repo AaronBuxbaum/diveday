@@ -83,7 +83,11 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
     expect(r1.snapshotRevision).toBe(9);
     const days = (await meetingWindowsByTrip(db, shop.id, [trip.id])).get(trip.id) ?? [];
     const pagePayload: OfflineManifestPayload = {
-      ...serializeManifests(r1.manifests, identity, () => ""),
+      ...serializeManifests({
+        manifests: r1.manifests,
+        shop: identity,
+        resolveBlockerText: () => "",
+      }),
       rollCallMeetingDays: days.map((day) => ({
         startsAt: day.startsAt.toISOString(),
         endsAt: day.endsAt.toISOString(),
@@ -115,7 +119,7 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
     if (!r2 || revision === null) throw new Error("board read missing");
     const boardSnapshotId = randomUUID();
     await saveOfflineManifest({
-      ...serializeManifests(r2, identity, () => ""),
+      ...serializeManifests({ manifests: r2, shop: identity, resolveBlockerText: () => "" }),
       snapshotId: boardSnapshotId,
       erasureEpochToken: signOfflineErasureEpoch({
         shopId: shop.id,

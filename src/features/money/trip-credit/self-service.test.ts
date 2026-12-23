@@ -41,7 +41,13 @@ it("does not spend credit on an expired hold awaiting the sweep", async () => {
     ok: false,
     reason: "unavailable",
   });
-  expect(await tripCreditBookingOptions(f.db, f.shop.id, f.diver.id, f.booking.id)).toEqual([]);
+  expect(
+    await tripCreditBookingOptions(f.db, {
+      shopId: f.shop.id,
+      personId: f.diver.id,
+      bookingId: f.booking.id,
+    }),
+  ).toEqual([]);
   expect((await readTripCredit(f.db, f.shop.id, f.diver.id, "usd")).balanceCents).toBe(10_000);
 });
 

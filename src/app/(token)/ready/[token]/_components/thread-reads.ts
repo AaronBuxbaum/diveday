@@ -48,19 +48,18 @@ export async function readReadyThread(
       diverCrewWithAway(db, shop.id, detail.trip, detail.shop.timezone),
       latestTripStage(db, shop.id, data.trip.id),
     ]),
-    resolvePaymentReceipt(
-      db,
-      shop.id,
+    resolvePaymentReceipt(db, {
+      shopId: shop.id,
       bookingId,
-      input.paymentMayBeInFlight,
-      data.trip.seatPriceCents,
-      input.delivered && live !== null,
-      {
+      returnedFromCheckout: input.paymentMayBeInFlight,
+      fullPriceCents: data.trip.seatPriceCents,
+      maySeeCreditBalance: input.delivered && live !== null,
+      loaded: {
         payment: data.payment,
         depositBalanceCents: data.depositBalanceCents,
         payableBalanceCents: live?.payableBalanceCents ?? null,
       },
-    ),
+    }),
     live?.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
     packageDivesForBooking(db, {
       shopId: shop.id,

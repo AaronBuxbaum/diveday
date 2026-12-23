@@ -241,7 +241,7 @@ describe("startTipCheckout", () => {
     expect(started.ok).toBe(true);
     const [row] = await tipRowsFor(db, bookingId);
     if (!row) throw new Error("tip row missing");
-    await markCheckoutPaidBySessionId(db, row.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: row.stripeSessionId });
 
     expect(await setShopCurrency(db, shop.id, "jpy")).toBe("money-exists");
     const settled = await getLatestTipForBooking(db, shop.id, bookingId);
@@ -374,14 +374,13 @@ describe("a tip's checkout lifecycle", () => {
     expect((await getLatestCheckoutForBooking(db, shop.id, bookingId))?.id).not.toBe(row.id);
 
     const settlement = { firstCompletion: false };
-    const paid = await markCheckoutPaidBySessionId(
-      db,
-      row.stripeSessionId,
-      "acct_test",
-      1500,
-      null,
-      settlement,
-    );
+    const paid = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: row.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 1500,
+      settledTaxCents: null,
+      outcome: settlement,
+    });
     expect(paid?.status).toBe("completed");
     expect(paid?.settledTotalCents).toBe(1500);
     // No party receipt for a tip, and the seat's payment is exactly as it was.
@@ -394,7 +393,10 @@ describe("a tip's checkout lifecycle", () => {
     await startTipCheckout(db, tipInput(bookingId, 1000), fakeCheckout());
     const [row] = await tipRowsFor(db, bookingId);
     if (!row) throw new Error("tip row missing");
-    const paid = await markCheckoutPaidBySessionId(db, row.stripeSessionId, undefined, 999_999);
+    const paid = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: row.stripeSessionId,
+      settledTotalCents: 999_999,
+    });
     expect(paid?.settledTotalCents).toBe(1000);
   });
 
@@ -405,12 +407,12 @@ describe("a tip's checkout lifecycle", () => {
     const [row] = await tipRowsFor(db, bookingId);
     if (!row) throw new Error("tip row missing");
 
-    const paid = await markCheckoutPaidBySessionId(db, row.stripeSessionId);
+    const paid = await markCheckoutPaidBySessionId(db, { stripeSessionId: row.stripeSessionId });
     expect(paid?.status).toBe("completed");
     expect(paid?.completedAt).not.toBeNull();
 
     // Re-running must not throw or move completedAt.
-    const again = await markCheckoutPaidBySessionId(db, row.stripeSessionId);
+    const again = await markCheckoutPaidBySessionId(db, { stripeSessionId: row.stripeSessionId });
     expect(again?.completedAt?.getTime()).toBe(paid?.completedAt?.getTime());
   });
 
@@ -420,8 +422,8 @@ describe("a tip's checkout lifecycle", () => {
     if (!started.ok) throw new Error("expected ok");
     const [row] = await tipRowsFor(db, bookingId);
     if (!row) throw new Error("tip row missing");
-    await markCheckoutPaidBySessionId(db, row.stripeSessionId);
-    await markCheckoutPaidBySessionId(db, row.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: row.stripeSessionId });
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: row.stripeSessionId });
 
     const events = await db
       .select()
@@ -451,14 +453,14 @@ describe("a tip's checkout lifecycle", () => {
     const expired = await markCheckoutExpiredBySessionId(db, row.stripeSessionId);
     expect(expired?.status).toBe("expired");
 
-    await markCheckoutPaidBySessionId(db, row.stripeSessionId); // resurrect for the next assertion path
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: row.stripeSessionId }); // resurrect for the next assertion path
     const noOp = await markCheckoutExpiredBySessionId(db, row.stripeSessionId);
     expect(noOp).toBeNull(); // already-paid tip is never downgraded to expired
   });
 
   it("returns null for an unknown session id", async () => {
     const { db } = await tipContext();
-    expect(await markCheckoutPaidBySessionId(db, "cs_unknown")).toBeNull();
+    expect(await markCheckoutPaidBySessionId(db, { stripeSessionId: "cs_unknown" })).toBeNull();
     expect(await markCheckoutExpiredBySessionId(db, "cs_unknown")).toBeNull();
   });
 
@@ -472,16 +474,26 @@ describe("a tip's checkout lifecycle", () => {
     const [row] = await tipRowsFor(db, bookingId);
     if (!row) throw new Error("tip row missing");
 
-    expect(await markCheckoutPaidBySessionId(db, row.stripeSessionId, "acct_evil")).toBeNull();
+    expect(
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: row.stripeSessionId,
+        expectedAccountId: "acct_evil",
+      }),
+    ).toBeNull();
     expect(await markCheckoutExpiredBySessionId(db, row.stripeSessionId, "acct_evil")).toBeNull();
 
     const untouched = await getLatestTipForBooking(db, row.shopId, bookingId);
     expect(untouched?.status).toBe("pending");
 
     // The real account still works.
-    expect((await markCheckoutPaidBySessionId(db, row.stripeSessionId, "acct_test"))?.status).toBe(
-      "completed",
-    );
+    expect(
+      (
+        await markCheckoutPaidBySessionId(db, {
+          stripeSessionId: row.stripeSessionId,
+          expectedAccountId: "acct_test",
+        })
+      )?.status,
+    ).toBe("completed");
   });
 });
 

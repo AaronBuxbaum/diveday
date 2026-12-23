@@ -133,7 +133,9 @@ describePostgres("checkout completion under real concurrency", () => {
     await Promise.race([lockedNow, expiring]);
 
     // Stripe's completion for the same session arrives while the row is held.
-    const webhook = markCheckoutPaidBySessionId(pg.connect(), checkout.stripeSessionId);
+    const webhook = markCheckoutPaidBySessionId(pg.connect(), {
+      stripeSessionId: checkout.stripeSessionId,
+    });
     await waitForLockWaiters(pg.db, 1);
     expire();
     await expiring;
@@ -182,7 +184,9 @@ describePostgres("checkout completion under real concurrency", () => {
     });
     await Promise.race([lockedNow, expiring]);
 
-    const webhook = markCheckoutPaidBySessionId(pg.connect(), checkout.stripeSessionId);
+    const webhook = markCheckoutPaidBySessionId(pg.connect(), {
+      stripeSessionId: checkout.stripeSessionId,
+    });
     await waitForLockWaiters(pg.db, 1);
     expire();
     const [expired, completed] = await Promise.allSettled([expiring, webhook]);
@@ -205,7 +209,7 @@ describePostgres("checkout completion under real concurrency", () => {
     // "deadlock detected".
     const pg = await postgresTestDb();
     const { shopId, bookingId, checkout } = await pendingCheckout(pg.db);
-    await markCheckoutPaidBySessionId(pg.db, checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(pg.db, { stripeSessionId: checkout.stripeSessionId });
     await recordCheckoutPaymentIntent(pg.db, {
       stripeSessionId: checkout.stripeSessionId,
       paymentIntentId: "pi_race",

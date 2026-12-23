@@ -130,7 +130,11 @@ async function sendNotice(
   // The cancel leaves the check-in sighting standing, so the trail still answers.
   if (
     hasArrived(
-      await standingArrivalStatus(db, input.shopId, observed.booking.tripId, input.bookingId),
+      await standingArrivalStatus(db, {
+        shopId: input.shopId,
+        tripId: observed.booking.tripId,
+        bookingId: input.bookingId,
+      }),
     )
   ) {
     return "not_sent";

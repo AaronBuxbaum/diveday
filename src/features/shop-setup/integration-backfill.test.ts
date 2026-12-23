@@ -86,7 +86,7 @@ async function completedCheckout(
     checkoutProvider,
   );
   if (!started.ok) throw new Error(`checkout failed: ${started.reason}`);
-  await markCheckoutPaidBySessionId(f.db, started.checkout.stripeSessionId);
+  await markCheckoutPaidBySessionId(f.db, { stripeSessionId: started.checkout.stripeSessionId });
   await f.db
     .update(checkoutsOfEitherPurpose)
     .set({ completedAt: new Date(nowDate().getTime() - daysAgo * DAY), refundedCents })

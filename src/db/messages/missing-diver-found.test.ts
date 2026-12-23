@@ -69,8 +69,16 @@ async function raisedThenBack() {
     provider: recorder().provider,
   });
   if (!result.ok || !result.reportId) throw new Error("raise refused");
-  await mark(db, ctx.shop.id, f, f.seat.booking.id, "boarded", backAt, "live", {
-    observesPrevious: true,
+  await mark(db, {
+    shopId: ctx.shop.id,
+    f,
+    bookingId: f.seat.booking.id,
+    status: "boarded",
+    occurredAt: backAt,
+    source: "live",
+    observation: {
+      observesPrevious: true,
+    },
   });
   const target = { shopId: input.shopId, tripId: input.tripId, reportId: result.reportId };
   return { db, f, input, target, reportId: result.reportId };
@@ -109,7 +117,13 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       provider: recorder().provider,
     });
     if (!raised.ok || !raised.reportId) throw new Error("raise refused");
-    await mark(db, ctx.shop.id, f, f.seat.booking.id, "boarded", backAt);
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId: f.seat.booking.id,
+      status: "boarded",
+      occurredAt: backAt,
+    });
     const { provider, sent } = recorder();
     expect(
       await markMissingDiverFound(db, {
@@ -141,7 +155,11 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
     const state = await stateOf(db, reportId);
     expect(state.foundBy).toBe(f.crew.id);
     expect(state.allClearAt).toBeInstanceOf(Date);
-    const view = await getIncidentReport(db, target.shopId, reportId, f.owner.id);
+    const view = await getIncidentReport(db, {
+      shopId: target.shopId,
+      reportId,
+      viewerPersonId: f.owner.id,
+    });
     expect(view?.ownersAlert).toMatchObject({
       foundByName: f.crew.fullName,
       allClear: { state: "sent" },
@@ -194,7 +212,11 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
     const state = await stateOf(db, reportId);
     expect(state.allClearClaimedAt).toBeInstanceOf(Date);
     expect(state.allClearAt).toBeNull();
-    const view = await getIncidentReport(db, target.shopId, reportId, f.owner.id);
+    const view = await getIncidentReport(db, {
+      shopId: target.shopId,
+      reportId,
+      viewerPersonId: f.owner.id,
+    });
     expect(view?.ownersAlert?.allClear).toEqual({ state: "partial" });
   });
 
@@ -219,7 +241,13 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
   it("counts the others still reported missing on the departure, naming nobody", async () => {
     const { db, f, input, target } = await raisedThenBack();
     const other = await secondSeat(db, f);
-    await mark(db, ctx.shop.id, f, other, "not_boarded", MARKED_AT);
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId: other,
+      status: "not_boarded",
+      occurredAt: MARKED_AT,
+    });
     const second = await raiseMissingDiverAlert(db, {
       ...input,
       subject: { kind: "diver", bookingId: other },
@@ -415,8 +443,16 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
       provider: recorder("failed").provider,
     });
     if (!raised.ok || !raised.reportId) throw new Error("raise refused");
-    await mark(db, ctx.shop.id, f, f.seat.booking.id, "boarded", backAt, "live", {
-      observesPrevious: true,
+    await mark(db, {
+      shopId: ctx.shop.id,
+      f,
+      bookingId: f.seat.booking.id,
+      status: "boarded",
+      occurredAt: backAt,
+      source: "live",
+      observation: {
+        observesPrevious: true,
+      },
     });
     const { provider, sent } = recorder();
     expect(

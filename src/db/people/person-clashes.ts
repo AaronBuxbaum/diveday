@@ -153,10 +153,12 @@ export async function personClashesByTrip(
  */
 export async function personClashesAfterMove(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  personId: string,
-  now: Date = nowDate(),
+  {
+    shopId,
+    tripId,
+    personId,
+    now = nowDate(),
+  }: { shopId: string; tripId: string; personId: string; now?: Date },
 ): Promise<PersonClash[]> {
   const clashes = (await personClashesByTrip(db, shopId, [tripId], now)).get(tripId) ?? [];
   return clashes.filter((clash) => clash.personId === personId);
@@ -165,10 +167,12 @@ export async function personClashesAfterMove(
 /** {@link personClashesAfterMove} for the diver holding one seat, read after the seat move commits. */
 export async function seatClashesAfterMove(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
-  now: Date = nowDate(),
+  {
+    shopId,
+    tripId,
+    bookingId,
+    now = nowDate(),
+  }: { shopId: string; tripId: string; bookingId: string; now?: Date },
 ): Promise<PersonClash[]> {
   const [seat] = await db
     .select({ personId: bookings.personId })
@@ -176,5 +180,5 @@ export async function seatClashesAfterMove(
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
     .limit(1);
   if (!seat) return [];
-  return personClashesAfterMove(db, shopId, tripId, seat.personId, now);
+  return personClashesAfterMove(db, { shopId, tripId, personId: seat.personId, now });
 }

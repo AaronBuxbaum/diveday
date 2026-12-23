@@ -34,7 +34,13 @@ describe("counter offline timestamp defaults", () => {
     await expect(
       checkInBooking(db, { ...common, clientEventId: arrivalId }),
     ).resolves.toMatchObject({ ok: true });
-    expect(await standingArrivalStatus(db, shop.id, reef.id, booking.booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBe("arrived");
     advanceClock();
     const clearedAt = nowDate();
     const undoId = crypto.randomUUID();
@@ -45,7 +51,13 @@ describe("counter offline timestamp defaults", () => {
         retractsClientEventId: arrivalId,
       }),
     ).resolves.toMatchObject({ ok: true });
-    expect(await standingArrivalStatus(db, shop.id, reef.id, booking.booking.id)).toBe("cleared");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBe("cleared");
     const rows = await db
       .select()
       .from(bookingArrivalEvents)

@@ -460,7 +460,7 @@ export async function getTripPrepPage(
   const [prep, stageReading, mayReportIncident] = await Promise.all([
     getTripPrep(db, shop, tripId),
     latestTripStage(db, shop.id, tripId),
-    personId ? mayStartTripIncidentReport(db, shop.id, tripId, personId) : false,
+    personId ? mayStartTripIncidentReport(db, { shopId: shop.id, tripId, personId }) : false,
   ]);
   if (!prep) return null;
   const { trip } = prep;
@@ -505,9 +505,7 @@ export async function getTripPrepPage(
  */
 export async function getRentalTicket(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ) {
   const trip = await getTripWithBooked(db, shopId, tripId);
   if (!trip) return null;

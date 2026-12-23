@@ -35,7 +35,10 @@ it("holds nothing on a seat whose half of the party deposit and whose invoice bo
     fakeCheckout(),
   );
   if (!deposit.ok) throw new Error(deposit.reason);
-  await markCheckoutPaidBySessionId(db, deposit.checkout.stripeSessionId, undefined, 2 * DEPOSIT);
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: deposit.checkout.stripeSessionId,
+    settledTotalCents: 2 * DEPOSIT,
+  });
   await db
     .update(checkoutsOfEitherPurpose)
     .set({ stripePaymentIntentId: "pi_party_deposit" })

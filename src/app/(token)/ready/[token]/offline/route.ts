@@ -61,14 +61,14 @@ export const GET = tokenRoute({
     })
       .filter((item) => item.state !== "done")
       .map((item) => item.detailCode);
-    const packing = packingConfidence(
-      fullShop?.packingList ?? [],
-      data.diver.rentalFit,
-      (fullShop?.briefingMinutes ?? 15) > 0,
-      data.trip.course?.includedRentalKinds ?? [],
-      [],
-      data.trip.course?.includedPersonalGear ?? [],
-    );
+    const packing = packingConfidence({
+      shopItems: fullShop?.packingList ?? [],
+      rental: data.diver.rentalFit,
+      briefs: (fullShop?.briefingMinutes ?? 15) > 0,
+      courseIncluded: data.trip.course?.includedRentalKinds ?? [],
+      rentedAtShop: [],
+      includedPersonalGear: data.trip.course?.includedPersonalGear ?? [],
+    });
     const courseDays = data.courseSession
       ? courseDaysForMeetings(data.trip.course?.scheduleDays ?? [], data.meetingDays.length)
       : [];

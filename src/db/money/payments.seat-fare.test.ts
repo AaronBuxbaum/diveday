@@ -69,7 +69,10 @@ async function openDeposit() {
 
 async function settleDeposit(sessionId: string) {
   advanceClock();
-  await markCheckoutPaidBySessionId(ctx.db, sessionId, undefined, DEPOSIT);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: sessionId,
+    settledTotalCents: DEPOSIT,
+  });
 }
 
 const payDeposit = async () => settleDeposit(await openDeposit());
@@ -169,12 +172,10 @@ async function payRestOnline() {
   );
   if (!started.ok) throw new Error(started.reason);
   advanceClock();
-  await markCheckoutPaidBySessionId(
-    ctx.db,
-    started.checkout.stripeSessionId,
-    undefined,
-    started.checkout.totalCents,
-  );
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: started.checkout.stripeSessionId,
+    settledTotalCents: started.checkout.totalCents,
+  });
 }
 
 describe("an invoice paid on a seat that owes the rest of its fare", () => {

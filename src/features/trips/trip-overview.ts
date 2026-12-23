@@ -85,16 +85,24 @@ export type TripOverview = Awaited<ReturnType<typeof getTripOverview>>;
 
 export async function getTripOverview(
   db: AppDb,
-  shop: TripOverviewShop,
-  tripId: string,
-  actorPersonId: string,
-  now: Date = nowDate(),
-  /**
-   * The five reads the trip page shares with `getTripGuests`
-   * (`./trip-shared-reads`), when the caller has them in hand or in flight.
-   * Omitted, this reads its own, as the print packet's call does.
-   */
-  sharedReads?: TripSharedReads | null | Promise<TripSharedReads | null>,
+  {
+    shop,
+    tripId,
+    actorPersonId,
+    now = nowDate(),
+    sharedReads,
+  }: {
+    shop: TripOverviewShop;
+    tripId: string;
+    actorPersonId: string;
+    now?: Date;
+    /**
+     * The five reads the trip page shares with `getTripGuests`
+     * (`./trip-shared-reads`), when the caller has them in hand or in flight.
+     * Omitted, this reads its own, as the print packet's call does.
+     */
+    sharedReads?: TripSharedReads | null | Promise<TripSharedReads | null>;
+  },
 ) {
   const shared = await sharedReads;
   // Handed reads that found no departure: the answer is already in.

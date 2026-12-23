@@ -187,9 +187,7 @@ export function recountApplies(
 
 export function recountHasUnknownDay(
   recount: ReadonlySet<string>,
-  shopId: string,
-  tripId: string,
-  subjectId: string,
+  { shopId, tripId, subjectId }: { shopId: string; tripId: string; subjectId: string },
 ): boolean {
   for (let index = 0; index <= 6; index++) {
     if (
@@ -445,7 +443,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
     )
       continue;
     const subjectId = live.bookingId ?? (live.crewPersonId ? `crew:${live.crewPersonId}` : null);
-    if (!subjectId || !recountHasUnknownDay(recount, live.shopId, live.tripId, subjectId)) continue;
+    if (!subjectId || !recountHasUnknownDay(recount, { ...live, subjectId })) continue;
     if (
       stale.some(
         ({ event, day }) =>

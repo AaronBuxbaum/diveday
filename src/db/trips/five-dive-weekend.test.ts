@@ -197,9 +197,14 @@ describe("five-dive course sessions", () => {
     ).toMatchObject({ ok: true });
     const now = new Date("2030-09-09T10:00:00Z");
     expect(now.getTime()).toBeLessThan(sibling.startsAt.getTime());
-    expect(await applyDetailsToFutureSeries(db, shop.id, series.series.id, source.id, now)).toEqual(
-      { updated: 0, skipped: 1 },
-    );
+    expect(
+      await applyDetailsToFutureSeries(db, {
+        shopId: shop.id,
+        seriesId: series.series.id,
+        sourceTripId: source.id,
+        now,
+      }),
+    ).toEqual({ updated: 0, skipped: 1 });
   });
 
   it("keeps a five-dive plan unavailable to a non-course departure", async () => {

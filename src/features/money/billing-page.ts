@@ -35,7 +35,7 @@ export async function getBillingPercentMonth(
   return Promise.all(
     currencies.map(async (currency) => {
       const [volumeCents, statement, pendingEvidence] = await Promise.all([
-        processedVolumeCents(db, shopId, month, timeZone, freeUntil, null, currency),
+        processedVolumeCents(db, { shopId, month, timeZone, freeUntil, endedAt: null, currency }),
         latestPricingStatement(db, shopId, currency),
         hasIncompleteCollectionEvidence(db, shopId, currency, freeUntil),
       ]);

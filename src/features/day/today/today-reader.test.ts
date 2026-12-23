@@ -16,6 +16,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
 const EN = staffTranslator("en-US");
@@ -44,8 +45,7 @@ const ctx = fileScopedShopContext();
 describe("today's work queue (in-memory PGlite)", () => {
   it("names every planned dive's site on the departure card, in dive order, once each", async () => {
     const { db, shop } = ctx;
-    const [departure] = (await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN))
-      .departures;
+    const [departure] = (await getTodayWork(db, unfilteredToday(shop))).departures;
     if (!departure) throw new Error("seed has no departure today");
     const [second] = await db
       .insert(diveSites)
@@ -60,8 +60,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     if (!last || dives.length < 2) throw new Error("seed departure is not a two-dive day");
     await db.update(tripDives).set({ diveSiteId: second.id }).where(eq(tripDives.id, last.id));
 
-    const after = (await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN))
-      .departures[0];
+    const after = (await getTodayWork(db, unfilteredToday(shop))).departures[0];
     expect(after?.siteName?.split(", ")).toHaveLength(2);
     expect(after?.siteName?.endsWith("Zed Wall")).toBe(true);
   });
@@ -69,7 +68,7 @@ describe("today's work queue (in-memory PGlite)", () => {
   it("puts the seeded departure that sails today on the board with live readiness counts", async () => {
     const { db, shop } = ctx;
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(work.departures).toHaveLength(1);
     const [departure] = work.departures;
@@ -94,8 +93,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    */
   it("counts a departure's open seats against its boat's certificate, not the stated number", async () => {
     const { db, shop } = ctx;
-    const today = (await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN))
-      .departures[0];
+    const today = (await getTodayWork(db, unfilteredToday(shop))).departures[0];
     if (!today) throw new Error("expected today's departure");
     const [trip] = (await upcomingTripsWithCounts(db, shop.id)).filter(
       (row) => row.id === today.tripId,
@@ -103,7 +101,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     if (!trip?.boatId) throw new Error("expected today's departure on a boat");
     await db.update(boats).set({ certifiedPassengers: 12 }).where(eq(boats.id, trip.boatId));
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const [departure] = work.departures;
     expect(departure?.capacity).toBe(14);
     expect(departure?.sellableCapacity).toBe(12);
@@ -125,7 +123,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       .map((diver) => diver.fullName)
       .sort();
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const named = work.actions
       .filter((action) => action.departure?.tripId === wreck.id && action.diver)
       .map((action) => action.subject);
@@ -147,7 +145,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const [entry] = await getTripRoster(db, shop.id, reef.id);
     if (!entry) throw new Error("demo booking missing");
 
-    const before = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const before = await getTodayWork(db, unfilteredToday(shop));
     // Every reef diver but the seed's first-booked one already has a waiver
     // issued (waiver_pending, collapsed into its own group row); that one
     // diver alone is genuinely unsent, so she gets a named row of her own
@@ -165,7 +163,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       medicalAnswers: clearAnswers,
     });
 
-    const after = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const after = await getTodayWork(db, unfilteredToday(shop));
     expect(waiverRow(after)).toBeUndefined();
     // She was the boat's one remaining straggler — clearing her leaves the
     // whole roster ready.
@@ -197,7 +195,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       status: "boarded",
     });
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.departures[0]?.boarded).toBe(1);
   });
 
@@ -211,7 +209,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const { db, shop } = ctx;
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
-    const before = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const before = await getTodayWork(db, unfilteredToday(shop));
     const untapped = before.departures.find((row) => row.stage === null);
     const departure = untapped ?? before.departures[0];
     if (!departure) throw new Error("demo departure missing");
@@ -225,7 +223,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     });
     expect(recorded.ok).toBe(true);
 
-    const after = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const after = await getTodayWork(db, unfilteredToday(shop));
     expect(after.departures.find((row) => row.tripId === departure.tripId)?.stage?.stage).toBe(
       "boarding",
     );
@@ -245,7 +243,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const { db, shop } = ctx;
     await db.update(shopsTable).set({ unitsConfirmedAt: null }).where(eq(shopsTable.id, shop.id));
 
-    const asking = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const asking = await getTodayWork(db, unfilteredToday(shop));
     const row = asking.actions.find((action) => action.kind === "units_unconfirmed");
     expect(row).toBeDefined();
     // Bottom of the queue and neutral in tone: nothing has gone wrong, and it
@@ -266,7 +264,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     // **Answering it empties the row for good.** The row is derived from the
     // column, not from a dismissal, so there is no state to get stuck.
     await markShopUnitsConfirmed(db, shop.id);
-    const answered = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const answered = await getTodayWork(db, unfilteredToday(shop));
     expect(answered.actions.find((action) => action.kind === "units_unconfirmed")).toBeUndefined();
   });
 
@@ -321,7 +319,7 @@ describe("today's work queue (in-memory PGlite)", () => {
         .values({ shopId: shop.id, tripId: reef.id, personId: member.person.id });
     }
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const departure = work.departures.find((candidate) => candidate.tripId === reef.id);
     if (!departure) throw new Error("the reef departure is not on the board");
 
@@ -367,7 +365,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       expect(recorded).toMatchObject({ ok: true });
     }
 
-    const before = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const before = await getTodayWork(db, unfilteredToday(shop));
     const uncounted = before.departures.find((row) => row.tripId === reef.id);
     if (!uncounted) throw new Error("reef departure missing from today’s board");
     // The condition the card used to celebrate on, still true — which is the
@@ -392,7 +390,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       });
     }
 
-    const after = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const after = await getTodayWork(db, unfilteredToday(shop));
     const counted = after.departures.find((row) => row.tripId === reef.id);
     expect(counted?.crewAccountedFor).toBe(true);
     expect(counted?.crewReason).toBeNull();
@@ -415,7 +413,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const blockedEntry = roster.find((row) => row.readiness.status === "blocked");
     if (!blockedEntry || !staff) throw new Error("demo fixture missing a blocked diver");
 
-    const before = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const before = await getTodayWork(db, unfilteredToday(shop));
     const departure = before.departures.find((row) => row.tripId === reef.id);
     if (!departure) throw new Error("reef departure missing from today’s board");
     // Nobody aboard yet: every blocked diver is genuinely still ashore, which
@@ -444,7 +442,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       status: "boarded",
     });
 
-    const after = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const after = await getTodayWork(db, unfilteredToday(shop));
     const boardedDeparture = after.departures.find((row) => row.tripId === reef.id);
     if (!boardedDeparture) throw new Error("reef departure missing after roll call");
     // Either the waiver was this diver's only blocker (they are now ready, and
@@ -479,7 +477,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const blockedEntry = roster.find((row) => row.readiness.status === "blocked");
     if (!blockedEntry || !staff) throw new Error("demo fixture missing a blocked diver");
 
-    const before = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const before = await getTodayWork(db, unfilteredToday(shop));
     const wasDeparture = before.departures.find((row) => row.tripId === reef.id);
     if (!wasDeparture) throw new Error("reef departure missing from today’s board");
     expect(wasDeparture.blockedAshore).toBeGreaterThan(0);
@@ -494,7 +492,7 @@ describe("today's work queue (in-memory PGlite)", () => {
 
     // Still at the dock: the blocker stays on the card, because a diver marked
     // not boarded before the lines are off is still someone the desk can chase.
-    const atDock = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const atDock = await getTodayWork(db, unfilteredToday(shop));
     const stillHere = atDock.departures.find((row) => row.tripId === reef.id);
     if (!stillHere) throw new Error("reef departure missing after roll call");
     expect(stillHere.blockedAshore).toBe(wasDeparture.blockedAshore);
@@ -510,14 +508,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     // widens that window — but nobody should go looking for the silenced case
     // on this card, because there isn't one.
     const sailed = new Date(reef.startsAt.getTime() + 61 * 60 * 1000);
-    const after = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, sailed),
-      undefined,
-      EN,
-    );
+    const after = await getTodayWork(db, unfilteredToday(shop, sailed));
     expect(after.departures.find((row) => row.tripId === reef.id)).toBeUndefined();
   });
 
@@ -547,7 +538,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       recordedByPersonId: staff.person.id,
       status: "boarded",
     });
-    const boarded = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const boarded = await getTodayWork(db, unfilteredToday(shop));
     expect(boarded.departures[0]?.booked).toBe(11);
     expect(boarded.departures[0]?.boarded).toBe(1);
 
@@ -558,7 +549,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     // letting the two totals coincidentally match while other divers on this
     // trip remain genuinely unboarded.
     await cancelBooking(db, shop.id, entry.booking.id);
-    const afterCancel = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const afterCancel = await getTodayWork(db, unfilteredToday(shop));
     expect(afterCancel.departures[0]?.booked).toBe(10);
     expect(afterCancel.departures[0]?.boarded).toBe(0);
   });
@@ -585,7 +576,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       kind: "booking_confirmation",
       delivery: { status: "failed" },
     });
-    const withConfirm = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const withConfirm = await getTodayWork(db, unfilteredToday(shop));
     const confirmRow = withConfirm.actions.find((action) => action.kind === "email_delivery");
     expect(confirmRow?.actionLabel).toBe("Resend confirmation");
     expect(confirmRow?.resend).toEqual({ bookingIds: [entry.booking.id] });
@@ -597,7 +588,7 @@ describe("today's work queue (in-memory PGlite)", () => {
       kind: "waiver_request",
       delivery: { status: "failed" },
     });
-    const withWaiver = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const withWaiver = await getTodayWork(db, unfilteredToday(shop));
     const waiverRow = withWaiver.actions.find(
       (action) => action.kind === "email_delivery" && action.waiver,
     );
@@ -608,7 +599,7 @@ describe("today's work queue (in-memory PGlite)", () => {
   it("never looks past its one-week horizon", async () => {
     const { db, shop } = ctx;
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const horizon = nowMs() + 7 * 24 * 60 * 60 * 1000;
 
     for (const action of work.actions) {
@@ -619,7 +610,7 @@ describe("today's work queue (in-memory PGlite)", () => {
   it("points every action at a route inside this shop", async () => {
     const { db, shop } = ctx;
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(work.actions.length).toBeGreaterThan(0);
     for (const action of work.actions) {
@@ -642,7 +633,13 @@ describe("role lens raw material", () => {
     const instructor = staff.find((entry) => entry.roles.includes("instructor"))?.person;
     if (!captain || !instructor) throw new Error("seed staff missing");
 
-    const forCaptain = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), captain.id, EN);
+    const forCaptain = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop),
+      personId: captain.id,
+      t: EN,
+    });
     // The seed assigns the captain to every charter, so today's boat is theirs.
     for (const departure of forCaptain.departures.filter((d) => !d.courseTitle)) {
       expect(forCaptain.crewedTripIds).toContain(departure.tripId);
@@ -657,21 +654,20 @@ describe("role lens raw material", () => {
       expect(forCaptain.crewedTripIds).toContain(session.tripId);
     }
 
-    const forInstructor = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      instructor.id,
-      EN,
-    );
+    const forInstructor = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop),
+      personId: instructor.id,
+      t: EN,
+    });
     expect(forInstructor.crewedSessions.length).toBeGreaterThan(0);
     for (const session of forInstructor.crewedSessions) {
       expect(session.courseTitle).toBeTruthy();
       expect(session.ready + session.blocked).toBeLessThanOrEqual(session.booked);
     }
 
-    const anonymous = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const anonymous = await getTodayWork(db, unfilteredToday(shop));
     expect(anonymous.crewedTripIds).toHaveLength(0);
     expect(anonymous.crewedSessions).toHaveLength(0);
   });
@@ -701,7 +697,13 @@ describe("role lens raw material", () => {
     if (!sailed) throw new Error("failed to create the sailed boat");
     await setTripCrew(db, shop.id, sailed.id, [{ personId: captain.id, tripRole: "captain" }]);
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), captain.id, EN);
+    const work = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop),
+      personId: captain.id,
+      t: EN,
+    });
     expect(work.crewedTripIds).toContain(sailed.id);
     // A session list is the window's, and stays so.
     expect(work.crewedSessions.map((session) => session.tripId)).not.toContain(sailed.id);
@@ -742,7 +744,7 @@ describe("the high-wind row (issue #722)", () => {
     const { db, shop } = ctx;
     const fetcher = stubProvider(30);
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(work.actions.filter((action) => action.kind === "high_wind_alert")).toEqual([]);
     const windRows = await work.highWind;
@@ -759,20 +761,11 @@ describe("the high-wind row (issue #722)", () => {
     const { db, shop } = ctx;
     const fetcher = stubProvider(30);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      EN,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      undefined,
-      false,
-    );
+    const work = await getTodayWork(db, {
+      ...unfilteredToday(shop),
+      includeOpsAlerts: false,
+      withForecast: false,
+    });
 
     expect(await work.highWind).toEqual([]);
     expect(fetcher).not.toHaveBeenCalled();
@@ -782,7 +775,7 @@ describe("the high-wind row (issue #722)", () => {
     const { db, shop } = ctx;
     stubProvider(8);
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(await work.highWind).toEqual([]);
   });
@@ -794,7 +787,7 @@ describe("the high-wind row (issue #722)", () => {
       .spyOn(globalThis, "fetch")
       .mockImplementation(() => new Promise<Response>((resolve) => (answer = resolve)));
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     // The queue is whole without the forecast; only the wind rows wait.
     expect(fetcher).toHaveBeenCalled();
@@ -812,7 +805,7 @@ describe("the high-wind row (issue #722)", () => {
     const { db, shop } = ctx;
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
 
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     await expect(work.highWind).resolves.toEqual([]);
   });
@@ -821,19 +814,11 @@ describe("the high-wind row (issue #722)", () => {
     const { db, shop } = ctx;
     stubProvider(30);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      EN,
-      undefined,
-      false,
-      undefined,
-      undefined,
-      ["crew"],
-    );
+    const work = await getTodayWork(db, {
+      ...unfilteredToday(shop),
+      includeOpsAlerts: false,
+      roles: ["crew"],
+    });
 
     expect(await work.highWind).toEqual([]);
   });

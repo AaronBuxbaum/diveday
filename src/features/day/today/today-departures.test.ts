@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { inHorizonReadiness, sharedInHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { countQueries } from "@/test/query-count";
+import { unfilteredToday } from "./today.test-support";
 import { countBlockedDiversNextBoatDay, getShopDayDepartures } from "./today-departure-reads";
 import { getTodayWork } from "./today-reader";
 
@@ -26,17 +26,11 @@ describe("one shop-day's departure cards", () => {
       new Date(now.getTime() + DAY_MS),
       new Date(now.getTime() + 2 * DAY_MS),
     ]) {
-      const whole = await getTodayWork(
-        db,
-        shop.id,
-        shop.slug,
-        shopClock(shop, day),
-        undefined,
-        staffTranslator("en-US"),
-        undefined,
-        false,
+      const whole = await getTodayWork(db, {
+        ...unfilteredToday(shop, day),
+        includeOpsAlerts: false,
         evidence,
-      );
+      });
       const cards = await getShopDayDepartures(db, shop.id, shop.timezone, day, evidence);
       // Who to say hello to rides only on Today's own cards (`SpineDeparture.welcome`):
       // tomorrow's reader leaves it off, and every other field agrees.
@@ -65,17 +59,11 @@ describe("one shop-day's departure cards", () => {
     const evidence = await inHorizonReadiness(db, shop.id, now);
     const log = countQueries(db);
     const tomorrow = new Date(now.getTime() + DAY_MS);
-    await getTodayWork(
-      log.db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, tomorrow),
-      undefined,
-      staffTranslator("en-US"),
-      undefined,
-      false,
+    await getTodayWork(log.db, {
+      ...unfilteredToday(shop, tomorrow),
+      includeOpsAlerts: false,
       evidence,
-    );
+    });
     const queue = log.count();
     log.reset();
     await getShopDayDepartures(log.db, shop.id, shop.timezone, tomorrow, evidence);

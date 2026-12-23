@@ -51,9 +51,7 @@ export const arrivalTrailHighWater = sql<number>`(
  */
 export async function standingArrivalStatus(
   tx: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<StandingArrival | undefined> {
   const [standing] = await tx
     .select({ status: bookingArrivalEvents.status })

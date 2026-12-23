@@ -23,7 +23,7 @@ describePostgres("assigned crew reserves boat capacity against concurrent bookin
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
 
-    const boat = await createBoat(pg.db, shop.id, "Two aboard", 2);
+    const boat = await createBoat(pg.db, { shopId: shop.id, name: "Two aboard", capacity: 2 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
     const trip = await createTrip(pg.db, {
       shopId: shop.id,

@@ -558,8 +558,11 @@ export async function undoCheckInBooking(
       // Aboard outranks the desk: an offline "never turned up" synced after the rail boarded the diver is
       // refused. Offline only. A read of roll call, never a write (ADR 20260907-the-counter-survives-offline).
       if (
-        (await departureRollCallForBooking(tx, input.shopId, booking.tripId, booking.id)) ===
-        "boarded"
+        (await departureRollCallForBooking(tx, {
+          shopId: input.shopId,
+          tripId: booking.tripId,
+          bookingId: booking.id,
+        })) === "boarded"
       ) {
         return { ok: false, reason: "boarded" };
       }

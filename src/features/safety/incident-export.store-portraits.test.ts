@@ -28,7 +28,7 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
     .where(eq(peopleWithRemoved.id, second.id));
   const liveManifest = await getTripManifest(db, shop.id, trip.id);
   if (!liveManifest) throw new Error("manifest missing");
-  const page = await getTripLogPage(db, shop.id, trip.id, owner.id);
+  const page = await getTripLogPage(db, { shopId: shop.id, tripId: trip.id, personId: owner.id });
   expect(page.allowed).toBe(true);
   if (!page.allowed || !page.doc) throw new Error("log unavailable");
   const photoFor = new Map([
@@ -39,14 +39,22 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
     if (photoFor.has(member.id)) expect(page.crewPhotos[index]).toBe(photoFor.get(member.id));
     expect(page.doc.crew[index]?.fullName).toBe(member.fullName);
   }
-  const evidence = await getIncidentExport(db, shop.id, trip.id, owner.id);
+  const evidence = await getIncidentExport(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    generatedByPersonId: owner.id,
+  });
   expect(page.doc).toEqual(evidence);
   expect(JSON.stringify(page.doc)).not.toContain("/first.webp");
   await db
     .update(peopleWithRemoved)
     .set({ fullName: "Alpha Crew" })
     .where(eq(peopleWithRemoved.id, second.id));
-  const namesakes = await getTripLogPage(db, shop.id, trip.id, owner.id);
+  const namesakes = await getTripLogPage(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: owner.id,
+  });
   if (!namesakes.allowed || !namesakes.doc) throw new Error("log unavailable");
   const sameNamePhotos = namesakes.doc.crew.flatMap((member, index) =>
     member.fullName === "Alpha Crew" ? [namesakes.crewPhotos[index]] : [],
@@ -56,7 +64,11 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
     .update(peopleWithRemoved)
     .set({ deletedAt: nowDate() })
     .where(eq(peopleWithRemoved.id, first.id));
-  const removed = await getTripLogPage(db, shop.id, trip.id, owner.id);
+  const removed = await getTripLogPage(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: owner.id,
+  });
   expect(removed.allowed).toBe(true);
   if (!removed.allowed || !removed.doc) throw new Error("log unavailable");
   const remainingPhotos = removed.doc.crew.flatMap((member, index) =>
@@ -65,11 +77,17 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
   expect(new Set(remainingPhotos)).toEqual(new Set([null, "/second.webp"]));
   const nonOwner = (await listStaff(db, shop.id)).find((entry) => !entry.roles.includes("owner"));
   if (!nonOwner) throw new Error("non-owner missing");
-  expect(await getTripLogPage(db, shop.id, trip.id, nonOwner.person.id)).toEqual({
+  expect(
+    await getTripLogPage(db, { shopId: shop.id, tripId: trip.id, personId: nonOwner.person.id }),
+  ).toEqual({
     allowed: false,
   });
   expect(
-    await getTripLogPage(db, shop.id, "00000000-0000-4000-8000-000000000000", owner.id),
+    await getTripLogPage(db, {
+      shopId: shop.id,
+      tripId: "00000000-0000-4000-8000-000000000000",
+      personId: owner.id,
+    }),
   ).toEqual({ allowed: true, doc: null, crewPhotos: [] });
   const [other] = await db
     .insert(shops)
@@ -85,7 +103,9 @@ it("pairs screen portraits by roster identity while leaving the evidence documen
     plannedDives: 1,
   });
   if (!tripOther) throw new Error("other trip missing");
-  expect(await getTripLogPage(db, shop.id, tripOther.id, owner.id)).toEqual({
+  expect(
+    await getTripLogPage(db, { shopId: shop.id, tripId: tripOther.id, personId: owner.id }),
+  ).toEqual({
     allowed: true,
     doc: null,
     crewPhotos: [],

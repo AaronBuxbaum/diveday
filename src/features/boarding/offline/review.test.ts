@@ -183,33 +183,33 @@ describe("offline roll-call review storage", () => {
     );
     await syncOfflineManifest(tripId);
     const round = await beginOfflineTenantVerificationRound();
-    const reserved = await prepareOfflineRollCallConfirmation(
+    const reserved = await prepareOfflineRollCallConfirmation({
       tripId,
-      original.clientEventId,
-      "boarded",
-      payload.shop.slug,
-      round,
-      { snapshotId: "current-snapshot", meetingDay: 0, witness: "current-proof" },
-    );
+      eventId: original.clientEventId,
+      status: "boarded",
+      shopSlug: payload.shop.slug,
+      tenantRound: round,
+      context: { snapshotId: "current-snapshot", meetingDay: 0, witness: "current-proof" },
+    });
     await expect(
       discardOfflineRollCallReview(tripId, original.clientEventId, payload.shop.slug, round),
     ).rejects.toMatchObject({ code: "not_allowed" });
     await expect(
-      releaseOfflineRollCallConfirmation(
+      releaseOfflineRollCallConfirmation({
         tripId,
-        original.clientEventId,
-        "different-id",
-        payload.shop.slug,
-        round,
-      ),
+        eventId: original.clientEventId,
+        confirmationId: "different-id",
+        shopSlug: payload.shop.slug,
+        tenantRound: round,
+      }),
     ).rejects.toMatchObject({ code: "not_allowed" });
-    await releaseOfflineRollCallConfirmation(
+    await releaseOfflineRollCallConfirmation({
       tripId,
-      original.clientEventId,
-      reserved.confirmationId,
-      payload.shop.slug,
-      round,
-    );
+      eventId: original.clientEventId,
+      confirmationId: reserved.confirmationId,
+      shopSlug: payload.shop.slug,
+      tenantRound: round,
+    });
     await discardOfflineRollCallReview(tripId, original.clientEventId, payload.shop.slug, round);
     const saved = await loadOfflineManifest(tripId);
     expect(saved?.events).toHaveLength(1);
@@ -251,22 +251,22 @@ describe("offline roll-call review storage", () => {
     await syncOfflineManifest(tripId);
     const round = await beginOfflineTenantVerificationRound();
     const context = { snapshotId: "review-snapshot", meetingDay: 0, witness: "first-proof" };
-    const first = await prepareOfflineRollCallConfirmation(
+    const first = await prepareOfflineRollCallConfirmation({
       tripId,
-      original.clientEventId,
-      "boarded",
-      payload.shop.slug,
-      round,
+      eventId: original.clientEventId,
+      status: "boarded",
+      shopSlug: payload.shop.slug,
+      tenantRound: round,
       context,
-    );
-    const again = await prepareOfflineRollCallConfirmation(
+    });
+    const again = await prepareOfflineRollCallConfirmation({
       tripId,
-      original.clientEventId,
-      "boarded",
-      payload.shop.slug,
-      round,
-      { ...context, witness: "later-proof" },
-    );
+      eventId: original.clientEventId,
+      status: "boarded",
+      shopSlug: payload.shop.slug,
+      tenantRound: round,
+      context: { ...context, witness: "later-proof" },
+    });
     expect(first.confirmationId).not.toBe(original.clientEventId);
     expect(again.confirmationId).toBe(first.confirmationId);
     expect(again.context).toEqual(context);
@@ -276,22 +276,22 @@ describe("offline roll-call review storage", () => {
       reviewConfirmation: { clientEventId: first.confirmationId, status: "boarded" },
     });
     await expect(
-      prepareOfflineRollCallConfirmation(
+      prepareOfflineRollCallConfirmation({
         tripId,
-        original.clientEventId,
-        "not_boarded",
-        payload.shop.slug,
-        round,
+        eventId: original.clientEventId,
+        status: "not_boarded",
+        shopSlug: payload.shop.slug,
+        tenantRound: round,
         context,
-      ),
+      }),
     ).rejects.toMatchObject({ code: "not_allowed" });
-    await completeOfflineRollCallConfirmation(
+    await completeOfflineRollCallConfirmation({
       tripId,
-      original.clientEventId,
-      first.confirmationId,
-      payload.shop.slug,
-      round,
-    );
+      eventId: original.clientEventId,
+      confirmationId: first.confirmationId,
+      shopSlug: payload.shop.slug,
+      tenantRound: round,
+    });
     expect((await loadOfflineManifest(tripId))?.events[0]).toMatchObject({
       clientEventId: original.clientEventId,
       reviewResolution: "confirmed",

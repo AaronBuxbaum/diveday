@@ -69,7 +69,8 @@ export async function DiverReadinessPage({
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };
 
-  if (data.kind === "released") return releasedSeat(db, shop.id, bookingId, locale, shopContact, t);
+  if (data.kind === "released")
+    return releasedSeat(db, { shopId: shop.id, bookingId, locale, shop: shopContact, t });
 
   const yourDays =
     data.kind === "live" ? (

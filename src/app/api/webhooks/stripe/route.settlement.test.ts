@@ -62,12 +62,10 @@ function post(event: Record<string, unknown>) {
 
 /** The mocked completion reports itself as the call that completed the checkout. */
 function completesNow() {
-  vi.mocked(markCheckoutPaidBySessionId).mockImplementation(
-    async (_db, _id, _account, _total, _tax, outcome) => {
-      if (outcome) outcome.firstCompletion = true;
-      return FAKE_CHECKOUT;
-    },
-  );
+  vi.mocked(markCheckoutPaidBySessionId).mockImplementation(async (_db, { outcome }) => {
+    if (outcome) outcome.firstCompletion = true;
+    return FAKE_CHECKOUT;
+  });
 }
 
 const paid = {
@@ -94,14 +92,13 @@ beforeEach(() => {
 describe("a paid booking checkout", () => {
   it("hands Stripe's settled total to the completion", async () => {
     expect((await post(paid)).status).toBe(200);
-    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(
-      FAKE_DB,
-      "cs_123",
-      undefined,
-      36_000,
-      undefined,
-      { firstCompletion: false, reportedOverCeiling: false },
-    );
+    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(FAKE_DB, {
+      stripeSessionId: "cs_123",
+      expectedAccountId: undefined,
+      settledTotalCents: 36_000,
+      settledTaxCents: undefined,
+      outcome: { firstCompletion: false, reportedOverCeiling: false },
+    });
   });
 
   it("reads an IDR total and its tax back in whole rupiah, not Stripe's hundredths", async () => {
@@ -119,14 +116,13 @@ describe("a paid booking checkout", () => {
       },
     });
     expect(response.status).toBe(200);
-    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(
-      FAKE_DB,
-      "cs_123",
-      undefined,
-      3_330_000,
-      330_000,
-      { firstCompletion: false, reportedOverCeiling: false },
-    );
+    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(FAKE_DB, {
+      stripeSessionId: "cs_123",
+      expectedAccountId: undefined,
+      settledTotalCents: 3_330_000,
+      settledTaxCents: 330_000,
+      outcome: { firstCompletion: false, reportedOverCeiling: false },
+    });
   });
 
   it("invents no total when the delayed-payment event carries none", async () => {
@@ -136,14 +132,13 @@ describe("a paid booking checkout", () => {
       data: { object: { id: "cs_123" } },
     });
     expect(response.status).toBe(200);
-    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(
-      FAKE_DB,
-      "cs_123",
-      undefined,
-      undefined,
-      undefined,
-      { firstCompletion: false, reportedOverCeiling: false },
-    );
+    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(FAKE_DB, {
+      stripeSessionId: "cs_123",
+      expectedAccountId: undefined,
+      settledTotalCents: undefined,
+      settledTaxCents: undefined,
+      outcome: { firstCompletion: false, reportedOverCeiling: false },
+    });
   });
 });
 
@@ -159,15 +154,13 @@ describe("the party receipt (issue 2566)", () => {
   });
 
   it("hands over the session's own currency, none when Stripe sent none, and Stripe's over-ceiling total", async () => {
-    vi.mocked(markCheckoutPaidBySessionId).mockImplementation(
-      async (_db, _id, _account, _total, _tax, outcome) => {
-        if (outcome) {
-          outcome.firstCompletion = true;
-          outcome.reportedOverCeiling = true;
-        }
-        return FAKE_CHECKOUT;
-      },
-    );
+    vi.mocked(markCheckoutPaidBySessionId).mockImplementation(async (_db, { outcome }) => {
+      if (outcome) {
+        outcome.firstCompletion = true;
+        outcome.reportedOverCeiling = true;
+      }
+      return FAKE_CHECKOUT;
+    });
     await post({ ...paid, data: { object: { id: "cs_123", payment_status: "paid" } } });
     expect(sendPartyPaymentReceipt).toHaveBeenCalledWith(FAKE_DB, FAKE_CHECKOUT, {
       currency: null,
@@ -188,12 +181,10 @@ describe("the party receipt (issue 2566)", () => {
   });
 
   it("is never sent for a tip, even one reported as a first completion (issue #2718)", async () => {
-    vi.mocked(markCheckoutPaidBySessionId).mockImplementation(
-      async (_db, _id, _account, _total, _tax, outcome) => {
-        if (outcome) outcome.firstCompletion = true;
-        return { ...FAKE_CHECKOUT, purpose: "tip" };
-      },
-    );
+    vi.mocked(markCheckoutPaidBySessionId).mockImplementation(async (_db, { outcome }) => {
+      if (outcome) outcome.firstCompletion = true;
+      return { ...FAKE_CHECKOUT, purpose: "tip" };
+    });
     expect((await post(paid)).status).toBe(200);
     expect(sendPartyPaymentReceipt).not.toHaveBeenCalled();
   });
@@ -229,17 +220,16 @@ describe("a no-cost booking checkout", () => {
 
   it("settles at zero", async () => {
     expect((await post(noCost({ amount_total: 0 }))).status).toBe(200);
-    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(
-      FAKE_DB,
-      "cs_123",
-      undefined,
-      0,
-      undefined,
-      {
+    expect(markCheckoutPaidBySessionId).toHaveBeenCalledWith(FAKE_DB, {
+      stripeSessionId: "cs_123",
+      expectedAccountId: undefined,
+      settledTotalCents: 0,
+      settledTaxCents: undefined,
+      outcome: {
         firstCompletion: false,
         reportedOverCeiling: false,
       },
-    );
+    });
   });
 
   it("settles nothing beside a non-zero or missing total, or an open session", async () => {

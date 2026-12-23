@@ -23,11 +23,27 @@ it("holds a checkout's money only for the seat and the shop it was paid for", as
   await two.pay("deposit");
   const { deposit } = two.checkoutIds;
 
-  expect(await heldForSeatByCheckout(ctx.db, two.shopId, two.bookingId, deposit)).toBe(
-    DEPOSIT_CENTS,
-  );
-  expect(await heldForSeatByCheckout(ctx.db, two.shopId, NOBODY, deposit)).toBe(0);
-  expect(await heldForSeatByCheckout(ctx.db, NOBODY, two.bookingId, deposit)).toBe(0);
+  expect(
+    await heldForSeatByCheckout(ctx.db, {
+      shopId: two.shopId,
+      bookingId: two.bookingId,
+      checkoutId: deposit,
+    }),
+  ).toBe(DEPOSIT_CENTS);
+  expect(
+    await heldForSeatByCheckout(ctx.db, {
+      shopId: two.shopId,
+      bookingId: NOBODY,
+      checkoutId: deposit,
+    }),
+  ).toBe(0);
+  expect(
+    await heldForSeatByCheckout(ctx.db, {
+      shopId: NOBODY,
+      bookingId: two.bookingId,
+      checkoutId: deposit,
+    }),
+  ).toBe(0);
 });
 
 it("keeps a seat's returned share apart from what the shared checkout still holds", async () => {
@@ -41,8 +57,9 @@ it("keeps a seat's returned share apart from what the shared checkout still hold
     name: "ledger",
   });
   const share = (bookingId: string) =>
-    shareNotReturnedToSeat(ctx.db, shopId, bookingId, checkoutId);
-  const held = (bookingId: string) => heldForSeatByCheckout(ctx.db, shopId, bookingId, checkoutId);
+    shareNotReturnedToSeat(ctx.db, { shopId, bookingId, checkoutId });
+  const held = (bookingId: string) =>
+    heldForSeatByCheckout(ctx.db, { shopId, bookingId, checkoutId });
   const refundedOnCheckout = (refundedCents: number) =>
     ctx.db
       .update(checkoutsOfEitherPurpose)

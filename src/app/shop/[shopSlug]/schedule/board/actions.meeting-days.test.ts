@@ -196,13 +196,19 @@ describe("adding a course that meets on named days", () => {
 describe("checking the assigned boat when adding a departure", () => {
   it("refuses seats above the selected boat's passenger certificate", async () => {
     const { db, shop } = await signedInOwner();
-    const boat = await createBoat(db, shop.id, "Certified hull", 8, null, {
-      certifiedPassengers: 4,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: null,
-      registrationExpiresOn: null,
-      insuranceExpiresOn: null,
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Certified hull",
+      capacity: 8,
+      description: null,
+      papers: {
+        certifiedPassengers: 4,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: null,
+        registrationExpiresOn: null,
+        insuranceExpiresOn: null,
+      },
     });
     const form = courseForm(shop.timezone, [], { capacity: "5", boatId: boat.id });
 

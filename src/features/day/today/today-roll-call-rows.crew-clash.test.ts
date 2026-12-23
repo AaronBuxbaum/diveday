@@ -9,12 +9,11 @@ import {
 } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, listStaff, moveTrip, setTripCrew, setTripStatus } from "@/db/trips/trips";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { assembleDaySpine, sortStationRows } from "./day-spine";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
 /** One database for the file, one transaction per test (`fileScopedShopContext`, src/test/db.ts). */
@@ -81,14 +80,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
   /** The shop home's spine for `now`, with no second day to file onto. */
   async function spineAt(now: Date) {
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop, now));
     return assembleDaySpine(work, { departures: [], actions: [] });
   }
 
@@ -99,14 +91,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
 
   async function clashRows(now: Date, tripIds: readonly string[]) {
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop, now));
     return work.actions.filter(
       (action) =>
         (action.kind === "crew_clash" || action.kind === "crew_clash_sailed") &&
@@ -175,7 +160,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     const now = nowDate();
     const hostStartsAt = new Date(now.getTime() + 2 * 24 * HOUR);
     const { host, mover } = await movedOnto(hostStartsAt, hostStartsAt);
-    await setTripStatus(ctx.db, ctx.shop.id, host.id, "cancelled");
+    await setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId: host.id, status: "cancelled" });
     expect(await clashRows(now, [host.id, mover.id])).toEqual([]);
   });
 
@@ -362,14 +347,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     const hostStartsAt = new Date(now.getTime() - 2 * HOUR);
     const { host, mover } = await movedOnto(hostStartsAt, hostStartsAt);
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop, now));
     expect(work.outTripIds).toEqual(expect.arrayContaining([host.id, mover.id]));
     const clashIds = [`crew-clash-sailed:${host.id}`, `crew-clash-sailed:${mover.id}`];
     const spine = assembleDaySpine(
@@ -411,14 +389,7 @@ describe("crew clashes on Today (H-20260916-may-one-hull-carry)", () => {
     const hostStartsAt = new Date(now.getTime() - HOUR);
     const { host, mover } = await movedOnto(hostStartsAt, hostStartsAt);
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop, now));
     const rollCallCrew = work.actions.filter(
       (action) =>
         (action.kind === "roll_call_missing_crew" || action.kind === "roll_call_crew_unfinished") &&

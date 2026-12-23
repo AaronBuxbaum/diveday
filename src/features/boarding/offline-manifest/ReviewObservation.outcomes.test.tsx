@@ -247,14 +247,14 @@ describe("choosing the live mark", () => {
     expect(screen.getByLabelText(t("shared.presence.notBoarded"))).toBeChecked();
     save();
     await waitFor(() => expect(store.completeOfflineRollCallConfirmation).toHaveBeenCalled());
-    expect(store.prepareOfflineRollCallConfirmation).toHaveBeenCalledWith(
-      "trip-1",
-      "old-observation",
-      "not_boarded",
-      "blue-mantis",
-      1,
-      CONTEXT,
-    );
+    expect(store.prepareOfflineRollCallConfirmation).toHaveBeenCalledWith({
+      tripId: "trip-1",
+      eventId: "old-observation",
+      status: "not_boarded",
+      shopSlug: "blue-mantis",
+      tenantRound: 1,
+      context: CONTEXT,
+    });
     const post = fetcher.mock.calls.find(
       ([url, init]) => init?.method === "POST" && !url.includes("/identity"),
     );

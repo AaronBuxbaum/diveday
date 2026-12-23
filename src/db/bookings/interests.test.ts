@@ -435,12 +435,20 @@ describe("listDepartureInterests / getDepartureInterestForTrip cross-tenant isol
     // otherShop's session can't see shop's entry at all.
     expect(await listDepartureInterests(db, otherShop.id, fullTrip.id)).toEqual([]);
     expect(
-      await getDepartureInterestForTrip(db, otherShop.id, fullTrip.id, joined.interestId),
+      await getDepartureInterestForTrip(db, {
+        shopId: otherShop.id,
+        tripId: fullTrip.id,
+        interestId: joined.interestId,
+      }),
     ).toBeNull();
 
     // shop's own session still can, unaffected by the other shop existing.
     expect(
-      await getDepartureInterestForTrip(db, shop.id, fullTrip.id, joined.interestId),
+      await getDepartureInterestForTrip(db, {
+        shopId: shop.id,
+        tripId: fullTrip.id,
+        interestId: joined.interestId,
+      }),
     ).not.toBeNull();
   });
 });

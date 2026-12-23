@@ -208,15 +208,14 @@ export const createBoatAction = defineAction({
     certificateRefusal(page, "new", boatSeatsRefusal({ capacity, ...papers }));
 
     const db = ctx.db;
-    await createBoat(
-      db,
-      session.user.shopId,
+    await createBoat(db, {
+      shopId: session.user.shopId,
       name,
       capacity,
       description,
       papers,
-      session.user.personId,
-    );
+      actorPersonId: session.user.personId,
+    });
 
     return land(page, "boat-created");
   },

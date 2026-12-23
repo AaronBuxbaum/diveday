@@ -85,7 +85,14 @@ async function fixtures({ fresh = false }: { fresh?: boolean } = {}) {
   return { db, shop, owner, trip, source, survivor };
 }
 
-type Db = Awaited<ReturnType<typeof fixtures>>["db"];
+type Fixtures = Awaited<ReturnType<typeof fixtures>>;
+type Db = Fixtures["db"];
+
+const keepingSurvivor = ({ shop, source, survivor }: Fixtures) => ({
+  shopId: shop.id,
+  personId: source.id,
+  survivorId: survivor.id,
+});
 
 async function signedRelease(
   db: Db,
@@ -133,7 +140,7 @@ async function acknowledgement(
   personId = f.source.id,
   survivorId = f.survivor.id,
 ) {
-  const preview = await getDiverMergePreview(f.db, f.shop.id, personId, survivorId);
+  const preview = await getDiverMergePreview(f.db, { shopId: f.shop.id, personId, survivorId });
   if (!preview) throw new Error("expected a preview");
   return preview.acknowledgement;
 }
@@ -232,7 +239,7 @@ describe("the merge preview", () => {
       { shopId: f.shop.id, personId: f.survivor.id, bcdSize: "L", finSize: "M" },
     ]);
 
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview).not.toBeNull();
     expect(preview?.refusal).toBeNull();
     expect(preview?.conflicts).toEqual([
@@ -257,7 +264,7 @@ describe("the merge preview", () => {
       { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.source.id },
       { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id },
     ]);
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBe("booking_conflict");
     expect(preview?.sharedDepartures).toEqual([
       expect.objectContaining({ tripId: f.trip.id, title: f.trip.title, keptSeatOver: false }),
@@ -277,19 +284,23 @@ describe("the merge preview", () => {
         status: "cancelled",
       },
     ]);
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBe("booking_conflict");
     expect(preview?.sharedDepartures).toEqual([
       expect.objectContaining({ tripId: f.trip.id, keptSeatOver: true }),
     ]);
     // The other way round, nothing refuses.
-    const flipped = await getDiverMergePreview(f.db, f.shop.id, f.survivor.id, f.source.id);
+    const flipped = await getDiverMergePreview(f.db, {
+      shopId: f.shop.id,
+      personId: f.survivor.id,
+      survivorId: f.source.id,
+    });
     expect(flipped?.refusal).toBeNull();
   });
 
   it("does not count a cancelled seat it leaves behind as moving (issue #2177)", async () => {
     const f = await fixtures();
-    const before = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const before = await getDiverMergePreview(f.db, keepingSurvivor(f));
     await f.db.insert(bookings).values([
       {
         shopId: f.shop.id,
@@ -300,7 +311,7 @@ describe("the merge preview", () => {
       },
       { shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id },
     ]);
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBeNull();
     expect(preview?.sharedDepartures).toEqual([]);
     expect(preview?.source.counts.bookings).toBe(before?.source.counts.bookings);
@@ -319,7 +330,7 @@ describe("the merge preview", () => {
     await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera");
     await signedRelease(f.db, f.shop.id, f.survivor.id, "Carmen Diaz", true);
 
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.warnings).toEqual([
       "different_birth_dates",
       "both_hold_cards_or_releases",
@@ -336,7 +347,7 @@ describe("the merge preview", () => {
       .where(eq(peopleWithRemoved.id, f.survivor.id));
     // One release, on the record merged away; the kept record has none.
     await signedRelease(f.db, f.shop.id, f.source.id, "Maya Rivera", true);
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.warnings).toEqual(["releases_under_different_names"]);
     expect(await merge(f)).toEqual({ ok: false, reason: "different_people_unacknowledged" });
   });
@@ -347,7 +358,7 @@ describe("the merge preview", () => {
       .update(peopleWithRemoved)
       .set({ fullName: "Carmen Diaz" })
       .where(eq(peopleWithRemoved.id, f.survivor.id));
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.warnings).toEqual([]);
   });
 
@@ -365,7 +376,7 @@ describe("the merge preview", () => {
       medicalClearanceEvaluatedOn: "2026-07-20",
       medicalClearancePhysicianName: "Dr. Imani Hale",
     });
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.source.medical).toEqual({ openMedicalHold: true, declinedClearance: false });
     expect(preview?.survivor.medical.declinedClearance).toBe(true);
     expect(preview?.warnings).toEqual(
@@ -384,7 +395,7 @@ describe("the merge preview", () => {
     await f.db
       .insert(bookings)
       .values({ shopId: f.shop.id, tripId: f.trip.id, bookedAs: "diver", personId: f.survivor.id });
-    const preview = await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id);
+    const preview = await getDiverMergePreview(f.db, keepingSurvivor(f));
     expect(preview?.refusal).toBe("departure_underway");
     expect(await merge(f)).toEqual({ ok: false, reason: "departure_underway" });
 
@@ -398,19 +409,37 @@ describe("the merge preview", () => {
   it("answers null rather than lay a staff record's details beside a diver's", async () => {
     const f = await fixtures();
     await f.db.insert(personRoles).values({ personId: f.survivor.id, role: "captain" });
-    expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.survivor.id)).toBeNull();
-    expect(await getDiverMergePreview(f.db, f.shop.id, f.survivor.id, f.source.id)).toBeNull();
+    expect(await getDiverMergePreview(f.db, keepingSurvivor(f))).toBeNull();
+    expect(
+      await getDiverMergePreview(f.db, {
+        shopId: f.shop.id,
+        personId: f.survivor.id,
+        survivorId: f.source.id,
+      }),
+    ).toBeNull();
     const [roleless] = await f.db
       .insert(peopleWithRemoved)
       .values({ shopId: f.shop.id, fullName: "Maya Rivera" })
       .returning({ id: peopleWithRemoved.id });
     if (!roleless) throw new Error("insert failed");
-    expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, roleless.id)).toBeNull();
+    expect(
+      await getDiverMergePreview(f.db, {
+        shopId: f.shop.id,
+        personId: f.source.id,
+        survivorId: roleless.id,
+      }),
+    ).toBeNull();
   });
 
   it("answers null for one record twice and for a record in another shop", async () => {
     const f = await fixtures();
-    expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, f.source.id)).toBeNull();
+    expect(
+      await getDiverMergePreview(f.db, {
+        shopId: f.shop.id,
+        personId: f.source.id,
+        survivorId: f.source.id,
+      }),
+    ).toBeNull();
     const [otherShop] = await f.db
       .insert(shops)
       .values({ slug: `elsewhere-${f.source.id.slice(0, 8)}`, name: "Elsewhere", timezone: "UTC" })
@@ -422,9 +451,21 @@ describe("the merge preview", () => {
       .returning({ id: peopleWithRemoved.id });
     if (!stranger) throw new Error("insert failed");
     await f.db.insert(personRoles).values({ personId: stranger.id, role: "diver" });
-    expect(await getDiverMergePreview(f.db, f.shop.id, f.source.id, stranger.id)).toBeNull();
+    expect(
+      await getDiverMergePreview(f.db, {
+        shopId: f.shop.id,
+        personId: f.source.id,
+        survivorId: stranger.id,
+      }),
+    ).toBeNull();
     // Nor from the other shop's side, naming this shop's diver.
-    expect(await getDiverMergePreview(f.db, otherShop.id, stranger.id, f.source.id)).toBeNull();
+    expect(
+      await getDiverMergePreview(f.db, {
+        shopId: otherShop.id,
+        personId: stranger.id,
+        survivorId: f.source.id,
+      }),
+    ).toBeNull();
   });
 });
 
@@ -633,7 +674,11 @@ describe("two people's legal records", () => {
     await signedRelease(f.db, f.shop.id, parent.id, "Ana Sol");
 
     const pair = { personId: child.id, survivorId: parent.id };
-    const preview = await getDiverMergePreview(f.db, f.shop.id, child.id, parent.id);
+    const preview = await getDiverMergePreview(f.db, {
+      shopId: f.shop.id,
+      personId: child.id,
+      survivorId: parent.id,
+    });
     expect(preview?.warnings).toEqual(
       expect.arrayContaining([
         "birth_date_unknown_on_one_record",

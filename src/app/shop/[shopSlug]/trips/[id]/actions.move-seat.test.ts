@@ -71,7 +71,10 @@ describe("moveSeatAction", () => {
     expect(await redirectedTo(() => moveSeatAction(TRIP_ID, form()))).toBe(
       noticeUrl(back, "seat-moved"),
     );
-    expect(requireRosterBooking).toHaveBeenCalledWith({}, SHOP_ID, TRIP_ID, BOOKING_ID, back);
+    expect(requireRosterBooking).toHaveBeenCalledWith(
+      {},
+      { shopId: SHOP_ID, tripId: TRIP_ID, bookingId: BOOKING_ID, back },
+    );
     expect(moveSeat).toHaveBeenCalledWith(
       {},
       {
@@ -101,7 +104,10 @@ describe("moveSeatAction", () => {
       noticeUrl(back, "seat-moved-clash"),
     );
     // Read on the departure the seat landed on, after the move.
-    expect(seatClashesAfterMove).toHaveBeenCalledWith({}, SHOP_ID, TO_TRIP_ID, BOOKING_ID);
+    expect(seatClashesAfterMove).toHaveBeenCalledWith(
+      {},
+      { shopId: SHOP_ID, tripId: TO_TRIP_ID, bookingId: BOOKING_ID },
+    );
   });
 
   it.each([

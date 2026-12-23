@@ -270,7 +270,9 @@ async function moveBookingIn(
   // new one as still to come.
   if (
     booking.status === "booked" &&
-    hasArrived(await standingArrivalStatus(tx, shopId, fromTripId, booking.id))
+    hasArrived(
+      await standingArrivalStatus(tx, { shopId, tripId: fromTripId, bookingId: booking.id }),
+    )
   ) {
     return { ok: false, reason: "not_movable" };
   }

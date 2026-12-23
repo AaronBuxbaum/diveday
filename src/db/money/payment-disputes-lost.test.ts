@@ -145,22 +145,20 @@ describe("a lost dispute", () => {
     const money = { currency: "usd", timeZone: "UTC" };
     const now = new Date("2026-11-15T00:00:00.000Z");
 
-    const october = await getMonthMoneyDetail(
-      db,
-      shop.id,
-      new Date("2026-10-01T00:00:00.000Z"),
-      new Date("2026-11-01T00:00:00.000Z"),
+    const october = await getMonthMoneyDetail(db, {
+      shopId: shop.id,
+      startUtc: new Date("2026-10-01T00:00:00.000Z"),
+      endUtc: new Date("2026-11-01T00:00:00.000Z"),
       now,
-      money,
-    );
-    const september = await getMonthMoneyDetail(
-      db,
-      shop.id,
-      new Date("2026-09-01T00:00:00.000Z"),
-      new Date("2026-10-01T00:00:00.000Z"),
+      shopMoney: money,
+    });
+    const september = await getMonthMoneyDetail(db, {
+      shopId: shop.id,
+      startUtc: new Date("2026-09-01T00:00:00.000Z"),
+      endUtc: new Date("2026-10-01T00:00:00.000Z"),
       now,
-      money,
-    );
+      shopMoney: money,
+    });
     expect(october.out.disputesLostCents).toBe(9_000);
     expect(september.out.disputesLostCents).toBe(0);
   });

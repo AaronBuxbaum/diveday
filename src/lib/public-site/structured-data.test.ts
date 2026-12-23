@@ -371,7 +371,11 @@ describe("tripPageJsonLd", () => {
 
 describe("scheduleJsonLd", () => {
   it("lists upcoming departures in order", () => {
-    const graph = scheduleJsonLd(shop, [trip, { ...trip, id: "trip-2" }], ORIGIN);
+    const graph = scheduleJsonLd({
+      shop,
+      trips: [trip, { ...trip, id: "trip-2" }],
+      origin: ORIGIN,
+    });
     expect(graph["@type"]).toBe("ItemList");
     expect(graph.numberOfItems).toBe(2);
     const items = graph.itemListElement as JsonLdObject[];
@@ -380,7 +384,7 @@ describe("scheduleJsonLd", () => {
   });
 
   it("describes the shop alone when nothing is on the books, not a list of zero", () => {
-    const graph = scheduleJsonLd(shop, [], ORIGIN);
+    const graph = scheduleJsonLd({ shop, trips: [], origin: ORIGIN });
     expect(graph["@type"]).toBe("SportsActivityLocation");
     expect(graph.itemListElement).toBeUndefined();
   });
@@ -391,27 +395,63 @@ describe("scheduleJsonLd", () => {
       url: "https://diveday.example/s/blue-mantis/availability.json",
       encodingFormat: "application/json",
     };
-    const options = { availabilityUrl: feed.url };
-    expect(scheduleJsonLd(shop, [trip], ORIGIN, null, [], options).subjectOf).toEqual(feed);
-    expect(scheduleJsonLd(shop, [], ORIGIN, null, [], options).subjectOf).toEqual(feed);
+    expect(
+      scheduleJsonLd({
+        shop,
+        trips: [trip],
+        origin: ORIGIN,
+        aggregate: null,
+        reviews: [],
+        availabilityUrl: feed.url,
+      }).subjectOf,
+    ).toEqual(feed);
+    expect(
+      scheduleJsonLd({
+        shop,
+        trips: [],
+        origin: ORIGIN,
+        aggregate: null,
+        reviews: [],
+        availabilityUrl: feed.url,
+      }).subjectOf,
+    ).toEqual(feed);
     // An opted-out shop's document is a 404, so the graph must not name it.
     expect(
-      scheduleJsonLd(shop, [trip], ORIGIN, null, [], { availabilityUrl: null }).subjectOf,
+      scheduleJsonLd({
+        shop,
+        trips: [trip],
+        origin: ORIGIN,
+        aggregate: null,
+        reviews: [],
+        availabilityUrl: null,
+      }).subjectOf,
     ).toBeUndefined();
-    expect(scheduleJsonLd(shop, [trip], ORIGIN).subjectOf).toBeUndefined();
+    expect(scheduleJsonLd({ shop, trips: [trip], origin: ORIGIN }).subjectOf).toBeUndefined();
     // And the feed never rides inside a departure's own organizer node.
-    const items = scheduleJsonLd(shop, [trip], ORIGIN, null, [], options)
-      .itemListElement as JsonLdObject[];
+    const items = scheduleJsonLd({
+      shop,
+      trips: [trip],
+      origin: ORIGIN,
+      aggregate: null,
+      reviews: [],
+      availabilityUrl: feed.url,
+    }).itemListElement as JsonLdObject[];
     expect(at(items[0], "item.organizer.subjectOf")).toBeUndefined();
   });
 
   it("omits review when the page passes none", () => {
-    expect(scheduleJsonLd(shop, [trip], ORIGIN).review).toBeUndefined();
-    expect(scheduleJsonLd(shop, [], ORIGIN).review).toBeUndefined();
+    expect(scheduleJsonLd({ shop, trips: [trip], origin: ORIGIN }).review).toBeUndefined();
+    expect(scheduleJsonLd({ shop, trips: [], origin: ORIGIN }).review).toBeUndefined();
   });
 
   it("publishes the page's reviews on the ItemList when there are upcoming trips", () => {
-    const graph = scheduleJsonLd(shop, [trip], ORIGIN, null, [review]);
+    const graph = scheduleJsonLd({
+      shop,
+      trips: [trip],
+      origin: ORIGIN,
+      aggregate: null,
+      reviews: [review],
+    });
     expect(graph["@type"]).toBe("ItemList");
     expect(graph.review).toEqual([
       {
@@ -425,7 +465,13 @@ describe("scheduleJsonLd", () => {
   });
 
   it("publishes the page's reviews on the bare shop node when there are no upcoming trips", () => {
-    const graph = scheduleJsonLd(shop, [], ORIGIN, null, [review]);
+    const graph = scheduleJsonLd({
+      shop,
+      trips: [],
+      origin: ORIGIN,
+      aggregate: null,
+      reviews: [review],
+    });
     expect(graph["@type"]).toBe("SportsActivityLocation");
     expect(graph.review).toEqual([
       {
@@ -442,13 +488,23 @@ describe("scheduleJsonLd", () => {
     // With no address every Event is omitted, and an ItemList of zero is the
     // same noise an empty schedule is — the shop node already says "this
     // operator exists, with nothing on the books".
-    const graph = scheduleJsonLd(addresslessShop, [trip, { ...trip, id: "trip-2" }], ORIGIN);
+    const graph = scheduleJsonLd({
+      shop: addresslessShop,
+      trips: [trip, { ...trip, id: "trip-2" }],
+      origin: ORIGIN,
+    });
     expect(graph["@type"]).toBe("SportsActivityLocation");
     expect(graph.itemListElement).toBeUndefined();
   });
 
   it("never threads reviews into a per-trip Event's organizer", () => {
-    const graph = scheduleJsonLd(shop, [trip], ORIGIN, null, [review]);
+    const graph = scheduleJsonLd({
+      shop,
+      trips: [trip],
+      origin: ORIGIN,
+      aggregate: null,
+      reviews: [review],
+    });
     const items = graph.itemListElement as JsonLdObject[];
     expect(at(items[0], "item.organizer.review")).toBeUndefined();
   });

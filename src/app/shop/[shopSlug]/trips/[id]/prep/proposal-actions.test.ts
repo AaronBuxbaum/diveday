@@ -210,7 +210,7 @@ describe("confirmProposedGearUnits", () => {
 
   it("reserves nothing on a cancelled departure", async () => {
     const { db, shop, tripId, picks } = await context();
-    await setTripStatus(db, shop.id, tripId, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId, status: "cancelled" });
     expect(await confirmProposedGearUnits({ tripId, picks: picks.map(only) })).toEqual({
       ok: false,
       reason: "invalid",

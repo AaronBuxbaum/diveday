@@ -45,6 +45,9 @@ async function uncountDawnBoatCrew(db: AppDb, shopId: string): Promise<void> {
       .where(eq(rollCallEventsBothSubjects.tripId, dawn.id));
 }
 
+type ShopDay = { id: string; timezone: string };
+const ownDay = (shop: ShopDay) => ({ shopId: shop.id, timeZone: shop.timezone });
+
 describe("day close-out (in-memory PGlite)", () => {
   // One hydration for the file, one rolled-back transaction per test. Every
   // test here reads the evening and writes only the rows it then reads back;
@@ -59,7 +62,7 @@ describe("day close-out (in-memory PGlite)", () => {
     const { db, shop } = shared;
 
     const now = new Date(nowMs() + 60 * 60 * 1000); // 10:30 AM
-    const state = await getDayCloseout(db, shop.id, shop.timezone, now);
+    const state = await getDayCloseout(db, { ...ownDay(shop), now });
     expect(state.shopDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     // The seed always has a boat sailing today (demoTodayDepartureStart).
     expect(state.departures.length).toBeGreaterThan(0);
@@ -68,7 +71,7 @@ describe("day close-out (in-memory PGlite)", () => {
   it("seeds a completed local-day dive", async () => {
     const { db, shop } = shared;
     const now = new Date(nowMs() + 60 * 60 * 1000); // 10:30 AM
-    const state = await getDayCloseout(db, shop.id, shop.timezone, now);
+    const state = await getDayCloseout(db, { ...ownDay(shop), now });
     const completed = state.departures.find(
       (departure) => departure.title === DEMO_COMPLETED_TRIP_TITLE,
     );
@@ -82,7 +85,7 @@ describe("day close-out (in-memory PGlite)", () => {
 
   it("carries a crew photo onto its departure's settled station", async () => {
     const { db, shop } = shared;
-    const state = await getDayCloseout(db, shop.id, shop.timezone);
+    const state = await getDayCloseout(db, ownDay(shop));
     const completed = state.departures.find(
       (departure) => departure.title === DEMO_COMPLETED_TRIP_TITLE,
     );
@@ -98,7 +101,7 @@ describe("day close-out (in-memory PGlite)", () => {
     });
     if (!added.ok) throw new Error("crew photo should be accepted for a completed trip");
 
-    const refreshed = await getDayCloseout(db, shop.id, shop.timezone);
+    const refreshed = await getDayCloseout(db, ownDay(shop));
     expect(
       refreshed.departures.find((departure) => departure.tripId === completed.tripId)?.crewPhotos,
     ).toContainEqual(expect.objectContaining(added.photo));
@@ -155,7 +158,7 @@ describe("day close-out (in-memory PGlite)", () => {
       occurredAt: trip.startsAt,
     });
 
-    const state = await getDayCloseout(db, shop.id, shop.timezone);
+    const state = await getDayCloseout(db, ownDay(shop));
     const returned = state.departures.find((d) => d.tripId === trip.id);
     expect(returned?.status).toBe("unreconciled");
     expect(returned?.gapReason).toBe("after_dive_uncounted");
@@ -172,7 +175,7 @@ describe("day close-out (in-memory PGlite)", () => {
       const { db, shop } = shared;
       await uncountDawnBoatCrew(db, shop.id);
       const now = new Date(nowMs() + HOUR);
-      const state = await getDayCloseout(db, shop.id, shop.timezone, now);
+      const state = await getDayCloseout(db, { ...ownDay(shop), now });
       const completed = state.departures.find(
         (departure) => departure.title === DEMO_COMPLETED_TRIP_TITLE,
       );
@@ -215,7 +218,7 @@ describe("day close-out (in-memory PGlite)", () => {
       });
       vi.stubEnv("DIVEDAY_OFFLINE_ROLL_CALL_WITNESS", "1");
       try {
-        const state = await getDayCloseout(db, shop.id, shop.timezone, now);
+        const state = await getDayCloseout(db, { ...ownDay(shop), now });
         const departure = state.departures.find((item) => item.tripId === completed.tripId);
         expect(departure?.crew.every((member) => member.rollCall === undefined)).toBe(true);
       } finally {
@@ -247,7 +250,7 @@ describe("day close-out (in-memory PGlite)", () => {
       );
       await seedRollCallEvidence(db, boarded);
 
-      const counted = await getDayCloseout(db, shop.id, shop.timezone, now);
+      const counted = await getDayCloseout(db, { ...ownDay(shop), now });
       const withCrew = counted.departures.find(
         (departure) => departure.title === DEMO_COMPLETED_TRIP_TITLE,
       );
@@ -271,7 +274,7 @@ describe("day close-out (in-memory PGlite)", () => {
         occurredAt: new Date(completed.endsAt.getTime()),
       });
 
-      const undone = await getDayCloseout(db, shop.id, shop.timezone, now);
+      const undone = await getDayCloseout(db, { ...ownDay(shop), now });
       const afterUndo = undone.departures.find(
         (departure) => departure.title === DEMO_COMPLETED_TRIP_TITLE,
       );
@@ -281,12 +284,11 @@ describe("day close-out (in-memory PGlite)", () => {
 
     it("is tenant-safe: another shop's day never reaches this roster", async () => {
       const { db, shop, now } = await crewOfCompletedTrip();
-      const other = await getDayCloseout(
-        db,
-        "00000000-0000-4000-8000-000000000000",
-        shop.timezone,
+      const other = await getDayCloseout(db, {
+        shopId: "00000000-0000-4000-8000-000000000000",
+        timeZone: shop.timezone,
         now,
-      );
+      });
       expect(other.departures).toEqual([]);
     });
   });
@@ -301,7 +303,7 @@ describe("day close-out (in-memory PGlite)", () => {
       const { db, shop } = shared;
       await uncountDawnBoatCrew(db, shop.id);
       const now = new Date(nowMs() + HOUR);
-      const state = await getDayCloseout(db, shop.id, shop.timezone, now);
+      const state = await getDayCloseout(db, { ...ownDay(shop), now });
       const completed = state.departures.find(
         (departure) => departure.title === DEMO_COMPLETED_TRIP_TITLE,
       );
@@ -381,7 +383,7 @@ describe("day close-out (in-memory PGlite)", () => {
       await crewMark(late(40));
       // The evening's own answer, not a flag set by hand: one crew mark among
       // several leaves the crew half open.
-      const state = await getDayCloseout(db, shop.id, shop.timezone, late(45));
+      const state = await getDayCloseout(db, { ...ownDay(shop), now: late(45) });
       const departure = state.departures.find((entry) => entry.tripId === completed.tripId);
       if (!departure) throw new Error("completed trip missing");
       const station = assembleEveningClose([departure], late(45)).stations[0];
@@ -538,7 +540,7 @@ describe("day close-out (in-memory PGlite)", () => {
       ctx: Awaited<ReturnType<typeof boatThatSailedShort>>,
       tripId: string,
     ) => {
-      const state = await getDayCloseout(ctx.db, ctx.shop.id, ctx.shop.timezone, ctx.now);
+      const state = await getDayCloseout(ctx.db, { ...ownDay(ctx.shop), now: ctx.now });
       const departure = state.departures.find((row) => row.tripId === tripId);
       if (!departure) throw new Error("fixture departure missing from today's closeout");
       return departure;
@@ -622,7 +624,8 @@ describe("day close-out (in-memory PGlite)", () => {
         source: "live",
         occurredAt: new Date(now.getTime() - 6 * HOUR),
       });
-      expect(await standingArrivalStatus(db, shop.id, trip.id, seen.id)).toBe("arrived");
+      const seenSeat = { shopId: shop.id, tripId: trip.id, bookingId: seen.id };
+      expect(await standingArrivalStatus(db, seenSeat)).toBe("arrived");
 
       const marked = await markBookingNoShow(db, {
         shopId: shop.id,
@@ -633,7 +636,7 @@ describe("day close-out (in-memory PGlite)", () => {
       if (!marked.ok) throw new Error(`no-show refused: ${marked.reason}`);
       // The sighting is still on the trail; it simply does not answer this
       // question.
-      expect(await standingArrivalStatus(db, shop.id, trip.id, seen.id)).toBe("arrived");
+      expect(await standingArrivalStatus(db, seenSeat)).toBe("arrived");
 
       const after = await departureOf(ctx, trip.id);
       expect([after.booked, after.sailed]).toEqual([2, 1]);

@@ -114,9 +114,7 @@ export async function diveParticipationForTrip(
 /** The dives the crew's newest note says this seat sat out. */
 export async function satOutDives(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<ReadonlySet<number>> {
   const rows = await db
     .select({

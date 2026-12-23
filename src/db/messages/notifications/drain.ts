@@ -281,7 +281,13 @@ export async function drainNotificationRetries(
       summary.failed += 1;
       continue;
     }
-    const dispatch = await dispatchQueuedRetry(db, claimed, notification, provider, senders, now);
+    const dispatch = await dispatchQueuedRetry(db, {
+      claimed,
+      notification,
+      provider,
+      senders,
+      now,
+    });
     if (dispatch.suppressed) {
       await terminalizeStaleRetry(db, claimed.id);
       summary.failed += 1;

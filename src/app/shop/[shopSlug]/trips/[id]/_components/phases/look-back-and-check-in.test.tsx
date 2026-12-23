@@ -38,7 +38,11 @@ beforeEach(() => {
 it("reads Check-in's incident reports as this viewer and draws only the ones that exist", async () => {
   const props = { record, guests: null, quiet: null, buddies: null };
   const { unmount } = render(await CheckInPhase(props));
-  expect(reads.incidents).toHaveBeenCalledWith(record.context.db, "shop-1", "trip-1", "person-1");
+  expect(reads.incidents).toHaveBeenCalledWith(record.context.db, {
+    shopId: "shop-1",
+    tripId: "trip-1",
+    viewerPersonId: "person-1",
+  });
   expect(document.getElementById("incidents")).toBeNull();
   unmount();
   reads.incidents.mockResolvedValueOnce({

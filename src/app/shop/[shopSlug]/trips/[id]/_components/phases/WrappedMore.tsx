@@ -25,7 +25,7 @@ export async function WrappedMore({
   const { db, shop, session } = context;
   const personId = session.user.personId;
   // `null` when the shop has conservation off, or the trip was cancelled.
-  const conservation = await getTripConservationPanel(db, shop.id, tripId, personId);
+  const conservation = await getTripConservationPanel(db, { shopId: shop.id, tripId, personId });
   return (
     // The header's Activity row links to `#trip-activity`, and What happened's
     // Left aboard row to `#found-aboard`, inside this card: the card opens for them.

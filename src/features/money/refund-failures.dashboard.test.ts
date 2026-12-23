@@ -62,7 +62,11 @@ async function seatPaidThroughOneCheckout(isDeposit = false) {
     .update(checkoutsOfEitherPurpose)
     .set({ stripePaymentIntentId: "pi_dash", isDeposit })
     .where(eq(checkoutsOfEitherPurpose.id, started.checkout.id));
-  await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, PRICE, 0);
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: started.checkout.stripeSessionId,
+    settledTotalCents: PRICE,
+    settledTaxCents: 0,
+  });
   const tell = {
     refunded: async (cumulativeCents: number) => {
       advanceClock();

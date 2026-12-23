@@ -241,14 +241,13 @@ describe("seeded history crew", () => {
     const { db, shop } = await seededShopContext({ history: true });
     const { getSafetyMonth } = await import("@/features/safety/safety-report/store");
     const now = nowDate();
-    const report = await getSafetyMonth(
-      db,
-      shop.id,
-      new Date(now.getTime() - 450 * DAY_MS),
+    const report = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from: new Date(now.getTime() - 450 * DAY_MS),
+      to: now,
+      timeZone: shop.timezone,
       now,
-      shop.timezone,
-      now,
-    );
+    });
     expect(report.crewSailings).toBeGreaterThan(0);
     expect(report.unknownCredentialSailings).toBe(0);
     expect(report.unrecordedSailings).toBe(0);
@@ -283,7 +282,13 @@ describe("seeded history crew", () => {
 
     const today = utcToWallTime(now, shop.timezone);
     const { from, to } = shopMonthBounds({ year: today.year, month: today.month }, shop.timezone);
-    const current = await getSafetyMonth(db, shop.id, from, to, shop.timezone, now);
+    const current = await getSafetyMonth(db, {
+      shopId: shop.id,
+      from,
+      to,
+      timeZone: shop.timezone,
+      now,
+    });
     const members = await db
       .select({ fullName: peopleWithRemoved.fullName })
       .from(peopleWithRemoved)

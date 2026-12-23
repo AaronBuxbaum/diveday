@@ -42,10 +42,16 @@ describe("boat papers activity", () => {
   it("names each changed field with its old and new value, and the staffer", async () => {
     const { db, shop } = ctx;
     const staff = await actor();
-    const boat = await createBoat(db, shop.id, "Logged Hull", 10, null, {
-      ...CLEAR,
-      certifiedPassengers: 12,
-      inspectionDueOn: "2030-06-01",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Logged Hull",
+      capacity: 10,
+      description: null,
+      papers: {
+        ...CLEAR,
+        certifiedPassengers: 12,
+        inspectionDueOn: "2030-06-01",
+      },
     });
     const saved = await editBoatWithinCertificate(db, {
       shopId: shop.id,
@@ -73,9 +79,15 @@ describe("boat papers activity", () => {
   it("says a value was cleared, and writes nothing for a save that changes no paper", async () => {
     const { db, shop } = ctx;
     const staff = await actor();
-    const boat = await createBoat(db, shop.id, "Quiet Hull", 10, null, {
-      ...CLEAR,
-      coiExpiresOn: "2031-01-01",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Quiet Hull",
+      capacity: 10,
+      description: null,
+      papers: {
+        ...CLEAR,
+        coiExpiresOn: "2031-01-01",
+      },
     });
     const save = (coiExpiresOn: string | null, capacity: number) =>
       editBoatWithinCertificate(db, {
@@ -106,7 +118,7 @@ describe("boat papers activity", () => {
   it("writes nothing when the save is refused", async () => {
     const { db, shop } = ctx;
     const staff = await actor();
-    const boat = await createBoat(db, shop.id, "Refused Hull", 10);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Refused Hull", capacity: 10 });
     const saved = await editBoatWithinCertificate(db, {
       shopId: shop.id,
       boatId: boat.id,
@@ -125,15 +137,14 @@ describe("boat papers activity", () => {
   it("names the papers a new boat starts with", async () => {
     const { db, shop } = ctx;
     const staff = await actor();
-    await createBoat(
-      db,
-      shop.id,
-      "New Hull",
-      10,
-      null,
-      { ...CLEAR, certifiedTotalPersons: 14 },
-      staff.id,
-    );
+    await createBoat(db, {
+      shopId: shop.id,
+      name: "New Hull",
+      capacity: 10,
+      description: null,
+      papers: { ...CLEAR, certifiedTotalPersons: 14 },
+      actorPersonId: staff.id,
+    });
     expect(await lines(shop.id)).toEqual([
       {
         actor: staff.name,

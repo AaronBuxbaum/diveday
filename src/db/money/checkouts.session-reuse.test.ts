@@ -534,7 +534,7 @@ describe("startBookingCheckout", () => {
       provider,
     );
     if (!first.ok) throw new Error("first checkout failed");
-    await markCheckoutPaidBySessionId(db, first.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: first.checkout.stripeSessionId });
 
     await reprice(db, shop.id, reef, { priceCents: 21_000 });
     await startBookingCheckout(db, startInput(shop.id, reef.id, bookingIds), provider);

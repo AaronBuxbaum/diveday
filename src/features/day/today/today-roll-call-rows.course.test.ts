@@ -1,17 +1,15 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripScheduleDays, tripsWithDeleted } from "@/db/schema";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
   HOUR,
   returnedTrip,
 } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
-const EN = staffTranslator("en-US");
 const ctx = fileScopedShopContext();
 
 /**
@@ -50,7 +48,7 @@ describe("a blocked diver aboard a course that meets a fortnight apart", () => {
       bookingIds,
       meetingDay: 1,
     });
-    const work = await getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, EN);
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.outTripIds).toContain(trip.id);
     expect(
       work.actions

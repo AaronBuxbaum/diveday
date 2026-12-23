@@ -61,7 +61,9 @@ describe("checkout completion", () => {
     );
     if (!start.ok) throw new Error("checkout start failed");
 
-    const completed = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     expect(completed?.status).toBe("completed");
     expect(completed?.completedAt).not.toBeNull();
 
@@ -94,12 +96,10 @@ describe("checkout completion", () => {
     // Asked: 18000 + 18000 + 6000 gear = 42000. Stripe collected 10% less.
     expect(start.checkout.totalCents).toBe(42_000);
 
-    const completed = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      37_800,
-    );
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: 37_800,
+    });
     expect(completed?.settledTotalCents).toBe(37_800);
 
     // 24000/42000 and 18000/42000 of 37800 — and the two sum to exactly what
@@ -121,7 +121,10 @@ describe("checkout completion", () => {
     if (!start.ok) throw new Error("checkout start failed");
 
     // An odd settled total across two equal shares: someone gets the extra cent.
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, undefined, 33_333);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: 33_333,
+    });
     const amounts = await Promise.all(
       bookingIds.map(
         async (bookingId) => (await getBookingPayment(db, shop.id, bookingId))?.amountCents ?? 0,
@@ -149,12 +152,10 @@ describe("checkout completion", () => {
     expect(start.checkout.totalCents).toBe(REEF_PRICE_CENTS * 2);
 
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const completed = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      REEF_PRICE_CENTS * 2 + 50_000,
-    );
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: REEF_PRICE_CENTS * 2 + 50_000,
+    });
     expect(logged).toHaveBeenCalledTimes(1);
     expect(String(logged.mock.calls[0]?.[0])).toContain("checkout.settled_total_over_asked");
     logged.mockRestore();
@@ -181,7 +182,9 @@ describe("checkout completion", () => {
     );
     if (!start.ok) throw new Error("checkout start failed");
 
-    const completed = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     // No settled figure exists, and none is invented — a completion is never
     // refused or recorded as zero over a missing total.
     expect(completed?.settledTotalCents).toBeNull();
@@ -225,7 +228,9 @@ describe("checkout completion", () => {
     if (!start.ok) throw new Error("checkout start failed");
     expect(start.checkout.totalCents).toBe(42_000);
 
-    const completed = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     // Stripe still reported nothing, so nothing is claimed as its evidence —
     // `settledTotalCents` stays null and a later delivery carrying a real
     // figure can still backfill it.
@@ -279,7 +284,9 @@ describe("checkout completion", () => {
     expect(start.checkout.promoCode).toBe(tripPromo.code);
     expect(start.checkout.appliedDiscountPercent).toBe(25);
 
-    const completed = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     // Stripe reported nothing, so nothing is claimed as its evidence.
     expect(completed?.settledTotalCents).toBeNull();
 
@@ -320,7 +327,7 @@ describe("checkout completion", () => {
     expect(start.checkout.appliedDiscountPercent).toBeNull();
     expect(start.checkout.dealId).toBeNull();
 
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     for (const bookingId of bookingIds) {
       expect((await getBookingPayment(db, shop.id, bookingId))?.amountCents).toBe(REEF_PRICE_CENTS);
     }
@@ -393,12 +400,10 @@ describe("checkout completion", () => {
 
     // Stripe says it took $300 of the $360 asked, not the $180 a 50% code
     // would imply.
-    const completed = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      30_000,
-    );
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: 30_000,
+    });
     expect(completed?.settledTotalCents).toBe(30_000);
     for (const bookingId of bookingIds) {
       expect((await getBookingPayment(db, shop.id, bookingId))?.amountCents).toBe(15_000);
@@ -417,7 +422,10 @@ describe("checkout completion", () => {
 
     // ¥36,000 asked, ¥32,401 settled — the odd yen goes to exactly one diver;
     // there is no sub-unit to hide it in (docs ADR 20260731-shop-currency).
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, undefined, 32_401);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: 32_401,
+    });
     const amounts = await Promise.all(
       bookingIds.map(
         async (bookingId) => (await getBookingPayment(db, shop.id, bookingId))?.amountCents ?? 0,
@@ -441,7 +449,9 @@ describe("checkout completion", () => {
     if (!start.ok) throw new Error("checkout start failed");
     await cancelBooking(db, shop.id, bookingIds[0]);
 
-    const completed = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     // The checkout itself still completes — a retried webhook delivery must
     // not reprocess it — but the cancelled booking is never marked paid.
     expect(completed?.status).toBe("completed");
@@ -466,7 +476,9 @@ describe("checkout completion", () => {
     if (!start.ok) throw new Error("checkout start failed");
     await markCheckoutExpiredBySessionId(db, start.checkout.stripeSessionId);
 
-    const result = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const result = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     expect(result).toBeNull();
     const [row] = await db
       .select()
@@ -485,14 +497,18 @@ describe("checkout completion", () => {
       fakeCheckout(),
     );
     if (!start.ok) throw new Error("checkout start failed");
-    const first = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
-    const second = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const first = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
+    const second = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     expect(second?.completedAt).toEqual(first?.completedAt);
   });
 
   it("ignores an unknown session id", async () => {
     const { db } = await checkoutContext();
-    expect(await markCheckoutPaidBySessionId(db, "cs_unknown")).toBeNull();
+    expect(await markCheckoutPaidBySessionId(db, { stripeSessionId: "cs_unknown" })).toBeNull();
     expect(await markCheckoutExpiredBySessionId(db, "cs_unknown")).toBeNull();
   });
 
@@ -509,7 +525,10 @@ describe("checkout completion", () => {
     if (!start.ok) throw new Error("checkout start failed");
 
     expect(
-      await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, "acct_evil"),
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: start.checkout.stripeSessionId,
+        expectedAccountId: "acct_evil",
+      }),
     ).toBeNull();
     expect(
       await markCheckoutExpiredBySessionId(db, start.checkout.stripeSessionId, "acct_evil"),
@@ -519,11 +538,10 @@ describe("checkout completion", () => {
     }
 
     // The real account still works.
-    const completed = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      "acct_test",
-    );
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+    });
     expect(completed?.status).toBe("completed");
   });
 
@@ -535,7 +553,7 @@ describe("checkout completion", () => {
       fakeCheckout(),
     );
     if (!start.ok) throw new Error("checkout start failed");
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     expect(await markCheckoutExpiredBySessionId(db, start.checkout.stripeSessionId)).toBeNull();
     const payment = await getBookingPayment(db, shop.id, bookingIds[0]);
     expect(payment?.status).toBe("paid");
@@ -563,7 +581,9 @@ describe("checkout completion", () => {
       expect(await getBookingPayment(db, shop.id, bookingId)).toBeNull();
     }
 
-    const replayed = await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    const replayed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+    });
     expect(replayed?.status).toBe("completed");
     for (const bookingId of bookingIds) {
       const payment = await getBookingPayment(db, shop.id, bookingId);
@@ -583,30 +603,26 @@ describe("checkout completion", () => {
 
     // A first delivery with no total at all (an odd payload, an internal
     // repair run) settles the bookings at the asked price…
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     expect((await getBookingPayment(db, shop.id, bookingIds[0]))?.amountCents).toBe(
       REEF_PRICE_CENTS,
     );
 
     // …and a later one carrying Stripe's figure repairs both the checkout and
     // the per-booking amounts.
-    const repaired = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      30_000,
-    );
+    const repaired = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: 30_000,
+    });
     expect(repaired?.settledTotalCents).toBe(30_000);
     expect((await getBookingPayment(db, shop.id, bookingIds[0]))?.amountCents).toBe(15_000);
 
     // A third delivery claiming something else never overwrites the recorded
     // evidence — the first settled figure stands.
-    const replayed = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      1,
-    );
+    const replayed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: 1,
+    });
     expect(replayed?.settledTotalCents).toBe(30_000);
     expect((await getBookingPayment(db, shop.id, bookingIds[0]))?.amountCents).toBe(15_000);
   });
@@ -621,7 +637,7 @@ describe("checkout completion", () => {
       fakeCheckout(),
     );
     if (!start.ok) throw new Error("checkout start failed");
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
 
     const refundedBookingId = bookingIds[0];
     if (!refundedBookingId) throw new Error("expected at least one booking");
@@ -636,7 +652,7 @@ describe("checkout completion", () => {
     });
 
     // A delayed/duplicate delivery of the same "paid" event arrives late.
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
 
     const payment = await getBookingPayment(db, shop.id, refundedBookingId);
     expect(payment?.status).toBe("refunded");

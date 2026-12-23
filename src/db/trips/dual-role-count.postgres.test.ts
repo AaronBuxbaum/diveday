@@ -115,7 +115,11 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
       if (!manifest) throw new Error("manifest missing");
       const live = headCountView({ manifest, checkpoint, isDeparture: checkpoint === "departure" });
       expect(live.overTotalPersons).toBeNull();
-      const payload = serializeManifests([manifest], shop, () => "");
+      const payload = serializeManifests({
+        manifests: [manifest],
+        shop,
+        resolveBlockerText: () => "",
+      });
       const offline = offlineTripView(
         {
           snapshot: {
@@ -179,7 +183,7 @@ describePostgres("#4308 supported dual-role writes on real Postgres", () => {
     const offlineConflict = offlineTripView(
       {
         snapshot: {
-          ...serializeManifests([conflict], shop, () => ""),
+          ...serializeManifests({ manifests: [conflict], shop, resolveBlockerText: () => "" }),
           version: OFFLINE_MANIFEST_RECORD_VERSION,
           snapshotId: "conflict-4308",
           savedAt: nowDate().toISOString(),

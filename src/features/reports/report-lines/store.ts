@@ -112,19 +112,28 @@ function payoutWindow(
 
 export async function getMonthMoneyDetail(
   db: DbExecutor,
-  shopId: string,
-  startUtc: Date,
-  endUtc: Date,
-  now: Date,
-  /** The shop's currency and zone: imported history is counted in that currency, by its own calendar day. */
-  shopMoney: { currency: string; timeZone: string },
-  /**
-   * The calendar month a payout's arrival day is read against. Stripe states
-   * that day at UTC midnight, so payouts are read over the month's UTC
-   * calendar bounds rather than the shop's: a shop's month starts hours after
-   * a payout that arrives on its first day. Absent, the month's own bounds.
-   */
-  payoutMonth?: { year: number; month: number },
+  {
+    shopId,
+    startUtc,
+    endUtc,
+    now,
+    shopMoney,
+    payoutMonth,
+  }: {
+    shopId: string;
+    startUtc: Date;
+    endUtc: Date;
+    now: Date;
+    /** The shop's currency and zone: imported history is counted in that currency, by its own calendar day. */
+    shopMoney: { currency: string; timeZone: string };
+    /**
+     * The calendar month a payout's arrival day is read against. Stripe states
+     * that day at UTC midnight, so payouts are read over the month's UTC
+     * calendar bounds rather than the shop's: a shop's month starts hours after
+     * a payout that arrives on its first day. Absent, the month's own bounds.
+     */
+    payoutMonth?: { year: number; month: number };
+  },
 ): Promise<MonthMoneyDetail> {
   const [lines, packageDivesOwed, divers, out, payouts, buddyReferrers, counter] = await queryAll(
     db,

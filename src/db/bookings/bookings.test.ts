@@ -341,7 +341,7 @@ describe("createBooking (in-memory PGlite)", () => {
     expect(unknown).toEqual({ ok: false, reason: "trip_unavailable" });
 
     const { setTripStatus } = await import("@/db/trips/trips");
-    await setTripStatus(db, shop.id, open.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
     const onCancelled = await bookVisitor(db, shop.id, open.id);
     expect(onCancelled).toEqual({ ok: false, reason: "trip_unavailable" });
   });
@@ -730,12 +730,28 @@ describe("getBookingForTrip (the confirmation panel's read)", () => {
       .returning();
     if (!other) throw new Error("second shop setup failed");
 
-    const found = await getBookingForTrip(db, shop.id, open.id, booked.bookingId);
+    const found = await getBookingForTrip(db, {
+      shopId: shop.id,
+      tripId: open.id,
+      bookingId: booked.bookingId,
+    });
     expect(found?.person.fullName).toBe("Nora Quinn");
-    expect(await getBookingForTrip(db, other.id, open.id, booked.bookingId)).toBeNull();
+    expect(
+      await getBookingForTrip(db, {
+        shopId: other.id,
+        tripId: open.id,
+        bookingId: booked.bookingId,
+      }),
+    ).toBeNull();
 
     await cancelBooking(db, shop.id, booked.bookingId);
-    expect(await getBookingForTrip(db, shop.id, open.id, booked.bookingId)).toBeNull();
+    expect(
+      await getBookingForTrip(db, {
+        shopId: shop.id,
+        tripId: open.id,
+        bookingId: booked.bookingId,
+      }),
+    ).toBeNull();
   });
 });
 

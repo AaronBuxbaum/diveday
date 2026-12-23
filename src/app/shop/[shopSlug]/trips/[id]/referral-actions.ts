@@ -24,7 +24,7 @@ export const referralStudentAction = defineAction({
     const { db, shopId, personId } = ctx;
     const bookingId = fields.bookingId;
     if (!uuidParam(tripId) || !uuidParam(bookingId)) return land(back);
-    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId, tripId, bookingId, back });
     const base = { shopId, bookingId, staffPersonId: personId };
     const paper = parseReferralPaper(fields.paper);
     const outcome =

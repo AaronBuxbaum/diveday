@@ -341,7 +341,11 @@ describe("complimentary non-diving classroom recovery", () => {
       .update(bookings)
       .set({ status: "cancelled" })
       .where(eq(bookings.tripId, confirm.tripId));
-    const preview = await getDiverMergePreview(db, shop.id, source, survivor);
+    const preview = await getDiverMergePreview(db, {
+      shopId: shop.id,
+      personId: source,
+      survivorId: survivor,
+    });
     const merged = await mergeDiverRecords({
       db,
       shopId: shop.id,

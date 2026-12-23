@@ -35,7 +35,12 @@ export async function MergeDiverPageBody({
     notice === "merge-booking-conflict" ? (uuidParam(trip ?? "") ?? null) : null;
   // The pair the duplicate check matched on the name alone may get a desk
   // assist, never once a refusal already says the merge cannot happen.
-  const page = await getDiverMergePage(db, shop.id, personId, survivorId, conflictTripId);
+  const page = await getDiverMergePage(db, {
+    shopId: shop.id,
+    personId,
+    survivorId,
+    conflictTripId,
+  });
   if (!page) notFound();
   const { preview, conflictTrip, canAssist } = page;
   if (preview.refusal === "already_merged") {

@@ -97,7 +97,7 @@ async function composeTripPacket({
   // **The overview resolves alone, first.** It is the cheapest read and the
   // one that answers "is this departure still there", so the day's paper can
   // lose a boat without losing the rest of the stack.
-  const details = await getTripOverview(db, shop, tripId, session.user.personId);
+  const details = await getTripOverview(db, { shop, tripId, actorPersonId: session.user.personId });
   if (!details) return null;
 
   // **Ids scoped to this departure.** The day's document holds one of these

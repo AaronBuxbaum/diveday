@@ -452,9 +452,11 @@ export async function hasStepUp(
  */
 export async function getAccountSecurityPage(
   db: AppDb,
-  personId: string,
-  shopId: string,
-  accountSessionId?: string,
+  {
+    personId,
+    shopId,
+    accountSessionId,
+  }: { personId: string; shopId: string; accountSessionId?: string },
 ) {
   const [person] = await db
     .select({

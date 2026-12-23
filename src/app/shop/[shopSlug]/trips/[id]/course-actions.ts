@@ -71,7 +71,7 @@ export const certifyDiverFromRosterAction = defineAction({
     const db = ctx.db;
     // The row posts its own booking; one from another departure of this shop is
     // not this roster's to certify from.
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     // **An intro session certifies nobody**. The roster draws no Certify control on one, but a post
     // reaches this regardless, and a forged `award=open_water` on a DSD would otherwise land a
     // verified card the booking gate trusts.
@@ -81,7 +81,7 @@ export const certifyDiverFromRosterAction = defineAction({
     // **The card lands on the student this seat holds**: the person is read from the diver's seat,
     // shop- and trip-scoped, never from the posted `personId`. A snorkeler or a rider is not a
     // student, and a held seat certifies nobody; a forged post is refused.
-    const personId = await studentOnSeat(db, s.user.shopId, tripId, bookingId);
+    const personId = await studentOnSeat(db, { shopId: s.user.shopId, tripId, bookingId });
     if (!personId || personId !== fields.personId) {
       return land(back, "certify-failed", { extra: { bid: bookingId } });
     }
@@ -169,7 +169,7 @@ export const saveCourseNextStepAction = defineAction({
     const bookingId = fields.bookingId;
     if (!uuidParam(tripId) || !uuidParam(bookingId)) return land(back);
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
 
     const outcome = await recordCourseNextStep(db, {
       shopId: s.user.shopId,
@@ -205,7 +205,7 @@ export const setCourseMaterialsDoneAction = defineAction({
     const bookingId = fields.bookingId;
     if (!uuidParam(tripId) || !uuidParam(bookingId)) return land(back);
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
 
     const outcome = await recordCourseMaterialsDone(db, {
       shopId: s.user.shopId,
@@ -239,7 +239,7 @@ export const setCourseStepDoneAction = defineAction({
     const bookingId = fields.bookingId;
     if (!uuidParam(tripId) || !uuidParam(bookingId)) return land(back);
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     const outcome = await recordCourseStepDone(db, {
       shopId: s.user.shopId,
       bookingId,
@@ -284,13 +284,12 @@ export const recordPaperCourseFormAction = defineAction({
     const dbi = ctx.db;
     // The row posts its own booking; one from another departure is not this
     // roster's to record against.
-    await requireRosterBooking(
-      dbi,
-      s.user.shopId,
+    await requireRosterBooking(dbi, {
+      shopId: s.user.shopId,
       tripId,
       bookingId,
-      noticeUrl(back, "course-form-unavailable"),
-    );
+      back: noticeUrl(back, "course-form-unavailable"),
+    });
     const guardianName = fields.guardianName.trim();
     const guardianRelationship = fields.guardianRelationship.trim();
     const recorded = await recordPaperCourseForm(dbi, {

@@ -84,9 +84,9 @@ describe("an open after-dive count at sea (issue #2925)", () => {
     ]);
 
     const statusAt = async (at: Date) =>
-      (await getDayCloseout(db, shop.id, shop.timezone, at)).departures.find(
-        (d) => d.tripId === trip.id,
-      );
+      (
+        await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, now: at })
+      ).departures.find((d) => d.tripId === trip.id);
     const counting = await statusAt(now);
     expect([counting?.status, counting?.diveNumber]).toEqual(["still_out", 1]);
     const abandoned = await statusAt(new Date(markedAt.getTime() + 20 * 60 * 1000));

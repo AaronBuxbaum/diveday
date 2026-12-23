@@ -78,7 +78,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       occurredAt: nowDate(),
     });
     expect(crewBoarded).toMatchObject({ ok: true });
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(doc).not.toBeNull();
     if (!doc) throw new Error("unreachable");
 
@@ -105,7 +109,12 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       ),
     ).toBe(true);
 
-    const again = await getIncidentExport(db, shop.id, reef.id, staff.id, nowDate());
+    const again = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: nowDate(),
+    });
     expect(again?.contentHash).toBe(doc.contentHash);
   });
 
@@ -116,7 +125,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     const night = trips.find((trip) => trip.title.startsWith("Night Dive — City of Washington"));
     if (!night) throw new Error("demo night trip missing");
 
-    const doc = await getIncidentExport(db, shop.id, night.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: night.id,
+      generatedByPersonId: staff.id,
+    });
     expect(doc).not.toBeNull();
     if (!doc) throw new Error("unreachable");
 
@@ -132,7 +145,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     const items = await listChecklistItems(db, shop.id);
     expect(items.length).toBeGreaterThan(0); // seedPreDepartureChecklist
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(doc).not.toBeNull();
     if (!doc) throw new Error("unreachable");
     expect(doc.preDepartureCheck.map((entry) => entry.label)).toEqual(
@@ -149,7 +166,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       status: "checked",
     });
     expect(checked.ok).toBe(true);
-    const after = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const after = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     const entry = after?.preDepartureCheck.find((row) => row.label === items[0].label);
     expect(entry?.checked).toBe(true);
     expect(entry?.recordedByName).toBeTruthy();
@@ -174,7 +195,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     expect(recorded.ok).toBe(true);
     await deleteChecklistItem(db, { shopId: shop.id, personId: staff.id, itemId: created.id });
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     const entry = doc?.preDepartureCheck.find((row) => row.label === "Test: liferaft checked");
     expect(entry).toBeDefined();
     expect(entry?.checked).toBe(true);
@@ -196,7 +221,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       medicalAnswers: referralAnswers,
     });
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     const serialized = JSON.stringify(doc);
     const flaggedPrompt = RSTC_QUESTIONNAIRE.questions.find((q) => q.id === "q3")?.prompt;
     expect(flaggedPrompt).toBeDefined();
@@ -221,7 +250,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       .set({ signatureMethod: "in_person_attested", recordedByPersonId: staff.id })
       .where(eq(waiverRecords.bookingId, first.booking.id));
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(doc?.roster.find((entry) => entry.bookingId === first.booking.id)?.waiver).toMatchObject(
       {
         signatureMethod: "in_person_attested",
@@ -248,13 +281,23 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
     });
     if (!rivalTrip) throw new Error("rival trip insert failed");
 
-    await expect(getIncidentExport(db, shop.id, rivalTrip.id, staff.id)).resolves.toBeNull();
+    await expect(
+      getIncidentExport(db, {
+        shopId: shop.id,
+        tripId: rivalTrip.id,
+        generatedByPersonId: staff.id,
+      }),
+    ).resolves.toBeNull();
   });
 
   it("adversarial: a generator who is not one of this shop's people resolves to null", async () => {
     const { db, shop, reef } = await exportContext();
     await expect(
-      getIncidentExport(db, shop.id, reef.id, "00000000-0000-0000-0000-000000000000"),
+      getIncidentExport(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        generatedByPersonId: "00000000-0000-0000-0000-000000000000",
+      }),
     ).resolves.toBeNull();
   });
 
@@ -262,9 +305,13 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
   it("refuses to assemble the document for anyone but an owner", async () => {
     const { db, shop, reef, staff, nonOwner } = await exportContext();
     // Refused by returning nothing rather than a partial document.
-    await expect(getIncidentExport(db, shop.id, reef.id, nonOwner.id)).resolves.toBeNull();
+    await expect(
+      getIncidentExport(db, { shopId: shop.id, tripId: reef.id, generatedByPersonId: nonOwner.id }),
+    ).resolves.toBeNull();
     // The owner still gets it, so this is a role gate and not a broken reader.
-    await expect(getIncidentExport(db, shop.id, reef.id, staff.id)).resolves.not.toBeNull();
+    await expect(
+      getIncidentExport(db, { shopId: shop.id, tripId: reef.id, generatedByPersonId: staff.id }),
+    ).resolves.not.toBeNull();
   });
 
   it("attributes a reviewed certification to the staff member who certified it", async () => {
@@ -288,7 +335,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
       }),
     ).resolves.toMatchObject({ ok: true });
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     expect(
       doc?.roster
         .find((entry) => entry.bookingId === first.booking.id)
@@ -306,13 +357,28 @@ describe("the departure log's roster changes and incident reports", () => {
     // printings changed the version-2 code under unchanged records.
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
-    const first = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(30));
+    const first = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30),
+    });
     const unsent = first?.roster.find((entry) => entry.waiver?.state === "not_sent");
     if (!unsent) throw new Error("expected a seat with no waiver");
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: unsent.bookingId });
     if (!issued.ok) throw new Error("expected waiver link");
-    const before = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(30));
-    const after = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(120));
+    const before = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30),
+    });
+    const after = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(120),
+    });
     const stateOf = (doc: typeof before) =>
       doc?.roster.find((entry) => entry.bookingId === unsent.bookingId)?.waiver?.state;
     expect(stateOf(before)).toBe("awaiting_signature");
@@ -325,7 +391,12 @@ describe("the departure log's roster changes and incident reports", () => {
     // two printings stopped governing, and the seat read "not sent".
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
-    const first = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(30));
+    const first = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30),
+    });
     const unsent = first?.roster.find((entry) => entry.waiver?.state === "not_sent");
     if (!unsent) throw new Error("expected a seat with no waiver");
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: unsent.bookingId });
@@ -341,8 +412,18 @@ describe("the departure log's roster changes and incident reports", () => {
       .update(waiverRecords)
       .set({ signedAt, completedAt: signedAt })
       .where(eq(waiverRecords.bookingId, unsent.bookingId));
-    const before = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(30));
-    const after = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(120));
+    const before = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30),
+    });
+    const after = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(120),
+    });
     const stateOf = (doc: typeof before) =>
       doc?.roster.find((entry) => entry.bookingId === unsent.bookingId)?.waiver?.state;
     expect(stateOf(before)).toBe("complete");
@@ -354,7 +435,12 @@ describe("the departure log's roster changes and incident reports", () => {
   it("names the release that stood at the cutoff, not one signed after the boat left (issue #3002)", async () => {
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
-    const first = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(30));
+    const first = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30),
+    });
     const unsent = first?.roster.find((entry) => entry.waiver?.state === "not_sent");
     if (!unsent) throw new Error("expected a seat with no waiver");
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: unsent.bookingId });
@@ -413,13 +499,12 @@ describe("the departure log's roster changes and incident reports", () => {
       .returning();
     if (!signedLater) throw new Error("re-signed record insert returned no row");
 
-    const printedLater = await getIncidentExport(
-      db,
-      shop.id,
-      reef.id,
-      staff.id,
-      minutes(30 * 24 * 60),
-    );
+    const printedLater = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30 * 24 * 60),
+    });
     const governing = printedLater?.roster.find(
       (entry) => entry.bookingId === unsent.bookingId,
     )?.waiver;
@@ -432,7 +517,12 @@ describe("the departure log's roster changes and incident reports", () => {
   it("reads a seat at its own departure mark when the boat sailed late (issue #3002)", async () => {
     const { db, shop, reef, staff } = await exportContext();
     const minutes = (n: number) => new Date(reef.startsAt.getTime() + n * 60_000);
-    const first = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(30));
+    const first = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(30),
+    });
     const unsent = first?.roster.find((entry) => entry.waiver?.state === "not_sent");
     if (!unsent) throw new Error("expected a seat with no waiver");
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: unsent.bookingId });
@@ -449,7 +539,12 @@ describe("the departure log's roster changes and incident reports", () => {
       .where(eq(waiverRecords.bookingId, unsent.bookingId));
 
     // Not yet marked aboard: read at the scheduled start, she had not signed.
-    const unmarked = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(60));
+    const unmarked = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(60),
+    });
     expect(
       unmarked?.roster.find((entry) => entry.bookingId === unsent.bookingId)?.waiver?.state,
     ).toBe("not_sent");
@@ -464,7 +559,12 @@ describe("the departure log's roster changes and incident reports", () => {
       source: "live",
       occurredAt: minutes(25),
     });
-    const printed = await getIncidentExport(db, shop.id, reef.id, staff.id, minutes(60));
+    const printed = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+      generatedAt: minutes(60),
+    });
     const governing = printed?.roster.find((entry) => entry.bookingId === unsent.bookingId)?.waiver;
     expect(governing?.state).toBe("complete");
     expect(governing?.signedAt).toBe(minutes(10).toISOString());
@@ -520,7 +620,11 @@ describe("the departure log's roster changes and incident reports", () => {
       },
     ]);
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     if (!doc) throw new Error("expected a document");
     const changes = doc.timeline.filter((entry) => entry.kind === "roster_change");
     expect(changes).toEqual([
@@ -572,7 +676,11 @@ describe("the departure log's roster changes and incident reports", () => {
     const draft = await startIncidentReport(db, input);
     if (!draft.ok) throw new Error("expected a second draft");
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, staff.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: staff.id,
+    });
     if (!doc) throw new Error("expected a document");
     expect(doc.incidentReports).toHaveLength(2);
     expect(doc.incidentReports.find((r) => r.reportId === filed.reportId)).toMatchObject({

@@ -62,11 +62,19 @@ export type RuleCrewThanksResult = true | "not_found";
  */
 export async function ruleCrewThanks(
   db: AppDb,
-  shopId: string,
-  reviewId: string,
-  ruling: CrewThanksRuling,
-  actorPersonId: string,
-  at: Date,
+  {
+    shopId,
+    reviewId,
+    ruling,
+    actorPersonId,
+    at,
+  }: {
+    shopId: string;
+    reviewId: string;
+    ruling: CrewThanksRuling;
+    actorPersonId: string;
+    at: Date;
+  },
 ): Promise<RuleCrewThanksResult> {
   const [row] = await db
     .update(tripReviews)

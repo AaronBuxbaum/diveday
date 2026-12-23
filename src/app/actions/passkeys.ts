@@ -132,14 +132,12 @@ export const completePasskeyRegistrationAction = defineAnswer({
     const binding = staffBinding(ctx);
     const parsed = passkeyRegistrationSchema.safeParse(response);
     if (!context || !binding || !parsed.success) return false;
-    const accepted = await registerAccountPasskey(
-      context.db,
-      binding,
-      context.rp,
-      context.handle,
-      parsed.data,
+    const accepted = await registerAccountPasskey(context.db, binding, {
+      rp: context.rp,
+      handle: context.handle,
+      response: parsed.data,
       name,
-    );
+    });
     (await cookies()).delete(context.cookie.name);
     if (accepted) refresh();
     return accepted;
@@ -209,14 +207,12 @@ export const completePasskeyStepUpAction = defineAnswer({
     const parsed = passkeyAssertionSchema.safeParse(response);
     if (!context || !binding || !isStepUpPurpose(purpose) || !target || !parsed.success)
       return false;
-    const accepted = await verifyPasskeyStepUp(
-      context.db,
-      binding,
+    const accepted = await verifyPasskeyStepUp(context.db, binding, {
       purpose,
-      context.rp,
-      context.handle,
-      parsed.data,
-    );
+      rp: context.rp,
+      handle: context.handle,
+      response: parsed.data,
+    });
     (await cookies()).delete(context.cookie.name);
     if (accepted) redirect(target);
     return false;

@@ -44,7 +44,13 @@ describe("the seeded medical alert", () => {
     for (const member of crew) {
       expect(member.assignedByPersonId).not.toBeNull();
       expect(member.assignedByPersonId).not.toBe(member.personId);
-      readers.push(await canPersonReadMedicalAlertOnTrip(db, shop.id, member.personId, trip.id));
+      readers.push(
+        await canPersonReadMedicalAlertOnTrip(db, {
+          shopId: shop.id,
+          personId: member.personId,
+          tripId: trip.id,
+        }),
+      );
     }
     expect(readers).toContain(true);
 

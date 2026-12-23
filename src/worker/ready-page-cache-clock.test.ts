@@ -46,7 +46,12 @@ describe("ready-page clock rollback", () => {
     const body = "offline trip copy";
     const higherClock = NOW + 2 * 60 * 60 * 1000;
     expect(
-      await saveReadyPage(store.storage, path, page(body, {}, NOW + DAY_MS), higherClock),
+      await saveReadyPage({
+        storage: store.storage,
+        path,
+        response: page(body, {}, NOW + DAY_MS),
+        now: higherClock,
+      }),
     ).toBe(true);
     const clockCache = await store.storage.open("diveday-ready-clock-v1");
     let marker = await clockCache.match("/ready/clock-observation");
@@ -55,12 +60,12 @@ describe("ready-page clock rollback", () => {
     await vi.resetModules();
     const restartedWorker = await import("./ready-page-cache");
     expect(
-      await restartedWorker.saveReadyPage(
-        store.storage,
+      await restartedWorker.saveReadyPage({
+        storage: store.storage,
         path,
-        page(body, {}, NOW + DAY_MS),
-        higherClock - 1,
-      ),
+        response: page(body, {}, NOW + DAY_MS),
+        now: higherClock - 1,
+      }),
     ).toBe(true);
     marker = await clockCache.match("/ready/clock-observation");
     expect(marker?.headers.get("x-diveday-clock-watermark")).toBe(String(higherClock));
@@ -74,12 +79,12 @@ describe("ready-page clock rollback", () => {
     const keepUntil = NOW + DAY_MS;
     const deviceClockAheadAtSave = NOW + 3 * DAY_MS;
     const body = "offline trip copy";
-    const kept = await saveReadyPage(
-      store.storage,
-      `/ready/${TOKEN}`,
-      page(body, {}, keepUntil),
-      deviceClockAheadAtSave,
-    );
+    const kept = await saveReadyPage({
+      storage: store.storage,
+      path: `/ready/${TOKEN}`,
+      response: page(body, {}, keepUntil),
+      now: deviceClockAheadAtSave,
+    });
 
     expect(kept).toBe(true);
     // Cache Storage survives a service-worker restart; module-local state does not.
@@ -116,12 +121,12 @@ describe("ready-page clock rollback", () => {
   it("does not mistake a consistently slow device clock for a rollback", async () => {
     const deviceClockBehindAtSave = NOW - 60 * 60 * 1000;
     expect(
-      await saveReadyPage(
-        store.storage,
-        `/ready/${TOKEN}`,
-        page("offline trip copy", {}, NOW + DAY_MS),
-        deviceClockBehindAtSave,
-      ),
+      await saveReadyPage({
+        storage: store.storage,
+        path: `/ready/${TOKEN}`,
+        response: page("offline trip copy", {}, NOW + DAY_MS),
+        now: deviceClockBehindAtSave,
+      }),
     ).toBe(true);
 
     const served = await readyPageFallback(
@@ -136,9 +141,14 @@ describe("ready-page clock rollback", () => {
   it("keeps the page but warns when a corrupt watermark hides an earlier high clock reading", async () => {
     const path = `/ready/${TOKEN}`;
     const body = "offline trip copy";
-    expect(await saveReadyPage(store.storage, path, page(body), NOW + 2 * 60 * 60 * 1000)).toBe(
-      true,
-    );
+    expect(
+      await saveReadyPage({
+        storage: store.storage,
+        path,
+        response: page(body),
+        now: NOW + 2 * 60 * 60 * 1000,
+      }),
+    ).toBe(true);
     const pageCache = await store.storage.open(READY_CACHE_NAME);
     const saved = await pageCache.match(COPY_KEY);
     expect(saved).toBeDefined();
@@ -175,7 +185,9 @@ describe("ready-page clock rollback", () => {
   it("keeps the page but warns when the watermark cannot be read", async () => {
     const path = `/ready/${TOKEN}`;
     const body = "offline trip copy";
-    expect(await saveReadyPage(store.storage, path, page(body), NOW)).toBe(true);
+    expect(
+      await saveReadyPage({ storage: store.storage, path, response: page(body), now: NOW }),
+    ).toBe(true);
     const originalOpen = store.storage.open.bind(store.storage);
     vi.spyOn(store.storage, "open").mockImplementation(async (name) => {
       const cache = await originalOpen(name);
@@ -198,12 +210,12 @@ describe("ready-page clock rollback", () => {
     const keepUntil = NOW + DAY_MS;
     const deviceClockAheadAtSave = NOW + 3 * DAY_MS;
     expect(
-      await saveReadyPage(
-        store.storage,
+      await saveReadyPage({
+        storage: store.storage,
         path,
-        page("offline trip copy", {}, keepUntil),
-        deviceClockAheadAtSave,
-      ),
+        response: page("offline trip copy", {}, keepUntil),
+        now: deviceClockAheadAtSave,
+      }),
     ).toBe(true);
 
     expect(await forgetReadyPage(store.storage, path, deviceClockAheadAtSave + 1)).toBe(true);
@@ -220,12 +232,12 @@ describe("ready-page clock rollback", () => {
       }),
     );
     expect(
-      await saveReadyPage(
-        store.storage,
-        `/ready/${TOKEN}`,
-        new Response("<p>live</p>", { headers: { "content-type": "text/html" } }),
-        NOW + 100,
-      ),
+      await saveReadyPage({
+        storage: store.storage,
+        path: `/ready/${TOKEN}`,
+        response: new Response("<p>live</p>", { headers: { "content-type": "text/html" } }),
+        now: NOW + 100,
+      }),
     ).toBe(true);
 
     const served = await readyPageFallback(store.storage, `/ready/${TOKEN}`, NOW);
@@ -240,7 +252,12 @@ describe("ready-page clock rollback", () => {
     const path = `/ready/${TOKEN}`;
     const deviceAhead = NOW + 5 * DAY_MS;
     expect(
-      await saveReadyPage(store.storage, path, page("trip", {}, NOW + DAY_MS), deviceAhead),
+      await saveReadyPage({
+        storage: store.storage,
+        path,
+        response: page("trip", {}, NOW + DAY_MS),
+        now: deviceAhead,
+      }),
     ).toBe(true);
     // Half a day on the phone is half a day on the server, whatever the phone reads.
     expect(await readyPageFallback(store.storage, path, deviceAhead + DAY_MS / 2)).toBeDefined();
@@ -249,7 +266,12 @@ describe("ready-page clock rollback", () => {
   });
 
   it("deletes a copy that lost its save time instead of serving it after a clock rollback", async () => {
-    await saveReadyPage(store.storage, `/ready/${TOKEN}`, page("current copy"), NOW + 100);
+    await saveReadyPage({
+      storage: store.storage,
+      path: `/ready/${TOKEN}`,
+      response: page("current copy"),
+      now: NOW + 100,
+    });
     const cache = await store.storage.open(READY_CACHE_NAME);
     const saved = await cache.match(COPY_KEY);
     expect(saved).toBeDefined();

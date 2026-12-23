@@ -248,7 +248,7 @@ export async function TripManifestPageBody({
                 {isDeparture ? (
                   <TripPlanSection
                     heading={t("manifest.planChange.heading")}
-                    {...tripPlanRows(t, shop, plannedDives, meetingPoint, siteHistory, locale)}
+                    {...tripPlanRows({ t, shop, plannedDives, meetingPoint, siteHistory, locale })}
                   />
                 ) : null}
                 {/* Each dive's log is written on the Trip page, On the water, beside

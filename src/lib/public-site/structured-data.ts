@@ -230,18 +230,23 @@ export function tripPageJsonLd(
  * or the shop alone when empty. `reviews` rides on the top-level node only,
  * never on a per-trip `organizer`.
  */
-export function scheduleJsonLd(
-  shop: ShopForStructuredData,
-  trips: readonly TripForStructuredData[],
-  origin: string | null,
-  aggregate: ReviewAggregate | null = null,
-  reviews: readonly ReviewForStructuredData[] = [],
-  options: {
-    /** The shop's availability document when listed, published as `subjectOf` (a `DataFeed`). */
-    availabilityUrl?: string | null;
-  } = {},
-): JsonLdObject {
-  const subjectOf = availabilityFeedOf(options.availabilityUrl);
+export function scheduleJsonLd({
+  shop,
+  trips,
+  origin,
+  aggregate = null,
+  reviews = [],
+  availabilityUrl,
+}: {
+  shop: ShopForStructuredData;
+  trips: readonly TripForStructuredData[];
+  origin: string | null;
+  aggregate?: ReviewAggregate | null;
+  reviews?: readonly ReviewForStructuredData[];
+  /** The shop's availability document when listed, published as `subjectOf` (a `DataFeed`). */
+  availabilityUrl?: string | null;
+}): JsonLdObject {
+  const subjectOf = availabilityFeedOf(availabilityUrl);
   // Built before the length test: with no address every Event is omitted.
   const events = trips
     .map((trip) => tripJsonLd(shop, trip, origin, aggregate))
