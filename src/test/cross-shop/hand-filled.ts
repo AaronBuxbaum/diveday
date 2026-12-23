@@ -1,5 +1,6 @@
 import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import type { Notification } from "@/lib/messages/notifications/kinds";
+import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
 
@@ -63,6 +64,16 @@ function blowoutSeat(perspective: Perspective): unknown[] {
   ];
 }
 
+const YEAR_BACK_IN_DAYS = 365;
+
+function daysAcrossAYear({ shop, values }: Perspective): unknown[] {
+  const seats = Array.from({ length: YEAR_BACK_IN_DAYS }, (_, day) => ({
+    personId: values.personId,
+    startsAt: new Date(nowMs() - day * DAY_MS),
+  }));
+  return [shop.id, seats, values.timeZone];
+}
+
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
   ["messages/notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
   [
@@ -74,6 +85,42 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  ["after-the-dive/executed-dives.ts:diveDaysBeforeEach", daysAcrossAYear],
+  [
+    "bookings/bookings/course-seats.ts:tripAdmissionsFor",
+    (p) => [p.shop.id, p.values.seatsBelowLevel],
+  ],
+  [
+    "training/training-mark-resolve.ts:markableTrainingDivesFor",
+    (p) => [p.shop.id, p.values.studentsNearFunDives],
+  ],
+  ["gear/gear-availability.ts:listTripGearAssignments", (p) => [p.shop.id, p.values.gearTripId]],
+  [
+    "gear/gear-availability.ts:listGearAssignmentsOnTrips",
+    (p) => [p.shop.id, [p.values.gearTripId]],
+  ],
+  [
+    "bookings/open-departures.ts:departuresOpenToDivers",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripIds: [p.values.tripId],
+        personIds: [p.values.targetOwnerId],
+        now: new Date(0),
+      },
+    ],
+  ],
+  [
+    "bookings/open-departures.ts:departureOpenToDiver",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripId: p.values.tripId,
+        personId: p.values.targetOwnerId,
+        now: new Date(0),
+      },
+    ],
+  ],
   [
     "trips/trips-crew.ts:applyTripCrewChange",
     (p) => [

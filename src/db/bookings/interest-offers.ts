@@ -9,13 +9,12 @@ import {
   isNull,
   not,
   notExists,
-  notInArray,
   or,
   type SQL,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { issuePersonCourtesyEmailUnsubscribeToken } from "@/db/messages/courtesy-email";
 import { sendNotification } from "@/db/messages/notifications";
 import {
@@ -27,7 +26,6 @@ import { promotionProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { recordTripActivity } from "@/db/platform/operations";
 import {
   bookings,
-  cards,
   courses,
   deals,
   type Interest,
@@ -47,10 +45,8 @@ import {
   sellableCapacity,
 } from "@/db/trips/trips-queries";
 import { getTripWithBooked } from "@/db/trips/trips-record-reads";
-import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
 import { offerMailClass } from "@/lib/bookings/interests";
-import { diverSeatLimit, seatRefusal } from "@/lib/bookings/participant-types";
-import { asLevelCard } from "@/lib/certifications/card-ledger";
+import { diverSeatLimit } from "@/lib/bookings/participant-types";
 import {
   type NotificationDelivery,
   type NotificationProvider,
@@ -64,15 +60,15 @@ import { type PromoDiscount, promoDiscountColumns } from "@/lib/money/promo-code
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { SHOP_FEATURE_COLUMNS } from "@/lib/shop-setup/shop-features";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
-import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
 import { hasSailed, spotsRemaining } from "@/lib/trips/trips";
-import { courseStudentSeatCap, tripAdmissionFor, tripCourseCrewCounts } from "./bookings";
+import { courseStudentSeatCap } from "./bookings";
 import { listDateInterestsInReach } from "./interest-dates";
 import {
   ensureDepartureInterest,
   issueInterestUnsubscribeToken,
   listAnytimeInterestsCovering,
 } from "./interests";
+import { departureOpenToDiver } from "./open-departures";
 import { unclaimedOfferSeats } from "./unclaimed-offer-seats";
 
 /** Offer a seat (ADR 20261017-one-interest-with-a-scope): reserves nothing; the diver books through the ordinary gates. */
@@ -804,95 +800,6 @@ export async function invitableSeats(
       ),
     );
   return Math.max(0, room - (outstanding?.offered ?? 0));
-}
-
-/**
- * Could this diver book this departure from a link now (dive-domain review layer 8, F1)? The booking transaction's
- * refusals without its locks, against the scheduled time; a live booking row refuses, a reactivatable one does not.
- */
-export async function departureOpenToDiver(
-  db: DbExecutor,
-  input: { shopId: string; tripId: string; personId: string; now?: Date },
-): Promise<boolean> {
-  const now = input.now ?? nowDate();
-  const [trip] = await db
-    .select()
-    .from(trips)
-    .where(
-      and(
-        eq(trips.id, input.tripId),
-        eq(trips.shopId, input.shopId),
-        eq(trips.status, "scheduled"),
-        eq(trips.isPrivate, false),
-        gt(trips.startsAt, now),
-      ),
-    )
-    .limit(1);
-  if (!trip || trip.conditionsHold) return false;
-
-  const [row] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.shopId, input.shopId),
-        eq(bookings.tripId, trip.id),
-        eq(bookings.personId, input.personId),
-        // A cancelled row, or a no-show on a departure still ahead, can be
-        // booked again (`rowCanBeReactivated`); the departure is future here.
-        notInArray(bookings.status, ["cancelled", "no_show"]),
-      ),
-    )
-    .limit(1);
-  if (row) return false;
-
-  const held = await heldSeatCounts(db, input.shopId, trip.id);
-  if (seatRefusal("diver", { ...trip, capacity: await sellableCapacity(db, trip) }, held)) {
-    return false;
-  }
-
-  if (trip.courseId) {
-    const [course] = await db
-      .select()
-      .from(courses)
-      .where(and(eq(courses.id, trip.courseId), eq(courses.shopId, input.shopId)))
-      .limit(1);
-    if (!course) return false;
-    const { instructorCount, assistantCount } = await tripCourseCrewCounts(db, input);
-    if (instructorCount === 0) return false;
-    const seatCap = courseSeatCapacity(
-      courseSession(course, trip.diveMode),
-      instructorCount,
-      assistantCount,
-    );
-    // The students, its divers: a priced rider is a passenger.
-    if (seatCap !== null && held.divers >= seatCap) return false;
-    if (course.minimumCertificationLevel) {
-      const levelCards = await db
-        .select()
-        .from(cards)
-        .where(
-          and(
-            eq(cards.kind, "level"),
-            eq(cards.shopId, input.shopId),
-            eq(cards.personId, input.personId),
-            isNull(cards.deletedAt),
-          ),
-        )
-        .then((rows) => rows.map(asLevelCard));
-      if (!hasVerifiedCertificationAtLeast(levelCards, course.minimumCertificationLevel)) {
-        return false;
-      }
-    }
-  }
-
-  const admission = await tripAdmissionFor(db, {
-    shopId: input.shopId,
-    trip,
-    person: { id: input.personId },
-    identityUnconfirmed: false,
-  });
-  return admission.admitted;
 }
 
 /**

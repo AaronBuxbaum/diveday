@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNull, or } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
 import {
@@ -379,6 +379,14 @@ export async function listTripPrepDivers(
   shopId: string,
   tripId: string,
 ): Promise<PrepDiver[]> {
+  return (await listTripPrepDiversByTrip(db, shopId, [tripId])).get(tripId) ?? [];
+}
+
+export async function listTripPrepDiversByTrip(
+  db: AppDb,
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<Map<string, PrepDiver[]>> {
   const rows = await db
     .select({
       booking: bookings,
@@ -394,13 +402,17 @@ export async function listTripPrepDivers(
         eq(rentalFitProfiles.shopId, bookings.shopId),
       ),
     )
-    .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled))
-    .orderBy(asc(peopleWithRemoved.fullName));
+    .where(
+      and(eq(bookings.shopId, shopId), inArray(bookings.tripId, [...tripIds]), seatNotCancelled),
+    )
+    .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
 
   const certified = await verifiedNitroxPersonIds(db, shopId);
-  return rows.map((row) => {
+  const byTrip = new Map<string, PrepDiver[]>();
+  for (const row of rows) {
     const identityHeld = row.booking.identityUnconfirmedAt !== null;
-    return {
+    const divers = byTrip.get(row.booking.tripId) ?? [];
+    divers.push({
       bookingId: row.booking.id,
       personId: row.person.id,
       fullName: seatName(row.person.fullName, row.booking),
@@ -416,8 +428,10 @@ export async function listTripPrepDivers(
       pickupTime: row.booking.pickupTime,
       dietaryNote: row.booking.dietaryNote,
       participantType: row.booking.participantType,
-    };
-  });
+    });
+    byTrip.set(row.booking.tripId, divers);
+  }
+  return byTrip;
 }
 
 /** The stored list narrowed to rentable kinds: never nitrox, never a stranger. */

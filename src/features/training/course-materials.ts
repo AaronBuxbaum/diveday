@@ -1,6 +1,6 @@
 import { aliasedTable, and, asc, eq, gte, inArray, isNotNull, lte } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { unshownOrder } from "@/db/platform/query-helpers";
+import { inLongList, unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
@@ -36,11 +36,28 @@ export async function courseMaterialsDoneByPerson(
   db: AppDb,
   input: { shopId: string; courseId: string; personIds: readonly string[]; around: Date },
 ): Promise<Map<string, CourseMaterialsDone>> {
-  const done = new Map<string, CourseMaterialsDone>();
-  if (input.personIds.length === 0) return done;
+  const { shopId, courseId, personIds, around } = input;
+  const seats = personIds.map((personId) => ({ courseId, personId, around }));
+  const done = await courseMaterialsDoneBySeat(db, shopId, seats);
+  return new Map(
+    personIds.flatMap((personId, index) => {
+      const mark = done[index];
+      return mark ? [[personId, mark] as const] : [];
+    }),
+  );
+}
+
+export async function courseMaterialsDoneBySeat(
+  db: AppDb,
+  shopId: string,
+  seats: readonly { courseId: string; personId: string; around: Date }[],
+): Promise<(CourseMaterialsDone | null)[]> {
+  if (seats.length === 0) return [];
   const marker = aliasedTable(peopleWithRemoved, "materials_marker");
   const rows = await db
     .select({
+      courseId: trips.courseId,
+      startsAt: trips.startsAt,
       personId: bookings.personId,
       at: bookings.courseMaterialsDoneAt,
       byPersonId: bookings.courseMaterialsDoneByPersonId,
@@ -51,22 +68,28 @@ export async function courseMaterialsDoneByPerson(
     .leftJoin(marker, eq(marker.id, bookings.courseMaterialsDoneByPersonId))
     .where(
       and(
-        eq(bookings.shopId, input.shopId),
-        eq(trips.shopId, input.shopId),
-        eq(trips.courseId, input.courseId),
-        inArray(bookings.personId, [...input.personIds]),
+        eq(bookings.shopId, shopId),
+        eq(trips.shopId, shopId),
+        inLongList(trips.courseId, [...new Set(seats.map((seat) => seat.courseId))]),
+        inLongList(bookings.personId, [...new Set(seats.map((seat) => seat.personId))]),
         seatNotCancelled,
         isNotNull(bookings.courseMaterialsDoneAt),
-        gte(trips.startsAt, new Date(input.around.getTime() - WINDOW_MS)),
-        lte(trips.startsAt, new Date(input.around.getTime() + WINDOW_MS)),
       ),
     )
     .orderBy(...unshownOrder(asc(bookings.courseMaterialsDoneAt), asc(bookings.id)));
-  for (const row of rows) {
-    if (!row.at || !row.byPersonId || done.has(row.personId)) continue;
-    done.set(row.personId, { at: row.at, byPersonId: row.byPersonId, byName: row.byName });
-  }
-  return done;
+  const marksByPerson = Map.groupBy(rows, (row) => row.personId);
+  return seats.map(({ courseId, personId, around }) => {
+    const mark = marksByPerson
+      .get(personId)
+      ?.find(
+        (row) =>
+          row.courseId === courseId &&
+          Math.abs(row.startsAt.getTime() - around.getTime()) <= WINDOW_MS,
+      );
+    return mark?.at && mark.byPersonId
+      ? { at: mark.at, byPersonId: mark.byPersonId, byName: mark.byName }
+      : null;
+  });
 }
 
 /**

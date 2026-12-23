@@ -309,6 +309,35 @@ async function targetsIn(
     sql`select booking_id::text as v from booking_checkout_bookings
           where checkout_id = ${checkoutId ?? null} order by booking_id limit 1`,
   );
+  const gearTripId = await first(
+    db,
+    sql.raw(`select b.trip_id::text as v from gear_reservations r join bookings b on b.id = r.booking_id
+         where r.shop_id = '${shopId}' and r.returned_at is null
+         order by ${seedOrder("gear_reservations", "r", columns)} limit 1`),
+  );
+  const seatsBelowLevel = await rows<{ person_id: string; trip_id: string; starts_at: string }>(
+    db,
+    sql.raw(`select c.person_id::text, t.id::text as trip_id, t.starts_at::text
+         from trip_requirements q join trips t on t.id = q.trip_id
+         join cards c on c.shop_id = t.shop_id and c.kind = 'level' and c.level = 'open_water'
+         where t.shop_id = '${shopId}' and t.course_id is null
+           and q.minimum_certification_level in ('advanced_open_water', 'rescue')
+           and c.status = 'verified' and c.deleted_at is null
+         order by t.starts_at, t.title, c.identifier limit 20`),
+  );
+  const studentsNearFunDives = await rows<{
+    person_id: string;
+    trip_id: string;
+    starts_at: string;
+  }>(
+    db,
+    sql.raw(`select b.person_id::text, t.id::text as trip_id, t.starts_at::text
+         from bookings b join trips c on c.id = b.trip_id and c.course_id is not null
+         join trips t on t.shop_id = c.shop_id and t.course_id is null and t.status = 'scheduled'
+           and t.starts_at between c.starts_at - interval '14 days' and c.starts_at + interval '14 days'
+         where b.shop_id = '${shopId}' and b.status = 'booked'
+         order by t.starts_at desc, t.title, ${seedOrder("bookings", "b", columns)} limit 200`),
+  );
   const siteIds = await many(
     db,
     sql.raw(`select x.id::text as v from dive_sites x where x.shop_id = '${shopId}'
@@ -348,6 +377,15 @@ async function targetsIn(
     checkoutId,
     checkoutBookingId,
     depositBookingId,
+    gearTripId,
+    seatsBelowLevel: seatsBelowLevel.map((seat) => ({
+      personId: seat.person_id,
+      trip: { id: seat.trip_id, courseId: null, startsAt: new Date(seat.starts_at) },
+    })),
+    studentsNearFunDives: studentsNearFunDives.map((seat) => ({
+      personId: seat.person_id,
+      departure: { id: seat.trip_id, startsAt: new Date(seat.starts_at) },
+    })),
     messageId: await any("inbound_messages"),
     credentialId: await any("staff_credentials"),
     itemId: await any("pre_departure_checklist_items"),

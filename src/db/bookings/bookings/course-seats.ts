@@ -1,6 +1,13 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
-import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
+import {
+  getTripRequirements,
+  getTripSiteRequirement,
+  tripRequirementsFor,
+} from "@/db/boarding/readiness";
+import {
+  readCertificationEvidence,
+  readCertificationEvidenceFor,
+} from "@/db/certifications/certification-evidence";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import {
@@ -14,7 +21,12 @@ import {
   trips,
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
-import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
+import {
+  markableTrainingDives,
+  markableTrainingDivesFor,
+  trainingDiveReachesOn,
+  trainingDiveReachOn,
+} from "@/db/training/training-mark-resolve";
 import { type ShopTrip, tripOwnedBy } from "@/db/trips/trip-of-shop";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
@@ -265,6 +277,63 @@ export async function tripAdmissionFor(
     identityUnconfirmed,
     declared: stated,
     participantType,
+  });
+}
+
+export async function tripAdmissionsFor(
+  db: DbExecutor,
+  shopId: string,
+  seats: readonly {
+    personId: string;
+    trip: { id: string; courseId: string | null; startsAt: Date };
+  }[],
+): Promise<TripAdmission[]> {
+  const requirements = await tripRequirementsFor(db, shopId, [
+    ...new Set(seats.filter(({ trip }) => !trip.courseId).map(({ trip }) => trip.id)),
+  ]);
+  const gateOf = ({ id }: { id: string }) => ({
+    requirement: requirements.own.get(id) ?? null,
+    siteRequirement: requirements.site.get(id) ?? null,
+  });
+  const gated = seats.filter(({ trip }) => {
+    const { requirement, siteRequirement } = gateOf(trip);
+    return !requirementDemandsNothing(unionRequirements(requirement, siteRequirement));
+  });
+  const personIds = [...new Set(gated.map(({ personId }) => personId))];
+  const [cardsOf, training, reaches, trainingDives] = await queryAll(db, [
+    () => readCertificationEvidenceFor(db, shopId, personIds),
+    () => listCourseSeatsInTraining(db, shopId, personIds),
+    () =>
+      trainingDiveReachesOn(
+        db,
+        shopId,
+        gated.map(({ trip }) => trip.id),
+      ),
+    () =>
+      markableTrainingDivesFor(
+        db,
+        shopId,
+        gated.map(({ personId, trip }) => ({ personId, departure: trip })),
+      ),
+  ]);
+  const trainingOf = Map.groupBy(training, (seat) => seat.personId);
+  const divesOf = new Map(gated.map((seat, index) => [seat, trainingDives[index]]));
+  const now = nowDate();
+  return seats.map((seat) => {
+    const { personId, trip } = seat;
+    return decideTripAdmission({
+      ...gateOf(trip),
+      evidence: {
+        ...(cardsOf.get(personId) ?? NO_EVIDENCE),
+        levelsInTraining: inTrainingBefore(trainingOf.get(personId) ?? [], trip, now).map(
+          (course) => course.level,
+        ),
+        trainingDives: divesOf.get(seat) ?? [],
+        trainingDiveReach: reaches.get(trip.id) ?? "site",
+      },
+      courseSession: trip.courseId !== null,
+      participantType: "diver",
+    });
   });
 }
 

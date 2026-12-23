@@ -16,7 +16,7 @@ import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordin
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { freshEachTurn, isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
+import { freshEachTurn, inLongList, isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   bookings,
   notificationSendQueue,
@@ -61,35 +61,6 @@ export const FLY_SAFE_CORRECTION_WINDOW_MS = 48 * HOUR_MS;
 /** Expired workers may be retried; provider acceptance can therefore be duplicated after a crash. */
 export const FLY_SAFE_CORRECTION_LEASE_MS = 15 * 60 * 1000;
 const MAX_AUTOMATIC_CORRECTION_CLAIMS = 3;
-const FLY_SAFE_QUERY_CONCURRENCY = 4;
-
-/** Preserve input order while keeping database-backed work to a small fixed fan-out. */
-export async function mapFlySafeConcurrent<T, R>(
-  db: DbExecutor,
-  items: readonly T[],
-  concurrency: number,
-  work: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  const indexedItems = items.map((item, index) => ({ item, index }));
-  const limit = Math.max(1, concurrency);
-  for (let start = 0; start < indexedItems.length; start += limit) {
-    const batch = indexedItems.slice(start, start + limit);
-    const batchResults = await queryAll(
-      db,
-      batch.map(
-        ({ item, index }) =>
-          () =>
-            work(item, index),
-      ),
-    );
-    for (let offset = 0; offset < batch.length; offset += 1) {
-      const entry = batch[offset];
-      if (entry) results[entry.index] = batchResults[offset] as R;
-    }
-  }
-  return results;
-}
 
 /** The night-before email went out carrying the fly-safe line: remember what it said. */
 export async function recordFlySafeTold(
@@ -423,20 +394,22 @@ export function flySafeToldUncorrected(
  */
 export type FlySafeCorrectionOutcome = { told: number; failed: number; unreached: string[] };
 
-/** Staff-visible state, derived from the durable queue and exposure ledger. */
+type FlySafeFollowUp = {
+  bookingId: string;
+  name: string;
+  status: "queued" | "follow_up";
+  fingerprint: string;
+  trip: { id: string; title: string; startsAt: Date };
+};
+
+/**
+ * Staff-visible state, derived from the durable queue and exposure ledger, on one departure or every one:
+ * in departure, diver-name, and booking order.
+ */
 async function readFlySafeFollowUps(
   db: DbExecutor,
-  input: { shopId: string; tripId: string; includeAcknowledged?: boolean },
-): Promise<
-  { bookingId: string; name: string; status: "queued" | "follow_up"; fingerprint: string }[]
-> {
-  const [trip] = await db
-    .select({ trip: getViewSelectedFields(trips), shop: shops })
-    .from(trips)
-    .innerJoin(shops, eq(shops.id, trips.shopId))
-    .where(and(eq(trips.id, input.tripId), eq(trips.shopId, input.shopId), notRehearsal(trips)))
-    .limit(1);
-  if (!trip) return [];
+  input: { shopId: string; tripId?: string; includeAcknowledged?: boolean },
+): Promise<FlySafeFollowUp[]> {
   const seats = await db
     .select({
       id: bookings.id,
@@ -446,17 +419,24 @@ async function readFlySafeFollowUps(
       sealed: bookings.flySafeRecipientSealed,
       unknown: bookings.flySafeRecipientUnknown,
       acknowledged: bookings.flySafeAcknowledgementFingerprint,
+      trip: { id: trips.id, title: trips.title, startsAt: trips.startsAt },
+      timezone: shops.timezone,
     })
     .from(bookings)
+    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, input.shopId)))
+    .innerJoin(shops, eq(shops.id, trips.shopId))
     .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
     .where(
       and(
         eq(bookings.shopId, input.shopId),
-        eq(bookings.tripId, input.tripId),
+        input.tripId ? eq(trips.id, input.tripId) : undefined,
+        notRehearsal(trips),
         isNotNull(bookings.flySafeHoursTold),
         isNull(people.anonymizedAt),
       ),
     );
+  const [anySeat] = seats;
+  if (!anySeat) return [];
   const entriesBySeat = seats.map((seat) => ({
     seat,
     entries: seat.sealed ? openFlySafeExposures(seat.sealed, input.shopId, seat.id) : null,
@@ -473,59 +453,62 @@ async function readFlySafeFollowUps(
         .where(
           and(
             eq(notificationSendQueue.shopId, input.shopId),
-            inArray(notificationSendQueue.idempotencyKey, keys),
+            inLongList(notificationSendQueue.idempotencyKey, keys),
           ),
         )
     : [];
   const queueByKey = new Map(queued.map((row) => [row.key, row.status]));
-  const resultBySeat = await mapFlySafeConcurrent(
+  const plans = await readReminderFlySafeHours(
     db,
-    entriesBySeat,
-    FLY_SAFE_QUERY_CONCURRENCY,
-    async ({ seat, entries }) => {
-      const hours = await readReminderFlySafeHours(db, {
-        shop: { id: input.shopId },
-        person: { id: seat.personId },
-        participantType: seat.participantType,
-        detail: {
-          shop: { timezone: trip.shop.timezone },
-          trip: { id: trip.trip.id, startsAt: trip.trip.startsAt },
-        },
-      });
-      let pending = false;
-      let followUp = seat.unknown || !entries;
-      const affected: string[] = [];
-      for (const entry of entries ?? []) {
-        const state = entry.correctionId
-          ? queueByKey.get(`fly-safe-correction/${seat.id}/${entry.correctionId}`)
-          : undefined;
-        if (state === "queued" || state === "processing") {
-          pending = true;
-          affected.push(entry.id);
-        } else if (
-          (state === "failed" && entry.corrected) ||
-          (!entry.corrected && entry.hours !== hours)
-        ) {
-          followUp = true;
-          affected.push(entry.id);
-        }
-      }
-      if (followUp || pending) {
-        const fingerprint = createHash("sha256")
-          .update(JSON.stringify([seat.personId, hours, seat.unknown || !entries, affected.sort()]))
-          .digest("hex");
-        if (input.includeAcknowledged || seat.acknowledged !== fingerprint)
-          return {
-            bookingId: seat.id,
-            name: seat.name,
-            status: followUp ? ("follow_up" as const) : ("queued" as const),
-            fingerprint,
-          };
-      }
-      return null;
-    },
+    { id: input.shopId, timezone: anySeat.timezone },
+    seats,
   );
-  return resultBySeat.filter((item): item is NonNullable<typeof item> => item !== null);
+  const followUps = entriesBySeat.flatMap(({ seat, entries }, index): FlySafeFollowUp[] => {
+    const hours = plans[index] ?? null;
+    let pending = false;
+    let followUp = seat.unknown || !entries;
+    const affected: string[] = [];
+    for (const entry of entries ?? []) {
+      const state = entry.correctionId
+        ? queueByKey.get(`fly-safe-correction/${seat.id}/${entry.correctionId}`)
+        : undefined;
+      if (state === "queued" || state === "processing") {
+        pending = true;
+        affected.push(entry.id);
+      } else if (
+        (state === "failed" && entry.corrected) ||
+        (!entry.corrected && entry.hours !== hours)
+      ) {
+        followUp = true;
+        affected.push(entry.id);
+      }
+    }
+    if (!followUp && !pending) return [];
+    const fingerprint = createHash("sha256")
+      .update(JSON.stringify([seat.personId, hours, seat.unknown || !entries, affected.sort()]))
+      .digest("hex");
+    if (!input.includeAcknowledged && seat.acknowledged === fingerprint) return [];
+    return [
+      {
+        bookingId: seat.id,
+        name: seat.name,
+        status: followUp ? "follow_up" : "queued",
+        fingerprint,
+        trip: seat.trip,
+      },
+    ];
+  });
+  return followUps.sort((a, b) => {
+    const byTripTime = a.trip.startsAt.getTime() - b.trip.startsAt.getTime();
+    if (byTripTime !== 0) return byTripTime;
+    const leftName = a.name.toLowerCase();
+    const rightName = b.name.toLowerCase();
+    if (leftName < rightName) return -1;
+    if (leftName > rightName) return 1;
+    if (a.bookingId < b.bookingId) return -1;
+    if (a.bookingId > b.bookingId) return 1;
+    return 0;
+  });
 }
 
 /** Trip-specific view, without the acknowledgement token. */
@@ -534,7 +517,7 @@ export async function listFlySafeFollowUps(
   input: { shopId: string; tripId: string; now?: Date },
 ) {
   return (await readFlySafeFollowUps(db, input)).map(
-    ({ fingerprint: _fingerprint, ...item }) => item,
+    ({ fingerprint: _fingerprint, trip: _trip, ...item }) => item,
   );
 }
 
@@ -591,47 +574,13 @@ export async function acknowledgeFlySafeFollowUp(
   });
 }
 
-/** Show the same follow-up list on every trip, in departure, diver-name, and booking order. */
+/** The same follow-up list, on every trip. */
 export async function listShopFlySafeFollowUps(db: AppDb, input: { shopId: string; now?: Date }) {
-  const candidates = await db
-    .selectDistinct({ id: trips.id, title: trips.title, startsAt: trips.startsAt })
-    .from(trips)
-    .innerJoin(bookings, and(eq(bookings.tripId, trips.id), eq(bookings.shopId, input.shopId)))
-    .where(
-      and(
-        eq(trips.shopId, input.shopId),
-        notRehearsal(trips),
-        isNotNull(bookings.flySafeHoursTold),
-      ),
-    );
-  const groups = await mapFlySafeConcurrent(
-    db,
-    candidates,
-    FLY_SAFE_QUERY_CONCURRENCY,
-    async (trip) =>
-      (await readFlySafeFollowUps(db, { shopId: input.shopId, tripId: trip.id })).map((item) => ({
-        ...item,
-        tripId: trip.id,
-        tripTitle: trip.title,
-      })),
-  );
-  return groups
-    .flatMap((group, index) => {
-      const trip = candidates[index];
-      return trip ? group.map((item) => ({ ...item, tripStartsAt: trip.startsAt })) : [];
-    })
-    .sort((a, b) => {
-      const byTripTime = a.tripStartsAt.getTime() - b.tripStartsAt.getTime();
-      if (byTripTime !== 0) return byTripTime;
-      const leftName = a.name.toLowerCase();
-      const rightName = b.name.toLowerCase();
-      if (leftName < rightName) return -1;
-      if (leftName > rightName) return 1;
-      if (a.bookingId < b.bookingId) return -1;
-      if (a.bookingId > b.bookingId) return 1;
-      return 0;
-    })
-    .map(({ tripStartsAt: _tripStartsAt, ...item }) => item);
+  return (await readFlySafeFollowUps(db, { shopId: input.shopId })).map(({ trip, ...item }) => ({
+    ...item,
+    tripId: trip.id,
+    tripTitle: trip.title,
+  }));
 }
 
 async function mutateFlySafeExposure(
@@ -824,37 +773,21 @@ export async function sendFlySafeCorrections(
     );
   const plans = new Map<string, number | null>();
   const stale: string[] = [];
-  const plansForSeats = await mapFlySafeConcurrent(
+  const hoursBySeat = await readReminderFlySafeHours(
     db,
-    owed,
-    FLY_SAFE_QUERY_CONCURRENCY,
-    async (seat) => {
-      const hours = await readReminderFlySafeHours(db, {
-        shop: { id: shop.id },
-        person: { id: seat.personId },
-        participantType: seat.participantType,
-        detail: {
-          shop: { timezone: shop.timezone },
-          trip: { id: trip.id, startsAt: trip.startsAt },
-        },
-      });
-      const entries = seat.recipient
-        ? openFlySafeExposures(seat.recipient, shop.id, seat.id)
-        : null;
-      if (
-        seat.unknown ||
-        !entries ||
-        entries.some((entry) => !entry.corrected && entry.hours !== hours)
-      ) {
-        return { id: seat.id, hours };
-      }
-      return null;
-    },
+    shop,
+    owed.map((seat) => ({ ...seat, trip })),
   );
-  for (const plan of plansForSeats) {
-    if (plan) {
-      stale.push(plan.id);
-      plans.set(plan.id, plan.hours);
+  for (const [index, seat] of owed.entries()) {
+    const hours = hoursBySeat[index] ?? null;
+    const entries = seat.recipient ? openFlySafeExposures(seat.recipient, shop.id, seat.id) : null;
+    if (
+      seat.unknown ||
+      !entries ||
+      entries.some((entry) => !entry.corrected && entry.hours !== hours)
+    ) {
+      stale.push(seat.id);
+      plans.set(seat.id, hours);
     }
   }
   if (stale.length === 0) return outcome;

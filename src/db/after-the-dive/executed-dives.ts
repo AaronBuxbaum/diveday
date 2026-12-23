@@ -3,6 +3,7 @@ import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
+import { inLongList } from "@/db/platform/query-helpers";
 import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
@@ -97,15 +98,25 @@ export async function diveDaysBefore(
   departureStartsAt: Date,
   timeZone: string,
 ): Promise<{ dived: Set<string>; decompression: Set<string> }> {
-  // No people: skip the round trip.
-  if (personIds.length === 0) return { dived: new Set(), decompression: new Set() };
+  const seats = personIds.map((personId) => ({ personId, startsAt: departureStartsAt }));
+  const days = await diveDaysBeforeEach(db, shopId, seats, timeZone);
+  const peopleWith = (day: "dived" | "decompression") =>
+    new Set(personIds.filter((_, index) => days[index]?.[day]));
+  return { dived: peopleWith("dived"), decompression: peopleWith("decompression") };
+}
 
-  const firstDay = shiftCalendarDate(
-    calendarDateInTimezone(departureStartsAt, timeZone),
-    -FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS,
-  );
+export async function diveDaysBeforeEach(
+  db: DbExecutor,
+  shopId: string,
+  seats: readonly { personId: string; startsAt: Date }[],
+  timeZone: string,
+): Promise<{ dived: boolean; decompression: boolean }[]> {
+  // No people: skip the round trip.
+  if (seats.length === 0) return [];
+
   // A superset in SQL with two days of slack (offsets reach ±14h); the calendar comparison in `calendar-date.ts` decides.
   const slack = (FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS + 2) * 24 * HOUR_MS;
+  const starts = seats.map((seat) => seat.startsAt.getTime());
   const rows = await db
     .select({
       personId: bookings.personId,
@@ -126,52 +137,52 @@ export async function diveDaysBefore(
         // by any path.
         eq(bookings.shopId, shopId),
         eq(tripsWithDeleted.shopId, shopId),
-        inArray(bookings.personId, [...personIds]),
+        inLongList(bookings.personId, [...new Set(seats.map((seat) => seat.personId))]),
         // `no_show` and deleted departures are never dive days; `cancelled` is asked of the roll call below.
         seatCanBeDiveDay(tripsWithDeleted),
-        gte(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() - slack)),
-        lt(tripsWithDeleted.startsAt, new Date(departureStartsAt.getTime() + slack)),
+        gte(tripsWithDeleted.startsAt, new Date(Math.min(...starts) - slack)),
+        lt(tripsWithDeleted.startsAt, new Date(Math.max(...starts))),
       ),
     );
+  const rowsByPerson = Map.groupBy(rows, (row) => row.personId);
 
-  const dived = new Set<string>();
-  const decompression = new Set<string>();
   // Seats whose day only the desk's status words strike, kept to ask the roll
   // call about, keyed by booking.
   const contested = new Map<string, ContestedSeat>();
-  for (const row of rows) {
+  const days = seats.map(({ personId, startsAt }) => {
+    const firstDay = shiftCalendarDate(
+      calendarDateInTimezone(startsAt, timeZone),
+      -FLY_SAFE_MULTI_DAY_LOOKBACK_DAYS,
+    );
     // Strictly earlier departures: this one's dives are the caller's, but a morning boat counts for the afternoon.
-    if (row.startsAt.getTime() >= departureStartsAt.getTime()) continue;
-    if (calendarDateInTimezone(row.startsAt, timeZone) < firstDay) continue;
-    if (row.deskCounts) {
-      dived.add(row.personId);
-      if (row.exceedsNoDecoLimits) decompression.add(row.personId);
-    } else {
-      contested.set(row.bookingId, {
-        personId: row.personId,
-        tripId: row.tripId,
-        exceedsNoDecoLimits: row.exceedsNoDecoLimits,
-      });
-    }
-  }
-  // A contested seat is only worth asking about when its answer could add
-  // something: a dive day the person lacks, or a flagged day they lack.
-  for (const [bookingId, seat] of contested) {
-    const flaggedAnswered = !seat.exceedsNoDecoLimits || decompression.has(seat.personId);
-    if (dived.has(seat.personId) && flaggedAnswered) contested.delete(bookingId);
-  }
-  if (contested.size === 0) return { dived, decompression };
-
-  for (const bookingId of await sailedByRollCall(db, shopId, contested)) {
-    const seat = contested.get(bookingId);
-    if (!seat) continue;
-    dived.add(seat.personId);
-    if (seat.exceedsNoDecoLimits) decompression.add(seat.personId);
-  }
-  return { dived, decompression };
+    const before = (rowsByPerson.get(personId) ?? []).filter(
+      (row) =>
+        row.startsAt.getTime() < startsAt.getTime() &&
+        calendarDateInTimezone(row.startsAt, timeZone) >= firstDay,
+    );
+    const counted = before.filter((row) => row.deskCounts);
+    const dived = counted.length > 0;
+    const decompression = counted.some((row) => row.exceedsNoDecoLimits);
+    // A contested seat is only worth asking about when its answer could add
+    // something: a dive day the person lacks, or a flagged day they lack.
+    const asked = before.filter(
+      (row) => !row.deskCounts && (!dived || (row.exceedsNoDecoLimits && !decompression)),
+    );
+    for (const row of asked) contested.set(row.bookingId, row);
+    return { dived, decompression, asked };
+  });
+  const sailed =
+    contested.size > 0 ? await sailedByRollCall(db, shopId, contested) : new Set<string>();
+  return days.map(({ dived, decompression, asked }) => {
+    const sailedOn = asked.filter((row) => sailed.has(row.bookingId));
+    return {
+      dived: dived || sailedOn.length > 0,
+      decompression: decompression || sailedOn.some((row) => row.exceedsNoDecoLimits),
+    };
+  });
 }
 
-type ContestedSeat = { personId: string; tripId: string; exceedsNoDecoLimits: boolean };
+type ContestedSeat = { personId: string; tripId: string };
 
 /**
  * Who a standing roll-call result puts at sea on a contested seat's departure, from both trails as
@@ -196,8 +207,8 @@ async function sailedByRollCall(
     .where(
       and(
         eq(seatMarks.shopId, shopId),
-        inArray(seatMarks.tripId, [...new Set(seats.map((seat) => seat.tripId))]),
-        inArray(seatMarks.bookingId, [...contested.keys()]),
+        inLongList(seatMarks.tripId, [...new Set(seats.map((seat) => seat.tripId))]),
+        inLongList(seatMarks.bookingId, [...contested.keys()]),
       ),
     )
     .orderBy(...newestMarkFirst(seatMarks));

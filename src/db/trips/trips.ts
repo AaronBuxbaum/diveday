@@ -68,6 +68,7 @@ export {
 export {
   countCrewDeparturesNotHome,
   getTripCrewAssignments,
+  getTripCrewAssignmentsByTrip,
   listStaff,
   type StaffPerson,
   tripCrewByTrip,
@@ -118,6 +119,7 @@ export {
   getTripWithBooked,
   getTripWithBookedOnce,
   listTripDives,
+  listTripDivesFor,
   listTripScheduleDays,
   offlineSyncTripsBelongToShop,
   type PublicCrewMember,
@@ -165,6 +167,7 @@ export {
 } from "./trips-sessions";
 export {
   offsetUpcomingTripsWithCounts,
+  openPublicFunDives,
   pagedUpcomingTripsWithCounts,
   SCHEDULE_PAGE_SIZE,
 } from "./trips-upcoming";

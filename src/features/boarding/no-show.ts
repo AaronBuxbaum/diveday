@@ -10,8 +10,8 @@ import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
-import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import { listDepartureInterests } from "@/db/bookings/interests";
+import { departuresOpenToDivers } from "@/db/bookings/open-departures";
 import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { expirePendingCheckoutsForBooking } from "@/db/money/checkouts";
@@ -27,7 +27,6 @@ import {
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
 import { tripPrimarySiteId } from "@/db/trips/trip-primary-site";
 import { pagedUpcomingTripsWithCounts, seatHeld } from "@/db/trips/trips";
-
 import { isStaff } from "@/lib/accounts/authz";
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
 import {
@@ -37,7 +36,7 @@ import {
   salvageOffer,
 } from "@/lib/boarding/no-show";
 import { seatName } from "@/lib/bookings/held-seat";
-import { type SimilarDeparture, similarDepartures } from "@/lib/bookings/similar-departures";
+import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -287,37 +286,21 @@ export async function noShowSalvage(
     })),
     limit: board.trips.length,
   });
-  // Only days this diver could book from the offer's link (`departureOpenToDiver`), asked `SALVAGE_STEP`
-  // at a time in rank order: the same days a one-at-a-time walk would find.
-  await Promise.all(
-    personIds.map(async (personId) => {
-      const alternatives: SimilarDeparture[] = [];
-      for (
-        let start = 0;
-        start < similar.length && alternatives.length < SALVAGE_DAYS;
-        start += SALVAGE_STEP
-      ) {
-        const step = similar.slice(start, start + SALVAGE_STEP);
-        const open = await Promise.all(
-          step.map((departure) =>
-            departureOpenToDiver(db, {
-              shopId: input.shopId,
-              tripId: departure.tripId,
-              personId,
-              now,
-            }),
-          ),
-        );
-        for (const [index, departure] of step.entries()) {
-          if (open[index] && alternatives.length < SALVAGE_DAYS) alternatives.push(departure);
-        }
-      }
-      offers.set(personId, salvageOffer({ waitlistCount: 0, alternatives }));
-    }),
-  );
+  // Only days this diver could book from the offer's link (`departureOpenToDiver`), closest match first.
+  const openFor = await departuresOpenToDivers(db, {
+    shopId: input.shopId,
+    tripIds: similar.map((departure) => departure.tripId),
+    personIds,
+    now,
+  });
+  for (const personId of personIds) {
+    const open = openFor.get(personId);
+    const alternatives = similar
+      .filter((departure) => open?.has(departure.tripId))
+      .slice(0, SALVAGE_DAYS);
+    offers.set(personId, salvageOffer({ waitlistCount: 0, alternatives }));
+  }
   return offers;
 }
 
 const SALVAGE_DAYS = 2;
-
-const SALVAGE_STEP = 4;

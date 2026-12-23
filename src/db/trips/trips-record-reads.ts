@@ -462,13 +462,18 @@ export async function getTripDiveSitesPeek(
 
 /** Ordered dive details for a trip, scoped through the owning shop. */
 export async function listTripDives(db: AppDb, shopId: string, tripId: string) {
-  return db
+  return (await listTripDivesFor(db, shopId, [tripId])).get(tripId) ?? [];
+}
+
+export async function listTripDivesFor(db: AppDb, shopId: string, tripIds: readonly string[]) {
+  const rows = await db
     .select({ dive: tripDives, diveSite: diveSites })
     .from(tripDives)
     .innerJoin(trips, eq(trips.id, tripDives.tripId))
     .leftJoin(diveSites, eq(diveSites.id, tripDives.diveSiteId))
-    .where(and(eq(tripDives.tripId, tripId), eq(trips.shopId, shopId)))
+    .where(and(inArray(tripDives.tripId, [...tripIds]), eq(trips.shopId, shopId)))
     .orderBy(asc(tripDives.diveNumber));
+  return Map.groupBy(rows, (row) => row.dive.tripId);
 }
 
 export async function listTripScheduleDays(db: DbExecutor, shopId: string, tripId: string) {
