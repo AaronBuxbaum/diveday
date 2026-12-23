@@ -207,6 +207,21 @@ export async function releaseCourseCode(
   return { released: rows.length > 0 };
 }
 
+export async function retireCourseCode(
+  db: DbExecutor,
+  input: { shopId: string; bookingId: string },
+): Promise<void> {
+  await db
+    .update(courseElearningCodes)
+    .set({ bookingId: null, assignedAt: null, assignedByPersonId: null, deletedAt: nowDate() })
+    .where(
+      and(
+        eq(courseElearningCodes.shopId, input.shopId),
+        eq(courseElearningCodes.bookingId, input.bookingId),
+      ),
+    );
+}
+
 /**
  * **The code a booking confirmation prints for one seat.** The code the seat already holds; and
  * for a course that sells eLearning (`e_learning_price_cents` above zero), the next one in stock

@@ -24,7 +24,7 @@ export const courseElearningCodes = pgTable(
     assignedAt: timestamp("assigned_at", { withTimezone: true }),
     /** Null when the confirmation handed it out. */
     assignedByPersonId: uuid("assigned_by_person_id"),
-    /** Only an unused code is ever removed. */
+    /** An unused code removed by staff, or one its student saw before the seat went to someone else. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (t) => [

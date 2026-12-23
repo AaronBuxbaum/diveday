@@ -11,7 +11,7 @@ import type { DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
-import { releaseCourseCode } from "@/db/training/course-codes";
+import { retireCourseCode } from "@/db/training/course-codes";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import {
@@ -311,6 +311,12 @@ const PRIOR_DIVERS_ANSWERS_CLEARED = {
   courseNextStepByPersonId: null,
   courseMaterialsDoneAt: null,
   courseMaterialsDoneByPersonId: null,
+  referredInAt: null,
+  referredInByPersonId: null,
+  referralFormAt: null,
+  referralFormByPersonId: null,
+  referralRecordAt: null,
+  referralRecordByPersonId: null,
 } satisfies Partial<typeof bookings.$inferInsert>;
 
 /** Write the seat once every gate passed: reactivate a cancelled one, refuse `already_booked`, or insert; spend a prepaid dive. */
@@ -410,7 +416,11 @@ async function writeSeat(
       })
       .where(eq(bookings.id, existing.id));
     if (identityUnconfirmed) {
-      await releaseCourseCode(tx, { shopId: req.shopId, bookingId: existing.id });
+      await retireCourseCode(tx, { shopId: req.shopId, bookingId: existing.id });
+      await tx
+        .update(bookings)
+        .set({ partyLeadBookingId: null })
+        .where(and(eq(bookings.shopId, req.shopId), eq(bookings.partyLeadBookingId, existing.id)));
     }
     await settlePackageCoverage(tx, {
       shopId: req.shopId,
