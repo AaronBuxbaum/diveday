@@ -21,6 +21,7 @@ import {
   userAccounts,
 } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
+import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -172,6 +173,29 @@ it("grants and spends once, preserves payload equality, and records zero cash co
       ),
   ).toHaveLength(0);
   expect((await readTripCredit(db, shop.id, diver.id, "usd")).entries).toHaveLength(2);
+});
+
+it("lets the credit a call-off returned be spent again once the departure is back on", async () => {
+  const { db, shop, trip, booking, diver, grant, redeem } = await fixture();
+  await grantTripCredit(db, grant);
+  await redeemTripCredit(db, redeem);
+  await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
+  expect(
+    await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
+  ).toEqual({ status: "credit_returned" });
+
+  expect((await reinstateTrip(db, shop.id, trip.id)).ok).toBe(true);
+  // The seat sails again, unpaid, and says nothing about the call-off's return.
+  expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({
+    status: "unpaid",
+    provider: null,
+  });
+  expect(await redeemTripCredit(db, { ...redeem, attemptId: randomUUID() })).toMatchObject({
+    ok: true,
+    replay: false,
+    balanceCents: 0,
+  });
+  expect((await readTripCredit(db, shop.id, diver.id, "usd")).balanceCents).toBe(0);
 });
 
 it("returns only the spent promotional amount once and never re-spends on a cancelled replay", async () => {
