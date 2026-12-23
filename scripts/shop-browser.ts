@@ -125,7 +125,7 @@ export async function startShopBrowser(connectionString: string) {
 
 // tsx imports its entry module, so import.meta.main is undefined there.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  startShopBrowser(process.env.DATABASE_URL ?? "")
+  void startShopBrowser(process.env.DATABASE_URL ?? "")
     .then((browser) => {
       console.log(`Open this private local URL: ${browser.url}`);
       console.log(

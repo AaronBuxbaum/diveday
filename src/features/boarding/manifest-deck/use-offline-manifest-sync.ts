@@ -369,7 +369,7 @@ export function useOfflineManifestSync(
   useEffect(() => {
     if (!tripId) return;
     let cancelled = false;
-    (async () => {
+    void (async () => {
       const initialRevision = savedRevision.current;
       const envelope = await loadOfflineManifest(tripId).catch(() => null);
       if (cancelled) return;

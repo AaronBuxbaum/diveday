@@ -736,7 +736,7 @@ async function main() {
   }
 }
 
-main().catch((error: unknown) => {
+void main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });

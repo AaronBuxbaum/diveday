@@ -158,7 +158,7 @@ export async function main(args = process.argv.slice(2)): Promise<number> {
 
 // tsx imports its entry module, so import.meta.main is undefined there.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().then(
+  void main().then(
     (code) => {
       process.exitCode = code;
     },

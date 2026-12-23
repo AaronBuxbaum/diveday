@@ -103,7 +103,7 @@ export default function SiteMap({
     if (!containerRef.current) return;
     let isCancelled = false;
 
-    import("leaflet").then((L) => {
+    void import("leaflet").then((L) => {
       if (isCancelled || !containerRef.current) return;
       if (mapRef.current) return;
 
@@ -371,7 +371,7 @@ export default function SiteMap({
       }
     };
 
-    import("leaflet").then((L) => {
+    void import("leaflet").then((L) => {
       if (isCancelled || mapRef.current !== mapInstance) return;
       leaflet = L;
       mapInstance.on("zoomend moveend", handleViewEnd);

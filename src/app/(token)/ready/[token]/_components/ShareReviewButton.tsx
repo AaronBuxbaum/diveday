@@ -22,7 +22,7 @@ export function ShareReviewButton({
     if (!comment) return;
     // A denied or unsupported clipboard is not worth an error state here: the link still opens
     // either way, and the diver's words were only ever a convenience on top of it.
-    copyToClipboard(comment).then((ok) => {
+    void copyToClipboard(comment).then((ok) => {
       if (ok) setCopied(true);
     });
   }

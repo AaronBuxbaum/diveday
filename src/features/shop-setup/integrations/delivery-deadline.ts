@@ -46,7 +46,7 @@ export function untilAborted<T>(operation: () => PromiseLike<T>, signal: AbortSi
       reject(error);
       return;
     }
-    Promise.resolve(pending).then(
+    void Promise.resolve(pending).then(
       (value) => {
         if (settled) return;
         settled = true;

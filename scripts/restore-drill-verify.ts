@@ -146,7 +146,7 @@ async function main(): Promise<number> {
   // Log what this connection starts with, then pin it, so the drill checks the restore and not the
   // connection's defaults. Queued ahead of the first query, so the pool runs them in order.
   pool.on("connect", (client) => {
-    client
+    void client
       .query("show search_path")
       .then((result) => {
         console.log(
@@ -154,7 +154,7 @@ async function main(): Promise<number> {
         );
       })
       .catch(() => undefined);
-    client.query("set search_path to public").catch(() => undefined);
+    void client.query("set search_path to public").catch(() => undefined);
   });
   const db = drizzle({ client: pool }) as unknown as AppDb;
   try {
@@ -243,4 +243,4 @@ function fail(error: unknown): never {
 
 process.on("uncaughtException", fail);
 process.on("unhandledRejection", fail);
-main().then((code) => process.exit(code), fail);
+void main().then((code) => process.exit(code), fail);

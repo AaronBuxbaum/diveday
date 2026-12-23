@@ -90,4 +90,4 @@ function fail(error: unknown): never {
 
 process.on("uncaughtException", fail);
 process.on("unhandledRejection", fail);
-main().then((code) => process.exit(code), fail);
+void main().then((code) => process.exit(code), fail);

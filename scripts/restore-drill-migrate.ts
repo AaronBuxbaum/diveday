@@ -54,7 +54,7 @@ async function main(): Promise<void> {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   // Neither the driver message nor its stack is safe: a failed data migration can quote rows.
-  main().catch(() => {
+  void main().catch(() => {
     console.error(
       "restore-drill-migrate: FAILED; target validation or committed migration failed.",
     );
