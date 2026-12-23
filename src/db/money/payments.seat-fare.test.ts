@@ -326,6 +326,26 @@ describe("invoices beside other kinds of money", () => {
     });
   });
 
+  it("adds an extra to a seat paid by card before its price went up", async () => {
+    await payDeposit();
+    await payRestOnline();
+    await ctx.db.update(courses).set({ priceCents: TUITION + 5_000 });
+    await payOnline(await invoice({ rental: 4_000 }));
+    expect(await payment()).toMatchObject({ status: "paid", amountCents: COURSE + 4_000 });
+  });
+
+  it("keeps cash taken while the deposit page was open", async () => {
+    const session = await openDeposit();
+    await handDeposit(5_000);
+    await settleDeposit(session);
+    expect(await payment()).toMatchObject({
+      status: "deposit_paid",
+      provider: "mixed",
+      amountCents: DEPOSIT + 5_000,
+      manualHeldCents: 5_000,
+    });
+  });
+
   it("keeps a cash deposit when the counter takes the rest by invoice", async () => {
     await handDeposit(DEPOSIT);
     await payAtCounter(await invoice({ course_fee: COURSE - DEPOSIT }));

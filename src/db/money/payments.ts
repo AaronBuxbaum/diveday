@@ -391,7 +391,6 @@ async function statusTheFareAllows(
   current: BookingPayment | null,
 ): Promise<PaymentStatus> {
   const { shopId, bookingId } = input;
-  if (current?.status === "paid") return input.status;
   if (input.operation === "order_settled" && input.status === "paid") {
     const covered = await seatFareCovered(tx, { shopId, bookingId, seat: current });
     return covered === false ? "deposit_paid" : "paid";
