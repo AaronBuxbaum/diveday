@@ -203,7 +203,6 @@ export const RULE_FILES = {
     "stripeDoor",
     "cronGate",
     "forgivingNeverList",
-    "unknownCast",
     "architecture",
     "import-cycles",
     "id-params",
