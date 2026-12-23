@@ -427,10 +427,11 @@ async function buyPackage(dives = DIVES) {
   expect(await countSpendableDives(ctx.db, ctx.shop.id, personId)).toBe(dives);
 }
 
-async function anotherAugustDay() {
+async function anotherAugustDay(plannedDives = 2) {
   const trip = await createTrip(ctx.db, {
     shopId: ctx.shop.id,
     title: "Another day",
+    plannedDives,
     startsAt: new Date("2031-08-19T12:00:00Z"),
     endsAt: new Date("2031-08-19T16:00:00Z"),
     capacity: 6,
@@ -515,6 +516,17 @@ describe("a seat paid with a package and money when it comes back", () => {
     await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
     expect(await dives()).toEqual({ spent: 2, left: DIVES - 2 });
     await change();
+    expect(await dives()).toEqual({ spent: 2, left: DIVES - 2 });
+    expect(await held()).toBe(GEAR);
+  });
+
+  it("spends a dive for the extra tank when a package seat with gear money moves", async () => {
+    await buyPackage();
+    await moveTo(await anotherAugustDay(1));
+    tripId = await tripOfSeat();
+    await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
+    expect(await dives()).toEqual({ spent: 1, left: DIVES - 1 });
+    await moveTo(await anotherAugustDay(2));
     expect(await dives()).toEqual({ spent: 2, left: DIVES - 2 });
     expect(await held()).toBe(GEAR);
   });

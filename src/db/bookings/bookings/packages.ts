@@ -48,8 +48,8 @@ async function divesToSpendBesideMoney(
   seat: BookingPayment,
 ): Promise<number> {
   const { shopId, personId, bookingId, trip } = input;
-  if (input.divesGivenBack !== undefined) return input.divesGivenBack;
   if (await packageWasPayingForSeat(tx, shopId, bookingId)) return trip.plannedDives;
+  if (input.divesGivenBack !== undefined) return input.divesGivenBack;
   const spendable = await spendableDivesForTrip(tx, shopId, [personId], trip);
   if ((spendable.get(personId) ?? 0) >= trip.plannedDives) return 0;
   return (await seatFareCovered(tx, { shopId, bookingId, seat })) ? 0 : trip.plannedDives;
