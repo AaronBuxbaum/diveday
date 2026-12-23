@@ -48,6 +48,29 @@ export function isReconciliationHold(intent: PaymentOperationIntent): boolean {
   );
 }
 
+export async function hasUndrawnSettlementHold(
+  db: DbExecutor,
+  shopId: string,
+  checkoutId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: paymentOperationIntents.id })
+    .from(paymentOperationIntents)
+    .where(
+      and(
+        eq(paymentOperationIntents.shopId, shopId),
+        eq(paymentOperationIntents.checkoutId, checkoutId),
+        eq(paymentOperationIntents.status, "started"),
+        inArray(paymentOperationIntents.errorMessage, [
+          SETTLEMENT_AFTER_FINAL_STATE,
+          SETTLEMENT_SOURCE_MISMATCH,
+        ]),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
 export async function markReconciliationHoldHandled(
   db: AppDb,
   input: { shopId: string; holdId: string; actorPersonId: string },

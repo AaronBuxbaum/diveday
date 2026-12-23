@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
 import { paymentGateIsUnclearable } from "./readiness/calculate";
-import { cardUndoRefusal } from "./readiness/cards";
+import { cardUndoRefusal, unreviewedCardState } from "./readiness/cards";
 import { levelStanding } from "./readiness/standing";
 
 /**
@@ -39,6 +39,20 @@ describe("cardUndoRefusal", () => {
     expect(cardUndoRefusal(card, reviewedAt)).toBe("agency_checked");
     expect(cardUndoRefusal(card, reviewedAt, { reversingAgencyCheck: true })).toBeNull();
     expect(cardUndoRefusal({ reviewedAt }, new Date(reviewedAt))).toBeNull();
+  });
+});
+
+describe("unreviewedCardState on a diver's own claim", () => {
+  it("goes back to a claim only when the agency check's own Undo reverses an agency check", () => {
+    const at = new Date("2026-11-03T12:00:00.000Z");
+    const claim = { status: "verified", selfDeclaredAt: at, reviewedAt: at } as const;
+    const sighted = { ok: false, reason: "sighted_card" };
+    const reversingAgencyCheck = true;
+    expect(
+      unreviewedCardState({ ...claim, agencyCheckedAt: at }, { reversingAgencyCheck }),
+    ).toEqual({ ok: true, status: "pending" });
+    expect(unreviewedCardState(claim, { reversingAgencyCheck })).toEqual(sighted);
+    expect(unreviewedCardState({ ...claim, agencyCheckedAt: at })).toEqual(sighted);
   });
 });
 
