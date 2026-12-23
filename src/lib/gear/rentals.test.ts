@@ -1,5 +1,5 @@
-import type { GearItemKind } from "@/lib/gear/gear";
 import { describe, expect, it } from "vitest";
+import type { GearItemKind } from "@/lib/gear/gear";
 import {
   chargedRentalKinds,
   checkoutRentableItems,

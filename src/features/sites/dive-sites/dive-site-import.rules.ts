@@ -358,10 +358,8 @@ export function prepareDiveSiteImport(
   const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim() !== ""));
   const header = grid[0];
   if (!header) return { rows: [], fatal: "file_empty" };
-  if (widestRow(grid) > MAX_IMPORT_COLUMNS)
-    return { rows: [], fatal: "too_many_columns" };
-  if (grid.length - 1 > MAX_IMPORT_ROWS)
-    return { rows: [], fatal: "too_many_rows" };
+  if (widestRow(grid) > MAX_IMPORT_COLUMNS) return { rows: [], fatal: "too_many_columns" };
+  if (grid.length - 1 > MAX_IMPORT_ROWS) return { rows: [], fatal: "too_many_rows" };
   // Cheaper than the per-field length caps the editor's own schema applies, and
   // it reaches every free-text column at once — a restore is not the place to
   // discover that one shop's `dive_plan` is a megabyte.
@@ -596,10 +594,8 @@ export function prepareDiveSiteCreaturesImport(csv: string): PreparedDiveSiteCre
   const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim() !== ""));
   const header = grid[0];
   if (!header) return { rows: [], fatal: "file_empty" };
-  if (widestRow(grid) > MAX_IMPORT_COLUMNS)
-    return { rows: [], fatal: "too_many_columns" };
-  if (grid.length - 1 > MAX_IMPORT_ROWS)
-    return { rows: [], fatal: "too_many_rows" };
+  if (widestRow(grid) > MAX_IMPORT_COLUMNS) return { rows: [], fatal: "too_many_columns" };
+  if (grid.length - 1 > MAX_IMPORT_ROWS) return { rows: [], fatal: "too_many_rows" };
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
     return { rows: [], fatal: "cell_too_long" };
 

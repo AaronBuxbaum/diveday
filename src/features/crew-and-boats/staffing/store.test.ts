@@ -231,7 +231,9 @@ describe("staffing view", () => {
     // The same advisory at the Instructor Manual DSD ratio (DOM-H2, HD-6): 2
     // through the gate, the 3rd inserted directly. Under the old 8/12 numbers
     // this trip read as covered.
-    expect((await overRatioSessionView("Discover Scuba Diving", 2, "dsd")).gapTrips).toHaveLength(1);
+    expect((await overRatioSessionView("Discover Scuba Diving", 2, "dsd")).gapTrips).toHaveLength(
+      1,
+    );
   });
 
   /**

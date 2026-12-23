@@ -152,8 +152,6 @@ export type MonthlyReport = {
   waiverComplete: number;
   /** Active bookings still missing a signed waiver. */
   waiverOutstanding: number;
-  /** waiverComplete / seatsBooked in [0, 1], or null when there were no bookings. */
-  waiverCompletion: number | null;
   /** Seats that arrived on a partner link this month; zero for most shops. A count, never the slugs — see the input type. */
   partnerReferredSeats: number;
   /** Seats that arrived on a diver's own buddy link this month. */
@@ -189,7 +187,6 @@ export function summarizeMonth(input: MonthlyReportInput): MonthlyReport {
     tipCount: input.tipCount,
     waiverComplete,
     waiverOutstanding: Math.max(0, seatsBooked - waiverComplete),
-    waiverCompletion: seatsBooked > 0 ? waiverComplete / seatsBooked : null,
     partnerReferredSeats: input.partnerReferredSeats,
     buddyReferredSeats: input.buddyReferredSeats,
     seatsByType: input.seatsByType ?? { ...emptyParticipantCounts(), diver: seatsBooked },
@@ -328,7 +325,6 @@ export type MonthComparison = {
   tipsCents: MetricComparison;
   seatsBooked: MetricComparison;
   fillRate: RatioComparison;
-  waiverCompletion: RatioComparison;
 };
 
 /**
@@ -371,7 +367,6 @@ export function compareMonthlyReports(
     ),
     seatsBooked: compareMetric(current.seatsBooked, baseline.seatsBooked, COUNT_SMALL_BASE),
     fillRate: compareRatio(current.fillRate, baseline.fillRate),
-    waiverCompletion: compareRatio(current.waiverCompletion, baseline.waiverCompletion),
   };
 }
 

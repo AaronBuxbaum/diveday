@@ -17,11 +17,7 @@ describe("compareMonth", () => {
   /** Every system's total is the sum of its non-negative whole-cent parts. */
   property("a total is the sum of its parts", [arbReceived, arbTerms], (received, terms) => {
     for (const cost of compareMonth(received, terms)) {
-      const parts = [
-        cost.bookingFeeCents,
-        cost.otaFeeCents,
-        cost.processingCents,
-      ];
+      const parts = [cost.bookingFeeCents, cost.otaFeeCents, cost.processingCents];
       for (const part of parts) expect(Number.isSafeInteger(part) && part >= 0).toBe(true);
       expect(cost.totalCents - parts.reduce((sum, part) => sum + part, 0)).toBe(
         cost.system === "diveday" ? terms.monthlyCents : 0,

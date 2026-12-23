@@ -63,7 +63,7 @@ type PredictionsResponse = {
  */
 function parsePrediction(row: unknown): TidePrediction | null {
   if (!row || typeof row !== "object") return null;
-  const { t, v, type } = row as { t?: unknown; v?: unknown; type?: unknown };
+  const { t, type } = row as { t?: unknown; type?: unknown };
   if (typeof t !== "string" || (type !== "H" && type !== "L")) return null;
   // Shape first: V8's legacy parser reads "garbage:00Z" as the year 2000 rather
   // than refusing it, so a malformed row would otherwise become a real turn.

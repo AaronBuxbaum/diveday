@@ -257,7 +257,12 @@ async function lockForSupersede(
         .where(eq(peopleWithRemoved.id, subjectId))
         .for("no key update");
       return;
-    default:
+    case "interest":
+    case "shop_address":
+    case "setup_request":
+    case "waiver_record":
+    case "group_list":
+    case "group_list_diver":
       throw new Error(`${purpose} supersedes per subject, which has no row to lock`);
   }
 }

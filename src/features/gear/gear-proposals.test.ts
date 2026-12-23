@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { type ProposalRow, type ProposalUnit, proposalKey, proposeRentalUnits } from "./gear-proposals";
+import {
+  type ProposalRow,
+  type ProposalUnit,
+  proposalKey,
+  proposeRentalUnits,
+} from "./gear-proposals";
 
 const ok = { state: "ok" };
 const unit = (
@@ -66,10 +71,12 @@ describe("proposeRentalUnits", () => {
 
   it("never proposes one unit twice, and leaves the divers it runs out for open", () => {
     const free = new Map([["bcd", [unit("BCD #1", "L"), unit("BCD #2", "L")]]]);
-    const rows = ["a", "b", "c"].map((bookingId): ProposalRow => ({
-      bookingId,
-      wanted: [{ kind: "bcd", size: "L" }],
-    }));
+    const rows = ["a", "b", "c"].map(
+      (bookingId): ProposalRow => ({
+        bookingId,
+        wanted: [{ kind: "bcd", size: "L" }],
+      }),
+    );
     const map = proposeRentalUnits(rows, free);
     expect(proposed(map, "a", "bcd")).toBe("BCD #1");
     expect(proposed(map, "b", "bcd")).toBe("BCD #2");
@@ -87,10 +94,12 @@ describe("proposeRentalUnits", () => {
         ],
       ],
     ]);
-    const rows = ["a", "b", "c"].map((bookingId): ProposalRow => ({
-      bookingId,
-      wanted: [{ kind: "regulator", size: null }],
-    }));
+    const rows = ["a", "b", "c"].map(
+      (bookingId): ProposalRow => ({
+        bookingId,
+        wanted: [{ kind: "regulator", size: null }],
+      }),
+    );
     const map = proposeRentalUnits(rows, free);
     expect(proposed(map, "a", "regulator")).toBe("Reg #3");
     expect(proposed(map, "b", "regulator")).toBe("Reg #2");
@@ -105,10 +114,12 @@ describe("proposeRentalUnits", () => {
   it("never proposes a unit whose service concern nobody has answered", () => {
     const flagged = { ...unit("Reg #1", null), serviceConcern: true };
     const free = new Map([["regulator", [flagged, unit("Reg #2", null)]]]);
-    const rows = ["a", "b"].map((bookingId): ProposalRow => ({
-      bookingId,
-      wanted: [{ kind: "regulator", size: null }],
-    }));
+    const rows = ["a", "b"].map(
+      (bookingId): ProposalRow => ({
+        bookingId,
+        wanted: [{ kind: "regulator", size: null }],
+      }),
+    );
     const map = proposeRentalUnits(rows, free);
     expect(proposed(map, "a", "regulator")).toBe("Reg #2");
     expect(proposed(map, "b", "regulator")).toBeNull();
@@ -119,10 +130,12 @@ describe("proposeRentalUnits", () => {
     const free = new Map([
       ["mask", [unit("Mask #1", "Kids"), unit("Mask #2", "RX -4.0"), unit("Mask #3", "  ")]],
     ]);
-    const rows = ["a", "b"].map((bookingId): ProposalRow => ({
-      bookingId,
-      wanted: [{ kind: "mask", size: null }],
-    }));
+    const rows = ["a", "b"].map(
+      (bookingId): ProposalRow => ({
+        bookingId,
+        wanted: [{ kind: "mask", size: null }],
+      }),
+    );
     const map = proposeRentalUnits(rows, free);
     expect(proposed(map, "a", "mask")).toBe("Mask #3");
     expect(proposed(map, "b", "mask")).toBeNull();

@@ -127,9 +127,7 @@ export type IncidentWriteRefusal =
   /** A draft whose missing-diver alert was raised: the owners were told, so it is kept. */
   | "alerted";
 
-type StartedDraft =
-  | { ok: true; reportId: string }
-  | { ok: false; reason: IncidentWriteRefusal };
+type StartedDraft = { ok: true; reportId: string } | { ok: false; reason: IncidentWriteRefusal };
 
 /** Every answer a draft holds; a draft whose answers are all null says nothing yet. */
 const DRAFT_ANSWER_COLUMNS = [

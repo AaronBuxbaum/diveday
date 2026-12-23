@@ -473,7 +473,6 @@ describe("getMonthlyReport", () => {
 
     const summary = summarizeMonth(report);
     expect(summary.waiverComplete).toBe(8);
-    expect(summary.waiverCompletion).toBeCloseTo(8 / 9);
   });
 
   it("keeps an empty trip in the denominator with a zero booking count", async () => {

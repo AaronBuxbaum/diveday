@@ -137,14 +137,10 @@ export async function switchedOffSinceQueued(
   const [checkout] = await db
     .select({ status: fareCheckouts.status })
     .from(fareCheckouts)
-    .where(
-      and(eq(fareCheckouts.id, recheck.checkoutId), eq(fareCheckouts.shopId, recheck.shopId)),
-    )
+    .where(and(eq(fareCheckouts.id, recheck.checkoutId), eq(fareCheckouts.shopId, recheck.shopId)))
     .limit(1);
   if (checkout?.status !== "pending") return "checkout_closed";
-  return (await shopHasFeatureOn(db, recheck.shopId, "checkoutRecovery"))
-    ? null
-    : "switched_off";
+  return (await shopHasFeatureOn(db, recheck.shopId, "checkoutRecovery")) ? null : "switched_off";
 }
 
 /** Drain durable transient failures; safe for overlapping cron invocations. */

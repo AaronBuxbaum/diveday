@@ -41,7 +41,6 @@ import { DEPARTURE_BUFFER_MS } from "@/lib/trips/departure-clock";
 import type { DiveIntentCount } from "@/lib/trips/dive-intent";
 import { boatStageOf, tripPhaseOf } from "@/lib/trips/trip-phase";
 import type { TripStageReading } from "@/lib/trips/trip-stages";
-import { hasSailed } from "@/lib/trips/trips";
 import { siteLine } from "./today-weather";
 
 /** A departure happening today, with just enough to know whether it can sail. */

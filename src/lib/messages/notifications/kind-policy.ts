@@ -39,7 +39,6 @@ const PLAIN = {
 
 const UNQUEUED = { ...PLAIN, queued: false } satisfies KindPolicy;
 
-/** One answer per kind: a new kind does not compile until it has one. */
 export function notificationKindPolicy(notification: Notification): KindPolicy {
   switch (notification.kind) {
     case "readiness_link":
@@ -94,7 +93,6 @@ export function notificationKindPolicy(notification: Notification): KindPolicy {
     case "waiver_request":
     case "trip_going":
       return { ...PLAIN, onlyBeforeDeparture: true };
-    // Never queued; named so a future queued path is covered.
     case "bookkeeper_notice":
       return { ...UNQUEUED, subjectEmail: notification.email ?? null };
     case "interest_received":

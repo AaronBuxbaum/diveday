@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { recordRollCall } from "@/db/boarding/manifests";
@@ -8,7 +8,6 @@ import {
   bookings,
   peopleWithRemoved,
   personRoles,
-  priorVisits,
   userAccounts,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -18,7 +17,6 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
-import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
 import { HOUR } from "./store.test-support";

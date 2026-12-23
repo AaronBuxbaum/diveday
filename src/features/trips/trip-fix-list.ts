@@ -123,7 +123,6 @@ const CATEGORY_REMEDY: Record<BlockerCategory, FixRemedy> = {
   setup: "open",
 };
 
-/** The blockers whose door is not their category's. */
 const BLOCKER_REMEDY: Partial<Record<ReadinessBlockerCode, FixRemedy>> = {
   identity_unconfirmed: "confirm_identity",
   medical_review: "review_medical",

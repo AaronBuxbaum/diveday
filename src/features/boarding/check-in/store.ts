@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, lte, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lte, or } from "drizzle-orm";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import {
@@ -17,7 +17,6 @@ import {
   includingDeleted,
   includingRemoved,
   peopleWithRemoved,
-  priorVisits,
   trips,
   tripsWithDeleted,
 } from "@/db/schema/index";
@@ -32,7 +31,6 @@ import {
 import { hasArrived, type StandingArrival } from "@/lib/boarding/presence";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { runningLateShown } from "@/lib/boarding/running-late";
-import { priorVisitStanding } from "@/lib/people/prior-visits";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";

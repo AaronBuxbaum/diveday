@@ -91,7 +91,6 @@ export async function personClashesByTrip(
       here: here.role,
       otherTripId: tripsWithDeleted.id,
       otherTitle: tripsWithDeleted.title,
-      otherStartsAt: tripsWithDeleted.startsAt,
       there: there.role,
     })
     .from(here)

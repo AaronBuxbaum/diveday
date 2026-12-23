@@ -159,7 +159,6 @@ describe("seedRecentRecaps", () => {
     // shop, and is never folded into "Revenue collected" (PAY-M2).
     expect(after.revenueCents).toBe(before.revenueCents);
     expect(after.seatsBooked).toBe(before.seatsBooked);
-    expect(after.waiverCompletion).toBe(before.waiverCompletion);
   });
 
   it("leaves a freshly seeded demo exactly as seedHistory wrote it", async () => {

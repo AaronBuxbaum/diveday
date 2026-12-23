@@ -168,9 +168,7 @@ export async function lockDiverSession(
       ),
     )
     .for("share");
-  return row?.personId
-    ? { shopId: input.shopId, personId: row.personId }
-    : null;
+  return row?.personId ? { shopId: input.shopId, personId: row.personId } : null;
 }
 
 /** Sign out: the session this cookie holds opens nothing from now on. */

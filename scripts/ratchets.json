@@ -364,7 +364,7 @@
     "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 985,
     "src/db/safety/fly-safe-correction.ts": 1052,
-    "src/db/safety/incident-reports.ts": 1417,
+    "src/db/safety/incident-reports.ts": 1415,
     "src/db/schema/payments.ts": 1093,
     "src/db/sites/dive-sites.ts": 1429,
     "src/db/training/course-forms.ts": 1826,
@@ -443,12 +443,6 @@
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "two lines where a prop made required keeps undefined and the formatter breaks its type",
-        "files": {
-          "src/app/s": "19302 -> 19304"
-        }
-      },
-      {
         "why": "Spanish courtesy copy beside the release and medical questions (#5094)",
         "files": {
           "src/app/(token)": "21245 -> 21304"
@@ -456,7 +450,7 @@
       }
     ],
     "src/app/(token)": 21384,
-    "src/app/s": 19317
+    "src/app/s": 19302
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",
