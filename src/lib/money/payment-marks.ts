@@ -196,10 +196,7 @@ export function markNeedsWriteOffRight(
  * The two differ when the seat's deposit was *also* marked by hand. The row
  * would otherwise forget it, since the write replaces the row: a balance taken
  * adds to it, and a blank Paid mark (the rest written off) keeps it, with the
- * method it was taken by, rather than erasing cash the shop has. A deposit a
- * checkout took is not added here: the row says `stripe`, and Reports already
- * adds that deposit back from the checkout (`getMonthlyReport`), so adding it
- * here too would count it twice.
+ * method it was taken by, rather than erasing cash the shop has.
  */
 export function heldAfterMark(
   previous: {

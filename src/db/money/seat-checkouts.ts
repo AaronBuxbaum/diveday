@@ -33,6 +33,16 @@ const capturedFromStripe = (bookingId: string) =>
     inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
   );
 
+export const invoicePaidItsSeat = sql<boolean>`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${orders.shopId} and ${bookingPaymentEvents.bookingId} = ${orders.bookingId} and ${bookingPaymentEvents.providerRef} = ${orders.stripeInvoiceId} and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
+
+export function providerOfMoneyHeld(
+  seat: Pick<BookingPayment, "provider">,
+  manualHeldCents: number,
+): string | null {
+  if (manualHeldCents > 0) return "mixed";
+  return seat.provider === "mixed" ? "stripe" : seat.provider;
+}
+
 export async function checkoutsThatPaidSeat(
   db: DbExecutor,
   shopId: string,
@@ -74,17 +84,9 @@ export async function sourcesThatPaidSeat(
   bookingId: string,
 ): Promise<SeatSources> {
   const invoices = await db
-    .selectDistinct({ invoiceId: sql<string>`${orders.stripeInvoiceId}` })
+    .select({ invoiceId: sql<string>`${orders.stripeInvoiceId}` })
     .from(orders)
-    .innerJoin(
-      bookingPaymentEvents,
-      and(
-        eq(bookingPaymentEvents.shopId, shopId),
-        capturedFromStripe(bookingId),
-        eq(bookingPaymentEvents.providerRef, orders.stripeInvoiceId),
-      ),
-    )
-    .where(and(eq(orders.shopId, shopId), eq(orders.bookingId, bookingId)));
+    .where(and(eq(orders.shopId, shopId), eq(orders.bookingId, bookingId), invoicePaidItsSeat));
   return {
     checkouts: await checkoutsThatPaidSeat(db, shopId, bookingId),
     invoiceIds: invoices.map((row) => row.invoiceId),

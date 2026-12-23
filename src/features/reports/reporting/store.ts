@@ -17,6 +17,8 @@ import {
   sum,
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { checkoutPaidThisSeat, checkoutStillHoldsSeatMoney } from "@/db/money/checkout-shares";
+import { invoicePaidItsSeat } from "@/db/money/seat-checkouts";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
 import { fareCheckouts, tipCheckouts } from "@/db/schema";
@@ -120,10 +122,11 @@ async function monthTripSpine(db: DbExecutor, shopId: string, where: SQL | undef
 }
 
 type DepartureMoney = { gross: number; tax: number; passThrough: number };
+type TaxAndFeeRow = { tripId: string; tax: unknown; passThrough: unknown };
 type MoneyRow = { tripId: string; total: unknown; tax?: unknown; passThrough?: unknown };
 
 /**
- * **Each departure's own net**: `getMonthlyReport`'s six
+ * **Each departure's own net**: `getMonthlyReport`'s
  * booking-borne money reads, each grouped by departure, tallied per departure
  * and in total. The month is the departures' sum plus the money no departure
  * names (counter orders, imported history), so a ledger row's net and the
@@ -131,11 +134,9 @@ type MoneyRow = { tripId: string; total: unknown; tax?: unknown; passThrough?: u
  */
 function tallyByDeparture(reads: {
   baseRevenue: readonly MoneyRow[];
-  recoveredDeposits: readonly MoneyRow[];
-  currentCheckoutTax: readonly MoneyRow[];
-  currentPassThrough: readonly MoneyRow[];
+  checkoutTaxAndFees: readonly TaxAndFeeRow[];
   invoiceRevenue: readonly MoneyRow[];
-  invoiceBookingAmounts: readonly MoneyRow[];
+  invoiceTaxAndFees: readonly TaxAndFeeRow[];
   /** The orders no booking names, summed: counter money on no departure. */
   counter: { total: unknown; tax: unknown; passThrough: unknown } | undefined;
 }): { tripMoney: Map<string, DepartureMoney>; monthMoney: DepartureMoney; counterCents: number } {
@@ -148,11 +149,9 @@ function tallyByDeparture(reads: {
     tripMoney.set(tripId, money);
   };
   for (const row of reads.baseRevenue) add(row.tripId, row.total, 0, 0);
-  for (const row of reads.recoveredDeposits) add(row.tripId, row.total, row.tax, row.passThrough);
-  for (const row of reads.currentCheckoutTax) add(row.tripId, 0, row.total, 0);
-  for (const row of reads.currentPassThrough) add(row.tripId, 0, 0, row.total);
+  for (const row of reads.checkoutTaxAndFees) add(row.tripId, 0, row.tax, row.passThrough);
   for (const row of reads.invoiceRevenue) add(row.tripId, row.total, row.tax, row.passThrough);
-  for (const row of reads.invoiceBookingAmounts) add(row.tripId, 0, row.total, row.passThrough);
+  for (const row of reads.invoiceTaxAndFees) add(row.tripId, 0, row.tax, row.passThrough);
   const counter = {
     gross: Number(reads.counter?.total ?? 0),
     tax: Number(reads.counter?.tax ?? 0),
@@ -295,6 +294,65 @@ async function monthlyBaseRevenue(db: DbExecutor, shopId: string, inWindow: SQL 
     .groupBy(tripsWithDeleted.id);
 }
 
+const seatHoldsMoney = (shopId: string) =>
+  and(
+    eq(bookingPayments.bookingId, bookings.id),
+    eq(bookingPayments.shopId, shopId),
+    inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES]),
+  );
+
+async function monthlyCheckoutTaxAndFees(
+  db: DbExecutor,
+  shopId: string,
+  inWindow: SQL | undefined,
+) {
+  return db
+    .select({
+      tripId: tripsWithDeleted.id,
+      tax: sum(checkoutBookingsOfEitherPurpose.taxCents),
+      passThrough: sum(checkoutBookingsOfEitherPurpose.passThroughCents),
+    })
+    .from(checkoutBookingsOfEitherPurpose)
+    .innerJoin(
+      fareCheckouts,
+      and(
+        eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
+        eq(fareCheckouts.shopId, shopId),
+        eq(fareCheckouts.status, "completed"),
+      ),
+    )
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
+    )
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(bookingPayments, seatHoldsMoney(shopId))
+    .where(and(inWindow, checkoutPaidThisSeat, checkoutStillHoldsSeatMoney))
+    .groupBy(tripsWithDeleted.id);
+}
+
+async function monthlyInvoiceTaxAndFees(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
+  return db
+    .select({
+      tripId: tripsWithDeleted.id,
+      tax: sum(orders.taxCents),
+      passThrough: sum(orders.passThroughCents),
+    })
+    .from(orders)
+    .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
+    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
+    .innerJoin(bookingPayments, seatHoldsMoney(shopId))
+    .where(
+      and(
+        inWindow,
+        eq(orders.shopId, shopId),
+        inArray(orders.status, ["paid", "partly_refunded"]),
+        invoicePaidItsSeat,
+      ),
+    )
+    .groupBy(tripsWithDeleted.id);
+}
+
 /**
  * **The same seats, by what each person did aboard** (ADR
  * 20261007-participant-types). Same basis as `seatsBooked` — active bookings
@@ -411,9 +469,7 @@ export async function getMonthlyReport(
 ): Promise<MonthlyReportInput> {
   // **The rule for deleted departures, and why the money joins skip it**
   //. The trip spine, the waiver count and the referral count
-  // carry the `trips` view; the seven money queries below (`baseRevenue`,
-  // `recoveredDeposits`, `currentCheckoutTax`, `currentPassThrough`,
-  // `invoiceRevenue`, `invoiceBookingAmounts`, `tipTotals`) join on this alone.
+  // carry the `trips` view; the booking-borne money queries join on this alone.
   // That is not a gap, and adding the `trips` view to them would filter against a
   // state the product cannot produce: every one of them reaches `trips`
   // *through* `bookings`, and `deleteTrip` (src/db/trips/trips-schedule.ts) refuses
@@ -435,78 +491,6 @@ export async function getMonthlyReport(
   );
 
   const readTripRows = async () => monthTripSpine(db, shopId, inWindow);
-
-  // Tax for a current booking payment comes from the checkout allocation, but
-  // only while that checkout is still the payment row's provider. A later
-  // invoice balance replaces the booking payment and has its own tax evidence
-  // below; a deposit that it replaced is recovered by the query above.
-  const readCurrentCheckoutTax = async () =>
-    db
-      .select({ tripId: tripsWithDeleted.id, total: sum(checkoutBookingsOfEitherPurpose.taxCents) })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(
-        fareCheckouts,
-        and(
-          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-          eq(fareCheckouts.shopId, shopId),
-          eq(fareCheckouts.status, "completed"),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(
-          eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookings.shopId, shopId),
-        ),
-      )
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
-        ),
-      )
-      .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
-      .groupBy(tripsWithDeleted.id);
-
-  // The pass-through line is collected with the checkout but is not the
-  // shop's revenue. Match it to the current booking payment by Stripe session
-  // id so manual payments remain untouched.
-  const readCurrentPassThrough = async () =>
-    db
-      .select({
-        tripId: tripsWithDeleted.id,
-        total: sum(checkoutBookingsOfEitherPurpose.passThroughCents),
-      })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(
-        fareCheckouts,
-        and(
-          eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId),
-          eq(fareCheckouts.shopId, shopId),
-          eq(fareCheckouts.status, "completed"),
-        ),
-      )
-      .innerJoin(
-        bookings,
-        and(
-          eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookings.shopId, shopId),
-        ),
-      )
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, fareCheckouts.stripeSessionId),
-        ),
-      )
-      .where(and(inWindow, inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES])))
-      .groupBy(tripsWithDeleted.id);
 
   // Older/demo data can contain a paid invoice without the booking-payment
   // mirror (the invoice is still the authoritative collected amount). Use it
@@ -547,39 +531,6 @@ export async function getMonthlyReport(
                 ),
             ),
           ),
-        ),
-      )
-      .groupBy(tripsWithDeleted.id);
-
-  // A paid staff invoice normally mirrors its collected total into
-  // `booking_payments`, so the revenue query above deliberately excludes it.
-  // Its tax and pass-through allocation still belong in separate report lines,
-  // matched by providerRef so an unrelated manual payment on the same booking
-  // cannot subtract amounts that were not part of the invoice being reported.
-  const readInvoiceBookingAmounts = async () =>
-    db
-      .select({
-        tripId: tripsWithDeleted.id,
-        total: sum(orders.taxCents),
-        passThrough: sum(orders.passThroughCents),
-      })
-      .from(orders)
-      .innerJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-      .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.bookingId, orders.bookingId),
-          eq(bookingPayments.shopId, shopId),
-          eq(bookingPayments.providerRef, orders.stripeInvoiceId),
-        ),
-      )
-      .where(
-        and(
-          inWindow,
-          eq(orders.shopId, shopId),
-          inArray(orders.status, ["paid", "partly_refunded"]),
-          gt(orders.amountPaidCents, 0),
         ),
       )
       .groupBy(tripsWithDeleted.id);
@@ -680,19 +631,16 @@ export async function getMonthlyReport(
 
   // Four independent reads per pool wave; queryAll serializes each wave
   // on a pinned transaction. No aggregate depends on another aggregate.
-  const [tripRows, waiverRows, baseRevenue, recoveredDeposits] = await queryAll(db, [
+  const [tripRows, waiverRows, baseRevenue] = await queryAll(db, [
     readTripRows,
     () => monthlyWaiverRows(db, shopId, inWindow),
     () => monthlyBaseRevenue(db, shopId, inWindow),
-    () => readRecoveredDeposits(db, shopId, inWindow),
   ]);
-  const [currentCheckoutTax, currentPassThrough, invoiceRevenue, invoiceBookingAmounts] =
-    await queryAll(db, [
-      readCurrentCheckoutTax,
-      readCurrentPassThrough,
-      readInvoiceRevenue,
-      readInvoiceBookingAmounts,
-    ]);
+  const [checkoutTaxAndFees, invoiceRevenue, invoiceTaxAndFees] = await queryAll(db, [
+    () => monthlyCheckoutTaxAndFees(db, shopId, inWindow),
+    readInvoiceRevenue,
+    () => monthlyInvoiceTaxAndFees(db, shopId, inWindow),
+  ]);
   const [[standaloneOrderRevenue], [importedFinancialTotals], tipTotals, referredTotals] =
     await queryAll(db, [
       readStandaloneOrderRevenue,
@@ -708,15 +656,13 @@ export async function getMonthlyReport(
 
   const waiverByTrip = new Map(waiverRows.map((row) => [row.tripId, Number(row.waiverComplete)]));
 
-  // **Each departure's own net**: the six booking-borne reads
+  // **Each departure's own net**: the booking-borne reads
   // above by departure, so a row's net and the month are one sum (`tallyByDeparture`).
   const { tripMoney, monthMoney, counterCents } = tallyByDeparture({
     baseRevenue,
-    recoveredDeposits,
-    currentCheckoutTax,
-    currentPassThrough,
+    checkoutTaxAndFees,
     invoiceRevenue,
-    invoiceBookingAmounts,
+    invoiceTaxAndFees,
     counter: standaloneOrderRevenue,
   });
 
@@ -762,92 +708,4 @@ export async function getMonthlyReport(
     buddyReferredSeats,
     seatsByType,
   };
-}
-
-// The one thing that current-state row loses: when a deposit is later topped
-// up by a balance payment, `setBookingPayment` overwrites the deposit amount
-// with the balance, so the base above drops the deposit. Add it back — this
-// diver's share of every completed *deposit* checkout whose booking has
-// since gone fully `paid`. A booking still `deposit_paid` keeps its deposit in
-// the base and is excluded here, so nothing is double-counted.
-//
-// This seat's own trip ask (`trip_cents`) where the row has one, the same
-// basis `markCheckoutPaidBySessionId` allocates on: a snorkeler's deposit is
-// not the diver's (ADR 20261007-participant-types).
-//
-// The share is the money that *settled*, on the same basis as the per-booking
-// payment rows the base sums: this diver's asked amount (deposit + their own
-// gear) scaled by what Stripe actually collected against what was asked
-// (PAY-H1/H2). With no settled figure the checkout's own total stands in, so
-// a historical row still contributes exactly what it did before. Rounded per
-// row rather than largest-remainder — a report tolerates a sub-cent of drift
-// where the payment ledger cannot, and `nullif` keeps a zero-total checkout
-// (nothing to recover) out of the sum instead of dividing by zero.
-function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
-  const recoveredDepositCents = sql<string>`coalesce(sum(round(
-  (coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})
-    * coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents})::numeric
-    / nullif(${fareCheckouts.totalCents}, 0)
-)), 0)`;
-  // **Like against like.** The recovered *deposit* above is scaled by a
-  // tax-inclusive settled total over a pre-tax ask on purpose: that figure
-  // feeds `currentRevenueCents`, from which `taxCents` is subtracted once at
-  // the end, so the tax has to be in it. This figure is the opposite — it is
-  // subtracted from revenue, so carrying the tax into it takes the tax on the
-  // fee off a second time and under-states what the shop kept.
-  //
-  // `settled - tax` is Stripe's own settled figure net of the tax it reported
-  // on the same session, which is the pre-tax basis `totalCents` is already on.
-  // `null - x` is null, so a row with no settled figure still falls through to
-  // the asked total rather than silently subtracting a tax it never collected.
-  const recoveredPassThroughCents = sql<string>`coalesce(sum(round(
-  ${checkoutBookingsOfEitherPurpose.passThroughCents}
-    * greatest(coalesce(
-        ${fareCheckouts.settledTotalCents} - coalesce(${fareCheckouts.taxCents}, 0),
-        ${fareCheckouts.totalCents}
-      ), 0)::numeric
-    / nullif(${fareCheckouts.totalCents}, 0)
-)), 0)`;
-  return db
-    .select({
-      tripId: tripsWithDeleted.id,
-      total: recoveredDepositCents,
-      tax: sum(checkoutBookingsOfEitherPurpose.taxCents),
-      passThrough: recoveredPassThroughCents,
-    })
-    .from(fareCheckouts)
-    .innerJoin(
-      checkoutBookingsOfEitherPurpose,
-      and(
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-      ),
-    )
-    .innerJoin(
-      bookings,
-      and(eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId), eq(bookings.shopId, shopId)),
-    )
-    .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(
-      bookingPayments,
-      and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, shopId)),
-    )
-    .where(
-      and(
-        inWindow,
-        eq(fareCheckouts.shopId, shopId),
-        eq(fareCheckouts.isDeposit, true),
-        eq(fareCheckouts.status, "completed"),
-        replacementPaymentOwnsBalance(),
-      ),
-    )
-    .groupBy(tripsWithDeleted.id);
-}
-
-/** A later invoice owns the balance; a retained mixed pointer does not. */
-function replacementPaymentOwnsBalance() {
-  return and(
-    eq(bookingPayments.status, "paid"),
-    sql`${bookingPayments.providerRef} is distinct from ${fareCheckouts.stripeSessionId}`,
-  );
 }

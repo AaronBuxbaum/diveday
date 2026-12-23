@@ -365,7 +365,7 @@ async function takeFromSeat(
     manualHeldCents,
     method: payment.method,
     currency: payment.currency,
-    provider: payment.provider === "mixed" ? "mixed" : "stripe",
+    provider: payment.provider,
     providerRef: payment.providerRef,
     operation: "stripe_dashboard_refund",
   });

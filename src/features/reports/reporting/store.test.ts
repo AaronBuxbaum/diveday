@@ -125,8 +125,8 @@ async function pay(
 }
 
 /**
- * A completed deposit checkout covering one booking — the deposit a later
- * balance overwrites. `gearCents` is that diver's rental gear, charged on the
+ * A completed deposit checkout covering one booking, and the entry it left on
+ * the seat. `gearCents` is that diver's rental gear, charged on the
  * same session; `settledTotalCents` is what Stripe actually collected for it
  * (null = no settled figure, as on any row predating that column).
  */
@@ -175,6 +175,17 @@ async function makeDepositCheckout(
     passThroughCents,
     taxCents: options.taxCents,
   });
+  await pay(
+    db,
+    shopId,
+    bookingId,
+    "deposit_paid",
+    checkout.settledTotalCents ?? checkout.totalCents,
+    {
+      provider: "stripe",
+      providerRef: checkout.stripeSessionId,
+    },
+  );
 }
 
 /**
@@ -308,7 +319,7 @@ describe("getMonthlyReport", () => {
       gearCents: 1_000,
       settledTotalCents: 6_300,
     });
-    await pay(db, shop.id, a1, "paid", 12_000);
+    await pay(db, shop.id, a1, "paid", 6_300 + 12_000);
     await pay(db, shop.id, a2, "paid", 5_000);
     await pay(db, shop.id, bBookings[0], "paid", 20_000);
     await pay(db, shop.id, c0, "paid", 99_999);
@@ -327,10 +338,7 @@ describe("getMonthlyReport", () => {
       activeBookings: 6,
     });
 
-    // base 18000 + 12000 + 5000 + 20000 = 55000, plus the recovered deposit at
-    // what it settled for — 6300, this diver's whole share of a 7000 ask
-    // Stripe collected 6300 against — not the 6000 pre-discount list deposit;
-    // May and cancelled excluded.
+    // 18000 + (6300 deposit + 12000 balance) + 5000 + 20000; May and cancelled excluded.
     expect(report.revenueCents).toBe(61_300);
 
     const summary = summarizeMonth(report);
@@ -371,14 +379,7 @@ describe("getMonthlyReport", () => {
     expect(roster.map((row) => row.booking.id)).toContain(released);
   });
 
-  /**
-   * `settled_total_cents` is Stripe's `amount_total` and includes
-   * the tax it added; `total_cents` is the pre-tax ask. Scaling the recovered
-   * pass-through by one over the other put the tax into a figure that is then
-   * *subtracted* from revenue — so the tax on the levy came off twice and the
-   * shop's own revenue read low.
-   */
-  it("recovers a pass-through fee net of the tax charged on top of it", async () => {
+  it("takes a deposit's pass-through fee and tax off a seat its balance has since paid", async () => {
     const { db, shop } = ctx;
     const diver = await makePerson(db, shop.id, "Taxed Tomas");
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
@@ -390,19 +391,17 @@ describe("getMonthlyReport", () => {
       settledTotalCents: 7_700,
       taxCents: 700,
     });
-    await pay(db, shop.id, booking, "paid", 12_000);
+    await pay(db, shop.id, booking, "paid", 7_700 + 12_000);
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
 
-    // Nothing was discounted, so the whole levy was recovered: 1000, not the
-    // 1117 a tax-inclusive ratio produced.
     expect(report.passThroughCents).toBe(1_000);
     expect(report.taxCents).toBe(700);
-    // 12000 balance + 7700 recovered − 700 tax − 1000 levy.
+    // 12000 balance + 7700 deposit − 700 tax − 1000 levy.
     expect(report.revenueCents).toBe(18_000);
   });
 
-  it("recovers a discounted pass-through fee in proportion, still net of tax", async () => {
+  it("takes the whole pass-through fee off a discounted deposit, since no promotion discounts it", async () => {
     const { db, shop } = ctx;
     const diver = await makePerson(db, shop.id, "Halved Hana");
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
@@ -413,27 +412,24 @@ describe("getMonthlyReport", () => {
       settledTotalCents: 4_400,
       taxCents: 400,
     });
-    await pay(db, shop.id, booking, "paid", 12_000);
+    await pay(db, shop.id, booking, "paid", 4_400 + 12_000);
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
 
-    // Half of the ask settled, so half of the levy: 1000.
-    expect(report.passThroughCents).toBe(1_000);
+    expect(report.passThroughCents).toBe(2_000);
+    expect(report.revenueCents).toBe(4_400 + 12_000 - 400 - 2_000);
   });
 
-  it("recovers a historical deposit at its asked amount when no settled figure was ever recorded", async () => {
-    // Rows predating `settled_total_cents` carry no Stripe figure. They must
-    // still contribute exactly what they always did — the deposit asked for —
-    // rather than dropping out of revenue or reading as zero collected.
+  it("takes the fee off a deposit whose checkout never recorded a settled figure", async () => {
     const { db, shop } = ctx;
     const diver = await makePerson(db, shop.id, "Historical Hana");
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     const booking = await makeBooking(db, shop.id, trip, diver);
-    await makeDepositCheckout(db, shop.id, trip, booking, 6_000);
-    await pay(db, shop.id, booking, "paid", 12_000);
+    await makeDepositCheckout(db, shop.id, trip, booking, 6_000, { passThroughCents: 500 });
+    await pay(db, shop.id, booking, "paid", 6_500 + 12_000);
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
-    expect(report.revenueCents).toBe(12_000 + 6_000);
+    expect(report).toMatchObject({ revenueCents: 12_000 + 6_000, passThroughCents: 500 });
   });
 
   it("counts a waiver signed once as covering that diver's every booking (sign-once)", async () => {

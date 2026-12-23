@@ -374,8 +374,7 @@ async function withOtherSourcesHeld(
   tx: AppTransaction,
   receipt: SetPaymentInput,
 ): Promise<SetPaymentInput> {
-  const isPartOfTheFare = receipt.provider === "stripe" || receipt.status === "deposit_paid";
-  if (!isPartOfTheFare || !receipt.receiptSource) return receipt;
+  if (!receipt.receiptSource) return receipt;
   const { heldCents } = await heldOnOtherSources(
     tx,
     receipt.shopId,

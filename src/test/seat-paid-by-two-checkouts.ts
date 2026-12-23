@@ -2,7 +2,12 @@ import { and, eq, sum } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
-import { applyInvoicePaid, createOrder, recordOrderPaymentIntent } from "@/db/money/orders";
+import {
+  applyInvoicePaid,
+  createOrder,
+  recordOrderPaymentIntent,
+  recordPaymentOnOpenOrder,
+} from "@/db/money/orders";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -25,7 +30,7 @@ export const BALANCE_CENTS = 7_000;
 const ACCOUNT = "acct_two_checkouts";
 
 export type CheckoutName = "deposit" | "balance";
-export type BalanceSource = "checkout" | "invoice";
+export type BalanceSource = "checkout" | "invoice" | "counter";
 
 export type SeatPaidTwice = {
   shopId: string;
@@ -133,7 +138,7 @@ export async function seatPaidByTwoCheckouts(
       ? await open("balance", BALANCE_CENTS)
       : await invoiceTheBalance(db, shopId, seated.bookingId);
   const checkouts = { deposit, balance };
-  const byInvoice = (name: CheckoutName) => balanceBy === "invoice" && name === "balance";
+  const byInvoice = (name: CheckoutName) => balanceBy !== "checkout" && name === "balance";
   return {
     shopId,
     bookingId: seated.bookingId,
@@ -141,6 +146,20 @@ export async function seatPaidByTwoCheckouts(
     sessionIds: { deposit: deposit.stripeSessionId, balance: balance.stripeSessionId },
     pay: async (name, on = db) => {
       advanceClock();
+      if (byInvoice(name) && balanceBy === "counter") {
+        const paid = await recordPaymentOnOpenOrder(
+          on,
+          {
+            shopId,
+            orderId: balance.id,
+            actorPersonId: await seededStaffPersonId(on, shopId, SEEDED_OWNER_EMAIL),
+            collection: "cash",
+          },
+          balanceInvoicing,
+        );
+        if (!paid.ok) throw new Error(`balance not taken at the desk: ${paid.reason}`);
+        return;
+      }
       if (byInvoice(name)) {
         await applyInvoicePaid(on, {
           stripeInvoiceId: BALANCE_INVOICE,

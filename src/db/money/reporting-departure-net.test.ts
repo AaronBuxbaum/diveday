@@ -135,7 +135,7 @@ describe("each departure's net", () => {
         providerRef: "cs_ledger_party",
       });
     }
-    // A deposit, since topped up: the current row is the balance alone.
+    // A deposit, since topped up: the current row holds both.
     const [depositCheckout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({
@@ -159,7 +159,11 @@ describe("each departure's net", () => {
       checkoutId: depositCheckout.id,
       bookingId: deposit,
     });
-    await pay(db, shop.id, deposit, 10_000);
+    await pay(db, shop.id, deposit, 5_000, {
+      provider: "stripe",
+      providerRef: "cs_ledger_deposit",
+    });
+    await pay(db, shop.id, deposit, 5_000 + 10_000);
     // A staff mark with no checkout or order behind it.
     await pay(db, shop.id, manual, 7_500);
     // An invoice taken in cash at the counter for a seat, with no payment mirror.
@@ -214,7 +218,7 @@ describe("each departure's net", () => {
       timeZone: "UTC",
     });
     const net = (title: string) => report.trips.find((trip) => trip.title === title)?.netCents;
-    // 2 × 15,000 party + 10,000 balance + 5,000 recovered deposit.
+    // 2 × 15,000 party + 10,000 balance + 5,000 deposit.
     expect(net("Ledger reef")).toBe(45_000);
     // 7,500 + (9,000 − 600) + (9,000 − 500).
     expect(net("Ledger wreck")).toBe(24_400);
