@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { aShop } from "@/test/shop";
+import { aTrip, type TripOverrides } from "@/test/trip";
 import { TripTerms } from "./TripTerms";
-import type { Shop, Trip } from "./types";
 
 /**
  * ADR 20260827-the-divers-thread, decision 2: the money resolves in one block above the button, so
@@ -12,10 +14,10 @@ import type { Shop, Trip } from "./types";
 
 afterEach(cleanup);
 
-const shop = { timezone: "America/New_York", currency: "usd" } as Shop;
+const shop = aShop({ timezone: "America/New_York", currency: "usd" });
 
-function trip(overrides: Partial<Trip> = {}): Trip {
-  return {
+function trip(overrides: TripOverrides = {}) {
+  return aTrip({
     priceCents: 9_500,
     depositCents: 3_000,
     cancellationWindowHours: 24,
@@ -26,7 +28,7 @@ function trip(overrides: Partial<Trip> = {}): Trip {
       eLearningPriceCents: 9_000,
     },
     ...overrides,
-  } as Trip;
+  });
 }
 
 describe("TripTerms", () => {

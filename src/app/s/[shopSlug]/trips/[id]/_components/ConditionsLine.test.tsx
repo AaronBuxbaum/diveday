@@ -3,8 +3,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { aShop } from "@/test/shop";
+import { aTrip } from "@/test/trip";
 import { ConditionsLine } from "./ConditionsLine";
-import type { AutomatedForecast, Shop, Trip } from "./types";
+import type { AutomatedForecast } from "./types";
 
 /**
  * What a diver reads about the day, in one line above the form: never the marine model's raw output
@@ -16,7 +18,7 @@ afterEach(() => {
   cleanup();
 });
 
-const shop = { timezone: "America/New_York", depthUnit: "meters" } as Shop;
+const shop = aShop({ timezone: "America/New_York", depthUnit: "meters" });
 
 function automated(overrides: Partial<NonNullable<AutomatedForecast>> = {}): AutomatedForecast {
   return {
@@ -38,7 +40,7 @@ function renderAutomated(
   return render(
     <ConditionsLine
       shop={shop}
-      trip={{ waterTemperatureC: null } as Trip}
+      trip={aTrip({ waterTemperatureC: null })}
       crewPrediction={false}
       automatedForecast={forecast}
       crewLanguages={crewLanguages}
@@ -86,7 +88,7 @@ describe("ConditionsLine — the automated marine outlook", () => {
     const { container } = render(
       <ConditionsLine
         shop={shop}
-        trip={{ waterTemperatureC: null } as Trip}
+        trip={aTrip({ waterTemperatureC: null })}
         crewPrediction={false}
         automatedForecast={automated()}
         crewLanguages={null}
@@ -133,13 +135,13 @@ describe("ConditionsLine — the separators", () => {
 });
 
 describe("ConditionsLine — the crew's own prediction", () => {
-  const trip = {
+  const trip = aTrip({
     conditionsSummary: "Calm morning, building after lunch.",
     waterTemperatureC: 26,
     visibilityMeters: 18,
     surfaceConditions: "gentle chop",
     conditionsUpdatedAt: new Date("2026-08-11T12:00:00Z"),
-  } as Trip;
+  });
 
   function renderCrew() {
     return render(
@@ -167,15 +169,13 @@ describe("ConditionsLine — the crew's own prediction", () => {
     render(
       <ConditionsLine
         shop={shop}
-        trip={
-          {
-            conditionsSummary: "Light current at first site.",
-            waterTemperatureC: null,
-            visibilityMeters: null,
-            surfaceConditions: null,
-            conditionsUpdatedAt: trip.conditionsUpdatedAt,
-          } as Trip
-        }
+        trip={aTrip({
+          conditionsSummary: "Light current at first site.",
+          waterTemperatureC: null,
+          visibilityMeters: null,
+          surfaceConditions: null,
+          conditionsUpdatedAt: trip.conditionsUpdatedAt,
+        })}
         crewPrediction
         automatedForecast={null}
         crewLanguages={null}
@@ -213,7 +213,7 @@ describe("ConditionsLine — with no forecast at all", () => {
     render(
       <ConditionsLine
         shop={shop}
-        trip={{} as Trip}
+        trip={aTrip()}
         crewPrediction={false}
         automatedForecast={null}
         crewLanguages="English and Spanish"
@@ -237,7 +237,7 @@ describe("ConditionsLine — with no forecast at all", () => {
     const { container } = render(
       <ConditionsLine
         shop={shop}
-        trip={{} as Trip}
+        trip={aTrip()}
         crewPrediction={false}
         automatedForecast={null}
         crewLanguages={null}
@@ -257,7 +257,7 @@ describe("ConditionsLine — a forecast still on its way", () => {
   it("holds the languages line inside a Suspense boundary until the outlook answers", () => {
     const element = ConditionsLine({
       shop,
-      trip: { waterTemperatureC: null } as Trip,
+      trip: aTrip({ waterTemperatureC: null }),
       crewPrediction: false,
       automatedForecast: new Promise<AutomatedForecast>(() => {}),
       crewLanguages: "English and Spanish",

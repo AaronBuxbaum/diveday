@@ -1,6 +1,9 @@
-import { isValidElement, type ReactElement } from "react";
+import { isValidElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { anElement, callComponent } from "@/test/element-of";
 import { requestWith } from "@/test/harness";
+import { everyElement } from "@/test/server-tree";
 
 /** /terms's percent-plan clause (ADR 20261108-configured-pricing). */
 
@@ -13,10 +16,13 @@ async function textOf(node: unknown): Promise<string> {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return (await Promise.all(node.map(textOf))).join(" ");
   if (!isValidElement(node)) return "";
-  const element = node as ReactElement<Record<string, unknown>>;
+  const element = anElement(node);
   const props = element.props;
   const items = Array.isArray(props.items)
-    ? (props.items as { term: string; body: string }[]).map((item) => `${item.term} ${item.body}`)
+    ? z
+        .array(z.union([z.string(), z.looseObject({ term: z.string(), body: z.string() })]))
+        .parse(props.items)
+        .map((item) => (typeof item === "string" ? item : `${item.term} ${item.body}`))
     : [];
   const heading = typeof props.heading === "string" ? props.heading : "";
   return [heading, ...items, await textOf(props.children)].join(" ");
@@ -24,12 +30,9 @@ async function textOf(node: unknown): Promise<string> {
 
 async function legalText(locale: "en-US" | "es-ES" = "en-US", pageComponent = TermsPage) {
   requestWith({ headers: { "accept-language": locale } });
-  const page = (await pageComponent()) as ReactElement<{ children: unknown[] }>;
-  const children = page.props.children as ReactElement<Record<string, unknown>>[];
-  const body = children.find((child) => isValidElement(child) && "locale" in (child.props ?? {}));
+  const body = everyElement(await pageComponent()).find((child) => "locale" in child.props);
   if (!body) throw new Error("no legal body in the page");
-  const render = body.type as (props: unknown) => Promise<unknown>;
-  return textOf(await render(body.props));
+  return textOf(await callComponent(body));
 }
 
 afterEach(() => {

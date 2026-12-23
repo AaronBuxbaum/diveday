@@ -1,8 +1,10 @@
-import { isValidElement, type ReactElement } from "react";
+import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonLd } from "@/components/JsonLd";
+import { anElement, callComponent, onlyDrawn } from "@/test/element-of";
 import { requestWith } from "@/test/harness";
 import { text } from "@/test/narrow";
+import { everyElement } from "@/test/server-tree";
 
 /** /pricing for the configured offer (ADR 20261108-configured-pricing). */
 
@@ -17,7 +19,7 @@ async function textOf(node: unknown): Promise<string> {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return (await Promise.all(node.map(textOf))).join(" ");
   if (!isValidElement(node)) return "";
-  const element = node as ReactElement<Record<string, unknown>>;
+  const element = anElement(node);
   return textOf(element.props.children);
 }
 
@@ -28,21 +30,10 @@ async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-U
       ...(arm ? { "x-diveday-pricing-arm": arm } : {}),
     },
   });
-  const page = (await PricingPage()) as ReactElement<{ children: unknown[] }>;
-  const children = page.props.children as ReactElement<Record<string, unknown>>[];
-  const body = children.find((child) => isValidElement(child) && "offer" in (child.props ?? {}));
+  const body = everyElement(await PricingPage()).find((child) => "offer" in child.props);
   if (!body) throw new Error("no pricing body in the page");
-  const render = body.type as (props: unknown) => Promise<unknown>;
-  const tree = await render(body.props);
-  const bodyTree = tree as ReactElement<{ children: unknown }>;
-  const bodyChildren = Array.isArray(bodyTree.props.children)
-    ? bodyTree.props.children
-    : [bodyTree.props.children];
-  const structuredDataElement = bodyChildren.find(
-    (child) => isValidElement(child) && child.type === JsonLd,
-  );
-  if (!isValidElement(structuredDataElement)) throw new Error("no pricing JSON-LD component");
-  const jsonLdProps = structuredDataElement.props as Parameters<typeof JsonLd>[0];
+  const tree = await callComponent(body);
+  const jsonLdProps = onlyDrawn(tree, JsonLd).props;
   const script = JsonLd(jsonLdProps);
   const jsonLd = text(script?.props.dangerouslySetInnerHTML?.__html);
   return { offer: body.props.offer, text: await textOf(tree), jsonLd, data: jsonLdProps.data };
