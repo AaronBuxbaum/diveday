@@ -142,15 +142,19 @@ test.describe("the crew sheet", () => {
     expect(response.headers()["content-type"]).toBe("text/csv; charset=utf-8");
     const csv = await response.text();
     const lines = csv.trim().split("\r\n");
-    expect(lines[0]).toBe("Crew member,Role,Departures,Hours,Tips,Currency");
+    expect(lines[0]).toBe(
+      "Crew member,Role,Departures,Days,Hours,Students taught,Students certified,Tips,Currency",
+    );
     expect(lines.length).toBeGreaterThan(1);
     expect(csv).toContain("Marcus Webb");
     // Hours and money are plain decimals a spreadsheet sums, and the currency
     // is its own column rather than a symbol glued to the amount.
     for (const line of lines.slice(1)) {
-      // Only the first two fields can be quoted, so the last four split cleanly.
-      const [departures, hours, tips, currency] = line.split(",").slice(-4);
-      expect(departures).toMatch(/^\d+$/);
+      // Only the first two fields can be quoted, so the last seven split cleanly.
+      const [departures, days, hours, taught, certified, tips, currency] = line
+        .split(",")
+        .slice(-7);
+      for (const count of [departures, days, taught, certified]) expect(count).toMatch(/^\d+$/);
       expect(hours).toMatch(/^\d+(\.\d{1,2})?$/);
       expect(tips).toMatch(/^\d+(\.\d{1,2})?$/);
       expect(currency).toBe("USD");
@@ -175,7 +179,9 @@ test.describe("the crew sheet", () => {
       "/shop/blue-mantis/settings/export/crew-sheet?month=2001-01",
     );
     expect(response.status()).toBe(200);
-    expect(await response.text()).toBe("Crew member,Role,Departures,Hours,Tips,Currency\r\n");
+    expect(await response.text()).toBe(
+      "Crew member,Role,Departures,Days,Hours,Students taught,Students certified,Tips,Currency\r\n",
+    );
   });
 });
 

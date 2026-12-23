@@ -33,6 +33,7 @@ import { formatMonthDay } from "@/lib/time/format";
 import { sameMomentYearBefore, shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
 import { StaffSectionTabs } from "../_components/StaffSectionTabs";
+import { CrewMonth } from "./_components/CrewMonth";
 import { DepartureLedger, departureLedgerRows } from "./_components/DepartureLedger";
 import { DepartureMoney } from "./_components/DepartureMoney";
 import { EmptySeats } from "./_components/EmptySeats";
@@ -168,6 +169,7 @@ export async function ReportsPageBody({
       emptySeats,
       sailed: sailedInput,
       crewCounts,
+      crewMonth,
     },
     owner,
     monthSummary,
@@ -181,6 +183,7 @@ export async function ReportsPageBody({
       shopMoney,
       baselineWindow,
       underWay,
+      locale,
     }),
     readMonthOwner(db, shop, { startUtc: monthStart, endUtc: monthEnd }),
     readMonthDays(db, shop.id, tz, current, now),
@@ -322,6 +325,7 @@ export async function ReportsPageBody({
             timeZone={tz}
           />
 
+          <CrewMonth rows={crewMonth} t={t} />
           <DepartureMoney trips={input.trips} timeZone={tz} t={t} money={money} />
           {report.tripCount > 0 ? (
             <DepartureLedger

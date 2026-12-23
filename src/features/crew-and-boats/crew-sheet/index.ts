@@ -3,6 +3,7 @@
 export {
   assembleCrewSheet,
   buildCrewSheetCsv,
+  type CrewSheetRow,
   crewSheetFileName,
   splitTipsEqually,
 } from "./rules";

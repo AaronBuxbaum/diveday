@@ -172,6 +172,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Card dispute
 - Checkout sale / tip sale
 - Collection lot
+- Crew month
 - Dashboard refund
 - Desk payment
 - Dive (package unit)

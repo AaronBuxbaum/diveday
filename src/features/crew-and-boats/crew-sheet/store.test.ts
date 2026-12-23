@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  cards,
+  courses,
   peopleWithRemoved,
+  personRoles,
   shops,
   tripAssignments,
   tripScheduleDays,
@@ -30,6 +33,7 @@ import { crewSheetForMonth } from "./store";
  */
 const ZONE = "America/Los_Angeles";
 const JULY = { year: 2026, month: 7 };
+const LATER = new Date("2027-06-01T00:00:00Z");
 
 async function bareShop(db: AppDb) {
   const [shop] = await db
@@ -49,7 +53,15 @@ async function crewMember(db: AppDb, shopId: string, fullName: string) {
 async function departure(
   db: AppDb,
   shopId: string,
-  input: { title: string; startsAt: string; hours: number; deletedAt?: Date; cancelled?: boolean },
+  input: {
+    title: string;
+    startsAt: string;
+    hours: number;
+    deletedAt?: Date;
+    cancelled?: boolean;
+    courseId?: string;
+    isRehearsal?: boolean;
+  },
 ) {
   const startsAt = new Date(input.startsAt);
   const [trip] = await db
@@ -62,6 +74,9 @@ async function departure(
       capacity: 8,
       plannedDives: 2,
       deletedAt: input.deletedAt ?? null,
+      courseId: input.courseId ?? null,
+      isRehearsal: input.isRehearsal ?? false,
+      isPrivate: input.isRehearsal ?? false,
       ...(input.cancelled ? { status: "cancelled" as const, cancelledAt: startsAt } : {}),
     })
     .returning();
@@ -117,7 +132,7 @@ describe("crewSheetForMonth", () => {
     ]);
     await tipOn(db, shop.id, morning.id, 6000);
 
-    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY));
+    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
     expect(rows.map((row) => row.personName)).toEqual(["Ana Reyes", "Ben Okafor"]);
     expect(rows[0]).toMatchObject({
       departures: 2,
@@ -171,14 +186,14 @@ describe("crewSheetForMonth", () => {
     await tipOn(db, shop.id, lastNight.id, 5000);
     await tipOn(db, shop.id, juneNight.id, 9900);
 
-    const july = await crewSheetForMonth(db, shop.id, ZONE, JULY);
+    const july = await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER);
     expect(july.assignments.map((row) => row.tripId).sort()).toEqual(
       [lastNight.id, julyFirst.id].sort(),
     );
     // June's tip belongs to June's sheet, even though its instant is in July.
     expect(july.tips).toEqual([{ tripId: lastNight.id, amountCents: 5000 }]);
 
-    const june = await crewSheetForMonth(db, shop.id, ZONE, { year: 2026, month: 6 });
+    const june = await crewSheetForMonth(db, shop.id, ZONE, { year: 2026, month: 6 }, LATER);
     expect(june.assignments.map((row) => row.tripId)).toEqual([juneNight.id]);
     expect(june.tips).toEqual([{ tripId: juneNight.id, amountCents: 9900 }]);
 
@@ -203,9 +218,9 @@ describe("crewSheetForMonth", () => {
         { shopId: shop.id, tripId: newYearsEve.id, personId: ana.id, tripRole: "divemaster" },
       ]);
 
-    const december = await crewSheetForMonth(db, shop.id, ZONE, { year: 2026, month: 12 });
+    const december = await crewSheetForMonth(db, shop.id, ZONE, { year: 2026, month: 12 }, LATER);
     expect(december.assignments.map((row) => row.tripId)).toEqual([newYearsEve.id]);
-    const january = await crewSheetForMonth(db, shop.id, ZONE, { year: 2027, month: 1 });
+    const january = await crewSheetForMonth(db, shop.id, ZONE, { year: 2027, month: 1 }, LATER);
     expect(january.assignments).toEqual([]);
   });
 
@@ -223,7 +238,7 @@ describe("crewSheetForMonth", () => {
       .insert(tripAssignments)
       .values([{ shopId: shop.id, tripId: trip.id, personId: ana.id }]);
 
-    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY));
+    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
     expect(rows.map((row) => row.personName)).toEqual(["Ana Reyes"]);
     // No job was named on the sailing, which the sheet says rather than guessing.
     expect(rows[0]?.roles).toEqual([]);
@@ -243,7 +258,7 @@ describe("crewSheetForMonth", () => {
       .insert(tripAssignments)
       .values([{ shopId: shop.id, tripId: trip.id, personId: ana.id }]);
 
-    const input = await crewSheetForMonth(db, shop.id, ZONE, JULY);
+    const input = await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER);
     expect(input.tips).toEqual([]);
     expect(assembleCrewSheet(input)[0]).toMatchObject({ departures: 1, tipsCents: 0 });
   });
@@ -264,7 +279,7 @@ describe("crewSheetForMonth", () => {
     await tipOn(db, shop.id, trip.id, 9900, "pending");
     await tipOn(db, shop.id, trip.id, 7700, "expired");
 
-    const input = await crewSheetForMonth(db, shop.id, ZONE, JULY);
+    const input = await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER);
     expect(input.tips).toEqual([{ tripId: trip.id, amountCents: 4000 }]);
   });
 
@@ -290,7 +305,7 @@ describe("crewSheetForMonth", () => {
     ]);
     await tipOn(db, shop.id, blownOut.id, 5000);
 
-    const input = await crewSheetForMonth(db, shop.id, ZONE, JULY);
+    const input = await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER);
     expect(input.assignments).toEqual([]);
     expect(input.tips).toEqual([]);
   });
@@ -333,8 +348,154 @@ describe("crewSheetForMonth", () => {
       .insert(tripAssignments)
       .values([{ shopId: shop.id, tripId: course.id, personId: ana.id, tripRole: "instructor" }]);
 
-    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY));
-    expect(rows[0]).toMatchObject({ departures: 1, minutes: 15 * 60 });
+    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
+    expect(rows[0]).toMatchObject({ departures: 1, days: 3, minutes: 15 * 60 });
+  });
+
+  it("credits the instructor, not the divemaster, with each student who turned up", async () => {
+    const db = await unseededTestDb();
+    const shop = await bareShop(db);
+    const lead = await crewMember(db, shop.id, "Ana Reyes");
+    const helper = await crewMember(db, shop.id, "Ben Okafor");
+    const unspecified = await crewMember(db, shop.id, "Cleo Diaz");
+    await db.insert(personRoles).values([{ personId: unspecified.id, role: "instructor" }]);
+    const [course] = await db
+      .insert(courses)
+      .values({ shopId: shop.id, title: "Open Water", slug: "open-water" })
+      .returning();
+    if (!course) throw new Error("course insert failed");
+    const session = (day: string) =>
+      departure(db, shop.id, {
+        title: "Open Water",
+        startsAt: `2026-07-${day}T15:00:00Z`,
+        hours: 4,
+        courseId: course.id,
+      });
+    const first = await session("08");
+    const second = await session("09");
+    const charter = await departure(db, shop.id, {
+      title: "Two-tank reef",
+      startsAt: "2026-07-09T21:00:00Z",
+      hours: 3,
+    });
+    const roster = [first, second, charter].map((trip) => ({ shopId: shop.id, tripId: trip.id }));
+    await db
+      .insert(tripAssignments)
+      .values([
+        ...roster.map((row) => ({ ...row, personId: lead.id, tripRole: "instructor" as const })),
+        ...roster.map((row) => ({ ...row, personId: helper.id, tripRole: "divemaster" as const })),
+        ...roster.map((row) => ({ ...row, personId: unspecified.id })),
+      ]);
+    const students = await Promise.all(
+      ["One", "Two", "Absent", "Cancelled", "Snorkeler", "Charter diver"].map((name) =>
+        crewMember(db, shop.id, name),
+      ),
+    );
+    const seat = (
+      tripId: string,
+      index: number,
+      extra: Partial<typeof bookings.$inferInsert> = {},
+    ) => ({
+      bookedAs: "diver" as const,
+      shopId: shop.id,
+      tripId,
+      personId: students[index]?.id ?? "",
+      ...extra,
+    });
+    await db
+      .insert(bookings)
+      .values([
+        seat(first.id, 0),
+        seat(second.id, 0),
+        seat(first.id, 1),
+        seat(first.id, 2, { status: "no_show" }),
+        seat(first.id, 3, { status: "cancelled" }),
+        seat(first.id, 4, { bookedAs: "snorkeler", participantType: "snorkeler" }),
+        seat(charter.id, 5),
+      ]);
+
+    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
+    expect(rows).toMatchObject([
+      { personName: "Ana Reyes", departures: 3, days: 2, studentsTaught: 2 },
+      { personName: "Ben Okafor", departures: 3, days: 2, studentsTaught: 0 },
+      { personName: "Cleo Diaz", departures: 3, days: 2, studentsTaught: 2 },
+    ]);
+  });
+
+  it("counts the students each person certified in the month, never a deleted card's", async () => {
+    const db = await unseededTestDb();
+    const shop = await bareShop(db);
+    const other = await bareShop(db);
+    const ana = await crewMember(db, shop.id, "Ana Reyes");
+    const student = await crewMember(db, shop.id, "Student");
+    const retracted = await crewMember(db, shop.id, "Retracted");
+    const card = (extra: Partial<typeof cards.$inferInsert>) => ({
+      shopId: shop.id,
+      personId: student.id,
+      issuedByPersonId: ana.id,
+      kind: "level" as const,
+      agency: "padi" as const,
+      level: "open_water" as const,
+      status: "verified" as const,
+      identifier: randomUUID(),
+      issuedByShopAt: new Date("2026-08-01T06:00:00Z"),
+      ...extra,
+    });
+    await db.insert(cards).values([
+      card({}),
+      card({ level: "advanced_open_water" }),
+      card({ level: "rescue", issuedByShopAt: new Date("2026-08-01T07:00:00Z") }),
+      card({
+        personId: retracted.id,
+        deletedAt: new Date("2026-07-20T00:00:00Z"),
+        deletionKind: "system",
+      }),
+    ]);
+
+    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, LATER));
+    expect(rows).toMatchObject([{ personName: "Ana Reyes", departures: 0, studentsCertified: 1 }]);
+    expect((await crewSheetForMonth(db, other.id, ZONE, JULY, LATER)).certified).toEqual([]);
+  });
+
+  it("counts only what has sailed: no booked-out boat, no course day still to come, no practice", async () => {
+    const db = await unseededTestDb();
+    const shop = await bareShop(db);
+    const ana = await crewMember(db, shop.id, "Ana Reyes");
+    const course = await departure(db, shop.id, {
+      title: "Open Water",
+      startsAt: "2026-07-10T15:00:00Z",
+      hours: 30,
+    });
+    await db.insert(tripScheduleDays).values(
+      ["10", "11"].map((day, index) => ({
+        tripId: course.id,
+        dayNumber: index + 1,
+        startsAt: new Date(`2026-07-${day}T15:00:00Z`),
+        endsAt: new Date(`2026-07-${day}T21:00:00Z`),
+      })),
+    );
+    const nextWeek = await departure(db, shop.id, {
+      title: "Next week",
+      startsAt: "2026-07-17T15:00:00Z",
+      hours: 4,
+    });
+    const practice = await departure(db, shop.id, {
+      title: "Practice",
+      startsAt: "2026-07-09T15:00:00Z",
+      hours: 4,
+      isRehearsal: true,
+    });
+    await db.insert(tripAssignments).values(
+      [course, nextWeek, practice].map((trip) => ({
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: ana.id,
+      })),
+    );
+
+    const midCourse = new Date("2026-07-10T22:00:00Z");
+    const rows = assembleCrewSheet(await crewSheetForMonth(db, shop.id, ZONE, JULY, midCourse));
+    expect(rows).toMatchObject([{ departures: 1, days: 1, minutes: 6 * 60 }]);
   });
 
   it("never reads another shop's crew or tips", async () => {
@@ -359,7 +520,7 @@ describe("crewSheetForMonth", () => {
     ]);
     await tipOn(db, theirs.id, theirTrip.id, 8800);
 
-    const input = await crewSheetForMonth(db, mine.id, ZONE, JULY);
+    const input = await crewSheetForMonth(db, mine.id, ZONE, JULY, LATER);
     expect(input.assignments.map((row) => row.personName)).toEqual(["Ana Reyes"]);
     expect(input.tips).toEqual([]);
   });
