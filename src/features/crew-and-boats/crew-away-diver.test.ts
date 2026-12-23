@@ -6,7 +6,7 @@ import { tripPublicCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { fileScopedShopContext } from "@/test/db";
-import { diverCrewWithAway } from "./crew-away-diver";
+import { diverCrewsWithAway, diverCrewWithAway } from "./crew-away-diver";
 
 /**
  * **A diver is not promised an instructor who is away** (the diver's half).
@@ -92,6 +92,28 @@ describe("diverCrewWithAway", () => {
     const marked = await diverCrewWithAway(db, shop.id, trip, shop.timezone);
     expect(marked.every((member) => member.away === false)).toBe(true);
     expect(marked.map((member) => member.personId)).toEqual(crew.map((member) => member.personId));
+  });
+
+  it("answers for many departures what it answers for each, away on one day and not the next", async () => {
+    const { db, shop } = ctx;
+    const departures = await upcomingTripsWithCounts(db, shop.id);
+    const { trip, crew } = await aCrewedDeparture();
+    const [first] = crew;
+    if (!first) throw new Error("expected a named crew member");
+    const day = calendarDateInTimezone(trip.startsAt, shop.timezone);
+    await away(first.personId, day, day);
+
+    const together = await diverCrewsWithAway(db, shop.id, departures, shop.timezone);
+    for (const departure of departures) {
+      expect(together.get(departure.id) ?? []).toEqual(
+        await diverCrewWithAway(db, shop.id, departure, shop.timezone),
+      );
+    }
+    const marks = [...together.values()].flat().map((member) => member.away);
+    expect(marks).toContain(true);
+    expect(marks).toContain(false);
+    const otherShop = "00000000-0000-4000-8000-000000000000";
+    expect((await diverCrewsWithAway(db, otherShop, departures, shop.timezone)).size).toBe(0);
   });
 
   it("names nobody for another shop's departure", async () => {

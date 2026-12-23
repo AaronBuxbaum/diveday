@@ -304,7 +304,8 @@ describe("a missing diver report from the manifest", () => {
     await mark(db, f, "after_dive_1", "boarded", at("14:20"), "live", true);
     await mark(db, f, "after_dive_2", "not_boarded", at("17:00"));
     const second = await startMissingDiverReport(db, input);
-    expect(second).toMatchObject({ ok: true });
+    if (!second.ok) throw new Error(`refused: ${second.reason}`);
+    expect(second.reportId).not.toBe(first.reportId);
   });
 
   it("allows a tablet clock a few minutes fast: a report started just before the mark's time is its", async () => {
@@ -363,7 +364,8 @@ describe("a missing diver report from the manifest", () => {
       subject: seatOf(f),
       actorPersonId: f.crew.id,
     });
-    expect(started).toMatchObject({ ok: true });
+    if (!started.ok) throw new Error(`refused: ${started.reason}`);
+    expect(started.reportId).not.toBe(other.reportId);
   });
 
   it("times the report at the earliest standing mark: an offline copy later is the same mark", async () => {

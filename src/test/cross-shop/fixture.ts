@@ -498,7 +498,13 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     });
   }
   const holdId = await holdReceiptsOnCancelledSeat(db, a, picked);
-  return { token: session.token, sendId: held.id, reportId: report.reportId, holdId };
+  return {
+    token: session.token,
+    sendId: held.id,
+    reportId: report.reportId,
+    holdId,
+    targetOwnerId: owner.person_id,
+  };
 }
 
 async function holdReceiptsOnCancelledSeat(

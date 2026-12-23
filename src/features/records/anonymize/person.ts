@@ -16,6 +16,7 @@ import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
 import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { AppTransaction } from "@/db/client";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import * as schema from "@/db/schema/index";
 import {
   accountPasskeyChallenges,
@@ -94,15 +95,17 @@ export async function mergedIntoChain(
   const seen = new Set<string>([personId]);
   let frontier = [personId];
   while (frontier.length > 0) {
-    const rows = await tx
-      .select({ id: peopleWithRemoved.id })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(
-          eq(peopleWithRemoved.shopId, shopId),
-          inArray(peopleWithRemoved.mergedIntoPersonId, frontier),
+    const rows = await freshEachTurn(
+      tx
+        .select({ id: peopleWithRemoved.id })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(
+          and(
+            eq(peopleWithRemoved.shopId, shopId),
+            inArray(peopleWithRemoved.mergedIntoPersonId, frontier),
+          ),
         ),
-      );
+    );
     frontier = [];
     for (const row of rows) {
       if (seen.has(row.id)) continue;

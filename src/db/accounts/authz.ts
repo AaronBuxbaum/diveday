@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, shops, tripAssignments, trips, userAccounts } from "@/db/schema";
@@ -190,28 +190,54 @@ export async function canPersonReadMedicalAlertOnTrip(
   db: DbExecutor,
   { shopId, personId, tripId }: { shopId: string; personId: string; tripId: string },
 ): Promise<boolean> {
+  return (await tripsPersonReadsMedicalAlertsOn(db, { shopId, personId, tripIds: [tripId] })).has(
+    tripId,
+  );
+}
+
+export async function tripsPersonReadsMedicalAlertsOn(
+  db: DbExecutor,
+  { shopId, personId, tripIds }: { shopId: string; personId: string; tripIds: readonly string[] },
+): Promise<Set<string>> {
+  if (tripIds.length === 0) return new Set();
   const roles = await loadActiveStaffRoles(db, shopId, personId);
-  if (roles === null) return false;
-  if (canReadMedicalAlert(roles, { crewsDiversDeparture: false })) return true;
-  const [assigned] = await db
-    .select({ assignedBy: tripAssignments.assignedByPersonId })
+  if (roles === null) return new Set();
+  if (canReadMedicalAlert(roles, { crewsDiversDeparture: false })) return new Set(tripIds);
+  const assigned = await db
+    .select({ tripId: tripAssignments.tripId, assignedBy: tripAssignments.assignedByPersonId })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     .where(
       and(
-        eq(tripAssignments.tripId, tripId),
+        inArray(tripAssignments.tripId, [...tripIds]),
         eq(tripAssignments.personId, personId),
         isNotNull(tripAssignments.assignedByPersonId),
         ne(tripAssignments.assignedByPersonId, tripAssignments.personId),
         eq(trips.shopId, shopId),
       ),
-    )
-    .limit(1);
-  if (!assigned?.assignedBy) return false;
-  const assignerRoles = await loadActiveStaffRoles(db, shopId, assigned.assignedBy);
-  const vouched =
-    assignerRoles !== null && canReadMedicalAlert(assignerRoles, { crewsDiversDeparture: false });
-  return canReadMedicalAlert(roles, { crewsDiversDeparture: vouched });
+    );
+  const assignerIds = [...new Set(assigned.flatMap(({ assignedBy }) => assignedBy ?? []))];
+  if (assignerIds.length === 0) return new Set();
+  const assignerRoles = await db
+    .select({ personId: people.id, role: personRoles.role })
+    .from(people)
+    .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
+    .innerJoin(personRoles, eq(personRoles.personId, people.id))
+    .where(
+      and(
+        eq(people.shopId, shopId),
+        inArray(people.id, assignerIds),
+        eq(userAccounts.status, "active"),
+      ),
+    );
+  const rolesOf = Map.groupBy(assignerRoles, (row) => row.personId);
+  const admitted = assigned.filter(({ assignedBy }) => {
+    const theirs = assignedBy ? rolesOf.get(assignedBy)?.map(({ role }) => role) : undefined;
+    return canReadMedicalAlert(roles, {
+      crewsDiversDeparture: canReadMedicalAlert(theirs, { crewsDiversDeparture: false }),
+    });
+  });
+  return new Set(admitted.map((row) => row.tripId));
 }
 
 /**

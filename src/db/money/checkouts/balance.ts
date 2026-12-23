@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { fareHeldCents, fareInvoiceOpen } from "@/db/money/seat-fare";
 import {
@@ -31,8 +31,18 @@ export async function depositBalanceOf(
   shopId: string,
   bookingId: string,
 ): Promise<DepositBalance | null> {
-  const [seat] = await db
+  return (await depositBalancesFor(db, shopId, [bookingId])).get(bookingId) ?? null;
+}
+
+export async function depositBalancesFor(
+  db: DbExecutor,
+  shopId: string,
+  bookingIds: readonly string[],
+): Promise<Map<string, DepositBalance>> {
+  if (bookingIds.length === 0) return new Map();
+  const seats = await db
     .select({
+      bookingId: bookings.id,
       trip: getViewSelectedFields(trips),
       course: courses,
       participantType: bookings.participantType,
@@ -52,21 +62,26 @@ export async function depositBalanceOf(
       and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, bookings.shopId)),
     )
     .leftJoin(courses, eq(courses.id, trips.courseId))
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatHeld));
-  if (seat?.paymentStatus !== "deposit_paid" || seat.diveSpent) return null;
-  if (seat.trip.isRehearsal || seat.trip.status === "cancelled") return null;
-  if (seat.provider === "mixed") return null;
+    .where(and(inArray(bookings.id, [...bookingIds]), eq(bookings.shopId, shopId), seatHeld));
+  return new Map(
+    seats.flatMap((seat) => {
+      if (seat.paymentStatus !== "deposit_paid" || seat.diveSpent) return [];
+      if (seat.trip.isRehearsal || seat.trip.status === "cancelled") return [];
+      if (seat.provider === "mixed") return [];
 
-  const listCents = seatListPriceCents(seat.trip, seat.course, seat.participantType);
-  const fareCents = seat.fareHeldCents;
-  if (listCents === null || fareCents === null || listCents <= fareCents) return null;
-  const paidAtCounter = seat.provider !== null && seat.provider !== "stripe";
-  return {
-    balanceCents: listCents - fareCents,
-    tripId: seat.trip.id,
-    tripTitle: seat.trip.title,
-    deskCollects: seat.invoiceOpen || paidAtCounter,
-  };
+      const listCents = seatListPriceCents(seat.trip, seat.course, seat.participantType);
+      const fareCents = seat.fareHeldCents;
+      if (listCents === null || fareCents === null || listCents <= fareCents) return [];
+      const paidAtCounter = seat.provider !== null && seat.provider !== "stripe";
+      const balance: DepositBalance = {
+        balanceCents: listCents - fareCents,
+        tripId: seat.trip.id,
+        tripTitle: seat.trip.title,
+        deskCollects: seat.invoiceOpen || paidAtCounter,
+      };
+      return [[seat.bookingId, balance] as const];
+    }),
+  );
 }
 
 /** Hosted checkout for the rest of one seat's fare. It settles like any fare, which moves the seat to `paid`. */

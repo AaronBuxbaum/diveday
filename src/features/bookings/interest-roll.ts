@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, notExists } from "dr
 import { alias } from "drizzle-orm/pg-core";
 import { deliverSeatOffer, invitableSeats } from "@/db/bookings/interest-offers";
 import type { AppDb } from "@/db/client";
-import { unshownOrder } from "@/db/platform/query-helpers";
+import { freshEachTurn, unshownOrder } from "@/db/platform/query-helpers";
 import { bookings, interests, shops, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal, seatNotCancelled } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
@@ -187,25 +187,27 @@ export async function rollSailedSeriesInterests(
     );
   for (const row of sailed) {
     if (!row.seriesId) continue;
-    const [next] = await db
-      .select()
-      .from(tripsWithDeleted)
-      .where(
-        and(
-          isNull(tripsWithDeleted.deletedAt),
-          takesSeats(row.shopId),
-          // The invite links the public page: a private date is never the next one.
-          eq(tripsWithDeleted.isPrivate, false),
-          eq(tripsWithDeleted.seriesId, row.seriesId),
-          gt(tripsWithDeleted.startsAt, now),
-        ),
-      )
-      .orderBy(
-        asc(tripsWithDeleted.startsAt),
-        asc(tripsWithDeleted.title),
-        asc(tripsWithDeleted.id),
-      )
-      .limit(1);
+    const [next] = await freshEachTurn(
+      db
+        .select()
+        .from(tripsWithDeleted)
+        .where(
+          and(
+            isNull(tripsWithDeleted.deletedAt),
+            takesSeats(row.shopId),
+            // The invite links the public page: a private date is never the next one.
+            eq(tripsWithDeleted.isPrivate, false),
+            eq(tripsWithDeleted.seriesId, row.seriesId),
+            gt(tripsWithDeleted.startsAt, now),
+          ),
+        )
+        .orderBy(
+          asc(tripsWithDeleted.startsAt),
+          asc(tripsWithDeleted.title),
+          asc(tripsWithDeleted.id),
+        )
+        .limit(1),
+    );
     if (!next) continue;
     const interestIds = await copyInterests(db, {
       shopId: row.shopId,
@@ -220,21 +222,23 @@ export async function rollSailedSeriesInterests(
     // A rolled interest keeps its first-asked time, so it takes its place in the line, never the front.
     let open = await invitableSeats(db, next);
     if (open <= 0) continue;
-    const queue = await db
-      .select({ id: interests.id, partySize: interests.partySize })
-      .from(interests)
-      .where(
-        and(
-          eq(interests.shopId, row.shopId),
-          eq(interests.scope, "departure"),
-          eq(interests.tripId, next.id),
-          eq(interests.askedBy, "diver"),
-          isNull(interests.offeredAt),
-          notADateRequest(db),
-          notExists(db.select({ id: bookings.id }).from(bookings).where(seatedOn(next.id))),
-        ),
-      )
-      .orderBy(...unshownOrder(asc(interests.askedAt), asc(interests.id)));
+    const queue = await freshEachTurn(
+      db
+        .select({ id: interests.id, partySize: interests.partySize })
+        .from(interests)
+        .where(
+          and(
+            eq(interests.shopId, row.shopId),
+            eq(interests.scope, "departure"),
+            eq(interests.tripId, next.id),
+            eq(interests.askedBy, "diver"),
+            isNull(interests.offeredAt),
+            notADateRequest(db),
+            notExists(db.select({ id: bookings.id }).from(bookings).where(seatedOn(next.id))),
+          ),
+        )
+        .orderBy(...unshownOrder(asc(interests.askedAt), asc(interests.id))),
+    );
     // Only a whole party is invited; a smaller interest behind may still fit (ADR 20260813).
     for (const interest of queue) {
       if (open <= 0) break;

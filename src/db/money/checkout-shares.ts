@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, inArray, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
 import {
@@ -64,13 +64,17 @@ const paidThisSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${b
 export const fareTakenByCheckouts = (landingSessionId?: string | null) =>
   sql`(select sum(greatest(0, coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) - ${checkoutBookingsOfEitherPurpose.refundedToSeatCents})) from ${fareCheckouts} inner join ${checkoutBookingsOfEitherPurpose} on ${checkoutBookingsOfEitherPurpose.checkoutId} = ${fareCheckouts.id} where ${fareCheckouts.shopId} = ${bookings.shopId} and ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id} and ${fareCheckouts.status} = 'completed' and (${paidThisSeat} or ${landingSessionId ? eq(fareCheckouts.stripeSessionId, landingSessionId) : sql`false`}))`;
 
-async function seatShareOfCheckout(
+type SeatOnCheckout = { bookingId: string; checkoutId: string };
+
+type SeatShare = { notReturnedToSeatCents: number; leftOnCheckoutCents: number };
+
+async function seatSharesOfCheckouts(
   db: DbExecutor,
   shopId: string,
-  bookingId: string,
-  checkoutId: string,
-): Promise<{ notReturnedToSeatCents: number; leftOnCheckoutCents: number } | null> {
-  const seats = await db
+  pairs: readonly SeatOnCheckout[],
+): Promise<(SeatShare | null)[]> {
+  if (pairs.length === 0) return [];
+  const rows = await db
     .select({
       checkout: getViewSelectedFields(fareCheckouts),
       bookingId: checkoutBookingsOfEitherPurpose.bookingId,
@@ -84,26 +88,33 @@ async function seatShareOfCheckout(
     .where(
       and(
         eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
+        inArray(checkoutBookingsOfEitherPurpose.checkoutId, [
+          ...new Set(pairs.map((pair) => pair.checkoutId)),
+        ]),
       ),
     );
-  const seat = seats.find((row) => row.bookingId === bookingId);
-  if (!seat) return null;
-  const { checkout, refundedToSeatCents } = seat;
-  const capturedCents = capturedTotalCents(checkout);
-  // mutation-ok: the seat is one of `seats`, so it always has an allocation
-  const share = allocateSettledTotal(seatAsks(checkout, seats), capturedCents).get(bookingId) ?? 0;
-  return {
-    notReturnedToSeatCents: Math.max(0, share - refundedToSeatCents),
-    leftOnCheckoutCents: Math.max(0, capturedCents - checkout.refundedCents),
-  };
+  const seatsByCheckout = Map.groupBy(rows, (row) => row.checkout.id);
+  return pairs.map(({ bookingId, checkoutId }) => {
+    const seats = seatsByCheckout.get(checkoutId) ?? [];
+    const seat = seats.find((row) => row.bookingId === bookingId);
+    if (!seat) return null;
+    const { checkout, refundedToSeatCents } = seat;
+    const capturedCents = capturedTotalCents(checkout);
+    // mutation-ok: the seat is one of `seats`, so it always has an allocation
+    const share =
+      allocateSettledTotal(seatAsks(checkout, seats), capturedCents).get(bookingId) ?? 0;
+    return {
+      notReturnedToSeatCents: Math.max(0, share - refundedToSeatCents),
+      leftOnCheckoutCents: Math.max(0, capturedCents - checkout.refundedCents),
+    };
+  });
 }
 
 export async function heldForSeatByCheckout(
   db: DbExecutor,
   { shopId, bookingId, checkoutId }: { shopId: string; bookingId: string; checkoutId: string },
 ): Promise<number> {
-  const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
+  const [share] = await seatSharesOfCheckouts(db, shopId, [{ bookingId, checkoutId }]);
   return share ? Math.min(share.notReturnedToSeatCents, share.leftOnCheckoutCents) : 0;
 }
 
@@ -111,8 +122,17 @@ export async function shareNotReturnedToSeat(
   db: DbExecutor,
   { shopId, bookingId, checkoutId }: { shopId: string; bookingId: string; checkoutId: string },
 ): Promise<number> {
-  const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
-  return share ? share.notReturnedToSeatCents : 0;
+  const [cents] = await sharesNotReturnedToSeats(db, shopId, [{ bookingId, checkoutId }]);
+  return cents ?? 0;
+}
+
+export async function sharesNotReturnedToSeats(
+  db: DbExecutor,
+  shopId: string,
+  pairs: readonly SeatOnCheckout[],
+): Promise<number[]> {
+  const shares = await seatSharesOfCheckouts(db, shopId, pairs);
+  return shares.map((share) => share?.notReturnedToSeatCents ?? 0);
 }
 
 export async function capRefundsToSeats(

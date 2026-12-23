@@ -17,6 +17,7 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { checkInBooking, listCheckInQueue, undoCheckInBooking } from "./store";
 import { HOUR } from "./store.test-support";
@@ -48,22 +49,42 @@ async function context(source: Awaited<ReturnType<typeof seededShopContext>> = c
 const ctx = fileScopedShopContext();
 
 describe("counter check-in", () => {
+  it("searches the bounded queue and keeps blocked divers out of check-in", async () => {
+    const { db, shop } = await context();
+    const queue = await listCheckInQueue(db, shop.id);
+    expect(queue.length).toBeGreaterThan(0);
+    expect(queue.every((row) => row.bookingStatus === "booked")).toBe(true);
+
+    const searched = await listCheckInQueue(db, shop.id, { query: "Priya Sharma" });
+    expect(searched).toHaveLength(1);
+    expect(searched[0]?.readiness.status).toBe("blocked");
+  });
+
   /**
-   * **The constraint the first-visit count rests on.** `queueVisitHistory`
-   * counts a diver's booking *rows* at or before this departure and calls a
-   * lone one a first visit — which is the same thing as counting departures
-   * only because `bookings_trip_person_unique` makes a second seat on one boat
-   * impossible. A party is one row per person (each seat a name the organizer
-   * typed, resolved to its own `people` row; ADR 20260804-seat-claim-links), so
-   * a family of four on their first day is four first visits, not one diver
-   * counted four times.
+   * **A check-in does not freeze readiness**, and the queue says so.
    *
-   * The schema is easy to read the other way — one row
-   * per seat riding under the organizer's id — which would make the
-   * greeting vanish for exactly the party it exists for. If this constraint is
-   * ever relaxed, that reading becomes correct and the reader has to count
-   * distinct trips instead.
+   * `listTripsReadiness` excludes cancelled bookings and nothing else, so a
+   * checked-in seat carries whatever readiness answers right now — and
+   * between the counter and the dock it really does change: a refund lands, a
+   * card is corrected, the captain moves the second tank to a deeper site. The
+   * counter's own composition is built on this pair being possible
+   * (`isSettledAtCounter`, `src/lib/boarding/check-in.ts`), so it is pinned here rather
+   * than assumed.
    */
+  it("carries a live blocker on a booking that has already checked in", async () => {
+    const { db, shop } = await context();
+    const [blocked] = await listCheckInQueue(db, shop.id, { query: "Priya Sharma" });
+    if (!blocked) throw new Error("seeded blocked diver missing");
+    expect(blocked.readiness.status).toBe("blocked");
+
+    await markArrived(db, blocked.bookingId);
+
+    const [afterCheckIn] = await listCheckInQueue(db, shop.id, { query: "Priya Sharma" });
+    expect(afterCheckIn?.bookingStatus).toBe("booked");
+    expect(afterCheckIn?.checkedIn).toBe(true);
+    expect(afterCheckIn?.readiness.status).toBe("blocked");
+  });
+
   it("gives a diver at most one seat per departure, so a seat count is a departure count", async () => {
     // A database of its own, not the file's shared transaction: the second
     // seat is refused by the unique index, a violation aborts a wrapping

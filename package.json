@@ -69,6 +69,7 @@
     "check:route-doors": "node scripts/check-route-doors.mjs",
     "check:client-values": "node scripts/check-client-values.mjs",
     "check:id-params": "node scripts/check-id-params.mjs",
+    "check:type-casts": "node scripts/check-type-casts.mjs",
     "check:route-coverage": "node scripts/check-route-coverage.mjs",
     "check:loading-skeletons": "node scripts/check-loading-skeletons.mjs",
     "check:notice-codes": "node scripts/check-notice-codes.mjs",

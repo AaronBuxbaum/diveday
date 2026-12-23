@@ -1,20 +1,8 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getViewSelectedFields,
-  isNotNull,
-  isNull,
-  ne,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, getViewSelectedFields, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
-import { getBookingReadiness } from "@/db/boarding/readiness";
 import {
   type IssuedCapability,
   mintBookingCapabilities,
@@ -25,6 +13,7 @@ import {
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { depositBalancesFor } from "@/db/money/checkouts";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
@@ -61,13 +50,13 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { seatListPriceCents } from "@/lib/money/deposits";
-import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent, waiverClockInstant } from "@/lib/waivers/waivers";
 import { seatPayableByLead } from "./lead-pays";
+import { leadSigningContext, minorSeatDoors } from "./minor-seat-doors";
 
 /** Seat claims (ADR 20260804-seat-claim-links): each party member claims their own seat through a bearer `/claim/[token]` link. Claiming re-points the existing booking row; it never creates or frees a seat. An unclaimed seat boards as typed. */
 
@@ -118,8 +107,8 @@ export async function getClaimPageData(
     row.booking.minorDeclaredAt !== null && leadBookingId
       ? await leadSigningContext(db, row.shop.id, leadBookingId)
       : null;
-  const door = lead
-    ? await minorSeatDoor(db, row.shop.id, lead, row, { now, claimable: true })
+  const doors = lead
+    ? await minorSeatDoors(db, row.shop.id, lead, [{ ...row, claimable: true }], now)
     : null;
   return {
     shopId: row.shop.id,
@@ -135,7 +124,7 @@ export async function getClaimPageData(
     endsAt: row.trip.endsAt,
     seatName: seatName(row.person.fullName, row.booking),
     minorDeclared: row.booking.minorDeclaredAt !== null,
-    parentCanSign: door === "sign",
+    parentCanSign: doors?.get(row.booking.id) === "sign",
   };
 }
 
@@ -509,7 +498,7 @@ export async function issuePartySeatClaims(
   const now = input.now ?? nowDate();
   const rows = await db
     .select({
-      // Only what the panel reads. Email, birth date and removal stamps feed `minorSeatDoor` and never leave the server.
+      // Only what the panel reads. Email, birth date and removal stamps feed `minorSeatDoors` and never leave the server.
       booking: {
         id: bookings.id,
         personId: bookings.personId,
@@ -611,13 +600,21 @@ export async function issuePartySeatClaims(
           now,
         }),
   ]);
-  const seats: PartySeatClaim[] = [];
-  for (const row of rows) {
-    const door = await minorSeatDoor(db, input.shopId, lead, row, {
-      now,
-      claimable: claimableNow(row.booking, row.trip, now),
-    });
-    seats.push({
+  const doors = await minorSeatDoors(
+    db,
+    input.shopId,
+    lead,
+    rows.map((row) => ({ ...row, claimable: claimableNow(row.booking, row.trip, now) })),
+    now,
+  );
+  const balances = await depositBalancesFor(
+    db,
+    input.shopId,
+    rows.filter((row) => row.paymentStatus === "deposit_paid").map((row) => row.booking.id),
+  );
+  return rows.map((row) => {
+    const door = doors.get(row.booking.id);
+    return {
       bookingId: row.booking.id,
       paymentStatus: row.paymentStatus,
       seatPriceCents: seatListPriceCents(row.trip, row.course, row.booking.participantType),
@@ -643,152 +640,10 @@ export async function issuePartySeatClaims(
         partySeatGoesWithLead(row.booking) &&
         row.booking.tripId === row.leadTripId &&
         !held.has(row.booking.id),
-      ...(await seatPayableByLead(db, input.shopId, row, now)),
+      ...seatPayableByLead(row, balances.get(row.booking.id), now),
       claim: claims.get(row.booking.id) ?? null,
-    });
-  }
-  return seats;
-}
-
-/**
- * The seat's half of "may the lead sign as parent?":
- * - unclaimed, declared "Under 18", not held, still claimable;
- * - a person this booking made (`seatPersonIsThisBookings`): the lead never signs for a diver the shop already knows;
- * - a standing record, the seat's and the lead's;
- * - `guardianSignatureRequired` on the shop's day, as `/waivers/[token]` and `completeWaiver` read.
- */
-function minorSeatSignable(
-  booking: Pick<
-    typeof bookings.$inferSelect,
-    "claimedAt" | "minorDeclaredAt" | "identityUnconfirmedAt"
-  >,
-  person: Pick<
-    typeof peopleWithRemoved.$inferSelect,
-    "email" | "dateOfBirth" | "deletedAt" | "anonymizedAt"
-  >,
-  context: { leadEmail: string | null; timezone: string; now: Date; claimable: boolean },
-): boolean {
-  const ownEmail = person.email?.trim().toLowerCase() || null;
-  const leadEmail = context.leadEmail?.trim().toLowerCase() || null;
-  return (
-    context.claimable &&
-    booking.claimedAt === null &&
-    booking.minorDeclaredAt !== null &&
-    booking.identityUnconfirmedAt === null &&
-    person.deletedAt === null &&
-    person.anonymizedAt === null &&
-    (ownEmail === null || ownEmail === leadEmail) &&
-    guardianSignatureRequired(person.dateOfBirth, signingDate(context.now, context.timezone), true)
-  );
-}
-
-async function leadSigningContext(
-  db: AppDb,
-  shopId: string,
-  leadBookingId: string,
-): Promise<{ leadEmail: string | null; timezone: string } | null> {
-  const [row] = await db
-    .select({ email: people.email, timezone: shops.timezone })
-    .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), isNull(people.anonymizedAt)))
-    .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(and(eq(bookings.id, leadBookingId), eq(bookings.shopId, shopId)))
-    .limit(1);
-  return row ? { leadEmail: row.email, timezone: row.timezone } : null;
-}
-
-/** Stamped by this booking (`people.created_by_booking_id`), no other booking, and no release elsewhere. A walk-in or merged-in record has history or another stamp, so the lead never signs for them. */
-async function seatPersonIsThisBookings(
-  db: AppDb,
-  shopId: string,
-  booking: Pick<typeof bookings.$inferSelect, "id" | "personId">,
-): Promise<boolean> {
-  const [stamped] = await db
-    .select({ id: people.id })
-    .from(people)
-    .where(
-      and(
-        eq(people.id, booking.personId),
-        eq(people.shopId, shopId),
-        eq(people.createdByBookingId, booking.id),
-      ),
-    )
-    .limit(1);
-  if (!stamped) return false;
-  const [otherBooking] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.shopId, shopId),
-        eq(bookings.personId, booking.personId),
-        ne(bookings.id, booking.id),
-      ),
-    )
-    .limit(1);
-  if (otherBooking) return false;
-  const [otherRelease] = await db
-    .select({ id: waiverRecords.id })
-    .from(waiverRecords)
-    .where(
-      and(
-        eq(waiverRecords.shopId, shopId),
-        eq(waiverRecords.personId, booking.personId),
-        or(isNull(waiverRecords.bookingId), ne(waiverRecords.bookingId, booking.id)),
-      ),
-    )
-    .limit(1);
-  return !otherRelease;
-}
-
-const PARENT_SIGNABLE_BLOCKERS = new Set([
-  "waiver_not_sent",
-  "waiver_pending",
-  "guardian_signature_missing",
-]);
-
-/**
- * One answer for the lead's panel, the claim page and `openMinorSeatWaiver`:
- * - `sign`: the parent's door is open and a release is owed;
- * - `physician`: the child's medical referred them, which a parent cannot answer;
- * - `send_link`: a release is owed but the door refuses;
- * - null: nothing to say.
- */
-async function minorSeatDoor(
-  db: AppDb,
-  shopId: string,
-  lead: { leadEmail: string | null; timezone: string } | null,
-  row: {
-    booking: Pick<
-      typeof bookings.$inferSelect,
-      "id" | "personId" | "claimedAt" | "minorDeclaredAt" | "identityUnconfirmedAt"
-    >;
-    person: Pick<
-      typeof peopleWithRemoved.$inferSelect,
-      "email" | "dateOfBirth" | "deletedAt" | "anonymizedAt"
-    >;
-  },
-  context: { now: Date; claimable: boolean },
-): Promise<"sign" | "send_link" | "physician" | null> {
-  const { booking, person } = row;
-  if (
-    !context.claimable ||
-    booking.claimedAt !== null ||
-    booking.minorDeclaredAt === null ||
-    booking.identityUnconfirmedAt !== null
-  ) {
-    return null;
-  }
-  const readiness = await getBookingReadiness(db, shopId, booking.id);
-  const codes = new Set<string>(readiness?.blockers.map((blocker) => blocker.code) ?? []);
-  const owed = [...PARENT_SIGNABLE_BLOCKERS].some((code) => codes.has(code));
-  const parentsDoor =
-    lead !== null &&
-    minorSeatSignable(booking, person, { ...lead, ...context }) &&
-    (await seatPersonIsThisBookings(db, shopId, booking));
-  if (parentsDoor && owed) return "sign";
-  if (parentsDoor && codes.has("medical_review")) return "physician";
-  return owed ? "send_link" : null;
+    };
+  });
 }
 
 /** Every fact re-read rather than trusted from a form; null unless this lead's live seat in this shop. */
@@ -825,8 +680,8 @@ async function minorSeatForLead(
   const lead = await leadSigningContext(db, input.shopId, input.leadBookingId);
   if (!lead) return null;
   const claimable = claimableNow(row.booking, row.trip, input.now);
-  const door = await minorSeatDoor(db, input.shopId, lead, row, { now: input.now, claimable });
-  return { row, door };
+  const doors = await minorSeatDoors(db, input.shopId, lead, [{ ...row, claimable }], input.now);
+  return { row, door: doors.get(row.booking.id) };
 }
 
 /**

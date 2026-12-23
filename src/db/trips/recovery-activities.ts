@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { asBoolean } from "@/db/platform/sql-values";
 import {
@@ -27,22 +27,18 @@ export async function readRecoveryActivities(db: DbExecutor, shopId: string, blo
       asc(recoveryActivities.title),
       asc(recoveryActivities.id),
     );
-  const result: Awaited<ReturnType<typeof withRoster>>[] = [];
-  for (const activity of activities) result.push(await withRoster(db, shopId, activity));
-  return result;
-}
-async function withRoster(
-  db: DbExecutor,
-  shopId: string,
-  activity: typeof recoveryActivities.$inferSelect,
-) {
+  if (activities.length === 0) return [];
+  const activityIds = activities.map((activity) => activity.id);
+  const coordinatorIds = [...new Set(activities.map((activity) => activity.coordinatorPersonId))];
+  const firstStart = new Date(Math.min(...activities.map(({ startsAt }) => startsAt.getTime())));
+  const lastEnd = new Date(Math.max(...activities.map(({ endsAt }) => endsAt.getTime())));
   const offers = await db
     .select()
     .from(recoveryActivityOffers)
     .where(
       and(
         eq(recoveryActivityOffers.shopId, shopId),
-        eq(recoveryActivityOffers.activityId, activity.id),
+        inArray(recoveryActivityOffers.activityId, activityIds),
       ),
     );
   const participants = await db
@@ -64,44 +60,63 @@ async function withRoster(
     .where(
       and(
         eq(recoveryActivityParticipants.shopId, shopId),
-        eq(recoveryActivityParticipants.activityId, activity.id),
+        inArray(recoveryActivityParticipants.activityId, activityIds),
       ),
     );
-  const [coordinator] = await db
-    .select({ name: people.fullName })
+  const coordinators = await db
+    .select({ id: people.id, name: people.fullName })
     .from(people)
     .where(
       and(
         eq(people.shopId, shopId),
-        eq(people.id, activity.coordinatorPersonId),
+        inArray(people.id, coordinatorIds),
         isNull(people.anonymizedAt),
       ),
     );
-  const conflicts = await db
-    .select({ id: recoveryActivities.id, title: recoveryActivities.title })
+  const coordinating = await db
+    .select({
+      id: recoveryActivities.id,
+      title: recoveryActivities.title,
+      coordinatorPersonId: recoveryActivities.coordinatorPersonId,
+      startsAt: recoveryActivities.startsAt,
+      endsAt: recoveryActivities.endsAt,
+    })
     .from(recoveryActivities)
     .where(
       and(
         eq(recoveryActivities.shopId, shopId),
-        ne(recoveryActivities.id, activity.id),
         eq(recoveryActivities.status, "scheduled"),
         isNull(recoveryActivities.deletedAt),
-        eq(recoveryActivities.coordinatorPersonId, activity.coordinatorPersonId),
-        lt(recoveryActivities.startsAt, activity.endsAt),
-        gt(recoveryActivities.endsAt, activity.startsAt),
+        inArray(recoveryActivities.coordinatorPersonId, coordinatorIds),
+        lt(recoveryActivities.startsAt, lastEnd),
+        gt(recoveryActivities.endsAt, firstStart),
       ),
     );
-  return {
-    ...activity,
-    conflicts,
-    coordinatorName: coordinator?.name ?? null,
-    offers,
-    participants,
-    confirmed:
-      activity.status === "scheduled"
-        ? participants.filter((row) => row.participant.status === "confirmed").length
-        : 0,
-  };
+  const offersOf = Map.groupBy(offers, (offer) => offer.activityId);
+  const participantsOf = Map.groupBy(participants, (row) => row.participant.activityId);
+  const nameOf = new Map(coordinators.map((person) => [person.id, person.name]));
+  return activities.map((activity) => {
+    const roster = participantsOf.get(activity.id) ?? [];
+    return {
+      ...activity,
+      conflicts: coordinating
+        .filter(
+          (other) =>
+            other.id !== activity.id &&
+            other.coordinatorPersonId === activity.coordinatorPersonId &&
+            other.startsAt < activity.endsAt &&
+            other.endsAt > activity.startsAt,
+        )
+        .map(({ id, title }) => ({ id, title })),
+      coordinatorName: nameOf.get(activity.coordinatorPersonId) ?? null,
+      offers: offersOf.get(activity.id) ?? [],
+      participants: roster,
+      confirmed:
+        activity.status === "scheduled"
+          ? roster.filter((row) => row.participant.status === "confirmed").length
+          : 0,
+    };
+  });
 }
 /** Public context only: never returns people, coordinator identity, offers, or roster. */
 export async function publicRecoveryActivity(db: DbExecutor, shopId: string, activityId: string) {

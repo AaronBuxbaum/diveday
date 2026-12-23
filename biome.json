@@ -247,6 +247,17 @@
       "plugins": ["./scripts/lint-rules/redirectInTry.grit"]
     },
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/db/seed/**"
+      ],
+      "plugins": ["./scripts/lint-rules/queryInLoop.grit"]
+    },
+    {
       "includes": ["src/i18n/locales/**/*.json"],
       "plugins": ["./scripts/lint-rules/softDeleteKey.grit"]
     },

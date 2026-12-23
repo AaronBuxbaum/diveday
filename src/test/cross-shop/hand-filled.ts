@@ -95,6 +95,14 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
   ],
   ["money/checkouts/balance.ts:depositBalanceOf", (p) => [p.shop.id, p.values.depositBookingId]],
   [
+    "money/checkouts/balance.ts:depositBalancesFor",
+    (p) => [p.shop.id, [p.values.depositBookingId]],
+  ],
+  [
+    "accounts/authz.ts:tripsPersonReadsMedicalAlertsOn",
+    (p) => [{ shopId: p.shop.id, personId: p.values.targetOwnerId, tripIds: [p.values.tripId] }],
+  ],
+  [
     "money/checkouts/balance.ts:startBalanceCheckout",
     (p) => [
       {
@@ -132,6 +140,13 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
+    "money/checkout-shares.ts:sharesNotReturnedToSeats",
+    (p) => [
+      p.shop.id,
+      [{ bookingId: p.values.checkoutBookingId, checkoutId: p.values.checkoutId }],
+    ],
+  ],
+  [
     "money/checkout-shares.ts:countRefundToSeat",
     (p) => [
       {
@@ -161,6 +176,18 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       p.shop.id,
       p.values.checkoutBookingId,
       { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+    ],
+  ],
+  [
+    "money/seat-checkouts.ts:seatsHeldFromCheckouts",
+    (p) => [
+      p.shop.id,
+      [
+        {
+          bookingId: p.values.checkoutBookingId,
+          checkout: { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+        },
+      ],
     ],
   ],
   ...WAIVER_RECORDS_HAND_FILLED,
