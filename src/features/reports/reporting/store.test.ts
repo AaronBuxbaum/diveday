@@ -337,7 +337,6 @@ describe("getMonthlyReport", () => {
     expect(summary.tripCount).toBe(2);
     expect(summary.seatsOffered).toBe(16);
     expect(summary.seatsBooked).toBe(9);
-    expect(summary.atCapacityTrips).toBe(1);
   });
 
   /**

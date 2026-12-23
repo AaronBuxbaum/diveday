@@ -12,7 +12,12 @@ import {
   peopleWithRemoved,
 } from "@/db/schema";
 import { shopHasFeatureOn } from "@/db/shop-setup/shop-switches";
-import { type Notification, notificationSchema, reviveDates } from "@/lib/messages/notifications";
+import {
+  type Notification,
+  notificationKindPolicy,
+  notificationSchema,
+  reviveDates,
+} from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { drainableStatus } from "./drainable";
 import { LOCK_GRACE_MS } from "./queue";
@@ -68,48 +73,39 @@ export async function courtesyRecipientOptedOut(
   db: AppDb,
   notification: Notification,
 ): Promise<boolean> {
-  switch (notification.kind) {
-    // The commercial offer only: a service offer is the reply to a diver's own
-    // request and is never governed by the opt-out.
-    //
-    // An offer the last-minute list made possible is also stopped by leaving
-    // that list (MAJOR 1): its mail carried the
-    // list's link, and a click on it after this was queued must still hold.
-    case "seat_offer_commercial": {
-      const [row] = await db
-        .select({
-          at: peopleWithRemoved.courtesyEmailOptOutAt,
-          listLeftAt: offerListInterest.closedAt,
-        })
-        .from(interests)
-        .innerJoin(
-          includingRemoved(peopleWithRemoved),
-          eq(peopleWithRemoved.id, interests.personId),
-        )
-        .leftJoin(
-          offerListInterest,
-          and(
-            eq(offerListInterest.id, interests.parentInterestId),
-            eq(offerListInterest.shopId, interests.shopId),
-            eq(offerListInterest.scope, "anytime"),
-          ),
-        )
-        .where(
-          and(eq(interests.id, notification.interestId), eq(interests.shopId, notification.shopId)),
-        )
-        .limit(1);
-      return Boolean(row?.at ?? row?.listLeftAt);
-    }
-    case "checkout_recovery": {
-      const recipient = await findCourtesyEmailRecipientByAddress(db, {
-        shopId: notification.shopId,
-        email: notification.to,
-      });
-      return recipient?.optedOut ?? false;
-    }
-    default:
-      return false;
+  const { optOut } = notificationKindPolicy(notification);
+  if (!optOut) return false;
+  if ("email" in optOut) {
+    const recipient = await findCourtesyEmailRecipientByAddress(db, {
+      shopId: optOut.shopId,
+      email: optOut.email,
+    });
+    return recipient?.optedOut ?? false;
   }
+  // The commercial offer only: a service offer is the reply to a diver's own
+  // request and is never governed by the opt-out.
+  //
+  // An offer the last-minute list made possible is also stopped by leaving
+  // that list (MAJOR 1): its mail carried the
+  // list's link, and a click on it after this was queued must still hold.
+  const [row] = await db
+    .select({
+      at: peopleWithRemoved.courtesyEmailOptOutAt,
+      listLeftAt: offerListInterest.closedAt,
+    })
+    .from(interests)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, interests.personId))
+    .leftJoin(
+      offerListInterest,
+      and(
+        eq(offerListInterest.id, interests.parentInterestId),
+        eq(offerListInterest.shopId, interests.shopId),
+        eq(offerListInterest.scope, "anytime"),
+      ),
+    )
+    .where(and(eq(interests.id, optOut.interestId), eq(interests.shopId, optOut.shopId)))
+    .limit(1);
+  return Boolean(row?.at ?? row?.listLeftAt);
 }
 
 /**
@@ -128,35 +124,27 @@ export async function switchedOffSinceQueued(
   db: AppDb,
   notification: Notification,
 ): Promise<"switched_off" | "checkout_closed" | null> {
-  switch (notification.kind) {
-    case "seat_offer":
-    case "seat_offer_commercial":
-      return notification.governedBy &&
-        !(await shopHasFeatureOn(db, notification.shopId, notification.governedBy))
-        ? "switched_off"
-        : null;
-    // "Finish paying" is only true while the checkout is still open: a diver who
-    // paid, or whose session expired, while the first send waited in the queue
-    // is not nudged. A switch turned off since is refused like every other.
-    case "checkout_recovery": {
-      const [checkout] = await db
-        .select({ status: fareCheckouts.status })
-        .from(fareCheckouts)
-        .where(
-          and(
-            eq(fareCheckouts.id, notification.checkoutId),
-            eq(fareCheckouts.shopId, notification.shopId),
-          ),
-        )
-        .limit(1);
-      if (checkout?.status !== "pending") return "checkout_closed";
-      return (await shopHasFeatureOn(db, notification.shopId, "checkoutRecovery"))
-        ? null
-        : "switched_off";
-    }
-    default:
-      return null;
+  const { recheck } = notificationKindPolicy(notification);
+  if (!recheck) return null;
+  if ("feature" in recheck) {
+    return recheck.feature && !(await shopHasFeatureOn(db, recheck.shopId, recheck.feature))
+      ? "switched_off"
+      : null;
   }
+  // "Finish paying" is only true while the checkout is still open: a diver who
+  // paid, or whose session expired, while the first send waited in the queue
+  // is not nudged. A switch turned off since is refused like every other.
+  const [checkout] = await db
+    .select({ status: fareCheckouts.status })
+    .from(fareCheckouts)
+    .where(
+      and(eq(fareCheckouts.id, recheck.checkoutId), eq(fareCheckouts.shopId, recheck.shopId)),
+    )
+    .limit(1);
+  if (checkout?.status !== "pending") return "checkout_closed";
+  return (await shopHasFeatureOn(db, recheck.shopId, "checkoutRecovery"))
+    ? null
+    : "switched_off";
 }
 
 /** Drain durable transient failures; safe for overlapping cron invocations. */
@@ -214,8 +202,3 @@ export async function terminalizeStaleRetry(db: AppDb, queueId: string): Promise
     })
     .where(eq(notificationSendQueue.id, queueId));
 }
-
-/** Booking-scoped kinds a retry drops once the departure has sailed. */
-export const SENT_ONLY_BEFORE_DEPARTURE: ReadonlySet<Notification["kind"]> = new Set<
-  Notification["kind"]
->(["booking_confirmation", "booking_handoff", "waiver_request", "trip_going"]);

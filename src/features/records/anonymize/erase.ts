@@ -108,8 +108,6 @@ export type AnonymizeDiverResult =
       alreadyAnonymized: boolean;
       queuedMediaDeletions: number;
       owedMediaDeletions: number;
-      /** Stripe customer objects this call deleted (or found already deleted). */
-      dischargedProcessorErasures: number;
       /**
        * Owed after this call: an invoice snapshot only Stripe's data-deletion request clears, or a failed
        * customer delete awaiting retry.
@@ -316,7 +314,7 @@ export async function anonymizeDiver(
       ),
     );
   owedMediaDeletions += uncertainPrivatePhotos.length;
-  const { discharged, stillOwed } = await attemptProcessorErasures(
+  const { stillOwed } = await attemptProcessorErasures(
     db,
     outcome.raisedProcessorErasures,
     options.customerProvider ?? customerProviderFromEnvironment(),
@@ -342,7 +340,6 @@ export async function anonymizeDiver(
     alreadyAnonymized: outcome.alreadyAnonymized,
     queuedMediaDeletions: outcome.queuedMediaDeletions,
     owedMediaDeletions,
-    dischargedProcessorErasures: discharged,
     owedProcessorErasures: stillOwed,
   };
 }

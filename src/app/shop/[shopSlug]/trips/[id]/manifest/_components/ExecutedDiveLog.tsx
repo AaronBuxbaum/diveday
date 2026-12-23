@@ -39,12 +39,10 @@ export type ExecutedDiveLabels = {
   current: string;
   /** Under visibility and current while the shop publishes its Morning Report. */
   onMorningReport: string;
-  notRecordedDepth: string;
   observedSpecies: string;
   /** The six words that say this is not an internal note. */
   observedSpeciesHint: string;
   /** The empty option: a dive where nothing stood out is an ordinary dive. */
-  observedSpeciesNone: string;
   /** "Add “{name}”", the name filled in as it is typed. */
   speciesAddTyped: string;
   speciesPlaceholder: string;

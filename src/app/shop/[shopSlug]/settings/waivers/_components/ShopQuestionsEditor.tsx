@@ -72,7 +72,13 @@ function problemText(
       return { text: problems.duplicateOption, onOptions: true };
     case "control_character":
       return { text: problems.controlCharacter, onOptions: false };
-    default:
+    case "bad_id":
+    case "bad_kind":
+    case "duplicate_id":
+    case "malformed":
+    case "option_empty":
+    case "options_count":
+    case "too_many":
       return { text: problems.optionsCount, onOptions: true };
   }
 }

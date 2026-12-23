@@ -99,12 +99,6 @@ export type PreparedDiveSiteImportRow = {
 
 export type PreparedDiveSiteImport = {
   rows: PreparedDiveSiteImportRow[];
-  /**
-   * Header columns this parser does not know. Non-empty means `fatal` is
-   * `unknown_columns`; they are carried so the refusal can name them, because
-   * "your file has a column I don't recognise" is not actionable without it.
-   */
-  unknownColumns: string[];
   fatal:
     | "file_empty"
     | "no_name_column"
@@ -360,35 +354,35 @@ export function prepareDiveSiteImport(
   // whole attack, and the owner/manager gate does not help against a careless
   // owner or a file somebody sent them.
   if (new TextEncoder().encode(csv).length > MAX_IMPORT_BYTES)
-    return { rows: [], unknownColumns: [], fatal: "file_too_large" };
+    return { rows: [], fatal: "file_too_large" };
   const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim() !== ""));
   const header = grid[0];
-  if (!header) return { rows: [], unknownColumns: [], fatal: "file_empty" };
+  if (!header) return { rows: [], fatal: "file_empty" };
   if (widestRow(grid) > MAX_IMPORT_COLUMNS)
-    return { rows: [], unknownColumns: [], fatal: "too_many_columns" };
+    return { rows: [], fatal: "too_many_columns" };
   if (grid.length - 1 > MAX_IMPORT_ROWS)
-    return { rows: [], unknownColumns: [], fatal: "too_many_rows" };
+    return { rows: [], fatal: "too_many_rows" };
   // Cheaper than the per-field length caps the editor's own schema applies, and
   // it reaches every free-text column at once — a restore is not the place to
   // discover that one shop's `dive_plan` is a megabyte.
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
-    return { rows: [], unknownColumns: [], fatal: "cell_too_long" };
+    return { rows: [], fatal: "cell_too_long" };
 
   const known = new Set<string>(DIVE_SITE_IMPORT_COLUMNS);
   const indexes = new Map<Column, number>();
-  const unknownColumns: string[] = [];
+  let hasUnknownColumns = false;
   header.forEach((raw, index) => {
     const name = normalizeImportKey(raw);
     if (!name) return;
     if (!known.has(name)) {
-      unknownColumns.push(raw.trim() || name);
+      hasUnknownColumns = true;
       return;
     }
     // First wins on a duplicated column, the way every other reader here does.
     if (!indexes.has(name as Column)) indexes.set(name as Column, index);
   });
-  if (unknownColumns.length > 0) return { rows: [], unknownColumns, fatal: "unknown_columns" };
-  if (!indexes.has("name")) return { rows: [], unknownColumns, fatal: "no_name_column" };
+  if (hasUnknownColumns) return { rows: [], fatal: "unknown_columns" };
+  if (!indexes.has("name")) return { rows: [], fatal: "no_name_column" };
 
   const read = (cells: string[], column: Column): string | null => {
     const index = indexes.get(column);
@@ -539,7 +533,7 @@ export function prepareDiveSiteImport(
     };
   });
 
-  return { rows, unknownColumns, fatal: null };
+  return { rows, fatal: null };
 }
 
 /**
@@ -590,7 +584,6 @@ type PreparedDiveSiteCreatureRow = {
 
 export type PreparedDiveSiteCreaturesImport = {
   rows: PreparedDiveSiteCreatureRow[];
-  unknownColumns: string[];
   fatal: PreparedDiveSiteImport["fatal"] | "no_slug_column" | null;
 };
 
@@ -599,32 +592,32 @@ export function prepareDiveSiteCreaturesImport(csv: string): PreparedDiveSiteCre
   // reason: a restore is one server action against a shared database, and a
   // file of bare rows is the whole attack.
   if (new TextEncoder().encode(csv).length > MAX_IMPORT_BYTES)
-    return { rows: [], unknownColumns: [], fatal: "file_too_large" };
+    return { rows: [], fatal: "file_too_large" };
   const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim() !== ""));
   const header = grid[0];
-  if (!header) return { rows: [], unknownColumns: [], fatal: "file_empty" };
+  if (!header) return { rows: [], fatal: "file_empty" };
   if (widestRow(grid) > MAX_IMPORT_COLUMNS)
-    return { rows: [], unknownColumns: [], fatal: "too_many_columns" };
+    return { rows: [], fatal: "too_many_columns" };
   if (grid.length - 1 > MAX_IMPORT_ROWS)
-    return { rows: [], unknownColumns: [], fatal: "too_many_rows" };
+    return { rows: [], fatal: "too_many_rows" };
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
-    return { rows: [], unknownColumns: [], fatal: "cell_too_long" };
+    return { rows: [], fatal: "cell_too_long" };
 
   const known = new Set<string>(DIVE_SITE_CREATURE_IMPORT_COLUMNS);
   const indexes = new Map<CreatureColumn, number>();
-  const unknownColumns: string[] = [];
+  let hasUnknownColumns = false;
   header.forEach((raw, index) => {
     const name = normalizeImportKey(raw);
     if (!name) return;
     if (!known.has(name)) {
-      unknownColumns.push(raw.trim() || name);
+      hasUnknownColumns = true;
       return;
     }
     if (!indexes.has(name as CreatureColumn)) indexes.set(name as CreatureColumn, index);
   });
-  if (unknownColumns.length > 0) return { rows: [], unknownColumns, fatal: "unknown_columns" };
+  if (hasUnknownColumns) return { rows: [], fatal: "unknown_columns" };
   if (!indexes.has("catalog_slug") || !indexes.has("dive_site_id"))
-    return { rows: [], unknownColumns, fatal: "no_slug_column" };
+    return { rows: [], fatal: "no_slug_column" };
 
   const read = (cells: string[], column: CreatureColumn): string | null => {
     const index = indexes.get(column);
@@ -651,5 +644,5 @@ export function prepareDiveSiteCreaturesImport(csv: string): PreparedDiveSiteCre
     };
   });
 
-  return { rows, unknownColumns, fatal: null };
+  return { rows, fatal: null };
 }

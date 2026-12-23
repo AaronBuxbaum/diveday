@@ -161,6 +161,7 @@ function PreviewResult({
 
 /** The outcome of the last send, shown where the owner pressed it. */
 function earlierBanner(notice: string | undefined, count: number, t: StaffTranslator) {
+  if (notice === undefined) return null;
   switch (notice) {
     case "earlier-sent":
       return { tone: "success" as const, text: t("integrations.notice.earlier-sent", { count }) };

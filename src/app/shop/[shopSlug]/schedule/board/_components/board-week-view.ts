@@ -344,7 +344,6 @@ export function boardWeekView({
         crewAway: crewAwayLine(crewByTrip.get(span.tripId), st, locale),
         ref: `${span.title}, ${formatCalendarDateRange(span.firstDay, span.lastDay, locale)}`,
         startColumn: first + 1,
-        columnSpan: last - first + 1,
       },
     ];
   });

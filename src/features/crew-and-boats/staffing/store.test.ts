@@ -82,7 +82,6 @@ describe("staffing view", () => {
     // them in the same day cell, and a boat somebody crews with no shift
     // against it is exactly what that cross-link exists to show.
     expect(working?.crewingTrips.map((entry) => entry.tripId)).toContain(trip.id);
-    expect(view.crewGaps.departures).toBeGreaterThanOrEqual(1);
   });
 
   /**
@@ -116,7 +115,6 @@ describe("staffing view", () => {
       new Date(startsAt.getTime() - 60 * 60 * 1000),
       new Date(endsAt.getTime() + 60 * 60 * 1000),
     );
-    expect(view.gapTrips).toHaveLength(view.crewGaps.needCrew);
     expect(view.gapTrips).toContainEqual({
       tripId: bare.id,
       title: "Uncrewed gap charter",
@@ -226,20 +224,14 @@ describe("staffing view", () => {
   // "has an instructor?" boolean this replaced would have done.
   it("counts a ratio-over-capacity session that already has an instructor as needing crew", async () => {
     // Open Water training dives: 8 through the gate, the 9th inserted directly.
-    expect((await overRatioSessionView("Open Water Diver", 8, "ow")).crewGaps).toEqual({
-      departures: 1,
-      needCrew: 1,
-    });
+    expect((await overRatioSessionView("Open Water Diver", 8, "ow")).gapTrips).toHaveLength(1);
   });
 
   it("counts an over-ratio intro (Discover Scuba) session at its far tighter 2:1 cap", async () => {
     // The same advisory at the Instructor Manual DSD ratio (DOM-H2, HD-6): 2
     // through the gate, the 3rd inserted directly. Under the old 8/12 numbers
     // this trip read as covered.
-    expect((await overRatioSessionView("Discover Scuba Diving", 2, "dsd")).crewGaps).toEqual({
-      departures: 1,
-      needCrew: 1,
-    });
+    expect((await overRatioSessionView("Discover Scuba Diving", 2, "dsd")).gapTrips).toHaveLength(1);
   });
 
   /**
@@ -304,7 +296,7 @@ describe("staffing view", () => {
       new Date(trip.startsAt.getTime() - 60 * 60 * 1000),
       new Date(trip.endsAt.getTime() + 60 * 60 * 1000),
     );
-    expect(view.crewGaps).toEqual({ departures: 1, needCrew: 1 });
+    expect(view.gapTrips).toHaveLength(1);
   });
 
   it("leaves an adequately crewed course session out of the count", async () => {
@@ -353,7 +345,7 @@ describe("staffing view", () => {
       new Date(trip.startsAt.getTime() - 60 * 60 * 1000),
       new Date(trip.endsAt.getTime() + 60 * 60 * 1000),
     );
-    expect(view.crewGaps).toEqual({ departures: 1, needCrew: 0 });
+    expect(view.gapTrips).toEqual([]);
   });
 
   /**
@@ -582,7 +574,7 @@ describe("staffing view", () => {
       expect(view.gapTrips.map((gap) => gap.gap)).toEqual(["uncrewed_course"]);
       // The fix places a
       // different code, never a second row.
-      expect(view.crewGaps).toEqual({ departures: 1, needCrew: 1 });
+      expect(view.gapTrips).toHaveLength(1);
     });
 
     it("still names the instructor gap once somebody is in the water", async () => {
@@ -707,7 +699,7 @@ describe("staffing view", () => {
       new Date(endsAt.getTime() + HOUR_MS),
     );
     // Both are in the denominator — they are departures — and neither is work.
-    expect(view.crewGaps).toEqual({ departures: 2, needCrew: 0 });
+    expect(view.gapTrips).toEqual([]);
 
     // And the boat that came home. `trip_status` is only `scheduled`/
     // `cancelled`, so Monday's sailing is still `scheduled` on Friday and the
@@ -833,7 +825,7 @@ describe("staffing view", () => {
         new Date(trip.startsAt.getTime() - 60 * 60 * 1000),
         new Date(trip.endsAt.getTime() + 60 * 60 * 1000),
       );
-      return view.crewGaps.needCrew;
+      return view.gapTrips.length;
     };
 
     // Written straight to the row: `setTripCrew` now refuses to leave a course

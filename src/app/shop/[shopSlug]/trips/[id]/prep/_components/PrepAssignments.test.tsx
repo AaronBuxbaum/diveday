@@ -277,7 +277,6 @@ describe("an assigned unit that needs care", () => {
           state: "overdue",
           kind: "service",
           nextDueOn: "2026-07-01",
-          daysOverdue: 20,
         },
         serviceConcern: true,
       }),

@@ -364,7 +364,6 @@ describe("pagedMonthlyReportTrips", () => {
     expect(totals.tripCount).toBeGreaterThanOrEqual(4);
     expect(totals.seatsOffered).toBeGreaterThanOrEqual(4);
     expect(totals.seatsBooked).toBeGreaterThanOrEqual(4);
-    expect(totals.atCapacityTrips).toBeGreaterThanOrEqual(4);
     expect(totals.revenueCents).toBeGreaterThanOrEqual(40_000);
   });
 

@@ -57,17 +57,9 @@ export type DepartureSummary = {
   rehearsal: boolean;
   ready: number;
   blocked: number;
-  /** Who each blocked group holds, roster order. Split like the counts, so each caption line can name its lone diver. */
-  blockedAshoreNames: string[];
   boarded: number;
-  /**
-   * How `blocked` splits once roll call starts, so the card cannot contradict itself.
-   * - `blockedAboard`: blocked and already on the boat (readiness went blocked after boarding, or the crew recorded a physical-only observation); the screen must say so.
-   * - `blockedAshore`: blocked with no departure result.
-   * A `not_boarded` diver is in neither: they never left the dock.
-   */
+  /** Blocked and already on the boat (readiness went blocked after boarding, or the crew recorded a physical-only observation); the screen must say so. */
   blockedAboard: number;
-  blockedAshore: number;
   courseTitle: string | null;
   /**
    * Site · boat · price (ADR 20260827-clearwater-surface-language, decision 4), read in this one pass so the station never queries again.
@@ -501,13 +493,6 @@ export function summarizeDepartures(
     let aboardCount = 0;
     for (const state of rollCall.values()) if (state === "boarded") aboardCount += 1;
     const aboardBlocked = blockedRows.filter((row) => rollCall.get(row.booking.id) === "boarded");
-    // `not_boarded` drops out only once the boat has gone (the 1-hour buffer): before then "Mark not boarded" can mean "not aboard yet".
-    const ashoreBlocked = blockedRows.filter((row) => {
-      const result = rollCall.get(row.booking.id);
-      if (result === "boarded") return false;
-      if (result === undefined) return true;
-      return !hasSailed(trip.startsAt, now);
-    });
     // Each carrying their own departure result, so Today's verdict is the manifest's own (`rollCallCompleteness`).
     const tripCrew = crewByTrip.get(trip.id) ?? [];
     const crewResults = departureCrewRollCall.get(trip.id) ?? new Map();
@@ -535,8 +520,6 @@ export function summarizeDepartures(
       blocked: blockedRows.length,
       boarded: aboardCount,
       blockedAboard: aboardBlocked.length,
-      blockedAshore: ashoreBlocked.length,
-      blockedAshoreNames: ashoreBlocked.map((row) => row.person.fullName),
       courseTitle: trip.course?.title ?? null,
       siteName: siteLine(plannedSites.get(trip.id)),
       boatName: trip.boatId ? (boatNames.get(trip.boatId) ?? null) : null,

@@ -81,8 +81,6 @@ export type DivemasterRatioGap =
       divemasterCount: number;
       /** Divemasters the target wants for this many divers. */
       needed: number;
-      /** `needed` less those already rostered — always at least one here. */
-      shortBy: number;
     };
 
 /**
@@ -113,13 +111,11 @@ export function divemasterRatioGap(input: {
 }): DivemasterRatioGap {
   if (input.selfGuided || input.diversPerDivemaster === null) return { code: "none" };
   const needed = divemastersNeeded(input.divers, input.diversPerDivemaster);
-  const shortBy = needed - input.divemasterCount;
-  if (shortBy <= 0) return { code: "none" };
+  if (needed <= input.divemasterCount) return { code: "none" };
   return {
     code: "under_target",
     divers: input.divers,
     divemasterCount: input.divemasterCount,
     needed,
-    shortBy,
   };
 }

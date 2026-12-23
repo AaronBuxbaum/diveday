@@ -83,7 +83,6 @@ describe("summarizeMonth", () => {
         ],
       }),
     );
-    expect(report.atCapacityTrips).toBe(1);
   });
 
   it("derives waiver completion and the outstanding count from the bookings", () => {
@@ -237,7 +236,6 @@ function report(overrides: Partial<MonthlyReport> = {}): MonthlyReport {
     seatsOffered: 200,
     seatsBooked: 122,
     fillRate: 0.61,
-    atCapacityTrips: 3,
     revenueCents: 747_900,
     taxCents: 0,
     billedCents: 0,

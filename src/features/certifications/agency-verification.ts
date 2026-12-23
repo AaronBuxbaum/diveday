@@ -33,9 +33,6 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
  * its search box, so every link opens the bare form and the staffer types the
  * number (or the name and birth date) themselves. A guessed parameter that the
  * agency later renames would silently stop working; a bare link cannot.
- * `searchesBy` records what each form asks for, so a reader of this file (and
- * its test) knows why a name-and-birth-date agency still earns a link beside a
- * card number.
  *
  * Adding an agency here is a one-line change plus its test row; the link text
  * reuses the agency's existing name (`divers.shared.agencies.*`).
@@ -43,8 +40,6 @@ type CertificationAgency = (typeof CERTIFICATION_AGENCIES)[number];
 export type AgencyVerificationPage = {
   /** The agency's own verification page. Always https, always the agency's domain. */
   url: string;
-  /** What the agency's form searches by; informs the reader, never the UI. */
-  searchesBy: "card_number" | "name_and_birth_date" | "card_number_or_name_and_birth_date";
   /**
    * What the link promises, and so which words it carries:
    * - `check`: a public lookup that answers for the agency ("Check with SSI").
@@ -71,25 +66,21 @@ export const AGENCY_VERIFICATION_PAGES: Readonly<
   // than by fetching it directly.
   ssi: {
     url: "https://my.divessi.com/online_diver_check",
-    searchesBy: "card_number",
     kind: "check",
   },
   // NAUI "Verify Diver Certification": first name, last name, date of birth.
   naui: {
     url: "https://www.naui.org/services/verify-diver-certification/",
-    searchesBy: "name_and_birth_date",
     kind: "check",
   },
   // SDI, TDI, ERDI and PFI share one "Certification Search": date of birth,
   // first name, last name.
   sdi: {
     url: "https://www.tdisdi.com/cert-search/",
-    searchesBy: "name_and_birth_date",
     kind: "check",
   },
   tdi: {
     url: "https://www.tdisdi.com/cert-search/",
-    searchesBy: "name_and_birth_date",
     kind: "check",
   },
   // The CMAS central portal: a CMAS code, or given name, family name and birth
@@ -98,11 +89,10 @@ export const AGENCY_VERIFICATION_PAGES: Readonly<
   // says "search" rather than "check" (glossary, "CMAS").
   cmas: {
     url: "https://portal.cmas.org/certifications",
-    searchesBy: "card_number_or_name_and_birth_date",
     kind: "search_portal",
   },
   // GUE "Verify card": the number printed after the "#".
-  gue: { url: "https://www.gue.com/verifycard", searchesBy: "card_number", kind: "check" },
+  gue: { url: "https://www.gue.com/verifycard", kind: "check" },
   // PADI withdrew its public diver lookup "for privacy reasons". What remains
   // is DiveChek, under "Online Services" on the PADI Pros' Site, behind the
   // shop's PADI member login (PADI Pros' blog, "PADI ProChek and DiveChek
@@ -119,7 +109,6 @@ export const AGENCY_VERIFICATION_PAGES: Readonly<
   // signed-in PADI Pro has tried it.
   padi: {
     url: "https://pro.padi.com/",
-    searchesBy: "card_number_or_name_and_birth_date",
     kind: "member_sign_in",
     checkUrl: "https://pro.padi.com/divechek",
   },

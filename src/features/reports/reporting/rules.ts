@@ -126,8 +126,6 @@ export type MonthlyReport = {
   seatsBooked: number;
   /** seatsBooked / seatsOffered in [0, 1], or null when no seats were offered. */
   fillRate: number | null;
-  /** Trips that left with no open seat. */
-  atCapacityTrips: number;
   /** Net minor units: current trip revenue less tax plus the clearly-labelled imported source slice. */
   revenueCents: number;
   /** Collected on behalf of a third party; excluded from revenueCents. */
@@ -168,9 +166,6 @@ export function summarizeMonth(input: MonthlyReportInput): MonthlyReport {
   const seatsOffered = input.trips.reduce((sum, trip) => sum + trip.capacity, 0);
   const seatsBooked = input.trips.reduce((sum, trip) => sum + trip.activeBookings, 0);
   const waiverComplete = input.trips.reduce((sum, trip) => sum + trip.waiverComplete, 0);
-  const atCapacityTrips = input.trips.filter(
-    (trip) => trip.capacity > 0 && trip.activeBookings >= trip.capacity,
-  ).length;
 
   return {
     tripCount: input.trips.length,
@@ -181,7 +176,6 @@ export function summarizeMonth(input: MonthlyReportInput): MonthlyReport {
     // insurance for the fill-rate contract [0, 1], matching the per-trip
     // rate, which already caps the same way.
     fillRate: seatsOffered > 0 ? Math.min(1, seatsBooked / seatsOffered) : null,
-    atCapacityTrips,
     revenueCents: input.revenueCents,
     passThroughCents: input.passThroughCents ?? 0,
     taxCents: input.taxCents,

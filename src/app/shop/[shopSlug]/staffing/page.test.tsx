@@ -125,7 +125,6 @@ function getStaffingViewMock() {
     from: new Date("2026-10-26T04:00:00Z"),
     to: new Date("2026-11-02T05:00:00Z"),
     staff: roster,
-    crewGaps: { departures: 0, needCrew: 0 },
     gapTrips: [],
   } satisfies StaffingView);
 }

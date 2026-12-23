@@ -17,16 +17,12 @@ export type BoatAdvisorInput = {
 };
 
 export type RequestAdvice = {
-  requestCount: number;
   estimatedDivers: number;
   suggestedCapacity: number;
-  suggestedDepartureCount: number;
   /** Divemasters the suggested departure wants at the shop's target ratio. */
   suggestedDivemasters: number;
-  experienceMix: Record<CourseInquiryExperience, number>;
   suggestedBoat: { id: string; name: string; capacity: number } | null;
   exceedsKnownBoats: boolean;
-  strategy: "transparent-headcount-v1";
 };
 
 /** `hulls` is null for a shop that runs no boats, so the planner never names one. `diversPerDivemaster` is the shop's own target (`divemaster-ratio.ts`), which survives having no boat. */

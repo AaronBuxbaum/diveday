@@ -58,8 +58,6 @@ export type OpenRollCall = {
   /** People with no result yet; a missing row's `uncounted` is only those recorded not back aboard. */
   awaiting: number;
   total: number;
-  /** The trip's non-cancelled booking count: the board's "booked" figure is a fact about the trip. */
-  rosterSize: number;
   /** From 1; `startsAt`/`endsAt` are that day's window. */
   dayNumber?: number;
   underway: boolean;
@@ -648,7 +646,6 @@ function dayGaps(input: {
     dayNumber: input.dayNumber,
     capacity: trip.capacity,
     priceCents: trip.isRehearsal ? null : perDiverBookingPriceCents(trip, trip.course),
-    rosterSize: bookingIds.length,
     underway,
     stale,
     alertedAt: sinceDay(trip.alertedAt),

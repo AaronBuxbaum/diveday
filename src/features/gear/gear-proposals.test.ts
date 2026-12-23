@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ProposalUnit, proposalKey, proposeRentalUnits } from "./gear-proposals";
+import { type ProposalRow, type ProposalUnit, proposalKey, proposeRentalUnits } from "./gear-proposals";
 
 const ok = { state: "ok" };
 const unit = (
@@ -66,7 +66,7 @@ describe("proposeRentalUnits", () => {
 
   it("never proposes one unit twice, and leaves the divers it runs out for open", () => {
     const free = new Map([["bcd", [unit("BCD #1", "L"), unit("BCD #2", "L")]]]);
-    const rows = ["a", "b", "c"].map((bookingId) => ({
+    const rows = ["a", "b", "c"].map((bookingId): ProposalRow => ({
       bookingId,
       wanted: [{ kind: "bcd", size: "L" }],
     }));
@@ -87,7 +87,7 @@ describe("proposeRentalUnits", () => {
         ],
       ],
     ]);
-    const rows = ["a", "b", "c"].map((bookingId) => ({
+    const rows = ["a", "b", "c"].map((bookingId): ProposalRow => ({
       bookingId,
       wanted: [{ kind: "regulator", size: null }],
     }));
@@ -105,7 +105,7 @@ describe("proposeRentalUnits", () => {
   it("never proposes a unit whose service concern nobody has answered", () => {
     const flagged = { ...unit("Reg #1", null), serviceConcern: true };
     const free = new Map([["regulator", [flagged, unit("Reg #2", null)]]]);
-    const rows = ["a", "b"].map((bookingId) => ({
+    const rows = ["a", "b"].map((bookingId): ProposalRow => ({
       bookingId,
       wanted: [{ kind: "regulator", size: null }],
     }));
@@ -119,7 +119,7 @@ describe("proposeRentalUnits", () => {
     const free = new Map([
       ["mask", [unit("Mask #1", "Kids"), unit("Mask #2", "RX -4.0"), unit("Mask #3", "  ")]],
     ]);
-    const rows = ["a", "b"].map((bookingId) => ({
+    const rows = ["a", "b"].map((bookingId): ProposalRow => ({
       bookingId,
       wanted: [{ kind: "mask", size: null }],
     }));
@@ -141,7 +141,7 @@ describe("proposeRentalUnits", () => {
     });
     const regs = (map: Map<string, ProposalUnit>, ids: string[]) =>
       ids.map((id) => proposed(map, id, "regulator"));
-    const wants = (bookingId: string, wantsNitrox?: boolean) => ({
+    const wants = (bookingId: string, wantsNitrox?: boolean): ProposalRow => ({
       bookingId,
       ...(wantsNitrox === undefined ? {} : { wantsNitrox }),
       wanted: [{ kind: "regulator", size: null }],
@@ -250,7 +250,7 @@ describe("proposeRentalUnits", () => {
         ],
       ],
     ]);
-    const wantsL = [{ bookingId: "a", wanted: [{ kind: "wetsuit", size: "L" }] }];
+    const wantsL: ProposalRow[] = [{ bookingId: "a", wanted: [{ kind: "wetsuit", size: "L" }] }];
 
     it("proposes the suit whose size and thickness both match the day", () => {
       const map = proposeRentalUnits(wantsL, free, { wetsuitThicknessMm: 7 });

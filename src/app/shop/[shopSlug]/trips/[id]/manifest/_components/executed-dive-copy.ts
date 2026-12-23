@@ -77,10 +77,8 @@ export function executedDiveLabels(t: StaffTranslator, depthUnit: DepthUnit): Ex
     visibility: t("manifest.executedDive.visibility"),
     current: t("manifest.executedDive.current"),
     onMorningReport: t("manifest.executedDive.onMorningReport"),
-    notRecordedDepth: t("manifest.executedDive.notRecordedDepth"),
     observedSpecies: t("manifest.executedDive.observedSpecies"),
     observedSpeciesHint: t("manifest.executedDive.observedSpeciesHint"),
-    observedSpeciesNone: t("manifest.executedDive.observedSpeciesNone"),
     // The client fills the name in as it is typed.
     speciesAddTyped: t("manifest.executedDive.speciesAddTyped", { name: "{name}" }),
     speciesPlaceholder: t("manifest.executedDive.speciesPlaceholder"),

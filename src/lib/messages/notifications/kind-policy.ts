@@ -1,49 +1,68 @@
 import type { Notification } from "./kinds";
 
-/** What each kind means to the send machinery: erasure subject, queueability, idempotency key. */
+/** What each kind means to the send machinery: its policy and its idempotency key. */
 
-/**
- * The address of the person a message is about, when not its recipient; erasure can only match
- * handles lifted into columns. `kinds.test.ts` checks every address field reaches `to` or here.
- */
-export function notificationSubjectEmail(notification: Notification): string | null {
-  switch (notification.kind) {
-    case "interest_received":
-      return notification.inquirerEmail ?? null;
-    case "operator_alert":
-      if (notification.event === "new_account") return notification.ownerEmail;
-      if (notification.event === "setup_request") return notification.contactEmail;
-      return null;
-    // Never queued; named so a future queued path is covered.
-    case "bookkeeper_notice":
-      return notification.email ?? null;
-    default:
-      return null;
-  }
-}
+export type KindPolicy = {
+  /**
+   * The address of the person a message is about, when not its recipient; erasure can only match
+   * handles lifted into columns. `kinds.test.ts` checks every address field reaches `to` or here.
+   */
+  subjectEmail: string | null;
+  /** The subject's phone for a number-only date request; a shared number can drop a partner's retry, never disclose. */
+  subjectPhone: string | null;
+  /**
+   * Whether a retryable failure earns a queue row. Not for kinds whose own pass is the retry,
+   * courtesies holding a live link or an unerasable third-party address, or claimed staff alerts.
+   */
+  queued: boolean;
+  /** A booking's message that a retry drops once the departure has sailed. */
+  onlyBeforeDeparture: boolean;
+  /** Whose courtesy opt-out a retry asks again; service mail has none. */
+  optOut: ({ shopId: string } & ({ interestId: string } | { email: string })) | null;
+  /** What a retry asks again before it goes: a Features switch, or a checkout still open. */
+  recheck:
+    | ({ shopId: string } & (
+        | { feature: Extract<Notification, { kind: "seat_offer" }>["governedBy"] }
+        | { checkoutId: string }
+      ))
+    | null;
+};
 
-/** The subject's phone for a number-only date request; a shared number can drop a partner's retry, never disclose. */
-export function notificationSubjectPhone(notification: Notification): string | null {
-  switch (notification.kind) {
-    case "interest_received":
-      return notification.inquirerPhone ?? null;
-    case "operator_alert":
-      return notification.event === "setup_request" ? (notification.contactPhone ?? null) : null;
-    default:
-      return null;
-  }
-}
+const PLAIN = {
+  subjectEmail: null,
+  subjectPhone: null,
+  queued: true,
+  onlyBeforeDeparture: false,
+  optOut: null,
+  recheck: null,
+} satisfies KindPolicy;
 
-/**
- * Whether a retryable failure earns a queue row; default true. Not for kinds whose own pass is the
- * retry, courtesies holding a live link or an unerasable third-party address, or claimed staff alerts.
- */
-export function notificationIsQueueable(notification: Notification): boolean {
+const UNQUEUED = { ...PLAIN, queued: false } satisfies KindPolicy;
+
+/** One answer per kind: a new kind does not compile until it has one. */
+export function notificationKindPolicy(notification: Notification): KindPolicy {
   switch (notification.kind) {
-    // A live consent link is not owed a row.
-    case "address_confirmation":
-      return notification.purpose !== "shore_alert";
-    // The hourly shop tick is their retry; a queue row would send a second copy.
+    case "readiness_link":
+    case "trip_rescheduled":
+    case "trip_conditions_hold":
+    case "trip_minimum_not_met":
+    case "trip_blowout":
+    case "booking_cancelled":
+    case "welcome":
+    case "magic_sign_in_request":
+    case "diver_sign_in_request":
+    case "password_reset_request":
+    case "staff_invite":
+    case "password_changed":
+    case "staff_reply":
+    case "fly_safe_correction":
+    case "interest_received_ack":
+    case "party_payment_receipt":
+    case "package_gift":
+    case "weekly_digest":
+    case "stripe_payments_restricted":
+    case "shore_alert_stopped":
+      return PLAIN;
     case "trip_reminder_7d":
     case "trip_reminder_24h":
     case "trip_recap":
@@ -65,16 +84,70 @@ export function notificationIsQueueable(notification: Notification): boolean {
     case "course_certified":
     case "bookkeeper_month_end":
     case "bookkeeper_confirmation":
-    case "bookkeeper_notice":
     case "seat_already_held":
     case "party_not_booked":
     case "setup_request_receipt":
-    // A group list names no shop, and the queue is keyed by one.
     case "group_list":
-      return false;
-    default:
-      return true;
+      return UNQUEUED;
+    case "booking_confirmation":
+    case "booking_handoff":
+    case "waiver_request":
+    case "trip_going":
+      return { ...PLAIN, onlyBeforeDeparture: true };
+    // Never queued; named so a future queued path is covered.
+    case "bookkeeper_notice":
+      return { ...UNQUEUED, subjectEmail: notification.email ?? null };
+    case "interest_received":
+      return {
+        ...PLAIN,
+        subjectEmail: notification.inquirerEmail ?? null,
+        subjectPhone: notification.inquirerPhone ?? null,
+      };
+    case "operator_alert":
+      return {
+        ...PLAIN,
+        subjectEmail:
+          notification.event === "new_account"
+            ? notification.ownerEmail
+            : notification.event === "setup_request"
+              ? notification.contactEmail
+              : null,
+        subjectPhone:
+          notification.event === "setup_request" ? (notification.contactPhone ?? null) : null,
+      };
+    // A live consent link is not owed a row.
+    case "address_confirmation":
+      return { ...PLAIN, queued: notification.purpose !== "shore_alert" };
+    case "seat_offer":
+      return {
+        ...PLAIN,
+        recheck: { shopId: notification.shopId, feature: notification.governedBy },
+      };
+    case "seat_offer_commercial":
+      return {
+        ...PLAIN,
+        optOut: { shopId: notification.shopId, interestId: notification.interestId },
+        recheck: { shopId: notification.shopId, feature: notification.governedBy },
+      };
+    case "checkout_recovery":
+      return {
+        ...PLAIN,
+        optOut: { shopId: notification.shopId, email: notification.to },
+        recheck: { shopId: notification.shopId, checkoutId: notification.checkoutId },
+      };
   }
+}
+
+export function notificationSubjectEmail(notification: Notification): string | null {
+  return notificationKindPolicy(notification).subjectEmail;
+}
+
+export function notificationSubjectPhone(notification: Notification): string | null {
+  return notificationKindPolicy(notification).subjectPhone;
+}
+
+export function notificationIsQueueable(notification: Notification): boolean {
+  return notificationKindPolicy(notification).queued;
 }
 
 const ADDRESS_CONFIRMATION_KEY_PREFIX = {

@@ -99,8 +99,6 @@ export async function listCheckInQueue(
       turnedAwayReason: bookings.turnedAwayReason,
       turnedAwayAt: bookings.turnedAwayAt,
       runningLateAt: bookings.runningLateAt,
-      emergencyContactName: peopleWithRemoved.emergencyContactName,
-      emergencyContactPhone: peopleWithRemoved.emergencyContactPhone,
     })
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
@@ -127,9 +125,8 @@ export async function listCheckInQueue(
   }
   const boardedBookingIds = await listDepartureBoardedBookingIds(db, shopId, tripIds);
   const afterDiveByTrip = await listAfterDiveRollCallByTrip(db, shopId, tripIds);
-  const history = await queueVisitHistory(db, shopId, rows, arrivals.to);
 
-  return rows.map(({ emergencyContactName, emergencyContactPhone, ...row }) => ({
+  return rows.map((row) => ({
     ...row,
     bookingStatus: row.bookingStatus as "booked" | "no_show",
     runningLateAt: runningLateShown(row),
@@ -137,68 +134,11 @@ export async function listCheckInQueue(
     onTheWater: boardedBookingIds.has(row.bookingId)
       ? "boarded"
       : (afterDiveByTrip.get(row.tripId)?.get(row.bookingId) ?? null),
-    missingEmergencyContact: !emergencyContactName || !emergencyContactPhone,
-    firstVisit: history.firstVisitBookingIds.has(row.bookingId),
     readiness: readinessByBooking.get(row.bookingId) ?? {
       status: "blocked",
       blockers: [{ code: "readiness_unavailable" }],
     },
   }));
-}
-
-/**
- * Which of the queue's seats are their diver's first with this shop, in two batched reads. A diver holds
- * at most one seat per boat (unique `(trip_id, person_id)`), so counting bookings counts departures. Any
- * imported visit counts, whatever its date: this may withhold the greeting but never greet a regular.
- */
-async function queueVisitHistory(
-  db: AppDb,
-  shopId: string,
-  rows: readonly { bookingId: string; personId: string; startsAt: Date }[],
-  through: Date,
-): Promise<{ firstVisitBookingIds: Set<string> }> {
-  const firstVisitBookingIds = new Set<string>();
-  const personIds = [...new Set(rows.map((row) => row.personId))];
-  if (personIds.length === 0) return { firstVisitBookingIds };
-
-  const [bookingRows, priorVisitRows] = await Promise.all([
-    db
-      .select({ personId: bookings.personId, startsAt: trips.startsAt })
-      .from(bookings)
-      .innerJoin(trips, eq(trips.id, bookings.tripId))
-      .where(
-        and(
-          eq(bookings.shopId, shopId),
-          inArray(bookings.personId, personIds),
-          seatNotCancelled,
-          ne(bookings.status, "no_show"),
-          lte(trips.startsAt, through),
-        ),
-      ),
-    db
-      .select({ personId: priorVisits.personId, statusLabel: priorVisits.statusLabel })
-      .from(priorVisits)
-      .where(and(eq(priorVisits.shopId, shopId), inArray(priorVisits.personId, personIds))),
-  ]);
-
-  const migrated = new Set(
-    priorVisitRows
-      .filter((visit) => priorVisitStanding(visit.statusLabel) !== "did_not_happen")
-      .map((visit) => visit.personId),
-  );
-  const startsByPerson = new Map<string, number[]>();
-  for (const booking of bookingRows) {
-    const list = startsByPerson.get(booking.personId);
-    if (list) list.push(booking.startsAt.getTime());
-    else startsByPerson.set(booking.personId, [booking.startsAt.getTime()]);
-  }
-  for (const row of rows) {
-    if (migrated.has(row.personId)) continue;
-    const starts = startsByPerson.get(row.personId) ?? [];
-    const upToHere = starts.filter((start) => start <= row.startsAt.getTime()).length;
-    if (upToHere === 1) firstVisitBookingIds.add(row.bookingId);
-  }
-  return { firstVisitBookingIds };
 }
 
 /**

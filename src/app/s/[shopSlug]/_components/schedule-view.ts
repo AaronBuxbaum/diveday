@@ -239,8 +239,6 @@ export function scheduleFilterCopy(t: DiverTranslator) {
   return {
     partySize: t("schedule.filters.partySize"),
     anyPartySize: t("schedule.filters.anyPartySize"),
-    fewerPeople: t("party.fewerPeople"),
-    morePeople: t("party.morePeople"),
     disclosure: t("schedule.filters.disclosure"),
     tripType: t("schedule.filters.tripType"),
     allTrips: t("schedule.filters.allTrips"),

@@ -139,7 +139,7 @@ describe("gearServiceState", () => {
         [{ kind: "hydro_test", servicedOn: "2021-08-01", nextDueOn: "2026-08-01" }],
         today,
       ),
-    ).toEqual({ state: "overdue", kind: "hydro_test", nextDueOn: "2026-08-01", daysOverdue: 19 });
+    ).toEqual({ state: "overdue", kind: "hydro_test", nextDueOn: "2026-08-01" });
   });
 
   it("lets the most urgent of independent clocks win — a lapsed VIP outranks a healthy hydro", () => {
@@ -226,7 +226,7 @@ describe("gearServiceState", () => {
         ],
         today,
       ),
-    ).toMatchObject({ state: "overdue", daysOverdue: 80 });
+    ).toMatchObject({ state: "overdue" });
   });
 
   it("ignores a dive interval on a unit whose dives were never counted", () => {
@@ -466,7 +466,6 @@ describe("gearServiceIsDue", () => {
         state: "overdue",
         kind: "visual_inspection",
         nextDueOn: "2026-07-01",
-        daysOverdue: 50,
       }),
     ).toBe(true);
     expect(

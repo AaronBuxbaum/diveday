@@ -128,7 +128,7 @@ export type IncidentWriteRefusal =
   | "alerted";
 
 type StartedDraft =
-  | { ok: true; reportId: string; reused: boolean }
+  | { ok: true; reportId: string }
   | { ok: false; reason: IncidentWriteRefusal };
 
 /** Every answer a draft holds; a draft whose answers are all null says nothing yet. */
@@ -222,14 +222,14 @@ async function openUntouchedDraft(
     )
     .orderBy(...unshownOrder(asc(incidentReports.createdAt), asc(incidentReports.id)))
     .limit(1);
-  if (open) return { ok: true, reportId: open.id, reused: true };
+  if (open) return { ok: true, reportId: open.id };
   const reportId = await insertDraft(tx, input);
   if (!reportId) return { ok: false, reason: "not_found" };
-  return { ok: true, reportId, reused: false };
+  return { ok: true, reportId };
 }
 
 export type MissingDiverStart =
-  | { ok: true; reportId: string; reused: boolean }
+  | { ok: true; reportId: string }
   | { ok: false; reason: IncidentWriteRefusal | "not_missing" }
   /** Somebody else's open report already names them; who started it, nothing more. */
   | { ok: false; reason: "already_started"; startedByName: string }
@@ -248,7 +248,7 @@ export async function startMissingDiverReport(
   return db.transaction(async (tx): Promise<MissingDiverStart> => {
     const opened = await openMissingReport(tx, input);
     if (!opened.ok) return opened;
-    if (opened.created) return { ok: true, reportId: opened.report.id, reused: false };
+    if (opened.created) return { ok: true, reportId: opened.report.id };
     return reuseOrName(tx, input, opened.report);
   });
 }
@@ -357,7 +357,7 @@ async function reuseOrName(
   open: MissingReportRow,
 ): Promise<MissingDiverStart> {
   const viewer = await loadIncidentViewer(tx, input.shopId, input.tripId, input.actorPersonId);
-  if (mayReadIncidentReport(viewer, open)) return { ok: true, reportId: open.id, reused: true };
+  if (mayReadIncidentReport(viewer, open)) return { ok: true, reportId: open.id };
   if (open.status === "filed") {
     return { ok: false, reason: "already_filed", filedByName: open.filedByName ?? "" };
   }

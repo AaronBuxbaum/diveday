@@ -8,7 +8,6 @@ function report(over: Partial<MonthlyReport>): MonthlyReport {
     seatsOffered: 0,
     seatsBooked: 0,
     fillRate: null,
-    atCapacityTrips: 0,
     revenueCents: 0,
     taxCents: 0,
     importedPaymentCents: 0,

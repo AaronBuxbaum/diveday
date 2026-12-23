@@ -41,6 +41,12 @@
       },
       "a11y": {
         "useButtonType": "error"
+      },
+      "nursery": {
+        "useExhaustiveSwitchCases": {
+          "level": "error",
+          "options": { "requireExplicitCase": true }
+        }
       }
     },
     "domains": {

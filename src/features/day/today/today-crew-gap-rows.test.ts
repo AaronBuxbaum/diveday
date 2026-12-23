@@ -152,7 +152,7 @@ describe("Today and the staffing view count crew the same way (DOM-M3)", () => {
       today: work.actions.some(
         (action) => action.kind === "instructor_missing" && action.id === `instructor:${trip.id}`,
       ),
-      needCrew: view.crewGaps.needCrew,
+      needCrew: view.gapTrips.length,
     };
   }
 

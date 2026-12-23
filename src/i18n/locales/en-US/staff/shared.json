@@ -93,7 +93,6 @@
     "alreadyDoneOne": "{names} already has a signed waiver, so nothing was reissued.",
     "alreadyDoneOther": "{names} already have a signed waiver, so nothing was reissued.",
     "errors": "Couldn’t send to {names}. Open the divers to check the booking.",
-    "confirmResend": "Yes, resend",
     "emptySelection": "Tick at least one diver, then send the waiver to the whole selection.",
     "unnamedDiver": "A diver"
   },

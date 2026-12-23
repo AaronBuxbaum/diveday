@@ -262,7 +262,6 @@ export type GearServiceState =
       state: "overdue";
       kind: GearServiceKind;
       nextDueOn: CalendarDate;
-      daysOverdue: number;
       dives?: GearServiceDives;
     };
 
@@ -303,7 +302,7 @@ function clockState(clock: GearServiceClock, todayLocal: CalendarDate): GearServ
   const days = calendarDaysBetween(todayLocal, clock.nextDueOn);
   const byDate: GearServiceState =
     days < 0
-      ? { state: "overdue", ...base, daysOverdue: -days }
+      ? { state: "overdue", ...base }
       : days <= GEAR_SERVICE_DUE_SOON_DAYS
         ? { state: "due_soon", ...base, daysLeft: days }
         : { state: "ok", ...base };
@@ -315,7 +314,7 @@ function clockState(clock: GearServiceClock, todayLocal: CalendarDate): GearServ
   const dives: GearServiceDives = { since, due };
   const byDives: GearServiceState =
     since >= due
-      ? { state: "overdue", ...base, daysOverdue: Math.max(0, -days), dives }
+      ? { state: "overdue", ...base, dives }
       : since >= due - GEAR_SERVICE_DUE_SOON_DIVES
         ? { state: "due_soon", ...base, daysLeft: Math.max(0, days), dives }
         : byDate;

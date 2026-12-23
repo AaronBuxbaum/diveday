@@ -15,7 +15,6 @@ it.each(["departure", "after_dive_1"])(
     expect(foldRollCallEvidence(evidence, checkpoint)).toMatchObject({
       status: "cleared",
       conflict: false,
-      accountedFor: false,
       frontier: ["positive", "undo"],
     });
     expect(
@@ -26,7 +25,6 @@ it.each(["departure", "after_dive_1"])(
     ).toMatchObject({
       status: "boarded",
       conflict: false,
-      accountedFor: true,
       frontier: ["confirmed"],
     });
   },
@@ -38,7 +36,6 @@ it("preserves real missing and actual conflict across a targetless withdrawal", 
   expect(foldRollCallEvidence([missing, undo], "after_dive_1")).toMatchObject({
     status: "not_boarded",
     conflict: false,
-    accountedFor: false,
   });
   expect(
     foldRollCallEvidence([missing, undo, { id: "aboard", status: "boarded" }], "after_dive_1"),

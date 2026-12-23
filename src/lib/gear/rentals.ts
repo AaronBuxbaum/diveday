@@ -5,6 +5,7 @@
  */
 
 import { type ParticipantType, rentsGear, rentsKind } from "@/lib/bookings/participant-types";
+import type { GearItemKind } from "@/lib/gear/gear";
 
 export type RentableItemKind =
   | "bcd"
@@ -355,28 +356,36 @@ export const SIZED_RENTAL_FIT_COLUMN = {
   gloves: "gloveSize",
 } as const satisfies Record<SizedRentalKind, string>;
 
+const SIZED_KIND_OF_GEAR_KIND: Record<GearItemKind, SizedRentalKind | null> = {
+  bcd: "bcd",
+  regulator: null,
+  wetsuit: "wetsuit",
+  boots: "boots",
+  mask: null,
+  fins: "fins",
+  weights: "weights",
+  dive_computer: null,
+  gopro: null,
+  tank: null,
+  drysuit: "drysuit",
+  hood: "hood",
+  gloves: "gloves",
+  torch: null,
+  dpv: null,
+  smb: null,
+  reel: null,
+  camera: null,
+  nitrox_analyzer: null,
+  o2_kit: null,
+  aed: null,
+  first_aid_kit: null,
+  flares: null,
+  other: null,
+};
+
 /** The sized fit kind a gear unit answers for, or null. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "sizedRentalKindOfGearKind". */
-export function sizedRentalKindOfGearKind(gearKind: string): SizedRentalKind | null {
-  switch (gearKind) {
-    case "bcd":
-      return "bcd";
-    case "wetsuit":
-      return "wetsuit";
-    case "boots":
-      return "boots";
-    case "fins":
-      return "fins";
-    case "weights":
-      return "weights";
-    case "drysuit":
-      return "drysuit";
-    case "hood":
-      return "hood";
-    case "gloves":
-      return "gloves";
-    default:
-      return null;
-  }
+export function sizedRentalKindOfGearKind(gearKind: GearItemKind): SizedRentalKind | null {
+  return SIZED_KIND_OF_GEAR_KIND[gearKind];
 }
 
 /** The rents-and-sizes half of a stored fit, declared structurally since `src/lib` cannot import `src/db`. */

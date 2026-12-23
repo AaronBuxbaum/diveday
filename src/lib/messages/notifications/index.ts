@@ -108,6 +108,7 @@ export { notificationTripTitle, recipientLocale } from "./kind-fields";
 export {
   notificationIdempotencyKey,
   notificationIsQueueable,
+  notificationKindPolicy,
   notificationSubjectEmail,
   notificationSubjectPhone,
 } from "./kind-policy";

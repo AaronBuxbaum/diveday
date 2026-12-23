@@ -62,18 +62,13 @@ export type IssueWaiverRefusal = {
     | "identity_unconfirmed";
 };
 
-/**
- * A release opened for signing: the record, and whether it was the one already
- * waiting (`reused`), kept with its draft, rather than a fresh one.
- */
-export type OpenedRelease = { ok: true; recordId: string; reused: boolean };
+/** A release opened for signing. */
+export type OpenedRelease = { ok: true; recordId: string };
 
 export type IssueWaiverOutcome =
   | {
       ok: true;
       recordId: string;
-      /** The release was the one already waiting, kept with its draft. */
-      reused: boolean;
       /**
        * A server-side key that signs this release, never a URL: the seat's
        * thread key, or for a release with no seat a release link's key.
@@ -496,7 +491,7 @@ async function openRelease(
     ) {
       return { ok: false, reason: "not_authorized" };
     }
-    if (live) return { ok: true, recordId: live.id, reused: true };
+    if (live) return { ok: true, recordId: live.id };
 
     if (current.length > 0) {
       await supersedeLiveWaivers(
@@ -520,7 +515,7 @@ async function openRelease(
       templateBody: template.body,
     });
     if (!record) throw new Error("openRelease: insert returned no row");
-    return { ok: true, recordId: record.id, reused: false };
+    return { ok: true, recordId: record.id };
   };
   return isTransactionExecutor(db) ? issue(db) : db.transaction(issue);
 }

@@ -156,7 +156,8 @@ export function agencyCheckOutcomeText(
       return copy.severalRecords;
     case "unreadable":
       return fill(copy.notFoundOnPage, { name });
-    default:
+    case "match":
+    case "undone":
       return null;
   }
 }

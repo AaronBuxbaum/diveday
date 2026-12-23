@@ -78,8 +78,6 @@ export type WhatsAppSignupResult =
   | {
       status: "completed";
       accessToken: string;
-      /** Whether the template already existed — a reconnect, not a first connect. */
-      templateAlreadyExisted: boolean;
     }
   | {
       status: "failed";
@@ -447,7 +445,7 @@ export async function finishEmbeddedSignup(
     }
   }
 
-  return { status: "completed", accessToken, templateAlreadyExisted };
+  return { status: "completed", accessToken };
 }
 
 function failed(
