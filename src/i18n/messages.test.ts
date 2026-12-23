@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { record } from "@/test/narrow";
 import {
   type ClientDiverMessageNamespace,
   DIVER_MESSAGES,
@@ -18,7 +19,7 @@ function flatten(node: Record<string, unknown>, prefix = ""): Record<string, str
   for (const [key, value] of Object.entries(node)) {
     const dotted = prefix ? `${prefix}.${key}` : key;
     if (value && typeof value === "object") {
-      Object.assign(out, flatten(value as Record<string, unknown>, dotted));
+      Object.assign(out, flatten(record(value), dotted));
     } else {
       out[dotted] = String(value);
     }

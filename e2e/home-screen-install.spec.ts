@@ -32,14 +32,11 @@ test.describe("home-screen entry on a staff phone", () => {
     const operational = page.getByRole("heading", { name: "Needs you" });
     await expect(operational).toBeVisible();
     expect(
-      await operational.evaluate(
-        (node) =>
-          !!(
-            node.compareDocumentPosition(
-              document.querySelector("[data-home-screen-install]") as Element,
-            ) & Node.DOCUMENT_POSITION_FOLLOWING
-          ),
-      ),
+      await operational.evaluate((node) => {
+        const install = document.querySelector("[data-home-screen-install]");
+        if (!install) throw new Error("no install card");
+        return !!(node.compareDocumentPosition(install) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }),
     ).toBe(true);
     const url = page.url();
     await row.getByRole("button", { name: t("shopHome.install.dismiss") }).click();
@@ -164,14 +161,11 @@ test.describe("home-screen entry on the first morning", () => {
     await expect(primary).toBeVisible();
     await expect(page.locator(hint)).toBeVisible();
     expect(
-      await primary.evaluate(
-        (node) =>
-          !!(
-            node.compareDocumentPosition(
-              document.querySelector("[data-home-screen-install]") as Element,
-            ) & Node.DOCUMENT_POSITION_FOLLOWING
-          ),
-      ),
+      await primary.evaluate((node) => {
+        const install = document.querySelector("[data-home-screen-install]");
+        if (!install) throw new Error("no install card");
+        return !!(node.compareDocumentPosition(install) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }),
     ).toBe(true);
   });
 });

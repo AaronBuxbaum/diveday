@@ -10,6 +10,12 @@ import {
   rosterRow,
 } from "./helpers";
 
+declare global {
+  interface Window {
+    __padiLookups?: number;
+  }
+}
+
 const signedOutCopy = staffTranslator("en-US")("divers.certifications.agencyCheck.signedOut");
 const matchedPADICopy = staffTranslator("en-US")("divers.certifications.agencyCheck.matched", {
   agency: "PADI",
@@ -53,8 +59,7 @@ const PADI_CHECKS_OFF =
 async function installFakeExtension(page: Page, mode: Mode) {
   await installExtensionStandIn(page);
   await page.addInitScript((answer) => {
-    const counted = window as unknown as { __padiLookups: number };
-    counted.__padiLookups = 0;
+    window.__padiLookups = 0;
     window.addEventListener("message", (event) => {
       const data = event.data;
       if (data?.source !== "diveday-page" || data.type !== "agency-check") return;
@@ -72,7 +77,7 @@ async function installFakeExtension(page: Page, mode: Mode) {
         reply({ ok: true, pageText: "No results found" });
         return;
       }
-      counted.__padiLookups += 1;
+      window.__padiLookups = (window.__padiLookups ?? 0) + 1;
       if (answer === "signed_out") {
         reply({ ok: false, reason: "signed_out" });
         return;
@@ -93,8 +98,8 @@ async function installFakeExtension(page: Page, mode: Mode) {
   }, mode);
 }
 
-function padiLookups(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { __padiLookups: number }).__padiLookups);
+function padiLookups(page: Page): Promise<number | undefined> {
+  return page.evaluate(() => window.__padiLookups);
 }
 
 /**

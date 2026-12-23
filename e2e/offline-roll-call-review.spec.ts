@@ -10,6 +10,7 @@ import {
   openManifestPerson,
   personPanel,
 } from "./helpers";
+import { syncAnswer, syncRequest, upcomingAnswer } from "./wire-shapes";
 
 const staff = staffTranslator("en-US");
 signedInAsOwner();
@@ -37,7 +38,7 @@ test("a paused sync keeps the original offline mark and directs staff to manual 
   await markAboard(page, "Diego Alvarez");
   const postedIds: string[][] = [];
   await page.route("**/api/offline-manifests/sync", async (route) => {
-    const body = route.request().postDataJSON() as { events: { clientEventId: string }[] };
+    const body = syncRequest.required({ events: true }).parse(route.request().postDataJSON());
     postedIds.push(body.events.map((event) => event.clientEventId));
     await route.fulfill({ status: 503, json: { error: "offline_sync_paused" } });
   });
@@ -73,12 +74,7 @@ test("a conflict stays for review while an independent observation syncs", async
   await page.goto(url, { waitUntil: "domcontentloaded" });
   const snapshot = await snapshotResponse;
   expect(snapshot.request().headers()["x-diveday-roll-call-protocol"]).toBe("3");
-  const body = (await snapshot.json()) as {
-    payloads: {
-      manifests: { trip: { id: string } }[];
-      rollCallWitnesses?: Record<string, string>;
-    }[];
-  };
+  const body = upcomingAnswer.parse(await snapshot.json());
   const savedTrip = body.payloads.find((payload) =>
     payload.manifests.some((manifest) => manifest.trip.id === DEMO_TODAY_TRIP_ID),
   );
@@ -109,12 +105,12 @@ test("a conflict stays for review while an independent observation syncs", async
       (response) =>
         response.request().method() === "POST" &&
         new URL(response.url()).pathname === "/api/offline-manifests/sync" &&
-        ((response.request().postDataJSON() as { events?: unknown[] }).events?.length ?? 0) >= 2,
+        (syncRequest.parse(response.request().postDataJSON()).events?.length ?? 0) >= 2,
     );
     await context.setOffline(false);
     const response = await sync;
     expect(response.ok()).toBe(true);
-    const syncBody = (await response.json()) as { results: { status: string; reason?: string }[] };
+    const syncBody = syncAnswer.parse(await response.json());
     expect(syncBody.results.some((result) => result.status === "applied")).toBe(true);
     expect(syncBody.results.some((result) => result.reason === "review_required")).toBe(true);
     await page.getByRole("button", { name: staff("manifest.deck.attention"), exact: true }).click();

@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { STAFF_DAY_HEADING } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -18,9 +19,10 @@ test("a preview link lands a prospect in their own named demo shop with no secon
   request,
 }) => {
   test.setTimeout(60_000);
-  const {
-    demoPreview: { id, shopSlug },
-  } = await seedFacts(request, [{ name: "demoPreview", shopName: "Reef Line Divers" }]);
+  const { id, shopSlug } = factValue(
+    await seedFacts(request, [{ name: "demoPreview", shopName: "Reef Line Divers" }]),
+    "demoPreview",
+  );
 
   await page.goto(`/preview/${id}`);
 
@@ -33,9 +35,10 @@ test("a preview link lands a prospect in their own named demo shop with no secon
 test("a client that only fetches the page, as a mail scanner does, is not signed in", async ({
   request,
 }) => {
-  const {
-    demoPreview: { id },
-  } = await seedFacts(request, [{ name: "demoPreview", shopName: "Reef Line Divers" }]);
+  const { id } = factValue(
+    await seedFacts(request, [{ name: "demoPreview", shopName: "Reef Line Divers" }]),
+    "demoPreview",
+  );
 
   const response = await request.get(`/preview/${id}`, { maxRedirects: 0 });
 
@@ -49,11 +52,10 @@ test("an ended preview and a made-up link both say the preview has ended", async
   page,
   request,
 }) => {
-  const {
-    demoPreview: { id },
-  } = await seedFacts(request, [
-    { name: "demoPreview", shopName: "Reef Line Divers", ended: true },
-  ]);
+  const { id } = factValue(
+    await seedFacts(request, [{ name: "demoPreview", shopName: "Reef Line Divers", ended: true }]),
+    "demoPreview",
+  );
 
   for (const token of [id, "3f2504e0-4f89-41d3-9a0c-0305e82c3301", "not-a-preview"]) {
     await page.goto(`/preview/${token}`);

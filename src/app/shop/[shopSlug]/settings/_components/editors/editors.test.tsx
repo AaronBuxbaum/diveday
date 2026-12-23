@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { ReactElement } from "react";
+import { isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ImageFileInput } from "@/components/ImageFileInput";
@@ -15,6 +16,7 @@ import { listDiveSites, listSiteBottomTimeOverrides } from "@/db/sites/dive-site
 import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { fileScopedShopContext } from "@/test/db";
+import { anElement } from "@/test/element-of";
 import { findElements, hrefsIn, inputNamesIn, selectNamesIn } from "@/test/jsx-inspect";
 import { BrandColorField } from "../BrandColorField";
 import { BrandPreview } from "../BrandPreview";
@@ -41,7 +43,8 @@ async function demoShop(
   if (!seeded) throw new Error("demo shop missing");
   if (change) await change(db, seeded.id);
   const shop = await getShopBySlug(db, SHOP_SLUG);
-  return { db, shop: shop as SettingsShop };
+  if (!shop) throw new Error("demo shop missing");
+  return { db, shop };
 }
 
 /** Every element in a tree carrying `name`, whatever renders it. */
@@ -51,10 +54,9 @@ function named(node: unknown, name: string, found: ReactElement<{ id?: string }>
     for (const child of node) named(child, name, found);
     return found;
   }
-  if ("props" in node) {
-    const element = node as ReactElement<{ name?: unknown; id?: string; children?: unknown }>;
-    if (element.props?.name === name) found.push(element);
-    named(element.props?.children, name, found);
+  if (isValidElement<{ name?: unknown; id?: string; children?: unknown }>(node)) {
+    if (node.props.name === name) found.push(node);
+    named(node.props.children, name, found);
   }
   return found;
 }
@@ -114,10 +116,8 @@ describe("the profile editor", () => {
 
   /** The welcome note is two or three sentences: the box stops at 280. */
   it("holds the welcome note to 280 characters", async () => {
-    const [note] = named(await profileForm(), "welcomeText") as ReactElement<{
-      maxLength?: number;
-    }>[];
-    expect(note?.props.maxLength).toBe(280);
+    const [note] = named(await profileForm(), "welcomeText");
+    expect(note?.props).toMatchObject({ maxLength: 280 });
   });
 
   /**
@@ -374,12 +374,13 @@ describe("the emergency reference editor", () => {
       await emergencyForm(),
       Field,
     ).filter((field) => {
-      const control = field.props.children as ReactElement<{ name?: string }> | undefined;
-      return control?.props?.name?.startsWith("emergencyLabel-");
+      const { children } = field.props;
+      if (!isValidElement<{ name?: string }>(children)) return false;
+      return children.props.name?.startsWith("emergencyLabel-");
     });
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
-      const control = line.props.children as ReactElement<{ placeholder?: unknown }>;
+      const control = anElement(line.props.children);
       expect(control.props.placeholder).toBeUndefined();
     }
     expect(lines.filter((line) => line.props.description === EMERGENCY.lineExamples)).toHaveLength(
@@ -408,9 +409,9 @@ describe("the emergency reference editor", () => {
       await emergencyForm(),
       Field,
     ).filter(
-      (candidate) =>
-        (candidate.props.children as ReactElement<{ name?: string }> | undefined)?.props?.name ===
-        "emergencyShoreContact",
+      ({ props: { children } }) =>
+        isValidElement<{ name?: string }>(children) &&
+        children.props.name === "emergencyShoreContact",
     );
     expect(field?.props.description).toBe(EMERGENCY.shoreContactDescription);
   });

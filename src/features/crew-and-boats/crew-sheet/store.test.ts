@@ -89,7 +89,7 @@ async function tipOn(
   shopId: string,
   tripId: string,
   amountCents: number,
-  status = "paid",
+  status: "paid" | "pending" | "expired" = "paid",
 ) {
   const person = await crewMember(db, shopId, "Tipping Diver");
   const [booking] = await db
@@ -100,7 +100,7 @@ async function tipOn(
   await insertTip(db, {
     shopId,
     bookingId: booking.id,
-    status: status as "paid" | "pending" | "expired",
+    status,
     stripeAccountId: "acct_test",
     stripeSessionId: `cs_${randomUUID()}`,
     currency: "usd",

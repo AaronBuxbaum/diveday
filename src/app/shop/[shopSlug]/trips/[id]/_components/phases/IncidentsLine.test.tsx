@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { IncidentsLine } from "./WrappedPanels";
 
 afterEach(cleanup);
@@ -16,7 +18,7 @@ it("names each report this viewer may read as a door to it", () => {
       {...ids}
     />,
   );
-  const row = document.getElementById("incidents") as HTMLElement;
+  const row = instance(document.getElementById("incidents"), HTMLElement);
   expect(row).toHaveTextContent(t("trips.clock.wrapped.incidents"));
   expect(
     screen.getByRole("link", { name: t("trips.clock.wrapped.reportDraft", { name: "Ana" }) }),

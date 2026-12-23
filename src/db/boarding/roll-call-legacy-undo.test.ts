@@ -139,10 +139,7 @@ for (const role of ["diver", "crew"] as const) {
     const selected = and(
       eq(rollCallEventsBothSubjects.shopId, f.shop.id),
       eq(rollCallEventsBothSubjects.tripId, f.reef.id),
-      inArray(rollCallEventsBothSubjects.clientEventId, [
-        targetInput.clientEventId as string,
-        retry.clientEventId as string,
-      ]),
+      inArray(rollCallEventsBothSubjects.clientEventId, [targetId, retryId]),
     );
     // Retained pre-causal rows have no captured context or observed basis.
     // The exact validated FK survives initialization; clocks prove nothing.

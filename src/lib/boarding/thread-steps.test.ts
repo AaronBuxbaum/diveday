@@ -19,13 +19,16 @@ import {
  * "4 of 7 done" under a bar that could not reach the end.
  */
 
-function item(overrides: Partial<DiverChecklistItem> & Pick<DiverChecklistItem, "category">) {
+function item(
+  overrides: Partial<DiverChecklistItem> & Pick<DiverChecklistItem, "category">,
+): DiverChecklistItem {
   return {
     state: "done",
     detailCode: "waiver_done",
     actionable: [],
+    blockers: [],
     ...overrides,
-  } as DiverChecklistItem;
+  };
 }
 
 function spine(overrides: Partial<ThreadStepsInput> = {}) {

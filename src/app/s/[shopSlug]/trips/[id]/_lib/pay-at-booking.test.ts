@@ -2,7 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_DB as db } from "@/test/sentinel-db";
 
-const account = vi.hoisted(() => ({ row: null as unknown, origin: "https://diveday.test" }));
+const account = vi.hoisted((): { row: unknown; origin: string } => ({
+  row: null,
+  origin: "https://diveday.test",
+}));
 
 vi.mock("@/db/money/stripe-accounts", () => ({
   getShopStripeAccount: vi.fn(async () => account.row),

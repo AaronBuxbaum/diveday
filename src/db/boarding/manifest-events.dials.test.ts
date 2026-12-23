@@ -24,12 +24,8 @@ vi.mock("@/db/messages/push-subscriptions", () => ({
 const { publishManifestEvent, subscribeManifestEvents } = await import("./manifest-events");
 
 function forgetTheSharedConnection(): void {
-  const shared = globalThis as {
-    divedayManifestListeners?: unknown;
-    divedayManifestListen?: unknown;
-  };
-  shared.divedayManifestListeners = undefined;
-  shared.divedayManifestListen = undefined;
+  globalThis.divedayManifestListeners = undefined;
+  globalThis.divedayManifestListen = undefined;
 }
 
 async function recordingDb() {

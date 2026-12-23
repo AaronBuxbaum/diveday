@@ -225,7 +225,7 @@ describe("readOwnerStats", () => {
         partySize: null,
         askedAt: new Date("2020-07-20T09:00:00Z"),
       },
-    ] as (typeof interests.$inferInsert)[]);
+    ]);
     await db.insert(cards).values({
       issuedByPersonId: ana,
       kind: "level",

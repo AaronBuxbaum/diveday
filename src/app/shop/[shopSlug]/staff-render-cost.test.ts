@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import { PGlite } from "@electric-sql/pglite";
 import { and, asc, eq, gt, isNotNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +40,7 @@ import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
+import { instance } from "@/test/narrow";
 import { phaseCountingDb, report } from "@/test/render-phases";
 
 /**
@@ -75,7 +76,7 @@ import { phaseCountingDb, report } from "@/test/render-phases";
 async function timedSeededShop() {
   const { db: plain, shop } = await seededShopContext();
   const db = drizzle({
-    client: plain.$client as PGlite,
+    client: instance(plain.$client, PGlite),
     logger: queryTimingLogger,
   });
   vi.mocked(getDb).mockResolvedValue(db);
@@ -159,7 +160,7 @@ describe("how many round trips a staff render waits for, one after another", () 
 
   it("assembles Today's queue and day spine in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
-    const { db, phases, slowly } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases, slowly } = phaseCountingDb(instance(plain.$client, PGlite));
     // **The marine provider answers late, and Today must not wait for it**.
     vi.stubEnv("DIVEDAY_DISABLE_EXTERNAL_HTTP", "");
     const provider = vi
@@ -184,7 +185,7 @@ describe("how many round trips a staff render waits for, one after another", () 
 
   it("reads one departure's overview and guests in a bounded number of phases", async () => {
     const { plain, shop, ownerId } = await timedSeededShop();
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const [trip] = await plain
       .select({ id: trips.id })
       .from(trips)
@@ -353,7 +354,7 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
       personId: waiting.id,
       partySize: 1,
     });
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const shared = loadTripSharedReads(db, shop.id, trip.id);
     await Promise.all([
       getTripOverview(db, { shop, tripId: trip.id, actorPersonId: ownerId, sharedReads: shared }),
@@ -368,7 +369,7 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
 describe("how many round trips a diver's page waits for, one after another", () => {
   it("reads /ready in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const token = await readinessLinkForUpcomingSeat(plain, shop.id);
     await readyPageReads(db, token);
     expect(report("ready phases", phases())).toBeLessThanOrEqual(READY_PHASE_CEILING);
@@ -378,7 +379,7 @@ describe("how many round trips a diver's page waits for, one after another", () 
   // for the whole party, so three seats wait no longer than one.
   it("reads /ready for a party of three in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const token = await readinessLinkForParty(plain, shop.id, 3);
     await readyPageReads(db, token);
     expect(report("ready phases, party of three", phases())).toBeLessThanOrEqual(

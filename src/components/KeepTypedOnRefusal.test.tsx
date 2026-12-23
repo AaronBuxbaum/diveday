@@ -2,6 +2,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { instance } from "@/test/narrow";
 import { forgetAllKeptTyped, KeepTypedOnRefusal, keptTypedKey } from "./KeepTypedOnRefusal";
 
 const SCOPE = "blue-mantis.p-desk";
@@ -24,7 +25,9 @@ function GearForm({ restore, scope = SCOPE }: { restore: boolean; scope?: string
 }
 
 function field(container: HTMLElement, name: string) {
-  return container.querySelector<HTMLInputElement>(`[name="${name}"]`) as HTMLInputElement;
+  const found = container.querySelector(`[name="${name}"]`);
+  if (found instanceof HTMLTextAreaElement) return found;
+  return instance(found, HTMLInputElement);
 }
 
 function typeAndSubmit(container: HTMLElement) {
@@ -32,7 +35,7 @@ function typeAndSubmit(container: HTMLElement) {
   field(container, "serialNumber").value = "SN-4471";
   field(container, "reportedProblem").value = "Inflator sticks on the second press.";
   field(container, "cardNumber").value = "4242424242424242";
-  const form = container.querySelector("form") as HTMLFormElement;
+  const form = instance(container.querySelector("form"), HTMLFormElement);
   form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   form.reset();
 }
@@ -62,7 +65,7 @@ describe("KeepTypedOnRefusal", () => {
     const { container, rerender } = render(<GearForm restore={false} />);
     typeAndSubmit(container);
     rerender(<GearForm restore />);
-    const form = container.querySelector("form") as HTMLFormElement;
+    const form = instance(container.querySelector("form"), HTMLFormElement);
     form.reset();
     expect(field(container, "serialNumber").value).toBe("");
     await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));

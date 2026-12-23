@@ -24,6 +24,7 @@ import {
   runPlatformBackup,
   storePlatformBackupCensus,
 } from "@/features/records/backup-export";
+import { record, text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -40,9 +41,7 @@ function shop(slug: string) {
 }
 
 function logLines(): Record<string, unknown>[] {
-  return vi
-    .mocked(console.log)
-    .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>);
+  return vi.mocked(console.log).mock.calls.map((call) => record(JSON.parse(text(call[0]))));
 }
 
 function configureUploader() {
@@ -140,7 +139,7 @@ describe("GET /api/cron/platform-backup — the uploader credential", () => {
 
     const warned = vi
       .mocked(console.warn)
-      .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>);
+      .mock.calls.map((call) => record(JSON.parse(text(call[0]))));
     expect(warned).toContainEqual(
       expect.objectContaining({ event: "cron_platform_backup.not_configured" }),
     );
@@ -201,11 +200,9 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
 
     await GET(cronRequest(`Bearer ${secret}`));
 
-    const input = vi.mocked(runPlatformBackup).mock.calls[0]?.[1] as {
-      icsLabels: { calendarName: string; day: (n: number) => string };
-    };
-    expect(input.icsLabels.calendarName).toContain("blue-mantis");
-    expect(input.icsLabels.day(2)).toMatch(/2/);
+    const input = vi.mocked(runPlatformBackup).mock.calls[0]?.[1];
+    expect(input?.icsLabels.calendarName).toContain("blue-mantis");
+    expect(input?.icsLabels.day(2)).toMatch(/2/);
   });
 
   // The invariant that makes this safe to run unattended.
@@ -361,7 +358,7 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
     expect(response.status).toBe(503);
     const errors = vi
       .mocked(console.error)
-      .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>);
+      .mock.calls.map((call) => record(JSON.parse(text(call[0]))));
     // The exact code infra/lib/observability.ts's CronPassFailures filter reads.
     expect(errors).toContainEqual(
       expect.objectContaining({ event: "cron_platform_backup.pass_failed" }),
@@ -462,7 +459,7 @@ describe("GET /api/cron/platform-backup — the run census", () => {
     // "info" pass_complete line is the one `logLines()` reads.
     const line = vi
       .mocked(console.warn)
-      .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>)
+      .mock.calls.map((call) => record(JSON.parse(text(call[0]))))
       .find((entry) => entry.event === "cron_platform_backup.census_failed");
     expect(line).toMatchObject({ code: "upload_rejected" });
     // The code, and never the bucket, key or credential (LogContext's rule).

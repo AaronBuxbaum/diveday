@@ -80,8 +80,8 @@ describe("listRollCallGaps", () => {
   it("raises a missing diver when somebody is recorded not back aboard after a dive", async () => {
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: 3 });
     for (const id of bookingIds) await say(id, "after_dive_1", "boarded");
-    await say(bookingIds[0] as string, "after_dive_2", "not_boarded");
-    await say(bookingIds[1] as string, "after_dive_2", "boarded");
+    await say(bookingIds[0], "after_dive_2", "not_boarded");
+    await say(bookingIds[1], "after_dive_2", "boarded");
 
     const found = await gaps();
     expect(found).toHaveLength(1);
@@ -98,8 +98,8 @@ describe("listRollCallGaps", () => {
 
   it("raises an unfinished after-dive count when a diver who boarded has no result", async () => {
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: 3 });
-    await say(bookingIds[0] as string, "after_dive_1", "boarded");
-    await say(bookingIds[1] as string, "after_dive_1", "boarded");
+    await say(bookingIds[0], "after_dive_1", "boarded");
+    await say(bookingIds[1], "after_dive_1", "boarded");
 
     const [gap] = await gaps();
     expect(gap).toMatchObject({ reason: "after_dive_uncounted", diveNumber: 1, uncounted: 1 });
@@ -133,7 +133,7 @@ describe("listRollCallGaps", () => {
   it("keeps a missing diver as residue after the dock-work window, and drops nothing", async () => {
     const hoursAgo = RETURNED_ROLL_CALL_LOOKBACK_MS / HOUR + 6;
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: hoursAgo });
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
 
     const [gap] = await gaps();
     expect(gap).toMatchObject({ reason: "missing_diver", stale: true });
@@ -142,7 +142,7 @@ describe("listRollCallGaps", () => {
   it("lets a boat older than the residue window go", async () => {
     const hoursAgo = ROLL_CALL_RESIDUE_MS / HOUR + 6;
     const { bookingIds, say, gaps } = await boat({ endedHoursAgo: hoursAgo });
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
 
     expect(await gaps()).toEqual([]);
   });
@@ -192,7 +192,7 @@ describe("a dive recorded not made", () => {
 
   it("keeps an earlier dive's open count raised", async () => {
     const { bookingIds, say, notMade, gaps } = await notMadeBoat();
-    await say(bookingIds[0] as string, "after_dive_1", "boarded");
+    await say(bookingIds[0], "after_dive_1", "boarded");
     await notMade(2);
 
     expect(await gaps()).toMatchObject([
@@ -211,9 +211,9 @@ describe("a dive recorded not made", () => {
 
   it("never hides a diver recorded not back aboard", async () => {
     const { bookingIds, say, notMade, gaps } = await notMadeBoat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[1] as string, "after_dive_1", "boarded");
-    await say(bookingIds[2] as string, "after_dive_1", "boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[1], "after_dive_1", "boarded");
+    await say(bookingIds[2], "after_dive_1", "boarded");
     await notMade(2);
 
     expect(await gaps()).toMatchObject([{ reason: "missing_diver", diveNumber: 1, uncounted: 1 }]);
@@ -232,7 +232,7 @@ describe("a dive recorded not made", () => {
     const { bookingIds, say, notMade, gaps } = await notMadeBoat();
     for (const id of bookingIds) await say(id, "after_dive_1", "boarded");
     await notMade(2);
-    await say(bookingIds[0] as string, "after_dive_2", "boarded");
+    await say(bookingIds[0], "after_dive_2", "boarded");
 
     expect(await gaps()).toMatchObject([
       { reason: "after_dive_uncounted", diveNumber: 2, uncounted: 2 },
@@ -379,9 +379,9 @@ describe("tripsWithSomebodyMissing", () => {
   it("names only the departures with a missing person, out of those asked about", async () => {
     const { db, shop } = ctx;
     const missing = await boat({ endedHoursAgo: 3 });
-    await missing.say(missing.bookingIds[0] as string, "after_dive_1", "not_boarded");
+    await missing.say(missing.bookingIds[0], "after_dive_1", "not_boarded");
     const unfinished = await boat({ endedHoursAgo: 3 });
-    await unfinished.say(unfinished.bookingIds[0] as string, "after_dive_1", "boarded");
+    await unfinished.say(unfinished.bookingIds[0], "after_dive_1", "boarded");
 
     const named = await tripsWithSomebodyMissing(
       db,
@@ -397,7 +397,7 @@ describe("openAfterDiveRollCalls", () => {
   it("keeps the after-dive gaps the board can point at, and leaves the dock's to Today", async () => {
     const { db, shop } = ctx;
     const afterDive = await boat({ endedHoursAgo: 3 });
-    await afterDive.say(afterDive.bookingIds[0] as string, "after_dive_1", "boarded");
+    await afterDive.say(afterDive.bookingIds[0], "after_dive_1", "boarded");
     const dock = await boat({ endedHoursAgo: 3, board: false });
 
     const open = await openAfterDiveRollCalls(db, shop.id, nowDate());

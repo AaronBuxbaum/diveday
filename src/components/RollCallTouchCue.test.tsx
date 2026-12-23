@@ -37,7 +37,7 @@ function pinnedCard(bottom: number) {
   const card = document.createElement("section");
   card.setAttribute(ROLL_CALL_PANEL_ATTRIBUTE, "");
   card.setAttribute("data-fixture", "");
-  card.getBoundingClientRect = () => ({ bottom }) as DOMRect;
+  card.getBoundingClientRect = () => new DOMRect(0, bottom, 0, 0);
   document.body.append(card);
 }
 

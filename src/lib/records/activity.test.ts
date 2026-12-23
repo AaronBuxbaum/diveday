@@ -55,7 +55,7 @@ describe("an activity line's names read back from jsonb", () => {
       JSON.parse('{"__proto__": {"polluted": "yes"}, "actor": "Dana"}'),
     );
     expect(params.actor).toBe("Dana");
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect({}).not.toHaveProperty("polluted");
     expect(Object.getPrototypeOf(params)).toBe(Object.prototype);
   });
 });

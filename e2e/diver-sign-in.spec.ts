@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -30,7 +31,10 @@ test("a diver signs in with an emailed link and keeps a profile", async ({ page,
   await page.getByRole("button", { name: diver("diverSignIn.submit") }).click();
   await expect(page.getByRole("heading", { name: diver("diverSignIn.sentTitle") })).toBeVisible();
 
-  const { diverSignIn } = await seedFacts(request, [{ name: "diverSignIn", email }]);
+  const diverSignIn = factValue(
+    await seedFacts(request, [{ name: "diverSignIn", email }]),
+    "diverSignIn",
+  );
   await page.goto(`/diver-sign-in/${diverSignIn.token}`);
   await expect(page).toHaveURL(/\/s\/blue-mantis\/me$/);
   await expect(page.getByRole("heading", { name: "Marisol Vega" })).toBeVisible();

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aBoat } from "@/test/boat";
+import { aDateInterest } from "@/test/date-interest";
 import { builderRequestPlan } from "./builder-request-plan";
 
 const st = staffTranslator("en-US");
@@ -11,18 +14,14 @@ const shop = {
   hasBoatDiving: true,
 } satisfies Input["shop"];
 
-function request(over: Record<string, unknown>) {
-  return {
+function request(over: Partial<DateInterestRow> = {}) {
+  return aDateInterest({
     id: "r1",
     name: "Tomás",
     partySize: 4,
-    experienceLevel: null,
-    courseId: null,
-    courseTitle: null,
     interest: "two-tank",
-    charter: false,
     ...over,
-  };
+  });
 }
 
 describe("builderRequestPlan", () => {
@@ -37,9 +36,9 @@ describe("builderRequestPlan", () => {
       requestRows: [
         request({}),
         request({ id: "r2", name: null, partySize: null, courseTitle: "Rescue" }),
-      ] as Input["requestRows"],
+      ],
       shop,
-      shopBoats: [{ id: "b1", name: "Reef Runner", capacity: 12 }] as Input["shopBoats"],
+      shopBoats: [aBoat({ id: "b1", name: "Reef Runner", capacity: 12 })],
       st,
       locale: "en-US",
     });
@@ -52,8 +51,8 @@ describe("builderRequestPlan", () => {
 
   it("tells a shop with no crew schedule nothing about crewing", () => {
     const plan = builderRequestPlan({
-      requestRows: [request({ partySize: 20 })] as Input["requestRows"],
-      shop: { ...shop, crewScheduleEnabled: false } as Input["shop"],
+      requestRows: [request({ partySize: 20 })],
+      shop: { ...shop, crewScheduleEnabled: false },
       shopBoats: [],
       st,
       locale: "en-US",
@@ -63,7 +62,7 @@ describe("builderRequestPlan", () => {
 
   it("says before Add that a whole-boat request makes the departure private (loop 5, row 11)", () => {
     const plan = builderRequestPlan({
-      requestRows: [request({ charter: true })] as Input["requestRows"],
+      requestRows: [request({ charter: true })],
       shop,
       shopBoats: [],
       st,
@@ -80,7 +79,7 @@ describe("builderRequestPlan", () => {
         request({ charter: true, charterQuoteCents: 180000, charterQuoteCurrency: "usd" }),
         request({ id: "r2", charter: true }),
         request({ id: "r3" }),
-      ] as Input["requestRows"],
+      ],
       shop,
       shopBoats: [],
       st,
@@ -97,7 +96,7 @@ describe("builderRequestPlan", () => {
     const plan = builderRequestPlan({
       requestRows: [
         request({ charter: true, charterQuoteCents: 180000, charterQuoteCurrency: "eur" }),
-      ] as Input["requestRows"],
+      ],
       shop,
       shopBoats: [],
       st: staffTranslator("es-ES"),

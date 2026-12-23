@@ -1,6 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { readEnvExample } from "./credentials-document";
 import { EmailStack } from "./email-stack";
 import { GlobalStack } from "./global-stack";
@@ -17,6 +18,7 @@ import {
   SES_INBOUND_TOPIC_NAME,
   SES_REGION,
 } from "./stack-config";
+import { resourcesOf } from "./template.test-support";
 
 /**
  * The app is three stacks (ADR 20260910-one-region-in-us-east-2): `DiveDay` and
@@ -82,10 +84,11 @@ describe("the stack split", () => {
       expect(Object.keys(main.findResources(type))).toEqual([]);
     }
     const topics = Object.values(
-      main.findResources("AWS::SNS::Topic") as Record<
-        string,
-        { Properties?: { TopicName?: string } }
-      >,
+      resourcesOf(
+        main,
+        "AWS::SNS::Topic",
+        z.looseObject({ TopicName: z.string().optional() }).optional(),
+      ),
     ).map((topic) => topic.Properties?.TopicName);
     expect(topics).not.toContain(SES_EVENT_TOPIC_NAME);
     expect(topics).not.toContain(SES_INBOUND_TOPIC_NAME);
@@ -204,10 +207,23 @@ describe("the stack split", () => {
     // which is the one thing their split exists to prevent -- and it is exactly
     // the shortcut a third stack invites.
     const ciStatements = Object.values(
-      main.findResources("AWS::IAM::Policy") as Record<
-        string,
-        { Properties?: { PolicyDocument?: { Statement?: { Sid?: string; Resource?: unknown }[] } } }
-      >,
+      resourcesOf(
+        main,
+        "AWS::IAM::Policy",
+        z
+          .looseObject({
+            PolicyDocument: z
+              .looseObject({
+                Statement: z
+                  .array(
+                    z.looseObject({ Sid: z.string().optional(), Resource: z.unknown().optional() }),
+                  )
+                  .optional(),
+              })
+              .optional(),
+          })
+          .optional(),
+      ),
     )
       .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? [])
       .filter((statement) =>

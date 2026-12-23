@@ -1,8 +1,11 @@
 import type { APIRequestContext } from "@playwright/test";
+import { z } from "zod";
 
 import type { FactRequest } from "@/test/shop-facts/index";
 
 export type { FactRequest };
+
+const answer = z.object({ values: z.record(z.string(), z.unknown()) });
 
 /**
  * **Put a shop into a state, through the one test door** (`POST /api/test/shop`,
@@ -16,7 +19,7 @@ export async function seedFacts(
   request: APIRequestContext,
   facts: FactRequest[],
   options: { slug?: string; headers?: Record<string, string> } = {},
-) {
+): Promise<Record<string, unknown>> {
   const response = await request.post("/api/test/shop", {
     ...(options.headers ? { headers: options.headers } : {}),
     data: { ...(options.slug ? { slug: options.slug } : {}), facts },
@@ -26,6 +29,5 @@ export async function seedFacts(
       `POST /api/test/shop ${JSON.stringify(facts)} returned ${response.status()}: ${await response.text()}`,
     );
   }
-  const body = await response.json();
-  return body.values;
+  return answer.parse(await response.json()).values;
 }

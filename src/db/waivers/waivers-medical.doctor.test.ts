@@ -34,7 +34,7 @@ const waiverContext = waiverContextFor(fileCtx);
 describe("getDoctorReferral", () => {
   async function signed(
     medicalAnswers: typeof clearAnswers,
-    { dateOfBirth = "1984-03-09" as string | null } = {},
+    { dateOfBirth = "1984-03-09" }: { dateOfBirth?: string | null } = {},
   ) {
     const context = await waiverContext();
     const { db, shop, booking, person } = context;

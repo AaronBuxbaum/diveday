@@ -1,6 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { parseSync } from "oxc-parser";
+import {
+  type BindingPattern,
+  type Node,
+  type ParamPattern,
+  type Program,
+  parseSync,
+  type TSSignature,
+  type TSType,
+} from "oxc-parser";
 
 /**
  * **Which `src/db` functions take a shop, and what each parameter is called.**
@@ -49,22 +57,17 @@ export const UNSEEN = "…";
 const VALUE = "=";
 
 const scopeOf = new WeakMap<Node, TypeLookup>();
-const inScope = (node: Node | undefined, lookup: TypeLookup) =>
+const inScope = (node: MaybeNode, lookup: TypeLookup) =>
   node ? (scopeOf.get(node) ?? lookup) : lookup;
 
-// oxc's ESTree output, typed only as far as this file reads it.
-type Node = { type: string; [key: string]: unknown };
+type MaybeNode = Node | null | undefined;
 
 /** Finds a type declaration by name, as seen from one file. */
 type TypeLookup = (name: string) => Node | undefined;
 
-function isNode(value: unknown): value is Node {
-  return typeof value === "object" && value !== null && "type" in value;
-}
-
-function keyName(key: unknown): string | null {
-  if (!isNode(key)) return null;
-  if (key.type === "Identifier") return key.name as string;
+function keyName(key: MaybeNode): string | null {
+  if (!key) return null;
+  if (key.type === "Identifier") return key.name;
   if (key.type === "Literal" && typeof key.value === "string") return key.value;
   return null;
 }
@@ -72,57 +75,70 @@ function keyName(key: unknown): string | null {
 const unseen: Slot[] = [{ name: UNSEEN, optional: false }];
 const isSeen = (slots: Slot[]) => !slots.some((slot) => slot.name === UNSEEN);
 
+function literalValue(node: Node) {
+  return node.type === "Literal" ? node.value : undefined;
+}
+
 /** The string literal keys of `"a" | "b"`. */
-function literalKeys(type: unknown): string[] {
-  if (!isNode(type)) return [];
-  if (type.type === "TSUnionType") return (type.types as Node[]).flatMap(literalKeys);
+function literalKeys(type: MaybeNode): string[] {
+  if (!type) return [];
+  if (type.type === "TSUnionType") return type.types.flatMap(literalKeys);
   if (type.type === "TSLiteralType") {
-    const literal = type.literal as Node;
-    return typeof literal.value === "string" ? [literal.value] : [];
+    const value = literalValue(type.literal);
+    return typeof value === "string" ? [value] : [];
   }
   return [];
 }
 
 /** The fields of a type, or null when it is not an object type. */
-function fieldsOf(type: unknown, lookup: TypeLookup, depth = 0): Slot[] | null {
-  if (!isNode(type) || depth > 8) return null;
-  switch (type.type) {
-    case "TSParenthesizedType":
-      return fieldsOf(type.typeAnnotation, lookup, depth + 1);
-    case "TSTypeLiteral":
-      return membersToSlots(type.members as Node[], lookup);
-    case "TSInterfaceBody":
-      return membersToSlots(type.body as Node[], lookup);
-    case "TSIntersectionType":
-      return (type.types as Node[]).flatMap((part) => fieldsOf(part, lookup, depth + 1) ?? unseen);
-    case "TSUnionType": {
-      const branches = (type.types as Node[]).map((part) => fieldsOf(part, lookup, depth + 1));
-      const objects = branches.filter((slots): slots is Slot[] => slots !== null);
-      if (objects.length === 0) return null;
-      return objects.find(isSeen) ?? objects[0] ?? null;
-    }
-    case "TSTypeReference":
-      return referencedFields(type, lookup, depth);
-    case "TSInterfaceDeclaration": {
-      const own = fieldsOf(type.body, lookup, depth + 1) ?? unseen;
-      const inherited = ((type.extends as Node[] | undefined) ?? []).flatMap(
-        (heritage) =>
-          fieldsOf({ type: "TSTypeReference", typeName: heritage.expression }, lookup, depth + 1) ??
-          unseen,
-      );
-      return [...inherited, ...own];
-    }
-    case "TSTypeAliasDeclaration":
-      return fieldsOf(type.typeAnnotation, lookup, depth + 1);
-    default:
-      return null;
+function fieldsOf(type: MaybeNode, lookup: TypeLookup, depth = 0): Slot[] | null {
+  if (!type || depth > 8) return null;
+  if (type.type === "TSParenthesizedType") {
+    return fieldsOf(type.typeAnnotation, lookup, depth + 1);
   }
+  if (type.type === "TSTypeLiteral") {
+    return membersToSlots(type.members, lookup);
+  }
+  if (type.type === "TSInterfaceBody") {
+    return membersToSlots(type.body, lookup);
+  }
+  if (type.type === "TSIntersectionType") {
+    return type.types.flatMap((part) => fieldsOf(part, lookup, depth + 1) ?? unseen);
+  }
+  if (type.type === "TSUnionType") {
+    const branches = type.types.map((part) => fieldsOf(part, lookup, depth + 1));
+    const objects = branches.filter((slots): slots is Slot[] => slots !== null);
+    if (objects.length === 0) return null;
+    return objects.find(isSeen) ?? objects[0] ?? null;
+  }
+  if (type.type === "TSTypeReference") {
+    return referencedFields(
+      keyName(type.typeName),
+      type.typeArguments?.params ?? [],
+      lookup,
+      depth,
+    );
+  }
+  if (type.type === "TSInterfaceDeclaration") {
+    const own = fieldsOf(type.body, lookup, depth + 1) ?? unseen;
+    const inherited = type.extends.flatMap(
+      (heritage) => referencedFields(keyName(heritage.expression), [], lookup, depth + 1) ?? unseen,
+    );
+    return [...inherited, ...own];
+  }
+  if (type.type === "TSTypeAliasDeclaration") {
+    return fieldsOf(type.typeAnnotation, lookup, depth + 1);
+  }
+  return null;
 }
 
-function referencedFields(type: Node, lookup: TypeLookup, depth: number): Slot[] | null {
-  const name = keyName(type.typeName);
-  if (!name) return null;
-  const args = ((type.typeArguments as Node | undefined)?.params as Node[] | undefined) ?? [];
+function referencedFields(
+  name: string | null,
+  args: readonly TSType[],
+  lookup: TypeLookup,
+  depth: number,
+): Slot[] | null {
+  if (!name || depth > 8) return null;
   const inner = () => fieldsOf(args[0], lookup, depth + 1) ?? unseen;
   switch (name) {
     case "Partial":
@@ -145,10 +161,13 @@ function referencedFields(type: Node, lookup: TypeLookup, depth: number): Slot[]
   }
 }
 
-function membersToSlots(members: Node[], lookup: TypeLookup): Slot[] {
+function membersToSlots(members: readonly TSSignature[], lookup: TypeLookup): Slot[] {
   return members.flatMap((member) => {
-    const name = member.type === "TSPropertySignature" ? keyName(member.key) : null;
-    return name ? [slot(name, Boolean(member.optional), annotation(member), lookup)] : [];
+    if (member.type !== "TSPropertySignature") return [];
+    const name = keyName(member.key);
+    return name
+      ? [slot(name, Boolean(member.optional), member.typeAnnotation?.typeAnnotation, lookup)]
+      : [];
   });
 }
 
@@ -162,40 +181,41 @@ function inWindow(name: string, fill: TypedFill | undefined): TypedFill | undefi
   return fill;
 }
 
-function slot(name: string, optional: boolean, type: unknown, lookup: TypeLookup): Slot {
+function slot(name: string, optional: boolean, type: MaybeNode, lookup: TypeLookup): Slot {
   const typed = optional ? undefined : inWindow(name, typedFill(type, lookup));
   return typed ? { name, optional, typed } : { name, optional };
 }
 
-function firstListed(value: unknown, lookup: TypeLookup, depth: number): TypedFill | undefined {
-  if (!isNode(value) || depth > 8) return undefined;
-  switch (value.type) {
-    case "TSAsExpression":
-    case "TSSatisfiesExpression":
-    case "ParenthesizedExpression":
-      return firstListed(value.expression, lookup, depth + 1);
-    case "ArrayExpression": {
-      const first = (value.elements as Node[])[0];
-      return first?.type === "Literal" && typeof first.value === "string"
-        ? { value: first.value }
-        : undefined;
-    }
-    case "CallExpression":
-      return keyName(value.callee) === "pgEnum"
-        ? firstListed((value.arguments as Node[])[1], lookup, depth + 1)
-        : undefined;
-    case "Identifier": {
-      const listed = lookup(`${VALUE}${value.name as string}`);
-      return firstListed(listed, inScope(listed, lookup), depth + 1);
-    }
-    default:
-      return undefined;
+function firstListed(value: MaybeNode, lookup: TypeLookup, depth: number): TypedFill | undefined {
+  if (!value || depth > 8) return undefined;
+  if (
+    value.type === "TSAsExpression" ||
+    value.type === "TSSatisfiesExpression" ||
+    value.type === "ParenthesizedExpression"
+  ) {
+    return firstListed(value.expression, lookup, depth + 1);
   }
+  if (value.type === "ArrayExpression") {
+    const first = value.elements[0];
+    return first?.type === "Literal" && typeof first.value === "string"
+      ? { value: first.value }
+      : undefined;
+  }
+  if (value.type === "CallExpression") {
+    return keyName(value.callee) === "pgEnum"
+      ? firstListed(value.arguments[1], lookup, depth + 1)
+      : undefined;
+  }
+  if (value.type === "Identifier") {
+    const listed = lookup(`${VALUE}${value.name}`);
+    return firstListed(listed, inScope(listed, lookup), depth + 1);
+  }
+  return undefined;
 }
 
-function listedIn(query: unknown, lookup: TypeLookup, depth: number): TypedFill | undefined {
-  if (!isNode(query) || query.type !== "TSTypeQuery") return undefined;
-  const target = query.exprName as Node;
+function listedIn(query: MaybeNode, lookup: TypeLookup, depth: number): TypedFill | undefined {
+  if (query?.type !== "TSTypeQuery") return undefined;
+  const target = query.exprName;
   const listName =
     target.type === "TSQualifiedName" && keyName(target.right) === "enumValues"
       ? keyName(target.left)
@@ -204,110 +224,101 @@ function listedIn(query: unknown, lookup: TypeLookup, depth: number): TypedFill 
   return firstListed(listed, inScope(listed, lookup), depth + 1);
 }
 
-function typedFill(type: unknown, lookup: TypeLookup, depth = 0): TypedFill | undefined {
-  if (!isNode(type) || depth > 8) return undefined;
-  switch (type.type) {
-    case "TSParenthesizedType":
-      return typedFill(type.typeAnnotation, lookup, depth + 1);
-    case "TSLiteralType": {
-      const literal = (type.literal as Node).value;
-      return typeof literal === "string" ||
-        typeof literal === "number" ||
-        typeof literal === "boolean"
-        ? { value: literal }
-        : undefined;
-    }
-    case "TSBooleanKeyword":
-      return { value: false };
-    case "TSNumberKeyword":
-      return { value: FILLED_NUMBER };
-    case "TSUnionType":
-      return (type.types as Node[])
-        .map((member) => typedFill(member, lookup, depth + 1))
-        .find((fill) => fill !== undefined);
-    case "TSIndexedAccessType": {
-      const index = type.indexType as Node;
-      return index.type === "TSNumberKeyword"
-        ? listedIn(unparenthesized(type.objectType), lookup, depth)
-        : undefined;
-    }
-    case "TSTypeReference": {
-      const name = keyName(type.typeName);
-      if (name === "Date") return { like: "now" };
-      const declared = name ? lookup(name) : undefined;
-      return declared?.type === "TSTypeAliasDeclaration"
-        ? typedFill(declared.typeAnnotation, inScope(declared, lookup), depth + 1)
-        : undefined;
-    }
-    case "TSTypeAliasDeclaration":
-      return typedFill(type.typeAnnotation, lookup, depth + 1);
-    default:
-      return undefined;
+function typedFill(type: MaybeNode, lookup: TypeLookup, depth = 0): TypedFill | undefined {
+  if (!type || depth > 8) return undefined;
+  if (type.type === "TSParenthesizedType") {
+    return typedFill(type.typeAnnotation, lookup, depth + 1);
   }
+  if (type.type === "TSLiteralType") {
+    const literal = literalValue(type.literal);
+    return typeof literal === "string" ||
+      typeof literal === "number" ||
+      typeof literal === "boolean"
+      ? { value: literal }
+      : undefined;
+  }
+  if (type.type === "TSBooleanKeyword") {
+    return { value: false };
+  }
+  if (type.type === "TSNumberKeyword") {
+    return { value: FILLED_NUMBER };
+  }
+  if (type.type === "TSUnionType") {
+    return type.types
+      .map((member) => typedFill(member, lookup, depth + 1))
+      .find((fill) => fill !== undefined);
+  }
+  if (type.type === "TSIndexedAccessType") {
+    return type.indexType.type === "TSNumberKeyword"
+      ? listedIn(unparenthesized(type.objectType), lookup, depth)
+      : undefined;
+  }
+  if (type.type === "TSTypeReference") {
+    const name = keyName(type.typeName);
+    if (name === "Date") return { like: "now" };
+    const declared = name ? lookup(name) : undefined;
+    return declared?.type === "TSTypeAliasDeclaration"
+      ? typedFill(declared.typeAnnotation, inScope(declared, lookup), depth + 1)
+      : undefined;
+  }
+  if (type.type === "TSTypeAliasDeclaration") {
+    return typedFill(type.typeAnnotation, lookup, depth + 1);
+  }
+  return undefined;
 }
 
-function unparenthesized(type: unknown): unknown {
-  return isNode(type) && type.type === "TSParenthesizedType"
-    ? unparenthesized(type.typeAnnotation)
-    : type;
-}
-
-function annotation(node: Node): unknown {
-  return (node.typeAnnotation as Node | undefined)?.typeAnnotation;
+function unparenthesized(type: TSType): TSType {
+  return type.type === "TSParenthesizedType" ? unparenthesized(type.typeAnnotation) : type;
 }
 
 /** The element type of `T[]`, `readonly T[]`, `Array<T>` or `ReadonlyArray<T>`, or null. */
-function elementOf(type: unknown): Node | null {
-  if (!isNode(type)) return null;
-  if (type.type === "TSArrayType") return type.elementType as Node;
+function elementOf(type: TSType | undefined): TSType | null {
+  if (!type) return null;
+  if (type.type === "TSArrayType") return type.elementType;
   if (type.type === "TSTypeOperator" && type.operator === "readonly") {
     return elementOf(type.typeAnnotation);
   }
   if (type.type === "TSTypeReference") {
     const name = keyName(type.typeName);
-    const args = ((type.typeArguments as Node | undefined)?.params as Node[] | undefined) ?? [];
+    const args = type.typeArguments?.params ?? [];
     if ((name === "Array" || name === "ReadonlyArray") && args[0]) return args[0];
   }
   return null;
 }
 
 /** One declared parameter, as the sweep sees it. */
-function readParam(node: Node, lookup: TypeLookup): Param {
-  let target = node;
+function readParam(node: ParamPattern, lookup: TypeLookup): Param {
+  if (node.type === "RestElement") return { name: UNSEEN, optional: false };
+  let target: BindingPattern = node.type === "TSParameterProperty" ? node.parameter : node;
   let optional = false;
-  if (target.type === "TSParameterProperty") target = target.parameter as Node;
   if (target.type === "AssignmentPattern") {
     optional = true;
-    target = target.left as Node;
+    target = target.left;
   }
   if (target.type === "Identifier") {
-    const name = target.name as string;
+    const name = target.name;
+    const annotated = target.typeAnnotation?.typeAnnotation;
     // A `shop` row is filled whole; its fields are the shop's, not the call's.
-    const element = elementOf(annotation(target));
+    const element = elementOf(annotated);
     const fields =
-      name === "shop" ? undefined : (fieldsOf(element ?? annotation(target), lookup) ?? undefined);
+      name === "shop" ? undefined : (fieldsOf(element ?? annotated, lookup) ?? undefined);
     const param: Param = {
-      ...slot(
-        name,
-        optional || Boolean(target.optional),
-        fields ? undefined : annotation(target),
-        lookup,
-      ),
+      ...slot(name, optional || Boolean(target.optional), fields ? undefined : annotated, lookup),
       fields,
     };
     if (element && fields) param.each = true;
     return param;
   }
   if (target.type === "ObjectPattern") {
-    const typed = fieldsOf(annotation(target), lookup) ?? [];
+    const typed = fieldsOf(target.typeAnnotation?.typeAnnotation, lookup) ?? [];
     const fields: Slot[] = [];
-    for (const property of target.properties as Node[]) {
+    for (const property of target.properties) {
       const name = property.type === "Property" ? keyName(property.key) : null;
       if (!name) {
         fields.push(...unseen);
         continue;
       }
-      const hasDefault = isNode(property.value) && property.value.type === "AssignmentPattern";
+      const hasDefault = property.value?.type === "AssignmentPattern";
       const declared = typed.find((field) => field.name === name);
       const required = !hasDefault && !declared?.optional;
       fields.push(
@@ -322,13 +333,11 @@ function readParam(node: Node, lookup: TypeLookup): Param {
 }
 
 /** The type aliases and interfaces a program declares, by name. */
-function typeDeclarations(program: Node): Map<string, Node> {
+function typeDeclarations(program: Program): Map<string, Node> {
   const index = new Map<string, Node>();
-  for (const statement of program.body as Node[]) {
+  for (const statement of program.body) {
     const declaration =
-      statement.type === "ExportNamedDeclaration"
-        ? (statement.declaration as Node | null)
-        : statement;
+      statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
     if (
       declaration &&
       (declaration.type === "TSInterfaceDeclaration" ||
@@ -338,9 +347,9 @@ function typeDeclarations(program: Node): Map<string, Node> {
       if (name && !index.has(name)) index.set(name, declaration);
     }
     if (declaration?.type === "VariableDeclaration") {
-      for (const declarator of declaration.declarations as Node[]) {
+      for (const declarator of declaration.declarations) {
         const name = keyName(declarator.id);
-        if (name && isNode(declarator.init)) index.set(`${VALUE}${name}`, declarator.init);
+        if (name && declarator.init) index.set(`${VALUE}${name}`, declarator.init);
       }
     }
   }
@@ -351,12 +360,12 @@ function typeDeclarations(program: Node): Map<string, Node> {
  * Imported names (local name to source specifier and imported name), and the names a folder's
  * door re-exports from its siblings, so a type read through `@/db/<folder>` is found where it lives.
  */
-function importsOf(program: Node): Map<string, { from: string; name: string }> {
+function importsOf(program: Program): Map<string, { from: string; name: string }> {
   const imports = new Map<string, { from: string; name: string }>();
-  for (const statement of program.body as Node[]) {
+  for (const statement of program.body) {
     if (statement.type === "ExportNamedDeclaration" && statement.source) {
-      const from = (statement.source as Node).value as string;
-      for (const specifier of statement.specifiers as Node[]) {
+      const from = statement.source.value;
+      for (const specifier of statement.specifiers) {
         const exported = keyName(specifier.exported);
         const local = keyName(specifier.local);
         if (exported && local) imports.set(exported, { from, name: local });
@@ -364,8 +373,8 @@ function importsOf(program: Node): Map<string, { from: string; name: string }> {
       continue;
     }
     if (statement.type !== "ImportDeclaration") continue;
-    const from = (statement.source as Node).value as string;
-    for (const specifier of statement.specifiers as Node[]) {
+    const from = statement.source.value;
+    for (const specifier of statement.specifiers) {
       if (specifier.type !== "ImportSpecifier") continue;
       const local = keyName(specifier.local);
       const imported = keyName(specifier.imported);
@@ -375,24 +384,24 @@ function importsOf(program: Node): Map<string, { from: string; name: string }> {
   return imports;
 }
 
-function exportedFunctions(file: string, program: Node, lookup: TypeLookup): DbFunction[] {
+function exportedFunctions(file: string, program: Program, lookup: TypeLookup): DbFunction[] {
   const found: DbFunction[] = [];
   const seen = new Set<string>();
-  const add = (name: string | null, params: Node[]) => {
+  const add = (name: string | null, params: readonly ParamPattern[]) => {
     if (!name || seen.has(name)) return;
     seen.add(name);
     found.push({ file, name, params: params.map((param) => readParam(param, lookup)) });
   };
-  for (const statement of program.body as Node[]) {
+  for (const statement of program.body) {
     if (statement.type !== "ExportNamedDeclaration") continue;
-    const declaration = statement.declaration as Node | null;
+    const declaration = statement.declaration;
     if (declaration?.type === "FunctionDeclaration") {
-      add(keyName(declaration.id), declaration.params as Node[]);
+      add(keyName(declaration.id), declaration.params);
     } else if (declaration?.type === "VariableDeclaration") {
-      for (const declarator of declaration.declarations as Node[]) {
-        const init = declarator.init as Node | null;
+      for (const declarator of declaration.declarations) {
+        const init = declarator.init;
         if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") {
-          add(keyName(declarator.id), init.params as Node[]);
+          add(keyName(declarator.id), init.params);
         }
       }
     }
@@ -410,16 +419,16 @@ export function readFunctions(
   readImport: (specifier: string, fromFile: string) => { file: string; text: string } | null = () =>
     null,
 ): DbFunction[] {
-  const parsed = new Map<string, Node>();
+  const parsed = new Map<string, Program>();
   const parse = (file: string, text: string) => {
     let program = parsed.get(file);
     if (!program) {
-      program = parseSync(file, text).program as unknown as Node;
+      program = parseSync(file, text).program;
       parsed.set(file, program);
     }
     return program;
   };
-  const lookupFrom = (file: string, program: Node, hops: number): TypeLookup => {
+  const lookupFrom = (file: string, program: Program, hops: number): TypeLookup => {
     const own = typeDeclarations(program);
     const imports = importsOf(program);
     const lookup: TypeLookup = (name) => {

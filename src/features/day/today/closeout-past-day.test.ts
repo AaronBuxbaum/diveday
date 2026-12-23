@@ -3,6 +3,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
+import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
@@ -173,7 +174,7 @@ describe("a past day's close-out", () => {
  * nobody took. A past day reads every gap of its own boats, however old.
  */
 describe("a past day's dock count", () => {
-  type Mark = { seat: number; checkpoint: string; status: "boarded" | "not_boarded" };
+  type Mark = { seat: number; checkpoint: RollCallCheckpoint; status: "boarded" | "not_boarded" };
 
   /** A boat on the seeded shop (or `shopId`) with `divers` seats and the marks given. */
   async function boat(
@@ -235,7 +236,7 @@ describe("a past day's dock count", () => {
           bookingId: seats[mark.seat] ?? "",
           recordedByPersonId: staff.person.id,
           status: mark.status,
-          checkpoint: mark.checkpoint as "departure",
+          checkpoint: mark.checkpoint,
           source: "live",
           occurredAt: startsAt,
         });
@@ -395,14 +396,18 @@ describe("listNotBackAfterDive", () => {
       .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: diver.id })
       .returning();
     if (!seat) throw new Error("fixture booking missing");
-    const mark = (checkpoint: string, status: "boarded" | "not_boarded", minutes: number) =>
+    const mark = (
+      checkpoint: RollCallCheckpoint,
+      status: "boarded" | "not_boarded",
+      minutes: number,
+    ) =>
       seedRollCallEvidence(db, {
         shopId: shop.id,
         tripId: trip.id,
         bookingId: seat.id,
         recordedByPersonId: staff.person.id,
         status,
-        checkpoint: checkpoint as "departure",
+        checkpoint,
         source: "live",
         occurredAt: new Date(startsAt.getTime() + minutes * 60_000),
       });

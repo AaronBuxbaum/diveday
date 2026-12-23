@@ -9,6 +9,7 @@ import {
   readSnapshot,
   refreshTemplateReader,
   type TemplateManifest,
+  type TemplateVariant,
   VARIANTS,
 } from "./db-template-read";
 
@@ -48,8 +49,7 @@ export async function ensureTestDbTemplate(
   // A warm cache needs filesystem reads only; loading the seed graph costs seconds.
   const { buildSnapshot } = await import("./db-template-build");
   await mkdir(CACHE_DIR, { recursive: true });
-  const files = {} as TemplateManifest["files"];
-  for (const variant of VARIANTS) {
+  const publish = async (variant: TemplateVariant) => {
     const buildStarted = performance.now();
     const bytes = await buildSnapshot(variant);
     if (bytes.length === 0) throw new Error(`Empty database snapshot: ${variant}`);
@@ -63,14 +63,19 @@ export async function ensureTestDbTemplate(
     } finally {
       await rm(staging, { force: true });
     }
-    files[variant] = { file, size: bytes.length, sha256 };
     options.onTiming?.({
       phase: "build",
       variant,
       durationMs: performance.now() - buildStarted,
       cacheHit: false,
     });
-  }
+    return { file, size: bytes.length, sha256 };
+  };
+  const files: TemplateManifest["files"] = {
+    lean: await publish("lean"),
+    history: await publish("history"),
+    empty: await publish("empty"),
+  };
   // One atomic publication covers the entire immutable generation. Interrupted
   // writers leave only unreachable blobs, never a mixed or partial generation.
   const destination = manifestFile(fingerprint);

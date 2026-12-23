@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { PublishRelease, type PublishReleaseCopy } from "./PublishRelease";
 
 beforeEach(() => navigateTo("/shop/blue-mantis/waivers"));
@@ -78,7 +79,7 @@ describe("while signatures stand", () => {
     expect(radios).toHaveLength(2);
     // Neither preselected: a default here would be the app answering a legal
     // question on the shop's behalf.
-    expect(radios.some((radio) => (radio as HTMLInputElement).checked)).toBe(false);
+    expect(radios.some((radio) => instance(radio, HTMLInputElement).checked)).toBe(false);
     for (const radio of radios) expect(radio).toBeRequired();
     expect(form.checkValidity()).toBe(false);
 
@@ -192,7 +193,7 @@ describe("a questions-only edit", () => {
     const { form } = renderPublish(true, true);
     expect(form.checkValidity()).toBe(false);
     expect(
-      screen.getAllByRole("radio").every((radio) => !(radio as HTMLInputElement).checked),
+      screen.getAllByRole("radio").every((radio) => !instance(radio, HTMLInputElement).checked),
     ).toBe(true);
   });
 

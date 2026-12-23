@@ -90,12 +90,12 @@ describe("a range of days against a departure", () => {
 });
 
 describe("whether a crew member may ask for a departure", () => {
-  const base = {
+  const base: Parameters<typeof crewRequestRefusal>[0] = {
     personId: "person-1",
     meetings: [morningOf("2026-08-28")],
-    crewPersonIds: [] as string[],
-    livePendingOrDecidedPersonIds: [] as string[],
-    blocks: [] as AvailabilityBlock[],
+    crewPersonIds: [],
+    livePendingOrDecidedPersonIds: [],
+    blocks: [],
     timeZone: TZ,
     now: new Date("2026-08-20T00:00:00.000Z"),
   };

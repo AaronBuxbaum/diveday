@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { diverTranslator } from "@/i18n/messages";
+import { instance } from "@/test/narrow";
 import { NextBoatCard } from "./NextBoatCard";
 
 /**
@@ -147,7 +148,7 @@ describe("next boat with space", () => {
 describe("the facts line", () => {
   function facts() {
     render(card({ skipped: 1, firstSkippedTime: "7:00 AM" }));
-    return screen.getByText("5 seats left").parentElement as HTMLElement;
+    return instance(screen.getByText("5 seats left").parentElement, HTMLElement);
   }
 
   it("sets each dot as a hidden element of its own, with the row's gap either side", () => {
@@ -157,7 +158,7 @@ describe("the facts line", () => {
     for (const dot of dots) {
       expect(dot).toHaveAttribute("aria-hidden", "true");
       // Before the dot, the row's gap; after it, its fact's, which is the same.
-      const fact = dot.parentElement as HTMLElement;
+      const fact = instance(dot.parentElement, HTMLElement);
       expect(fact.parentElement).toBe(row);
       expect(row).toHaveClass("gap-x-2");
       expect(fact).toHaveClass("gap-x-2");
@@ -187,7 +188,7 @@ describe("the facts line", () => {
   it("draws no dot for a fact the card does not have", () => {
     render(card({ price: null }));
 
-    const row = screen.getByText("5 seats left").parentElement as HTMLElement;
+    const row = instance(screen.getByText("5 seats left").parentElement, HTMLElement);
     expect(row.textContent).not.toContain("·");
   });
 });
@@ -195,7 +196,7 @@ describe("the facts line", () => {
 describe("elevation is earned", () => {
   it("sits on the panel's bed at the panel radius — the rounded-3xl tinted hero it replaced is gone", () => {
     const { container } = render(card());
-    const panel = container.firstElementChild as HTMLElement;
+    const panel = instance(container.firstElementChild, HTMLElement);
 
     // The same object as every other panel (ADR 20260901-diveday-reimagined,
     // 13a): Reef's radius and the warm bed, never an ad-hoc lift of its own.

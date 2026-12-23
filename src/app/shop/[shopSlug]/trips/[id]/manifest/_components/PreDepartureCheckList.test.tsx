@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,12 +7,13 @@ import {
   CLEAR_CONFIRM_MIN_GAP_MS,
   CLEAR_CONFIRM_TIMEOUT_MS,
 } from "@/lib/boarding/pre-departure-check";
+import { mustExist } from "@/lib/platform/must-exist";
+import { instance } from "@/test/narrow";
 import type { PreDepartureCheckResult } from "../actions";
 import {
   type PreDepartureCheckAction,
   PreDepartureCheckList,
   type PreDepartureCheckListCopy,
-  type PreDepartureCheckListItem,
 } from "./PreDepartureCheckList";
 
 afterEach(cleanup);
@@ -377,7 +379,7 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
       />,
     );
     expect(screen.getAllByText("Note a problem")).toHaveLength(1);
-    const picker = screen.getByLabelText("Which item?") as HTMLSelectElement;
+    const picker = instance(screen.getByLabelText("Which item?"), HTMLSelectElement);
     expect(picker.name).toBe("checklistItemId");
     expect([...picker.options].map((option) => [option.value, option.text])).toEqual([
       ["", "Pick an item"],
@@ -407,7 +409,7 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
     await user.type(screen.getByLabelText("What’s wrong?"), "VHF crackles on 16");
     await user.click(screen.getByRole("button", { name: "Save note" }));
     await waitFor(() => expect(note).toHaveBeenCalledTimes(1));
-    const form = note.mock.calls[0]?.[1] as FormData;
+    const form = instance(note.mock.calls[0]?.[1], FormData);
     expect(form.get("checklistItemId")).toBe("radio");
     expect(form.get("note")).toBe("VHF crackles on 16");
     // Every check stays a tap away: the note disabled nothing.
@@ -429,7 +431,7 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
     );
     const user = userEvent.setup();
     await user.click(screen.getByText("Note a problem"));
-    const picker = screen.getByLabelText("Which item?") as HTMLSelectElement;
+    const picker = instance(screen.getByLabelText("Which item?"), HTMLSelectElement);
     // Nothing chosen: the empty choice shows, and it is not itself a line.
     expect(picker.value).toBe("");
     expect(screen.getByRole("option", { name: "Pick an item" })).toBeDisabled();
@@ -444,7 +446,7 @@ describe("the boat's snags (fifth-loop ideas, item 1)", () => {
     render(
       <PreDepartureCheckList
         action={vi.fn()}
-        items={[{ ...(items[1] as PreDepartureCheckListItem), snags: carried }]}
+        items={[{ ...mustExist(items[1], "the radio line"), snags: carried }]}
         copy={copy}
         atDeparture
         snagActions={snagActions}

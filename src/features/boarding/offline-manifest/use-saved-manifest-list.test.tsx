@@ -237,7 +237,13 @@ describe("useTripPendingManifestInventory", () => {
 });
 
 describe("useSavedManifestList", () => {
-  function listing({ tenant = "blue-mantis" as string | null, round = 4 as number | null } = {}) {
+  function listing({
+    tenant = "blue-mantis",
+    round = 4,
+  }: {
+    tenant?: string | null;
+    round?: number | null;
+  } = {}) {
     const tenantSlugRef = { current: tenant };
     const spies = {
       setList: vi.fn(),

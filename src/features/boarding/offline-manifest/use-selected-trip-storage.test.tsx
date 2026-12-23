@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+
+import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { record } from "@/test/narrow";
 import "fake-indexeddb/auto";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useRef, useState } from "react";
@@ -10,7 +13,6 @@ import {
   saveOfflineManifest,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
-import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import type {
   OfflineManifestEnvelope,
@@ -18,12 +20,12 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
-import { type SelectedTripStorageState, useSelectedTripStorage } from "./use-selected-trip-storage";
+import { useSelectedTripStorage } from "./use-selected-trip-storage";
 import { richPayload } from "./view-fixtures.test-support";
 
 const tripId = "11111111-1111-1111-1111-111111111111";
 const bookingId = "diver-priya";
-const t = ((key: string) => key) as unknown as OfflineManifestTranslator;
+const t = offlineManifestTranslator("en-US");
 const tripPayload = (epoch: number): OfflineManifestPayload => ({
   ...richPayload(tripId),
   snapshotId: `snapshot-${epoch}`,
@@ -103,7 +105,7 @@ describe("selected-trip storage invalidation", () => {
         tripId,
         verifiedTenantRevision: 0,
         tripPurgedRef,
-        storageStateRef: state as { current: SelectedTripStorageState },
+        storageStateRef: state,
         onEnvelope: (saved) => {
           envelopes.push(saved);
           handleEnvelope(saved);
@@ -256,7 +258,7 @@ describe("selected-trip storage invalidation", () => {
         tripId,
         verifiedTenantRevision: 0,
         tripPurgedRef,
-        storageStateRef: state as { current: SelectedTripStorageState },
+        storageStateRef: state,
         onEnvelope: setEnvelope,
         onReadStarted: () => {},
         onOnline: () => {},
@@ -316,7 +318,7 @@ describe("selected-trip storage invalidation", () => {
     }
     expect(received).toHaveLength(1);
     expect(received[0]).toMatchObject({ tripId, reason: "snapshot" });
-    expect((received[0] as { sourceId?: unknown }).sourceId).toEqual(expect.any(String));
+    expect(record(received[0]).sourceId).toEqual(expect.any(String));
     expect(TestBroadcastChannel.channels).toHaveLength(1);
     peer.close();
   });

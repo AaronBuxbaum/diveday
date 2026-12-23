@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { firstRow } from "@/lib/platform/must-exist";
 import "@/test/fake-analytics";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -55,7 +56,7 @@ describe("cancelling a run whose only upcoming date is underway", () => {
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: only.id,
-      bookingId: party.bookings[0]?.bookingId as string,
+      bookingId: firstRow(party.bookings, "the boarder's booking").bookingId,
       recordedByPersonId: owner,
       status: "boarded",
       checkpoint: "departure",

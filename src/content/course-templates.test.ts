@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { COURSE_FORM_TITLE_MAX } from "@/lib/training/course-forms";
 import {
   COURSE_CONTENT_LIMITS,
@@ -142,18 +143,20 @@ describe("COURSE_TEMPLATES depth markers", () => {
     // over the prerequisite-note ceiling before this test existed (Wreck
     // Diver's note is 510 characters against a limit of 400), which made the
     // whole course uneditable.
-    const textOf: Record<string, (c: (typeof COURSE_TEMPLATES)[number]["content"]) => string> = {
-      summary: (c) => c.summary ?? "",
-      overview: (c) => c.overview ?? "",
-      durationText: (c) => c.durationText ?? "",
-      groupSizeText: (c) => c.groupSizeText ?? "",
-      prerequisiteNote: (c) => c.prerequisiteNote ?? "",
-      includes: (c) => (c.includes ?? []).join("\n"),
-      excludes: (c) => (c.excludes ?? []).join("\n"),
-    };
+    type Content = (typeof COURSE_TEMPLATES)[number]["content"];
+    const textOf = {
+      summary: (c: Content) => c.summary ?? "",
+      overview: (c: Content) => c.overview ?? "",
+      durationText: (c: Content) => c.durationText ?? "",
+      groupSizeText: (c: Content) => c.groupSizeText ?? "",
+      prerequisiteNote: (c: Content) => c.prerequisiteNote ?? "",
+      includes: (c: Content) => (c.includes ?? []).join("\n"),
+      excludes: (c: Content) => (c.excludes ?? []).join("\n"),
+    } satisfies Partial<Record<keyof typeof COURSE_CONTENT_LIMITS, (c: Content) => string>>;
     for (const template of COURSE_TEMPLATES) {
-      for (const [field, read] of Object.entries(textOf)) {
-        const limit = COURSE_CONTENT_LIMITS[field as keyof typeof COURSE_CONTENT_LIMITS];
+      for (const field of keysOf(textOf)) {
+        const read = textOf[field];
+        const limit = COURSE_CONTENT_LIMITS[field];
         expect(
           read(template.content).trim().length,
           `${template.slug}.${field}`,

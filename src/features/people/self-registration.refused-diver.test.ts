@@ -1,4 +1,4 @@
-import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
@@ -11,6 +11,7 @@ import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
 import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { instance } from "@/test/narrow";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -99,7 +100,8 @@ describe("a refused diver re-registering on the shop's public sign-up form", () 
       .select({ supersededAt: waiverRecords.supersededAt })
       .from(waiverRecords)
       .where(and(eq(waiverRecords.shopId, shop.id), eq(waiverRecords.id, release.recordId)));
-    const command = sesSend.mock.calls.at(-1)?.[0] as SendEmailCommand | undefined;
+    const mailed = sesSend.mock.calls.at(-1)?.[0];
+    const command = mailed === undefined ? undefined : instance(mailed, SendEmailCommand);
     const token = String(command?.input.Content?.Simple?.Body?.Html?.Data ?? "").match(
       /\/waivers\/([A-Za-z0-9_-]+)/,
     )?.[1];

@@ -7,6 +7,7 @@ import type { HelpRequestActionResult } from "@/app/shop/[shopSlug]/actions";
 const { helpRequestAction } = vi.hoisted(() => ({ helpRequestAction: vi.fn() }));
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({ helpRequestAction }));
 
+import { instance } from "@/test/narrow";
 import {
   HandledHelpRequests,
   HelpRequestControl,
@@ -277,7 +278,7 @@ describe("HandledHelpRequests", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Reopen help for Ana Lopez" }));
     });
-    const form = helpRequestAction.mock.calls.at(-1)?.[1] as FormData;
+    const form = instance(helpRequestAction.mock.calls.at(-1)?.[1], FormData);
     expect(Object.fromEntries(form)).toEqual({
       requestId: "request-4",
       expectedRevision: "12",

@@ -7,8 +7,8 @@ import "@/test/harness";
 import { beforeEach, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 
-const state = vi.hoisted(() => ({
-  pickup: null as string | null,
+const state = vi.hoisted((): { pickup: string | null; fullPlan: boolean; authorized: boolean } => ({
+  pickup: null,
   fullPlan: true,
   authorized: true,
 }));

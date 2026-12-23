@@ -522,9 +522,9 @@ describe("lifeSafetyNotices", () => {
   });
 
   it("names the three life-safety kinds", () => {
-    expect(
-      ["o2_kit", "aed", "flares"].every((kind) => isLifeSafetyKitKind(kind as GearItemKind)),
-    ).toBe(true);
+    expect((["o2_kit", "aed", "flares"] as const).every((kind) => isLifeSafetyKitKind(kind))).toBe(
+      true,
+    );
     expect(isLifeSafetyKitKind("first_aid_kit")).toBe(false);
   });
 });

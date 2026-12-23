@@ -4,9 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
 import { setShopFeature } from "@/db/shop-setup/shops.test-support";
+import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import {
   assistAllowanceFor,
   assistDarkReasonFor,
@@ -161,8 +163,7 @@ describe("runAssist", () => {
       release = resolve;
     });
     let started = 0;
-    const provider = {
-      requests: [] as unknown[],
+    const provider: ClaudeProvider = {
       async createMessage() {
         started += 1;
         await gate;
@@ -461,12 +462,7 @@ describe("assistGate", () => {
   });
 
   it("reads as off, with no day, when the read throws", async () => {
-    const broken = {
-      select: () => {
-        throw new Error("down");
-      },
-    } as never;
-    expect(await assistGate(broken, ctx.shop.id, { env: keyed, now })).toEqual({
+    expect(await assistGate(SENTINEL_DB, ctx.shop.id, { env: keyed, now })).toEqual({
       lit: false,
       backOn: null,
     });

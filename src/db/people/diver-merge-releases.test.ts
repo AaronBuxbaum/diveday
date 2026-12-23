@@ -67,7 +67,7 @@ async function release(personId: string, status: "pending" | "completed" = "pend
       ...(status === "completed"
         ? {
             signedName: "Maya Rivera",
-            signatureMethod: "typed" as const,
+            signatureMethod: "typed_consent" as const,
             consentedAt: nowDate(),
             signedAt: nowDate(),
             completedAt: nowDate(),

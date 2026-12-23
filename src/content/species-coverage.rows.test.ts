@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import speciesCoverage from "./species-coverage.json";
 
-const groups = speciesCoverage.groups as {
+const groups: {
   group: string;
   rows: { name: string; slug: string | null }[];
-}[];
+}[] = speciesCoverage.groups;
 
 describe("the species denominators' rows", () => {
   it("count a species once, in one group", () => {

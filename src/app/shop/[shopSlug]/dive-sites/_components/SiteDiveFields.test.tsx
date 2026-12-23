@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { depthInUnit, maxEnteredDepth } from "@/lib/sites/depth-units";
+import { instance } from "@/test/narrow";
 import { SiteDiveFields } from "./SiteDiveFields";
 import { STORED } from "./site-fields-test-fixtures";
 
@@ -31,7 +32,7 @@ describe("SiteDiveFields", () => {
 
   it("enters the maximum depth in the shop's own unit, stored in metres", () => {
     render(<SiteDiveFields t={t} depthUnit="feet" values={{ ...STORED, maxDepthMeters: 18 }} />);
-    const depth = field("maxDepth") as HTMLInputElement;
+    const depth = instance(field("maxDepth"), HTMLInputElement);
     expect(depth.value).toBe(String(depthInUnit(18, "feet")));
     expect(depth.max).toBe(String(maxEnteredDepth("feet")));
   });
@@ -44,7 +45,7 @@ describe("SiteDiveFields", () => {
         values={{ ...STORED, difficultyLevel: "advanced" }}
       />,
     );
-    const select = field("difficulty") as HTMLSelectElement;
+    const select = instance(field("difficulty"), HTMLSelectElement);
     expect([...select.options].map((option) => option.value)).toEqual([
       "",
       "beginner",
@@ -63,8 +64,8 @@ describe("SiteDiveFields", () => {
         values={{ ...STORED, depthMinMeters: 6.096, maxDepthMeters: 18.288 }}
       />,
     );
-    expect((field("minDepth") as HTMLInputElement).value).toBe("20");
-    expect((field("maxDepth") as HTMLInputElement).value).toBe("60");
+    expect(instance(field("minDepth"), HTMLInputElement).value).toBe("20");
+    expect(instance(field("maxDepth"), HTMLInputElement).value).toBe("60");
     expect(document.body.textContent).toContain("Shallowest depth (feet)");
     expect(document.body.textContent).toContain("Maximum depth (feet)");
     cleanup();
@@ -80,7 +81,7 @@ describe("SiteDiveFields", () => {
         values={{ ...STORED, depthRange: "shallow ledge to the wall" }}
       />,
     );
-    const note = field("depthRange") as HTMLInputElement;
+    const note = instance(field("depthRange"), HTMLInputElement);
     expect(note.value).toBe("shallow ledge to the wall");
     expect(note.placeholder).toBe("");
     expect(document.body.textContent).toContain("Depth note");

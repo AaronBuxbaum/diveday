@@ -9,6 +9,7 @@ import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import { offlineRollCallInput, queueRollCallOnPhone, refusedRollCallTaps } from "./queue-roll-call";
 
 vi.mock("@/features/boarding/offline", async (original) => ({
@@ -190,10 +191,14 @@ describe("queueRollCallOnPhone", () => {
 
 it("counts a tap as refused when DiveDay rejected it or left it for review", () => {
   const events = [
-    { clientEventId: "waiting", syncStatus: "pending" },
-    { clientEventId: "sent", syncStatus: "applied" },
-    { clientEventId: "rejected", syncStatus: "rejected" },
-    { clientEventId: "for-review", syncStatus: "pending", reviewRequired: true },
-  ] as OfflineRollCallEvent[];
+    anOfflineRollCallEvent({ clientEventId: "waiting", syncStatus: "pending" }),
+    anOfflineRollCallEvent({ clientEventId: "sent", syncStatus: "applied" }),
+    anOfflineRollCallEvent({ clientEventId: "rejected", syncStatus: "rejected" }),
+    anOfflineRollCallEvent({
+      clientEventId: "for-review",
+      syncStatus: "pending",
+      reviewRequired: true,
+    }),
+  ];
   expect([...refusedRollCallTaps(events)]).toEqual(["rejected", "for-review"]);
 });

@@ -4,6 +4,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { MINUTE_MS } from "../src/lib/time/clock";
 import { toDateInputValue, toTimeInputValue, utcToWallTime } from "../src/lib/time/zoned";
 import { deckReceipt, focusReceiptSoItStays } from "./deck-receipt";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, openDeckPerson, openGuestFolio } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
@@ -24,10 +25,11 @@ test.describe("isolated operational fixture", () => {
     privateShop,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
-    const { operationalTrust: ready } = await seedFacts(
-      request,
-      [{ name: "operationalTrust", state: "capacity" }],
-      { slug: privateShop.slug },
+    const ready = factValue(
+      await seedFacts(request, [{ name: "operationalTrust", state: "capacity" }], {
+        slug: privateShop.slug,
+      }),
+      "operationalTrust",
     );
     const name = ready.seats[0].fullName;
     await page.goto(

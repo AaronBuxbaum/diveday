@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CERTIFICATION_ROW_STATE_BADGE } from "@/i18n/card-labels";
 import { readinessStatusText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { CertificationCardRowState } from "@/lib/certifications/certification-cards";
+import { keysOf } from "@/lib/platform/typed-record";
 import { BookingStoryRow, CertificationCardRow, WaiverStateRow } from "./rows";
 
 afterEach(cleanup);
@@ -80,7 +81,7 @@ describe("CertificationCardRow — the state→badge table", () => {
    * — is what carries danger. One fact, two contexts.
    */
   it("never renders danger on the artifact row, whatever the state", () => {
-    for (const state of Object.keys(CERTIFICATION_ROW_STATE_BADGE) as CertificationCardRowState[]) {
+    for (const state of keysOf(CERTIFICATION_ROW_STATE_BADGE)) {
       const { container } = render(
         <CertificationCardRow as="div" t={t} title="PADI Open Water" state={state} />,
       );

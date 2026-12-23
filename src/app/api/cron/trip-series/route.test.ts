@@ -27,6 +27,7 @@ import { clearPassedReopensOn } from "@/db/shop-setup/shops";
 import { rollAllSeriesForward } from "@/db/trips/trips";
 import { rollSailedSeriesInterests } from "@/features/bookings/interest-roll";
 import { voidStalePublicPackageInvoices } from "@/features/money/stale-package-invoices";
+import { text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -53,7 +54,7 @@ function cleanSweep() {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 beforeEach(() => {

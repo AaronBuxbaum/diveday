@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
+import { instance } from "@/test/narrow";
 import { CertificationLine } from "./CertificationLine";
 
 /**
@@ -43,7 +45,7 @@ function renderLine(card: IncidentCertificationEvidence, translator = t) {
       />
     </p>,
   );
-  return container.firstElementChild as HTMLElement;
+  return instance(container.firstElementChild, HTMLElement);
 }
 
 describe("the card number", () => {
@@ -99,6 +101,7 @@ describe("the card number", () => {
   it("leaves the no-number phrase free to wrap, since it is words and not a number", () => {
     const line = renderLine(evidence({ identifier: null, status: "pending", selfDeclared: true }));
     expect(line).toHaveTextContent(t("incidentExport.certNoNumber"));
+    expect(line).toHaveTextContent(t("incidentExport.certSelfDeclaredTag"));
     expect(line.querySelector(".whitespace-nowrap")).toBeNull();
   });
 });

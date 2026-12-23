@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import { paymentGateIsUnclearable } from "./readiness/calculate";
 import { cardUndoRefusal, unreviewedCardState } from "./readiness/cards";
 import { levelStanding } from "./readiness/standing";
@@ -9,8 +10,7 @@ import { levelStanding } from "./readiness/standing";
  * each one is a branch a refactor could flip without any other test noticing.
  */
 
-const verified = (level: Certification["level"]) =>
-  ({ status: "verified", level }) as Certification;
+const verified = (level: Certification["level"]) => aCertification({ status: "verified", level });
 const evidence = { specialtyCertifications: [], nitroxCertifications: [] };
 
 describe("paymentGateIsUnclearable", () => {
@@ -71,7 +71,7 @@ describe("levelStanding at the boarding threshold", () => {
 
   it("keeps the highest submitted lower card blocked and unverified, whatever the card order", () => {
     const pending = (level: Certification["level"]) =>
-      ({ status: "pending", level, identifier: `card-${level}` }) as Certification;
+      aCertification({ status: "pending", level, identifier: `card-${level}` });
     for (const certifications of [
       [pending("advanced_open_water"), pending("open_water")],
       [pending("open_water"), pending("advanced_open_water")],

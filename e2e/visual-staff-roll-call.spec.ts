@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 /** Visual captures: the roster gate and the manifest at sea: roll call, buddy teams and roster refusals. */
 
 import { AT_SEA_DAY_TITLE } from "../src/db/seed/identifiers";
@@ -190,11 +191,12 @@ for (const scheme of ["light", "dark"] as const) {
         }) => {
           // The dive log lives on the Trip page, On the water, with dive 1 counted.
           test.setTimeout(FLOW_TIMEOUT_MS);
-          const { boatOnTheWater } = (await seedFacts(
-            request,
-            [{ name: "boatOnTheWater", state: "outstanding" }],
-            { slug: privateShop.slug },
-          )) as { boatOnTheWater: { tripId: string } };
+          const boatOnTheWater = factValue(
+            await seedFacts(request, [{ name: "boatOnTheWater", state: "outstanding" }], {
+              slug: privateShop.slug,
+            }),
+            "boatOnTheWater",
+          );
           await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}`);
           const log = await openDiveLog(page, boatOnTheWater.tripId, 1);
           // Waits on a control the open form renders and the closed one does not.
@@ -406,12 +408,7 @@ for (const scheme of ["light", "dark"] as const) {
             page,
             privateShop,
           }) => {
-            const manifestOverCapacity = privateShop.values.manifestOverCapacity as
-              | { tripId: string }
-              | undefined;
-            if (!manifestOverCapacity) {
-              throw new Error("the fact could not create both manifest capacity warnings");
-            }
+            const manifestOverCapacity = factValue(privateShop.values, "manifestOverCapacity");
 
             const confirmed = liveRosterConfirmation(page);
             await page.goto(

@@ -2,8 +2,8 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDateInterest } from "@/test/date-interest";
 import { aBookableDiver } from "@/test/diver-profile";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { readSeatRequest } from "../_lib/seat-request";
@@ -14,17 +14,14 @@ vi.mock("../_lib/seat-request", () => ({ readSeatRequest: vi.fn() }));
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const ROW = {
+const ROW = aDateInterest({
   id: "6f1c2c9e-1111-4000-8000-000000000001",
-  courseId: null,
-  courseTitle: null,
   interest: "Wreck",
-  personId: null,
   name: "Imani Okafor",
   email: "imani@example.com",
   phone: "+13055550101",
   partySize: 3,
-} as DateInterestRow;
+});
 
 const TRIP = "6f1c2c9e-2222-4000-8000-000000000002";
 const WHERE = { shopSlug: "blue-mantis", tripId: TRIP, t };

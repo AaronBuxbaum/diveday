@@ -73,11 +73,11 @@ function textCapture() {
   const providers: CourtesyProviders = {
     whatsapp: null,
     sms: {
-      send: vi.fn(async (message: { body: string }) => {
+      async send(message) {
         bodies.push(message.body);
-        return { status: "sent" as const, providerMessageId: `sms-${bodies.length}` };
-      }),
-    } as unknown as CourtesyProviders["sms"],
+        return { status: "sent", providerMessageId: `sms-${bodies.length}` };
+      },
+    },
   };
   return { providers, bodies };
 }

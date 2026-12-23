@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { CrewReading } from "@/features/day/today";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { CrewLines } from "./CrewLines";
 
 afterEach(cleanup);
@@ -28,7 +29,7 @@ describe("CrewLines", () => {
       month: { boats: 7, dives: 14, minutes: 27 * 60, month: 11 },
     });
     expect(container.children).toHaveLength(1);
-    const block = container.firstElementChild as HTMLElement;
+    const block = instance(container.firstElementChild, HTMLElement);
     expect(block.children).toHaveLength(2);
     expect(screen.getByText(/\$142\.50/)).toBeVisible();
     expect(screen.getByText(/November: 7 boats/)).toBeVisible();

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEAD_TITLE_CLASS, SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { DateRequestCopy, InquiryFormState } from "@/lib/training/course-inquiry";
 import { renderDiver } from "@/test/intl";
+import { instance } from "@/test/narrow";
 import { DateRequestForm } from "./DateRequestForm";
 
 const copy: DateRequestCopy = {
@@ -46,7 +47,7 @@ function renderInquiry(
   {
     askInterest = false,
     contactEmail = "hello@example.com",
-    contactPhone = "+1 305 555 0134" as string | null,
+    contactPhone = "+1 305 555 0134",
     collapsible = false,
     offerCharter = false,
   }: {
@@ -155,7 +156,7 @@ describe("DateRequestForm — server-recorded submission", () => {
   it("drops the disclosure once the request is sent, on the collapsible surface", async () => {
     const { container } = renderInquiry(succeeds(), { collapsible: true, contactEmail: null });
 
-    fireEvent.click(container.querySelector("summary") as HTMLElement);
+    fireEvent.click(instance(container.querySelector("summary"), HTMLElement));
     fillEmail();
     pickExperience("tried");
     fireEvent.click(screen.getByRole("button", { name: "Send inquiry" }));

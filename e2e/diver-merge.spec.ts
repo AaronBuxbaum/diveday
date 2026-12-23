@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -14,9 +15,7 @@ for (const activation of ["pointer", "keyboard"] as const) {
     request,
   }) => {
     const seeded = await seedFacts(request, ["troublePanels", "mergeCandidates"]);
-    const { mergeCandidates } = seeded as {
-      mergeCandidates: { sourceId: string; candidateIds: string[] };
-    };
+    const mergeCandidates = factValue(seeded, "mergeCandidates");
     expect(mergeCandidates.candidateIds).toHaveLength(8);
     await page.goto(`/shop/blue-mantis/divers/${mergeCandidates.sourceId}`);
     const panel = page.locator("#merge");

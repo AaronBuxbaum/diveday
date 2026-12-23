@@ -16,7 +16,6 @@ import { createTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/record.test-support";
 import { diverTranslator } from "@/i18n/messages";
-import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -112,7 +111,8 @@ describe("buildAfterStateProps", () => {
           durationSeconds: 1800,
           maxDepthMeters: 12,
           sourceId: "private-source-id",
-          gases: [{ private: "not for recap" }] as unknown as ParsedComputerDive["gases"],
+          // @ts-expect-error a gas shaped as no parser writes it, to prove none is read
+          gases: [{ private: "not for recap" }],
         }),
       });
     }

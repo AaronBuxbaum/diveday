@@ -1,6 +1,8 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { mustExist } from "../../src/lib/platform/must-exist";
 import { InfraStack } from "./infra-stack";
 
 /**
@@ -8,15 +10,24 @@ import { InfraStack } from "./infra-stack";
  * of reading a long-lived IAM access key, so what it may do is the whole
  * security argument: this bucket, list/read/write, and nothing else.
  */
+const renderedStack = z.looseObject({
+  Resources: z.record(
+    z.string(),
+    z.looseObject({
+      Type: z.string(),
+      Properties: z.record(z.string(), z.unknown()).default({}),
+    }),
+  ),
+  Outputs: z.record(z.string(), z.unknown()),
+});
+const policyDocument = z.object({ Statement: z.array(z.record(z.string(), z.unknown())) });
+
 function synthesize() {
   const app = new cdk.App();
   const stack = new InfraStack(app, "DiveDay", {
     env: { account: "123456789012", region: "us-east-1" },
   });
-  return Template.fromStack(stack).toJSON() as {
-    Resources: Record<string, { Type: string; Properties: Record<string, unknown> }>;
-    Outputs: Record<string, unknown>;
-  };
+  return renderedStack.parse(Template.fromStack(stack).toJSON());
 }
 
 function regSuitRole(template: ReturnType<typeof synthesize>) {
@@ -26,28 +37,30 @@ function regSuitRole(template: ReturnType<typeof synthesize>) {
       resource.Properties.RoleName === "diveday-github-actions-reg-suit",
   );
   expect(entry, "GitHubActionsRegSuitRole must exist").toBeDefined();
-  return entry as [string, { Properties: Record<string, unknown> }];
+  return mustExist(entry, "the role");
 }
 
 function attachedStatements(template: ReturnType<typeof synthesize>, roleLogicalId: string) {
   return Object.values(template.Resources)
     .filter((resource) => resource.Type === "AWS::IAM::Policy")
     .filter((resource) => (JSON.stringify(resource.Properties.Roles) ?? "").includes(roleLogicalId))
-    .flatMap(
-      (resource) =>
-        (resource.Properties.PolicyDocument as { Statement: Record<string, unknown>[] }).Statement,
-    );
+    .flatMap((resource) => policyDocument.parse(resource.Properties.PolicyDocument).Statement);
 }
 
-type TrustConditions = Record<string, Record<string, string | string[]>>;
+const trustConditionsShape = z.record(
+  z.string(),
+  z.record(z.string(), z.union([z.string(), z.array(z.string())])),
+);
+type TrustConditions = z.output<typeof trustConditionsShape>;
+const trustDocument = z.object({
+  Statement: z.array(z.object({ Condition: trustConditionsShape })),
+});
 
 function trustConditions(template: ReturnType<typeof synthesize>): TrustConditions {
   const [, role] = regSuitRole(template);
-  const document = role.Properties.AssumeRolePolicyDocument as {
-    Statement: { Condition: TrustConditions }[];
-  };
+  const document = trustDocument.parse(role.Properties.AssumeRolePolicyDocument);
   expect(document.Statement).toHaveLength(1);
-  return document.Statement[0].Condition;
+  return mustExist(document.Statement[0], "the trust statement").Condition;
 }
 
 function globMatches(pattern: string, value: string) {
@@ -72,7 +85,7 @@ function admits(conditions: TrustConditions, claims: Record<string, string>) {
     Object.entries(keys).every(([key, expected]) => {
       const claim = claims[key.replace("token.actions.githubusercontent.com:", "")];
       if (claim === undefined) return false;
-      const values = ([] as string[]).concat(expected);
+      const values = [expected].flat();
       if (operator === "StringEquals") return values.includes(claim);
       if (operator === "StringLike") return values.some((pattern) => globMatches(pattern, claim));
       throw new Error(`unexpected trust operator ${operator}`);
@@ -163,7 +176,7 @@ describe("GitHubActionsRegSuitRole", () => {
     const statements = attachedStatements(template, logicalId);
     const allowed = statements
       .filter((statement) => statement.Effect === "Allow")
-      .flatMap((statement) => statement.Action as string | string[]);
+      .flatMap((statement) => [statement.Action].flat());
     expect([...allowed].sort()).toEqual(
       ["s3:GetBucketLocation", "s3:GetObject", "s3:ListBucket", "s3:PutObject"].sort(),
     );
@@ -174,7 +187,7 @@ describe("GitHubActionsRegSuitRole", () => {
     // Exact Resources, not a substring: no Allow may name the bare "*" in any form.
     const allowStatements = statements.filter((statement) => statement.Effect === "Allow");
     for (const statement of allowStatements) {
-      const resources = ([] as unknown[]).concat(statement.Resource);
+      const resources = [statement.Resource].flat();
       expect(resources).not.toContain("*");
       expect(resources.length).toBeGreaterThan(0);
     }

@@ -1,5 +1,6 @@
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 
 const staff = staffTranslator("en-US");
@@ -8,10 +9,7 @@ test.use({ privateShopFacts: ["boatPhoto"] });
 
 test("a boat photo reaches public pages and can be removed", async ({ page, privateShop }) => {
   test.setTimeout(60_000);
-  const { boat, trip } = privateShop.values.boatPhoto as {
-    boat: { id: string; name: string };
-    trip: { id: string };
-  };
+  const { boat, trip } = factValue(privateShop.values, "boatPhoto");
 
   await page.goto(`/s/${privateShop.slug}`);
   const shelfPhoto = page.getByRole("button", { name: boat.name, exact: true }).locator("img");

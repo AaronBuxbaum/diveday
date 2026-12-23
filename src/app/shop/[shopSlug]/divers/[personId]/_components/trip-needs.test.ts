@@ -16,7 +16,7 @@ describe("trip needs for a submitted lower card", () => {
           heldUnverified: true,
         },
       };
-      const row = { sentence: { blocker } } as DiverStatusRow;
+      const row: DiverStatusRow = { kind: "certification", tone: "danger", sentence: { blocker } };
       const t = staffTranslator(locale);
       expect(tripNeedsLines(t, row)).toEqual([
         { text: readinessBlockerText(t, blocker), notHeld: true },

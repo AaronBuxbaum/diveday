@@ -9,7 +9,7 @@ import {
   notBackAt,
   renderList,
   type TestLocale,
-} from "./diver-roll-call-test-fixtures";
+} from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 

@@ -18,6 +18,7 @@ import {
   shiftCalendarDate,
   shiftCalendarDateMonths,
 } from "@/lib/time/calendar-date";
+import { aCertification } from "@/test/cards";
 import {
   arbCertification,
   arbDay,
@@ -106,7 +107,7 @@ const arbInput: fc.Arbitrary<ReadinessInput> = fc.record({
   ),
   courseDate: fc.option(arbDay, { nil: null }),
   courseMinimumAge: fc.option(fc.integer({ min: 8, max: 18 }), { nil: null }),
-}) as fc.Arbitrary<ReadinessInput>;
+});
 
 /** A departure that asks only for cards, with nothing else on the diver standing in the way. */
 const arbCardsOnlyInput: fc.Arbitrary<ReadinessInput> = fc
@@ -324,14 +325,14 @@ describe("calculateReadiness fails closed", () => {
         participantType: "diver",
         timezone,
         now: PROPERTY_NOW,
-        requirement: { ...levelOnly("open_water"), requiresWaiver: true } as TripRequirement,
+        requirement: aTripRequirement({ ...levelOnly("open_water"), requiresWaiver: true }),
         waiver: aWaiverRecord({
           status: "completed",
           signedAt,
           completedAt: signedAt,
           guardianSignedAt: null,
         }),
-        certifications: [{ level: "open_water", status: "verified" } as Certification],
+        certifications: [aCertification({ level: "open_water", status: "verified" })],
         dateOfBirth,
       });
       const signedOn = calendarDateInTimezone(signedAt, timezone);

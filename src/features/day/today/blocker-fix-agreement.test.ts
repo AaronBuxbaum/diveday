@@ -9,6 +9,7 @@ import type {
 } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import { resolveCopy } from "@/lib/platform/copy";
+import { keysOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { diverBlockerAction } from "./index";
 
@@ -25,7 +26,7 @@ const ctx = {
 };
 
 describe("blockerFixFor and diverBlockerAction agree on every blocker code", () => {
-  const codes = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
+  const codes = keysOf(READINESS_BLOCKERS);
 
   /**
    * The codes whose sentence interpolates a value. Only Today renders that

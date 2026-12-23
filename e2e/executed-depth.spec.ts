@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { openDiveLog, openSettingsRow } from "./helpers";
 
@@ -22,7 +23,7 @@ for (const { unit, entered, meters } of [
   test.describe(`recorded depth in ${unit}`, () => {
     test.use({ privateShopFacts: [{ name: "executedDepth", unit, meters }] });
     test("an unrelated edit preserves fractional executed depth", async ({ page, privateShop }) => {
-      const { tripId } = privateShop.values.executedDepth as { tripId: string };
+      const { tripId } = factValue(privateShop.values, "executedDepth");
       const log = await openLog(page, privateShop.slug, tripId);
       await expect(log.getByLabel(/Maximum depth/)).toHaveValue(entered);
       await log.getByLabel("Visibility (optional)", { exact: true }).fill("Good");
@@ -42,7 +43,7 @@ test.describe("an open depth form", () => {
     privateShop,
     context,
   }) => {
-    const { tripId } = privateShop.values.executedDepth as { tripId: string };
+    const { tripId } = factValue(privateShop.values, "executedDepth");
     const log = await openLog(page, privateShop.slug, tripId);
     await log.getByLabel(/Maximum depth/).fill("60");
     const settings = makeActivitySafe(await context.newPage());

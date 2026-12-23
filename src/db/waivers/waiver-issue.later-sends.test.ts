@@ -16,7 +16,9 @@ import {
 } from "./waiver-issue";
 import { completeWaiver, issueWaiverRequest, waiverLinkDoor } from "./waivers";
 
-const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
+const { sesSend } = vi.hoisted(() => ({
+  sesSend: vi.fn<(command: SendEmailCommand) => Promise<{ MessageId: string }>>(),
+}));
 
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-sesv2")>();
@@ -96,7 +98,7 @@ describe("emailFreshWaiverLink", () => {
     // The whole point of the flow: a stale bearer URL triggers a delivery to
     // its owner and nothing more. Anything token-shaped in the return value
     // would hand fresh access to whoever is holding the dead link.
-    const command = send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = send.mock.calls[0]?.[0];
     expect(command.input.Destination?.ToAddresses).toEqual(["delivered@dive.day"]);
     const html = String(command.input.Content?.Simple?.Body?.Html?.Data);
     expect(html).toMatch(/\/waivers\/[A-Za-z0-9_-]+/);

@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import net from "node:net";
@@ -29,13 +30,13 @@ const ROUTES = readdirSync(ROOT, { withFileTypes: true })
   .map((entry) => entry.name)
   .sort();
 
-type VercelCron = { path: string; schedule: string };
+const cronsFile = z.looseObject({
+  crons: z.array(z.looseObject({ path: z.string(), schedule: z.string() })),
+});
 const DEPLOYED = new Map(
-  (
-    JSON.parse(readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8")) as {
-      crons: VercelCron[];
-    }
-  ).crons.map((cron) => [cron.path, cron.schedule]),
+  cronsFile
+    .parse(JSON.parse(readFileSync(path.join(process.cwd(), "config", "crons.json"), "utf8")))
+    .crons.map((cron) => [cron.path, cron.schedule]),
 );
 
 type RouteModule = { GET: (request: Request) => Promise<Response>; maxDuration?: number };
@@ -102,7 +103,7 @@ describe("every cron route", () => {
 
   describe.each(ROUTES)("/api/cron/%s", (name) => {
     async function load(): Promise<RouteModule> {
-      const loaded = (await import(`./${name}/route.ts`)) as RouteModule;
+      const loaded: RouteModule = await import(`./${name}/route.ts`);
       // Loading the module is not a pass either.
       expectUntouched(name);
       return loaded;

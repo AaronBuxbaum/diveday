@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
+import { instance } from "@/test/narrow";
 import {
   SHOP_QUESTIONS_ANCHOR,
   ShopQuestionsSection,
@@ -66,7 +67,8 @@ describe("ShopQuestionsSection", () => {
   it("shows a number answer the draft kept as typed", () => {
     renderSection({ draft: { dives000001: "40ish" } });
     expect(
-      (screen.getByRole("textbox", { name: /Dives logged so far/ }) as HTMLInputElement).value,
+      instance(screen.getByRole("textbox", { name: /Dives logged so far/ }), HTMLInputElement)
+        .value,
     ).toBe("40ish");
   });
 
@@ -84,7 +86,7 @@ describe("ShopQuestionsSection", () => {
     expect(checked).toHaveLength(1);
     expect(checked[0]?.value).toBe("no");
     expect(
-      (document.getElementById(shopQuestionAnchor("dives000001")) as HTMLInputElement).value,
+      instance(document.getElementById(shopQuestionAnchor("dives000001")), HTMLInputElement).value,
     ).toBe("12");
   });
 

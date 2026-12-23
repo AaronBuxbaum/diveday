@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { aMedicalWaiverMark } from "@/test/manifest";
-import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, notBackAt } from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
 
 /**

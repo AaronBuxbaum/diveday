@@ -22,8 +22,7 @@ describe("audit chronology does not establish roll-call supersession", () => {
   });
 
   it("does not mistake a non-finite retained checkpoint for the dock", () => {
-    expect(rollCallCheckpointOrdinal("after_dive_NaN" as `after_dive_${number}`)).toBe(
-      Number.POSITIVE_INFINITY,
-    );
+    // @ts-expect-error a stored checkpoint whose dive number is not finite
+    expect(rollCallCheckpointOrdinal("after_dive_NaN")).toBe(Number.POSITIVE_INFINITY);
   });
 });

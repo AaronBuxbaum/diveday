@@ -178,7 +178,7 @@ async function fixture() {
       status: "medical_review",
       medicalReviewRequired: true,
       signedName: "Referred Diver",
-      signatureMethod: "typed",
+      signatureMethod: "typed_consent",
       consentedAt: now,
       signedAt: now,
       completedAt: now,

@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { entry, noop } from "./roster-test-fixtures";
+import { entry, noop } from "./roster.test-support";
 import { SeatEmergencyContact } from "./SeatEmergencyContact";
 
 afterEach(cleanup);

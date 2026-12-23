@@ -3,7 +3,6 @@
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_KIND_META } from "@/features/day/today";
-import type { TodayActionKind } from "@/lib/day/today-kinds";
 
 // The spine composes WaiverSendControl/ResendConfirmationControl/ PaymentActionControl, each of
 // which statically imports its own `"use server"` action file.
@@ -35,6 +34,8 @@ import {
   renderSpine,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { keysOf } from "@/lib/platform/typed-record";
+import { instance } from "@/test/narrow";
 
 afterEach(() => {
   cleanup();
@@ -94,8 +95,8 @@ describe("the evening reading", () => {
 
     const group = screen.getByRole("heading", { name: "Last roll call · yesterday" }).parentElement;
     expect(group).not.toBeNull();
-    expect(within(group as HTMLElement).getByText("Dusk Reef")).toBeInTheDocument();
-    expect(within(group as HTMLElement).getByText("All home")).toBeInTheDocument();
+    expect(within(instance(group, HTMLElement)).getByText("Dusk Reef")).toBeInTheDocument();
+    expect(within(instance(group, HTMLElement)).getByText("All home")).toBeInTheDocument();
     expect(group?.querySelector("time")?.getAttribute("dateTime")).toBe("2026-08-26T22:30:00.000Z");
   });
 
@@ -115,7 +116,10 @@ describe("the evening reading", () => {
       evening: evening([closed({ tripId: "t1" })]),
     });
 
-    const needsYou = screen.getByText("Needs you").closest("div")?.parentElement as HTMLElement;
+    const needsYou = instance(
+      screen.getByText("Needs you").closest("div")?.parentElement,
+      HTMLElement,
+    );
     expect(
       within(needsYou).getByText("Confirm the shop units", { exact: true }),
     ).toBeInTheDocument();
@@ -356,7 +360,7 @@ describe("the evening reading", () => {
     expect(screen.getByText("Priya Sharma", { exact: false })).toBeVisible();
   });
 
-  const dangerKinds = (Object.keys(ACTION_KIND_META) as TodayActionKind[]).filter(
+  const dangerKinds = keysOf(ACTION_KIND_META).filter(
     (kind) => ACTION_KIND_META[kind].tone === "danger",
   );
 

@@ -19,9 +19,8 @@ vi.mock("./lock-bounds", async (importOriginal) => {
 });
 
 async function lockTimeout(db: DbExecutor): Promise<string> {
-  const result = await db.execute(sql`show lock_timeout`);
-  const rows = Array.isArray(result) ? result : (result as { rows: unknown[] }).rows;
-  return (rows[0] as { lock_timeout: string }).lock_timeout;
+  const { rows } = await db.execute<{ lock_timeout: string }>(sql`show lock_timeout`);
+  return rows[0].lock_timeout;
 }
 
 async function seat(db: AppDb, shopId: string, email?: string) {

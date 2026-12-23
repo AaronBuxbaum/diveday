@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,7 +11,7 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
-import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type {
   OfflineChecklistEvent,
   OfflineManifestEnvelope,
@@ -18,16 +19,20 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { anOfflineRollCallEvent } from "@/test/offline-manifest";
+import type { useCrossShopPurge } from "./use-cross-shop-purge";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures.test-support";
 
 beforeEach(() => navigateTo("/offline-manifest"));
-const tenant = vi.hoisted(() => ({
-  slug: "blue-mantis" as string | null,
-  setVerified: (_slug: string | null) => {},
-}));
-const purgeState = vi.hoisted(() => ({
-  latest: null as null | { tenantChangeRevision: number; onTenantVerified: (slug: string) => void },
+const tenant = vi.hoisted(
+  (): { slug: string | null; setVerified: (slug: string | null) => void } => ({
+    slug: "blue-mantis",
+    setVerified: () => {},
+  }),
+);
+type PurgeOptions = Parameters<typeof useCrossShopPurge>[0];
+const purgeState = vi.hoisted((): { latest: PurgeOptions | null } => ({
+  latest: null,
 }));
 
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
@@ -43,8 +48,8 @@ vi.mock("@/features/boarding/offline", async (importOriginal) => {
 });
 // The purge round has its own tests (`use-cross-shop-purge.test.tsx`).
 vi.mock("./use-cross-shop-purge", () => ({
-  useCrossShopPurge: (options: typeof purgeState.latest) => {
-    if (options) purgeState.latest = options;
+  useCrossShopPurge: (options: PurgeOptions) => {
+    purgeState.latest = options;
   },
 }));
 vi.mock("./use-offline-tenant", () => {
@@ -81,10 +86,26 @@ const load = vi.mocked(loadOfflineManifest);
 const readDiscarded = vi.mocked(readDiscardedOfflineRecords);
 const sync = vi.mocked(syncOfflineManifest);
 
-/** The key, and its values when it has any: enough to tell every status line apart. */
-const t = ((key: string, values?: Record<string, unknown>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key) as unknown as OfflineManifestTranslator;
-const line = (key: string) => `shared.offlineManifest.reconcile.${key}`;
+const t = offlineManifestTranslator("en-US");
+type StatusLine =
+  | "allCaughtUp"
+  | "listAllCaughtUp"
+  | "listLoadError"
+  | "noneForTrip"
+  | "noteRemovedList"
+  | "reachError"
+  | "ready"
+  | "singleLoadError"
+  | "syncPaused"
+  | "tenantChanged";
+type CountedLine =
+  | "listPendingRejected"
+  | "pendingRejectedSingle"
+  | "pendingWaiting"
+  | "savedCount";
+const line = (key: StatusLine) => t(`shared.offlineManifest.reconcile.${key}`);
+const counted = (key: CountedLine, count: number) =>
+  t(`shared.offlineManifest.reconcile.${key}`, { count });
 
 /** A saved copy with `pending` and `rejected` roll-call events waiting on the server. */
 function withEvents(
@@ -218,7 +239,7 @@ describe("useSavedManifest on a trip", () => {
     load.mockResolvedValue(saved);
     const { result } = at("trip=trip-1");
     expect(result.current.storeRead).toBe(false);
-    expect(result.current.message).toBe("shared.offlineManifest.loadingMessage");
+    expect(result.current.message).toBe(t("shared.offlineManifest.loadingMessage"));
     await waitFor(() => expect(result.current.storeRead).toBe(true));
     expect(result.current.tripId).toBe("trip-1");
     expect(result.current.envelope).toBe(saved);
@@ -317,12 +338,14 @@ describe("useSavedManifest on a trip", () => {
     expect(firstMessage.split("\n")).toHaveLength(4);
     expect(firstMessage.split("\n").every((line) => line.length > 0)).toBe(true);
     expect(firstMessage).toContain("ef123456");
-    expect(firstMessage).toContain("afterDive");
+    expect(firstMessage).toContain(t("shared.rollCallCheckpoint.afterDive", { n: 1 }));
     expect(firstMessage).toContain("ba987654");
-    expect(firstMessage).toContain("departure");
-    expect(firstMessage).toContain("noteChecklistReference");
+    expect(firstMessage).toContain(t("shared.rollCallCheckpoint.departure"));
+    expect(firstMessage).toContain(
+      t("shared.offlineManifest.reconcile.noteChecklistReference", { reference: "ba112233" }),
+    );
     expect(firstMessage).toContain("ba112233");
-    expect(firstMessage).toContain("checklistLocation");
+    expect(firstMessage).toContain(t("shared.offlineManifest.reconcile.checklistLocation"));
     expect(firstMessage).not.toContain("ERASED NAME MUST NOT APPEAR");
     expect(firstMessage).not.toContain("CHECKLIST NOTE TEXT MUST NOT APPEAR");
     expect(firstMessage).not.toContain("Nora Quinn");
@@ -383,7 +406,7 @@ describe("useSavedManifest on a trip", () => {
     expect(result.current.message).not.toBe(line("allCaughtUp"));
 
     await act(async () => resolveInventory([newerPending]));
-    await waitFor(() => expect(result.current.message).toContain(line("pendingWaiting")));
+    await waitFor(() => expect(result.current.message).toContain(counted("pendingWaiting", 1)));
     expect(result.current.tripNoteLossMessage).toContain("abcdef12");
     expect(result.current.message).not.toBe(line("allCaughtUp"));
   });
@@ -439,9 +462,7 @@ describe("useSavedManifest on a trip", () => {
     sync.mockResolvedValue(pending);
     const { result } = at("trip=trip-1");
     act(() => purgeState.latest?.onTenantVerified("blue-mantis"));
-    await waitFor(() =>
-      expect(result.current.message).toBe(`${line("pendingWaiting")} {"count":2}`),
-    );
+    await waitFor(() => expect(result.current.message).toBe(counted("pendingWaiting", 2)));
   });
 
   it("puts a refused event ahead of anything still waiting", async () => {
@@ -449,9 +470,7 @@ describe("useSavedManifest on a trip", () => {
     load.mockResolvedValue(withEvents("trip-1", { pending: 1 }));
     sync.mockResolvedValue(withEvents("trip-1", { pending: 1, rejected: 1 }));
     const { result } = at("trip=trip-1");
-    await waitFor(() =>
-      expect(result.current.message).toBe(`${line("pendingRejectedSingle")} {"count":1}`),
-    );
+    await waitFor(() => expect(result.current.message).toBe(counted("pendingRejectedSingle", 1)));
   });
 
   it("does not paint a stale tenant response after another shop is verified", async () => {
@@ -702,7 +721,7 @@ describe("useSavedManifest on the list", () => {
     await waitFor(() => expect(result.current.storeRead).toBe(true));
     expect(result.current.tripId).toBe("");
     expect(result.current.list).toBe(saved);
-    expect(result.current.message).toBe(`${line("savedCount")} {"count":2}`);
+    expect(result.current.message).toBe(counted("savedCount", 2));
   });
 
   it("shows the maintenance pause when syncing from the saved-copy list", async () => {
@@ -762,13 +781,15 @@ describe("useSavedManifest on the list", () => {
     await waitFor(() => expect(first.result.current.storeRead).toBe(true));
     const firstMessage = first.result.current.message;
     expect(firstMessage).toContain(line("noteRemovedList"));
-    expect(firstMessage).toContain(line("noteTripReference"));
+    expect(firstMessage).toContain(
+      t("shared.offlineManifest.reconcile.noteTripReference", { reference: "12345678" }),
+    );
     expect(firstMessage).toContain("12345678");
     expect(firstMessage).toContain("87654321");
     expect(firstMessage).toContain("abcdef01");
     expect(firstMessage).toContain("9876abcd");
     expect(firstMessage).toContain("fedcba98");
-    expect(firstMessage).toContain("checklistLocation");
+    expect(firstMessage).toContain(t("shared.offlineManifest.reconcile.checklistLocation"));
     expect(firstMessage.split("\n")).toHaveLength(6);
     expect(firstMessage).not.toContain("Everything’s sent");
     expect(firstMessage).not.toContain("Nora Quinn");
@@ -794,8 +815,10 @@ describe("useSavedManifest on the list", () => {
     expect(result.current.message).toContain("12345678");
     expect(result.current.message).toContain("abcdef01");
     expect(result.current.message).toContain("fedcba98");
-    expect(result.current.message).toContain("checklistLocation");
-    expect(result.current.message).toContain(line("pendingWaiting"));
+    expect(result.current.message).toContain(
+      t("shared.offlineManifest.reconcile.checklistLocation"),
+    );
+    expect(result.current.message).toContain(counted("pendingWaiting", 1));
     expect(result.current.message).not.toContain(line("listAllCaughtUp"));
     expect(result.current.list?.[0]?.events[0]).toMatchObject({
       status: "boarded",
@@ -824,9 +847,7 @@ describe("useSavedManifest on the list", () => {
     list.mockResolvedValue([withEvents("trip-1", { pending: 2 })]);
     sync.mockResolvedValue(withEvents("trip-1", { rejected: 2 }));
     const { result } = at("");
-    await waitFor(() =>
-      expect(result.current.message).toBe(`${line("listPendingRejected")} {"count":2}`),
-    );
+    await waitFor(() => expect(result.current.message).toBe(counted("listPendingRejected", 2)));
   });
 });
 

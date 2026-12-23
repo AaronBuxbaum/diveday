@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { diver, notBackAt } from "./diver-roll-call-test-fixtures";
+import { diver, notBackAt } from "./diver-roll-call.test-support";
 import { headCountView } from "./head-count-view";
-import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
+import { crewMember, tripManifest } from "./manifest-page.test-support";
 
 describe("headCountView", () => {
   it("names who is recorded not back aboard, divers and crew alike", () => {
@@ -70,7 +70,7 @@ describe("headCountView", () => {
       crewMember({ id: "c-1", rollCall: aboard }),
       crewMember({ id: "c-2", rollCall: aboard }),
       crewMember({ id: "c-3" }),
-    ] as ReturnType<typeof crewMember>[];
+    ];
     const manifest = (boarded: number) =>
       tripManifest({
         trip: { ...tripManifest().trip, certifiedPassengers: 12, certifiedTotalPersons: 13 },

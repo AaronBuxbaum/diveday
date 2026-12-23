@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { publishManifestEvent, subscribeManifestEvents } from "./manifest-events";
 
 // vitest.config.ts sets DATABASE_URL to "" for every test worker, so this
@@ -12,7 +12,7 @@ import { publishManifestEvent, subscribeManifestEvents } from "./manifest-events
 // in-process dispatch branch before it ever touches the database (see
 // manifest-events.ts), so booting a real PGlite here would cost ~5s per test
 // to hand it an argument nothing reads. A typed stand-in is the honest fixture.
-const db = {} as AppDb;
+const db = EMPTY_DB;
 
 describe("manifest-events", () => {
   it("notifies a subscriber only for its own shop and trip", async () => {

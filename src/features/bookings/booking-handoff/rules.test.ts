@@ -19,7 +19,7 @@ function waiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
     signedAt: AUG_27,
     completedAt: AUG_27,
     supersededAt: null,
-    signatureMethod: "typed",
+    signatureMethod: "typed_consent",
     templateGeneration: 3,
     templateVersion: 3,
     medicalClearedAt: null,
@@ -31,6 +31,21 @@ function waiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
     ...overrides,
   });
 }
+
+const RENTAL_FIT: NonNullable<KnownDiverSources["rentalFit"]> = {
+  rentsBcd: true,
+  rentsRegulator: true,
+  rentsWetsuit: true,
+  rentsMask: false,
+  rentsFins: false,
+  rentsWeights: true,
+  bcdSize: "M",
+  wetsuitSize: "5mm M",
+  bootSize: null,
+  finSize: null,
+  fitStatedAt: AUG_27,
+  updatedAt: NOW,
+};
 
 function sources(overrides: Partial<KnownDiverSources> = {}): KnownDiverSources {
   return {
@@ -59,20 +74,7 @@ function sources(overrides: Partial<KnownDiverSources> = {}): KnownDiverSources 
     ],
     waivers: [waiver()],
     currentTemplateGeneration: 3,
-    rentalFit: {
-      rentsBcd: true,
-      rentsRegulator: true,
-      rentsWetsuit: true,
-      rentsMask: false,
-      rentsFins: false,
-      rentsWeights: true,
-      bcdSize: "M",
-      wetsuitSize: "5mm M",
-      bootSize: null,
-      finSize: null,
-      fitStatedAt: AUG_27,
-      updatedAt: NOW,
-    },
+    rentalFit: RENTAL_FIT,
     emergencyContact: { name: "Tomás Reyes", phone: "+1 305 555 0101" },
     now: NOW,
     ...overrides,
@@ -135,7 +137,7 @@ describe("foldKnownDiverFacts", () => {
     const own = foldKnownDiverFacts(
       sources({
         rentalFit: {
-          ...(sources().rentalFit as NonNullable<KnownDiverSources["rentalFit"]>),
+          ...RENTAL_FIT,
           rentsBcd: false,
           rentsRegulator: false,
           rentsWetsuit: false,
@@ -148,7 +150,7 @@ describe("foldKnownDiverFacts", () => {
     const bare = foldKnownDiverFacts(
       sources({
         rentalFit: {
-          ...(sources().rentalFit as NonNullable<KnownDiverSources["rentalFit"]>),
+          ...RENTAL_FIT,
           bcdSize: null,
           wetsuitSize: null,
         },

@@ -1,23 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import type { ReminderActionCode } from "@/lib/boarding/readiness-summary";
 import { reminderSmsBody } from "./reminder-text";
 import { smsPlainText, smsSegments } from "./sms";
 
 /** The demo shop's busiest night-before: every optional fact present. */
-const nightBefore = {
+const nightBefore: Parameters<typeof reminderSmsBody>[1] = {
   shopName: "Blue Mantis Dive Co.",
   tripTitle: "Two-tank reef — Molasses & Christ of the Abyss",
   startsAt: new Date("2026-12-12T13:00:00Z"),
   endsAt: new Date("2026-12-12T17:30:00Z"),
   timezone: "America/New_York",
-  lead: "day" as const,
+  lead: "day",
   dockCallMinutes: 30,
-  outstanding: ["waiver_pending", "payment_due"] as ReminderActionCode[],
+  outstanding: ["waiver_pending", "payment_due"],
   medicalReview: true,
   forecast: "2–3 ft seas, 78°F water, 60 ft visibility. Bring a light jacket.",
   whoToText: "+1 305 555 0142",
-  diveMode: "boat" as const,
+  diveMode: "boat",
   meetingPoint: {
     label: "Dock B, slip 14",
     address: "85500 Overseas Hwy, Islamorada, FL",

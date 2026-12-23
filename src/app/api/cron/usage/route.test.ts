@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { callArgs } from "@/test/mock-calls";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
@@ -17,6 +18,7 @@ import * as Sentry from "@sentry/nextjs";
 import { collectUsageSamples } from "@/features/platform/usage/collect";
 import { claimUsageAlert, releaseUsageAlert } from "@/features/platform/usage-alert-ledger";
 import { notify } from "@/lib/messages/notifications";
+import { text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -32,10 +34,10 @@ function cronRequest(authorization?: string) {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
-function samples(overrides: Record<string, UsageSample> = {}) {
+function samples(overrides: Record<string, UsageSample> = {}): Record<string, UsageSample> {
   return {
     vercel_spend: { status: "measured", value: 1 },
     neon_compute: { status: "measured", value: 1 },
@@ -43,7 +45,7 @@ function samples(overrides: Record<string, UsageSample> = {}) {
     neon_egress: { status: "measured", value: 1 },
     anthropic_spend: { status: "measured", value: 1 },
     ...overrides,
-  } as Record<string, UsageSample>;
+  };
 }
 
 beforeEach(() => {
@@ -210,9 +212,17 @@ describe("GET /api/cron/usage — what it cannot see", () => {
       }),
     );
     const response = await GET(cronRequest(`Bearer ${secret}`));
-    const body = (await response.json()) as {
-      evaluations: Array<{ ceilingId: string; level: string; reason?: string }>;
-    };
+    const body = z
+      .looseObject({
+        evaluations: z.array(
+          z.looseObject({
+            ceilingId: z.string(),
+            level: z.string(),
+            reason: z.string().optional(),
+          }),
+        ),
+      })
+      .parse(await response.json());
     const level = (id: string) =>
       body.evaluations.find((evaluation) => evaluation.ceilingId === id);
     expect(level("vercel_spend")?.level).toBe("not_configured");

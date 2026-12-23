@@ -169,6 +169,7 @@ describe("held sends", () => {
       shopId: shop.id,
       actorPersonId: owner.personId,
       runAt: good.runAt,
+      // @ts-expect-error a kind this release retired
       payload: { kind: "waitlist_invite", tripId: seat.tripId, entryIds: [] },
     });
     if (!old) throw new Error("setup: old row missing");
@@ -186,6 +187,7 @@ describe("held sends", () => {
       shopId: shop.id,
       actorPersonId: owner.personId,
       runAt: now,
+      // @ts-expect-error a kind this release retired
       payload: { kind: "last_minute_deal", tripId: seat.tripId },
     });
     if (!old) throw new Error("setup: old row missing");

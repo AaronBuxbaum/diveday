@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MonthlyReport } from "@/features/reports/reporting/rules";
+import { emptyParticipantCounts } from "@/lib/bookings/participant-types";
 import { yearReportCsv } from "./year-report-csv";
 
 function report(over: Partial<MonthlyReport>): MonthlyReport {
@@ -10,13 +11,21 @@ function report(over: Partial<MonthlyReport>): MonthlyReport {
     fillRate: null,
     revenueCents: 0,
     taxCents: 0,
+    billedCents: 0,
+    collectedCents: 0,
+    counterCents: 0,
     importedPaymentCents: 0,
     importedRefundCents: 0,
     importedFinancialRecordCount: 0,
     tipsCents: 0,
     tipCount: 0,
+    waiverComplete: 0,
+    waiverOutstanding: 0,
+    partnerReferredSeats: 0,
+    buddyReferredSeats: 0,
+    seatsByType: emptyParticipantCounts(),
     ...over,
-  } as MonthlyReport;
+  };
 }
 
 /** Fourth UX review, item 25: a year CSV of month rows and a total. */

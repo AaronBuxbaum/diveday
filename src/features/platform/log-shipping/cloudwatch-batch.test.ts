@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { text } from "@/test/narrow";
 import {
   batchRecords,
   EVENT_OVERHEAD_BYTES,
@@ -37,7 +38,7 @@ describe("truncateMessage", () => {
 
   it("carries the start of the original so a human can still tell what it was", () => {
     const original = `${JSON.stringify({ event: "stripe_webhook.event_received" })}${"y".repeat(MAX_EVENT_BYTES * 2)}`;
-    const head = JSON.parse(truncateMessage(original)).head as string;
+    const head = text(JSON.parse(truncateMessage(original)).head);
     expect(head.startsWith('{"event":"stripe_webhook.event_received"}')).toBe(true);
   });
 
@@ -52,7 +53,7 @@ describe("truncateMessage", () => {
   });
 
   it("never splits a multi-byte character into a replacement glyph", () => {
-    const head = JSON.parse(truncateMessage("🤿".repeat(MAX_EVENT_BYTES))).head as string;
+    const head = text(JSON.parse(truncateMessage("🤿".repeat(MAX_EVENT_BYTES))).head);
     expect(head).not.toContain("�");
   });
 });

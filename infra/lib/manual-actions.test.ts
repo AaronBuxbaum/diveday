@@ -1,10 +1,19 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { goesTo } from "../../config/env-registry.mjs";
 import { envExampleKeys, fillEnvExample, readEnvExample } from "./credentials-document";
 import { InfraStack } from "./infra-stack";
 import { MANUAL_ACTION_CATEGORIES, renderManualActionsDoc } from "./manual-actions";
+import { resourcesOf } from "./template.test-support";
+
+const named = z.looseObject({
+  Properties: z.looseObject({ Name: z.string().optional() }).optional(),
+});
+const secretDocument = z.looseObject({
+  Properties: z.looseObject({ SecretString: z.unknown().optional() }),
+});
 
 /**
  * The only automated coverage `infra/` has. `pnpm check` never deploys, so these
@@ -14,8 +23,6 @@ import { MANUAL_ACTION_CATEGORIES, renderManualActionsDoc } from "./manual-actio
  * Everything here is a property that has already gone wrong once, or that
  * nothing else in the repo would notice.
  */
-
-type AccessKeyResource = { Properties: { Serial?: number } };
 
 function synthesize() {
   const app = new cdk.App();
@@ -45,16 +52,26 @@ function policyStatements(template: Template): string[] {
   ]
     .flatMap((type) => Object.values(template.findResources(type)))
     .flatMap((resource) => {
-      const properties = (resource as { Properties?: Record<string, unknown> }).Properties ?? {};
+      const properties =
+        z.looseObject({ Properties: z.record(z.string(), z.unknown()).optional() }).parse(resource)
+          .Properties ?? {};
       const documents = [
         properties.PolicyDocument,
         properties.AssumeRolePolicyDocument,
-        ...((properties.Policies as { PolicyDocument?: unknown }[] | undefined) ?? []).map(
-          (policy) => policy.PolicyDocument,
-        ),
+        ...(
+          z
+            .array(z.looseObject({ PolicyDocument: z.unknown().optional() }))
+            .optional()
+            .parse(properties.Policies) ?? []
+        ).map((policy) => policy.PolicyDocument),
       ].filter(Boolean);
-      return documents.flatMap(
-        (document) => ((document as { Statement?: unknown[] }).Statement ?? []) as unknown[],
+      return documents.flatMap((document) =>
+        z
+          .array(z.unknown())
+          .parse(
+            z.looseObject({ Statement: z.array(z.unknown()).optional() }).parse(document)
+              .Statement ?? [],
+          ),
       );
     })
     .map((statement) => JSON.stringify(statement));
@@ -89,13 +106,10 @@ describe("the synthesized stack", () => {
     // "unset" -- which is why it is not part of the hand-off document below.
     expect(Object.keys(secrets)).toHaveLength(4);
     const secret = Object.values(secrets).find(
-      (resource) =>
-        (resource as { Properties?: { Name?: string } }).Properties?.Name === "diveday/env",
+      (resource) => named.parse(resource).Properties?.Name === "diveday/env",
     );
     expect(secret, "the credentials document is missing").toBeDefined();
-    const body = JSON.stringify(
-      (secret as { Properties: { SecretString: unknown } }).Properties.SecretString,
-    );
+    const body = JSON.stringify(secretDocument.parse(secret).Properties.SecretString);
 
     // Every key's secret half has to appear in the document; a key minted and
     // then not delivered is a credential nobody can ever use.
@@ -110,11 +124,21 @@ describe("the synthesized stack", () => {
   it("generates one stable app-secret root without exposing it as an output", () => {
     const { template } = synthesize();
     const secrets = template.findResources("AWS::SecretsManager::Secret");
-    const seed = Object.values(secrets).find(
-      (resource) =>
-        (resource as { Properties?: { Name?: string } }).Properties?.Name ===
-        "diveday/app-secret-seed",
-    ) as { Properties?: { GenerateSecretString?: unknown } } | undefined;
+    const seed = z
+      .looseObject({
+        Properties: z.looseObject({ GenerateSecretString: z.unknown().optional() }).optional(),
+      })
+      .optional()
+      .parse(
+        Object.values(secrets).find(
+          (resource) =>
+            z
+              .looseObject({
+                Properties: z.looseObject({ Name: z.string().optional() }).optional(),
+              })
+              .parse(resource).Properties?.Name === "diveday/app-secret-seed",
+        ),
+      );
     expect(seed?.Properties?.GenerateSecretString).toBeDefined();
 
     const outputs = JSON.stringify(template.toJSON().Outputs ?? {});
@@ -124,10 +148,11 @@ describe("the synthesized stack", () => {
 
   it("drives every access key's rotation from the one stack parameter", () => {
     const { template } = synthesize();
-    const accessKeys = template.findResources("AWS::IAM::AccessKey") as Record<
-      string,
-      AccessKeyResource
-    >;
+    const accessKeys = resourcesOf(
+      template,
+      "AWS::IAM::AccessKey",
+      z.looseObject({ Serial: z.unknown().optional() }),
+    );
     for (const [logicalId, key] of Object.entries(accessKeys)) {
       // A `Ref` to the parameter, never a synth-time literal. A literal would
       // mean the value came from context, and context is not remembered between
@@ -354,10 +379,11 @@ describe("the synthesized stack", () => {
   it("runs the pruner only after every key exists, and not on rotation", () => {
     const { template } = synthesize();
     const pruner = Object.values(
-      template.findResources("AWS::CloudFormation::CustomResource") as Record<
-        string,
-        { DependsOn?: string[]; Properties: Record<string, unknown> }
-      >,
+      resourcesOf(
+        template,
+        "AWS::CloudFormation::CustomResource",
+        z.record(z.string(), z.unknown()),
+      ),
     ).find((resource) => "UserNames" in resource.Properties);
     if (!pruner) throw new Error("the access key pruner custom resource is gone");
     const accessKeys = Object.keys(template.findResources("AWS::IAM::AccessKey"));
@@ -476,13 +502,10 @@ describe("the credentials document", () => {
   it("supplies a value for every AWS credential .env.example declares", () => {
     const { template } = synthesize();
     const secret = Object.values(template.findResources("AWS::SecretsManager::Secret")).find(
-      (resource) =>
-        (resource as { Properties?: { Name?: string } }).Properties?.Name === "diveday/env",
+      (resource) => named.parse(resource).Properties?.Name === "diveday/env",
     );
     expect(secret, "the credentials document is missing").toBeDefined();
-    const body = JSON.stringify(
-      (secret as { Properties: { SecretString: unknown } }).Properties.SecretString,
-    );
+    const body = JSON.stringify(secretDocument.parse(secret).Properties.SecretString);
 
     // The drift guard in the other direction: `fillEnvExample` throws when the
     // stack names a key `.env.example` dropped, and this catches a *new* AWS
@@ -503,8 +526,7 @@ describe("the credentials document", () => {
     expect(keys).not.toContain("AWS_DEFAULT_REGION");
 
     const secret = Object.values(template.findResources("AWS::SecretsManager::Secret")).find(
-      (resource) =>
-        (resource as { Properties?: { Name?: string } }).Properties?.Name === "diveday/env",
+      (resource) => named.parse(resource).Properties?.Name === "diveday/env",
     );
     expect(JSON.stringify(secret)).toContain("[diveday-deployer]");
   });

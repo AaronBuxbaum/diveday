@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
+import { record as asRecord } from "@/test/narrow";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import {
   MANIFEST_TRIP_FACTS,
@@ -174,7 +175,7 @@ describe("a discard notice the device cannot write", () => {
       expect(await store.readRecord(tripId)).toBeUndefined();
       const lines = errors.mock.calls.map((call) => String(call[0]));
       const failed = lines
-        .map((line) => JSON.parse(line) as Record<string, unknown>)
+        .map((line) => asRecord(JSON.parse(line)))
         .filter((line) => line.event === "offline_manifest.discard_notice_failed");
       expect(failed).toEqual([expect.objectContaining({ errorCode })]);
       expect(lines.join("\n")).not.toContain("nora@example.com");

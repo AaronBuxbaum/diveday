@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LostItemRow } from "@/components/lost-found/LostItemRow";
 import { lostItemRowCopy } from "@/components/lost-found/lost-found-copy";
+import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallRecord } from "@/lib/boarding/manifests";
+import { aManifestCrewMember } from "@/test/manifest";
+import { instance } from "@/test/narrow";
+import { aRollCallRecord } from "@/test/roll-call-record";
 import { CrewRollCall } from "./CrewRollCall";
 import { DiverRollCall } from "./DiverRollCall";
-import { diver, diverContext } from "./diver-roll-call-test-fixtures";
+import { diver, diverContext } from "./diver-roll-call.test-support";
 import { PreDepartureCheckList, type PreDepartureCheckListCopy } from "./PreDepartureCheckList";
 import { PrintedStage } from "./PrintedStage";
 
@@ -32,11 +37,10 @@ function controls(container: HTMLElement) {
 }
 
 function boarded(name: string): RollCallRecord {
-  return {
-    state: "boarded",
+  return aRollCallRecord({
     occurredAt: new Date("2026-07-21T11:02:00.000Z"),
     recordedByName: name,
-  } as RollCallRecord;
+  });
 }
 
 describe("the manifest's divers on the packet's paper", () => {
@@ -87,10 +91,11 @@ describe("the manifest's divers on the packet's paper", () => {
         bookingId: "b-4",
         fullName: "Priya Sharma",
         readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-      } as Partial<TripManifest["divers"][number]>),
+      }),
     ]);
     const row = container.querySelector("#diver-row-b-4");
     expect(row).toHaveTextContent(/Blocked/);
+    expect(row).toHaveTextContent(readinessBlockerText(t, { code: "certification_missing" }));
     expect(row).toHaveClass("border-danger");
   });
 
@@ -107,13 +112,13 @@ describe("the manifest's divers on the packet's paper", () => {
         bookingId: "b-4",
         fullName: "Priya Sharma",
         readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-      } as Partial<TripManifest["divers"][number]>),
+      }),
       diver({
         bookingId: "b-6",
         fullName: "Mia Chen",
         rollCall: boarded("Sal Moretti"),
         readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-      } as Partial<TripManifest["divers"][number]>),
+      }),
     ]);
     for (const id of ["b-3", "b-5"]) {
       const row = container.querySelector(`#diver-row-${id}`);
@@ -143,21 +148,21 @@ describe("the manifest's divers on the packet's paper", () => {
         minor: false,
         birthday: { status: "soon", inDays: 7 },
         readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-      } as Partial<TripManifest["divers"][number]>),
+      }),
       diver({
         bookingId: "b-8",
         fullName: "Leo Park",
         age: 15,
         minor: true,
         readiness: { status: "blocked", blockers: [{ code: "certification_missing" }] },
-      } as Partial<TripManifest["divers"][number]>),
+      }),
     ]);
     const adult = container.querySelector("#diver-row-b-7");
-    const line = within(adult as HTMLElement).getByText(/^Age 27 · /);
+    const line = within(instance(adult, HTMLElement)).getByText(/^Age 27 · /);
     expect(line.tagName).toBe("P");
     expect(line).toHaveClass("text-muted");
     expect(line.textContent).toMatch(/7 days/);
-    const minor = container.querySelector("#diver-row-b-8") as HTMLElement;
+    const minor = instance(container.querySelector("#diver-row-b-8"), HTMLElement);
     expect(within(minor).getAllByText(t("manifest.minorAge", { age: 15 })).length).toBeGreaterThan(
       0,
     );
@@ -209,7 +214,7 @@ describe("the manifest's divers on the packet's paper", () => {
 
 describe("the crew on the packet's paper", () => {
   const member = (overrides: Partial<TripManifest["crew"][number]>) =>
-    ({
+    aManifestCrewMember({
       id: "00000000-0000-4000-8000-0000000000c1",
       fullName: "Keiko Tanaka",
       roles: ["divemaster"],
@@ -219,7 +224,7 @@ describe("the crew on the packet's paper", () => {
       buddyTeams: [],
       buddyAlert: null,
       ...overrides,
-    }) as TripManifest["crew"][number];
+    });
 
   function renderCrew(crew: TripManifest["crew"]) {
     return render(
@@ -330,7 +335,7 @@ describe("the boat check on the packet's paper", () => {
 });
 
 describe("where the boat is, on the packet's paper (review dde-b 4)", () => {
-  const copy = {
+  const copy: Parameters<typeof PrintedStage>[0]["copy"] = {
     legend: "Where the boat is",
     errorRefusal: "That didn’t save.",
     taps: [
@@ -339,7 +344,7 @@ describe("where the boat is, on the packet's paper (review dde-b 4)", () => {
       { stage: "surface", label: "Surface interval", shortLabel: "Surface" },
     ],
     recordedLine: "Keiko Tanaka · 9:12 AM",
-  } as Parameters<typeof PrintedStage>[0]["copy"];
+  };
 
   it("prints the crew's word and who said it when, with no control", () => {
     const { container } = render(<PrintedStage copy={copy} current="underway" />);

@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { rendersFlush } from "@/test/button-flush";
+import { instance } from "@/test/narrow";
 import { FormDraft } from "./FormDraft";
 
 const saveFormDraftAction = vi.fn(async (_form: string, _fields: Array<[string, string]>) => {});
@@ -61,7 +62,7 @@ describe("FormDraft", () => {
     expect(screen.getByLabelText("Name")).toHaveValue("Emmet O'Brien");
     expect(screen.getByLabelText("Seats")).toHaveValue("2");
     // The never-list holds on the way back in too.
-    expect((screen.getByLabelText("Card number") as HTMLInputElement).value).toBe("");
+    expect(instance(screen.getByLabelText("Card number"), HTMLInputElement).value).toBe("");
     expect(screen.getByRole("status")).toHaveTextContent("Picked up from the desk, 6:02 AM.");
   });
 
@@ -151,7 +152,7 @@ describe("FormDraft", () => {
       const name = screen.getByLabelText("Name");
       await act(async () => {
         name.focus();
-        (name as HTMLInputElement).value = "Ada";
+        instance(name, HTMLInputElement).value = "Ada";
         name.blur();
       });
       // The route refreshes before the debounce runs out, as it does after
@@ -352,7 +353,8 @@ describe("FormDraft", () => {
     const { unmount } = render(
       <form
         onSubmit={(event) => {
-          if (!event.defaultPrevented) submitted((event.nativeEvent as SubmitEvent).submitter);
+          if (!event.defaultPrevented)
+            submitted(instance(event.nativeEvent, SubmitEvent).submitter);
           event.preventDefault();
         }}
       >
@@ -533,8 +535,8 @@ describe("FormDraft", () => {
       const card = screen.getByLabelText("Card number");
       await act(async () => {
         name.focus();
-        (name as HTMLInputElement).value = "Ada";
-        (card as HTMLInputElement).value = "4242";
+        instance(name, HTMLInputElement).value = "Ada";
+        instance(card, HTMLInputElement).value = "4242";
         name.blur();
         card.focus();
         card.blur();

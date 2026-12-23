@@ -77,7 +77,7 @@ describe("takeSeedLock", () => {
       const result = await executor.execute<{ n: number }>(
         sql`select count(*)::int as n from pg_locks where locktype = 'advisory'`,
       );
-      return (result.rows[0] as { n: number }).n;
+      return result.rows[0].n;
     };
 
     await db.transaction(async (tx) => {

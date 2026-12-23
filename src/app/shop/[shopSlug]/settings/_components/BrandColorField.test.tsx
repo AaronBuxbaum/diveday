@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DIVEDAY_BRAND_COLOR, parseBrandColor } from "@/lib/shop-setup/brand";
+import { instance } from "@/test/narrow";
 import { BrandColorField } from "./BrandColorField";
 
 afterEach(cleanup);
@@ -16,8 +17,9 @@ const renderField = (initial: string | null = null) =>
     />,
   );
 
-const picker = () => screen.getByLabelText("Pick a color") as HTMLInputElement;
-const hexField = () => screen.getByRole("textbox", { name: "Brand color" }) as HTMLInputElement;
+const picker = () => instance(screen.getByLabelText("Pick a color"), HTMLInputElement);
+const hexField = () =>
+  instance(screen.getByRole("textbox", { name: "Brand color" }), HTMLInputElement);
 
 /** What Save stores for a typed value: the server's own normalization. */
 const saved = (typed: string) => parseBrandColor(typed).value;

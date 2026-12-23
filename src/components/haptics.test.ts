@@ -15,7 +15,7 @@ import {
  */
 const withVibrate = (impl?: (pattern: number | number[]) => boolean) => {
   if (impl) Object.defineProperty(navigator, "vibrate", { value: impl, configurable: true });
-  else Reflect.deleteProperty(navigator as unknown as Record<string, unknown>, "vibrate");
+  else Reflect.deleteProperty(navigator, "vibrate");
 };
 
 beforeEach(() => window.localStorage.clear());

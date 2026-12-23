@@ -85,7 +85,7 @@ async function crewOn(made: { trip: { id: string }; staffId: string }) {
 describe("readDepartureStage: an after-dive count still open", () => {
   it("keeps a departure live when a diver who went out has no mark at the last count", async () => {
     const { bookingIds, say, reading } = await boat();
-    const [first, second] = bookingIds as [string, string];
+    const [first, second] = bookingIds;
     await say(first, "after_dive_1", "boarded");
     await say(second, "after_dive_1", "boarded");
     await say(first, "after_dive_2", "boarded");
@@ -100,7 +100,7 @@ describe("readDepartureStage: an after-dive count still open", () => {
 
   it("keeps it live when a diver was recorded not back aboard", async () => {
     const { bookingIds, say, reading } = await boat();
-    const [first, second] = bookingIds as [string, string];
+    const [first, second] = bookingIds;
     await say(first, "after_dive_1", "boarded");
     await say(second, "after_dive_1", "not_boarded");
     expect((await reading()).finished).toBe(false);
@@ -148,7 +148,7 @@ describe("readDepartureStage: who the record says was not counted after a dive",
 
   it("names a diver left out of the started count after dive 2", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     await made.say(second, "after_dive_1", "boarded");
     await made.say(first, "after_dive_2", "boarded");
@@ -159,7 +159,7 @@ describe("readDepartureStage: who the record says was not counted after a dive",
 
   it("names the first dive a diver was left out of", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     await made.say(first, "after_dive_2", "boarded");
     expect([...(await home(made)).notCountedAfterDive]).toEqual([[second, 1]]);
@@ -167,7 +167,7 @@ describe("readDepartureStage: who the record says was not counted after a dive",
 
   it("does not name a diver counted back aboard after a later dive", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     await made.say(first, "after_dive_2", "boarded");
     await made.say(second, "after_dive_2", "boarded");
@@ -176,7 +176,7 @@ describe("readDepartureStage: who the record says was not counted after a dive",
 
   it("keeps a diver recorded not back aboard in the missing group, not this one", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     await made.say(second, "after_dive_1", "not_boarded");
     const reading = await home(made);
@@ -191,7 +191,7 @@ describe("readDepartureStage: who the record says was not counted after a dive",
 
   it("names nobody while the departure is still live", async () => {
     const made = await boat();
-    const [first] = made.bookingIds as [string, string];
+    const [first] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     const reading = await made.reading();
     expect(reading.finished).toBe(false);
@@ -222,7 +222,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
 
   it("records Home with the people the last count has not accounted for", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     await made.say(second, "after_dive_1", "boarded");
     await made.say(first, "after_dive_2", "boarded");
@@ -235,7 +235,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
   // search. A missing diver is never worded as a counting gap.
   it("leaves a diver recorded not back aboard out of the count, which the record names apart", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     await made.say(first, "after_dive_1", "boarded");
     await made.say(second, "after_dive_1", "boarded");
     await made.say(first, "after_dive_2", "not_boarded");
@@ -287,7 +287,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
   // it records must not be able to remove it with one more tap.
   it("keeps the count when Home is said again after the gap is backfilled", async () => {
     const made = await boat();
-    const [first, second] = made.bookingIds as [string, string];
+    const [first, second] = made.bookingIds;
     for (const id of made.bookingIds) await made.say(id, "after_dive_1", "boarded");
     await made.say(first, "after_dive_2", "boarded");
     expect((await sayHome(made)).latest).toMatchObject({ notCounted: 1 });
@@ -307,7 +307,7 @@ describe("recordTripStage: Home with the after-dive count open", () => {
 
   it("records no count on Heading in, which still warns", async () => {
     const made = await boat();
-    const [first] = made.bookingIds as [string, string];
+    const [first] = made.bookingIds;
     await made.say(first, "after_dive_2", "boarded");
     const { outcome, latest } = await sayHome(made, "heading_in");
     expect(latest).toMatchObject({ stage: "heading_in", notCounted: null });

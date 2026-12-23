@@ -201,7 +201,7 @@ test.describe("before the player has run", () => {
           "recap",
           "review",
         ] as const
-      ).map((id) => diverTranslator("en-US")(`marketing.home.steps.${id}.title` as never)),
+      ).map((id) => diverTranslator("en-US")(`marketing.home.steps.${id}.title`)),
     ]);
     // Each screen is named for a screen reader by a label the caller resolves from the bundle.
     const list = stepsBand.locator("ol[data-walk-list]");
@@ -315,7 +315,7 @@ test("the walkthrough's bar fills as the clock, and holding the screen freezes i
     .click();
   const fill = walk.locator("[data-walk-controls] ~ div > button > span > span").last();
   const filled = async () =>
-    Number.parseFloat((await fill.evaluate((el) => (el as HTMLElement).style.transform)).slice(7));
+    Number.parseFloat((await fill.evaluate((el) => el.style.transform)).slice(7));
   await expect.poll(filled).toBeGreaterThan(0);
   const box = await walk.locator("[data-walk-frame]:visible").first().boundingBox();
   if (!box) throw new Error("no screen to hold");
@@ -340,7 +340,7 @@ test("the walkthrough's three doors open the demo as the desk, the boat and the 
   expect(
     await doors
       .locator("input[name='role']")
-      .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value)),
+      .evaluateAll((inputs) => inputs.map((input) => input.getAttribute("value"))),
   ).toEqual(["divemaster", "captain", "diver"]);
 });
 
@@ -634,7 +634,7 @@ test("/product holds one primary per screen across both of its doors", async ({ 
   // The hero and the close keep the page's original tag; `product-index` stays registered, unused.
   const tags = await main
     .locator('input[name="source"]')
-    .evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value).sort());
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("value")).sort());
   expect(tags).toEqual(["product", "product"]);
 });
 
@@ -803,7 +803,7 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   // Two positions, each tagged for itself, asserted as a list: the page total is what the split stops.
   const aboutTags = await aboutMain
     .locator('input[name="source"]')
-    .evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value));
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("value")));
   expect(aboutTags).toEqual(["about-rules", "about-closing"]);
 
   // One primary per screen with a second door on the page; every enabled button in `<main>` is a demo
@@ -1578,9 +1578,8 @@ test.describe("with Accept-Language: es", () => {
     }) => {
       await page.addInitScript(
         (markers: string[]) => {
-          const recorder = window as unknown as { __englishBodyEverSeen?: string[] };
           const seen: string[] = [];
-          recorder.__englishBodyEverSeen = seen;
+          window.__englishBodyEverSeen = seen;
           const look = () => {
             const text = document.body?.textContent ?? "";
             for (const marker of markers) {
@@ -1602,10 +1601,7 @@ test.describe("with Accept-Language: es", () => {
       // Rendered in the reader's language: anything recorded was on screen before this.
       const heading = "heading" in copy ? copy.heading : copy.spanish;
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      const seen = await page.evaluate(
-        () =>
-          (window as unknown as { __englishBodyEverSeen?: string[] }).__englishBodyEverSeen ?? [],
-      );
+      const seen = await page.evaluate(() => window.__englishBodyEverSeen ?? []);
       expect(seen, `${path} painted default-locale body copy before its own`).toEqual([]);
     });
   }

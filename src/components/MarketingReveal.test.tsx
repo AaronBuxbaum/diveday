@@ -5,6 +5,11 @@ import path from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  aMediaQueryList,
+  anIntersectionEntry,
+  anIntersectionObserver,
+} from "@/test/browser-doubles";
+import {
   MarketingHeroMotion,
   MarketingReveal,
   MarketingSectionMotion,
@@ -46,7 +51,10 @@ function stubIntersectionObserver(): Observed {
   class Stub {
     constructor(callback: IntersectionObserverCallback) {
       state.fire = (entries) =>
-        callback(entries as unknown as IntersectionObserverEntry[], this as never);
+        callback(
+          entries.map((entry) => anIntersectionEntry(entry.target, entry.isIntersecting)),
+          anIntersectionObserver(),
+        );
     }
     observe(target: Element) {
       state.targets.push(target);
@@ -70,7 +78,7 @@ function placeSections(tops: number[]) {
   const main = document.createElement("main");
   for (const top of tops) {
     const section = document.createElement("section");
-    section.getBoundingClientRect = () => ({ top, bottom: top + 100, height: 100 }) as DOMRect;
+    section.getBoundingClientRect = () => new DOMRect(0, top, 0, 100);
     main.append(section);
   }
   document.body.append(main);
@@ -82,10 +90,7 @@ beforeEach(() => {
   // A 800px viewport, and no reader asking for stillness. Both are read at
   // mount and both change which branch the effect takes.
   vi.stubGlobal("innerHeight", 800);
-  vi.stubGlobal(
-    "matchMedia",
-    (query: string) => ({ matches: false, media: query }) as MediaQueryList,
-  );
+  vi.stubGlobal("matchMedia", (query: string) => aMediaQueryList(query, false));
 });
 
 afterEach(() => {
@@ -142,10 +147,8 @@ describe("the marketing section reveal", () => {
    */
   it("withholds nothing at all when the reader asked for no motion", () => {
     const observer = stubIntersectionObserver();
-    vi.stubGlobal(
-      "matchMedia",
-      (query: string) =>
-        ({ matches: query.includes("reduced-motion"), media: query }) as MediaQueryList,
+    vi.stubGlobal("matchMedia", (query: string) =>
+      aMediaQueryList(query, query.includes("reduced-motion")),
     );
     const sections = placeSections([200, 1400]);
 
@@ -192,8 +195,7 @@ describe("the hero's motion, which is the other polarity", () => {
  * quietly otherwise.
  */
 describe("the capture's own guard against a blank chapter", () => {
-  const read = (file: string) =>
-    readFile(path.join(process.cwd(), file), "utf8") as Promise<string>;
+  const read = (file: string) => readFile(path.join(process.cwd(), file), "utf8");
 
   it("names the one class that photographs as nothing", async () => {
     const spec = await read("e2e/visual-harness.ts");
@@ -291,10 +293,8 @@ describe("the signal the camera waits on", () => {
 
   it("says so for a reader who asked for no motion", () => {
     stubIntersectionObserver();
-    vi.stubGlobal(
-      "matchMedia",
-      (query: string) =>
-        ({ matches: query.includes("reduced-motion"), media: query }) as MediaQueryList,
+    vi.stubGlobal("matchMedia", (query: string) =>
+      aMediaQueryList(query, query.includes("reduced-motion")),
     );
     placeSections([1400]);
 
@@ -329,7 +329,7 @@ describe("the signal the camera waits on", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
-      return this.textContent === "Below" ? ({ top: 1400 } as DOMRect) : below.call(this);
+      return this.textContent === "Below" ? new DOMRect(0, 1400, 0, 0) : below.call(this);
     });
 
     const { container } = render(
@@ -351,8 +351,7 @@ describe("the signal the camera waits on", () => {
 });
 
 describe("the capture waits for that signal, and bounds every pass", () => {
-  const readSpec = () =>
-    readFile(path.join(process.cwd(), "e2e/visual-harness.ts"), "utf8") as Promise<string>;
+  const readSpec = () => readFile(path.join(process.cwd(), "e2e/visual-harness.ts"), "utf8");
 
   it("waits for the page to finish deciding before it scrolls past", async () => {
     const spec = await readSpec();

@@ -194,7 +194,8 @@ describe("CSV inspection and untrusted options", () => {
   ])("refuses malformed options even for nonCSV input: %o", (options) => {
     expect(() => validateComputerParseOptions(options)).toThrow("invalid_options");
     const xml = new Uint8Array(readFileSync(`${import.meta.dirname}/fixtures/si.uddf`));
-    expect(() => parseComputerFile(xml, options as never)).toThrow("invalid_options");
+    // @ts-expect-error options no form can post
+    expect(() => parseComputerFile(xml, options)).toThrow("invalid_options");
   });
   it("accepts absent options and copies well-formed choices", () => {
     expect(validateComputerParseOptions(undefined)).toEqual({});

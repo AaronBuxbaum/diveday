@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { text } from "@/test/narrow";
 import {
   type CloudWatchLogsSink,
   flushLogs,
@@ -142,7 +143,7 @@ describe("the CloudWatch log shipper", () => {
     }
 
     expect(console.warn).toHaveBeenCalledTimes(1);
-    const reported = JSON.parse(vi.mocked(console.warn).mock.calls[0]?.[0] as string);
+    const reported = JSON.parse(text(vi.mocked(console.warn).mock.calls[0]?.[0]));
     expect(reported).toMatchObject({
       event: "cloudwatch_shipper.flush_failed",
       error: "AccessDeniedException",
@@ -173,7 +174,7 @@ describe("the CloudWatch log shipper", () => {
     expect(
       vi
         .mocked(console.warn)
-        .mock.calls.map((call) => JSON.parse(call[0] as string).event)
+        .mock.calls.map((call) => JSON.parse(text(call[0])).event)
         .filter((event) => event === "cloudwatch_shipper.disabled"),
     ).toHaveLength(1);
   });
@@ -216,7 +217,7 @@ describe("the CloudWatch log shipper", () => {
     expect(shipped).not.toContain(line("burst-1000"));
     const overflow = shipped.filter((message) => message.includes("buffer_overflow"));
     expect(overflow).toHaveLength(1);
-    expect(JSON.parse(overflow[0] as string)).toMatchObject({
+    expect(JSON.parse(text(overflow[0]))).toMatchObject({
       event: "cloudwatch_shipper.buffer_overflow",
       level: "warn",
       dropped: 400,

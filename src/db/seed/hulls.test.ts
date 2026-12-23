@@ -48,22 +48,22 @@ describe("freeHull", () => {
   it("passes over a hull another departure has out in those hours", async () => {
     const [first, second] = await fleetByName();
     const window = aMorning(901);
-    await outOn(first as string, window);
+    await outOn(first, window);
     expect(await freeHull(ctx.db, ctx.shop.id, window)).toBe(second);
   });
 
   it("does not count a cancelled or deleted departure as having the hull out", async () => {
     const [first] = await fleetByName();
     const window = aMorning(902);
-    await outOn(first as string, window, { status: "cancelled", cancelledAt: nowDate() });
-    await outOn(first as string, window, { deletedAt: nowDate() });
+    await outOn(first, window, { status: "cancelled", cancelledAt: nowDate() });
+    await outOn(first, window, { deletedAt: nowDate() });
     expect(await freeHull(ctx.db, ctx.shop.id, window)).toBe(first);
   });
 
   it("lets a hull back-to-back with another departure go out", async () => {
     const [first] = await fleetByName();
     const window = aMorning(903);
-    await outOn(first as string, {
+    await outOn(first, {
       startsAt: new Date(window.startsAt.getTime() - 4 * HOUR_MS),
       endsAt: window.startsAt,
     });
@@ -79,17 +79,11 @@ describe("freeHull", () => {
 
   it("never offers a deleted boat", async () => {
     const [first, second] = await fleetByName();
-    await ctx.db
-      .update(boats)
-      .set({ deletedAt: nowDate() })
-      .where(eq(boats.id, first as string));
+    await ctx.db.update(boats).set({ deletedAt: nowDate() }).where(eq(boats.id, first));
     try {
       expect(await freeHull(ctx.db, ctx.shop.id, aMorning(905))).toBe(second);
     } finally {
-      await ctx.db
-        .update(boats)
-        .set({ deletedAt: null })
-        .where(eq(boats.id, first as string));
+      await ctx.db.update(boats).set({ deletedAt: null }).where(eq(boats.id, first));
     }
   });
 });

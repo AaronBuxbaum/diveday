@@ -8,6 +8,7 @@ import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeCheckout, fakePromotions } from "@/test/fakes";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import {
+  type CreateShopPromoInput,
   createShopPromoCode,
   deleteShopPromoCode,
   getRedeemableShopPromo,
@@ -82,12 +83,15 @@ async function redemptionsOf(
     .orderBy(checkoutsOfEitherPurpose.completedAt, checkoutsOfEitherPurpose.id);
 }
 
-function promoInput(shopId: string, overrides: Record<string, unknown> = {}) {
+function promoInput(
+  shopId: string,
+  overrides: Partial<CreateShopPromoInput> = {},
+): CreateShopPromoInput {
   return {
     shopId,
     code: "reef20",
     discountPercent: 20,
-    scope: "all" as const,
+    scope: "all",
     ...overrides,
   };
 }
@@ -635,7 +639,7 @@ describe("redemption recording", () => {
 });
 
 /** A promo row stuck failed — Stripe refused the first attempt. */
-async function failedPromoContext(overrides: Record<string, unknown> = {}) {
+async function failedPromoContext(overrides: Partial<CreateShopPromoInput> = {}) {
   const { db, shop } = await promoContext();
   await createShopPromoCode(
     db,
@@ -646,7 +650,7 @@ async function failedPromoContext(overrides: Record<string, unknown> = {}) {
       },
     }),
   );
-  const promo = await promoNamed(db, shop.id, (overrides.code as string | undefined) ?? "REEF20");
+  const promo = await promoNamed(db, shop.id, overrides.code ?? "REEF20");
   return { db, shop, promo };
 }
 

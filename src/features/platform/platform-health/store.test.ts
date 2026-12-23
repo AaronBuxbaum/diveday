@@ -15,10 +15,17 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "a-cron-secret");
 });
 
-function readings(reading: SignalReading) {
-  return Object.fromEntries(PLATFORM_SIGNALS.map((id) => [id, reading])) as Parameters<
-    typeof recordPlatformSignals
-  >[1];
+function readings(reading: SignalReading): Parameters<typeof recordPlatformSignals>[1] {
+  return {
+    cloudwatch_alarms: reading,
+    critical_advisories: reading,
+    infra_drift: reading,
+    last_dump: reading,
+    pending_approvals: reading,
+    restore_drill: reading,
+    scheduled_workflows: reading,
+    sentry_issues: reading,
+  };
 }
 
 async function pass(healthy: boolean, run = async () => ({})) {

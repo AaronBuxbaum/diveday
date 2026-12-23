@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   DIETARY_NOTE_RETENTION_DAYS,
   dietaryNoteCutoff,
   PRUNE_BATCH_LIMIT,
   RETENTION_DAYS,
-  type RetainedTable,
   retentionCutoff,
   retentionWindowsOutlastStripeRetries,
   STRIPE_WEBHOOK_RETRY_DAYS,
@@ -35,7 +35,7 @@ describe("retention windows", () => {
   });
 
   it("keeps positive whole-day windows except pending proof with no post-expiry grace", () => {
-    const tables = Object.keys(RETENTION_DAYS) as RetainedTable[];
+    const tables = keysOf(RETENTION_DAYS);
     expect(tables.length).toBeGreaterThan(0);
     for (const table of tables) {
       if (table === "account_sign_in_challenges" || table === "account_passkey_challenges")
@@ -50,7 +50,7 @@ describe("retention windows", () => {
   it("keeps the local money ledger longest", () => {
     // Incident reports are records kept on the same seven-year horizon, not a
     // trail (ADR 20261012-incident-reports); the next test holds them to it.
-    const others = (Object.keys(RETENTION_DAYS) as RetainedTable[]).filter(
+    const others = keysOf(RETENTION_DAYS).filter(
       (table) => table !== "booking_payment_events" && table !== "incident_reports",
     );
     for (const table of others) {

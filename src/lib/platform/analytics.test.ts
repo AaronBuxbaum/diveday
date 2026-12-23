@@ -1,6 +1,7 @@
 import type { BeforeSend } from "@vercel/analytics/server";
 import { track as vercelTrack } from "@vercel/analytics/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { callArgs } from "@/test/mock-calls";
 import { type AnalyticsEvent, type Tracker, trackEvent } from "./analytics";
 
 // The default tracker is the only path that touches the network; stubbing it
@@ -16,8 +17,9 @@ vi.mock("@vercel/analytics/server", () => ({ track: vi.fn() }));
 const redaction = { beforeSend: expect.any(Function) };
 
 /** Pull the `beforeSend` a tracker was handed, so a test can run it. */
-function hookFrom(tracker: { mock: { calls: unknown[][] } }): BeforeSend {
-  const options = tracker.mock.calls[0]?.[2] as { beforeSend: BeforeSend };
+function hookFrom(tracker: Mock<Tracker>): BeforeSend {
+  const [, , options] = callArgs(tracker);
+  if (!options) throw new Error("the tracker was handed no options");
   return options.beforeSend;
 }
 
@@ -105,7 +107,7 @@ describe("trackEvent", () => {
    */
   describe("the beforeSend hook it hands the SDK", () => {
     it("redacts a capability URL down to its route", async () => {
-      const tracker = vi.fn();
+      const tracker = vi.fn<Tracker>();
       await trackEvent({ name: "waiver_signed" }, tracker);
       expect(hookFrom(tracker)({ type: "event", url: "https://dive.day/waivers/tok" })).toEqual({
         type: "event",
@@ -117,7 +119,7 @@ describe("trackEvent", () => {
       // The `?booking=<token>` confirmation URL is not path-shaped, and the
       // SDK's own fallback is the `Referer` header — which the old
       // request-context shim could not see at all.
-      const tracker = vi.fn();
+      const tracker = vi.fn<Tracker>();
       await trackEvent({ name: "booking_cancelled", source: "diver" }, tracker);
       expect(
         hookFrom(tracker)({ type: "event", url: "https://dive.day/s/blue-mantis?booking=tok" }),
@@ -125,7 +127,7 @@ describe("trackEvent", () => {
     });
 
     it("leaves an ordinary page URL alone", async () => {
-      const tracker = vi.fn();
+      const tracker = vi.fn<Tracker>();
       await trackEvent({ name: "setup_requested", source: "pricing" }, tracker);
       expect(hookFrom(tracker)({ type: "event", url: "https://dive.day/pricing" })).toEqual({
         type: "event",
@@ -138,7 +140,7 @@ describe("trackEvent", () => {
       // implementation: `null` is how the hook says "send nothing", and losing
       // a count is cheaper than shipping a live waiver token to an ad platform.
       // `redactCapabilityUrl` does not throw today, so this is forced.
-      const tracker = vi.fn();
+      const tracker = vi.fn<Tracker>();
       await trackEvent({ name: "waiver_signed" }, tracker);
       const hook = hookFrom(tracker);
       const hostile = {
@@ -152,7 +154,7 @@ describe("trackEvent", () => {
   });
 
   it("carries the funnel source on both halves of the marketing funnel", async () => {
-    const tracker = vi.fn();
+    const tracker = vi.fn<Tracker>();
     await trackEvent({ name: "demo_entered", source: "pricing", role: "captain" }, tracker);
     await trackEvent({ name: "setup_requested", source: "pricing" }, tracker);
     expect(tracker.mock.calls).toEqual([
@@ -162,7 +164,7 @@ describe("trackEvent", () => {
   });
 
   it("carries the refusal reason for a blocked booking, the confusion signal", async () => {
-    const tracker = vi.fn();
+    const tracker = vi.fn<Tracker>();
     await trackEvent(
       { name: "booking_blocked", source: "diver", reason: "course_prerequisite" },
       tracker,
@@ -175,7 +177,7 @@ describe("trackEvent", () => {
   });
 
   it("carries which schedule builder mutation ran and how it landed", async () => {
-    const tracker = vi.fn();
+    const tracker = vi.fn<Tracker>();
     await trackEvent(
       { name: "schedule_builder_action", action: "move", outcome: "already_sailed" },
       tracker,
@@ -188,7 +190,7 @@ describe("trackEvent", () => {
   });
 
   it("distinguishes an automatic cancellation refund from a staff-run one", async () => {
-    const tracker = vi.fn();
+    const tracker = vi.fn<Tracker>();
     await trackEvent({ name: "refund_issued", auto: true, status: "refunded" }, tracker);
     await trackEvent({ name: "refund_issued", auto: false, status: "manual" }, tracker);
     expect(tracker.mock.calls).toEqual([
@@ -198,7 +200,7 @@ describe("trackEvent", () => {
   });
 
   it("records the trip packet button from the Overview surface", async () => {
-    const tracker = vi.fn();
+    const tracker = vi.fn<Tracker>();
     await trackEvent({ name: "trip_print_pdf_clicked", surface: "trip_overview" }, tracker);
     expect(tracker).toHaveBeenCalledWith(
       "trip_print_pdf_clicked",
@@ -213,7 +215,7 @@ describe("trackEvent", () => {
    * question is how big a day a shop prints, never which boats were on it.
    */
   it("records the paper day with its size and no identity", async () => {
-    const tracker = vi.fn();
+    const tracker = vi.fn<Tracker>();
     await trackEvent({ name: "day_print_opened", surface: "day_spine", departures: 4 }, tracker);
     expect(tracker).toHaveBeenCalledWith(
       "day_print_opened",

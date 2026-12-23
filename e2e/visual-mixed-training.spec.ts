@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openAddAGuest } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -20,9 +21,7 @@ test.describe("mixed training advisory", () => {
     page,
     request,
   }) => {
-    const { mixedTraining } = (await seedFacts(request, ["mixedTraining"])) as {
-      mixedTraining: { tripId: string; otherTripId: string };
-    };
+    const mixedTraining = factValue(await seedFacts(request, ["mixedTraining"]), "mixedTraining");
     await page.goto(`/shop/blue-mantis/trips/${mixedTraining.tripId}`);
     // The advisory is about who to add, so it sits in Add a guest.
     await openAddAGuest(page);

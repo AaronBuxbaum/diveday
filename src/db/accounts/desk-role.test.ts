@@ -12,7 +12,8 @@ import {
   setTripCrew,
 } from "@/db/trips/trips";
 import { seatStandingCrew } from "@/db/trips/trips-crew-standing";
-import { PERMISSIONS, type Permission, type Role } from "@/lib/accounts/authz";
+import { PERMISSIONS, type Role } from "@/lib/accounts/authz";
+import { keysOf } from "@/lib/platform/typed-record";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -48,7 +49,7 @@ describe("the front desk role", () => {
   it("holds exactly the counter's permissions, read live", async () => {
     const desk = await deskHire();
     const held = [];
-    for (const permission of Object.keys(PERMISSIONS) as Permission[]) {
+    for (const permission of keysOf(PERMISSIONS)) {
       if (await canPerson(ctx.db, ctx.shop.id, desk, permission)) held.push(permission);
     }
     expect(held.sort()).toEqual([

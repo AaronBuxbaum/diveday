@@ -1,4 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
+import { z } from "zod";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openTripAbout, tripPathByTitle } from "./helpers";
 
@@ -7,21 +8,23 @@ signedInAsOwner();
 const SHOP = "blue-mantis";
 const CREW = "Marcus Webb";
 
-type Preview = {
-  pending: number;
-  notification: {
-    kind: string;
-    changes: { change: string; tripTitle: string }[];
-  } | null;
-};
+const previewAnswer = z.object({
+  pending: z.number(),
+  notification: z
+    .object({
+      kind: z.string(),
+      changes: z.array(z.object({ change: z.string(), tripTitle: z.string() })),
+    })
+    .nullable(),
+});
 
 /** What the hourly pass would tell this person right now, sending nothing. */
-async function preview(request: APIRequestContext, personName: string): Promise<Preview> {
+async function preview(request: APIRequestContext, personName: string) {
   const response = await request.post("/api/test/crew-notices", {
     data: { shopSlug: SHOP, personName },
   });
   expect(response.ok()).toBe(true);
-  return (await response.json()) as Preview;
+  return previewAnswer.parse(await response.json());
 }
 
 /**

@@ -68,7 +68,7 @@ describe("tideWindowAt", () => {
   });
 
   it("does not care what order the predictions arrive in", () => {
-    const shuffled = [DAY[3], DAY[0], DAY[4], DAY[1], DAY[2]] as TidePrediction[];
+    const shuffled: TidePrediction[] = [DAY[3], DAY[0], DAY[4], DAY[1], DAY[2]];
     expect(tideWindowAt(shuffled, new Date("2026-07-21T03:30:00Z"))?.phase).toBe("flood");
   });
 

@@ -25,16 +25,16 @@ const reef = {
   endsAt: new Date("2026-08-01T15:00:00.000Z"),
 };
 
-const confirmation = {
+const confirmation: Notification = {
   kind: "booking_confirmation",
   ...ids,
   ...reef,
   to: "nora@dive.day",
   locale: "en-US",
   startsAt: new Date("2026-08-01T12:00:00.000Z"),
-} as Notification;
+};
 
-const rescheduled = {
+const rescheduled: Notification = {
   kind: "trip_rescheduled",
   ...ids,
   ...reef,
@@ -43,13 +43,13 @@ const rescheduled = {
   previousStartsAt: new Date("2026-08-01T12:00:00.000Z"),
   startsAt: new Date("2026-08-01T14:00:00.000Z"),
   revision: 2,
-} as Notification;
+};
 
-const placeOnly = {
+const placeOnly: Notification = {
   ...rescheduled,
   startsAt: new Date("2026-08-01T12:00:00.000Z"),
   meetingPoint: { label: "Dock 4" },
-} as Notification;
+};
 
 const monday = {
   kind: "weekly_digest",

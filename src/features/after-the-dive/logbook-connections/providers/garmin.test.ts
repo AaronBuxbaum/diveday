@@ -3,6 +3,7 @@ import type {
   LogbookProviderConfig,
   LogbookTokens,
 } from "@/features/after-the-dive/logbook-connections/provider";
+import { instance } from "@/test/narrow";
 import { garminProvider } from "./garmin";
 
 const config: LogbookProviderConfig = {
@@ -50,7 +51,8 @@ describe("Garmin documented partner OAuth", () => {
       const fetcher = vi.fn<typeof fetch>();
       await expect(
         garminProvider.exchangeCode(
-          { ...config, garminTokenHost: host as LogbookProviderConfig["garminTokenHost"] },
+          // @ts-expect-error a host outside the two approved ones
+          { ...config, garminTokenHost: host },
           { code: "code", codeVerifier: verifier },
           fetcher,
         ),
@@ -79,7 +81,7 @@ describe("Garmin documented partner OAuth", () => {
       const [url, init] = fetcher.mock.calls[0];
       expect(url).toBe(`https://${host}.garmin.com/di-oauth2-service/oauth/token`);
       expect(init).toMatchObject({ method: "POST", redirect: "error", cache: "no-store" });
-      expect(Object.fromEntries(init?.body as URLSearchParams)).toEqual({
+      expect(Object.fromEntries(instance(init?.body, URLSearchParams))).toEqual({
         grant_type: "authorization_code",
         client_id: "client",
         client_secret: config.clientSecret,
@@ -106,7 +108,7 @@ describe("Garmin documented partner OAuth", () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(response));
     const updated = await garminProvider.refresh(config, { refreshToken: "old-refresh" }, fetcher);
     expect(updated.refreshToken).toBe("rotated-refresh");
-    expect(Object.fromEntries(fetcher.mock.calls[0][1]?.body as URLSearchParams)).toEqual({
+    expect(Object.fromEntries(instance(fetcher.mock.calls[0][1]?.body, URLSearchParams))).toEqual({
       grant_type: "refresh_token",
       client_id: "client",
       client_secret: config.clientSecret,

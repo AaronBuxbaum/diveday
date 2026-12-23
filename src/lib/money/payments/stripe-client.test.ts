@@ -3,6 +3,7 @@ import {
   checkoutProviderFromEnvironment,
   invoicingProviderFromEnvironment,
 } from "@/db/money/stripe-providers";
+import { firstFetchCall } from "@/test/fetch-calls";
 import {
   NO_ERROR_BODY,
   STRIPE_REQUEST_TIMEOUT_MS,
@@ -11,8 +12,6 @@ import {
   stripeRefused,
   stripeRequest,
 } from "./stripe-client";
-
-type FetchCall = [string, RequestInit & { headers: Record<string, string> }];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -55,9 +54,9 @@ afterEach(() => {
 
 describe("what goes on the wire", () => {
   it("sends the call's own key, the connected account and the idempotency key, as a form", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(json({ id: "re_1" }));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ id: "re_1" }));
     await expect(stripeRequest("sk_test_one", fetchImpl, refund)).resolves.toEqual({ id: "re_1" });
-    const [url, init] = fetchImpl.mock.calls[0] as FetchCall;
+    const { url, init } = firstFetchCall(fetchImpl);
     expect(url).toBe("https://api.stripe.com/v1/refunds");
     expect(init.method).toBe("POST");
     expect(init.headers).toMatchObject({
@@ -70,11 +69,11 @@ describe("what goes on the wire", () => {
   });
 
   it("chooses the key per call, so a test key and a live key never share a client", async () => {
-    const fetchImpl = vi.fn().mockImplementation(async () => json({ id: "re_1" }));
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => json({ id: "re_1" }));
     await stripeRequest("sk_test_demo", fetchImpl, refund);
     await stripeRequest("sk_live_shop", fetchImpl, refund);
-    const keys = (fetchImpl.mock.calls as FetchCall[]).map(
-      ([, init]) => init.headers.Authorization,
+    const keys = fetchImpl.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get("Authorization"),
     );
     expect(keys).toEqual(["Bearer sk_test_demo", "Bearer sk_live_shop"]);
   });
@@ -85,26 +84,24 @@ describe("what goes on the wire", () => {
    * to a shape the fixtures were not captured at (`stripe-api-version.test.ts`).
    */
   it("names no API version, so Stripe answers at the account's default", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(json({ id: "re_1" }));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ id: "re_1" }));
     await stripeRequest("sk_test_one", fetchImpl, refund);
-    const [, init] = fetchImpl.mock.calls[0] as FetchCall;
-    expect(Object.keys(init.headers).map((name) => name.toLowerCase())).not.toContain(
-      "stripe-version",
-    );
-    expect(init.headers["X-Stripe-Client-Telemetry"]).toBeUndefined();
+    const { init } = firstFetchCall(fetchImpl);
+    expect([...new Headers(init.headers).keys()]).not.toContain("stripe-version");
+    expect(new Headers(init.headers).get("X-Stripe-Client-Telemetry")).toBeNull();
   });
 
   it("describes nothing about the host: no runtime description, a plain User-Agent", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(json({ id: "re_1" }));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ id: "re_1" }));
     await stripeRequest("sk_test_one", fetchImpl, refund);
-    const [, init] = fetchImpl.mock.calls[0] as FetchCall;
-    const names = Object.keys(init.headers).map((name) => name.toLowerCase());
+    const { init } = firstFetchCall(fetchImpl);
+    const names = [...new Headers(init.headers).keys()];
     expect(names).not.toContain("x-stripe-client-user-agent");
-    expect(init.headers["User-Agent"]).toBe("DiveDay");
+    expect(new Headers(init.headers).get("User-Agent")).toBe("DiveDay");
   });
 
   it("sends the OAuth calls to the Connect host", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(json({ stripe_user_id: "acct_1" }));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ stripe_user_id: "acct_1" }));
     await stripeRequest("sk_test_one", fetchImpl, {
       method: "POST",
       path: "/oauth/token",
@@ -152,7 +149,7 @@ describe("retries", () => {
   it.each(["ECONNRESET", "EPIPE"] as const)(
     "never resends a mutation whose connection closed (%s)",
     async (code) => {
-      const fetchImpl = vi.fn().mockRejectedValue(closedConnection(code));
+      const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(closedConnection(code));
       const error = await rejection(stripeRequest("sk_test_one", fetchImpl, refund));
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       expect(stripeAnsweredStatus(error)).toBeNull();
@@ -161,7 +158,7 @@ describe("retries", () => {
 
   it("never resends when the reset arrives the way undici reports it, on the cause", async () => {
     const undici = new TypeError("fetch failed", { cause: closedConnection("ECONNRESET") });
-    const fetchImpl = vi.fn().mockRejectedValue(undici);
+    const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(undici);
     const error = await rejection(stripeRequest("sk_test_one", fetchImpl, refund));
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(stripeAnsweredStatus(error)).toBeNull();
@@ -179,7 +176,7 @@ describe("retries", () => {
 
 describe("telling an answer from silence", () => {
   it("reads a refusal's status and its code and type, never its message", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
       json(
         {
           error: {
@@ -205,7 +202,9 @@ describe("telling an answer from silence", () => {
    */
   it("never reads a non-2xx as a success, whatever its body", async () => {
     for (const body of [JSON.stringify({ id: "re_1" }), "<html>Bad gateway</html>", ""]) {
-      const fetchImpl = vi.fn().mockResolvedValue(new Response(body, { status: 502 }));
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(body, { status: 502 }));
       const error = await rejection(stripeRequest("sk_test_one", fetchImpl, refund));
       expect(stripeAnsweredStatus(error)).toBe(502);
       expect(stripeErrorTokens(error).type).toBeUndefined();
@@ -214,14 +213,16 @@ describe("telling an answer from silence", () => {
   });
 
   it("calls a 2xx that is not JSON no answer, since Stripe may have acted", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response("not json", { status: 200 }));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("not json", { status: 200 }));
     expect(
       stripeAnsweredStatus(await rejection(stripeRequest("sk", fetchImpl, refund))),
     ).toBeNull();
   });
 
   it("calls a thrown fetch no answer", async () => {
-    const fetchImpl = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+    const fetchImpl = vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed"));
     expect(
       stripeAnsweredStatus(await rejection(stripeRequest("sk", fetchImpl, refund))),
     ).toBeNull();
@@ -336,7 +337,6 @@ describe("what an error status after a mutation means", () => {
   };
   const invoice = { id: "in_1", status: "paid", total: 1_000, payment_intent: "pi_1" };
   const env = { STRIPE_SECRET_KEY: "sk_test_x" };
-  const asFetch = (fetchImpl: unknown) => fetchImpl as typeof fetch;
 
   const operations: Array<[string, (answer: () => Response) => Promise<{ status: string }>]> = [
     [
@@ -344,7 +344,7 @@ describe("what an error status after a mutation means", () => {
       (answer) =>
         checkoutProviderFromEnvironment(
           env,
-          asFetch(vi.fn().mockResolvedValueOnce(json(session)).mockResolvedValueOnce(answer())),
+          vi.fn().mockResolvedValueOnce(json(session)).mockResolvedValueOnce(answer()),
         ).refundCheckoutSession("acct_123", "cs_1", "intent-1"),
     ],
     [
@@ -352,7 +352,7 @@ describe("what an error status after a mutation means", () => {
       (answer) =>
         invoicingProviderFromEnvironment(
           env,
-          asFetch(vi.fn().mockResolvedValueOnce(json(invoice)).mockResolvedValueOnce(answer())),
+          vi.fn().mockResolvedValueOnce(json(invoice)).mockResolvedValueOnce(answer()),
         ).refundInvoice("acct_123", "in_1", "intent-1"),
     ],
     [
@@ -360,13 +360,11 @@ describe("what an error status after a mutation means", () => {
       (answer) =>
         invoicingProviderFromEnvironment(
           env,
-          asFetch(
-            vi
-              .fn()
-              .mockResolvedValueOnce(json({ id: "cus_1" }))
-              .mockResolvedValueOnce(json({ id: "ii_1" }))
-              .mockResolvedValueOnce(answer()),
-          ),
+          vi
+            .fn()
+            .mockResolvedValueOnce(json({ id: "cus_1" }))
+            .mockResolvedValueOnce(json({ id: "ii_1" }))
+            .mockResolvedValueOnce(answer()),
         ).createInvoice({
           stripeAccountId: "acct_123",
           customerEmail: "diver@example.com",

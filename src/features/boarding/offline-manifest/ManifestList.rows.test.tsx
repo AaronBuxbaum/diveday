@@ -72,7 +72,7 @@ describe("nothing saved to show", () => {
       [{ ...copy(), snapshot: { ...copy().snapshot, manifests: [] } }],
     ],
   ])("says so when %s, with the way back", (_, saved) => {
-    list(saved as OfflineManifestEnvelope[] | null);
+    list(saved);
     expect(
       screen.getByRole("heading", { name: t("shared.offlineManifest.list.headingEmpty") }),
     ).toBeVisible();

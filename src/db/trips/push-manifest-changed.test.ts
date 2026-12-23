@@ -4,6 +4,7 @@ import { pushSubscriptions, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
+import { record, text } from "@/test/narrow";
 
 // Mocked at the transport boundary: everything above it (claiming, coalescing,
 // locale resolution, pruning) is the real code under test.
@@ -74,9 +75,9 @@ describe("pushManifestChanged", () => {
       tripId: trip.id,
       url: `/shop/${shop.slug}/trips/${trip.id}/manifest`,
     });
-    const words = payload as { title: string; body: string };
-    expect(words.title.length).toBeGreaterThan(0);
-    expect(words.body.length).toBeGreaterThan(0);
+    const words = record(payload);
+    expect(text(words.title).length).toBeGreaterThan(0);
+    expect(text(words.body).length).toBeGreaterThan(0);
   });
 
   it("deletes a subscription the push service reports as gone", async () => {

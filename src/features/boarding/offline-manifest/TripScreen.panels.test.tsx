@@ -188,9 +188,9 @@ describe("what sits in More", () => {
     const setMeetingDay = vi.fn();
     const view = derived((copy) => {
       copy.snapshot.rollCallMeetingDays = [
-        { startsAt: "2026-08-01T12:00:00.000Z" },
-        { startsAt: "2026-08-02T12:00:00.000Z" },
-      ] as never;
+        { startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-08-01T16:00:00.000Z" },
+        { startsAt: "2026-08-02T12:00:00.000Z", endsAt: "2026-08-02T16:00:00.000Z" },
+      ];
     });
     screenFor(view, { ctx: { ...controls(), setMeetingDay } });
     more();
@@ -201,7 +201,9 @@ describe("what sits in More", () => {
     cleanup();
     screenFor(
       derived((copy) => {
-        copy.snapshot.rollCallMeetingDays = [{ startsAt: "2026-08-01T12:00:00.000Z" }] as never;
+        copy.snapshot.rollCallMeetingDays = [
+          { startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-08-01T16:00:00.000Z" },
+        ];
       }),
     );
     more();
@@ -215,9 +217,9 @@ describe("what sits in More", () => {
   it("shows the day the crew chose", () => {
     const view = derived((copy) => {
       copy.snapshot.rollCallMeetingDays = [
-        { startsAt: "2026-08-01T12:00:00.000Z" },
-        { startsAt: "2026-08-02T12:00:00.000Z" },
-      ] as never;
+        { startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-08-01T16:00:00.000Z" },
+        { startsAt: "2026-08-02T12:00:00.000Z", endsAt: "2026-08-02T16:00:00.000Z" },
+      ];
     });
     screenFor(view, { ctx: { ...controls(), selectedMeetingDay: 1 } });
     more();

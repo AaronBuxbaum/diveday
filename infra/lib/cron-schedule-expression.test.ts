@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { eventBridgeCron } from "./infra-stack";
 
 describe("eventBridgeCron", () => {
@@ -20,9 +21,9 @@ describe("eventBridgeCron", () => {
   });
 
   it("converts every entry of config/crons.json", () => {
-    const { crons } = JSON.parse(readFileSync("config/crons.json", "utf8")) as {
-      crons: { schedule: string }[];
-    };
+    const { crons } = z
+      .object({ crons: z.array(z.object({ schedule: z.string() })) })
+      .parse(JSON.parse(readFileSync("config/crons.json", "utf8")));
     expect(crons.length).toBeGreaterThan(10);
     for (const { schedule } of crons) expect(eventBridgeCron(schedule)).toMatch(/^cron\(.+ \*\)$/);
   });

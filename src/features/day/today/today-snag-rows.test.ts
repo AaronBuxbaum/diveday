@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { ShopOpenSnag } from "@/features/crew-and-boats/boat-snags";
 import type { TodayAction } from "./today";
 import { NOW, rowsContext } from "./today-rows-test-fixtures";
 import { pushBoatSnagRows } from "./today-snag-rows";
 
-function rows(boatSnags: readonly Record<string, unknown>[]): TodayAction[] {
+function rows(boatSnags: ShopOpenSnag[]): TodayAction[] {
   const actions: TodayAction[] = [];
   pushBoatSnagRows(actions, rowsContext({ boatSnags }));
   return actions;

@@ -10,6 +10,7 @@ import {
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { record } from "@/test/narrow";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordShopBackupDestination } from "./destination-store";
 import { runShopBackup } from "./run-backup";
@@ -41,7 +42,7 @@ async function answeredDiver(email: string) {
     templateBody: template.body,
     status: "completed",
     signedName: diver.fullName,
-    signatureMethod: "typed",
+    signatureMethod: "typed_consent",
     consentedAt: new Date("2026-05-01T16:00:00Z"),
     signedAt: new Date("2026-05-01T16:00:00Z"),
     completedAt: new Date("2026-05-01T16:00:00Z"),
@@ -170,9 +171,7 @@ describe("runShopBackup scheduled medical-answers audit (issue 3871)", () => {
     const shopLines = afterFirst.filter((l) => l.code === "scheduled_backup_medical_answers");
     expect(shopLines).toHaveLength(1);
     expect(shopLines[0]).toMatchObject({ subject: null, actor: null, reason: "scheduled_backup" });
-    expect(Number((shopLines[0]?.params as { count?: string } | undefined)?.count)).toBeGreaterThan(
-      0,
-    );
+    expect(Number(record(shopLines[0]?.params).count)).toBeGreaterThan(0);
     expect(
       afterFirst.filter(
         (l) => l.code === "scheduled_backup_holds_medical_answers" && l.subject === diverId,

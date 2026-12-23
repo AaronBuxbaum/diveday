@@ -9,6 +9,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { z } from "zod";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "../../e2e/browser-clock";
 import { makeActivitySafe } from "../../e2e/fixtures";
 import {
@@ -81,16 +82,27 @@ type StateResult = {
 
 type Timeline = ReturnType<typeof dayTimeline>;
 
+const mintedShop = z.object({ slug: z.string(), ownerEmail: z.string(), password: z.string() });
+const recapPass = z.object({ recaps: z.record(z.string(), z.number()).nullable() });
+
 /** Everything the states hand each other. Module-level because the run is serial in one worker. */
-const day = {
+const day: {
+  startedAt: Date;
+  results: Map<string, StateResult>;
+  timeline: Timeline | null;
+  tripId: string;
+  readyPath: string;
+  boardedNames: string[];
+  crewNames: string[];
+} = {
   startedAt: new Date(),
   results: new Map<string, StateResult>(),
-  timeline: null as Timeline | null,
+  timeline: null,
   tripId: "",
   readyPath: "",
   /** The divers recorded aboard at departure — the only ones counted after a dive. */
-  boardedNames: [] as string[],
-  crewNames: [] as string[],
+  boardedNames: [],
+  crewNames: [],
 };
 
 let browser: Browser;
@@ -173,7 +185,7 @@ async function runState(id: string, index: number): Promise<Outcome | undefined>
         timeout: 60_000,
       });
       if (!mint.ok()) throw new Error(`mint failed: ${mint.status()} ${await mint.text()}`);
-      const minted = (await mint.json()) as { slug: string; ownerEmail: string; password: string };
+      const minted = mintedShop.parse(await mint.json());
       await signInAs(staff, { email: minted.ownerEmail, password: minted.password });
 
       await staff.goto(shopPath());
@@ -471,7 +483,7 @@ async function runState(id: string, index: number): Promise<Outcome | undefined>
         timeout: 60_000,
       });
       if (!pass.ok()) throw new Error(`recap pass failed: ${pass.status()} ${await pass.text()}`);
-      const summary = ((await pass.json()) as { recaps: Record<string, number> | null }).recaps;
+      const summary = recapPass.parse(await pass.json()).recaps;
       // A null scan is one that threw: the tick isolates it, so the 200 alone proves nothing.
       if (!summary) throw new Error("the recap scan failed inside the tick");
       if (!(summary.scanned >= 1)) {
@@ -612,7 +624,7 @@ async function advanceClock(instant: Date): Promise<void> {
 
 async function serverNow(): Promise<Date> {
   const response = await api.get("/api/test/clock");
-  const body = (await response.json()) as { now: string };
+  const body = z.object({ now: z.string() }).parse(await response.json());
   return new Date(body.now);
 }
 

@@ -23,7 +23,10 @@ import type { ShowMedicalAnswersResult } from "./actions";
 // settings/team/page.test.tsx). The roles that decide what renders are read
 // live from `person_roles`, so each case rewrites the viewer's rows.
 
+import type { ComponentProps } from "react";
 import { getDb } from "@/db/client";
+import { mustExist } from "@/lib/platform/must-exist";
+import { anElement, callComponent, elementOf } from "@/test/element-of";
 import { NotFound, signInAsPerson } from "@/test/harness";
 import { MedicalAlertCard } from "./_components/MedicalAlertCard";
 import { MedicalAnswers } from "./_components/MedicalAnswers";
@@ -59,9 +62,9 @@ function showActionIn(node: unknown): (() => Promise<ShowMedicalAnswersResult>) 
     }
     return undefined;
   }
-  if (!isValidElement<{ children?: unknown; show?: unknown }>(node)) return undefined;
-  if (node.type === MedicalAnswers)
-    return node.props.show as (() => Promise<ShowMedicalAnswersResult>) | undefined;
+  if (!isValidElement<{ children?: unknown }>(node)) return undefined;
+  if (isValidElement<ComponentProps<typeof MedicalAnswers>>(node) && node.type === MedicalAnswers)
+    return node.props.show;
   return showActionIn(node.props.children);
 }
 
@@ -78,8 +81,7 @@ function shopAnswersTextIn(node: unknown): string | undefined {
     return undefined;
   }
   if (!isValidElement<{ children?: unknown }>(node)) return undefined;
-  if (node.type === ShopAnswersCard)
-    return textIn(ShopAnswersCard(node.props as Parameters<typeof ShopAnswersCard>[0])).join("\n");
+  if (node.type === ShopAnswersCard) return textIn(callComponent(anElement(node))).join("\n");
   return shopAnswersTextIn(node.props.children);
 }
 
@@ -96,7 +98,7 @@ function medicalAlertCardIn(
   }
   if (!isValidElement<{ children?: unknown }>(node)) return undefined;
   if (node.type === MedicalAlertCard) {
-    const props = node.props as Parameters<typeof MedicalAlertCard>[0];
+    const { props } = elementOf(node, MedicalAlertCard);
     return { props, text: textIn(MedicalAlertCard(props)).join("\n") };
   }
   return medicalAlertCardIn(node.props.children);
@@ -311,8 +313,8 @@ describe("a signed release's answers to the shop's questions", () => {
     },
   ];
   const ANSWERS: ShopAnswer[] = [
-    { ...(SIGNED_VERSION[0] as ShopQuestion), answer: 40 },
-    { ...(SIGNED_VERSION[1] as ShopQuestion), answer: null },
+    { ...mustExist(SIGNED_VERSION[0], "the first signed question"), answer: 40 },
+    { ...mustExist(SIGNED_VERSION[1], "the second signed question"), answer: null },
   ];
 
   it.each([["crew"], ["owner"]] as const)(

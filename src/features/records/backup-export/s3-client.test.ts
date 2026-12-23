@@ -1,9 +1,10 @@
 import { createServer as createHttpServer, type IncomingHttpHeaders } from "node:http";
-import { type AddressInfo, createServer as createTcpServer, type LookupFunction } from "node:net";
+import { createServer as createTcpServer, type LookupFunction } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import type { ResolvedAddress } from "@/features/platform/net/public-address";
 import { fetchOverNode, publicOnlyFetch } from "@/features/platform/net/public-fetch";
 import { firstFetchCall } from "@/test/fetch-calls";
+import { portOf } from "@/test/server-port";
 import { backupEndpointRefusal } from "./destination-store";
 import { encodeS3KeyPath, putS3Object, s3ObjectUrl, signS3Request } from "./s3-client";
 
@@ -131,11 +132,11 @@ describe("putS3Object", () => {
       "https://backups.example.com/shop-backups/diveday/diveday-backup-blue-mantis-2026-W32.zip",
     );
     expect(init.method).toBe("PUT");
-    const headers = init.headers as Record<string, string>;
-    expect(headers.authorization).toMatch(/^AWS4-HMAC-SHA256 /);
-    expect(headers["x-amz-content-sha256"]).toMatch(/^[0-9a-f]{64}$/);
+    const headers = new Headers(init.headers);
+    expect(headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 /);
+    expect(headers.get("x-amz-content-sha256")).toMatch(/^[0-9a-f]{64}$/);
     // The credential's secret must never travel — only the signature derived from it.
-    for (const value of Object.values(headers)) {
+    for (const value of headers.values()) {
       expect(value).not.toContain(EXAMPLE_CREDENTIALS.secretAccessKey);
     }
     expect(url.toString()).not.toContain(EXAMPLE_CREDENTIALS.secretAccessKey);
@@ -289,7 +290,7 @@ describe("putS3Object — private destinations, at connection time", () => {
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     try {
-      await run((server.address() as AddressInfo).port, () => count);
+      await run(portOf(server), () => count);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
@@ -371,7 +372,7 @@ describe("putS3Object — private destinations, at connection time", () => {
       });
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const { port } = server.address() as AddressInfo;
+    const port = portOf(server);
     try {
       const result = await putS3Object({
         ...PUT_INPUT,

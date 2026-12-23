@@ -16,7 +16,9 @@ function pick(name: string): File {
 }
 
 /** The form's own field names — the contract this module owns both halves of. */
-function form(entries: Array<[string, string | File]> = []): FormData {
+type FormEntry = [string, string | File];
+
+function form(entries: FormEntry[] = []): FormData {
   const data = new FormData();
   for (const [key, value] of entries) data.append(key, value);
   return data;
@@ -91,7 +93,7 @@ describe("uploadDiveSitePhotos", () => {
   // stored objects nothing references.
   it("refuses a gallery that would exceed six, without uploading anything", async () => {
     const result = await uploadDiveSitePhotos(
-      form(Array.from({ length: 5 }, () => ["siteImageFiles", pick("reef.jpg")] as [string, File])),
+      form(Array.from({ length: 5 }, () => ["siteImageFiles", pick("reef.jpg")])),
       existing,
     );
     expect(result).toEqual({ ok: false, reason: "rejected", stored: [] });
@@ -205,8 +207,7 @@ describe("landmark photos", () => {
     photoUrl: "/store/light.jpg",
   } as const;
   const stored = { ...existing, landmarks: [light] };
-  const posted = (landmarks: unknown[]) =>
-    ["landmarks", JSON.stringify(landmarks)] as [string, string];
+  const posted = (landmarks: unknown[]): FormEntry => ["landmarks", JSON.stringify(landmarks)];
 
   beforeEach(() => {
     let n = 0;
@@ -247,9 +248,7 @@ describe("landmark photos", () => {
         note: "",
       })),
     ];
-    const files = rows.map(
-      (_, i) => [`landmarkPhotoFile-${i}`, pick(`${i}.jpg`)] as [string, File],
-    );
+    const files = rows.map((_, i): FormEntry => [`landmarkPhotoFile-${i}`, pick(`${i}.jpg`)]);
     const result = await uploadDiveSitePhotos(form([posted(rows), ...files]), stored);
     expect(result.ok && result.photos.landmarks).toHaveLength(8);
     expect(storeDiveSiteImage).toHaveBeenCalledTimes(8);

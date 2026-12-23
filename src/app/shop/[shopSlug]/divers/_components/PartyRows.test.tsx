@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/KeepTypedOnRefusal";
 import { PARTY_FORM, partyMemberField } from "@/lib/bookings/seat-party-form";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { PartyRows } from "./PartyRows";
 
@@ -80,9 +81,9 @@ describe("PartyRows", () => {
     expect(field(partyMemberField(1, "name"))?.value).toBe("Mia Lopez");
     expect(field(partyMemberField(1, "phone"))?.value).toBe("+1 305 555 0142");
     expect(field(partyMemberField(3, "email"))?.value).toBe("leo@lopez.test");
-    expect((field(partyMemberField(1, "minor")) as HTMLInputElement).checked).toBe(false);
+    expect(instance(field(partyMemberField(1, "minor")), HTMLInputElement).checked).toBe(false);
     expect(field(partyMemberField(1, "type"))?.value).toBe("snorkeler");
-    expect((field(partyMemberField(3, "minor")) as HTMLInputElement).checked).toBe(true);
+    expect(instance(field(partyMemberField(3, "minor")), HTMLInputElement).checked).toBe(true);
     expect(field(partyMemberField(3, "dob"))?.value).toBe("2014-05-06");
     expect(field(partyMemberField(3, "dob"))).toBeVisible();
     expect(field(partyMemberField(3, "type"))?.value).toBe("diver");

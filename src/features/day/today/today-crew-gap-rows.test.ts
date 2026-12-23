@@ -7,6 +7,7 @@ import {
   tripAssignments,
   tripsWithDeleted as tripsTable,
 } from "@/db/schema";
+import { NO_SUPERVISION } from "@/db/training/course-crew-counts";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
@@ -61,7 +62,7 @@ describe("pushCrewGapRows", () => {
   it("words an over-ratio pool intro session at 4 per instructor, a boat one at 2", () => {
     const intro = { agency: "PADI", minimumCertificationLevel: null, isIntroCourse: true };
     const crew = { instructorCount: 1, assistantCount: 0 };
-    const one = { ...crew, lapsed: [], roster: crew };
+    const one = { ...NO_SUPERVISION, ...crew, roster: crew };
     const detail = (diveMode: "boat" | "pool", booked: number) => {
       const actions: TodayAction[] = [];
       const course = aBoardCourse(intro);

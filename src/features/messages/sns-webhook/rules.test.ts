@@ -1,10 +1,11 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { HOUR_MS, MINUTE_MS, nowMs } from "@/lib/time/clock";
+import { text } from "@/test/narrow";
 import { confirmSnsSubscription, type SnsMessage, verifySnsMessage } from "./rules";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const certificatePem = publicKey.export({ type: "spki", format: "pem" }) as string;
+const certificatePem = text(publicKey.export({ type: "spki", format: "pem" }));
 const trustedCertUrl = "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-abc123.pem";
 const trustedSubscribeUrl =
   "https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription&TopicArn=t&Token=tok";
@@ -41,7 +42,6 @@ function signedNotification(
     Timestamp: new Date(nowMs()).toISOString(),
     SignatureVersion: "1",
     SigningCertURL: trustedCertUrl,
-    Subject: undefined as string | undefined,
     ...overrides,
   };
   const stringToSign = referenceStringToSign(base, [

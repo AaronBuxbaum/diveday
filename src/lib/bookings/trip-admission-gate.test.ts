@@ -116,7 +116,7 @@ describe("an unsigned value is not a refusal", () => {
 
   it("refuses a value carrying a plausible-looking but wrong signature", () => {
     const signed = signTripAdmissionGate(levelRefusal, tripA);
-    const [codes, issued, signature] = signed.split(".") as [string, string, string];
+    const [codes, issued, signature] = signed.split(".");
     // Same shape, same length, one character rotated — the tamper a
     // non-timing-safe or truncated compare would wave through.
     const flipped = signature[0] === "A" ? `B${signature.slice(1)}` : `A${signature.slice(1)}`;
@@ -230,7 +230,7 @@ describe("a genuine gate is bound to its notice, its seat and its day", () => {
   });
 
   it("refuses an issue time rewritten under the original signature", () => {
-    const [codes, , signature] = signed.split(".") as [string, string, string];
+    const [codes, , signature] = signed.split(".");
     const later = Math.floor((NOW + GATE_LIFETIME_MS) / 1000).toString(36);
     expect(check(`${codes}.${later}.${signature}`, seated, NOW + GATE_LIFETIME_MS)).toBeNull();
   });

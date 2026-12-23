@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 import { ManifestMilestones } from "./ManifestMilestones";
-import { tripManifest } from "./manifest-page-test-fixtures";
+import { tripManifest } from "./manifest-page.test-support";
 
 afterEach(cleanup);
 

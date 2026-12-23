@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { DetectTimezone } from "./DetectTimezone";
 
 const DEFAULT = "America/New_York";
@@ -18,15 +19,18 @@ function picker(value = DEFAULT) {
       <option value="Asia/Bangkok">Bangkok</option>
     </select>
   `;
-  const select = document.getElementById("shop-timezone") as HTMLSelectElement;
+  const select = instance(document.getElementById("shop-timezone"), HTMLSelectElement);
   select.value = value;
   return select;
 }
 
 function deviceZone(timeZone: string | undefined) {
-  vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({
-    resolvedOptions: () => ({ timeZone }),
-  } as unknown as Intl.DateTimeFormat);
+  const format = new Intl.DateTimeFormat();
+  const resolved = format.resolvedOptions();
+  // @ts-expect-error some browsers report no zone at all, which the type does not allow
+  resolved.timeZone = timeZone;
+  vi.spyOn(format, "resolvedOptions").mockReturnValue(resolved);
+  vi.spyOn(Intl, "DateTimeFormat").mockReturnValue(format);
 }
 
 afterEach(() => {

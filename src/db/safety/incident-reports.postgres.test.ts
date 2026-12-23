@@ -86,7 +86,7 @@ async function twoMoreCrew(
       .values({ shopId: at.shopId, tripId: at.tripId, personId: person.id });
     ids.push(person.id);
   }
-  const [second, missing] = ids as [string, string];
+  const [second, missing] = ids;
   await seedRollCallEvidence(db, {
     shopId: at.shopId,
     tripId: at.tripId,

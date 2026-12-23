@@ -9,6 +9,7 @@ import {
   Stream,
 } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { parseFit } from "./fit";
 import { COMPUTER_IMPORT_LIMITS, ComputerImportError } from "./types";
 
@@ -17,10 +18,11 @@ const authentic = () =>
 
 const start = 315532800;
 type Message = Encodable<Mesg> & Record<string, unknown>;
-const message = (number: string, fields: Record<string, unknown>): Message => ({
-  mesgNum: Profile.MesgNum[number] as number,
-  ...fields,
-});
+function message(name: string, fields: Record<string, unknown>): Message {
+  const mesgNum = Profile.MesgNum[name];
+  if (typeof mesgNum !== "number") throw new Error(`the FIT profile has no ${name} message`);
+  return { mesgNum, ...fields };
+}
 const file = message("FILE_ID", { type: "activity" });
 const session = message("SESSION", { sport: "diving", startTime: start, totalElapsedTime: 60 });
 function encoded(messages: Message[]): Uint8Array {
@@ -33,7 +35,7 @@ function errorCode(bytes: Uint8Array): string | undefined {
     parseFit(bytes);
   } catch (error) {
     expect(error).toBeInstanceOf(ComputerImportError);
-    return (error as ComputerImportError).code;
+    return instance(error, ComputerImportError).code;
   }
 }
 
@@ -218,7 +220,7 @@ describe("official FIT adapter", () => {
       ],
     ],
   ])("rejects %s evidence", (_name, messages) => {
-    expect(errorCode(encoded(messages as Message[]))).toBe("unsupported_fit");
+    expect(errorCode(encoded(messages))).toBe("unsupported_fit");
   });
 
   it.each([
@@ -260,7 +262,7 @@ describe("official FIT adapter", () => {
       ],
     ],
   ])("rejects %s", (_name, messages) => {
-    expect(errorCode(encoded(messages as Message[]))).toBe("invalid_value");
+    expect(errorCode(encoded(messages))).toBe("invalid_value");
   });
 
   it("bounds samples during official decoding", () => {

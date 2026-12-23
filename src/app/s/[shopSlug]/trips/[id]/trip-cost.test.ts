@@ -1,6 +1,8 @@
 // @vitest-environment node
-import type { PGlite } from "@electric-sql/pglite";
+
+import { PGlite } from "@electric-sql/pglite";
 import { getDb } from "@/db/client";
+import { instance } from "@/test/narrow";
 import "@/test/harness";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -30,7 +32,7 @@ import { bookSpot } from "./actions";
 async function timedSeededShop() {
   const { db: plain, shop } = await seededShopContext();
   const db = drizzle({
-    client: plain.$client as PGlite,
+    client: instance(plain.$client, PGlite),
     logger: queryTimingLogger,
   });
   return { db, plain, shop };
@@ -112,7 +114,7 @@ describe("what selling and buying a seat sends", () => {
   it("reads the trip page in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
     const tripId = await upcomingBookableTrip(plain, shop.id);
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     await tripPageReads(db, shop.slug, tripId);
     expect(report("trip page phases", phases())).toBeLessThanOrEqual(TRIP_PAGE_PHASE_CEILING);
   });
@@ -129,7 +131,7 @@ describe("what selling and buying a seat sends", () => {
   it("books a seat in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
     const tripId = await freeDeparture(plain, shop.id);
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     await bookOne(db, shop.slug, tripId, "budget.two@example.com");
     expect(report("book a seat phases", phases())).toBeLessThanOrEqual(BOOK_PHASE_CEILING);
   });

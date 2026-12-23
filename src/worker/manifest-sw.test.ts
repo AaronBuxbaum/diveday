@@ -22,6 +22,7 @@ import {
   type OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import { nowMs } from "@/lib/time/clock";
+import { instance, record } from "@/test/narrow";
 import { saveReadyPage } from "./ready-page-cache";
 
 vi.mock("@/features/boarding/offline", () => ({
@@ -621,8 +622,8 @@ describe("a navigation on a network that never answers", () => {
   it("asks the network to stop once it has given up on it", async () => {
     const response = navigate(`https://dive.day/shop/blue-mantis/trips/${TRIP}/manifest`);
     await settledAfter(response, 4_000);
-    const init = fetchMock.mock.calls[0]?.[1] as { signal?: AbortSignal } | undefined;
-    expect(init?.signal?.aborted).toBe(true);
+    const init = record(fetchMock.mock.calls[0]?.[1]);
+    expect(instance(init.signal, AbortSignal).aborted).toBe(true);
   });
   it("lands the counter on its saved copy within four seconds", async () => {
     const landed = await settledAfter(

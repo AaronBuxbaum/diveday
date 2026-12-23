@@ -1,4 +1,3 @@
-import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionCard } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
@@ -13,6 +12,7 @@ const ctx = fileScopedShopContext();
 // Same mocking shape as ../team/page.test.tsx: the page is invoked directly, outside Next's request
 // scope, so the db handle, better-auth and request headers are stubbed and nothing else.
 
+import { mustExist } from "@/lib/platform/must-exist";
 import { signInAsPerson } from "@/test/harness";
 import WhatsAppSettingsPage from "./page";
 
@@ -39,7 +39,7 @@ type CardProps = { title?: unknown; description?: unknown; children?: unknown };
 async function statusCard() {
   const [card] = findElements<CardProps>(await renderWhatsApp(), SectionCard);
   expect(card?.props.title).toBe(STATUS.notConnectedHeading);
-  return card as ReactElement<CardProps>;
+  return mustExist(card, "the status card");
 }
 
 /** **The status sentence sits where every card's sentence sits**. */

@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { cards, shops } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
@@ -16,6 +15,8 @@ import { RentalCardSeen } from "./RentalCardSeen";
 import { RentalPersonStep } from "./RentalPersonStep";
 import { RegisterRentOutPanel } from "./RentOutPanel";
 import "@/test/harness";
+import { anElement, callComponent } from "@/test/element-of";
+import { record, text } from "@/test/narrow";
 
 const ctx = fileScopedShopContext();
 
@@ -50,15 +51,16 @@ async function panelFor(personId: string): Promise<unknown> {
     clock: shopClock(shop),
     session: staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: owner }),
   };
-  const shell = RegisterRentOutPanel({
-    surface,
-    shopSlug: shop.slug,
-    search: { add: RENT_OUT_PANEL, personId },
-    t: staffTranslator("en-US"),
-    locale: "en-US",
-  }) as ReactElement<{ children: ReactElement<Props> }>;
-  const panel = shell.props.children;
-  return (panel.type as (props: Props) => Promise<unknown>)(panel.props);
+  const shell = anElement(
+    RegisterRentOutPanel({
+      surface,
+      shopSlug: shop.slug,
+      search: { add: RENT_OUT_PANEL, personId },
+      t: staffTranslator("en-US"),
+      locale: "en-US",
+    }),
+  );
+  return callComponent(anElement(shell.props.children));
 }
 
 async function cardHolderWithoutSignedWaiver() {
@@ -97,7 +99,9 @@ async function cardHolderWithWaiver() {
 function waiverSaid(tree: unknown): string | undefined {
   const said = propsOf(tree)
     .filter(([type]) => type === CounterRentalWaiverLine)
-    .map(([, props]) => (props.status as { state: string } | undefined)?.state);
+    .map(([, props]) =>
+      props.status === undefined ? undefined : text(record(props.status).state),
+    );
   expect(said).toHaveLength(1);
   return said[0];
 }
@@ -109,7 +113,7 @@ function propsOf(node: unknown, found: Array<[unknown, Props]> = []): Array<[unk
     return found;
   }
   if ("type" in node && "props" in node) {
-    const element = node as ReactElement<Props>;
+    const element = anElement(node);
     found.push([element.type, element.props]);
     for (const value of Object.values(element.props ?? {})) propsOf(value, found);
   }

@@ -284,12 +284,11 @@ describePostgres("queued reschedule revision fence", () => {
     expect(current?.revision).toBe(trip.revision + 1);
   });
 
-  it.each([
+  it.each<[string, { endsAt?: Date; meetingPointLabel?: string }]>([
     ["end time", { endsAt: new Date("2035-03-12T18:00:00Z") }],
     ["meeting point", { meetingPointLabel: "South Pier" }],
-  ])("suppresses a queued notice after a same-revision %s edit", async (_change, patch) => {
+  ])("suppresses a queued notice after a same-revision %s edit", async (_change, edit) => {
     const { pg, shop, trip } = await fixture();
-    const edit = patch as { endsAt?: Date; meetingPointLabel?: string };
     await expect(
       editTrip(pg.connect(), shop.id, trip.id, {
         title: trip.title,

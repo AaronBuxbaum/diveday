@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AppDb, getDb } from "@/db/client";
+import { callable } from "@/test/callable";
+import { instance } from "@/test/narrow";
 import { unreachableDb } from "@/test/staff-session";
 import "@/test/harness";
 import { EMPTY_DB } from "@/test/sentinel-db";
@@ -32,7 +34,7 @@ const handlers = (
         label: `${method} /api/test/${path}`,
         path,
         method,
-        handler: module[method] as (request: Request) => Promise<Response>,
+        handler: callable(module[method]),
       }));
     }),
   )
@@ -76,7 +78,7 @@ describe.each(handlers)(
       const reads = (["json", "text", "formData", "arrayBuffer"] as const).map((read) =>
         vi.spyOn(request, read),
       );
-      const response = await handler(request);
+      const response = instance(await handler(request), Response);
       for (const read of reads) expect(read).not.toHaveBeenCalled();
       expect(response.status).toBe(404);
       expect(await response.json()).toEqual({ error: "not_available" });
@@ -296,10 +298,9 @@ describe.each(demoFixtureRoutes.map((route) => ({ ...route, label: route.label ?
     });
 
     async function call(): Promise<Response | "threw"> {
-      const module = (await import(`./${slug}/route`)) as Record<
-        string,
-        (request: Request) => Promise<Response>
-      >;
+      const module: Record<string, (request: Request) => Promise<Response>> = await import(
+        `./${slug}/route`
+      );
       const handler = module[method ?? "POST"];
       if (!handler) throw new Error(`${slug} exports no ${method ?? "POST"} handler`);
       const request = new Request(`http://localhost/api/test/${slug}${query ?? ""}`, {

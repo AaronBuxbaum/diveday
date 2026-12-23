@@ -81,9 +81,7 @@ describe("a passkey sign-in, before there is a session", () => {
     vi.mocked(trustedSignInOrigin).mockReset().mockReturnValue(true);
     vi.mocked(beginPasskeyAuthentication)
       .mockReset()
-      .mockResolvedValue({ handle: "handle-1", options } as unknown as Awaited<
-        ReturnType<typeof beginPasskeyAuthentication>
-      >);
+      .mockResolvedValue({ handle: "handle-1", options });
     requestWith({ headers: { origin: "https://diveday.test" } });
   });
 

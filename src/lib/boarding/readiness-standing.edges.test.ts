@@ -1,19 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import { levelStanding, type StandingEvidence } from "./readiness/standing";
 
 const NOW = new Date("2026-06-01T12:00:00Z");
 const HOUR = 60 * 60 * 1000;
 
 function card(over: Partial<Certification> = {}): Certification {
-  return {
+  return aCertification({
     status: "verified",
     level: "open_water",
     deletedAt: null,
     selfDeclaredAt: null,
     identifier: "N1",
     ...over,
-  } as Certification;
+  });
 }
 
 const evidence = (over: Partial<StandingEvidence> = {}): StandingEvidence => ({
