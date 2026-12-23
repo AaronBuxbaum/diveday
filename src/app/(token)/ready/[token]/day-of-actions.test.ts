@@ -1,4 +1,5 @@
 import { and, eq, gt, ne } from "drizzle-orm";
+import { liveSeat } from "@/test/ready-page";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
@@ -84,9 +85,7 @@ async function save(token: string, fields: Record<string, string>) {
 }
 
 async function read(bookingId: string) {
-  const data = await getReadyPageData(fileCtx.db, bookingId);
-  if (!data) throw new Error("ready data missing");
-  return data;
+  return liveSeat(await getReadyPageData(fileCtx.db, bookingId));
 }
 
 /** A seat whose diver has never been aboard before, so the first-trip question is asked. */
@@ -112,7 +111,7 @@ async function firstTimerSeat() {
     .update(bookings)
     .set({ welcomeSharedAt: null, welcomeHello: null })
     .where(eq(bookings.id, made.bookingId));
-  expect((await read(made.bookingId)).welcomeOffer).toEqual({ kind: "first_trip" });
+  expect((await read(made.bookingId)).diver.welcomeOffer).toEqual({ kind: "first_trip" });
   return made;
 }
 
@@ -120,20 +119,26 @@ describe("the first-timer's word to the crew", () => {
   it("keeps the choice with the yes, changes it, and clears it with the consent", async () => {
     const { bookingId, token } = await firstTimerSeat();
     await save(token, { welcomeAsked: "1", welcomeShare: "on", welcomeHello: "celebrating" });
-    expect(await read(bookingId)).toMatchObject({
+    expect((await read(bookingId)).diver).toMatchObject({
       welcomeShared: true,
       welcomeHello: "celebrating",
     });
 
     await save(token, { welcomeAsked: "1", welcomeShare: "on", welcomeHello: "nervous" });
-    expect((await read(bookingId)).welcomeHello).toBe("nervous");
+    expect((await read(bookingId)).diver.welcomeHello).toBe("nervous");
 
     await save(token, { welcomeAsked: "1", welcomeShare: "on", welcomeHello: "" });
-    expect(await read(bookingId)).toMatchObject({ welcomeShared: true, welcomeHello: null });
+    expect((await read(bookingId)).diver).toMatchObject({
+      welcomeShared: true,
+      welcomeHello: null,
+    });
 
     await save(token, { welcomeAsked: "1", welcomeShare: "on", welcomeHello: "nervous" });
     await save(token, { welcomeAsked: "1", welcomeHello: "nervous" });
-    expect(await read(bookingId)).toMatchObject({ welcomeShared: false, welcomeHello: null });
+    expect((await read(bookingId)).diver).toMatchObject({
+      welcomeShared: false,
+      welcomeHello: null,
+    });
   });
 
   /**
@@ -145,12 +150,15 @@ describe("the first-timer's word to the crew", () => {
     const { bookingId, token } = await firstTimerSeat();
     await save(token, { welcomeAsked: "1", welcomeShare: "on", welcomeHello: "celebrating" });
     await save(token, { welcomeAsked: "1", welcomeShare: "on", note: "Left ear is slow." });
-    expect(await read(bookingId)).toMatchObject({
+    expect((await read(bookingId)).diver).toMatchObject({
       welcomeShared: true,
       welcomeHello: "celebrating",
     });
     await save(token, { welcomeAsked: "1" });
-    expect(await read(bookingId)).toMatchObject({ welcomeShared: false, welcomeHello: null });
+    expect((await read(bookingId)).diver).toMatchObject({
+      welcomeShared: false,
+      welcomeHello: null,
+    });
   });
 
   it("refuses a choice outside the three, and stores nothing without the yes", async () => {
@@ -159,7 +167,10 @@ describe("the first-timer's word to the crew", () => {
       await save(token, { welcomeAsked: "1", welcomeShare: "on", welcomeHello: "I have asthma" }),
     ).toBe(`REDIRECT:/ready/${token}?error=day-of`);
     await save(token, { welcomeAsked: "1", welcomeHello: "nervous" });
-    expect(await read(bookingId)).toMatchObject({ welcomeShared: false, welcomeHello: null });
+    expect((await read(bookingId)).diver).toMatchObject({
+      welcomeShared: false,
+      welcomeHello: null,
+    });
   });
 });
 
@@ -177,7 +188,7 @@ describe("saveDayOfDetailsFromReady", () => {
     const data = await read(bookingId);
     expect(data.lastDivedBand).toBe("within_a_year");
     expect(data.diveIntent).toBe("small_life");
-    expect(data.rentalFit?.note).toBe("Left ear is slow to clear.");
+    expect(data.diver.rentalFit?.note).toBe("Left ear is slow to clear.");
     expect(data.hotelPickupLocation).toBe("Marriott, room 214");
     expect(data.helpRequest?.kind).toBe("carry_gear");
   });
@@ -308,6 +319,33 @@ describe("saveDayOfDetailsFromReady", () => {
     expect(await save(token, { lastDivedBand: "yesterday", note: "x" })).toBe(
       `REDIRECT:/ready/${token}?error=day-of`,
     );
-    expect((await read(bookingId)).rentalFit?.note ?? null).toBeNull();
+    expect((await read(bookingId)).diver.rentalFit?.note ?? null).toBeNull();
   });
+
+  it.each(["booked", "no_show"] as const)(
+    "keeps the note and the welcome word off the matched record on a held %s seat",
+    async (status) => {
+      const { db, bookingId, token } = await firstTimerSeat();
+      const hold = (identityUnconfirmedAt: Date | null, next: "booked" | "no_show") =>
+        db
+          .update(bookings)
+          .set({ identityUnconfirmedAt, status: next })
+          .where(eq(bookings.id, bookingId));
+      const noteBefore = (await read(bookingId)).diver.rentalFit?.note ?? null;
+      await hold(nowDate(), status);
+      await save(token, {
+        dietaryNote: "",
+        lastDivedBand: "within_a_year",
+        note: "Not this diver's note",
+        welcomeAsked: "1",
+        welcomeShare: "on",
+        welcomeHello: "nervous",
+      });
+      await hold(null, "booked");
+      const after = await read(bookingId);
+      expect(after.lastDivedBand).toBe("within_a_year");
+      expect(after.diver.rentalFit?.note ?? null).toBe(noteBefore);
+      expect(after.diver).toMatchObject({ welcomeShared: false, welcomeHello: null });
+    },
+  );
 });

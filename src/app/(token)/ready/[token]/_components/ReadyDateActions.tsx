@@ -1,5 +1,5 @@
 import { tapTargetLinkClass } from "@/components/ui/button";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import { partySeatAnchor } from "@/features/bookings/party-seat-anchor";
 import type { PartySeatClaim } from "@/features/bookings/seat-claims";
 import type { DiverTranslator } from "@/i18n/messages";
@@ -15,7 +15,7 @@ export function ReadyDateActions({
   seats,
   t,
 }: {
-  moveAsk: ReadyPageData["moveAsk"];
+  moveAsk: LiveReadyPage["moveAsk"];
   seats: SummarySeat[];
   t: DiverTranslator;
 }) {

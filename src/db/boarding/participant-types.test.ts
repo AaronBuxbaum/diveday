@@ -22,6 +22,7 @@ import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { liveSeat } from "@/test/ready-page";
 import { formBuddyTeam } from "./buddy-teams";
 import { getTripManifest } from "./manifests";
 import { change, limits } from "./participant-types.test-support";
@@ -512,13 +513,13 @@ describe("the diver's own page asks for the seat's own price", () => {
     const rider = await seat(db, shop.id, trip.id, "rider");
     if (!diver.ok || !rider.ok) throw new Error("setup seats refused");
 
-    const diverPage = await getReadyPageData(db, diver.bookingId);
-    const riderPage = await getReadyPageData(db, rider.bookingId);
-    expect(riderPage?.participantType).toBe("rider");
+    const diverPage = liveSeat(await getReadyPageData(db, diver.bookingId));
+    const riderPage = liveSeat(await getReadyPageData(db, rider.bookingId));
+    expect(riderPage.participantType).toBe("rider");
     // The rider's seat is free, so there is nothing to pay, even though the
     // trip's dive fare is set and the shop takes cards.
-    expect(riderPage?.canPay).toBe(false);
-    expect(diverPage?.canPay).toBe(true);
+    expect(riderPage.canPay).toBe(false);
+    expect(diverPage.canPay).toBe(true);
   });
 });
 

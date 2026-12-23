@@ -10,6 +10,7 @@ import {
 } from "@/db/bookings/bookings";
 import { setWelcomeConsent } from "@/db/day/welcome-cues";
 import { recordRentalFitNote } from "@/db/gear/rental-fit";
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import { clearBookingRunningLate, markBookingRunningLate } from "@/features/boarding/running-late";
 import { recordHelpRequest } from "@/features/messages/help-requests";
 import { defineTokenAction, go } from "@/features/platform/token-action";
@@ -45,7 +46,7 @@ import { readyDoor } from "./ready-doors";
  *   this same post did not move the intent off `easing_back`, and only from
  *   `reEntryOffersFor`, which drops `refresher_course` for a shop that
  *   publishes no refresher.
- * - **A held seat** (`identityHeld`) writes nothing to the diver's record: the
+ * - **A held seat** (`seatOwnerFacts` is null) writes nothing to the diver's record: the
  *   note and the welcome word are about the person, so they wait, as their own
  *   actions refused before.
  * - **The welcome word** is written only when the page
@@ -112,8 +113,9 @@ export const saveDayOfDetailsFromReady = defineTokenAction({
         writes.push(setBookingDietaryNote(ctx.db, { shopId, bookingId, note }));
       }
     }
-    if (!data.identityHeld) {
-      if (answers.note !== undefined && answers.note !== (data.rentalFit?.note ?? "")) {
+    const diver = seatOwnerFacts(data);
+    if (diver) {
+      if (answers.note !== undefined && answers.note !== (diver.rentalFit?.note ?? "")) {
         writes.push(
           recordRentalFitNote(ctx.db, {
             shopId,
@@ -122,19 +124,19 @@ export const saveDayOfDetailsFromReady = defineTokenAction({
           }).then(Boolean),
         );
       }
-      if (answers.welcomeAsked && data.welcomeOffer) {
+      if (answers.welcomeAsked && diver.welcomeOffer) {
         const shared = answers.welcomeShare === "on";
         // The word that goes with the yes: kept only with the yes, so an
         // unticked box clears it in the write. The day-of step asks only for the crew note, so a
         // save without the field leaves a word already on
         // file where it was rather than clearing it.
         const hello =
-          shared && data.welcomeOffer.kind === "first_trip"
+          shared && diver.welcomeOffer.kind === "first_trip"
             ? answers.welcomeHello === undefined
-              ? data.welcomeHello
+              ? diver.welcomeHello
               : answers.welcomeHello || null
             : null;
-        if (shared !== data.welcomeShared || (shared && hello !== data.welcomeHello)) {
+        if (shared !== diver.welcomeShared || (shared && hello !== diver.welcomeHello)) {
           writes.push(
             setWelcomeConsent(ctx.db, { shopId, bookingId, shared, hello }).then(
               (result) => result.ok,

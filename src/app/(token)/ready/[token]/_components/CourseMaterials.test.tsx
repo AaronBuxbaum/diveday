@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import { diverTranslator } from "@/i18n/messages";
 import { CourseMaterials } from "./CourseMaterials";
 
@@ -13,7 +13,7 @@ import { CourseMaterials } from "./CourseMaterials";
 const t = diverTranslator("en-US");
 
 type Data = Pick<
-  ReadyPageData,
+  ReadyThreadData,
   "learningMaterials" | "elearningCode" | "elearningSold" | "courseMaterialsDone" | "courseStarted"
 >;
 function data(over: Partial<Data>): Data {

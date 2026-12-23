@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
-import { aReadyPageData } from "@/test/ready-page";
+import { aHeldReadyPage, aLiveReadyPage, aReleasedReadyPage } from "@/test/ready-page";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
@@ -46,7 +46,7 @@ beforeEach(() => {
     bookingId: BOOKING_ID,
     ownLocale: null,
     delivered: true,
-    data: aReadyPageData({ canAddSeat: true }),
+    data: aLiveReadyPage({ canAddSeat: true }),
   });
   vi.mocked(addPartySeat).mockResolvedValue({ ok: true, bookingId: "milo" });
 });
@@ -72,6 +72,22 @@ describe("addSeatFromReady", () => {
         : { allowed: true, retryAfterMs: 0 },
     );
     await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}?error=rate`);
+    expect(addPartySeat).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a held seat", aHeldReadyPage(), ""],
+    ["a seat the desk released", aReleasedReadyPage(), "?error=seat"],
+  ])("adds nothing on %s", async (_standing, data, query) => {
+    vi.mocked(contextFor).mockResolvedValue({
+      ok: true,
+      db: EMPTY_DB,
+      bookingId: BOOKING_ID,
+      ownLocale: null,
+      delivered: true,
+      data,
+    });
+    await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}${query}`);
     expect(addPartySeat).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
-import { aReadyPageData } from "@/test/ready-page";
+import { aLiveReadyPage } from "@/test/ready-page";
 import { RunningLate } from "./RunningLate";
 
 vi.mock("../day-of-actions", () => ({
@@ -13,7 +13,7 @@ vi.mock("../day-of-actions", () => ({
 afterEach(cleanup);
 const t = diverTranslator("en-US");
 const data = (saidAt: Date | null) =>
-  aReadyPageData({
+  aLiveReadyPage({
     runningLate: { open: true, saidAt },
     detail: {
       shop: { timezone: "America/New_York" },

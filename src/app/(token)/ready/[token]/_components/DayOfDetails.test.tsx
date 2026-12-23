@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
+import type { HelpRequest } from "@/features/messages/help-requests";
 import { diverTranslator } from "@/i18n/messages";
-import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { aLiveReadyPage, type LiveReadyPageOverrides } from "@/test/ready-page";
 import { DayOfDetails } from "./DayOfDetails";
 
 vi.mock("../day-of-actions", () => ({ saveDayOfDetailsFromReady: async () => {} }));
@@ -12,33 +14,26 @@ const t = diverTranslator("en-US");
 
 afterEach(cleanup);
 
-function data(participantType: ReadyPageData["participantType"]): ReadyPageData {
-  return aReadyPageData({
-    participantType,
-    shop: { contactPhone: null, contactEmail: null },
-    trip: {
-      meetingPointLabel: null,
-      meetingPointAddress: null,
-      arrivalLandmark: null,
-      arrivalParkingNote: null,
-      arrivalTransitNote: null,
-      arrivalLookFor: null,
-      arrivalFirstInteraction: null,
-    },
-    lastDivedBand: null,
-    diveIntent: null,
-    reEntryAsk: null,
-    reEntryOffersOpen: false,
-    refresherCourseOffered: false,
-    hotelPickupLocation: null,
-    offersHotelPickup: true,
-    helpRequest: null,
-    helpRequestsOn: true,
-    rentalFit: null,
-    welcomeOffer: null,
-    welcomeShared: false,
-    welcomeHello: null,
-  });
+function data(participantType: ParticipantType, over: LiveReadyPageOverrides = {}): LiveReadyPage {
+  return aLiveReadyPage({ participantType, offersHotelPickup: true, ...over });
+}
+
+function aHelpRequest(over: Partial<HelpRequest> = {}): HelpRequest {
+  return {
+    id: "help-1",
+    shopId: "shop-1",
+    tripId: "trip-1",
+    bookingId: "booking-1",
+    kind: "carry_gear",
+    status: "requested",
+    revision: 1,
+    createdAt: new Date("2026-08-01T12:00:00Z"),
+    acknowledgedAt: null,
+    handledAt: null,
+    helperPersonId: null,
+    helperPersonName: null,
+    ...over,
+  };
 }
 
 describe("the day-of step asks a seat only what fits it (ADR 20261007-participant-types)", () => {
@@ -70,7 +65,7 @@ describe("the pickup question follows the shop's own setting", () => {
     render(
       <DayOfDetails
         token="tok"
-        data={{ ...data("diver"), offersHotelPickup: false } as ReadyPageData}
+        data={data("diver", { offersHotelPickup: false })}
         saved={false}
         t={t}
       />,
@@ -94,7 +89,7 @@ describe("the day-of step saves as one", () => {
     const { container } = render(
       <DayOfDetails
         token="tok"
-        data={{ ...data("diver"), welcomeOffer: { kind: "first_trip" } } as ReadyPageData}
+        data={data("diver", { diver: { welcomeOffer: { kind: "first_trip" } } })}
         saved={false}
         t={t}
       />,
@@ -115,7 +110,7 @@ describe("the day-of step saves as one", () => {
     const { container } = render(
       <DayOfDetails
         token="tok"
-        data={{ ...data("diver"), welcomeOffer: { kind: "first_trip" } } as ReadyPageData}
+        data={data("diver", { diver: { welcomeOffer: { kind: "first_trip" } } })}
         saved={false}
         t={t}
       />,
@@ -136,12 +131,9 @@ describe("the day-of help request promise", () => {
     render(
       <DayOfDetails
         token="tok"
-        data={
-          {
-            ...data("diver"),
-            helpRequest: { status: "acknowledged", helperPersonName: null },
-          } as ReadyPageData
-        }
+        data={data("diver", {
+          helpRequest: aHelpRequest({ status: "acknowledged", helperPersonName: null }),
+        })}
         saved={false}
         t={t}
       />,
@@ -154,17 +146,13 @@ describe("the day-of help request promise", () => {
     render(
       <DayOfDetails
         token="tok"
-        data={
-          {
-            ...data("diver"),
-            trip: {
-              ...data("diver").trip,
-              meetingPointLabel: "North dock",
-              arrivalLandmark: "beside the fuel shed",
-            },
-            helpRequest: { status: "acknowledged", helperPersonName: "Sam" },
-          } as ReadyPageData
-        }
+        data={data("diver", {
+          trip: {
+            meetingPointLabel: "North dock",
+            arrivalLandmark: "beside the fuel shed",
+          },
+          helpRequest: aHelpRequest({ status: "acknowledged", helperPersonName: "Sam" }),
+        })}
         saved={false}
         t={t}
       />,
@@ -178,12 +166,9 @@ describe("the day-of help request promise", () => {
     render(
       <DayOfDetails
         token="tok"
-        data={
-          {
-            ...data("diver"),
-            helpRequest: { status: "acknowledged", helperPersonName: "Sam" },
-          } as ReadyPageData
-        }
+        data={data("diver", {
+          helpRequest: aHelpRequest({ status: "acknowledged", helperPersonName: "Sam" }),
+        })}
         saved={false}
         t={t}
       />,
@@ -195,13 +180,10 @@ describe("the day-of help request promise", () => {
     render(
       <DayOfDetails
         token="tok"
-        data={
-          {
-            ...data("diver"),
-            trip: { ...data("diver").trip, meetingPointLabel: "North dock" },
-            helpRequest: { status: "handled", helperPersonName: "Sam" },
-          } as ReadyPageData
-        }
+        data={data("diver", {
+          trip: { meetingPointLabel: "North dock" },
+          helpRequest: aHelpRequest({ status: "handled", helperPersonName: "Sam" }),
+        })}
         saved={false}
         t={t}
       />,
@@ -214,9 +196,9 @@ describe("the day-of help request promise", () => {
 
 /** Help requests switched off on the Features page take no new ask. */
 describe("the help question follows the shop's Help requests switch", () => {
-  const off = (over: ReadyPageDataOverrides = {}) =>
-    aReadyPageData({ ...data("diver"), helpRequestsOn: false, ...over });
-  const open = { kind: "carry_gear", status: "requested", helperPersonName: null };
+  const off = (over: LiveReadyPageOverrides = {}) =>
+    data("diver", { helpRequestsOn: false, ...over });
+  const open = aHelpRequest({ kind: "carry_gear", status: "requested" });
 
   it("asks for help while on, with no withdraw button and no contact line", () => {
     render(<DayOfDetails token="tok" data={data("diver")} saved={false} t={t} />);
@@ -234,14 +216,7 @@ describe("the help question follows the shop's Help requests switch", () => {
 
   it("puts the shop's contact where the question was while off", () => {
     const shop = { contactPhone: "+1 305 555 0100", contactEmail: "desk@example.com" };
-    render(
-      <DayOfDetails
-        token="tok"
-        data={off({ shop } as Partial<ReadyPageData>)}
-        saved={false}
-        t={t}
-      />,
-    );
+    render(<DayOfDetails token="tok" data={off({ shop })} saved={false} t={t} />);
     expect(screen.getByText(t("ready.helpAskShop"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "+1 305 555 0100" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "desk@example.com" })).toBeInTheDocument();
@@ -251,14 +226,7 @@ describe("the help question follows the shop's Help requests switch", () => {
   it("still says where an open request stands while off, and offers one Withdraw", () => {
     // Review 2026-10-23, item 3: a diver must never be stuck with an ask the
     // crew is counting on and no way to take it back.
-    render(
-      <DayOfDetails
-        token="tok"
-        data={off({ helpRequest: open } as Partial<ReadyPageData>)}
-        saved={false}
-        t={t}
-      />,
-    );
+    render(<DayOfDetails token="tok" data={off({ helpRequest: open })} saved={false} t={t} />);
     expect(screen.getByText(t("ready.helpSent"))).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: t("ready.helpCarryGear") })).toBeNull();
     expect(screen.queryByText(t("ready.helpBody"))).toBeNull();
@@ -272,7 +240,7 @@ describe("the help question follows the shop's Help requests switch", () => {
     render(
       <DayOfDetails
         token="tok"
-        data={off({ helpRequest: { ...open, status: "handled" } } as Partial<ReadyPageData>)}
+        data={off({ helpRequest: { ...open, status: "handled" } })}
         saved={false}
         t={t}
       />,

@@ -5,7 +5,7 @@ import {
   refreshCheckoutFromStripe,
 } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import { tripCreditReceipt } from "@/features/money/trip-credit";
 
 /**
@@ -34,7 +34,7 @@ export async function resolvePaymentReceipt(
   /** The full per-diver fare; null on an unpriced departure, which quotes no balance. */
   fullPriceCents: number | null,
   maySeeCreditBalance: boolean,
-  loaded: Pick<ReadyPageData, "payment" | "depositBalanceCents" | "payableBalanceCents">,
+  loaded: Pick<LiveReadyPage, "payment" | "depositBalanceCents" | "payableBalanceCents">,
 ): Promise<PaymentReceipt> {
   const receipt = async (
     settled: Awaited<ReturnType<typeof getBookingPayment>>,

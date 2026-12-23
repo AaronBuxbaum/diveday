@@ -40,7 +40,7 @@ describe("getReadyPageHead", () => {
       contactPhone: full.shop.contactPhone,
     });
     expect(head.detail).toEqual({
-      cancelled: full.detail.cancelled,
+      cancelled: full.kind === "cancelled",
       trip: { id: full.detail.trip.id, endsAt: full.detail.trip.endsAt },
       shop: { name: full.detail.shop.name, timezone: full.detail.shop.timezone },
     });

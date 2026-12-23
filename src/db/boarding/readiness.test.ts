@@ -133,8 +133,6 @@ describe("trip readiness (in-memory PGlite)", () => {
     expect(detail).not.toBeNull();
     expect(detail?.shop.name).toBe(shop.name);
     expect(detail?.trip.title).toBe(reef.title);
-    expect(detail?.person.fullName).toBe(rosterEntry.person.fullName);
-    expect(detail?.cancelled).toBe(false);
     // The same fail-closed engine result staff and the manifest see.
     expect(detail?.readiness.blockers).toContainEqual(
       expect.objectContaining({ code: "waiver_not_sent" }),

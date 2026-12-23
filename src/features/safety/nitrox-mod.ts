@@ -67,7 +67,7 @@ export function nitroxModFor(o2Percent: number): NitroxMod | null {
  */
 export function nitroxPlanningLines(input: {
   wantsNitrox: boolean;
-  /** `authorizesNitroxFill` holds for the diver right now (`ReadyPageData.nitroxCardVerified`). */
+  /** `authorizesNitroxFill` holds for the diver right now (`LiveReadyPage.diver.nitroxCardVerified`). */
   cardVerified: boolean;
   /** This seat may be given nitrox at all (`nitroxAvailableOn`). */
   offered: boolean;

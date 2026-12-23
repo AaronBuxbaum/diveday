@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReadySeatData } from "@/features/boarding/ready-page";
 import { redirectedTo as landingOf } from "@/test/harness";
-import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import {
+  aHeldReadyPage,
+  aLiveReadyPage,
+  aReleasedReadyPage,
+  type LiveReadyPageOverrides,
+} from "@/test/ready-page";
 import { aBookingCheckout } from "@/test/stripe-money";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
@@ -32,14 +38,18 @@ const opened = {
   checkout: aBookingCheckout({ checkoutUrl: "https://checkout.example/pay" }),
 };
 
-function context(over: ReadyPageDataOverrides) {
+function context(over: LiveReadyPageOverrides) {
+  withSeat(aLiveReadyPage({ diver: { email: "pat@example.com" }, ...over }));
+}
+
+function withSeat(data: ReadySeatData) {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
     db: EMPTY_DB,
     bookingId: BOOKING,
     ownLocale: null,
     delivered: false,
-    data: aReadyPageData({ canPay: false, person: { email: "pat@example.com" }, ...over }),
+    data,
   });
 }
 
@@ -75,8 +85,15 @@ describe("payFromReady", () => {
     expect(startBookingCheckout).not.toHaveBeenCalled();
   });
 
+  it("charges nothing on a seat the desk released", async () => {
+    withSeat(aReleasedReadyPage());
+    await expect(pay()).resolves.toBe(`/ready/${TOKEN}?error=pay`);
+    expect(startBalanceCheckout).not.toHaveBeenCalled();
+    expect(startBookingCheckout).not.toHaveBeenCalled();
+  });
+
   it("charges nothing on a seat whose diver staff have not confirmed", async () => {
-    context({ payableBalanceCents: 13_000, identityHeld: true });
+    withSeat(aHeldReadyPage({ depositBalanceCents: 13_000 }));
     await expect(pay()).resolves.toBe(`/ready/${TOKEN}`);
     expect(startBalanceCheckout).not.toHaveBeenCalled();
   });

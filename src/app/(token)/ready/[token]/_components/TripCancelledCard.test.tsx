@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
-import { aReadyPageData } from "@/test/ready-page";
+import { aLiveReadyPage } from "@/test/ready-page";
 import { TripCancelledCard } from "./TripCancelledCard";
 
 vi.mock("./CarriedPreparation", () => ({ CarriedPreparation: () => <p>carried</p> }));
@@ -16,7 +16,7 @@ vi.mock("@/components/SubmitButton", () => ({
 
 const t = diverTranslator("en-US");
 const DB = {} as Awaited<ReturnType<typeof getDb>>;
-const DATA = aReadyPageData({
+const DATA = aLiveReadyPage({
   detail: { shop: { name: "Blue Mantis Divers", timezone: "America/New_York" } },
   shop: { slug: "blue-mantis", contactEmail: "hi@example.com", contactPhone: null },
 });
@@ -31,7 +31,7 @@ afterEach(cleanup);
 
 describe("TripCancelledCard", () => {
   it("says the departure is off, names the shop, and points at what is next", () => {
-    const data = aReadyPageData({
+    const data = aLiveReadyPage({
       detail: { shop: { name: "Blue Mantis Divers" } },
       shop: { slug: "blue-mantis", contactEmail: "hi@example.com", contactPhone: null },
     });

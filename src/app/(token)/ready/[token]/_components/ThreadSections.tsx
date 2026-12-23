@@ -15,7 +15,7 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { getShopBySlug } from "@/db/shop-setup/shops";
 import type { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import type { getTripWithBooked, listTripDives, tripPublicCrew } from "@/db/trips/trips";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import type { issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { type NitroxMod, nitroxPlanningLines } from "@/features/safety/nitrox-mod";
 import type { DiverTranslator } from "@/i18n/messages";
@@ -47,7 +47,7 @@ import { SessionDayPlan } from "./SessionDayPlan";
 /** What the thread's streamed reads hand the sections under the spine. */
 export type ReadyThreadSectionsContext = {
   token: string;
-  data: ReadyPageData;
+  data: ReadyThreadData;
   locale: DiverLocale;
   t: DiverTranslator;
   fullShop: Awaited<ReturnType<typeof getShopBySlug>>;
@@ -68,10 +68,11 @@ export type ReadyThreadSectionsContext = {
  * the diver asked for nitrox on this seat, this seat can be given it (`nitroxAvailableOn`, the same
  * answer as the request box) and a verified card authorizes the fill (`nitroxPlanningLines`).
  */
-function readyNitroxPlan(data: ReadyPageData): NitroxMod[] {
+function readyNitroxPlan(data: ReadyThreadData): NitroxMod[] {
+  if (data.kind === "held") return [];
   return nitroxPlanningLines({
     wantsNitrox: data.wantsNitrox,
-    cardVerified: data.nitroxCardVerified,
+    cardVerified: data.diver.nitroxCardVerified,
     offered: nitroxAvailableOn(
       seatRentalItems(data.participantType, data.shop.rentalItems),
       data.trip.course,
@@ -103,6 +104,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
   } = context;
   const nitroxPlan = readyNitroxPlan(data);
   const { detail } = data;
+  const live = data.kind === "live" ? data : null;
   const partySeats = partyClaimSeats(partySeatClaims);
   // Dive 1 first, in the dive plan's own order: where a site names its own
   // time in the water, that is what the day's rhythm counts rather than the
@@ -164,10 +166,7 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
         />
         {/* A chosen hold needs a payment door even when the trip's boarding
             checklist does not require payment. Keep that safety checklist unchanged. */}
-        {data.groupHoldUntil &&
-        data.canPay &&
-        !data.identityHeld &&
-        !detail.requirement?.requiresPayment ? (
+        {data.groupHoldUntil && live?.canPay && !live.detail.requirement?.requiresPayment ? (
           <div className="space-y-3">
             <p className="text-base text-muted">
               {t("seatClaim.holdUntil", {
@@ -191,9 +190,9 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           organizerHoldUntil={data.groupHoldUntil}
           timeZone={detail.shop.timezone}
           allSet={partyAllSet}
-          addSeatAction={data.canAddSeat ? addSeatFromReady.bind(null, token) : null}
-          signWaiverAction={data.identityHeld ? undefined : signMinorWaiverAction.bind(null, token)}
-          payAction={data.canPayPartySeats ? payForPartySeatFromReady.bind(null, token) : null}
+          addSeatAction={live?.canAddSeat ? addSeatFromReady.bind(null, token) : null}
+          signWaiverAction={live ? signMinorWaiverAction.bind(null, token) : undefined}
+          payAction={live?.canPayPartySeats ? payForPartySeatFromReady.bind(null, token) : null}
           t={t}
         />
         {/* What to put in the bag. Below the spine — which carries the gear
@@ -206,10 +205,10 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           <PackingSection
             shop={fullShop}
             trip={fullTrip}
-            rentalFit={data.rentalFit}
+            rentalFit={live?.diver.rentalFit ?? null}
             siteBottomTimes={siteBottomTimes}
             legTravelTimes={legTravelTimes}
-            holdsCertification={data.holdsCertification}
+            holdsCertification={live?.diver.holdsCertification ?? false}
             locale={locale}
           />
         ) : null}
@@ -281,9 +280,9 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
           // "Cancel my spot" 36px under the rule without one (K-156).
           <section className={`flex flex-col gap-3 ${THREAD_FOOT_SECTION_CLASS}`}>
             {/* Past the free window, the ask comes before the forfeit (H-20261014-ask-to-move). */}
-            {data.moveAsk ? (
+            {live?.moveAsk ? (
               <MoveAsk
-                state={data.moveAsk}
+                state={live.moveAsk}
                 tripId={data.trip.id}
                 locale={locale}
                 timeZone={detail.shop.timezone}
@@ -339,8 +338,8 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             <PackingLists
               shop={fullShop}
               trip={fullTrip}
-              rentalFit={data.rentalFit}
-              holdsCertification={data.holdsCertification}
+              rentalFit={live?.diver.rentalFit ?? null}
+              holdsCertification={live?.diver.holdsCertification ?? false}
               locale={locale}
             />
           }

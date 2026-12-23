@@ -45,7 +45,7 @@ import {
 } from "@/test/offline-manifest";
 import { aProfileBooking } from "@/test/profile-booking";
 import { aReadinessRow } from "@/test/readiness-row";
-import { aPartySeatClaim, aReadyPageData } from "@/test/ready-page";
+import { aLiveReadyPage, aPartySeatClaim } from "@/test/ready-page";
 import { aBooking, aRosterEntry } from "@/test/roster";
 import { aShop } from "@/test/shop";
 import { aCourse, aTrip, aTripRow } from "@/test/trip";
@@ -240,8 +240,8 @@ describe("the typed test builders", () => {
 
   it("leave no field of a page, envelope, manifest or claim undefined", () => {
     for (const built of [
-      aReadyPageData(),
-      aReadyPageData().detail,
+      aLiveReadyPage(),
+      aLiveReadyPage().detail,
       aPartySeatClaim(),
       anOfflineManifestEnvelope(),
       anOfflineRollCallEvent(),
@@ -261,7 +261,7 @@ describe("the typed test builders", () => {
   });
 
   it("fail closed: a built readiness answer blocks until a test states otherwise", () => {
-    for (const readiness of [aReadyPageData().detail.readiness, aReadinessRow().readiness]) {
+    for (const readiness of [aLiveReadyPage().detail.readiness, aReadinessRow().readiness]) {
       expect(readiness.status).toBe("blocked");
     }
     expect(aManifestDiver().readiness.status).toBe("blocked");
@@ -284,7 +284,7 @@ describe("the typed test builders", () => {
   });
 
   it("merge a ready page's nested overrides into its complete parts", () => {
-    const page = aReadyPageData({
+    const page = aLiveReadyPage({
       shop: { currency: "eur" },
       detail: {
         shop: { name: "Blue Mantis" },
@@ -292,7 +292,7 @@ describe("the typed test builders", () => {
       },
     });
     expect(page.shop.currency).toBe("eur");
-    expect(page.shop.slug).toBe(aReadyPageData().shop.slug);
+    expect(page.shop.slug).toBe(aLiveReadyPage().shop.slug);
     expect(page.detail.shop).toEqual({ name: "Blue Mantis", timezone: "America/New_York" });
     expect(page.detail.trip.endsAt.getTime()).toBeGreaterThan(page.detail.trip.startsAt.getTime());
     expectComplete(page.detail.requirement, tripRequirements);

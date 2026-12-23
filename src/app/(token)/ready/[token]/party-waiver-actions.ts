@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import type { WaiverKey } from "@/db/waivers/waivers";
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import { partySeatWaiverKey } from "@/features/bookings/seat-claims";
 import {
   type DoorOpening,
@@ -91,7 +92,7 @@ const doctorDoor: TokenDoor<z.ZodTuple<[z.ZodString, z.ZodString]>, DoctorKey> =
     if (!uuidParam(seatBookingId)) return { ok: true, opened: null };
     const ctx = await contextFor(token);
     if (!ctx.ok) return { ok: true, opened: ctx.reason === "rate_limited" ? "rate" : null };
-    if (ctx.data.identityHeld) return { ok: true, opened: null };
+    if (!seatOwnerFacts(ctx.data)) return { ok: true, opened: null };
     const opened = await partySeatWaiverKey(ctx.db, {
       shopId: ctx.data.shop.id,
       leadBookingId: ctx.bookingId,

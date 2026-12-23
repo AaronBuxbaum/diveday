@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { routeSource } from "@/test/route-source";
 
-const SOURCE = ["page.tsx", "DiverReadinessPage.tsx", "ready-thread-body.tsx"]
+const SOURCE = [
+  "page.tsx",
+  "DiverReadinessPage.tsx",
+  "ready-thread-body.tsx",
+  "live-thread-spine.tsx",
+]
   .map(component)
   .join("\n");
 /** The afterglow, asked before the thread's loader once the boat is home. */
@@ -37,7 +42,7 @@ const BOOKED_SHELL = component("ReadyBookedShell.tsx");
 describe("a held seat's greeting", () => {
   it("greets the booked-as name without automatically saving identity", () => {
     // The booked card greets `getBookedCard`'s name, which applies the held
-    // rule itself (src/features/boarding/ready.test.ts holds it to the full loader's).
+    // rule itself (src/features/boarding/ready.test.ts pins it).
     expect(MASTHEAD).toContain("greetingName={card.greetingName}");
     expect(MASTHEAD).toContain("firstNameOf(greetingName,");
     expect(SOURCE).not.toContain("RememberBooker");

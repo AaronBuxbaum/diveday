@@ -13,6 +13,7 @@ import { issuePartySeatClaims } from "@/features/bookings/seat-claims/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { listPaidAfterCloseCheckouts } from "./checkouts-paid-after-close";
 import { startPartySeatCheckout } from "./party-seat-checkout";
@@ -79,14 +80,16 @@ function input(
 describe("canPayPartySeats", () => {
   it("is true for a lead of a connected shop, and never for a member's page", async () => {
     const f = await leadWithSeat();
-    expect((await getReadyPageData(f.db, f.leadBookingId))?.canPayPartySeats).toBe(true);
-    expect((await getReadyPageData(f.db, f.seatBookingId))?.canPayPartySeats).toBe(false);
+    expect(liveSeat(await getReadyPageData(f.db, f.leadBookingId)).canPayPartySeats).toBe(true);
+    expect(liveSeat(await getReadyPageData(f.db, f.seatBookingId)).canPayPartySeats).toBe(false);
   });
 
   it("is false once the lead has cancelled", async () => {
     const f = await leadWithSeat();
     await cancelBooking(f.db, f.shop.id, f.leadBookingId);
-    expect((await getReadyPageData(f.db, f.leadBookingId))?.canPayPartySeats).toBe(false);
+    const cancelled = await getReadyPageData(f.db, f.leadBookingId);
+    expect(cancelled?.kind).toBe("cancelled");
+    expect(cancelled).not.toHaveProperty("canPayPartySeats");
   });
 });
 

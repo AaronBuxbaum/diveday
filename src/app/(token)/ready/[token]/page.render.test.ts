@@ -14,11 +14,13 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
+import type { LiveReadyPage, ReadyPageData } from "@/features/boarding/ready-page";
 import { diverTranslator } from "@/i18n/messages";
 import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { aCancelledReadyPage, liveSeat } from "@/test/ready-page";
 import { AddSeat } from "./_components/AddSeat";
 import { HeldAfterDiveCard, NoShowCard } from "./_components/AfterDiveDoors";
 import { AfterState } from "./_components/AfterState";
@@ -127,7 +129,6 @@ afterEach(async () => {
 
 type Seat = { bookingId: string; tripId: string; token: string };
 type BookedCard = NonNullable<Awaited<ReturnType<typeof ready.getBookedCard>>>;
-type ReadyData = NonNullable<Awaited<ReturnType<typeof ready.getReadyPageData>>>;
 
 async function seatBeforeTheDive(): Promise<Seat> {
   const [seat] = await ctx.db
@@ -234,11 +235,10 @@ function bookedCardWith(patch: (card: BookedCard) => Partial<BookedCard>) {
   });
 }
 
-function readyDataWith(patch: ((data: ReadyData) => Partial<ReadyData>) | null) {
+function readyDataWith(patch: ((data: LiveReadyPage) => ReadyPageData) | null) {
   vi.mocked(ready.getReadyPageData).mockImplementationOnce(async (...args) => {
-    const data = await realReady.getReadyPageData(...args);
-    if (!data) throw new Error("no ready data for the seat");
-    return patch ? { ...data, ...patch(data) } : null;
+    const data = liveSeat(await realReady.getReadyPageData(...args));
+    return patch ? patch(data) : null;
   });
 }
 
@@ -269,7 +269,7 @@ describe("a terminal card under the booked header", () => {
     const { token } = await seatBeforeTheDive();
     const plainUrl = `REDIRECT:/ready/${token}`;
 
-    readyDataWith((data) => ({ detail: { ...data.detail, cancelled: true } }));
+    readyDataWith(({ shop, trip, detail }) => aCancelledReadyPage({ shop, trip, detail }));
     expect(await refusal(readyPage(token, { booked: "1" }))).toBe(plainUrl);
 
     readyDataWith(null);
@@ -284,7 +284,7 @@ describe("a terminal card under the booked header", () => {
     expect(elementsOf(unavailable, UnavailableReadyLink)).toHaveLength(1);
     expect(elementsOf(unavailable, ReadyThreadPage)).toHaveLength(0);
 
-    readyDataWith((data) => ({ detail: { ...data.detail, cancelled: true } }));
+    readyDataWith(({ shop, trip, detail }) => aCancelledReadyPage({ shop, trip, detail }));
     const cancelled = await drawn(readyPage(token));
     expect(elementsOf(cancelled, ReadyThreadPage)).toHaveLength(0);
     expect(elementsOf(cancelled, ThreadSpine)).toHaveLength(0);
@@ -350,11 +350,25 @@ describe("after the dive", () => {
       expect(cards).toHaveLength(1);
       const [card] = cards;
       if (!card) throw new Error("no cancelled card");
-      expect((card.props.data as ReadyData).detail.trip.id).toBe(seat.tripId);
+      expect((card.props.data as ReadyPageData).detail.trip.id).toBe(seat.tripId);
       for (const other of [AfterState, UnavailableReadyLink, ReadyThreadPage, ThreadSpine]) {
         expect(elementsOf(page, other)).toHaveLength(0);
       }
     }
+  });
+});
+
+describe("a held seat before the dive", () => {
+  it("says only that the desk must confirm who it is, with no prep step", async () => {
+    const { token, bookingId } = await seatBeforeTheDive();
+    await holdSeat(bookingId, "Walk Up Guest");
+    const page = await drawn(readyPage(token));
+    expect(elementsOf(page, ReadyThreadPage)).toHaveLength(1);
+    expect(elementsOf(page, ThreadSections)).toHaveLength(1);
+    for (const prep of [ThreadSpine, ThreadStatus, SignStepActions, ChangedFacts]) {
+      expect(elementsOf(page, prep)).toHaveLength(0);
+    }
+    expect(wordsIn(page)).toContain(t(READINESS_BLOCKERS.identity_unconfirmed.checklistKey));
   });
 });
 
@@ -450,8 +464,9 @@ function signControls(step: Element): Element[] {
   return everyElement(SignStepActions(step.props as Parameters<typeof SignStepActions>[0]));
 }
 
-function blockedOn(codes: readonly ReadinessBlockerCode[], patch: Partial<ReadyData> = {}) {
+function blockedOn(codes: readonly ReadinessBlockerCode[], patch: Partial<LiveReadyPage> = {}) {
   readyDataWith((data) => ({
+    ...data,
     ...patch,
     detail: {
       ...data.detail,
@@ -589,7 +604,7 @@ describe("adding a seat from the diver's page", () => {
   it("hands the party section the action only when the booking may lead a seat", async () => {
     const { token } = await seatBeforeTheDive();
     for (const canAddSeat of [true, false]) {
-      readyDataWith(() => ({ canAddSeat }));
+      readyDataWith((data) => ({ ...data, canAddSeat }));
       const page = await drawn(readyPage(token), new Set([ThreadSections]));
       const bodies = spineSteps(page).map((step) => step.body);
       expect(elementsOf([page, bodies], AddSeat)).toHaveLength(0);

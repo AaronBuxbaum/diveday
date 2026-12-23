@@ -1,5 +1,6 @@
 "use server";
 
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import { openYourDay } from "@/features/bookings/your-days";
 import { defineTokenAnswer, go, leave } from "@/features/platform/token-action";
 import { isUuid } from "@/lib/platform/uuid";
@@ -36,7 +37,7 @@ export const openYourDayAction = defineTokenAnswer({
     // A held seat's link holder may not be the person the seat was matched to,
     // and the link a booking or a claim redirects to proves only a typed name and
     // address: neither reaches that person's other days. The page draws no row for either; this is a hand-made post.
-    if (context.data.identityHeld || !context.delivered) {
+    if (!seatOwnerFacts(context.data) || !context.delivered) {
       return { bookingId: targetBookingId, outcome: "unavailable" };
     }
 

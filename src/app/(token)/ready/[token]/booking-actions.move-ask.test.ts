@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
+import type { ReadySeatData } from "@/features/boarding/ready-page";
 import { redirectedTo as landingOf } from "@/test/harness";
-import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import {
+  aHeldReadyPage,
+  aLiveReadyPage,
+  aReleasedReadyPage,
+  type LiveReadyPageOverrides,
+} from "@/test/ready-page";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
@@ -30,14 +36,18 @@ const TOKEN = "ready-token";
 const TRIP_ID = "0f2a9c1e-2222-4222-8333-444444444444";
 const BOOKING_ID = "0f2a9c1e-1111-4222-8333-444444444444";
 
-function withPage(data: Pick<ReadyPageDataOverrides, "moveAsk" | "identityHeld">) {
+function withPage(data: Pick<LiveReadyPageOverrides, "moveAsk">) {
+  withSeat(aLiveReadyPage({ trip: { id: TRIP_ID }, ...data }));
+}
+
+function withSeat(data: ReadySeatData) {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
     db: EMPTY_DB,
     bookingId: BOOKING_ID,
     ownLocale: null,
     delivered: true,
-    data: aReadyPageData({ trip: { id: TRIP_ID }, ...data }),
+    data,
   });
 }
 
@@ -100,8 +110,14 @@ describe("askToMoveAction", () => {
     expect(alertStaffToMoveAsk).not.toHaveBeenCalled();
   });
 
+  it("files nothing for a seat the desk released", async () => {
+    withSeat(aReleasedReadyPage({ trip: { id: TRIP_ID } }));
+    await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}?error=move-ask`);
+    expect(recordMoveAsk).not.toHaveBeenCalled();
+  });
+
   it("refuses a held seat before anything else", async () => {
-    withPage({ moveAsk: "open", identityHeld: true });
+    withSeat(aHeldReadyPage({ trip: { id: TRIP_ID } }));
     await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}`);
     expect(recordMoveAsk).not.toHaveBeenCalled();
   });

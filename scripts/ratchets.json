@@ -465,9 +465,15 @@
         "files": {
           "src/app/s": "19304 -> 19318"
         }
+      },
+      {
+        "why": "a live seat's spine is its own function, so a held seat's thread cannot be handed the diver's facts",
+        "files": {
+          "src/app/(token)": "21337 -> 21386"
+        }
       }
     ],
-    "src/app/(token)": 21337,
+    "src/app/(token)": 21386,
     "src/app/s": 19318
   },
   "voice": {

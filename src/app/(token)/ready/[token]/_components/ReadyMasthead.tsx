@@ -3,7 +3,7 @@ import { TripActions } from "@/app/s/[shopSlug]/trips/[id]/_components/TripActio
 import { EarnedMoment } from "@/components/EarnedMoment";
 import { StoredPhoto } from "@/components/StoredPhoto";
 import { ThreadShell } from "@/components/thread/ThreadShell";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { marineLifeCard } from "@/i18n/marine-life-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
@@ -434,7 +434,7 @@ export function ReadyBookedPage({
 }
 
 /** The masthead's facts as the full loader reads them; the day sheet states the same ones. */
-export function readyMastheadFacts(data: ReadyPageData): MastheadFacts {
+export function readyMastheadFacts(data: ReadyThreadData): MastheadFacts {
   const courseDays = data.courseSession
     ? courseDaysForMeetings(data.trip.course?.scheduleDays ?? [], data.meetingDays.length)
     : [];
@@ -462,7 +462,7 @@ function ReadyThreadMasthead({
   t,
   dateActions,
 }: {
-  data: ReadyPageData & { walletUrl?: string };
+  data: ReadyThreadData & { walletUrl?: string };
   locale: string;
   t: DiverTranslator;
   dateActions: ReactNode;
@@ -486,7 +486,7 @@ export function ReadyThreadPage({
   dateActions,
   children,
 }: {
-  data: ReadyPageData & { walletUrl?: string };
+  data: ReadyThreadData & { walletUrl?: string };
   locale: DiverLocale;
   t: DiverTranslator;
   dateActions: ReactNode;

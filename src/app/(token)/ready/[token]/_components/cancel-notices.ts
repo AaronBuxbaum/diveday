@@ -1,4 +1,4 @@
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import type { DiverMessageKey } from "@/i18n/messages";
 
 /**
@@ -29,9 +29,10 @@ export function verifiedCancelNotice(
  * sentence beside it — a diver past the free-cancellation window learning that
  * *after* the irreversible tap is the failure this exists to prevent.
  */
-export const CANCEL_PREVIEW_KEY: Record<ReadyPageData["cancelPreview"], DiverMessageKey | null> = {
-  refund: "ready.cancelPreviewRefund",
-  forfeit: "ready.cancelPreviewForfeit",
-  no_policy: "ready.cancelPreviewNoPolicy",
-  unpaid: null,
-};
+export const CANCEL_PREVIEW_KEY: Record<ReadyThreadData["cancelPreview"], DiverMessageKey | null> =
+  {
+    refund: "ready.cancelPreviewRefund",
+    forfeit: "ready.cancelPreviewForfeit",
+    no_policy: "ready.cancelPreviewNoPolicy",
+    unpaid: null,
+  };

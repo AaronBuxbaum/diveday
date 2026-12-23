@@ -24,6 +24,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
+import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -74,7 +75,7 @@ async function payTheRest() {
   await markCheckoutPaidBySessionId(ctx.db, rest.checkout.stripeSessionId, undefined, BALANCE);
 }
 
-const readyBalance = async () => (await getReadyPageData(ctx.db, seat))?.payableBalanceCents;
+const readyBalance = async () => liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents;
 
 async function weekOutReminder() {
   const email = fakeEmail();
@@ -99,7 +100,9 @@ describe("paying the rest of the fare before the trip", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate() })
       .where(eq(bookings.id, seat));
-    expect(await readyBalance()).toBeNull();
+    const held = await getReadyPageData(ctx.db, seat);
+    expect(held?.kind).toBe("held");
+    expect(held).not.toHaveProperty("payableBalanceCents");
   });
 
   it("is not offered once the shop cannot take cards", async () => {
@@ -130,7 +133,7 @@ describe("paying the rest of the fare before the trip", () => {
     );
     expect(invoiced).toMatchObject({ ok: true });
     expect(await readyBalance()).toBeNull();
-    expect((await getReadyPageData(ctx.db, seat))?.depositBalanceCents).toBe(BALANCE);
+    expect(liveSeat(await getReadyPageData(ctx.db, seat)).depositBalanceCents).toBe(BALANCE);
     expect(await weekOutReminder()).not.toHaveProperty("balance");
   });
 

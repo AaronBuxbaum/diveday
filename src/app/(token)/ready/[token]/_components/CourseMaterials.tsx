@@ -2,7 +2,7 @@ import { tapTargetLinkClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { SettledCheck } from "@/components/ui/SettledCheck";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import type { DiverTranslator } from "@/i18n/messages";
 import { mailtoHref, telHref } from "@/lib/messages/contact-links";
 import { isLearningMaterialLink } from "@/lib/training/courses";
@@ -19,7 +19,7 @@ export function CourseMaterials({
   t,
 }: {
   data: Pick<
-    ReadyPageData,
+    ReadyThreadData,
     | "learningMaterials"
     | "elearningCode"
     | "elearningSold"

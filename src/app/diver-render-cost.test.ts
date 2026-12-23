@@ -2,6 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
+import { liveSeat } from "@/test/ready-page";
 import "@/test/fake-next-server";
 import { readAfterTheDive } from "@/app/(token)/ready/[token]/_components/after-dive-reads";
 import { readReadyActions } from "@/app/(token)/ready/[token]/_components/ready-date-actions";
@@ -115,8 +116,7 @@ async function readyBeforeTheDiveReads(db: AppDb, token: string) {
     bookingId,
     shopId,
   );
-  const data = await dataPromise;
-  if (!data) throw new Error("no ready page data");
+  const data = liveSeat(await dataPromise);
   await readReadyThread(db, {
     data,
     bookingId,

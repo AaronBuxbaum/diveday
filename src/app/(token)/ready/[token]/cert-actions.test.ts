@@ -1,4 +1,5 @@
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
+import { liveSeat } from "@/test/ready-page";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
@@ -114,10 +115,10 @@ describe("declareNoCertificationFromReady", () => {
     expect(live).toEqual([]);
     // The seat's own gate decides whether the door shows; when it does, it is
     // the shop's first try-it course.
-    const data = await getReadyPageData(db, bookingId);
+    const data = liveSeat(await getReadyPageData(db, bookingId));
     const intro = await firstActiveIntroCourse(db, shop.id);
-    expect(data?.certificationNotYet?.introCourse?.title ?? null).toBe(intro?.title ?? null);
-    expect(data?.certificationNotYet).not.toBeNull();
+    expect(data.diver.certificationNotYet?.introCourse?.title ?? null).toBe(intro?.title ?? null);
+    expect(data.diver.certificationNotYet).not.toBeNull();
   });
 
   it("changes nothing over a card the shop holds", async () => {
@@ -181,14 +182,14 @@ describe("showCertificationAtCheckInFromReady", () => {
       status: "pending",
     });
     expect(live[0].selfDeclaredAt).not.toBeNull();
-    const data = await getReadyPageData(db, bookingId);
+    const data = liveSeat(await getReadyPageData(db, bookingId));
     expect(
       data &&
         buildDiverChecklist(data.detail.requirement, data.detail.readiness, {
           participantType: "diver",
         }).find((item) => item.category === "certification"),
     ).toMatchObject({ state: "waiting", code: "certification_self_declared" });
-    expect(data?.detail.readiness.status).not.toBe("ready");
+    expect(data.detail.readiness.status).not.toBe("ready");
     expect(
       await reviewCertification(db, {
         reviewedByPersonId: await cardReviewerId(db, shop.id),

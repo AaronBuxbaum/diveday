@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-analytics";
 import { redirectedTo as landingOf } from "@/test/harness";
-import { aReadyPageData } from "@/test/ready-page";
+import { aLiveReadyPage } from "@/test/ready-page";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
@@ -47,7 +47,7 @@ beforeEach(() => {
     bookingId: LEAD,
     ownLocale: null,
     delivered: true,
-    data: aReadyPageData(),
+    data: aLiveReadyPage(),
   });
   vi.mocked(refundBookingOnCancellation).mockResolvedValue({
     status: "refunded",

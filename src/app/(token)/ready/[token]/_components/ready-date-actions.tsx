@@ -1,27 +1,28 @@
 import { Suspense } from "react";
 import type { AppDb } from "@/db/client";
 import { getReadyPageData } from "@/features/boarding/ready";
+import type { ReadyPageData, ReadyThreadData } from "@/features/boarding/ready-page";
 import { issueGroupSeatClaim, issuePartySeatClaims } from "@/features/bookings/seat-claims";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
 import { theBoatIsHome } from "@/lib/boarding/thread-steps";
 import { ReadyDateActions } from "./ReadyDateActions";
 
+function openThread(data: ReadyPageData | null): ReadyThreadData | null {
+  if (data?.kind !== "held" && data?.kind !== "live") return null;
+  return data.departureCancelled || theBoatIsHome(data.detail.trip) ? null : data;
+}
+
 /** Shared authorized reads stay request-local and issue the party invitations once. */
 export function readReadyActions(db: AppDb, bookingId: string, capabilityShopId: string) {
   const dataPromise = getReadyPageData(db, bookingId);
   const partyClaimsPromise = dataPromise.then((data) =>
-    data &&
-    !data.detail.cancelled &&
-    !data.departureCancelled &&
-    !data.seatReleased &&
-    !theBoatIsHome(data.detail.trip)
+    openThread(data)
       ? issuePartySeatClaims(db, { shopId: capabilityShopId, leadBookingId: bookingId })
       : [],
   );
   const groupClaimPromise = Promise.all([dataPromise, partyClaimsPromise]).then(([data, seats]) =>
-    data &&
-    !data.identityHeld &&
+    data?.kind === "live" &&
     seats.some((seat) => !seat.claimed && !seat.differentDeparture && seat.claim)
       ? issueGroupSeatClaim(db, { shopId: capabilityShopId, leadBookingId: bookingId })
       : null,
@@ -49,19 +50,13 @@ async function StreamedDateActions({
   dataPromise: ReturnType<typeof getReadyPageData>;
   partyClaimsPromise: ReturnType<typeof issuePartySeatClaims>;
 }) {
-  const [data, seats] = await Promise.all([dataPromise, partyClaimsPromise]);
-  if (
-    !data ||
-    data.detail.cancelled ||
-    data.departureCancelled ||
-    data.seatReleased ||
-    theBoatIsHome(data.detail.trip)
-  )
-    return null;
+  const [loaded, seats] = await Promise.all([dataPromise, partyClaimsPromise]);
+  const data = openThread(loaded);
+  if (!data) return null;
   const t = diverTranslator(await requestLocale(data.shop.defaultLocale));
   return (
     <ReadyDateActions
-      moveAsk={data.moveAsk}
+      moveAsk={data.kind === "live" ? data.moveAsk : null}
       seats={seats.map(({ bookingId, claimed, differentDeparture, seatHeld, claim }) => ({
         bookingId,
         claimed,

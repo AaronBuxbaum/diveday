@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { openWaiverInThread, threadWaiverKey } from "@/db/waivers/waivers";
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import {
   type DoorOpening,
   defineTokenAction,
@@ -112,7 +113,7 @@ const threadDoctorDoor: TokenDoor<
   ): Promise<DoorOpening<Awaited<ReturnType<typeof threadWaiverKey>> | "rate">> => {
     const ctx = await contextFor(token);
     if (!ctx.ok) return { ok: true, opened: ctx.reason === "rate_limited" ? "rate" : null };
-    if (ctx.data.identityHeld) return { ok: true, opened: null };
+    if (!seatOwnerFacts(ctx.data)) return { ok: true, opened: null };
     return {
       ok: true,
       opened: await threadWaiverKey(ctx.db, { shopId: ctx.data.shop.id, bookingId: ctx.bookingId }),

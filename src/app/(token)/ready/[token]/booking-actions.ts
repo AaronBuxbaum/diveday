@@ -47,9 +47,10 @@ export const payFromReady = defineTokenAction({
   run: async (ctx, _input, _request) => {
     const { token } = ctx;
     const origin = publicAppUrl();
-    const customerEmail = ctx.data.person.email;
-    const paysBalance = ctx.data.payableBalanceCents !== null;
-    if (!(ctx.data.canPay || paysBalance) || !origin || !customerEmail) {
+    const live = ctx.data.kind === "live" ? ctx.data : null;
+    const customerEmail = live?.diver.email;
+    const paysBalance = live !== null && live.payableBalanceCents !== null;
+    if (!(live?.canPay || paysBalance) || !origin || !customerEmail) {
       return go(`${base(token)}?error=pay`);
     }
     const returnBase = `${origin}${base(token)}`;
@@ -105,8 +106,9 @@ export const askToMoveAction = defineTokenAction({
   door: throttled("booking-move-ask", RATE_LIMITS.bookingSelfCancel, readyWriteDoor),
   run: async (ctx, _input, { form: formData }) => {
     const { token } = ctx;
-    if (ctx.data.moveAsk && ctx.data.moveAsk !== "open") return go(`${base(token)}#move-ask`);
-    if (ctx.data.moveAsk !== "open") return go(`${base(token)}?error=move-ask`);
+    const moveAsk = ctx.data.kind === "live" ? ctx.data.moveAsk : null;
+    if (moveAsk && moveAsk !== "open") return go(`${base(token)}#move-ask`);
+    if (moveAsk !== "open") return go(`${base(token)}?error=move-ask`);
     const parsed = parseForm(moveAskForm, formData);
     if (!parsed.ok || parsed.data.tripId !== ctx.data.trip.id) {
       return go(`${base(token)}?error=move-ask`);
@@ -210,13 +212,9 @@ export const payForPartySeatFromReady = defineTokenAction({
     const { token } = ctx;
     const origin = publicAppUrl();
     const { seatBookingId } = readForm(partySeatPayForm, formData);
-    const customerEmail = ctx.data.person.email;
-    if (
-      !ctx.data.canPayPartySeats ||
-      !origin ||
-      !customerEmail ||
-      typeof seatBookingId !== "string"
-    ) {
+    const customerEmail =
+      ctx.data.kind === "live" && ctx.data.canPayPartySeats ? ctx.data.diver.email : null;
+    if (!origin || !customerEmail || typeof seatBookingId !== "string") {
       return go(`${base(token)}?error=seat-pay`);
     }
     const returnBase = `${origin}${base(token)}`;
@@ -361,7 +359,7 @@ export const addSeatFromReady = defineTokenAction({
   door: throttled("booking", RATE_LIMITS.booking, readyWriteDoor),
   run: async (ctx, _input, { form: formData }) => {
     const { token } = ctx;
-    if (!ctx.data.canAddSeat) return go(`${base(token)}?error=seat`);
+    if (ctx.data.kind !== "live" || !ctx.data.canAddSeat) return go(`${base(token)}?error=seat`);
     const parsed = parseForm(addSeatForm, formData);
     if (!parsed.ok) return go(`${base(token)}?error=seat-name`);
     // **Per booking, decided first** (security review of layer 8, D3): the link

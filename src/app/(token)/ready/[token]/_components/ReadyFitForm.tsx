@@ -1,5 +1,5 @@
 import { RentalFitForm } from "@/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import type { seatRentalItems } from "@/lib/bookings/participant-types";
 import { toShopCurrency } from "@/lib/money/money";
 import { saveFitFromReady } from "../gear-actions";
@@ -16,7 +16,7 @@ export function ReadyFitForm({
   saved,
 }: {
   token: string;
-  data: ReadyPageData;
+  data: LiveReadyPage;
   /** What this seat may rent (`seatRentalItems`). */
   seatItems: ReturnType<typeof seatRentalItems>;
   /** The certification step can take a nitrox card, so the request box may unlock on one. */
@@ -27,14 +27,14 @@ export function ReadyFitForm({
   return (
     <RentalFitForm
       action={saveFitFromReady.bind(null, token)}
-      rentalFit={data.rentalFit}
+      rentalFit={data.diver.rentalFit}
       rentalItems={seatItems}
       course={data.trip.course}
       pricing={data.shop.rentalPricing}
       currency={toShopCurrency(data.shop.currency)}
       wantsNitrox={data.wantsNitrox}
-      nitroxCardVerified={data.nitroxCardVerified}
-      nitroxCardOnFile={data.nitroxCardOnFile}
+      nitroxCardVerified={data.diver.nitroxCardVerified}
+      nitroxCardOnFile={data.diver.nitroxCardOnFile}
       nitroxCardEntryOffered={nitroxCardEntryOffered}
       plannedDives={data.trip.plannedDives}
       saved={saved}

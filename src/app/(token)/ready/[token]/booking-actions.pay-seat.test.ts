@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReadySeatData } from "@/features/boarding/ready-page";
 import { redirectedTo as landingOf } from "@/test/harness";
-import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import {
+  aHeldReadyPage,
+  aLiveReadyPage,
+  aReleasedReadyPage,
+  type LiveReadyPageOverrides,
+} from "@/test/ready-page";
 import { aBookingCheckout } from "@/test/stripe-money";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
@@ -44,18 +50,20 @@ async function redirectedTo(seat: string | null = SEAT): Promise<string> {
   return landingOf(() => payForPartySeatFromReady(TOKEN, form(seat)));
 }
 
-function context(over: ReadyPageDataOverrides = {}) {
+function context(over: LiveReadyPageOverrides = {}) {
+  withSeat(
+    aLiveReadyPage({ canPayPartySeats: true, diver: { email: "lead@example.com" }, ...over }),
+  );
+}
+
+function withSeat(data: ReadySeatData) {
   vi.mocked(contextFor).mockResolvedValue({
     ok: true,
     db: EMPTY_DB,
     bookingId: LEAD,
     ownLocale: null,
     delivered: false,
-    data: aReadyPageData({
-      canPayPartySeats: true,
-      person: { email: "lead@example.com" },
-      ...over,
-    }),
+    data,
   });
 }
 
@@ -101,8 +109,14 @@ describe("payForPartySeatFromReady", () => {
   });
 
   it("charges nothing on a held seat", async () => {
-    context({ identityHeld: true });
+    withSeat(aHeldReadyPage());
     await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}`);
+    expect(startPartySeatCheckout).not.toHaveBeenCalled();
+  });
+
+  it("charges nothing on a seat the desk released", async () => {
+    withSeat(aReleasedReadyPage());
+    await expect(redirectedTo()).resolves.toBe(`/ready/${TOKEN}?error=seat-pay`);
     expect(startPartySeatCheckout).not.toHaveBeenCalled();
   });
 

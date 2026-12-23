@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { bookings, shops, trips } from "@/db/schema/index";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyPageData } from "@/features/boarding/ready-page";
 
 /**
  * The slice of {@link ReadyPageData} the page needs before it knows whether the diver's day is over;

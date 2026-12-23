@@ -3,7 +3,7 @@ import { ExpiredLinkCard } from "@/components/ExpiredLinkCard";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import type { getDb } from "@/db/client";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadySeatData } from "@/features/boarding/ready-page";
 import type { StrandedMoveAsk } from "@/features/bookings/move-offer";
 import type { DiverTranslator } from "@/i18n/messages";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -35,7 +35,7 @@ export function TripCancelledCard({
   notice = null,
 }: {
   db: Awaited<ReturnType<typeof getDb>>;
-  data: ReadyPageData;
+  data: ReadySeatData;
   t: DiverTranslator;
   locale: string;
   moveAsk?: StrandedMoveAsk | null;
