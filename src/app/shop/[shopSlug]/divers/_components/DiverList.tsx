@@ -116,9 +116,7 @@ export function DiverList({
     { label: t("divers.list.viewNotBack"), filter: "not_back" },
     // Three dive days or more, none in a year: staff decide who to call.
     { label: t("divers.list.viewLapsedRegulars"), filter: "lapsed_regulars" },
-    ...(canRestore
-      ? [{ label: t("divers.list.viewRemoved"), filter: "removed" as DiverFilter }]
-      : []),
+    ...(canRestore ? [{ label: t("divers.list.viewRemoved"), filter: "removed" as const }] : []),
   ];
   const router = useRouter();
   const pathname = usePathname();

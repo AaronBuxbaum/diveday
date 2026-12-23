@@ -31,15 +31,17 @@ function refusable<Done>(action: string, shopId: string, work: () => Promise<Don
 }
 
 async function readFiles(data: FormData) {
-  const files = data.getAll("files");
+  const entries = data.getAll("files");
+  const files = entries.filter((entry) => entry instanceof File);
   if (
-    !files.length ||
-    files.length > 5 ||
-    files.some((file) => !(file instanceof File) || file.size > 2 * 1024 * 1024 || !file.size)
+    !entries.length ||
+    entries.length > 5 ||
+    files.length !== entries.length ||
+    files.some((file) => file.size > 2 * 1024 * 1024 || !file.size)
   )
     throw new Error("invalid_file");
   return Promise.all(
-    (files as File[]).map(async (file) => ({
+    files.map(async (file) => ({
       name: file.name,
       bytes: new Uint8Array(await file.arrayBuffer()),
     })),
