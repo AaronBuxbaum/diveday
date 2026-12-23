@@ -18,8 +18,10 @@ import type { HoldDepartureNoteResult } from "../departure-note-actions";
 
 /** Carries a refused hold's reason from the action's result to `onHoldError`. */
 class HoldRefused extends Error {
-  constructor(readonly reason: string) {
+  readonly reason: string;
+  constructor(reason: string) {
     super(reason);
+    this.reason = reason;
   }
 }
 

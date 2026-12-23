@@ -1,6 +1,7 @@
 import { and, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { canPerson } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { type WaiverRecord, waiverDrafts, waiverRecords } from "@/db/schema/index";
 import { eraseWaiverGuardianEmail } from "@/db/waivers/waiver-records";
 import { forgetClaudeCallContent } from "@/features/ai/claude-call-content";
@@ -129,7 +130,7 @@ export async function listGuardianEmails(
   personId: string,
 ): Promise<string[]> {
   const signed = await db
-    .select({ email: sql<string>`${waiverRecords.guardianEmail}` })
+    .select({ email: sql`${waiverRecords.guardianEmail}`.mapWith(asText) })
     .from(waiverRecords)
     .where(
       and(
@@ -139,7 +140,7 @@ export async function listGuardianEmails(
       ),
     );
   const drafted = await db
-    .select({ email: sql<string>`${waiverDrafts.guardian}->>'email'` })
+    .select({ email: sql`${waiverDrafts.guardian}->>'email'`.mapWith(asText) })
     .from(waiverDrafts)
     .innerJoin(
       waiverRecords,

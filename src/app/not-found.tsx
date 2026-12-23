@@ -184,7 +184,7 @@ async function StaffNotFound({ shopSlug, locale }: { shopSlug: string; locale: L
             shopSlug={shopSlug}
             navGates={staffDestinationGates(session.user.roles, shop)}
             switches={shopSwitchesOn(shop)}
-            locale={locale ?? DEFAULT_DIVER_LOCALE}
+            locale={locale}
             setLocale={setLocaleAction}
             signOut={signOutAction}
             createDiverAction={createDiverFromSearchAction}

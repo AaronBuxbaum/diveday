@@ -10,6 +10,7 @@ import {
   isNull,
   lt,
   lte,
+  min,
   ne,
   sql,
   sum,
@@ -17,6 +18,7 @@ import {
 import { levelCardLevel } from "@/db/certifications/card-columns";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInteger, asText, countWhere } from "@/db/platform/sql-values";
 import {
   boats,
   bookings,
@@ -128,9 +130,9 @@ export async function getYearMonthInputs(
   }
   return queryAll(
     db,
-    months.map(({ month, from, to }) => async () => {
+    months.map(({ month: reportMonth, from, to }) => async () => {
       const input = await getMonthlyReport(db, shopId, from, to, options);
-      return { month, input };
+      return { month: reportMonth, input };
     }),
   );
 }
@@ -192,9 +194,15 @@ export async function getShopYear(
   // `pagedOrdersByDay` writes down: drizzle binds a fresh placeholder on every
   // embed, so a re-emitted expression is `$3` where the select is `$1` and
   // Postgres refuses the query naming a column the GROUP BY plainly contains.
-  const localDay = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD')`;
+  const localDay =
+    sql`to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD')`.mapWith(
+      asText,
+    );
 
-  const localMonth = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM')`;
+  const localMonth =
+    sql`to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM')`.mapWith(
+      asText,
+    );
   // **Divers are people**: `countDistinct` on the person, as
   // `seasonScale` counts the home's season, so the year and the hundredth-diver
   // line agree. Seats aboard stay a count of bookings: they fill the strip.
@@ -251,7 +259,9 @@ export async function getShopYear(
         db
           .select({
             name: boats.name,
-            days: sql<number>`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`,
+            days: sql`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`.mapWith(
+              asInteger,
+            ),
           })
           .from(tripsWithDeleted)
           .innerJoin(boats, and(eq(boats.id, tripsWithDeleted.boatId), eq(boats.shopId, shopId)))
@@ -283,7 +293,7 @@ export async function getShopYear(
       // The shop's first day at sea, ever — the "since May" rule's only input.
       () =>
         db
-          .select({ startsAt: sql<Date | null>`min(${trips.startsAt})` })
+          .select({ startsAt: min(trips.startsAt) })
           .from(trips)
           .where(
             and(
@@ -299,17 +309,15 @@ export async function getShopYear(
   const days: ShopYearDay[] = dayRows
     .map((row) => ({
       day: row.day,
-      boats: Number(row.boats),
-      divers: Number(diversByDay.get(row.day)?.divers ?? 0),
-      aboard: Number(diversByDay.get(row.day)?.aboard ?? 0),
+      boats: row.boats,
+      divers: diversByDay.get(row.day)?.divers ?? 0,
+      aboard: diversByDay.get(row.day)?.aboard ?? 0,
       seats: Number(row.seats ?? 0),
     }))
     .sort((left, right) => (left.day < right.day ? -1 : left.day > right.day ? 1 : 0));
 
   const firstSailedAt = firstSailed[0]?.startsAt ?? null;
-  const firstSailedDay = firstSailedAt
-    ? calendarDateInTimezone(new Date(firstSailedAt), timeZone)
-    : null;
+  const firstSailedDay = firstSailedAt ? calendarDateInTimezone(firstSailedAt, timeZone) : null;
   const openedThisYear =
     firstSailedDay !== null && firstSailedDay > startsOn && firstSailedDay <= lastDay;
   const firstDay = openedThisYear && firstSailedDay ? firstSailedDay : startsOn;
@@ -322,17 +330,17 @@ export async function getShopYear(
     lastDay,
     openedThisYear,
     today,
-    divers: Number(windowDivers[0]?.divers ?? 0),
-    monthDivers: monthRows.map((row) => ({ month: row.month, divers: Number(row.divers) })),
+    divers: windowDivers[0]?.divers ?? 0,
+    monthDivers: monthRows.map((row) => ({ month: row.month, divers: row.divers })),
     days: days.filter((day) => day.day >= firstDay),
     boats: boatRows
-      .map((row) => ({ name: row.name, days: Number(row.days) }))
+      .map((row) => ({ name: row.name, days: row.days }))
       .sort((left, right) => right.days - left.days || left.name.localeCompare(right.name)),
     sites: siteRows
       .map((row) => ({
         siteId: row.siteId,
         name: row.name,
-        times: Number(row.times),
+        times: row.times,
         live: row.deletedAt === null,
       }))
       .sort((left, right) => right.times - left.times || left.name.localeCompare(right.name)),
@@ -371,13 +379,16 @@ export async function bookingLeadTimes(
 ): Promise<WeekdayLeadTime[]> {
   // Calendar days in the shop's zone (dive-domain review N2): booked at 6 pm
   // for the 8 am boat is the night before, a day ahead, not "on the day".
-  const leadDays = sql<number>`greatest((${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text)::date - (${bookings.createdAt} at time zone ${window.timeZone}::text)::date, 0)`;
+  const leadDays = sql`greatest((${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text)::date - (${bookings.createdAt} at time zone ${window.timeZone}::text)::date, 0)`;
   const rows = await db
     .select({
-      isoWeekday: sql<number>`extract(isodow from ${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text)`,
+      isoWeekday:
+        sql`extract(isodow from ${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text)`.mapWith(
+          asInteger,
+        ),
       seats: count(bookings.id),
-      medianDays: sql<number>`percentile_disc(0.5) within group (order by ${leadDays})`,
-      lastThree: sql<number>`count(*) filter (where ${leadDays} < 3)`,
+      medianDays: sql`percentile_disc(0.5) within group (order by ${leadDays})`.mapWith(asInteger),
+      lastThree: countWhere(sql`${leadDays} < 3`),
     })
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
@@ -400,12 +411,12 @@ export async function bookingLeadTimes(
     .groupBy(sql`1`);
   return rows
     .map((row) => {
-      const seats = Number(row.seats);
+      const seats = row.seats;
       return {
-        isoWeekday: Number(row.isoWeekday),
+        isoWeekday: row.isoWeekday,
         seats,
-        medianDays: Number(row.medianDays ?? 0),
-        lastThreeDaysShare: seats > 0 ? Number(row.lastThree) / seats : 0,
+        medianDays: row.medianDays,
+        lastThreeDaysShare: seats > 0 ? row.lastThree / seats : 0,
       };
     })
     .sort((left, right) => left.isoWeekday - right.isoWeekday);
@@ -444,9 +455,9 @@ export async function certifiedHere(
     )
     .groupBy(cards.level);
   const byLevel = rows
-    .map((row) => ({ level: row.level, count: Number(row.count) }))
+    .map((row) => ({ level: row.level, count: row.count }))
     .sort((left, right) => right.count - left.count || left.level.localeCompare(right.level));
-  return { total: byLevel.reduce((sum, row) => sum + row.count, 0), byLevel };
+  return { total: byLevel.reduce((running, row) => running + row.count, 0), byLevel };
 }
 
 /** One crew member's year: certifications issued and boat days at sea. */
@@ -487,7 +498,9 @@ export async function crewYearFacts(
       db
         .select({
           personId: tripAssignments.personId,
-          days: sql<number>`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`,
+          days: sql`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${timeZone}::text, 'YYYY-MM-DD'))`.mapWith(
+            asInteger,
+          ),
         })
         .from(tripAssignments)
         .innerJoin(
@@ -516,11 +529,11 @@ export async function crewYearFacts(
   const facts = new Map<string, CrewYear>();
   for (const row of issued) {
     if (!row.personId) continue;
-    facts.set(row.personId, { certified: Number(row.certified), daysAtSea: 0 });
+    facts.set(row.personId, { certified: row.certified, daysAtSea: 0 });
   }
   for (const row of days) {
     const seen = facts.get(row.personId) ?? { certified: 0, daysAtSea: 0 };
-    facts.set(row.personId, { ...seen, daysAtSea: Number(row.days) });
+    facts.set(row.personId, { ...seen, daysAtSea: row.days });
   }
   return facts;
 }

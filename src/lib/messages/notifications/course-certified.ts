@@ -43,8 +43,8 @@ export function courseCertifiedEmail(input: CourseCertifiedMessageInput): Notifi
   const t = diverTranslator(input.locale);
   const firstName = firstNameOf(input.diverName, t("notifications.common.genericName"));
   const date = formatShortDate(input.recordedAt, input.locale, input.timezone);
-  const recorded = (shopName: string, when: string) =>
-    t("notifications.courseCertified.recorded", { shopName, date: when });
+  const recorded = (sender: string, when: string) =>
+    t("notifications.courseCertified.recorded", { shopName: sender, date: when });
   const shopName = input.shopName;
   const card = [
     input.junior ? t("notifications.courseCertified.junior") : null,

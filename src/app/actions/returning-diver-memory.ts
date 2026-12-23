@@ -31,7 +31,7 @@ function validGeneration(value: string | null): boolean {
 
 async function resolveScopeShopId(
   db: Awaited<ReturnType<typeof getDb>>,
-  scope: ReturningDiverMemoryScope,
+  scope: ReturningDiverMemoryScope | null | undefined,
 ): Promise<string | null> {
   if (scope?.kind === "shop") {
     if (typeof scope.shopSlug !== "string" || !SHOP_SLUG_SHAPE.test(scope.shopSlug)) return null;
@@ -90,10 +90,10 @@ export const prepareReturningDiverMemories = defineTokenAnswer({
     const expectedShopId = await resolveScopeShopId(db, scope);
     if (!expectedShopId) return [];
     const results = await Promise.all(
-      [...unique].map(async ([deviceToken, deviceGeneration]) => {
+      [...unique].map(async ([deviceToken, savedGeneration]) => {
         const memory = await readReturningDiverReceipt(db, {
           deviceToken,
-          deviceGeneration,
+          deviceGeneration: savedGeneration,
           expectedShopId,
         });
         return memory && (scope.kind !== "shop" || memory.shopSlug === scope.shopSlug)
@@ -121,11 +121,11 @@ export const acknowledgeReturningDiverMemory = defineTokenAnswer({
   ),
   closed: () => false,
   failed: { action: "returning_diver_acknowledge", answer: () => false },
-  run: async ([scope, deviceToken, expectedReceiptId, deviceGeneration]): Promise<boolean> => {
+  run: async ([scope, deviceToken, expectedReceiptId, postedGeneration]): Promise<boolean> => {
     if (
       !RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(deviceToken) ||
       !validReceiptId(expectedReceiptId) ||
-      !validGeneration(deviceGeneration)
+      !validGeneration(postedGeneration)
     )
       return false;
     const db = await getDb();
@@ -134,7 +134,7 @@ export const acknowledgeReturningDiverMemory = defineTokenAnswer({
     return await acknowledgeReturningDiverReceipt(db, {
       deviceToken,
       expectedReceiptId,
-      deviceGeneration,
+      deviceGeneration: postedGeneration,
       expectedShopId,
     });
   },

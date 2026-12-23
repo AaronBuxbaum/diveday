@@ -1,19 +1,9 @@
-import {
-  and,
-  count,
-  eq,
-  getTableColumns,
-  gt,
-  inArray,
-  isNull,
-  lte,
-  notInArray,
-  sql,
-} from "drizzle-orm";
+import { and, count, eq, getTableColumns, gt, inArray, isNull, lte, notInArray } from "drizzle-orm";
 import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { countWhere } from "@/db/platform/sql-values";
 import { bookings, includingDeleted, trips, tripsWithDeleted } from "@/db/schema";
 import {
   BLOWOUT_MAX_OFFERS,
@@ -38,8 +28,7 @@ async function offerRows(
       trip: getTableColumns(tripsWithDeleted),
       sellableCapacity: tripSellableSeatsSql(tripsWithDeleted),
       activeBookings: count(bookings.id),
-      activeDivers:
-        sql<number>`count(*) filter (where ${bookings.participantType} = 'diver')`.mapWith(Number),
+      activeDivers: countWhere(eq(bookings.participantType, "diver")),
       started: rollCallStartedOn(tripsWithDeleted.id),
     })
     .from(tripsWithDeleted)
@@ -133,7 +122,7 @@ export async function listNonBoatOfferOptions(
       row.trip.courseId ||
       (row.trip.diveMode !== "shore" && row.trip.diveMode !== "pool") ||
       row.activeBookings >= row.sellableCapacity ||
-      departureUnderway({ startsAt: row.trip.startsAt, rollCallStarted: Boolean(row.started) }, now)
+      departureUnderway({ startsAt: row.trip.startsAt, rollCallStarted: row.started }, now)
     )
       continue;
     if (
@@ -179,10 +168,7 @@ export async function currentBlowoutOffers(
   for (const row of rows) {
     if (
       row.trip.courseId ||
-      departureUnderway(
-        { startsAt: row.trip.startsAt, rollCallStarted: Boolean(row.started) },
-        input.now,
-      )
+      departureUnderway({ startsAt: row.trip.startsAt, rollCallStarted: row.started }, input.now)
     )
       continue;
     if (

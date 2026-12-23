@@ -25,6 +25,7 @@ import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
 import { paidTowardFareCents } from "@/db/money/seat-fare";
 import { personNameMatch } from "@/db/people/person-search";
+import { asInstant, asInteger, asOneOf, asText } from "@/db/platform/sql-values";
 import {
   bookingPayments,
   bookings,
@@ -43,18 +44,25 @@ import { depositAmountUnrecorded } from "@/lib/money/deposits";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { ShopOrderFilter } from "./orders";
 
+export const LEDGER_ENTRY_KINDS = ["order", "seat"] as const;
+
 /** What this seat was asked, the weight its share of the charge is split by. */
-const seatAskedCents = sql<number>`(coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})`;
+const seatAskedCents = sql`(coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})`;
 
 /** What every seat of this seat's checkout was asked together. */
-const checkoutAskedCents = sql<number>`(select sum(coalesce(seat.trip_cents, ${fareCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${fareCheckouts.id})`;
+const checkoutAskedCents = sql`(select sum(coalesce(seat.trip_cents, ${fareCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${fareCheckouts.id})`;
 
 /** What the checkout took: Stripe's settled figure, or the asked total plus any tax added on top. */
-const checkoutChargedCents = sql<number>`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + case when ${fareCheckouts.taxInclusive} then 0 else coalesce(${fareCheckouts.taxCents}, 0) end)`;
+const checkoutChargedCents =
+  sql`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + case when ${fareCheckouts.taxInclusive} then 0 else coalesce(${fareCheckouts.taxCents}, 0) end)`.mapWith(
+    asInteger,
+  );
 
 /** `cents` split to this seat by its asked share; zero when the checkout asked nothing. */
 function seatShare(cents: SQL): SQL<number> {
-  return sql<number>`coalesce(round(${cents} * ${seatAskedCents}::numeric / nullif(${checkoutAskedCents}, 0)), 0)::int`;
+  return sql`coalesce(round(${cents} * ${seatAskedCents}::numeric / nullif(${checkoutAskedCents}, 0)), 0)::int`.mapWith(
+    asInteger,
+  );
 }
 
 /** What this seat still holds after refunds: what the ledger's day subtotal adds. */
@@ -66,9 +74,10 @@ const seatNetCents = seatShare(sql`(${checkoutChargedCents} - ${fareCheckouts.re
  * goes back, then `partly_refunded`, then `refunded`. Never `open`, `void` or
  * `uncollectible`: a checkout that did not settle is not money.
  */
-const seatPaymentStatus = sql<
-  "paid" | "partly_refunded" | "refunded"
->`case when ${fareCheckouts.refundedCents} <= 0 then 'paid' when ${fareCheckouts.refundedCents} >= ${checkoutChargedCents} then 'refunded' else 'partly_refunded' end`;
+const seatPaymentStatus =
+  sql`case when ${fareCheckouts.refundedCents} <= 0 then 'paid' when ${fareCheckouts.refundedCents} >= ${checkoutChargedCents} then 'refunded' else 'partly_refunded' end`.mapWith(
+    asOneOf(["paid", "partly_refunded", "refunded"]),
+  );
 
 /**
  * The ledger filter, read for seat payments. The same fields as
@@ -110,12 +119,12 @@ function seatPaymentWhere(shopId: string, filter: ShopOrderFilter): SQL | undefi
 export function seatLedgerEntries(db: DbExecutor, shopId: string, filter: ShopOrderFilter) {
   return db
     .select({
-      kind: sql<"order" | "seat">`'seat'`.as("kind"),
-      id: sql<string>`${checkoutBookingsOfEitherPurpose.id}`.as("id"),
-      at: sql<Date>`${fareCheckouts.completedAt}`.as("at"),
-      personName: sql<string>`${peopleWithRemoved.fullName}`.as("person_name"),
-      currency: sql<string>`${fareCheckouts.currency}`.as("currency"),
-      netCents: sql<number>`${seatNetCents}`.as("net_cents"),
+      kind: sql`'seat'`.mapWith(asOneOf(LEDGER_ENTRY_KINDS)).as("kind"),
+      id: sql`${checkoutBookingsOfEitherPurpose.id}`.mapWith(asText).as("id"),
+      at: sql`${fareCheckouts.completedAt}`.mapWith(asInstant).as("at"),
+      personName: sql`${peopleWithRemoved.fullName}`.mapWith(asText).as("person_name"),
+      currency: sql`${fareCheckouts.currency}`.mapWith(asText).as("currency"),
+      netCents: seatNetCents.as("net_cents"),
     })
     .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
@@ -235,11 +244,11 @@ function toSeatPaymentRow(row: {
     paidAt: row.paidAt ?? row.tripStartsAt,
     currency: row.currency,
     status: row.status,
-    amountCents: Number(row.amountCents),
-    refundedCents: Number(row.refundedCents),
+    amountCents: row.amountCents,
+    refundedCents: row.refundedCents,
     taxCents: row.taxCents,
     checkout: {
-      chargedCents: Number(row.chargedCents),
+      chargedCents: row.chargedCents,
       refundedCents: row.checkoutRefundedCents,
       taxCents: row.checkoutTaxCents ?? 0,
     },

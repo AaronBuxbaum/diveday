@@ -8,10 +8,16 @@ export type ReminderLink = { shopId: string; token: string; url: string };
  * may already hold it from an earlier email, and the next send carries it.
  */
 export class ReminderLinks {
+  private readonly byBooking: ReadonlyMap<string, ReminderLink>;
+  private readonly suppressedBookingIds: ReadonlySet<string>;
+
   constructor(
-    private readonly byBooking: ReadonlyMap<string, ReminderLink>,
-    private readonly suppressedBookingIds: ReadonlySet<string> = new Set(),
-  ) {}
+    byBooking: ReadonlyMap<string, ReminderLink>,
+    suppressedBookingIds: ReadonlySet<string> = new Set(),
+  ) {
+    this.byBooking = byBooking;
+    this.suppressedBookingIds = suppressedBookingIds;
+  }
 
   /** The link to put in this booking's reminder, if one was issued. */
   urlFor(bookingId: string): string | undefined {

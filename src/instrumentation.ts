@@ -127,6 +127,6 @@ export async function onRequestError(
   ...args: Parameters<typeof captureRequestError>
 ): Promise<void> {
   if (!SENTRY_DSN) return;
-  const { captureRequestError } = await import("@sentry/nextjs");
-  captureRequestError(...args);
+  const { captureRequestError: reportRequestError } = await import("@sentry/nextjs");
+  reportRequestError(...args);
 }

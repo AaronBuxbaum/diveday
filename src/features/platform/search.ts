@@ -1,3 +1,4 @@
+import { asText } from "@/db/platform/sql-values";
 import type { CourseHit, DiveSiteHit, SearchResults } from "@/lib/platform/search-results";
 
 export type { SearchResults } from "@/lib/platform/search-results";
@@ -120,7 +121,10 @@ export async function searchShop(
       db
         .select({
           id: orders.id,
-          personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+          personName:
+            sql`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`.mapWith(
+              asText,
+            ),
           description: orders.description,
           totalCents: orders.totalCents,
           currency: orders.currency,
@@ -312,7 +316,10 @@ export async function resolveRecentRecords(
       : db
           .select({
             id: orders.id,
-            personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`,
+            personName:
+              sql`coalesce(${peopleWithRemoved.fullName}, nullif(${orders.description}, ''), ${orders.id}::text)`.mapWith(
+                asText,
+              ),
             totalCents: orders.totalCents,
             currency: orders.currency,
             createdAt: orders.createdAt,

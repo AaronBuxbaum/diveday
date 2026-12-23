@@ -4,6 +4,7 @@ import { canPerson } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { paymentsByBooking } from "@/db/money/payments";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import type { BlowoutCause, BlowoutMessageStatus, PaymentStatus } from "@/db/schema";
 import {
   bookingPaymentEvents,
@@ -83,13 +84,13 @@ export async function listDayBlowoutDepartures(
       status: tripsWithDeleted.status,
       booked: count(bookings.id),
       calledOff:
-        sql<boolean>`exists (select 1 from ${tripBlowouts} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId})`.mapWith(
-          Boolean,
+        sql`exists (select 1 from ${tripBlowouts} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId})`.mapWith(
+          asBoolean,
         ),
       rollCallStarted: rollCallStartedOn(tripsWithDeleted.id),
       unsent:
-        sql<number>`(select count(*) from ${tripBlowoutDivers} inner join ${tripBlowouts} on ${tripBlowouts.id} = ${tripBlowoutDivers.blowoutId} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId} and ${tripBlowoutDivers.messageStatus} in ('pending', 'sending', 'failed'))`.mapWith(
-          Number,
+        sql`(select count(*) from ${tripBlowoutDivers} inner join ${tripBlowouts} on ${tripBlowouts.id} = ${tripBlowoutDivers.blowoutId} where ${tripBlowouts.tripId} = ${tripsWithDeleted.id} and ${tripBlowouts.shopId} = ${shopId} and ${tripBlowoutDivers.messageStatus} in ('pending', 'sending', 'failed'))`.mapWith(
+          asInteger,
         ),
     })
     .from(tripsWithDeleted)
@@ -361,11 +362,13 @@ function moneyReturnedPerSeat(db: DbExecutor, shopId: string) {
       bookingId: bookingPaymentEvents.bookingId,
       status: bookingPaymentEvents.status,
       operation: bookingPaymentEvents.operation,
-      heldCents: sql<number>`coalesce(${bookingPaymentEvents.amountCents}, 0)`.as("held_cents"),
+      heldCents: sql`coalesce(${bookingPaymentEvents.amountCents}, 0)`
+        .mapWith(asInteger)
+        .as("held_cents"),
       heldBeforeCents:
-        sql<number>`coalesce(lag(${bookingPaymentEvents.amountCents}) over (partition by ${bookingPaymentEvents.bookingId} order by ${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}), 0)`.as(
-          "held_before_cents",
-        ),
+        sql`coalesce(lag(${bookingPaymentEvents.amountCents}) over (partition by ${bookingPaymentEvents.bookingId} order by ${bookingPaymentEvents.occurredAt}, ${bookingPaymentEvents.seq}), 0)`
+          .mapWith(asInteger)
+          .as("held_before_cents"),
     })
     .from(bookingPaymentEvents)
     .where(eq(bookingPaymentEvents.shopId, shopId))
@@ -373,10 +376,12 @@ function moneyReturnedPerSeat(db: DbExecutor, shopId: string) {
   return db
     .select({
       bookingId: step.bookingId,
-      returnedCents: sql<number>`sum(case
+      returnedCents: sql`sum(case
         when ${step.status} in ('refunded', 'partly_refunded') then greatest(0, ${step.heldBeforeCents} - ${step.heldCents})
         when ${step.operation} = 'refund_failed' then -greatest(0, ${step.heldCents} - ${step.heldBeforeCents})
-        else 0 end)`.as("returned_cents"),
+        else 0 end)`
+        .mapWith(asInteger)
+        .as("returned_cents"),
     })
     .from(step)
     .groupBy(step.bookingId)
@@ -422,7 +427,9 @@ export async function weatherCallsInWindow(
       db
         .select({
           departures: count(tripBlowouts.id),
-          days: sql<number>`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text, 'YYYY-MM-DD'))`,
+          days: sql`count(distinct to_char(${tripsWithDeleted.startsAt} at time zone ${window.timeZone}::text, 'YYYY-MM-DD'))`.mapWith(
+            asInteger,
+          ),
         })
         .from(tripBlowouts)
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
@@ -438,7 +445,7 @@ export async function weatherCallsInWindow(
         ),
     () =>
       db
-        .select({ cents: sql<string>`coalesce(sum(${seatReturns.returnedCents}), 0)` })
+        .select({ cents: sql`coalesce(sum(${seatReturns.returnedCents}), 0)`.mapWith(asInteger) })
         .from(tripBlowoutDivers)
         .innerJoin(tripBlowouts, eq(tripBlowouts.id, tripBlowoutDivers.blowoutId))
         .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, tripBlowouts.tripId))
@@ -476,11 +483,11 @@ export async function weatherCallsInWindow(
         ),
   ]);
   return {
-    departures: Number(departureRows[0]?.departures ?? 0),
-    days: Number(departureRows[0]?.days ?? 0),
-    divers: Number(diverRows[0]?.divers ?? 0),
-    refundedCents: Number(refundRows[0]?.cents ?? 0),
-    moved: Number(movedRows[0]?.moved ?? 0),
+    departures: departureRows[0]?.departures ?? 0,
+    days: departureRows[0]?.days ?? 0,
+    divers: diverRows[0]?.divers ?? 0,
+    refundedCents: refundRows[0]?.cents ?? 0,
+    moved: movedRows[0]?.moved ?? 0,
   };
 }
 

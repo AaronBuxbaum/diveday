@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { bookingReferrals, bookings, people, shops, trips } from "@/db/schema/index";
@@ -59,7 +59,7 @@ export async function buddyReferredSeatsForWindow(
   windowEnd: Date,
 ): Promise<number> {
   const [row] = await db
-    .select({ seats: sql<number>`count(*)` })
+    .select({ seats: count() })
     .from(bookingReferrals)
     .innerJoin(bookings, eq(bookings.id, bookingReferrals.bookingId))
     .innerJoin(trips, eq(trips.id, bookings.tripId))
@@ -72,7 +72,7 @@ export async function buddyReferredSeatsForWindow(
         seatNotCancelled,
       ),
     );
-  return Number(row?.seats ?? 0);
+  return row?.seats ?? 0;
 }
 
 /** Distinct people, not seats: a friend back three times was brought once. */
@@ -83,7 +83,7 @@ export async function friendsBroughtBy(
 ): Promise<number> {
   const referrer = alias(bookings, "referrer");
   const [row] = await db
-    .select({ friends: sql<number>`count(distinct ${bookings.personId})` })
+    .select({ friends: countDistinct(bookings.personId) })
     .from(bookingReferrals)
     .innerJoin(referrer, eq(referrer.id, bookingReferrals.referredByBookingId))
     .innerJoin(bookings, eq(bookings.id, bookingReferrals.bookingId))
@@ -102,7 +102,7 @@ export async function friendsBroughtBy(
         seatNotCancelled,
       ),
     );
-  return Number(row?.friends ?? 0);
+  return row?.friends ?? 0;
 }
 
 export type BuddyReferrer = { personId: string; fullName: string; friends: number };
@@ -137,7 +137,7 @@ export async function buddyReferrersForWindow(
     )
     .as("eligible_buddy_friends");
   const referrer = alias(bookings, "referrer");
-  const friends = sql<number>`count(distinct ${eligibleFriends.personId})`.mapWith(Number);
+  const friends = countDistinct(eligibleFriends.personId);
   return db
     .select({ personId: people.id, fullName: people.fullName, friends })
     .from(eligibleFriends)

@@ -87,8 +87,8 @@ export function currentWeekWindow(
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const start = shiftCalendarDate(today, -((weekday - weekStartsOn + 7) % 7));
   const monthOf = (date: CalendarDate): MonthRef => {
-    const { year, month } = calendarDateParts(date);
-    return { year, month };
+    const parts = calendarDateParts(date);
+    return { year: parts.year, month: parts.month };
   };
   return {
     start,
@@ -113,7 +113,7 @@ export function windowGridWeeks(
     byDay.set(key, entry);
   }
   return Array.from({ length: window.weeks }, (_, week) =>
-    Array.from({ length: 7 }, (_, offset) => {
+    Array.from({ length: 7 }, (_day, offset) => {
       const dayKey = shiftCalendarDate(window.start, week * 7 + offset);
       return {
         dayKey,

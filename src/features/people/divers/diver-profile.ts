@@ -4,6 +4,7 @@ import { listAfterDiveRollCallByTrip, listDepartureRollCallByTrip } from "@/db/b
 import type { AppDb } from "@/db/client";
 import { listOrdersForPerson } from "@/db/money/orders";
 import { listPersonBookingPayments } from "@/db/money/payments";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   cards,
@@ -247,11 +248,14 @@ export async function getDiverProfile(
         reviewRating: tripReviews.rating,
         // The one dive-day rule, asked of this seat: the standing
         // line counts what the milestone and the recap count.
-        numberedDiveDay: sql<boolean>`${numberedDiveDay(tripsWithDeleted)}`,
+        numberedDiveDay: sql`${numberedDiveDay(tripsWithDeleted)}`.mapWith(asBoolean),
         // Out with the shop that day in any seat, a ride-along or a snorkel
         // included, on a seat known to be theirs: the standing line's "last
         // out", which a rider regular keeps.
-        outWithShop: sql<boolean>`(${diveDay(tripsWithDeleted)}) and ${bookings.identityUnconfirmedAt} is null`,
+        outWithShop:
+          sql`(${diveDay(tripsWithDeleted)}) and ${bookings.identityUnconfirmedAt} is null`.mapWith(
+            asBoolean,
+          ),
       })
       .from(bookings)
       .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))

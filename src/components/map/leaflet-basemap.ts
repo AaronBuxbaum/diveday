@@ -1,11 +1,4 @@
-import type {
-  LatLng,
-  Layer,
-  Map as LeafletMap,
-  MaplibreGL,
-  MapOptions,
-  ZoomPanOptions,
-} from "leaflet";
+import type { Layer, Map as LeafletMap, MaplibreGL, MapOptions, ZoomPanOptions } from "leaflet";
 import {
   arcgisApiKey,
   BASEMAP_ATTRIBUTION,

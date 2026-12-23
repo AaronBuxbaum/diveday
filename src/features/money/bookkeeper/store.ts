@@ -568,7 +568,7 @@ export async function tellOwnersAboutBookkeeper(
     });
     let sent = 0;
     for (const recipient of recipients) {
-      const delivery = await sendNotification(
+      const notice = await sendNotification(
         db,
         {
           kind: "bookkeeper_notice",
@@ -584,7 +584,7 @@ export async function tellOwnersAboutBookkeeper(
         },
         input.provider,
       );
-      if (delivery.status === "sent") sent += 1;
+      if (notice.status === "sent") sent += 1;
     }
     return sent;
   } catch (error) {

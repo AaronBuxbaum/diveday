@@ -118,10 +118,10 @@ export default async function CoursePage({
   // Who leads each date, named on its row in the same terms the session's own page uses: only
   // instructors who agreed to be named, and nobody away on its days.
   const crews = await Promise.all(
-    scheduled.map((session) => diverCrewWithAway(db, shop.id, session, shop.timezone)),
+    scheduled.map((run) => diverCrewWithAway(db, shop.id, run, shop.timezone)),
   );
-  const sessions = scheduled.map((session, index) => ({
-    ...session,
+  const sessions = scheduled.map((run, index) => ({
+    ...run,
     instructors: (crews[index] ?? [])
       .filter((member) => member.tripRole === "instructor" && !member.away)
       .map((member) => member.firstName),

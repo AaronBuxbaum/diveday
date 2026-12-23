@@ -120,7 +120,7 @@ export async function recentInviteDates(
 ): Promise<Map<string, Date>> {
   if (personIds.length === 0) return new Map();
   const latest =
-    sql<Date>`max(greatest(${interests.askedAt}, ${interests.offeredAt}, ${interests.emailedAt}))`.mapWith(
+    sql`max(greatest(${interests.askedAt}, ${interests.offeredAt}, ${interests.emailedAt}))`.mapWith(
       interests.askedAt,
     );
   const rows = await db

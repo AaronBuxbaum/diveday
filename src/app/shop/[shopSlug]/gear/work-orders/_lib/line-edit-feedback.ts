@@ -18,8 +18,9 @@ export function lineEditFeedback(
 ): LineEditFeedback | undefined {
   const lineId = uuidParam(rawLineId);
   if (readOnly || form !== "line-edit" || !lineId || !lines.some((line) => line.id === lineId))
-    return;
+    return undefined;
   if (notice === "line-saved") return { lineId, notice };
   if (notice && Object.hasOwn(LINE_EDIT_REFUSAL_FIELDS, notice))
     return { lineId, notice: notice as keyof typeof LINE_EDIT_REFUSAL_FIELDS };
+  return undefined;
 }

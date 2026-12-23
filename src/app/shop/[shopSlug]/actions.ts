@@ -291,7 +291,6 @@ export const sendRecapAction = defineAction({
   gate: "staff",
   bound: z.string(),
   run: async (ctx, _input, tripId) => {
-    const _formData = ctx.form;
     const { staff, home } = shopHome(ctx);
     if (!uuidParam(tripId)) return land(home, "invalid");
     // A recap is a message to everyone who was aboard; bound how many sends one
@@ -328,7 +327,6 @@ export const keepRentalFitAction = defineAction({
   gate: "staff",
   bound: z.string(),
   run: async (ctx, _input, reservationId) => {
-    const _formData = ctx.form;
     const { staff, home } = shopHome(ctx);
     if (!uuidParam(reservationId)) return land(home);
     const db = ctx.db;
@@ -358,7 +356,6 @@ export const acknowledgeCrewAwayAction = defineAction({
   gate: "staff",
   bound: z.object({ tripId: z.string(), personId: z.string() }),
   run: async (ctx, _input, { tripId, personId }) => {
-    const _formData = ctx.form;
     const { staff, home } = shopHome(ctx);
     if (!uuidParam(tripId) || !uuidParam(personId)) return land(home);
     const outcome = await acknowledgeCrewAway(ctx.db, {
@@ -414,7 +411,6 @@ export const toggleRecapAutoSendPauseAction = defineAction({
 export const dismissOrientationAction = defineAction({
   gate: "staff",
   run: async (ctx) => {
-    const _formData = ctx.form;
     const { staff, home } = shopHome(ctx);
     await dismissOrientation(ctx.db, { shopId: ctx.shopId, personId: staff.user.personId });
     return land(home);

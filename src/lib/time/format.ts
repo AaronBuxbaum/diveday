@@ -48,7 +48,7 @@ export function formatMoneyScanned(cents: number, currency = "usd", locale = "en
  * production and CI), which rendered a 7:30 AM Key Largo departure as "11:30 AM". Pass `shop.timezone`;
  * zone-free values belong in `src/lib/time/calendar-date.ts` or `formatScheduleDayTime`.
  */
-export function formatShortDate(date: Date, locale = "en-US", timeZone: string): string {
+export function formatShortDate(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       weekday: "short",
@@ -60,7 +60,7 @@ export function formatShortDate(date: Date, locale = "en-US", timeZone: string):
 }
 
 /** A date read months later, "Sep 4, 2026": the year matters, the weekday does not. `timeZone` required as above. */
-export function formatDateWithYear(date: Date, locale = "en-US", timeZone: string): string {
+export function formatDateWithYear(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       year: "numeric",
@@ -72,7 +72,7 @@ export function formatDateWithYear(date: Date, locale = "en-US", timeZone: strin
 }
 
 /** "7:30 AM", with U+00A0 before the day period (`keepUnitsWhole`), as every time/zone/month join here. */
-export function formatTime(date: Date, locale = "en-US", timeZone: string): string {
+export function formatTime(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       hour: "numeric",
@@ -83,7 +83,7 @@ export function formatTime(date: Date, locale = "en-US", timeZone: string): stri
 }
 
 /** "Sunday 10:20 AM", for an instant within a few days (the recap's fly-safe line). */
-export function formatWeekdayTime(date: Date, locale = "en-US", timeZone: string): string {
+export function formatWeekdayTime(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       weekday: "long",
@@ -95,7 +95,7 @@ export function formatWeekdayTime(date: Date, locale = "en-US", timeZone: string
 }
 
 /** "Sun, Oct 26, 3:00 PM EDT", for an instant planned from afar and long before (`/ready`'s fly-safe time). */
-export function formatPlannedDateTimeTz(date: Date, locale = "en-US", timeZone: string): string {
+export function formatPlannedDateTimeTz(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       weekday: "short",
@@ -110,7 +110,7 @@ export function formatPlannedDateTimeTz(date: Date, locale = "en-US", timeZone: 
 }
 
 /** "Saturday": the weekday alone, in the shop's zone. */
-export function formatWeekday(date: Date, locale = "en-US", timeZone: string): string {
+export function formatWeekday(date: Date, locale: string, timeZone: string): string {
   return cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     weekday: "long",
     timeZone,
@@ -121,7 +121,7 @@ export function formatWeekday(date: Date, locale = "en-US", timeZone: string): s
  * A timezone as a spoken name ("Eastern Daylight Time"), never the IANA id. Read through the clock
  * because DST changes it (frozen in e2e). Falls back to the id when the runtime has no long name.
  */
-export function formatTimeZoneName(locale = "en-US", timeZone: string, now = nowDate()): string {
+export function formatTimeZoneName(locale: string, timeZone: string, now = nowDate()): string {
   const parts = cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     timeZone,
     timeZoneName: "long",
@@ -130,7 +130,7 @@ export function formatTimeZoneName(locale = "en-US", timeZone: string, now = now
 }
 
 /** A zone's generic short name ("ET") for a list header: true across DST, unlike "EDT". Falls back to region, then id. */
-export function formatTimeZoneGeneric(locale = "en-US", timeZone: string): string {
+export function formatTimeZoneGeneric(locale: string, timeZone: string): string {
   const parts = cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     timeZone,
     timeZoneName: "shortGeneric",
@@ -145,7 +145,7 @@ export function formatByteSize(bytes: number, locale = "en-US"): string {
     { unit: "megabyte", threshold: 1e6 },
     { unit: "kilobyte", threshold: 1e3 },
   ] as const;
-  const digitsFor = (value: number) => (value >= 100 ? 0 : 1);
+  const digitsFor = (rounded: number) => (rounded >= 100 ? 0 : 1);
   // Rounded first: 999,950 bytes is "1,000 kB" once printed to one decimal, which
   // is a megabyte said in the wrong unit.
   const reads = (candidate: (typeof units)[number], at: number) =>
@@ -167,7 +167,7 @@ export function formatByteSize(bytes: number, locale = "en-US"): string {
 }
 
 /** Operational timestamp with an explicit zone, to the minute: one formatter so no surface shows seconds. */
-export function formatDateTimeTz(date: Date, locale = "en-US", timeZone: string): string {
+export function formatDateTimeTz(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       month: "short",
@@ -181,7 +181,7 @@ export function formatDateTimeTz(date: Date, locale = "en-US", timeZone: string)
 }
 
 /** An incident record preserves the observed order of moments within one minute. */
-export function formatEvidenceDateTimeTz(date: Date, locale = "en-US", timeZone: string): string {
+export function formatEvidenceDateTimeTz(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       year: "numeric",
@@ -198,12 +198,7 @@ export function formatEvidenceDateTimeTz(date: Date, locale = "en-US", timeZone:
 }
 
 /** "7:30 AM – 11:00 AM" — en dash, no repeated day. */
-export function formatTimeRange(
-  start: Date,
-  end: Date,
-  locale = "en-US",
-  timeZone: string,
-): string {
+export function formatTimeRange(start: Date, end: Date, locale: string, timeZone: string): string {
   return `${formatTime(start, locale, timeZone)} – ${formatTime(end, locale, timeZone)}`;
 }
 
@@ -211,14 +206,14 @@ export function formatTimeRange(
 export function formatTimeRangeTz(
   start: Date,
   end: Date,
-  locale = "en-US",
+  locale: string,
   timeZone: string,
 ): string {
   return `${formatTime(start, locale, timeZone)} – ${formatTimeTz(end, locale, timeZone)}`;
 }
 
 /** "8:52 AM EDT", for a message whose reader may be in another zone. */
-export function formatTimeTz(date: Date, locale = "en-US", timeZone: string): string {
+export function formatTimeTz(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       hour: "numeric",
@@ -232,7 +227,7 @@ export function formatTimeTz(date: Date, locale = "en-US", timeZone: string): st
 /** The pieces of an agenda date block (weekday, day, month), sharing `formatShortDate`'s cached formatter. */
 export function formatDayParts(
   date: Date,
-  locale = "en-US",
+  locale: string,
   timeZone: string,
 ): { weekday: string; day: string; month: string } {
   const parts = cachedFormatter("dt", Intl.DateTimeFormat, locale, {
@@ -264,12 +259,7 @@ export function isSameCalendarDay(a: Date, b: Date, timeZone: string): boolean {
 }
 
 /** "today" / "tomorrow" / "in 3 days" by calendar day in `timeZone`, via `Intl.RelativeTimeFormat`. */
-export function formatRelativeDay(
-  date: Date,
-  now: Date,
-  locale = "en-US",
-  timeZone: string,
-): string {
+export function formatRelativeDay(date: Date, now: Date, locale: string, timeZone: string): string {
   const diffDays = Math.round(
     (calendarDayMs(date, timeZone) - calendarDayMs(now, timeZone)) / 86_400_000,
   );
@@ -286,7 +276,7 @@ export function formatRelativeDay(
 export function formatNearDay(
   date: Date,
   now: Date,
-  locale = "en-US",
+  locale: string,
   timeZone: string,
   { lead = true }: { lead?: boolean } = {},
 ): string | null {
@@ -411,7 +401,7 @@ export function formatOrdinal(count: number, locale = "en-US"): string {
 }
 
 /** A past month as a reader places it: "Mar" this year, "Mar 2025" before. */
-export function formatPastMonth(date: Date, locale = "en-US", timeZone: string, now: Date): string {
+export function formatPastMonth(date: Date, locale: string, timeZone: string, now: Date): string {
   const year = (d: Date) =>
     cachedFormatter("dt", Intl.DateTimeFormat, locale, { year: "numeric", timeZone }).format(d);
   const sameYear = year(date) === year(now);
@@ -425,7 +415,7 @@ export function formatPastMonth(date: Date, locale = "en-US", timeZone: string, 
 }
 
 /** "Mon, 11:30 AM": a near deadline in a line that already names its week. */
-export function formatWeekdayShortTime(date: Date, locale = "en-US", timeZone: string): string {
+export function formatWeekdayShortTime(date: Date, locale: string, timeZone: string): string {
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
       weekday: "short",

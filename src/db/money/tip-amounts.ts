@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { asInteger } from "@/db/platform/sql-values";
 
 import { tipCheckouts } from "@/db/schema";
 
@@ -7,7 +8,8 @@ import { tipCheckouts } from "@/db/schema";
  * the diver chose (the two agree for a tip, which no promotion discounts).
  * What the diver paid, refunds not taken off: the data export's figure.
  */
-export const tipAmountCents = sql<number>`coalesce(${tipCheckouts.settledTotalCents}, ${tipCheckouts.totalCents})`;
+export const tipAmountCents =
+  sql`coalesce(${tipCheckouts.settledTotalCents}, ${tipCheckouts.totalCents})`.mapWith(asInteger);
 
 /**
  * What the shop still holds of a completed tip: {@link tipAmountCents} less
@@ -15,4 +17,7 @@ export const tipAmountCents = sql<number>`coalesce(${tipCheckouts.settledTotalCe
  * (`booking_checkouts.refunded_cents`). The figure every split,
  * sheet and total of tips adds up; never below zero.
  */
-export const tipNetCents = sql<number>`greatest(coalesce(${tipCheckouts.settledTotalCents}, ${tipCheckouts.totalCents}) - ${tipCheckouts.refundedCents}, 0)`;
+export const tipNetCents =
+  sql`greatest(coalesce(${tipCheckouts.settledTotalCents}, ${tipCheckouts.totalCents}) - ${tipCheckouts.refundedCents}, 0)`.mapWith(
+    asInteger,
+  );

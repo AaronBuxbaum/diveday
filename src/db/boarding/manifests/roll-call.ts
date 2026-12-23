@@ -25,6 +25,7 @@ import {
 import { markKindIs, markSubjectId } from "@/db/boarding/roll-call-subject";
 import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
+import { asOneOf } from "@/db/platform/sql-values";
 import { captureDepartureBoatSafety } from "@/db/safety/boat-safety";
 import {
   bookings,
@@ -45,6 +46,7 @@ import { seatIsHeld } from "@/lib/boarding/no-show";
 import { offlineEventInstant } from "@/lib/boarding/offline-events";
 import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
 import type { RollCallEventStatus, RollCallSubjectKind } from "@/lib/boarding/roll-call";
+import { ROLL_CALL_EVENT_STATUSES } from "@/lib/boarding/roll-call";
 import { type RollCallIntent, rollCallIntentKey } from "@/lib/boarding/roll-call-causality";
 import { type ReadinessSnapshot, readinessSnapshotOf } from "@/lib/boarding/roll-call-readiness";
 import { seatRefusal } from "@/lib/bookings/participant-types";
@@ -114,7 +116,10 @@ export async function storedRollCallEvent(
       bookingId: rollCallEventsBothSubjects.bookingId,
       crewPersonId: rollCallEventsBothSubjects.crewPersonId,
       checkpoint: rollCallEventsBothSubjects.checkpoint,
-      status: sql<RollCallEventStatus>`coalesce(${rollCallEventsBothSubjects.statementStatus}, ${rollCallEventsBothSubjects.status})`,
+      status:
+        sql`coalesce(${rollCallEventsBothSubjects.statementStatus}, ${rollCallEventsBothSubjects.status})`.mapWith(
+          asOneOf(ROLL_CALL_EVENT_STATUSES),
+        ),
       observedEvidenceIds: rollCallEventsBothSubjects.observedEvidenceIds,
       reconcilesEvidence: rollCallEventsBothSubjects.reconcilesEvidence,
       captureContext: rollCallEventsBothSubjects.captureContext,
@@ -199,7 +204,7 @@ export function recordedRollCallInstant(
 
 export async function recordRollCall(
   db: AppDb,
-  input: {
+  posted: {
     shopId: string;
     tripId: string;
     bookingId: string;
@@ -237,8 +242,10 @@ export async function recordRollCall(
     occurredAt?: Date;
   },
 ): Promise<RecordRollCallOutcome> {
-  if (input.liveRecountProof && input.meetingDay === undefined)
-    input = { ...input, meetingDay: input.liveRecountProof.meetingDay };
+  const input =
+    posted.liveRecountProof && posted.meetingDay === undefined
+      ? { ...posted, meetingDay: posted.liveRecountProof.meetingDay }
+      : posted;
   // One instant for the event and the boat snapshot it keeps. An
   // offline tap is never dated after its own sync (`offlineEventInstant`).
   const now = nowDate();

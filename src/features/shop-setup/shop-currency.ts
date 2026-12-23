@@ -1,16 +1,18 @@
 import { eq, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { asBoolean } from "@/db/platform/sql-values";
 import { shops } from "@/db/schema";
 import type { ShopCurrency } from "@/lib/money/money";
 
 export type ShopCurrencyChange = "saved" | "money-exists" | "no-shop";
 
-const shopHoldsMoney = (shopId: string) => sql<boolean>`
+const shopHoldsMoney = (shopId: string) =>
+  sql`
   exists (select 1 from booking_payment_events where shop_id = ${shopId})
   or exists (select 1 from orders where shop_id = ${shopId})
   or exists (select 1 from booking_checkouts where shop_id = ${shopId})
   or exists (select 1 from trip_credit_entries where shop_id = ${shopId})
-  or exists (select 1 from collection_entries where shop_id = ${shopId})`;
+  or exists (select 1 from collection_entries where shop_id = ${shopId})`.mapWith(asBoolean);
 
 /**
  * Sets the currency the shop displays and charges in. Every stored `*_cents`

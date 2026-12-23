@@ -19,7 +19,8 @@ function keyRing(env: Environment): KeyRing {
     return { active: DEFAULT_KEY_ID, keys: { [DEFAULT_KEY_ID]: unconfiguredSecret(env) } };
   try {
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      throw new Error("not_an_object");
     const { active, keys } = value as Partial<KeyRing>;
     if (
       typeof active !== "string" ||
@@ -29,9 +30,10 @@ function keyRing(env: Environment): KeyRing {
       Array.isArray(keys) ||
       !Object.hasOwn(keys, active)
     )
-      throw new Error();
+      throw new Error("bad_shape");
     for (const [id, secret] of Object.entries(keys)) {
-      if (!KEY_ID.test(id) || typeof secret !== "string" || secret.length < 32) throw new Error();
+      if (!KEY_ID.test(id) || typeof secret !== "string" || secret.length < 32)
+        throw new Error("bad_key");
     }
     return { active, keys };
   } catch {

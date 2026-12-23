@@ -15,7 +15,7 @@ import type { AppDb } from "@/db/client";
 import { crewMarks, seatMarks } from "@/db/schema";
 import { bookings, courses, tripAssignments, tripScheduleDays, trips } from "@/db/schema/index";
 import { standingNotMadeDivesOf } from "@/db/trips/dive-not-made";
-import { rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
+import { asDayWindows, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips";
 import {
   isTurnedAwayOffBoat,
@@ -176,11 +176,13 @@ export async function listRollCallGaps(
       alertedAt: trips.rollCallAlertedAt,
       shoreAlertedAt: trips.rollCallShoreAlertedAt,
       // The meeting days in the same statement: the shop home asks twice.
-      meetingDays: sql<{ startsAt: string; endsAt: string }[] | null>`(
+      meetingDays: sql`(
         select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at))
         from ${tripScheduleDays} d
         where d.trip_id = ${trips.id}
-      )`,
+      )`
+        .mapWith(asDayWindows)
+        .nullable(),
       notMade: standingNotMadeDivesOf(trips),
     })
     .from(trips)
@@ -258,19 +260,7 @@ export async function listRollCallGaps(
 
   // Checkpoints are keyed per booking, not per day, so each result is filed by meeting day.
   const daysByTrip = new Map(
-    sailed.map(
-      (trip) =>
-        [
-          trip.id,
-          meetingDayWindows(
-            trip,
-            (trip.meetingDays ?? []).map((day) => ({
-              startsAt: new Date(day.startsAt),
-              endsAt: new Date(day.endsAt),
-            })),
-          ),
-        ] as const,
-    ),
+    sailed.map((trip) => [trip.id, meetingDayWindows(trip, trip.meetingDays ?? [])] as const),
   );
   const dayStartsByTrip = new Map(
     [...daysByTrip].map(([tripId, days]) => [tripId, rollCallDayStarts(days)] as const),

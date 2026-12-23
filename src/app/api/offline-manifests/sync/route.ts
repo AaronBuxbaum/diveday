@@ -278,7 +278,12 @@ export const POST = staffApiRoute({
     const unavailable = new Set(
       remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
     );
-    const results = [];
+    const results: {
+      clientEventId: string;
+      status: "applied" | "duplicate" | "rejected";
+      reason?: string;
+      noteDisposition?: "discarded_erasure_cutoff" | "discarded_unverified_snapshot";
+    }[] = [];
     const checkWithheld = async (event: (typeof remaining)[number]) => {
       const disposition = await withheldOfflineRollCallNoteDisposition(db, {
         shopId: session.user.shopId,

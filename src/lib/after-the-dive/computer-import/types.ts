@@ -70,8 +70,10 @@ export type ComputerImportErrorCode =
   | "unsafe_archive"
   | "archive_limit_exceeded";
 export class ComputerImportError extends Error {
-  constructor(public readonly code: ComputerImportErrorCode) {
+  readonly code: ComputerImportErrorCode;
+  constructor(code: ComputerImportErrorCode) {
     super(code);
+    this.code = code;
     this.name = "ComputerImportError";
   }
 }

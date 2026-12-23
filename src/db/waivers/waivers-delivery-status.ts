@@ -47,7 +47,6 @@ export async function recordWaiverDelivery(
     now?: Date;
   },
 ) {
-  const providerStatus = null;
   const deliveryStatus =
     input.delivery.status === "sent"
       ? ("sent" as const)
@@ -62,7 +61,7 @@ export async function recordWaiverDelivery(
     {
       deliveryStatus,
       deliveryProviderMessageId: input.delivery.providerMessageId ?? null,
-      deliveryProviderStatus: providerStatus,
+      deliveryProviderStatus: null,
       deliveryProviderStatusAt: null,
       deliveryError: detail,
     },

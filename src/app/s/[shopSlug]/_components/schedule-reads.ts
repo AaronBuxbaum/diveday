@@ -88,7 +88,7 @@ export async function readSchedulePage(
   // nor the shelves.
   //
   // **One batch, its dependents chained inside it**.
-  const upcomingRead = activeLensRead.then((activeLens) =>
+  const upcomingRead = activeLensRead.then((resolvedLens) =>
     pagedUpcomingTripsWithCounts(db, shop.id, {
       cursor: cursor.after,
       before: cursor.before,
@@ -100,7 +100,7 @@ export async function readSchedulePage(
       hasSpace: hasSpaceFilter ? true : undefined,
       tripType: tripTypeFilter,
       publicOnly: true,
-      lensId: activeLens?.id,
+      lensId: resolvedLens?.id,
     }).then((page) => ({ ...page, trips: page.trips.map(seatsOnSale) })),
   );
   const rangeRead = upcomingScheduleRange(db, shop.id, now, { publicOnly: true });

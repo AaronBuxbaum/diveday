@@ -10,6 +10,7 @@ import {
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
 import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
+import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import {
@@ -140,7 +141,7 @@ export async function listUnattributedRefunds(
       checkoutId: paymentOperationIntents.checkoutId,
       holdId: paymentOperationIntents.id,
       diverName: peopleWithRemoved.fullName,
-      heldCents: sql<number>`coalesce(${paymentOperationIntents.amountCents}, 0)`,
+      heldCents: sql`coalesce(${paymentOperationIntents.amountCents}, 0)`.mapWith(asInteger),
     })
     .from(paymentOperationIntents)
     .innerJoin(
@@ -171,12 +172,12 @@ export async function listUnattributedRefunds(
     const seats: UnattributedRefundSeat[] = [];
     for (const { bookingId, diverName, checkoutId } of seatRows) {
       if (checkoutId !== row.checkoutId) continue;
-      const held = await seatHeldFromCheckout(db, shopId, bookingId, {
+      const seatHeld = await seatHeldFromCheckout(db, shopId, bookingId, {
         id: checkoutId,
         stripeSessionId: row.stripeSessionId,
       });
-      if (held && held.heldCents > 0)
-        seats.push({ bookingId, diverName, heldCents: held.heldCents });
+      if (seatHeld && seatHeld.heldCents > 0)
+        seats.push({ bookingId, diverName, heldCents: seatHeld.heldCents });
     }
     return seats;
   };

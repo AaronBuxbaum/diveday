@@ -304,7 +304,7 @@ export function boardWeekView({
             { yardWindows, boatMap, locale, st },
             iso,
             weekRows.days[iso] ?? [],
-            weekRows.held ?? [],
+            weekRows.held,
           ),
         ]
           .filter((line): line is string => line !== null)

@@ -405,11 +405,11 @@ async function openRelease(
             ),
           )
           .for("update", { of: waiverRecords })
-          .then((rows) => rows.filter((record) => record.medicalClearedAt === null));
-    const personReferralIds = new Set(personReferrals.map((record) => record.id));
+          .then((rows) => rows.filter((clearedRecord) => clearedRecord.medicalClearedAt === null));
+    const personReferralIds = new Set(personReferrals.map((referral) => referral.id));
     const standingRecords = booking
       ? current
-      : [...current.filter((record) => !personReferralIds.has(record.id)), ...personReferrals];
+      : [...current.filter((held) => !personReferralIds.has(held.id)), ...personReferrals];
     // A lock can wait past expiry or a signature: read clock and terms once all are locked.
     const now = input.now ?? nowDate();
     const template = await getCurrentWaiverTemplate(tx, input.shopId);
@@ -427,15 +427,15 @@ async function openRelease(
       ? waiverClockInstant({ now, startsAt: booking.tripStartsAt, endsAt: booking.tripEndsAt })
       : now;
     const signatureTime = (
-      record: Pick<(typeof current)[number], "signedAt" | "completedAt" | "createdAt">,
-    ) => (record.signedAt ?? record.completedAt ?? record.createdAt).getTime();
+      signing: Pick<(typeof current)[number], "signedAt" | "completedAt" | "createdAt">,
+    ) => (signing.signedAt ?? signing.completedAt ?? signing.createdAt).getTime();
     const cleanPersonReleases = current.filter(
-      (record) =>
-        isCompletedWaiverCurrent(record, template.materialGeneration, clockAt) &&
-        !guardianSignatureMissing(record, signer) &&
+      (release) =>
+        isCompletedWaiverCurrent(release, template.materialGeneration, clockAt) &&
+        !guardianSignatureMissing(release, signer) &&
         // A release changed after signing stands for nothing:
         // the fix is the fresh signature this link asks for.
-        record.integrityValid !== false,
+        release.integrityValid !== false,
     );
     // H-20261007-after-physician-says-no's amendment allows a newer person-scoped clean release to stand over
     // an open referral. An open referral may belong to this person or one of
@@ -445,29 +445,30 @@ async function openRelease(
     // is held; that seat waits for a physician.
     const cleanPersonReleaseStands = cleanPersonReleases.some((clean) =>
       standingRecords.every(
-        (record) => !isUnclearedReferral(record) || signatureTime(clean) > signatureTime(record),
+        (standing) =>
+          !isUnclearedReferral(standing) || signatureTime(clean) > signatureTime(standing),
       ),
     );
     const refusedAt = await standingRefusalAt(tx, input.shopId, personId, clockAt);
     // H-20261007-after-physician-says-no: a standing refusal outranks every clean signature older than it.
-    const outrankedByRefusal = (record: (typeof current)[number]) =>
+    const outrankedByRefusal = (candidateRecord: (typeof current)[number]) =>
       refusedAt instanceof Date &&
-      isCleanCompletion(record) &&
+      isCleanCompletion(candidateRecord) &&
       // mutation-ok: no clean signature shares the refusal's instant; the no is recorded after it
-      signatureTime(record) < refusedAt.getTime();
+      signatureTime(candidateRecord) < refusedAt.getTime();
     const alreadyStanding = booking
       ? current.some(
-          (record) =>
-            record.status !== "pending" &&
-            !outrankedByRefusal(record) &&
+          (signedRecord) =>
+            signedRecord.status !== "pending" &&
+            !outrankedByRefusal(signedRecord) &&
             !bookingRecordLapsed(
-              record,
+              signedRecord,
               template.materialGeneration,
               clockAt,
               isHeldToMedical(booking.participantType),
             ) &&
-            !guardianSignatureMissing(record, signer) &&
-            record.integrityValid !== false,
+            !guardianSignatureMissing(signedRecord, signer) &&
+            signedRecord.integrityValid !== false,
         )
       : cleanPersonReleaseStands;
     if (alreadyStanding) {
@@ -477,12 +478,12 @@ async function openRelease(
     // The release this diver already has open, kept with its draft, while it
     // is still on the shop's current terms.
     const live = current.find(
-      (record) =>
-        record.status === "pending" &&
-        record.supersededAt === null &&
-        record.templateId === template.id &&
-        record.templateVersion === template.version &&
-        record.templateGeneration === template.materialGeneration,
+      (pendingRecord) =>
+        pendingRecord.status === "pending" &&
+        pendingRecord.supersededAt === null &&
+        pendingRecord.templateId === template.id &&
+        pendingRecord.templateVersion === template.version &&
+        pendingRecord.templateGeneration === template.materialGeneration,
     );
     if (
       refusedAt &&

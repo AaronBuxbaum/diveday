@@ -47,7 +47,7 @@ export async function issueReturningDiverReceiptForBooking(
       deviceToken: input.deviceToken,
       deviceGeneration: input.deviceGeneration,
     }).then(
-      (receipt) => ({ kind: "finished" as const, receipt }),
+      (issuedReceipt) => ({ kind: "finished" as const, receipt: issuedReceipt }),
       (error: unknown) => {
         log("booking.returning_diver_receipt_failed", "error", {
           bookingId: input.bookingId,

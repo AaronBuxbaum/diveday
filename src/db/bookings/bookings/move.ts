@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
@@ -516,11 +516,12 @@ async function moveBookingIn(
 
 /** A refused seat inside a party move: thrown to roll the whole transaction back. */
 class PartyMoveRefused extends Error {
-  constructor(
-    readonly bookingId: string,
-    readonly outcome: Extract<MoveBookingOutcome, { ok: false }>,
-  ) {
+  readonly bookingId: string;
+  readonly outcome: Extract<MoveBookingOutcome, { ok: false }>;
+  constructor(bookingId: string, outcome: Extract<MoveBookingOutcome, { ok: false }>) {
     super("party move refused");
+    this.bookingId = bookingId;
+    this.outcome = outcome;
   }
 }
 
@@ -690,7 +691,7 @@ export async function listSeatMoveTargets(
       certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
       boatCapacity: tripBoatCapacity(tripsWithDeleted),
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
-      held: sql<number>`count(${bookings.id})::int`,
+      held: count(bookings.id),
     })
     .from(tripsWithDeleted)
     .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
@@ -729,8 +730,7 @@ export async function listSeatMoveTargets(
       startsAt,
       seatsLeft: Math.max(
         0,
-        sellableSeats(capacity, certifiedPassengers, boatCapacity, assignedCrewCount) -
-          Number(held),
+        sellableSeats(capacity, certifiedPassengers, boatCapacity, assignedCrewCount) - held,
       ),
     }),
   );

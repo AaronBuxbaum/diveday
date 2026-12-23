@@ -854,13 +854,13 @@ export async function verifyBookingCapability(
   // Fail closed on a since-cancelled booking even though nothing proactively
   // revoked this row.
   if (row.bookingStatus === "cancelled") return null;
-  if (row.personAnonymized) return null;
+  if (row.personAnonymizedAt) return null;
   if (row.personMerged) return null;
   // A called-off trip fails the link closed, as `issueWaiverRequest` does.
   if (row.tripStatus === "cancelled") return null;
   // A deleted departure is gone from every staff surface, so a link to it
   // reads as dead too, even while its status still says scheduled.
-  if (row.tripDeleted) return null;
+  if (row.tripDeletedAt) return null;
   return {
     bookingId: row.bookingId,
     shopId: row.capabilityShopId,
@@ -882,9 +882,9 @@ export async function verifyStrandedBookingCapability(
   const row = await liveCapabilityRow(db, { ...input, purpose: "readiness" });
   if (!row) return null;
   if (row.bookingStatus === "cancelled") return null;
-  if (row.personAnonymized) return null;
+  if (row.personAnonymizedAt) return null;
   if (row.personMerged) return null;
-  if (row.tripStatus !== "cancelled" || row.tripDeleted) return null;
+  if (row.tripStatus !== "cancelled" || row.tripDeletedAt) return null;
   return { bookingId: row.bookingId, shopId: row.capabilityShopId };
 }
 
@@ -901,13 +901,13 @@ async function liveCapabilityRow(
       bookingId: bookingCapabilities.bookingId,
       capabilityShopId: bookingCapabilities.shopId,
       personId: bookings.personId,
-      personAnonymized: sql<boolean>`${peopleWithRemoved.anonymizedAt} is not null`,
+      personAnonymizedAt: peopleWithRemoved.anonymizedAt,
       personMerged: isNotNull(peopleWithRemoved.mergedIntoPersonId),
       tripId: bookings.tripId,
       bookingStatus: bookings.status,
       tripStatus: tripsWithDeleted.status,
       tripEndsAt: tripsWithDeleted.endsAt,
-      tripDeleted: sql<boolean>`${tripsWithDeleted.deletedAt} is not null`,
+      tripDeletedAt: tripsWithDeleted.deletedAt,
       delivered: bookingCapabilities.delivered,
     })
     .from(bookingCapabilities)

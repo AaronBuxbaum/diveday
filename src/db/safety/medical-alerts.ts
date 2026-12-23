@@ -15,6 +15,7 @@
  * alert informs and never gates: nothing here feeds readiness, admission,
  * roll call or a count.
  */
+
 import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import {
   canPerson,
@@ -25,6 +26,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { recordDiverActivity } from "@/db/platform/operations";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import { asBoolean } from "@/db/platform/sql-values";
 import { activityEvents, bookings, people, trips, waiverRecords } from "@/db/schema";
 import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-medical-alerts";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
@@ -255,7 +257,7 @@ export async function medicalAlertPrefill(
     if (booking?.identityUnconfirmedAt) return nothing;
   }
   const [latest] = await db
-    .select({ hasAlert: sql<boolean>`${waiverRecords.medicalAlert} is not null` })
+    .select({ hasAlert: sql`${waiverRecords.medicalAlert} is not null`.mapWith(asBoolean) })
     .from(waiverRecords)
     .where(
       and(

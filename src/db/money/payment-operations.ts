@@ -16,6 +16,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { countRefundToSeat } from "@/db/money/checkout-shares";
+import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
@@ -162,7 +163,7 @@ export async function cancelledSeatHoldsWithMoney(
   return db
     .select({
       id: paymentOperationIntents.id,
-      amountCents: sql<number>`coalesce(${paymentOperationIntents.amountCents}, 0)`,
+      amountCents: sql`coalesce(${paymentOperationIntents.amountCents}, 0)`.mapWith(asInteger),
       status: paymentOperationIntents.status,
     })
     .from(paymentOperationIntents)

@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, exists, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import {
@@ -589,7 +589,7 @@ export async function countPendingCrewNotices(
   personId: string,
 ): Promise<number> {
   const [row] = await db
-    .select({ n: sql<number>`count(*)`.mapWith(Number) })
+    .select({ n: count() })
     .from(crewNotices)
     .where(
       and(

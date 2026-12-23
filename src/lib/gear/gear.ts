@@ -4,6 +4,7 @@
  * `gear_reservations_no_overlap` constraint; these rules only word and rank rows.
  */
 
+import { everyMember } from "@/lib/platform/every-member";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -80,7 +81,7 @@ export function parseWetsuitThicknessMm(value: unknown): number | null {
 }
 
 /** Fleet display order: the shared kinds in the prep list's `KIND_ORDER`, register-only after, `other` last. */
-export const GEAR_KIND_ORDER = [
+export const GEAR_KIND_ORDER = everyMember<GearItemKind>()([
   "bcd",
   "regulator",
   "wetsuit",
@@ -105,13 +106,7 @@ export const GEAR_KIND_ORDER = [
   "first_aid_kit",
   "flares",
   "other",
-] as const satisfies readonly GearItemKind[];
-
-/** A kind missing from the array above; `never` while complete, so a new kind fails `tsc` here, not silently last. */
-type GearKindWithNoFleetPosition = Exclude<GearItemKind, (typeof GEAR_KIND_ORDER)[number]>;
-
-/** `Record<never, never>` is `{}`; a missing kind makes `{}` a type error naming it. */
-const _everyGearKindHasAFleetPosition: Record<GearKindWithNoFleetPosition, never> = {};
+]);
 
 /** Conventional renewal months per clock, suggested never enforced; printed-expiry clocks have none. */
 export const GEAR_SERVICE_INTERVAL_MONTHS: Record<GearServiceKind, number | null> = {

@@ -317,7 +317,7 @@ export function WeekBoard({
               panel?.under === "departure" && panel.tripId === tripId ? panel.node : null;
             const boatRow = (
               departure: WeekDeparture,
-              row: Pick<WeekEntry, "seats" | "seatsLabel" | "meta"> & {
+              entry: Pick<WeekEntry, "seats" | "seatsLabel" | "meta"> & {
                 time: string | null;
                 runs: string | null;
                 crewLine: { names: string } | null;
@@ -326,12 +326,12 @@ export function WeekBoard({
               <li key={departure.tripId}>
                 <WeekBoat
                   departure={departure}
-                  seats={row.seats}
-                  seatsLabel={row.seatsLabel}
-                  meta={row.meta}
-                  time={row.time}
-                  runs={row.runs}
-                  crewLine={row.crewLine}
+                  seats={entry.seats}
+                  seatsLabel={entry.seatsLabel}
+                  meta={entry.meta}
+                  time={entry.time}
+                  runs={entry.runs}
+                  crewLine={entry.crewLine}
                   board={board}
                 />
                 {panelUnder(departure.tripId) ? (

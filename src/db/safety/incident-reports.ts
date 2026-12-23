@@ -1,17 +1,4 @@
-import {
-  type AnyColumn,
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import {
@@ -30,6 +17,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
 import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   bookings,
   diveSites,
@@ -72,6 +60,7 @@ import {
   mayWriteIncidentReport,
 } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
+import { heldSeatName } from "./held-seat-name";
 
 /**
  * Incident reports (ADR 20261012-incident-reports): drafted, filed once, amended by dated addenda. Every function
@@ -1282,10 +1271,10 @@ export async function listDepartureLogIncidentReports(
       severity: incidentReports.severity,
       filedAt: incidentReports.filedAt,
       filedByName: filers.fullName,
-      addendaCount: sql<number>`(
+      addendaCount: sql`(
         select count(*)::int from ${incidentReportAddenda}
         where ${incidentReportAddenda.reportId} = ${incidentReports.id}
-      )`,
+      )`.mapWith(asInteger),
       createdAt: incidentReports.createdAt,
       createdByName: creators.fullName,
       deletedAt: incidentReports.deletedAt,
@@ -1327,11 +1316,6 @@ export async function listShopIncidentReports(
     .where(and(eq(incidentReports.shopId, shopId), liveReport, gte(at, from), lt(at, to)))
     .orderBy(desc(at), desc(incidentReports.id));
   return rows.map(toLine);
-}
-
-/** A seat's name in SQL: a held seat's booked name. */
-function heldSeatName(fullName: AnyColumn) {
-  return sql<string>`case when ${bookings.identityUnconfirmedAt} is not null then coalesce(nullif(btrim(${bookings.identityBookedAs}), ''), ${fullName}) else ${fullName} end`;
 }
 
 /** The bookings on a departure a draft may name, with the diver's name, a held seat's as booked. */
@@ -1403,7 +1387,7 @@ export async function getIncidentReportPage(
   const report = await getIncidentReport(db, { shopId, reportId, viewerPersonId: personId });
   if (!report || report.tripId !== tripId) return null;
   const editing = report.status === "draft" && report.mayWrite;
-  const [diveSites, seats, crew, shopStaff] = editing
+  const [siteList, seats, crew, shopStaff] = editing
     ? await Promise.all([
         listDiveSites(db, shopId),
         listIncidentSeatChoices(db, shopId, tripId),
@@ -1411,5 +1395,5 @@ export async function getIncidentReportPage(
         listIncidentShopStaffChoices(db, shopId, tripId),
       ])
     : [[], [], [], []];
-  return { report, editing, choices: { diveSites, seats, crew, shopStaff } };
+  return { report, editing, choices: { diveSites: siteList, seats, crew, shopStaff } };
 }

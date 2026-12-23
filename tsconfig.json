@@ -5,6 +5,10 @@
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "noUncheckedSideEffectImports": true,
     "noEmit": true,
     // Native Node tools load erasable TypeScript directly and require explicit .ts paths.
     // Next, Vitest and the worker bundler resolve those same paths without emitting TS here.

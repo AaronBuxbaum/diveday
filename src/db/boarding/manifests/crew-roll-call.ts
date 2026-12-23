@@ -236,10 +236,12 @@ async function earlyCrewReplay(tx: DbExecutor, input: CrewRollCallInput) {
 
 export async function recordCrewRollCall(
   db: AppDb,
-  input: CrewRollCallInput,
+  posted: CrewRollCallInput,
 ): Promise<RecordCrewRollCallOutcome> {
-  if (input.liveRecountProof && input.meetingDay === undefined)
-    input = { ...input, meetingDay: input.liveRecountProof.meetingDay };
+  const input =
+    posted.liveRecountProof && posted.meetingDay === undefined
+      ? { ...posted, meetingDay: posted.liveRecountProof.meetingDay }
+      : posted;
   // One instant for the event and the boat snapshot it keeps. An
   // offline tap is never dated after its own sync (`offlineEventInstant`).
   const now = nowDate();
@@ -355,18 +357,18 @@ export async function recordCrewRollCall(
           if (!crewWitness) return refuse("review_required");
           if (input.clientEventId) {
             const stored = await storedRollCallEvent(tx, input.shopId, input.clientEventId);
-            const replayed = replayVerdict(
+            const replayedEvent = replayVerdict(
               stored,
               rollCallReplaySubject("crew", input.tripId, input.personId, input),
               "roll_call_events",
             );
-            if (replayed?.ok) {
+            if (replayedEvent?.ok) {
               if (
                 stored?.offlineMeetingGeneration !== trip.offlineMeetingGeneration ||
                 stored.offlineCrewAssignmentId !== assigned.incarnation
               )
                 return refuse("review_required");
-              return noteDisposition ? { ...replayed, noteDisposition } : replayed;
+              return noteDisposition ? { ...replayedEvent, noteDisposition } : replayedEvent;
             }
           }
           if (

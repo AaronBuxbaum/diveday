@@ -365,8 +365,10 @@ async function counterRentalServiceVerdicts(
 
 /** Thrown inside the transaction to roll it back with a worded refusal. */
 class CounterRentalRefused extends Error {
-  constructor(readonly outcome: Extract<CreateCounterRentalOutcome, { ok: false }>) {
+  readonly outcome: Extract<CreateCounterRentalOutcome, { ok: false }>;
+  constructor(outcome: Extract<CreateCounterRentalOutcome, { ok: false }>) {
     super(outcome.reason);
+    this.outcome = outcome;
   }
 }
 

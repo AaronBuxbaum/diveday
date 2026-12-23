@@ -200,9 +200,9 @@ export function MedicalQuestionnaireFields({
         setResponses((previous) => {
           const merged = { ...previous };
           let changed = false;
-          for (const [questionId, answer] of selected) {
-            if (merged[questionId] !== answer) {
-              merged[questionId] = answer;
+          for (const [questionId, entryAnswer] of selected) {
+            if (merged[questionId] !== entryAnswer) {
+              merged[questionId] = entryAnswer;
               changed = true;
             }
           }
