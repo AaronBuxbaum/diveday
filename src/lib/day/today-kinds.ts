@@ -28,7 +28,7 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   roll_call_not_started: CREWING_ROLES,
   dive_prep: CREWING_ROLES,
   help_request: STAFF_ROLES,
-  nitrox_gate: CREWING_ROLES,
+  nitrox_gate: STAFF_ROLES,
   high_wind_alert: [
     "owner",
     "manager",
