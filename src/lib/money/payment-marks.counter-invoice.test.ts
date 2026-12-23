@@ -29,6 +29,10 @@ describe.each(COUNTER)("a seat whose invoice was settled by %s at the counter", 
     });
   });
 
+  it("refuses more money once part of it was given back", () => {
+    expect(addsToHeldMoney({ ...settledAt(provider), status: "partly_refunded" })).toBe(false);
+  });
+
   it("stays the invoice's own payment when no money is added", () => {
     expect(heldAfterDepositReceipt(settledAt(provider), { kind: "no_money" })).toEqual({
       amountCents: 1_500,

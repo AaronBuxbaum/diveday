@@ -319,15 +319,9 @@ export function owedBeforeHandMark(
     : (facts?.balanceOwedCents ?? null);
 }
 
-const COUNTER_INVOICE_PROVIDERS: ReadonlySet<string> = new Set<
+const COUNTER_INVOICE_PROVIDERS: ReadonlySet<string | null> = new Set<
   Exclude<OrderCollection, "stripe_invoice" | "local_invoice">
 >(["cash", "card_machine", "bank_transfer", "other", "room_charge"]);
-
-function heldByReceipt(provider: string | null): provider is string {
-  return (
-    provider === "stripe" || provider === "mixed" || COUNTER_INVOICE_PROVIDERS.has(provider ?? "")
-  );
-}
 
 /** Whether a new manual receipt must add to money already held. */
 export function addsToHeldMoney(previous: {
@@ -336,8 +330,11 @@ export function addsToHeldMoney(previous: {
   manualHeldCents?: number;
   provider: string | null;
 }): boolean {
+  if (COUNTER_INVOICE_PROVIDERS.has(previous.provider)) return previous.status === "deposit_paid";
   if (previous.status === "deposit_paid")
-    return previous.provider === null || heldByReceipt(previous.provider);
+    return (
+      previous.provider === null || previous.provider === "stripe" || previous.provider === "mixed"
+    );
   return (
     previous.status === "partly_refunded" &&
     (previous.provider === null ||
@@ -345,7 +342,23 @@ export function addsToHeldMoney(previous: {
   );
 }
 
-/** An additional receipt keeps money a receipt already records and manually received money separate. */
+function besideCounterInvoice(
+  invoice: Parameters<typeof heldAfterDepositReceipt>[0],
+  reading: Parameters<typeof heldAfterDepositReceipt>[1],
+) {
+  const { amountCents, provider, providerRef, method } = invoice;
+  if (reading.kind === "no_money")
+    return { amountCents, manualHeldCents: 0, provider, providerRef, method };
+  return {
+    amountCents: (amountCents ?? 0) + reading.amountCents, // mutation-ok: a settled invoice always names its amount
+    manualHeldCents: reading.amountCents,
+    provider: "mixed",
+    providerRef,
+    method: reading.method,
+  };
+}
+
+/** An additional receipt keeps online money and manually received money separate. */
 export function heldAfterDepositReceipt(
   previous: {
     status: string;
@@ -357,26 +370,25 @@ export function heldAfterDepositReceipt(
   },
   reading: Extract<ManualPaymentMarkReading, { kind: "money" | "no_money" }>,
 ) {
-  const onReceipt = heldByReceipt(previous.provider);
+  if (COUNTER_INVOICE_PROVIDERS.has(previous.provider))
+    return besideCounterInvoice(previous, reading);
+  const online = previous.provider === "stripe" || previous.provider === "mixed";
   const manualBefore =
     previous.provider === "mixed"
       ? (previous.manualHeldCents ?? 0)
-      : onReceipt
+      : online
         ? 0
         : (previous.amountCents ?? 0);
-  const receiptHeldCents = onReceipt ? Math.max(0, (previous.amountCents ?? 0) - manualBefore) : 0;
+  const stripeHeldCents = online ? Math.max(0, (previous.amountCents ?? 0) - manualBefore) : 0;
   const manualHeldCents = manualBefore + (reading.kind === "money" ? reading.amountCents : 0);
-  const settledAtCounter = COUNTER_INVOICE_PROVIDERS.has(previous.provider ?? "");
   return {
-    amountCents: receiptHeldCents + manualHeldCents,
+    amountCents: stripeHeldCents + manualHeldCents,
     manualHeldCents,
     provider:
-      settledAtCounter && manualHeldCents === 0
-        ? previous.provider
-        : receiptHeldCents > 0 || (previous.provider === "mixed" && previous.providerRef)
-          ? "mixed"
-          : null,
-    providerRef: onReceipt ? (previous.providerRef ?? null) : null,
+      stripeHeldCents > 0 || (previous.provider === "mixed" && previous.providerRef)
+        ? "mixed"
+        : null,
+    providerRef: online ? (previous.providerRef ?? null) : null,
     method: reading.kind === "money" ? reading.method : previous.method,
   };
 }
