@@ -410,6 +410,42 @@ it("refuses a higher fare correction and a credit-covered move without changing 
   expect(after).toMatchObject({ tripId: trip.id, participantType: "diver" });
 });
 
+it("lets the credit a call-off returned be spent on the departure the seat moves to", async () => {
+  const { db, shop, trip, booking, diver, grant, redeem } = await fixture();
+  const { moveBooking } = await import("@/db/bookings/bookings");
+  await grantTripCredit(db, grant);
+  await redeemTripCredit(db, redeem);
+  await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
+  expect(
+    await refundBookingOnShopCancellation(db, { shopId: shop.id, bookingId: booking.id }),
+  ).toEqual({ status: "credit_returned" });
+  const [other] = await db
+    .insert(tripsWithDeleted)
+    .values({
+      shopId: shop.id,
+      title: "Other boat",
+      startsAt: new Date(trip.startsAt.getTime() + 86_400_000),
+      endsAt: new Date(trip.endsAt.getTime() + 86_400_000),
+      capacity: 4,
+      priceCents: 10_000,
+    })
+    .returning();
+  if (!other) throw new Error("no other boat");
+  expect(
+    await moveBooking(db, {
+      shopId: shop.id,
+      fromTripId: trip.id,
+      toTripId: other.id,
+      bookingId: booking.id,
+    }),
+  ).toMatchObject({ ok: true });
+  expect(await redeemTripCredit(db, { ...redeem, attemptId: randomUUID() })).toMatchObject({
+    ok: true,
+    replay: false,
+  });
+  expect((await readTripCredit(db, shop.id, diver.id, "usd")).balanceCents).toBe(0);
+});
+
 it("refuses another checkout and preserves coverage when a late provider receipt is held for reconciliation", async () => {
   const { db, shop, trip, booking, grant, redeem } = await fixture();
   const { startBookingCheckout } = await import("@/db/money/checkouts");
