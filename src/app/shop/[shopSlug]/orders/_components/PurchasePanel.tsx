@@ -54,7 +54,11 @@ async function PurchasePanelBody({
   locale: string;
   personId?: string;
 }) {
-  const data = await getPurchaseForm(db, shop.id, session.user.personId, personId);
+  const data = await getPurchaseForm(db, {
+    shopId: shop.id,
+    personId: session.user.personId,
+    customerId: personId,
+  });
   if (!data) return null;
   const currency = data.currency;
   return (

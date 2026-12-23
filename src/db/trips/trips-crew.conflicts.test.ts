@@ -595,7 +595,7 @@ describe("crewClashes", () => {
     const { db, shop, host, mover } = await shopWithAMovedDeparture();
     expect(await crewClashes(db, shop.id, mover.id)).toHaveLength(1);
 
-    await setTripStatus(db, shop.id, host.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: host.id, status: "cancelled" });
     expect(await crewClashes(db, shop.id, mover.id)).toEqual([]);
     // The cancelled boat's own panel says nothing either — it is not sailing.
     expect(await crewClashes(db, shop.id, host.id)).toEqual([]);

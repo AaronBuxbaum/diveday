@@ -5,15 +5,23 @@ import { nowDate } from "@/lib/time/clock";
 import { sheetAttribution } from "../../../../print/_components/ShopSheet";
 import { formatPaperDateTime } from "../../_components/DeparturePaperIdentity";
 
-export function manifestPaperIdentity(
-  shop: { name: string; timezone: string },
-  trip: { id: string; title: string; startsAt: Date },
-  vessel: { name: string } | null,
-  checkpoint: RollCallCheckpoint,
-  locale: string,
-  t: StaffTranslator,
-  printedBy?: string | null,
-) {
+export function manifestPaperIdentity({
+  shop,
+  trip,
+  vessel,
+  checkpoint,
+  locale,
+  t,
+  printedBy,
+}: {
+  shop: { name: string; timezone: string };
+  trip: { id: string; title: string; startsAt: Date };
+  vessel: { name: string } | null;
+  checkpoint: RollCallCheckpoint;
+  locale: string;
+  t: StaffTranslator;
+  printedBy?: string | null;
+}) {
   const paperIdentity = [
     shop.name,
     trip.title,

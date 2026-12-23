@@ -31,7 +31,7 @@ describePostgres("a hull's certificate edit against a booking on its departure",
       })
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
-    const boat = await createBoat(pg.db, shop.id, "Certified Hull", 6);
+    const boat = await createBoat(pg.db, { shopId: shop.id, name: "Certified Hull", capacity: 6 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
     const [trip] = await pg.db
       .insert(tripsWithDeleted)

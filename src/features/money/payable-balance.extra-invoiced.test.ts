@@ -37,12 +37,10 @@ beforeEach(async () => {
     stripe.provider,
   );
   if (!deposit.ok) throw new Error(deposit.reason);
-  await markCheckoutPaidBySessionId(
-    ctx.db,
-    deposit.checkout.stripeSessionId,
-    undefined,
-    DEPOSIT * ctx.bookingIds.length,
-  );
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: deposit.checkout.stripeSessionId,
+    settledTotalCents: DEPOSIT * ctx.bookingIds.length,
+  });
   advanceClock();
 });
 

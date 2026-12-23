@@ -196,7 +196,15 @@ describe("Mark handled on held money", () => {
       .returning();
     const t = staffTranslator("en-US");
     const clock = shopClock(shop);
-    const work = await getTodayWork(ctx.db, shop.id, shop.slug, clock, undefined, t, "en-US", true);
+    const work = await getTodayWork(ctx.db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock,
+      personId: undefined,
+      t,
+      locale: "en-US",
+      includeOpsAlerts: true,
+    });
     const row = work.actions.find((action) => action.id === `stuck-payment-op:${hold?.id}`);
     expect(row?.detail).toContain("is held for a canceled seat");
 
@@ -417,7 +425,7 @@ async function troubleOnADeparture(db: AppDb, session: DiveDaySession) {
     )
     .limit(1);
   if (!paid) throw new Error("the seed has no paid seat to owe back");
-  await setTripStatus(db, shopId, paid.tripId, "cancelled");
+  await setTripStatus(db, { shopId, tripId: paid.tripId, status: "cancelled" });
   await db.insert(paymentOperationIntents).values({
     shopId,
     kind: "checkout_session",

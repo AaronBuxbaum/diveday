@@ -420,7 +420,13 @@ describe("CourseSessions featured date", () => {
       session({ id: "trip-full", booked: 6 }),
       session({ id: "trip-open", startsAt: new Date("2026-08-06T13:00:00Z"), booked: 1 }),
     ];
-    const hero = courseHeroDate(sessions, props.shopSlug, props.timezone, props.locale, t);
+    const hero = courseHeroDate({
+      sessions,
+      shopSlug: props.shopSlug,
+      shop: { timezone: props.timezone, waitlistEnabled: true },
+      locale: props.locale,
+      t,
+    });
     render(<CourseSessions sessions={sessions} {...props} />);
 
     expect(hero?.href).toBe("/s/blue-mantis/trips/trip-open");
@@ -586,7 +592,13 @@ describe("the course opening's next date", () => {
   };
 
   it("links to the next bookable session and labels an earlier full session truthfully", () => {
-    const next = courseHeroDate([full, open], "reef", "America/New_York", "en-US", t);
+    const next = courseHeroDate({
+      sessions: [full, open],
+      shopSlug: "reef",
+      shop: { timezone: "America/New_York", waitlistEnabled: true },
+      locale: "en-US",
+      t,
+    });
     expect(next).toMatchObject({
       href: "/s/reef/trips/open",
       action: "Enroll on this date",
@@ -598,12 +610,28 @@ describe("the course opening's next date", () => {
   });
 
   it("offers the full date without a wait list when the shop disabled it", () => {
-    expect(courseHeroDate([full], "reef", "America/New_York", "en-US", t, false)).toMatchObject({
+    expect(
+      courseHeroDate({
+        sessions: [full],
+        shopSlug: "reef",
+        shop: { timezone: "America/New_York", waitlistEnabled: false },
+        locale: "en-US",
+        t,
+      }),
+    ).toMatchObject({
       href: "/s/reef/trips/full",
       action: t("course.seeFullDate"),
       full: true,
     });
-    expect(courseHeroDate([], "reef", "America/New_York", "en-US", t)).toBeNull();
+    expect(
+      courseHeroDate({
+        sessions: [],
+        shopSlug: "reef",
+        shop: { timezone: "America/New_York", waitlistEnabled: true },
+        locale: "en-US",
+        t,
+      }),
+    ).toBeNull();
   });
 });
 

@@ -39,7 +39,11 @@ async function departure(title: string, startsAt: string, endsAt: string, boatId
  */
 async function oneHullTwice() {
   await ctx.db.update(shops).set({ timezone: TIME_ZONE }).where(eq(shops.id, ctx.shop.id));
-  const hull = await createBoat(ctx.db, ctx.shop.id, "Mantis Test Hull", 20);
+  const hull = await createBoat(ctx.db, {
+    shopId: ctx.shop.id,
+    name: "Mantis Test Hull",
+    capacity: 20,
+  });
   const drift = await departure(
     "The 09:00 reef drift",
     "2030-08-03T19:00:00Z",
@@ -75,7 +79,11 @@ describe("boatClashes (H-20260916-may-one-hull-carry: one hull, one departure at
    * half-open on both ends so the two windows never touch.
    */
   it("leaves a hull handed off nose to tail alone", async () => {
-    const hull = await createBoat(ctx.db, ctx.shop.id, "Nose To Tail", 20);
+    const hull = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Nose To Tail",
+      capacity: 20,
+    });
     const morning = await departure(
       "Morning",
       "2030-09-01T18:00:00Z",
@@ -99,8 +107,8 @@ describe("boatClashes (H-20260916-may-one-hull-carry: one hull, one departure at
   });
 
   it("does not compare two different hulls", async () => {
-    const one = await createBoat(ctx.db, ctx.shop.id, "Hull One", 20);
-    const two = await createBoat(ctx.db, ctx.shop.id, "Hull Two", 20);
+    const one = await createBoat(ctx.db, { shopId: ctx.shop.id, name: "Hull One", capacity: 20 });
+    const two = await createBoat(ctx.db, { shopId: ctx.shop.id, name: "Hull Two", capacity: 20 });
     const a = await departure("On one", "2030-09-03T18:00:00Z", "2030-09-03T22:00:00Z", one.id);
     await departure("On two", "2030-09-03T18:00:00Z", "2030-09-03T22:00:00Z", two.id);
     expect(await boatClashes(ctx.db, ctx.shop.id, a.id)).toEqual([]);
@@ -108,7 +116,7 @@ describe("boatClashes (H-20260916-may-one-hull-carry: one hull, one departure at
 
   it("ignores a departure that has been called off or taken off the board", async () => {
     const { drift, charter } = await oneHullTwice();
-    await setTripStatus(ctx.db, ctx.shop.id, drift.id, "cancelled");
+    await setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId: drift.id, status: "cancelled" });
     expect(await boatClashes(ctx.db, ctx.shop.id, charter.id)).toEqual([]);
     expect(await boatClashes(ctx.db, ctx.shop.id, drift.id)).toEqual([]);
 
@@ -135,7 +143,11 @@ describe("boatClashes (H-20260916-may-one-hull-carry: one hull, one departure at
   });
 
   it("keeps warning the side still on the dock after the other has sailed", async () => {
-    const hull = await createBoat(ctx.db, ctx.shop.id, "Early Leaver", 20);
+    const hull = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Early Leaver",
+      capacity: 20,
+    });
     const early = await departure("Early", "2030-09-04T18:00:00Z", "2030-09-04T23:00:00Z", hull.id);
     const late = await departure("Late", "2030-09-04T21:00:00Z", "2030-09-05T01:00:00Z", hull.id);
     const earlyGone = new Date("2030-09-04T19:30:00Z");
@@ -165,7 +177,11 @@ describe("boatClashes (H-20260916-may-one-hull-carry: one hull, one departure at
 describe("boatMoveClashes", () => {
   it("names the departure the move would land the hull on, and only for those hours", async () => {
     await ctx.db.update(shops).set({ timezone: TIME_ZONE }).where(eq(shops.id, ctx.shop.id));
-    const hull = await createBoat(ctx.db, ctx.shop.id, "Mover Hull", 20);
+    const hull = await createBoat(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Mover Hull",
+      capacity: 20,
+    });
     const moving = await departure(
       "The one being moved",
       "2030-08-01T18:00:00Z",

@@ -330,9 +330,7 @@ export type DepartureInterestRow = Awaited<ReturnType<typeof listDepartureIntere
 /** A real interest for a confirmation page, scoped to shop, trip and departure scope. */
 export async function getDepartureInterestForTrip(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  interestId: string,
+  { shopId, tripId, interestId }: { shopId: string; tripId: string; interestId: string },
 ) {
   const [row] = await db
     .select({ interest: interests, person: peopleWithRemoved })

@@ -21,8 +21,8 @@ describePostgres("boat snapshot capture against a hull swap", () => {
       })
       .returning();
     if (!shop) throw new Error("shop missing");
-    const first = await createBoat(pg.db, shop.id, "First Hull", 12);
-    const next = await createBoat(pg.db, shop.id, "Next Hull", 12);
+    const first = await createBoat(pg.db, { shopId: shop.id, name: "First Hull", capacity: 12 });
+    const next = await createBoat(pg.db, { shopId: shop.id, name: "Next Hull", capacity: 12 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
     const [trip] = await pg.db
       .insert(tripsWithDeleted)

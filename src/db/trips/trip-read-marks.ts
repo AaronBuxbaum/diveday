@@ -143,9 +143,7 @@ export type TripCatchUp = {
  */
 export async function listCatchUpSince(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<TripCatchUp> {
   const [mark] = await db
     .select({ seq: tripReadMarks.lastSeenSeq, at: tripReadMarks.lastSeenAt })

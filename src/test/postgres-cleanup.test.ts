@@ -20,8 +20,14 @@ describe("scratch database cleanup orchestration", () => {
       return { rows: text.includes("pg_stat_activity") ? [{ attached: 0 }] : [] };
     });
     await expect(
-      prepareScratchDatabase("fixture", [], [], administrative(query, labels), (hook) => {
-        hooks.push(hook);
+      prepareScratchDatabase({
+        name: "fixture",
+        pools: [],
+        idleErrors: [],
+        runAdmin: administrative(query, labels),
+        registerCleanup: (hook) => {
+          hooks.push(hook);
+        },
       }),
     ).rejects.toBe(lost);
     expect(hooks).toHaveLength(1);
@@ -40,8 +46,14 @@ describe("scratch database cleanup orchestration", () => {
       if (text.startsWith("DROP")) throw drop;
       return { rows: [] };
     });
-    await prepareScratchDatabase("fixture", [], [], administrative(query, labels), (hook) => {
-      hooks.push(hook);
+    await prepareScratchDatabase({
+      name: "fixture",
+      pools: [],
+      idleErrors: [],
+      runAdmin: administrative(query, labels),
+      registerCleanup: (hook) => {
+        hooks.push(hook);
+      },
     });
     const failure = await hooks[0]().catch((error) => error);
     expect(query.mock.calls.at(-1)?.[0]).toBe('DROP DATABASE IF EXISTS "fixture" WITH (FORCE)');
@@ -62,15 +74,15 @@ describe("scratch database cleanup orchestration", () => {
       close: vi.fn().mockRejectedValue(leak),
       cancel: vi.fn(),
     };
-    await prepareScratchDatabase(
-      "fixture",
-      [managed],
-      [],
-      administrative(query, labels),
-      (hook) => {
+    await prepareScratchDatabase({
+      name: "fixture",
+      pools: [managed],
+      idleErrors: [],
+      runAdmin: administrative(query, labels),
+      registerCleanup: (hook) => {
         hooks.push(hook);
       },
-    );
+    });
     const failure = await hooks[0]().catch((error) => error);
     expect(managed.close).toHaveBeenCalledOnce();
     expect(query.mock.calls.at(-1)?.[0]).toBe('DROP DATABASE IF EXISTS "fixture"');

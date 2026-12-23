@@ -25,7 +25,7 @@ const ctx = fileScopedShopContext();
 describe("boats database operations", () => {
   it("updates only its own live boat and refuses a stale photo replacement", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Photo boat", 10);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Photo boat", capacity: 10 });
     const url = "https://diveday-media.s3.us-east-1.amazonaws.com/shop-heroes/boat.jpg";
     expect(await replaceBoatPhoto(db, shop.id, boat.id, null, url)).toBe(true);
     expect(await replaceBoatPhoto(db, shop.id, boat.id, null, null)).toBe(false);
@@ -42,7 +42,7 @@ describe("boats database operations", () => {
     const initialBoats = await listBoats(db, shop.id);
     expect(initialBoats.length).toBe(2);
 
-    const boat = await createBoat(db, shop.id, "Sea Explorer", 18);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Sea Explorer", capacity: 18 });
     expect(boat.name).toBe("Sea Explorer");
     expect(boat.capacity).toBe(18);
     expect(boat.shopId).toBe(shop.id);
@@ -51,7 +51,12 @@ describe("boats database operations", () => {
     expect(retrieved?.id).toBe(boat.id);
     expect(retrieved?.name).toBe("Sea Explorer");
 
-    const updated = await editBoat(db, shop.id, boat.id, "Sea Explorer II", 24);
+    const updated = await editBoat(db, {
+      shopId: shop.id,
+      boatId: boat.id,
+      name: "Sea Explorer II",
+      capacity: 24,
+    });
     expect(updated?.name).toBe("Sea Explorer II");
     expect(updated?.capacity).toBe(24);
 
@@ -70,7 +75,7 @@ describe("boats database operations", () => {
   it("deletes a boat and leaves the departures it carried naming it", async () => {
     const { db, shop } = ctx;
 
-    const boat = await createBoat(db, shop.id, "Wave Runner", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Wave Runner", capacity: 12 });
 
     const now = new Date("2026-08-17T09:00:00Z");
     const trip = await createTrip(db, {
@@ -136,7 +141,7 @@ describe("boats database operations", () => {
 describe("deleting a boat", () => {
   it("stamps the hull instead of removing it", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Reef Runner", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Reef Runner", capacity: 6 });
 
     expect(await deleteBoat(db, shop.id, boat.id)).toBe(true);
 
@@ -154,7 +159,7 @@ describe("deleting a boat", () => {
     // null and the manifest, the log and the close-out all read as though no
     // boat had ever been recorded.
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Blue Horizon", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Blue Horizon", capacity: 12 });
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
       .from(tripsWithDeleted)
@@ -178,7 +183,7 @@ describe("deleting a boat", () => {
 
   it("counts the departures a delete would touch, so the confirm can say", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Sea Fox", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Sea Fox", capacity: 8 });
     expect((await countDeparturesByBoat(db, shop.id)).get(boat.id) ?? 0).toBe(0);
 
     const rows = await db
@@ -203,7 +208,7 @@ describe("deleting a boat", () => {
 
   it("refuses to delete the same hull twice, keeping the date it was retired", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Second Wind", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Second Wind", capacity: 6 });
     expect(await deleteBoat(db, shop.id, boat.id)).toBe(true);
     const first = (await getBoatForHistory(db, shop.id, boat.id))?.deletedAt;
 
@@ -215,10 +220,12 @@ describe("deleting a boat", () => {
 
   it("will not rename a hull the shop has deleted", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Old Faithful", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Old Faithful", capacity: 6 });
     await deleteBoat(db, shop.id, boat.id);
 
-    expect(await editBoat(db, shop.id, boat.id, "New Name", 10)).toBeNull();
+    expect(
+      await editBoat(db, { shopId: shop.id, boatId: boat.id, name: "New Name", capacity: 10 }),
+    ).toBeNull();
     expect((await getBoatForHistory(db, shop.id, boat.id))?.name).toBe("Old Faithful");
   });
 });
@@ -260,7 +267,7 @@ describe("editBoatWithinCertificate", () => {
     });
 
   async function hullWithADeparture(db: typeof ctx.db, shopId: string, seats: number) {
-    const boat = await createBoat(db, shopId, "Certified Hull", 6);
+    const boat = await createBoat(db, { shopId, name: "Certified Hull", capacity: 6 });
     const trip = await createTrip(db, {
       shopId,
       title: "On the hull",
@@ -276,7 +283,7 @@ describe("editBoatWithinCertificate", () => {
   // Total persons, crew included, beside the passenger limit.
   it("saves a total-persons limit and the certificate's own expiry", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Persons Hull", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Persons Hull", capacity: 6 });
     const saved = await editBoatWithinCertificate(db, {
       shopId: shop.id,
       boatId: boat.id,
@@ -295,7 +302,7 @@ describe("editBoatWithinCertificate", () => {
 
   it("refuses more passengers than persons and writes nothing", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Typo Hull", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Typo Hull", capacity: 6 });
     const refused = await editBoatWithinCertificate(db, {
       shopId: shop.id,
       boatId: boat.id,
@@ -321,7 +328,7 @@ describe("editBoatWithinCertificate", () => {
   // sale is untouched; only the boat row is refused.
   it("refuses saving more seats than total persons, and keeps the boat as it was", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Spanish Hull", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Spanish Hull", capacity: 6 });
     expect(
       await editBoatWithinCertificate(db, {
         shopId: shop.id,
@@ -348,13 +355,27 @@ describe("editBoatWithinCertificate", () => {
   it("is refused by the table itself when passengers pass persons", async () => {
     const { db, shop } = ctx;
     await expect(
-      createBoat(db, shop.id, "Constraint Hull", 6, null, papers(14, 12)),
+      createBoat(db, {
+        shopId: shop.id,
+        name: "Constraint Hull",
+        capacity: 6,
+        description: null,
+        papers: papers(14, 12),
+      }),
     ).rejects.toThrow();
   });
 
   it("is refused by the table itself for a total of nobody", async () => {
     const { db, shop } = ctx;
-    await expect(createBoat(db, shop.id, "Zero Hull", 6, null, papers(null, 0))).rejects.toThrow();
+    await expect(
+      createBoat(db, {
+        shopId: shop.id,
+        name: "Zero Hull",
+        capacity: 6,
+        description: null,
+        papers: papers(null, 0),
+      }),
+    ).rejects.toThrow();
   });
 
   it("refuses a certificate below a departure's seats and leaves the hull as it was", async () => {
@@ -374,7 +395,7 @@ describe("editBoatWithinCertificate", () => {
 
   it("allows total occupant capacity above the passenger certificate", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Certified Hull", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Certified Hull", capacity: 6 });
     expect(await save(db, shop.id, boat.id, 6, 4)).toMatchObject({
       ok: true,
       boat: { capacity: 6, certifiedPassengers: 4 },
@@ -392,7 +413,7 @@ describe("editBoatWithinCertificate", () => {
 
   it("will not save a hull the shop has deleted", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Certified Hull", 6);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Certified Hull", capacity: 6 });
     await deleteBoat(db, shop.id, boat.id);
     expect(await save(db, shop.id, boat.id, 4, null)).toEqual({ ok: false, reason: "not_found" });
   });
@@ -419,18 +440,24 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
 
   it("names each departure's own hull with its call sign, MMSI and working channel", async () => {
     const { db, shop } = ctx;
-    const one = await createBoat(db, shop.id, "Mantis I", 12, null, {
-      certifiedPassengers: null,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: null,
-      registrationExpiresOn: null,
-      insuranceExpiresOn: null,
-      callSign: "WDM2201",
-      mmsi: "338055502",
-      workingChannel: "68",
+    const one = await createBoat(db, {
+      shopId: shop.id,
+      name: "Mantis I",
+      capacity: 12,
+      description: null,
+      papers: {
+        certifiedPassengers: null,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: null,
+        registrationExpiresOn: null,
+        insuranceExpiresOn: null,
+        callSign: "WDM2201",
+        mmsi: "338055502",
+        workingChannel: "68",
+      },
     });
-    const two = await createBoat(db, shop.id, "Mantis II", 14);
+    const two = await createBoat(db, { shopId: shop.id, name: "Mantis II", capacity: 14 });
     const onOne = await departureOn(one.id);
     const onTwo = await departureOn(two.id);
     const onNone = await departureOn(null);
@@ -456,7 +483,7 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
 
   it("still names a hull the shop has since deleted", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Old Hull", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Old Hull", capacity: 8 });
     const trip = await departureOn(boat.id);
     await deleteBoat(db, shop.id, boat.id);
     expect((await departureVessels(db, shop.id, [trip.id])).get(trip.id)?.name).toBe("Old Hull");
@@ -473,10 +500,22 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
       registrationExpiresOn: null,
       insuranceExpiresOn: null,
     };
-    await createBoat(db, shop.id, "Bare", 8);
-    await createBoat(db, shop.id, "Call sign only", 8, null, { ...papers, callSign: "WDM9" });
-    await createBoat(db, shop.id, "MMSI only", 8, null, { ...papers, mmsi: "338055509" });
-    const gone = await createBoat(db, shop.id, "Deleted bare", 8);
+    await createBoat(db, { shopId: shop.id, name: "Bare", capacity: 8 });
+    await createBoat(db, {
+      shopId: shop.id,
+      name: "Call sign only",
+      capacity: 8,
+      description: null,
+      papers: { ...papers, callSign: "WDM9" },
+    });
+    await createBoat(db, {
+      shopId: shop.id,
+      name: "MMSI only",
+      capacity: 8,
+      description: null,
+      papers: { ...papers, mmsi: "338055509" },
+    });
+    const gone = await createBoat(db, { shopId: shop.id, name: "Deleted bare", capacity: 8 });
     await deleteBoat(db, shop.id, gone.id);
     expect(await countBoatsWithoutRadioIdentity(db, shop.id)).toBe(before + 1);
     expect(await countBoatsWithoutRadioIdentity(db, "00000000-0000-4000-8000-000000000000")).toBe(
@@ -486,7 +525,7 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
 
   it("answers nothing about another shop's departure", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Mantis I", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Mantis I", capacity: 12 });
     const trip = await departureOn(boat.id);
     const vessels = await departureVessels(db, "00000000-0000-4000-8000-000000000000", [trip.id]);
     expect(vessels.size).toBe(0);
@@ -495,14 +534,20 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
   it("refuses an MMSI that is not nine digits at the column", async () => {
     const { db, shop } = ctx;
     await expect(
-      createBoat(db, shop.id, "Typo", 8, null, {
-        certifiedPassengers: null,
-        certifiedTotalPersons: null,
-        coiExpiresOn: null,
-        inspectionDueOn: null,
-        registrationExpiresOn: null,
-        insuranceExpiresOn: null,
-        mmsi: "33805550",
+      createBoat(db, {
+        shopId: shop.id,
+        name: "Typo",
+        capacity: 8,
+        description: null,
+        papers: {
+          certifiedPassengers: null,
+          certifiedTotalPersons: null,
+          coiExpiresOn: null,
+          inspectionDueOn: null,
+          registrationExpiresOn: null,
+          insuranceExpiresOn: null,
+          mmsi: "33805550",
+        },
       }),
     ).rejects.toThrow();
   });
@@ -513,32 +558,45 @@ describe("the boat a departure sails on, for its emergency card (fourth review, 
 describe("a boat's out-of-service window", () => {
   it("saves the window and its reason with the papers, and clears them", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Yard Hull", 6, null, {
-      certifiedPassengers: null,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: null,
-      registrationExpiresOn: null,
-      insuranceExpiresOn: null,
-      outOfServiceFrom: "2026-11-10",
-      outOfServiceUntil: "2026-11-20",
-      outOfServiceReason: "Hull repaint",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Yard Hull",
+      capacity: 6,
+      description: null,
+      papers: {
+        certifiedPassengers: null,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: null,
+        registrationExpiresOn: null,
+        insuranceExpiresOn: null,
+        outOfServiceFrom: "2026-11-10",
+        outOfServiceUntil: "2026-11-20",
+        outOfServiceReason: "Hull repaint",
+      },
     });
     expect(await getBoatById(db, shop.id, boat.id)).toMatchObject({
       outOfServiceFrom: "2026-11-10",
       outOfServiceUntil: "2026-11-20",
       outOfServiceReason: "Hull repaint",
     });
-    await editBoat(db, shop.id, boat.id, "Yard Hull", 6, null, {
-      certifiedPassengers: null,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: null,
-      registrationExpiresOn: null,
-      insuranceExpiresOn: null,
-      outOfServiceFrom: null,
-      outOfServiceUntil: null,
-      outOfServiceReason: null,
+    await editBoat(db, {
+      shopId: shop.id,
+      boatId: boat.id,
+      name: "Yard Hull",
+      capacity: 6,
+      description: null,
+      papers: {
+        certifiedPassengers: null,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: null,
+        registrationExpiresOn: null,
+        insuranceExpiresOn: null,
+        outOfServiceFrom: null,
+        outOfServiceUntil: null,
+        outOfServiceReason: null,
+      },
     });
     expect(await getBoatById(db, shop.id, boat.id)).toMatchObject({
       outOfServiceFrom: null,
@@ -550,16 +608,22 @@ describe("a boat's out-of-service window", () => {
   it("is refused by the table for a window with one end", async () => {
     const { db, shop } = ctx;
     await expect(
-      createBoat(db, shop.id, "Half Hull", 6, null, {
-        certifiedPassengers: null,
-        certifiedTotalPersons: null,
-        coiExpiresOn: null,
-        inspectionDueOn: null,
-        registrationExpiresOn: null,
-        insuranceExpiresOn: null,
-        outOfServiceFrom: "2026-11-10",
-        outOfServiceUntil: null,
-        outOfServiceReason: null,
+      createBoat(db, {
+        shopId: shop.id,
+        name: "Half Hull",
+        capacity: 6,
+        description: null,
+        papers: {
+          certifiedPassengers: null,
+          certifiedTotalPersons: null,
+          coiExpiresOn: null,
+          inspectionDueOn: null,
+          registrationExpiresOn: null,
+          insuranceExpiresOn: null,
+          outOfServiceFrom: "2026-11-10",
+          outOfServiceUntil: null,
+          outOfServiceReason: null,
+        },
       }),
     ).rejects.toThrow();
   });

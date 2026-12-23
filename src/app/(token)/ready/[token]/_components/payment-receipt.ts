@@ -27,14 +27,23 @@ import { tripCreditReceipt } from "@/features/money/trip-credit";
  */
 export async function resolvePaymentReceipt(
   db: Awaited<ReturnType<typeof getDb>>,
-  shopId: string,
-  bookingId: string,
-  /** This request is Stripe's own return, so an open session is worth asking about. */
-  returnedFromCheckout: boolean,
-  /** The full per-diver fare; null on an unpriced departure, which quotes no balance. */
-  fullPriceCents: number | null,
-  maySeeCreditBalance: boolean,
-  loaded: Pick<LiveReadyPage, "payment" | "depositBalanceCents" | "payableBalanceCents">,
+  {
+    shopId,
+    bookingId,
+    returnedFromCheckout,
+    fullPriceCents,
+    maySeeCreditBalance,
+    loaded,
+  }: {
+    shopId: string;
+    bookingId: string;
+    /** This request is Stripe's own return, so an open session is worth asking about. */
+    returnedFromCheckout: boolean;
+    /** The full per-diver fare; null on an unpriced departure, which quotes no balance. */
+    fullPriceCents: number | null;
+    maySeeCreditBalance: boolean;
+    loaded: Pick<LiveReadyPage, "payment" | "depositBalanceCents" | "payableBalanceCents">;
+  },
 ): Promise<PaymentReceipt> {
   const receipt = async (
     settled: Awaited<ReturnType<typeof getBookingPayment>>,
@@ -43,7 +52,7 @@ export async function resolvePaymentReceipt(
     const isDeposit = settled.status === "deposit_paid";
     if (settled.provider === "trip_credit") {
       const credit = settled.providerRef
-        ? await tripCreditReceipt(db, shopId, bookingId, settled.providerRef)
+        ? await tripCreditReceipt(db, { shopId, bookingId, entryId: settled.providerRef })
         : null;
       return credit && credit.currency === settled.currency
         ? {

@@ -102,9 +102,13 @@ describe("arrival is read from the trail", () => {
     await db.update(bookings).set({ status: "no_show" }).where(eq(bookings.id, seat.booking.id));
 
     // The sighting still stands under a released seat, and nobody reads it.
-    expect(await standingArrivalStatus(db, shop.id, seat.booking.tripId, seat.booking.id)).toBe(
-      "arrived",
-    );
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: seat.booking.tripId,
+        bookingId: seat.booking.id,
+      }),
+    ).toBe("arrived");
     expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "no_show", checkedIn: false });
     const queued = (await listCheckInQueue(db, shop.id, { tripId: seat.booking.tripId })).find(
       (row) => row.bookingId === seat.booking.id,

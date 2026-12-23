@@ -96,7 +96,7 @@ export async function aboardAtSeaBookingIds(
     seats.map((seat) => seat.id),
   );
   for (const seat of seats) {
-    const presence = await onTheWaterByRollCall(db, shopId, tripId, seat.id);
+    const presence = await onTheWaterByRollCall(db, { shopId, tripId, bookingId: seat.id });
     if (presence !== null) {
       held.set(seat.id, presence === "uncertain" ? "uncertain" : "on_the_water");
       continue;
@@ -295,7 +295,13 @@ export async function cancelDeparture(
     ) {
       return { ok: false as const, reason: "trip_departed" as const };
     }
-    await setTripStatus(tx, shopId, tripId, "cancelled", now, options);
+    await setTripStatus(tx, {
+      shopId,
+      tripId,
+      status: "cancelled",
+      now,
+      actorPersonId: options.actorPersonId,
+    });
     return { ok: true as const };
   });
 }

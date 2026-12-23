@@ -72,7 +72,12 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
     const now = nowDate().getTime();
     const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000);
 
-    const boat = await createBoat(db, shop.id, "Sync Hull 2725", 12, null);
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Sync Hull 2725",
+      capacity: 12,
+      description: null,
+    });
     const [trip] = await db
       .insert(tripsWithDeleted)
       .values({
@@ -154,7 +159,11 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
     ]);
 
     const ours = async () => {
-      const doc = await getIncidentExport(db, shop.id, trip.id, staffPersonId);
+      const doc = await getIncidentExport(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        generatedByPersonId: staffPersonId,
+      });
       const answer = doc?.boatSafety?.checklist;
       return {
         unchecked: (answer?.unchecked ?? []).filter((label) => label.startsWith("2725")),
@@ -175,7 +184,12 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
     const { db, shop, staffPersonId } = await seededContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, staffPersonId));
     const now = nowDate();
-    const boat = await createBoat(db, shop.id, "Erasure checklist hull", 12, null);
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Erasure checklist hull",
+      capacity: 12,
+      description: null,
+    });
     const [trip] = await db
       .insert(tripsWithDeleted)
       .values({

@@ -72,7 +72,7 @@ describe("independent departure sections (#3141)", () => {
 describe("scoped saves use the current boat and seat count together", () => {
   it("refuses a capacity above the current hull certificate and preserves both facts", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Certified for six", 12);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Certified for six", capacity: 12 });
     await db.update(boats).set({ certifiedPassengers: 6 }).where(eq(boats.id, boat.id));
     const trip = await createTrip(db, {
       shopId: shop.id,

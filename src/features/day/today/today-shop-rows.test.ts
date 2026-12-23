@@ -30,6 +30,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
 import type { TodayAction } from "./today";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 import { rowsContext } from "./today-rows-test-fixtures";
 import { pushShopRows } from "./today-shop-rows";
@@ -236,29 +237,27 @@ describe("ops alerts on the queue (task 157)", () => {
     const future = await dbNowPlus(db, 10 * 60 * 1000);
     const t = staffTranslator("en-US");
 
-    const withoutFlag = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, future),
-      undefined,
+    const withoutFlag = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop, future),
+      personId: undefined,
       t,
-      "en-US",
-    );
+      locale: "en-US",
+    });
     expect(
       withoutFlag.actions.find((a) => a.id === `stuck-payment-op:${intent.id}`),
     ).toBeUndefined();
 
-    const withFlag = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, future),
-      undefined,
+    const withFlag = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop, future),
+      personId: undefined,
       t,
-      "en-US",
-      true,
-    );
+      locale: "en-US",
+      includeOpsAlerts: true,
+    });
     expect(withFlag.actions.some((a) => a.id === `media-deletion:${deletion.id}`)).toBe(true);
     expect(withFlag.actionsWithoutOpsAlerts).toEqual(withoutFlag.actions);
     const row = withFlag.actions.find((a) => a.id === `stuck-payment-op:${intent.id}`);
@@ -285,28 +284,20 @@ describe("ops alerts on the queue (task 157)", () => {
     await resolveMediaDeletion(db, attempt.id, { status: "failed", error: "network error" });
     const t = staffTranslator("en-US");
 
-    const withoutFlag = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const withoutFlag = await getTodayWork(db, unfilteredToday(shop));
     expect(
       withoutFlag.actions.find((a) => a.id === `media-deletion:${attempt.id}`),
     ).toBeUndefined();
 
-    const withFlag = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
+    const withFlag = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop),
+      personId: undefined,
       t,
-      "en-US",
-      true,
-    );
+      locale: "en-US",
+      includeOpsAlerts: true,
+    });
     const row = withFlag.actions.find((a) => a.id === `media-deletion:${attempt.id}`);
     expect(row).toBeDefined();
     expect(row?.kind).toBe("failed_photo_deletion");
@@ -333,7 +324,7 @@ describe("ops alerts on the queue (task 157)", () => {
       currency: "usd",
       amountCents: 18_000,
     });
-    await setTripStatus(db, shop.id, reef.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: reef.id, status: "cancelled" });
     const t = staffTranslator("en-US");
     // By kind, not by `owed-refund:<booking>`: a cancelled departure that
     // owes more than one seat collapses to a single `owed-refunds:<trip>`
@@ -345,30 +336,28 @@ describe("ops alerts on the queue (task 157)", () => {
     // Money that only just changed hands is on the panel but not yet in the
     // queue — Today waits a day so a seat settled minutes before the sweep
     // does not arrive in the same breath it was taken.
-    const sameDay = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
+    const sameDay = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop),
+      personId: undefined,
       t,
-      "en-US",
-      true,
-    );
+      locale: "en-US",
+      includeOpsAlerts: true,
+    });
     expect(owedRow(sameDay)).toBeUndefined();
 
     // A day later it is in the queue.
     const tomorrow = new Date(nowMs() + 25 * 60 * 60 * 1000);
-    const withFlag = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, tomorrow),
-      undefined,
+    const withFlag = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop, tomorrow),
+      personId: undefined,
       t,
-      "en-US",
-      true,
-    );
+      locale: "en-US",
+      includeOpsAlerts: true,
+    });
     const row = owedRow(withFlag);
     expect(row).toBeDefined();
     expect(row?.urgency).toBe("now");
@@ -383,14 +372,7 @@ describe("ops alerts on the queue (task 157)", () => {
     expect(row?.href).toBe(`/shop/${shop.slug}/trips/${reef.id}`);
 
     // And it is opt-in like every other ops alert.
-    const withoutFlag = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, tomorrow),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const withoutFlag = await getTodayWork(db, unfilteredToday(shop, tomorrow));
     expect(owedRow(withoutFlag)).toBeUndefined();
   });
 
@@ -444,7 +426,15 @@ describe("ops alerts on the queue (task 157)", () => {
     );
     const t = staffTranslator("en-US");
     const work = () =>
-      getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, t, "en-US", true);
+      getTodayWork(db, {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        clock: shopClock(shop),
+        personId: undefined,
+        t,
+        locale: "en-US",
+        includeOpsAlerts: true,
+      });
 
     const row = (await work()).actions.find((a) => a.kind === "payment_dispute");
     expect(row?.subject).toBe(customer.fullName);
@@ -464,7 +454,15 @@ describe("ops alerts on the queue (task 157)", () => {
     await applyStripeAccountStatus(db, "acct_today_restricted", { ...flags, chargesEnabled: true });
     const t = staffTranslator("en-US");
     const work = () =>
-      getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, t, "en-US", true);
+      getTodayWork(db, {
+        shopId: shop.id,
+        shopSlug: shop.slug,
+        clock: shopClock(shop),
+        personId: undefined,
+        t,
+        locale: "en-US",
+        includeOpsAlerts: true,
+      });
     expect((await work()).actions.find((a) => a.kind === "payments_restricted")).toBeUndefined();
 
     await applyStripeAccountStatus(db, "acct_today_restricted", {
@@ -489,16 +487,15 @@ describe("ops alerts on the queue (task 157)", () => {
     const future = await dbNowPlus(db, 10 * 60 * 1000);
 
     const otherShopId = "00000000-0000-4000-8000-000000000000";
-    const otherWork = await getTodayWork(
-      db,
-      otherShopId,
-      "other-shop",
-      shopClock(shop, future),
-      undefined,
-      staffTranslator("en-US"),
-      "en-US",
-      true,
-    );
+    const otherWork = await getTodayWork(db, {
+      shopId: otherShopId,
+      shopSlug: "other-shop",
+      clock: shopClock(shop, future),
+      personId: undefined,
+      t: staffTranslator("en-US"),
+      locale: "en-US",
+      includeOpsAlerts: true,
+    });
     expect(otherWork.actions.find((a) => a.id === `stuck-payment-op:${intent.id}`)).toBeUndefined();
   });
 });
@@ -552,14 +549,7 @@ describe("reviews waiting on moderation (one row, and where it lands)", () => {
   it("emits no row at all when nothing is waiting", async () => {
     const { db, shop } = await shopWithReviewsWaiting([]);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
 
     expect(work.actions.some((action) => action.id === "reviews:pending")).toBe(false);
   });
@@ -567,14 +557,7 @@ describe("reviews waiting on moderation (one row, and where it lands)", () => {
   it("lands on the one waiting review's own anchor when it is the only one", async () => {
     const { db, shop, reviewIds } = await shopWithReviewsWaiting(["Reviewing Diver"]);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter((action) => action.id === "reviews:pending");
 
     // Still one row — the destination sharpens, the queue never grows.
@@ -592,14 +575,7 @@ describe("reviews waiting on moderation (one row, and where it lands)", () => {
   it("keeps the bare index once there is no single review to mean", async () => {
     const { db, shop } = await shopWithReviewsWaiting(["First Diver", "Second Diver"]);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter((action) => action.id === "reviews:pending");
 
     expect(rows).toHaveLength(1);
@@ -623,14 +599,7 @@ describe("unanswered messages", () => {
 
   async function unansweredRow() {
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     return work.actions.filter((action) => action.id === "inbox:unanswered");
   }
 
@@ -726,21 +695,13 @@ describe("unfiled incident reports on Today (safety sheet 2026-10-15, item 3)", 
     shop: { id: string; slug: string; timezone: string },
     viewer?: string,
   ) {
-    return getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, nowDate()),
-      undefined,
-      staffTranslator("en-US"),
-      "en-US",
-      false,
-      undefined,
-      undefined,
-      undefined,
-      true,
-      viewer,
-    );
+    return getTodayWork(db, {
+      ...unfilteredToday(shop, nowDate()),
+      locale: "en-US",
+      includeOpsAlerts: false,
+      withForecast: true,
+      viewerPersonId: viewer,
+    });
   }
 
   it("tells the owner, and never a crew member, even the one who wrote it", async () => {

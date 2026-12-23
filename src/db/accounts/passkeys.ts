@@ -259,10 +259,12 @@ export async function beginPasskeyRegistration(
 export async function registerAccountPasskey(
   db: DbExecutor,
   binding: PasskeyBinding,
-  rp: RelyingParty,
-  handle: string | null,
-  response: RegistrationResponseJSON,
-  name: string,
+  {
+    rp,
+    handle,
+    response,
+    name,
+  }: { rp: RelyingParty; handle: string | null; response: RegistrationResponseJSON; name: string },
 ) {
   const challenge = await consumeChallenge(db, handle, "register", rp, binding);
   if (!challenge || !name.trim() || name.trim().length > 80) return false;
@@ -417,11 +419,19 @@ async function verifyAssertion(
 
 export async function startPasskeySignIn<T>(
   db: DbExecutor,
-  rp: RelyingParty,
-  handle: string | null,
-  response: AuthenticationResponseJSON,
-  previousPending: string | null,
-  persist: (tx: AppTransaction, verified: VerifiedUser) => Promise<T>,
+  {
+    rp,
+    handle,
+    response,
+    previousPending,
+    persist,
+  }: {
+    rp: RelyingParty;
+    handle: string | null;
+    response: AuthenticationResponseJSON;
+    previousPending: string | null;
+    persist: (tx: AppTransaction, verified: VerifiedUser) => Promise<T>;
+  },
 ) {
   await cancelPendingSignIn(db, previousPending);
   const challenge = await consumeChallenge(db, handle, "sign-in", rp);
@@ -446,10 +456,17 @@ export async function startPasskeySignIn<T>(
 export async function verifyPasskeyStepUp(
   db: DbExecutor,
   binding: PasskeyBinding,
-  purpose: StepUpPurpose,
-  rp: RelyingParty,
-  handle: string | null,
-  response: AuthenticationResponseJSON,
+  {
+    purpose,
+    rp,
+    handle,
+    response,
+  }: {
+    purpose: StepUpPurpose;
+    rp: RelyingParty;
+    handle: string | null;
+    response: AuthenticationResponseJSON;
+  },
 ) {
   const challenge = await consumeChallenge(db, handle, "step-up", rp, binding, purpose);
   if (!challenge) return false;

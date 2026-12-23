@@ -91,7 +91,9 @@ describe("the medical alert on the boat (issue #2960)", () => {
 
   it("reads the text for an admitted reader, by seat and for the whole departure", async () => {
     const { db, shop, trip, booking, person } = await signedWith(alert);
-    expect(await medicalAlertForSeat(db, shop.id, trip.id, booking.id)).toEqual({
+    expect(
+      await medicalAlertForSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: booking.id }),
+    ).toEqual({
       personId: person.id,
       text: alert,
     });
@@ -103,10 +105,18 @@ describe("the medical alert on the boat (issue #2960)", () => {
   it("answers nothing for a seat on another departure or of another shop", async () => {
     const { db, shop, trip, booking } = await signedWith(alert);
     expect(
-      await medicalAlertForSeat(db, shop.id, "00000000-0000-4000-8000-000000000000", booking.id),
+      await medicalAlertForSeat(db, {
+        shopId: shop.id,
+        tripId: "00000000-0000-4000-8000-000000000000",
+        bookingId: booking.id,
+      }),
     ).toBeNull();
     expect(
-      await medicalAlertForSeat(db, "00000000-0000-4000-8000-000000000000", trip.id, booking.id),
+      await medicalAlertForSeat(db, {
+        shopId: "00000000-0000-4000-8000-000000000000",
+        tripId: trip.id,
+        bookingId: booking.id,
+      }),
     ).toBeNull();
   });
 
@@ -120,7 +130,9 @@ describe("the medical alert on the boat (issue #2960)", () => {
     expect(manifest?.divers.find((diver) => diver.bookingId === booking.id)?.medicalAlert).toBe(
       false,
     );
-    expect(await medicalAlertForSeat(db, shop.id, trip.id, booking.id)).toBeNull();
+    expect(
+      await medicalAlertForSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: booking.id }),
+    ).toBeNull();
     expect((await medicalAlertsForTrip(db, shop.id, trip.id)).has(booking.id)).toBe(false);
   });
 
@@ -144,7 +156,9 @@ describe("the medical alert on the boat (issue #2960)", () => {
     expect(manifest?.divers.find((diver) => diver.bookingId === booking.id)?.medicalAlert).toBe(
       false,
     );
-    expect(await medicalAlertForSeat(db, shop.id, trip.id, booking.id)).toBeNull();
+    expect(
+      await medicalAlertForSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: booking.id }),
+    ).toBeNull();
   });
 });
 

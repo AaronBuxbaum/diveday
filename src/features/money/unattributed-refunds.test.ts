@@ -83,7 +83,11 @@ async function paidParty() {
     fakeCheckout(),
   );
   if (!start.ok) throw new Error("checkout start failed");
-  await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, "acct_party", 20_000);
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: start.checkout.stripeSessionId,
+    expectedAccountId: "acct_party",
+    settledTotalCents: 20_000,
+  });
   await recordCheckoutPaymentIntent(db, {
     stripeSessionId: start.checkout.stripeSessionId,
     paymentIntentId: "pi_party",

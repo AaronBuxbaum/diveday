@@ -82,7 +82,7 @@ describePostgres("a move request racing a staff move", () => {
     }
     expect(await staffMove).toMatchObject({ ok: true });
     expect(await request).toEqual({ status: "not_found" });
-    expect(await hasMoveAsk(pg.db, shop.id, seat.bookingId)).toBe(false);
+    expect(await hasMoveAsk(pg.db, { shopId: shop.id, bookingId: seat.bookingId })).toBe(false);
     const [current] = await pg.db
       .select({ tripId: bookings.tripId })
       .from(bookings)

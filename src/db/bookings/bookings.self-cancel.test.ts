@@ -50,7 +50,13 @@ describe("selfCancelBooking (diver self-service, docs ADR 20260821-the-diver-may
     });
     const [row] = await db.select().from(bookings).where(eq(bookings.id, booked.bookingId));
     expect(row?.status).toBe("booked");
-    expect(await standingArrivalStatus(db, shop.id, open.id, booked.bookingId)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: open.id,
+        bookingId: booked.bookingId,
+      }),
+    ).toBe("arrived");
   });
 
   it("refuses to cancel a seat on a trip that's already departed", async () => {
@@ -131,7 +137,9 @@ describe("selfCancelBooking with the party (batch 6 item 10)", () => {
     expect(await statusOf(db, milo)).toBe("cancelled");
     expect(await statusOf(db, pia)).toBe("booked");
     expect(await statusOf(db, tom)).toBe("booked");
-    expect(await standingArrivalStatus(db, shop.id, open.id, tom)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, { shopId: shop.id, tripId: open.id, bookingId: tom }),
+    ).toBe("arrived");
   });
 
   it("marks a released seat with its own address apart from one on the lead's (batch 6 layer 2 review)", async () => {

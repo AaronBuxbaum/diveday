@@ -40,7 +40,14 @@ export async function monthReportFile(
   const options = { currency, timeZone: shop.timezone };
   const [input, detail] = await queryAll(db, [
     () => getMonthlyReport(db, shop.id, monthStart, monthEnd, options),
-    () => getMonthMoneyDetail(db, shop.id, monthStart, monthEnd, now, options),
+    () =>
+      getMonthMoneyDetail(db, {
+        shopId: shop.id,
+        startUtc: monthStart,
+        endUtc: monthEnd,
+        now,
+        shopMoney: options,
+      }),
   ]);
   const report = summarizeMonth(input);
   const crewCounts = await crewCountsByTrip(

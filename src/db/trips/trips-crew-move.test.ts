@@ -132,7 +132,12 @@ describe("moveTripCrewMember", () => {
     });
     expect(seat).toMatchObject({ ok: true });
     expect(
-      await personClashesAfterMove(ctx.db, ctx.shop.id, afternoon.id, personId, at(0)),
+      await personClashesAfterMove(ctx.db, {
+        shopId: ctx.shop.id,
+        tripId: afternoon.id,
+        personId,
+        now: at(0),
+      }),
     ).toEqual([]);
     await moveTripCrewMember(ctx.db, ctx.shop.id, {
       personId,
@@ -140,10 +145,15 @@ describe("moveTripCrewMember", () => {
       toTripId: afternoon.id,
     });
     expect(
-      await personClashesAfterMove(ctx.db, ctx.shop.id, afternoon.id, personId, at(0)),
+      await personClashesAfterMove(ctx.db, {
+        shopId: ctx.shop.id,
+        tripId: afternoon.id,
+        personId,
+        now: at(0),
+      }),
     ).toEqual([expect.objectContaining({ here: "crew", there: "diver", otherTripId: diving.id })]);
     // A called-off boat holds nobody's afternoon.
-    await setTripStatus(ctx.db, ctx.shop.id, diving.id, "cancelled");
+    await setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId: diving.id, status: "cancelled" });
     expect(
       (await personClashesByTrip(ctx.db, ctx.shop.id, [afternoon.id], at(0))).get(afternoon.id),
     ).toBeUndefined();
@@ -168,7 +178,7 @@ describe("listCrewMoveTargets", () => {
       endsAt: new Date("2030-09-15T11:00:00Z"),
       capacity: 8,
     });
-    await setTripStatus(ctx.db, ctx.shop.id, night.id, "cancelled");
+    await setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId: night.id, status: "cancelled" });
     const targets = await listCrewMoveTargets(
       ctx.db,
       ctx.shop.id,

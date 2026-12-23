@@ -68,7 +68,14 @@ describe("conservation follows the final return, not only its scheduled time", (
     await home();
     expect(await tripDetailsAreEditable(db, shop.id, trip.id, now)).toBe(false);
     expect(
-      (await getTripConservationPanel(db, shop.id, trip.id, input.personId, now))?.editable,
+      (
+        await getTripConservationPanel(db, {
+          shopId: shop.id,
+          tripId: trip.id,
+          personId: input.personId,
+          now,
+        })
+      )?.editable,
     ).toBe(true);
     expect(await recordTripConservation(db, input)).toEqual({ ok: true });
     const facts = await tripConservationFacts(db, shop.id, trip.id, now);
@@ -81,13 +88,27 @@ describe("conservation follows the final return, not only its scheduled time", (
     const { db, shop, trip, input, home, now } = await departure(2);
     await home();
     expect(
-      (await getTripConservationPanel(db, shop.id, trip.id, input.personId, now))?.editable,
+      (
+        await getTripConservationPanel(db, {
+          shopId: shop.id,
+          tripId: trip.id,
+          personId: input.personId,
+          now,
+        })
+      )?.editable,
     ).toBe(false);
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "not_returned" });
     const finalDay = new Date(now.getTime() + DAY_MS);
     await home(finalDay);
     expect(
-      (await getTripConservationPanel(db, shop.id, trip.id, input.personId, finalDay))?.editable,
+      (
+        await getTripConservationPanel(db, {
+          shopId: shop.id,
+          tripId: trip.id,
+          personId: input.personId,
+          now: finalDay,
+        })
+      )?.editable,
     ).toBe(true);
     expect(await recordTripConservation(db, { ...input, now: finalDay })).toEqual({ ok: true });
     expect(await tripConservationFacts(db, shop.id, trip.id, finalDay)).toHaveLength(1);

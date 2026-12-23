@@ -242,11 +242,11 @@ describe("the gates a non-diver is not asked to clear", () => {
     expect(rowOf(referred.bookingId)?.riderMedicalHold?.kind).toBe("referral");
     // A snorkeler is blocked by the record instead, so carries no rider warning.
     expect(rowOf(snorkeler.bookingId)?.riderMedicalHold ?? null).toBeNull();
-    const offline = serializeManifests(
-      [manifest],
-      { ...shop, emergencyReference: EMPTY_EMERGENCY_REFERENCE },
-      (blocker) => blocker.code,
-    );
+    const offline = serializeManifests({
+      manifests: [manifest],
+      shop: { ...shop, emergencyReference: EMPTY_EMERGENCY_REFERENCE },
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const offlineRow = (bookingId: string) =>
       offline.manifests[0]?.divers.find((diver) => diver.bookingId === bookingId);
     expect(offlineRow(refused.bookingId)?.medicalWarnings).toEqual({

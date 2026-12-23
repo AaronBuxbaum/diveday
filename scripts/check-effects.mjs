@@ -30,7 +30,6 @@ export function countEffects(source) {
   return [...source.matchAll(CALL)].length;
 }
 
-/** Whether the guard holds this path. */
 export function isProductCode(file) {
   return PRODUCT.test(file) && !TEST.test(file);
 }

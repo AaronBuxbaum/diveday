@@ -101,7 +101,7 @@ describe("the dispute sheet page", () => {
     const { owner } = await disputeSheet(orderId);
     expect(steps.log).toEqual(["read", "record"]);
     expect(vi.mocked(recordDisputeSheetOpened).mock.calls).toEqual([
-      [ctx.db, ctx.shop.id, orderId, owner],
+      [ctx.db, { shopId: ctx.shop.id, orderId, actorPersonId: owner }],
     ]);
 
     await expect(disputeSheet(crypto.randomUUID())).rejects.toThrow("NOT_FOUND");

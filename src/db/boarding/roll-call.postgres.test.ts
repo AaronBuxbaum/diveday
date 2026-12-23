@@ -149,7 +149,7 @@ describePostgres("the counter's mark and the crew's tap, racing for one booking"
     // member recording a body on the boat is the strongest evidence this
     // product holds, and nothing on this path is allowed to turn it away.
     expect(railResult).toMatchObject({ ok: true });
-    expect(await departureRollCallForBooking(pg.db, shopId, tripId, bookingId)).toBe("boarded");
+    expect(await departureRollCallForBooking(pg.db, { shopId, tripId, bookingId })).toBe("boarded");
     // **And the seat is somebody's.** The half that can silently stop being
     // true: with the two transactions sharing no lock, the desk's mark commits
     // against a pre-boarding read and the booking ends `no_show` with a
@@ -258,7 +258,7 @@ describePostgres("the counter's mark and the crew's tap, racing for a staffer's 
 
     // The rail never refuses, on either trail.
     expect(railResult).toMatchObject({ ok: true });
-    expect(await onTheWaterByRollCall(pg.db, shopId, tripId, bookingId)).toBe("boarded");
+    expect(await onTheWaterByRollCall(pg.db, { shopId, tripId, bookingId })).toBe("boarded");
     // And the seat is somebody's — the half that used to be silently false.
     expect(seatIsHeld(await statusOf(pg.db, bookingId))).toBe(true);
     // Which of them won is not asserted, for the sibling's reason: both orders
@@ -550,7 +550,7 @@ describePostgres("the crew's tap behind a held trip", () => {
     expect(elapsed).toBeLessThan(9_000);
 
     // The refused tap wrote nothing; the retry, once the trip is free, does.
-    expect(await onTheWaterByRollCall(pg.db, shopId, tripId, bookingId)).not.toBe("boarded");
+    expect(await onTheWaterByRollCall(pg.db, { shopId, tripId, bookingId })).not.toBe("boarded");
     await expect(
       recordCrewRollCall(pg.db, {
         shopId,

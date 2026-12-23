@@ -43,7 +43,7 @@ beforeEach(async () => {
 });
 
 const shareLeft = (bookingId: string) =>
-  shareNotReturnedToSeat(ctx.db, ctx.shop.id, bookingId, checkoutId);
+  shareNotReturnedToSeat(ctx.db, { shopId: ctx.shop.id, bookingId, checkoutId });
 const seat = (bookingId: string) => getBookingPayment(ctx.db, ctx.shop.id, bookingId);
 const queue = () => listUnattributedRefunds(ctx.db, ctx.shop.id);
 

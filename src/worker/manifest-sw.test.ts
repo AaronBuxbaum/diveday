@@ -561,12 +561,12 @@ describe("a navigation on a network that never answers", () => {
         staleNotice: "older",
       }),
     );
-    await saveReadyPage(
-      cacheStorage,
+    await saveReadyPage({
+      storage: cacheStorage,
       path,
-      new Response("<p>live</p>", { headers: { "content-type": "text/html" } }),
+      response: new Response("<p>live</p>", { headers: { "content-type": "text/html" } }),
       now,
-    );
+    });
     vi.stubGlobal("fetch", fetchMock);
   }
 

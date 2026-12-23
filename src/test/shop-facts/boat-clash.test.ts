@@ -20,7 +20,7 @@ describe("boat-clash trouble state", () => {
     const moverStartsAt = new Date("2099-06-10T18:00:00.000Z");
     const moverEndsAt = new Date("2099-06-10T22:00:00.000Z");
 
-    await createBoat(db, shop.id, "AAA boat-clash regression hull", 10);
+    await createBoat(db, { shopId: shop.id, name: "AAA boat-clash regression hull", capacity: 10 });
     const host = await createTrip(db, {
       shopId: shop.id,
       title: "Boat-clash regression host",

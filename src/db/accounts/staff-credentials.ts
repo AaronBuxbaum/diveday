@@ -336,10 +336,12 @@ export async function reviewStaffCredential(
 
 export async function deleteStaffCredential(
   db: DbExecutor,
-  shopId: string,
-  credentialId: string,
-  deletedByPersonId: string,
-  expectedRevision?: number,
+  {
+    shopId,
+    credentialId,
+    deletedByPersonId,
+    expectedRevision,
+  }: { shopId: string; credentialId: string; deletedByPersonId: string; expectedRevision?: number },
 ) {
   return db.transaction(async (tx) => {
     const [owner] = await tx

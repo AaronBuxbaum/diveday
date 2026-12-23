@@ -132,7 +132,7 @@ describe("party booking, trip-level checks", () => {
 
   it("measures the party against the boat's passenger places after crew", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Four aboard", 4);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Four aboard", capacity: 4 });
     const trip = await departure({ capacity: 10, boatId: boat.id }, "Crewed party departure");
     const staff = await listStaff(db, shop.id);
     const crew = staff[0];

@@ -1,29 +1,15 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, cards } from "@/db/schema";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
-const EN = staffTranslator("en-US");
 const ctx = fileScopedShopContext();
 
 const todayFor = (roles: readonly Role[]) =>
-  getTodayWork(
-    ctx.db,
-    ctx.shop.id,
-    ctx.shop.slug,
-    shopClock(ctx.shop),
-    undefined,
-    EN,
-    undefined,
-    false,
-    undefined,
-    undefined,
-    roles,
-  );
+  getTodayWork(ctx.db, { ...unfilteredToday(ctx.shop), roles });
 
 describe("the front desk's Today and a nitrox card nobody has checked", () => {
   it("shows the counter who gets air unless their nitrox card is verified", async () => {

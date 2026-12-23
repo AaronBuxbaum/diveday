@@ -187,15 +187,15 @@ export function dayRhythmLine(
 ): string | null {
   const day = facts.day;
   if (!day) return null;
-  const beats = dockDayTimeline(
-    day.startsAt,
-    facts.rhythm,
-    day.endsAt,
-    day.plannedDives,
-    briefings.map(({ diveSite }) => diveSite?.expectedBottomTimeMinutes),
-    briefings.map(({ dive }) => dive.travelMinutes),
-    facts.diveMode,
-  );
+  const beats = dockDayTimeline({
+    startsAt: day.startsAt,
+    rhythm: facts.rhythm,
+    endsAt: day.endsAt,
+    plannedDives: day.plannedDives,
+    siteBottomTimes: briefings.map(({ diveSite }) => diveSite?.expectedBottomTimeMinutes),
+    legTravelTimes: briefings.map(({ dive }) => dive.travelMinutes),
+    diveMode: facts.diveMode,
+  });
   const first = beats[0];
   const back = beats.find((beat) => beat.step === "return");
   if (!first || !back) return null;

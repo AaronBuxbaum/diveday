@@ -68,7 +68,13 @@ async function morningBoatSeat() {
       completedAt: signedAt,
       ...(signatureMethod === "imported" ? { importedFromLabel: "Old Reef Divers" } : {}),
     });
-  const sheet = () => getDisputeSheet(db, shop.id, order.id, shop.name, ZONE);
+  const sheet = () =>
+    getDisputeSheet(db, {
+      shopId: shop.id,
+      orderId: order.id,
+      shopName: shop.name,
+      timezone: ZONE,
+    });
   return { release, sheet };
 }
 

@@ -196,11 +196,19 @@ export async function translatableOriginal(
  */
 export async function withTranslatedFields<T extends { id: string }, F extends keyof T & string>(
   db: DbExecutor,
-  shop: { id: string; defaultLocale: string },
-  locale: string,
-  kind: TranslatableKind,
-  row: T,
-  fields: readonly F[],
+  {
+    shop,
+    locale,
+    kind,
+    row,
+    fields,
+  }: {
+    shop: { id: string; defaultLocale: string };
+    locale: string;
+    kind: TranslatableKind;
+    row: T;
+    fields: readonly F[];
+  },
 ): Promise<T> {
   if (!readsTranslations(locale, shop.defaultLocale)) return row;
   const stored = await readTranslations(db, shop.id, kind, [row.id]);

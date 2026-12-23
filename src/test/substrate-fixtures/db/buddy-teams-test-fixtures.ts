@@ -26,9 +26,7 @@ export async function loadBuddyContext(ctx: ReturnType<typeof fileScopedShopCont
 /** Put a named fixture staff member on the same trip's crew list. */
 export async function assignCrew(
   db: Awaited<ReturnType<typeof loadBuddyContext>>["db"],
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ) {
   const existing = await db
     .select({ personId: tripAssignments.personId })

@@ -378,11 +378,33 @@ describe("the departure interests", () => {
       .returning({ id: interests.id });
     if (!interest) throw new Error("failed to insert interest");
 
-    const found = await getDepartureInterestForTrip(db, shop.id, trip, interest.id);
+    const found = await getDepartureInterestForTrip(db, {
+      shopId: shop.id,
+      tripId: trip,
+      interestId: interest.id,
+    });
     expect(found?.interest.id).toBe(interest.id);
     expect(found?.person?.id).toBe(diver.id);
-    expect(await getDepartureInterestForTrip(db, shop.id, otherTrip, interest.id)).toBeNull();
-    expect(await getDepartureInterestForTrip(db, OTHER_SHOP, trip, interest.id)).toBeNull();
-    expect(await getDepartureInterestForTrip(db, shop.id, trip, OTHER_SHOP)).toBeNull();
+    expect(
+      await getDepartureInterestForTrip(db, {
+        shopId: shop.id,
+        tripId: otherTrip,
+        interestId: interest.id,
+      }),
+    ).toBeNull();
+    expect(
+      await getDepartureInterestForTrip(db, {
+        shopId: OTHER_SHOP,
+        tripId: trip,
+        interestId: interest.id,
+      }),
+    ).toBeNull();
+    expect(
+      await getDepartureInterestForTrip(db, {
+        shopId: shop.id,
+        tripId: trip,
+        interestId: OTHER_SHOP,
+      }),
+    ).toBeNull();
   });
 });

@@ -307,7 +307,11 @@ export async function clearTrainingDive(
         !can(roles, "manageWaiverTemplates") &&
         !(
           enrollment &&
-          (await teachesSessionAsRostered(tx, input.shopId, enrollment.tripId, input.actorPersonId))
+          (await teachesSessionAsRostered(tx, {
+            shopId: input.shopId,
+            tripId: enrollment.tripId,
+            personId: input.actorPersonId,
+          }))
         )
       ) {
         return { ok: false, reason: "forms_owed" };

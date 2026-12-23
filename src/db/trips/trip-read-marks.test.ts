@@ -143,7 +143,9 @@ describe("listCatchUpSince", () => {
     // No mark means there is nothing to be "since". A first visit is reading,
     // not catching up — and replaying ten acts to somebody who has never
     // opened this departure is the surveillance feed the handoff boundary refuses.
-    expect(await listCatchUpSince(db, shop.id, trip.id, reader.id)).toEqual({
+    expect(
+      await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }),
+    ).toEqual({
       mark: null,
       events: [],
     });
@@ -169,12 +171,19 @@ describe("listCatchUpSince", () => {
       actorPersonId: desk.id,
     });
 
-    const after = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const after = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(after.events.map((event) => event.kind)).toEqual(["gear_changed"]);
 
     // And a second Got it leaves nothing: the strip stops rendering.
     await markTripCaughtUp(db, { shopId: shop.id, tripId: trip.id, personId: reader.id });
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toEqual([]);
   });
 
   it("never tells the actor about their own act", async () => {
@@ -190,7 +199,7 @@ describe("listCatchUpSince", () => {
 
     // Writing the event gave the desk their first mark, at the thing they just
     // did, and the reader leaves out their own lines.
-    const own = await listCatchUpSince(db, shop.id, trip.id, desk.id);
+    const own = await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: desk.id });
     expect(own.mark).not.toBeNull();
     expect(own.events).toEqual([]);
   });
@@ -201,7 +210,11 @@ describe("listCatchUpSince", () => {
     // Ben's own act must not carry his mark past what he has not read.
     const { db, shop, reader: ben, desk: ana, trip, seat } = await catchUpFixture();
     await markTripCaughtUp(db, { shopId: shop.id, tripId: trip.id, personId: ben.id });
-    const before = await listCatchUpSince(db, shop.id, trip.id, ben.id);
+    const before = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: ben.id,
+    });
     await recordLine(db, {
       shopId: shop.id,
       tripId: trip.id,
@@ -225,7 +238,11 @@ describe("listCatchUpSince", () => {
       actorPersonId: ben.id,
     });
 
-    const after = await listCatchUpSince(db, shop.id, trip.id, ben.id);
+    const after = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: ben.id,
+    });
     expect(after.mark?.seq).toBe(before.mark?.seq);
     expect(after.events.map((event) => event.kind)).toEqual(["gear_changed", "help_request"]);
   });
@@ -256,7 +273,11 @@ describe("listCatchUpSince", () => {
       actorPersonId: desk.id,
     });
 
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(seen.mark?.seq).toBe(own?.seq);
     expect(seen.events.map((event) => event.kind)).toEqual(["plan_changed"]);
   });
@@ -279,7 +300,11 @@ describe("listCatchUpSince", () => {
       personId: seat.personId,
     });
 
-    const seen = await listCatchUpSince(db, shop.id, trip.id, desk.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: desk.id,
+    });
     expect(seen.events.map((event) => event.kind)).toEqual(["help_request"]);
   });
 
@@ -310,7 +335,9 @@ describe("listCatchUpSince", () => {
 
     // Neither the mark nor the events are reachable across the tenant line, and
     // the mark write is refused rather than silently landing.
-    expect(await listCatchUpSince(db, otherShop.id, trip.id, stranger.id)).toEqual({
+    expect(
+      await listCatchUpSince(db, { shopId: otherShop.id, tripId: trip.id, personId: stranger.id }),
+    ).toEqual({
       mark: null,
       events: [],
     });
@@ -339,7 +366,9 @@ describe("listCatchUpSince", () => {
       .set({ deletedAt: new Date("2026-07-21T13:00:00.000Z") })
       .where(eq(tripsWithDeleted.id, trip.id));
 
-    expect(await listCatchUpSince(db, shop.id, trip.id, reader.id)).toEqual({
+    expect(
+      await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }),
+    ).toEqual({
       mark: null,
       events: [],
     });
@@ -356,7 +385,11 @@ describe("listCatchUpSince", () => {
       subjectPersonId: seat.personId,
       actorPersonId: desk.id,
     });
-    const before = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const before = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(before.events[0]?.subjectName).toBeTruthy();
 
     const erased = await anonymizeDiver(db, {
@@ -368,7 +401,11 @@ describe("listCatchUpSince", () => {
 
     // A desk-only line is a handoff, not history: the erasure deletes it
     // rather than leaving a `[redacted]` line on the trail.
-    const after = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const after = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(after.events).toEqual([]);
     const left = await db
       .select({ id: activityEvents.id })
@@ -431,7 +468,11 @@ describe("listCatchUpSince, over the shared trail", () => {
     });
     await recordDeskLine(db, { shopId: shop.id, tripId: trip.id, code: "desk_plan_changed" });
 
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(seen.events.map((event) => event.kind)).toEqual([
       "gear_changed",
       "now_snorkeling",
@@ -453,7 +494,11 @@ describe("listCatchUpSince, over the shared trail", () => {
         params: { actor: "Desk", diver: "Diver", ...(turnedAway ? { turnedAway: "yes" } : {}) },
       });
     }
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(seen.events.map((event) => event.kind)).toEqual(["seat_released"]);
   });
 
@@ -470,14 +515,20 @@ describe("listCatchUpSince, over the shared trail", () => {
         actorPersonId: desk.id,
       });
     }
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toHaveLength(2);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toHaveLength(2);
     // What a hard delete leaves behind: `activity_events.booking_id` is SET
     // NULL, and the seeded seat has dependents that would refuse the delete.
     await db
       .update(activityEvents)
       .set({ bookingId: null })
       .where(eq(activityEvents.bookingId, seat.id));
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toEqual([]);
   });
 
   it("keeps a trip-wide desk line, which names no booking", async () => {
@@ -489,7 +540,11 @@ describe("listCatchUpSince, over the shared trail", () => {
       kind: "plan_changed",
       actorPersonId: desk.id,
     });
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(seen.events.map((event) => event.kind)).toEqual(["plan_changed"]);
   });
 
@@ -529,7 +584,11 @@ describe("listCatchUpSince, against the roster it sits above", () => {
 
   it("says an arrival while the seat is checked in", async () => {
     const { db, shop, reader, trip } = await arrivalAfterMark();
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(seen.events.map((event) => event.kind)).toEqual(["arrival"]);
   });
 
@@ -539,7 +598,10 @@ describe("listCatchUpSince, against the roster it sits above", () => {
     const { db, shop, reader, trip, seat, desk } = await arrivalAfterMark();
     // The undo's `cleared` row on the trail, which is all an undo writes now.
     await markArrived(db, seat.id, { recordedByPersonId: desk.id, status: "cleared" });
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toEqual([]);
   });
 
   it("drops an arrival once the checked-in seat moves to another departure", async () => {
@@ -565,12 +627,18 @@ describe("listCatchUpSince, against the roster it sits above", () => {
       .limit(1);
     if (!other) throw new Error("expected a second departure");
     await db.update(bookings).set({ tripId: other.id }).where(eq(bookings.id, seat.id));
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toEqual([]);
   });
 
   it("never says an arrival for a seat the counter has not checked in", async () => {
     const { db, shop, reader, trip } = await arrivalAfterMark(false);
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toEqual([]);
   });
 
   it("says a diver's ask for a hand only while it is still open", async () => {
@@ -582,7 +650,11 @@ describe("listCatchUpSince, against the roster it sits above", () => {
       bookingId: seat.id,
       personId: seat.personId,
     });
-    const open = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const open = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(open.events.map((event) => event.kind)).toEqual(["help_request"]);
 
     // Withdrawn on the diver's own link: the line goes with the ask.
@@ -590,7 +662,10 @@ describe("listCatchUpSince, against the roster it sits above", () => {
       .update(tripHelpRequests)
       .set({ status: "withdrawn" })
       .where(eq(tripHelpRequests.bookingId, seat.id));
-    expect((await listCatchUpSince(db, shop.id, trip.id, reader.id)).events).toEqual([]);
+    expect(
+      (await listCatchUpSince(db, { shopId: shop.id, tripId: trip.id, personId: reader.id }))
+        .events,
+    ).toEqual([]);
   });
 
   it("drops a seat taken once that seat is released, and keeps the release", async () => {
@@ -607,7 +682,11 @@ describe("listCatchUpSince, against the roster it sits above", () => {
       });
     }
     await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, seat.id));
-    const seen = await listCatchUpSince(db, shop.id, trip.id, reader.id);
+    const seen = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: reader.id,
+    });
     expect(seen.events.map((event) => event.kind)).toEqual(["seat_released"]);
   });
 });
@@ -643,7 +722,11 @@ describe("the seeded morning handoff", () => {
     if (!reefId) throw new Error("the seeded demo left the owner no read mark");
     expect(marks[0]?.title).toContain("Two-Tank Reef");
 
-    const catchUp = await listCatchUpSince(db, shop.id, reefId, owner.id);
+    const catchUp = await listCatchUpSince(db, {
+      shopId: shop.id,
+      tripId: reefId,
+      personId: owner.id,
+    });
     expect(catchUp.mark).not.toBeNull();
     expect(catchUp.events.length).toBeGreaterThan(0);
     expect(catchUp.events.map((event) => event.kind)).toContain("arrival");

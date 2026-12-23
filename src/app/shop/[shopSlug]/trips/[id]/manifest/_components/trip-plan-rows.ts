@@ -18,18 +18,25 @@ import {
  * sentence: the crew's visibility and current, or
  * "moved to French Reef last time". A site never dived says nothing.
  */
-export function tripPlanRows(
-  t: StaffTranslator,
-  shop: MeetingPointShopRow & { timezone: string },
+export function tripPlanRows({
+  t,
+  shop,
+  plannedDives,
+  meetingPoint,
+  siteHistory,
+  locale,
+}: {
+  t: StaffTranslator;
+  shop: MeetingPointShopRow & { timezone: string };
   plannedDives: readonly {
     dive: { diveNumber: number };
     diveSite: { id: string; name: string } | null;
-  }[],
-  meetingPoint: MeetingPointTripRow | null,
+  }[];
+  meetingPoint: MeetingPointTripRow | null;
   /** `lastAtSites` for the plan's sites; absent, no dive says its last visit. */
-  siteHistory?: ReadonlyMap<string, SiteHistory>,
-  locale?: string,
-) {
+  siteHistory?: ReadonlyMap<string, SiteHistory>;
+  locale?: string;
+}) {
   const now = nowDate();
   return {
     dives: plannedDives.map(({ dive, diveSite }) => {

@@ -134,9 +134,7 @@ export async function courseCertifiesOnTrip(
  */
 export async function studentOnSeat(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<string | null> {
   if (!isUuid(bookingId) || !isUuid(tripId) || !isUuid(shopId)) return null;
   const [row] = await db

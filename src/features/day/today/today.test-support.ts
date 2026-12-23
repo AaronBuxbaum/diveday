@@ -1,3 +1,5 @@
+import { shopClock } from "@/features/day/shop-clock";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { SpineDeparture } from "./day-spine";
 
 export const NOW = new Date("2026-07-20T14:00:00Z");
@@ -33,3 +35,13 @@ export function departure(overrides: Partial<SpineDeparture> = {}): SpineDepartu
 }
 
 export const boat = (tripId: string, label = "Reef") => ({ tripId, label });
+
+export function unfilteredToday(shop: { id: string; slug: string; timezone: string }, now?: Date) {
+  return {
+    shopId: shop.id,
+    shopSlug: shop.slug,
+    clock: shopClock(shop, now),
+    personId: undefined,
+    t: staffTranslator("en-US"),
+  };
+}

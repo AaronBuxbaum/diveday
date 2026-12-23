@@ -107,7 +107,13 @@ describe("a legal hold", () => {
     // Setting it again changes nothing and writes no second line.
     await setIncidentLegalHold(r.db, { ...r.base(r.f.owner.id), held: true });
     expect(
-      (await getIncidentReport(r.db, r.shop.id, r.started.reportId, r.f.owner.id))?.legalHold,
+      (
+        await getIncidentReport(r.db, {
+          shopId: r.shop.id,
+          reportId: r.started.reportId,
+          viewerPersonId: r.f.owner.id,
+        })
+      )?.legalHold,
     ).toBe(true);
     await setIncidentLegalHold(r.db, { ...r.base(r.f.owner.id), held: false });
     const codes = (

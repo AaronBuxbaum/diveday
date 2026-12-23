@@ -403,13 +403,21 @@ function closeoutSailedReader(
 
 export async function getDayCloseout(
   db: AppDb,
-  shopId: string,
-  timeZone: string,
-  now: Date = nowDate(),
-  /** Absent, tomorrow is never read. */
-  loadOutShop?: TripPrepShop,
-  /** A past shop day in the shop's zone; never a load-out. */
-  day?: CalendarDate,
+  {
+    shopId,
+    timeZone,
+    now = nowDate(),
+    loadOutShop,
+    day,
+  }: {
+    shopId: string;
+    timeZone: string;
+    now?: Date;
+    /** Absent, tomorrow is never read. */
+    loadOutShop?: TripPrepShop;
+    /** A past shop day in the shop's zone; never a load-out. */
+    day?: CalendarDate;
+  },
 ): Promise<DayCloseoutState> {
   if (day !== undefined) return pastDayCloseout(db, shopId, timeZone, now, day);
   const [tripsToday, gaps, carryover] = await Promise.all([
@@ -687,7 +695,12 @@ export async function getPastDay(
   date: CalendarDate,
   now: Date,
 ) {
-  const closeout = await getDayCloseout(db, shop.id, shop.timezone, now, undefined, date);
+  const closeout = await getDayCloseout(db, {
+    shopId: shop.id,
+    timeZone: shop.timezone,
+    now,
+    day: date,
+  });
   const { stations } = assembleEveningClose(closeout.departures, now);
   const [headCountCloses, notBack] = await Promise.all([
     listHeadCountCloses(

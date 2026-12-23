@@ -32,7 +32,11 @@ async function rowsFor(
   if (!reef) throw new Error("demo reef trip missing");
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("demo staff missing");
-  const overview = await getTripOverview(db, shop, reef.id, staff.person.id);
+  const overview = await getTripOverview(db, {
+    shop,
+    tripId: reef.id,
+    actorPersonId: staff.person.id,
+  });
   if (!overview) throw new Error("overview missing");
   if (pricing) {
     const [course] = await db.select().from(courses).limit(1);

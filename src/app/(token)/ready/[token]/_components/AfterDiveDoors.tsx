@@ -104,11 +104,13 @@ function ReleasedSeatCard({
 /** The released seat's page. */
 export async function releasedSeat(
   db: AppDb,
-  shopId: string,
-  bookingId: string,
-  locale: string,
-  shop: ShopContact,
-  t: DiverTranslator,
+  {
+    shopId,
+    bookingId,
+    locale,
+    shop,
+    t,
+  }: { shopId: string; bookingId: string; locale: string; shop: ShopContact; t: DiverTranslator },
 ) {
   const claims = await issuePartySeatClaims(db, { shopId, leadBookingId: bookingId });
   return (

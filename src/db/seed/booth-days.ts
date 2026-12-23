@@ -33,11 +33,19 @@ export async function busy(
 
 export async function firstFree(
   db: DbExecutor,
-  shopId: string,
-  candidates: Cohort,
-  used: Set<string>,
-  window: { startsAt: Date; endsAt: Date },
-  accept: (diver: Cohort[number]) => boolean = () => true,
+  {
+    shopId,
+    candidates,
+    used,
+    window,
+    accept = () => true,
+  }: {
+    shopId: string;
+    candidates: Cohort;
+    used: Set<string>;
+    window: { startsAt: Date; endsAt: Date };
+    accept?: (diver: Cohort[number]) => boolean;
+  },
 ): Promise<Cohort[number] | null> {
   for (const diver of candidates) {
     if (used.has(diver.id) || !accept(diver)) continue;

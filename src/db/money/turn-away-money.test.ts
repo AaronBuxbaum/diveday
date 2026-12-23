@@ -303,7 +303,12 @@ describe("a checkout opened before the seat was released", () => {
     ).toMatchObject({ ok: true });
     expect((await checkoutRow())?.status).toBe("expired");
     // The old tab completes anyway: the money is reported, not booked to the seat.
-    expect(await markCheckoutPaidBySessionId(db, sessionId, undefined, 18_000)).toBeNull();
+    expect(
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: sessionId,
+        settledTotalCents: 18_000,
+      }),
+    ).toBeNull();
     expect((await checkoutRow())?.paidAfterCloseAt).not.toBeNull();
     expect((await getBookingPayment(db, shop.id, bookingId))?.status ?? "unpaid").toBe("unpaid");
   });

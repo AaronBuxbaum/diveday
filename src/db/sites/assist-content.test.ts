@@ -650,7 +650,11 @@ describe("the same-person read", () => {
         },
       ]),
     );
-    const pair = await readUnsurePair(ctx.db, ctx.shop.id, a.id, b.id);
+    const pair = await readUnsurePair(ctx.db, {
+      shopId: ctx.shop.id,
+      sourceId: a.id,
+      survivorId: b.id,
+    });
     expect(pair?.[0].certifications).toEqual([]);
     expect(pair?.[1].certifications).toEqual(["open_water"]);
   });

@@ -426,7 +426,9 @@ describe("turnBookingAway, after review", () => {
       }),
     ).toEqual({ ok: false, reason: "sailed" });
     expect(await seatRow(db, bookingId)).toEqual({ status: "booked", reason: null });
-    expect(await standingArrivalStatus(db, shop.id, trip.id, bookingId)).toBe("arrived");
+    expect(await standingArrivalStatus(db, { shopId: shop.id, tripId: trip.id, bookingId })).toBe(
+      "arrived",
+    );
     expect(await heldSeats(db, trip.id)).toBe(before);
   });
 
@@ -625,7 +627,9 @@ describe("turnBookingAway, second review", () => {
       ).toEqual({ ok: false, reason: "sailed" });
     }
     expect(await seatRow(db, bookingId)).toEqual({ status: "booked", reason: null });
-    expect(await standingArrivalStatus(db, shop.id, ctx.trip.id, bookingId)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, { shopId: shop.id, tripId: ctx.trip.id, bookingId }),
+    ).toBe("arrived");
     // The control: a minute before the boat, the desk can still refuse them.
     expect(
       await turnBookingAway(db, {

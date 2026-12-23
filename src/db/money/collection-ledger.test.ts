@@ -223,7 +223,12 @@ describe("received-money collection ledger", () => {
       })
       .returning();
     if (!checkout) throw new Error("checkout missing");
-    await markCheckoutPaidBySessionId(db, "cs_tax", "acct_tax", 10_000, 20_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: "cs_tax",
+      expectedAccountId: "acct_tax",
+      settledTotalCents: 10_000,
+      settledTaxCents: 20_000,
+    });
     expect(
       (
         await db
@@ -272,7 +277,12 @@ describe("received-money collection ledger", () => {
       [10_000, 20_000],
     ]) {
       expect(
-        await markCheckoutPaidBySessionId(db, "cs_late_tax", "acct_late_tax", total, tax),
+        await markCheckoutPaidBySessionId(db, {
+          stripeSessionId: "cs_late_tax",
+          expectedAccountId: "acct_late_tax",
+          settledTotalCents: total,
+          settledTaxCents: tax,
+        }),
       ).toBeNull();
       expect(await read()).toMatchObject({
         status: "expired",
@@ -283,7 +293,12 @@ describe("received-money collection ledger", () => {
     }
     const firstReceiptAt = (await read())?.paidAfterCloseAt;
     expect(firstReceiptAt).toBeInstanceOf(Date);
-    await markCheckoutPaidBySessionId(db, "cs_late_tax", "acct_late_tax", 10_000, 1_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: "cs_late_tax",
+      expectedAccountId: "acct_late_tax",
+      settledTotalCents: 10_000,
+      settledTaxCents: 1_000,
+    });
     expect(await read()).toMatchObject({
       status: "expired",
       collectionNeedsReview: false,
@@ -303,7 +318,12 @@ describe("received-money collection ledger", () => {
 
     // Once exact evidence is recorded, a redelivery cannot replace it or
     // append a second collection, even if its reported figures differ.
-    await markCheckoutPaidBySessionId(db, "cs_late_tax", "acct_late_tax", 15_000, 2_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: "cs_late_tax",
+      expectedAccountId: "acct_late_tax",
+      settledTotalCents: 15_000,
+      settledTaxCents: 2_000,
+    });
     expect(await read()).toMatchObject({ settledTotalCents: 10_000, taxCents: 1_000 });
     expect(await db.select().from(collectionEntries)).toEqual(receipt);
     expect((await db.select().from(bookings).where(eq(bookings.id, booking.id)))[0]?.status).toBe(
@@ -334,7 +354,12 @@ describe("received-money collection ledger", () => {
       .returning();
     if (!checkout) throw new Error("checkout missing");
     for (const tax of [20_000, 20_000]) {
-      await markCheckoutPaidBySessionId(db, "cs_replayed_tax", "acct_replayed_tax", 10_000, tax);
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: "cs_replayed_tax",
+        expectedAccountId: "acct_replayed_tax",
+        settledTotalCents: 10_000,
+        settledTaxCents: tax,
+      });
       expect(
         (
           await db
@@ -369,7 +394,12 @@ describe("received-money collection ledger", () => {
       })
       .returning();
     if (!checkout) throw new Error("checkout missing");
-    await markCheckoutPaidBySessionId(db, "cs_missing_total", "acct_missing_total", null, 12_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: "cs_missing_total",
+      expectedAccountId: "acct_missing_total",
+      settledTotalCents: null,
+      settledTaxCents: 12_000,
+    });
     expect(
       (
         await db
@@ -409,11 +439,21 @@ describe("received-money collection ledger", () => {
           .from(checkoutsOfEitherPurpose)
           .where(eq(checkoutsOfEitherPurpose.id, checkout.id))
       )[0];
-    await markCheckoutPaidBySessionId(db, "cs_reread", "acct_reread", null, 12_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: "cs_reread",
+      expectedAccountId: "acct_reread",
+      settledTotalCents: null,
+      settledTaxCents: 12_000,
+    });
     expect(await read()).toMatchObject({ collectionNeedsReview: true });
 
     // The re-read (`recheckCollectionReview`) hands the completion Stripe's own figures.
-    await markCheckoutPaidBySessionId(db, "cs_reread", "acct_reread", 11_000, 1_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: "cs_reread",
+      expectedAccountId: "acct_reread",
+      settledTotalCents: 11_000,
+      settledTaxCents: 1_000,
+    });
     expect(await read()).toMatchObject({
       status: "completed",
       settledTotalCents: 11_000,
@@ -442,7 +482,12 @@ describe("received-money collection ledger", () => {
       .returning();
     if (!checkout) throw new Error("checkout missing");
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      await markCheckoutPaidBySessionId(db, "cs_over", "acct_over", 15_000, null);
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: "cs_over",
+        expectedAccountId: "acct_over",
+        settledTotalCents: 15_000,
+        settledTaxCents: null,
+      });
       expect(
         (
           await db

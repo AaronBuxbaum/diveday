@@ -43,9 +43,11 @@ export async function readSeatRequest(
   const { partySize, seated } = party;
   if (seated >= partySize) return "gone";
   const candidate =
-    row.personId && typed === "" ? await getBookableDiver(db, shopId, tripId, row.personId) : null;
+    row.personId && typed === ""
+      ? await getBookableDiver(db, { shopId, tripId, personId: row.personId })
+      : null;
   const askerAboard = Boolean(
-    row.personId && (await isSeatedOnTrip(db, shopId, tripId, row.personId)),
+    row.personId && (await isSeatedOnTrip(db, { shopId, tripId, personId: row.personId })),
   );
   return { row, candidate, askerAboard, seated, partySize };
 }

@@ -15,17 +15,19 @@ import { readUnsurePair } from "@/features/ai/desk-assists";
  */
 export async function getDiverMergePage(
   db: AppDb,
-  shopId: string,
-  personId: string,
-  survivorId: string,
-  conflictTripId: string | null,
+  {
+    shopId,
+    personId,
+    survivorId,
+    conflictTripId,
+  }: { shopId: string; personId: string; survivorId: string; conflictTripId: string | null },
 ) {
-  const preview = await getDiverMergePreview(db, shopId, personId, survivorId);
+  const preview = await getDiverMergePreview(db, { shopId, personId, survivorId });
   if (!preview) return null;
   if (preview.refusal) return { preview, conflictTrip: null, canAssist: false };
   const conflictTrip = conflictTripId ? await getTripWithBooked(db, shopId, conflictTripId) : null;
   const canAssist =
     (await assistsAvailable(db, shopId)) &&
-    (await readUnsurePair(db, shopId, personId, survivorId)) !== null;
+    (await readUnsurePair(db, { shopId, sourceId: personId, survivorId })) !== null;
   return { preview, conflictTrip, canAssist };
 }

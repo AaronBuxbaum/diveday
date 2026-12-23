@@ -59,12 +59,14 @@ async function setup() {
 describe("recorded purchases", () => {
   it("opens the purchase form to every staff role, and offers a due order only to who manages orders", async () => {
     const { db, shop, input, owner, captain } = await setup();
-    expect(await getPurchaseForm(db, shop.id, captain)).toEqual({
+    expect(await getPurchaseForm(db, { shopId: shop.id, personId: captain })).toEqual({
       customer: null,
       currency: "usd",
       canCreateDue: false,
     });
-    expect(await getPurchaseForm(db, shop.id, owner, input.personId)).toMatchObject({
+    expect(
+      await getPurchaseForm(db, { shopId: shop.id, personId: owner, customerId: input.personId }),
+    ).toMatchObject({
       customer: { id: input.personId },
       currency: "usd",
       canCreateDue: true,
@@ -116,7 +118,7 @@ describe("recorded purchases", () => {
 
   it("records merchandise and split-out tax/tip/levy once, without Stripe setup", async () => {
     const { db, shop, input, captain } = await setup();
-    expect(await getPurchaseForm(db, shop.id, captain)).not.toBeNull();
+    expect(await getPurchaseForm(db, { shopId: shop.id, personId: captain })).not.toBeNull();
     const first = await recordPurchase(db, input);
     expect(first.ok).toBe(true);
     if (!first.ok) return;

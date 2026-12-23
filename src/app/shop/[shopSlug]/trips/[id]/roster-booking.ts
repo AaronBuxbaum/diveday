@@ -26,9 +26,7 @@ import { uuidParam } from "@/lib/platform/uuid";
 /** True only for a well-formed id of a booking of `shopId` on `tripId`. */
 export async function isRosterBooking(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<boolean> {
   if (!uuidParam(bookingId) || !uuidParam(tripId)) return false;
   return (await getShopBookingTripId(db, shopId, bookingId)) === tripId;
@@ -37,12 +35,14 @@ export async function isRosterBooking(
 /** {@link isRosterBooking}, or back to `back` without writing anything. */
 export async function requireRosterBooking(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
-  back: string,
+  {
+    shopId,
+    tripId,
+    bookingId,
+    back,
+  }: { shopId: string; tripId: string; bookingId: string; back: string },
 ): Promise<void> {
-  if (!(await isRosterBooking(db, shopId, tripId, bookingId))) redirect(back);
+  if (!(await isRosterBooking(db, { shopId, tripId, bookingId }))) redirect(back);
 }
 
 /**

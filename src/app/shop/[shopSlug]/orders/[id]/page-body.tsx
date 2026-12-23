@@ -64,7 +64,11 @@ export async function OrderDetailPageBody({
 >) {
   // Refunds are owner/manager only (H-20260724-staff-role-reach, ADR 20260724-role-authorization);
   // hide the control from other staff. refundAction re-checks regardless.
-  const page = await getOrderDetailPage(db, shop.id, id, session.user.personId);
+  const page = await getOrderDetailPage(db, {
+    shopId: shop.id,
+    orderId: id,
+    personId: session.user.personId,
+  });
   if (!page) notFound();
   const { order, header, booking } = page;
   const canRefund = page.can.refund;

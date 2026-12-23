@@ -39,9 +39,9 @@ export async function ScheduleReviewsSection({
   // Off, no review is listed and none rides in the structured data; the
   // schedule's own events still do.
   const reviews = shop.reviewsEnabled ? await listPublishedShopReviews(db, shop.id) : [];
-  const structuredData = scheduleJsonLd(
+  const structuredData = scheduleJsonLd({
     shop,
-    upcoming.map((trip) => ({
+    trips: upcoming.map((trip) => ({
       id: trip.id,
       title: trip.title,
       description: trip.description,
@@ -55,7 +55,7 @@ export async function ScheduleReviewsSection({
     })),
     origin,
     aggregate,
-    reviews.flatMap((review) =>
+    reviews: reviews.flatMap((review) =>
       review.comment
         ? [
             {
@@ -67,15 +67,13 @@ export async function ScheduleReviewsSection({
           ]
         : [],
     ),
-    {
-      // The agent-facing availability document — named only
-      // while the shop is listed; an opted-out shop's document is a 404, and
-      // a graph that pointed at one would be publishing a broken link.
-      availabilityUrl: shop.searchListingOptOutAt
-        ? null
-        : absoluteUrl(origin, publicAvailabilityPath(shop.slug)),
-    },
-  );
+    // The agent-facing availability document — named only
+    // while the shop is listed; an opted-out shop's document is a 404, and
+    // a graph that pointed at one would be publishing a broken link.
+    availabilityUrl: shop.searchListingOptOutAt
+      ? null
+      : absoluteUrl(origin, publicAvailabilityPath(shop.slug)),
+  });
   return (
     <>
       <JsonLd data={structuredData} />

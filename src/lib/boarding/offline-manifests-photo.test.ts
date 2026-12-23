@@ -66,11 +66,16 @@ it("omits photos from both confirmed and held seats in the offline copy", () => 
       notHere: 0,
     },
   } as TripManifest;
-  const payload = serializeManifests(
-    [manifest],
-    { slug: "shop", name: "Shop", timezone: "UTC", emergencyReference: EMPTY_EMERGENCY_REFERENCE },
-    (blocker) => blocker.code,
-  );
+  const payload = serializeManifests({
+    manifests: [manifest],
+    shop: {
+      slug: "shop",
+      name: "Shop",
+      timezone: "UTC",
+      emergencyReference: EMPTY_EMERGENCY_REFERENCE,
+    },
+    resolveBlockerText: (blocker) => blocker.code,
+  });
   expect(payload.manifests[0]?.divers).toHaveLength(2);
   expect(payload.manifests[0]?.divers[1]).toMatchObject({ identityWithheld: true });
   expect(JSON.stringify(payload)).not.toContain(photo);

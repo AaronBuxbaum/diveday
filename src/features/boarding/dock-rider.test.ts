@@ -202,7 +202,7 @@ describe("addDockRider", () => {
     const { db, shop } = ctx;
     const actor = await staffActor(db, shop.id);
     const trip = await departure(db, shop.id);
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
 
     expect(await addDockRider(db, rider(shop.id, trip.id, actor))).toEqual({
       ok: false,

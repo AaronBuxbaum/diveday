@@ -162,12 +162,10 @@ async function paidBookingContext(
   const secondId = bookingIds[1];
   if (options.secondCancelledBeforeSettling && secondId)
     expect((await cancelBooking(db, shop.id, secondId)).ok).toBe(true);
-  await markCheckoutPaidBySessionId(
-    db,
-    start.checkout.stripeSessionId,
-    undefined,
-    options.settledTotalCents ?? null,
-  );
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: start.checkout.stripeSessionId,
+    settledTotalCents: options.settledTotalCents ?? null,
+  });
 
   // What Stripe really took: its reported total when there is one, otherwise
   // the asked total less whatever the applied code discounted.

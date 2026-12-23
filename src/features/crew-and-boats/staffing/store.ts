@@ -576,10 +576,16 @@ export async function createStaffShift(
 
 export async function deleteStaffShift(
   db: AppDb,
-  shopId: string,
-  shiftId: string,
-  /** A crew member removes only their own shift; a manager passes nothing. */
-  onlyPersonId?: string,
+  {
+    shopId,
+    shiftId,
+    onlyPersonId,
+  }: {
+    shopId: string;
+    shiftId: string;
+    /** A crew member removes only their own shift; a manager passes nothing. */
+    onlyPersonId?: string;
+  },
 ): Promise<boolean> {
   const deleted = await db
     .delete(staffShifts)

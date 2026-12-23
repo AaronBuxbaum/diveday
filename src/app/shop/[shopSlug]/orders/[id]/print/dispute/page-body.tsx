@@ -28,9 +28,18 @@ export async function DisputeSheetPageBody({
   params: { shopSlug, id: orderId },
 }: StaffPageBodyProps<{ shopSlug: string; id: string }>) {
   const timezone = shop.timezone ?? "UTC";
-  const sheet = await getDisputeSheet(db, shop.id, orderId, shop.name, timezone);
+  const sheet = await getDisputeSheet(db, {
+    shopId: shop.id,
+    orderId,
+    shopName: shop.name,
+    timezone,
+  });
   if (!sheet) notFound();
-  await recordDisputeSheetOpened(db, shop.id, orderId, session.user.personId);
+  await recordDisputeSheetOpened(db, {
+    shopId: shop.id,
+    orderId,
+    actorPersonId: session.user.personId,
+  });
 
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);

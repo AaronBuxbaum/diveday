@@ -33,9 +33,9 @@ describe("the trip page's shared reads", () => {
     const now = nowDate();
     const shared = loadTripSharedReads(db, shop.id, tripId);
     const [overviewShared, guestsShared, overviewAlone, guestsAlone] = await Promise.all([
-      getTripOverview(db, shop, tripId, ownerId, now, shared),
+      getTripOverview(db, { shop, tripId, actorPersonId: ownerId, now, sharedReads: shared }),
       getTripGuests(db, shop, tripId, {}, shared),
-      getTripOverview(db, shop, tripId, ownerId, now),
+      getTripOverview(db, { shop, tripId, actorPersonId: ownerId, now }),
       getTripGuests(db, shop, tripId),
     ]);
     expect(overviewShared).not.toBeNull();
@@ -47,7 +47,15 @@ describe("the trip page's shared reads", () => {
     const { db, shop, ownerId } = await upcomingTripContext();
     const missing = randomUUID();
     const shared = loadTripSharedReads(db, shop.id, missing);
-    expect(await getTripOverview(db, shop, missing, ownerId, nowDate(), shared)).toBeNull();
+    expect(
+      await getTripOverview(db, {
+        shop,
+        tripId: missing,
+        actorPersonId: ownerId,
+        now: nowDate(),
+        sharedReads: shared,
+      }),
+    ).toBeNull();
     expect(await getTripGuests(db, shop, missing, {}, shared)).toBeNull();
   });
 
@@ -55,14 +63,14 @@ describe("the trip page's shared reads", () => {
     const { db, shop, tripId, ownerId } = await upcomingTripContext();
     const log = countQueries(db);
     await Promise.all([
-      getTripOverview(log.db, shop, tripId, ownerId),
+      getTripOverview(log.db, { shop, tripId, actorPersonId: ownerId }),
       getTripGuests(log.db, shop, tripId),
     ]);
     const separately = log.count();
     log.reset();
     const shared = loadTripSharedReads(log.db, shop.id, tripId);
     await Promise.all([
-      getTripOverview(log.db, shop, tripId, ownerId, undefined, shared),
+      getTripOverview(log.db, { shop, tripId, actorPersonId: ownerId, sharedReads: shared }),
       getTripGuests(log.db, shop, tripId, {}, shared),
     ]);
     // The trip row, requirements, site requirement, readiness and prep list:

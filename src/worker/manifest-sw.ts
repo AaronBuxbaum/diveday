@@ -214,14 +214,14 @@ function keepReadyPage(
   request: ReadyPageRequest,
   generation: number,
 ) {
-  return saveReadyPage(
-    caches,
+  return saveReadyPage({
+    storage: caches,
     path,
     response,
-    nowMs(),
+    now: nowMs(),
     request,
-    () => generation === readyRequestGeneration,
-  );
+    mayPublish: () => generation === readyRequestGeneration,
+  });
 }
 
 self.addEventListener("install", (event) => {

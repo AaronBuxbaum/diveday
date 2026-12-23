@@ -132,7 +132,7 @@ export const moveTripCrewAction = defineAction({
         });
       }
     }
-    const clashes = await personClashesAfterMove(db, shopId, toTripId, personId);
+    const clashes = await personClashesAfterMove(db, { shopId, tripId: toTripId, personId });
     ctx.revalidate(ctx.path());
     ctx.revalidate(ctx.path("schedule", "board"));
     ctx.revalidate(ctx.path("trips", toTripId));

@@ -51,12 +51,11 @@ export async function SecurityPageBody({
   { shopSlug: string },
   { notice?: string; purpose?: string; returnTo?: string }
 >) {
-  const account = await getAccountSecurityPage(
-    db,
-    session.user.personId,
-    shop.id,
-    session.user.sessionId,
-  );
+  const account = await getAccountSecurityPage(db, {
+    personId: session.user.personId,
+    shopId: shop.id,
+    accountSessionId: session.user.sessionId,
+  });
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   const purpose: StepUpPurpose | null = isStepUpPurpose(query.purpose) ? query.purpose : null;

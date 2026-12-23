@@ -118,7 +118,11 @@ describe("acknowledging a broken waiver seal (#3891)", () => {
       .returning();
     if (!survivor) throw new Error("survivor missing");
     await db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
-    const preview = await getDiverMergePreview(db, shop.id, person.id, survivor.id);
+    const preview = await getDiverMergePreview(db, {
+      shopId: shop.id,
+      personId: person.id,
+      survivorId: survivor.id,
+    });
     const merged = await mergeDiverRecords({
       db,
       shopId: shop.id,

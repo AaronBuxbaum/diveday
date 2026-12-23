@@ -23,7 +23,7 @@ export const setElearningCodeAction = defineAction({
     const { db, shopId, personId } = ctx;
     const bookingId = fields.bookingId;
     if (!uuidParam(tripId) || !uuidParam(bookingId)) return land(back);
-    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId, tripId, bookingId, back });
     if (fields.give === "true") {
       const outcome = await issueCourseCode(db, { shopId, bookingId, staffPersonId: personId });
       const code = outcome.ok

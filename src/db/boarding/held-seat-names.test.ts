@@ -86,21 +86,25 @@ describe("a held seat's name on the boat (in-memory PGlite)", () => {
     expect(mateRow?.buddyTeam?.others.map((other) => other.fullName)).toEqual([bookedAs]);
 
     const payload = JSON.stringify(
-      serializeManifests(
+      serializeManifests({
         manifests,
-        {
+        shop: {
           slug: shop.slug,
           name: shop.name,
           timezone: shop.timezone,
           emergencyReference: shop.emergencyReference,
         },
-        (blocker) => blocker.code,
-      ),
+        resolveBlockerText: (blocker) => blocker.code,
+      }),
     );
     expect(payload).toContain(bookedAs);
     expect(payload).not.toContain(matchedName);
 
-    const doc = await getIncidentExport(db, shop.id, reef.id, owner.person.id);
+    const doc = await getIncidentExport(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      generatedByPersonId: owner.person.id,
+    });
     if (!doc) throw new Error("incident export missing");
     const document = JSON.stringify(doc);
     expect(document).toContain(bookedAs);

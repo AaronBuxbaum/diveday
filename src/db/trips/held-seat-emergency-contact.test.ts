@@ -156,11 +156,11 @@ describe("a held seat's emergency contact", () => {
     expect(shown.heldEmergencyContact).toEqual({ name: "Rosa Vega", phone: "+34 600 333 444" });
 
     const saved = JSON.stringify(
-      serializeManifests(
-        [manifest],
-        { ...shop, emergencyReference: EMPTY_EMERGENCY_REFERENCE },
-        (blocker) => blocker.code,
-      ),
+      serializeManifests({
+        manifests: [manifest],
+        shop: { ...shop, emergencyReference: EMPTY_EMERGENCY_REFERENCE },
+        resolveBlockerText: (blocker) => blocker.code,
+      }),
     );
     expect(saved).toContain("Rosa Vega");
     expect(saved).not.toContain("Pilar Vega");

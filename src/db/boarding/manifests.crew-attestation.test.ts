@@ -724,16 +724,16 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       });
       const manifests = await getTripManifests(db, shop.id, reef.id);
       if (!manifests) throw new Error("manifests missing");
-      const payload = serializeManifests(
+      const payload = serializeManifests({
         manifests,
-        {
+        shop: {
           slug: shop.slug,
           name: shop.name,
           timezone: shop.timezone,
           emergencyReference: shop.emergencyReference,
         },
-        (blocker) => blocker.code,
-      );
+        resolveBlockerText: (blocker) => blocker.code,
+      });
       const departure = payload.manifests.find((entry) => entry.checkpoint === "departure");
       const saved = departure?.crew.find((entry) => entry.fullName === member.fullName);
       expect(saved?.rollCall).toMatchObject({ state: "boarded", recordedByName: staff.fullName });
@@ -757,16 +757,16 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     await boardEveryDiver(db, shop.id, reef.id, staff.id, "after_dive_1");
     const beforeCalling = await getTripManifests(db, shop.id, reef.id);
     if (!beforeCalling) throw new Error("manifests missing");
-    const uncalledPayload = serializeManifests(
-      beforeCalling,
-      {
+    const uncalledPayload = serializeManifests({
+      manifests: beforeCalling,
+      shop: {
         slug: shop.slug,
         name: shop.name,
         timezone: shop.timezone,
         emergencyReference: shop.emergencyReference,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const uncalledAfterDive = uncalledPayload.manifests.find(
       (entry) => entry.checkpoint === "after_dive_1",
     );
@@ -791,16 +791,16 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
 
     const manifests = await getTripManifests(db, shop.id, reef.id);
     if (!manifests) throw new Error("manifests missing");
-    const payload = serializeManifests(
+    const payload = serializeManifests({
       manifests,
-      {
+      shop: {
         slug: shop.slug,
         name: shop.name,
         timezone: shop.timezone,
         emergencyReference: shop.emergencyReference,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const afterDive = payload.manifests.find((entry) => entry.checkpoint === "after_dive_1");
     expect(afterDive?.crew.every((member) => member.rollCall?.state === "boarded")).toBe(true);
     // ISO string, not a Date: the snapshot is JSON before it is encrypted.

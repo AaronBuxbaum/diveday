@@ -52,9 +52,7 @@ function month(at: Date | null): string | null {
  */
 export async function readUnsurePair(
   db: AppDb,
-  shopId: string,
-  sourceId: string,
-  survivorId: string,
+  { shopId, sourceId, survivorId }: { shopId: string; sourceId: string; survivorId: string },
 ): Promise<[SamePersonRecord, SamePersonRecord] | null> {
   if (sourceId === survivorId) return null;
   const rows = await db

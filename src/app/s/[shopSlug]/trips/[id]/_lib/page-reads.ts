@@ -87,9 +87,10 @@ export async function readTripPage(
   // day's dives, the payment account and the other boats off the trip — rather than waiting for the
   // whole wave before it.
   const locale = await requestLocale(shop.defaultLocale);
+  const described = { shop, locale, kind: "trip", fields: ["description"] } as const;
   const tripRead = publicTripRecord(shop.id, tripId)
     .then((row) => row && seatsOnSale(row))
-    .then((row) => row && withTranslatedFields(db, shop, locale, "trip", row, ["description"]));
+    .then((row) => row && withTranslatedFields(db, { ...described, row }));
   const tripDivesRead = listTripDives(db, shop.id, tripId);
   // The embed's short confirmation renders only from a verified `confirm`
   // capability — never from a raw booking id in the URL (design principle 6:
@@ -105,7 +106,9 @@ export async function readTripPage(
     isEmbed && bookingToken
       ? verifyBookingCapability(db, { token: bookingToken, purpose: "confirm" }).then(
           (capability) =>
-            capability ? getBookingForTrip(db, shop.id, tripId, capability.bookingId) : null,
+            capability
+              ? getBookingForTrip(db, { shopId: shop.id, tripId, bookingId: capability.bookingId })
+              : null,
         )
       : Promise.resolve(null);
   // The browser's own readiness link for that booking, **read, never minted**: the booking action
@@ -121,7 +124,7 @@ export async function readTripPage(
     return token ? readinessLinkPath(token) : null;
   });
   const waitlistRead = interestId
-    ? getDepartureInterestForTrip(db, shop.id, tripId, interestId)
+    ? getDepartureInterestForTrip(db, { shopId: shop.id, tripId, interestId })
     : Promise.resolve(null);
   const [
     staffPreview,

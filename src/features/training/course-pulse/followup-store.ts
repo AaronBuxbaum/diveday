@@ -36,7 +36,11 @@ export async function claimCourseFollowup(
     input.expectedRevision < 0
   )
     return { ok: false, reason: "unavailable" };
-  const pulse = await getCoursePulse(db, input.shopId, input.tripId, input.personId);
+  const pulse = await getCoursePulse(db, {
+    shopId: input.shopId,
+    tripId: input.tripId,
+    personId: input.personId,
+  });
   const student = pulse?.rows.find((row) => row.bookingId === input.bookingId);
   const followup = pulse?.followupByBooking.get(input.bookingId);
   if (!student || !followup) return { ok: false, reason: "unavailable" };

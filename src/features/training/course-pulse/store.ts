@@ -48,10 +48,12 @@ async function canPersonUseCoursePulse(
 /** Private preparation summary on a course departure's Trip page. */
 export async function getCoursePulse(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
-  shared?: Promise<TripSharedReads | null>,
+  {
+    shopId,
+    tripId,
+    personId,
+    shared,
+  }: { shopId: string; tripId: string; personId: string; shared?: Promise<TripSharedReads | null> },
 ) {
   const [shop] = await db
     .select({ enabled: shops.coursePulseEnabled })

@@ -24,14 +24,14 @@ export function TripBookingFacts({
   const included = trip.course?.includedRentalKinds ?? [];
   const offered = offeredRentableItems(shop.rentalItems).map((item) => item.kind);
   const courseSession = trip.course != null;
-  const packing = packingConfidence(
-    shop.packingList,
-    null,
-    shop.briefingMinutes > 0,
-    included,
-    offered.filter((kind) => shop.rentalPricing.perItemCents[kind] !== 0),
-    trip.course?.includedPersonalGear ?? [],
-  );
+  const packing = packingConfidence({
+    shopItems: shop.packingList,
+    rental: null,
+    briefs: shop.briefingMinutes > 0,
+    courseIncluded: included,
+    rentedAtShop: offered.filter((kind) => shop.rentalPricing.perItemCents[kind] !== 0),
+    includedPersonalGear: trip.course?.includedPersonalGear ?? [],
+  });
   const priceLabel = rentalPriceLabel({ courseSession, offered, included });
   const rentable = offered.filter((kind) => !included.includes(kind));
   const quote = (kinds: typeof rentable) =>

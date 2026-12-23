@@ -52,7 +52,11 @@ export async function DepartureLogPage({
   const locale = await requestLocale(shop.defaultLocale);
   const t = staffTranslator(locale);
   // Checked against the database, not the JWT, so a demoted owner loses this immediately.
-  const page = await getTripLogPage(db, shop.id, tripId, session.user.personId);
+  const page = await getTripLogPage(db, {
+    shopId: shop.id,
+    tripId,
+    personId: session.user.personId,
+  });
   if (!page.allowed) redirect(noticeUrl(shopPath(shopSlug), "log-not-authorized"));
   const { doc } = page;
   if (!doc) notFound();

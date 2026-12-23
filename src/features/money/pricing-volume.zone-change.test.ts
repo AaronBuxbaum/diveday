@@ -45,7 +45,14 @@ async function fixture() {
     });
   };
   const running = (month: typeof JUNE, timeZone: string) =>
-    processedVolumeCents(db, shop.id, month, timeZone, null, null, "usd");
+    processedVolumeCents(db, {
+      shopId: shop.id,
+      month,
+      timeZone,
+      freeUntil: null,
+      endedAt: null,
+      currency: "usd",
+    });
   return { collect, close, running };
 }
 

@@ -22,23 +22,28 @@ async function context() {
 describe("getHowItWentPage (in-memory PGlite)", () => {
   it("refuses a staffer the departure log's gate refuses", async () => {
     const { db, shop, reef, crew } = await context();
-    expect(await getHowItWentPage(db, shop.id, reef.id, crew.id)).toEqual({ allowed: false });
+    expect(
+      await getHowItWentPage(db, { shopId: shop.id, tripId: reef.id, personId: crew.id }),
+    ).toEqual({ allowed: false });
   });
 
   it("finds nothing for a trip id that is not this shop's", async () => {
     const { db, shop, owner } = await context();
-    const page = await getHowItWentPage(
-      db,
-      shop.id,
-      "00000000-0000-4000-8000-000000000000",
-      owner.id,
-    );
+    const page = await getHowItWentPage(db, {
+      shopId: shop.id,
+      tripId: "00000000-0000-4000-8000-000000000000",
+      personId: owner.id,
+    });
     expect(page).toEqual({ allowed: true, page: null });
   });
 
   it("says a count nobody took was not taken, and counts only who was recorded", async () => {
     const { db, shop, reef, owner } = await context();
-    const before = await getHowItWentPage(db, shop.id, reef.id, owner.id);
+    const before = await getHowItWentPage(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      personId: owner.id,
+    });
     if (!before.allowed || !before.page) throw new Error("expected the owner's page");
     for (const count of before.page.recap.counts) {
       expect(count).toMatchObject({ taken: false, divers: 0, crew: 0, notRecorded: [], at: null });
@@ -56,7 +61,11 @@ describe("getHowItWentPage (in-memory PGlite)", () => {
     });
     expect(marked).toMatchObject({ ok: true });
 
-    const after = await getHowItWentPage(db, shop.id, reef.id, owner.id);
+    const after = await getHowItWentPage(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      personId: owner.id,
+    });
     if (!after.allowed || !after.page) throw new Error("expected the owner's page");
     const dock = after.page.recap.counts[0];
     expect(dock).toMatchObject({ dive: 0, taken: true, divers: 0, by: owner.fullName });
@@ -95,7 +104,11 @@ describe("getHowItWentPage (in-memory PGlite)", () => {
       code: "booking_turned_away",
       params: { actor: owner.fullName, diver: boarded.person.fullName, reason: "card" },
     });
-    const page = await getHowItWentPage(db, shop.id, reef.id, owner.id);
+    const page = await getHowItWentPage(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      personId: owner.id,
+    });
     if (!page.allowed || !page.page) throw new Error("expected the owner's page");
     expect(page.page.recap.turnedAway).toEqual([
       { name: boarded.person.fullName, reason: "card", thenBoarded: true },

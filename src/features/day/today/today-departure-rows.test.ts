@@ -9,7 +9,6 @@ import { boats, bookings, cards, interests, orders, peopleWithRemoved, shops } f
 import { getTripRoster } from "@/db/trips/trips";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -18,6 +17,7 @@ import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
 import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { oneRowPerDiver, type TodayAction } from "./today";
+import { unfilteredToday } from "./today.test-support";
 import { pushDepartureRows } from "./today-departure-rows";
 import { getTodayWork } from "./today-reader";
 import { NOW, rowsContext, rowsNaming } from "./today-rows-test-fixtures";
@@ -235,14 +235,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     )[0];
     if (!frontEntry) throw new Error("front entry missing");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(row?.kind).toBe("seat_wanted");
     // Depth is counted, but the offer targets the earliest joiner specifically.
@@ -277,14 +270,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     });
     await db.update(shops).set({ waitlistEnabled: false }).where(eq(shops.id, shop.id));
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(row?.offer?.personName).toBe("Ola Offswitch");
     expect(await db.select().from(interests).where(eq(interests.personId, waiter.id))).toHaveLength(
@@ -322,14 +308,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       askedAt: new Date("2020-01-01T00:00:00.000Z"),
     });
 
-    const alone = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const alone = await getTodayWork(db, unfilteredToday(shop));
     const tooBig = alone.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(tooBig?.detail).toContain("1 want in");
     expect(tooBig?.offer).toBeUndefined();
@@ -340,14 +319,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       partySize: 1,
       askedAt: new Date("2020-02-01T00:00:00.000Z"),
     });
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(row?.detail).toContain("2 want in");
     expect(row?.offer?.personName).toBe("Solo Diver");
@@ -393,14 +365,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       personId: seated.id,
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(row?.detail).toContain("1 want in");
     expect(row?.offer?.personName).toBe("Omar Waiting");
@@ -422,14 +387,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       declaration: { level: "open_water" as const, noCertification: false, nitrox: false },
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(row?.kind).toBe("seat_wanted");
     expect(row?.detail).toContain(`${reef.capacity - reef.booked} seats open`);
@@ -459,14 +417,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       declaration: { level: "open_water" as const, noCertification: false, nitrox: false },
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `seat-wanted:${reef.id}`);
     expect(row?.detail).toMatch(/^1 seat open/);
   });
@@ -493,14 +444,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       declaration: { level: "open_water" as const, noCertification: false, nitrox: false },
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.actions.find((action) => action.id === `seat-wanted:${reef.id}`)).toBeUndefined();
   });
 
@@ -531,14 +475,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
 
     // One item for everyone who wants in, so a sent deal no longer retires it
     // (the one-shot "no deal sent yet" rule went with `last_minute_fill`).
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     expect(work.actions.find((action) => action.id === `seat-wanted:${reef.id}`)).toBeDefined();
   });
 
@@ -560,14 +497,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
 
     const nitroxRows = (work: Awaited<ReturnType<typeof getTodayWork>>) =>
       rowsNaming(work.actions, reef.id, "nitrox certification");
-    const before = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const before = await getTodayWork(db, unfilteredToday(shop));
     expect(nitroxRows(before)).toEqual([]);
 
     // The card is pulled (archived) after the request was already accepted.
@@ -585,14 +515,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
         ),
       );
 
-    const after = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const after = await getTodayWork(db, unfilteredToday(shop));
     // A row about that person, by name, never "1 diver wants…"; folded with
     // anything else open for her on this boat.
     expect(nitroxRows(after).map((action) => action.subject)).toEqual(["Priya Sharma"]);
@@ -617,14 +540,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
       work.actions.filter(
         (action) => action.departure?.tripId === reef.id && action.kind === "emergency_contact",
       );
-    const flagged = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const flagged = await getTodayWork(db, unfilteredToday(shop));
     // One row for the boat naming every diver, never one per diver or
     // "3 people have no emergency contact".
     const [group, ...others] = contactRows(flagged);
@@ -644,14 +560,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
         .set({ emergencyContactName: "Kin Ashford", emergencyContactPhone: null })
         .where(eq(peopleWithRemoved.id, entry.person.id));
     }
-    const nameOnly = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const nameOnly = await getTodayWork(db, unfilteredToday(shop));
     expect(contactRows(nameOnly)).toHaveLength(1);
 
     // A contact is only "on file" with a reachable number, so fill both.
@@ -661,14 +570,7 @@ describe("departure rows on the queue, read through getTodayWork", () => {
         .set({ emergencyContactName: "Kin Ashford", emergencyContactPhone: "+1 305 555 0175" })
         .where(eq(peopleWithRemoved.id, entry.person.id));
     }
-    const cleared = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const cleared = await getTodayWork(db, unfilteredToday(shop));
     expect(contactRows(cleared)).toEqual([]);
   });
 
@@ -702,21 +604,14 @@ describe("departure rows on the queue, read through getTodayWork", () => {
     });
     const ordersRow = `orders:${reef.id}`;
 
-    const before = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const before = await getTodayWork(db, unfilteredToday(shop));
     expect(before.actions.some((action) => action.id === ordersRow)).toBe(true);
 
     await cancelBooking(db, shop.id, seat.booking.id);
 
     const [today, overview] = await Promise.all([
-      getTodayWork(db, shop.id, shop.slug, shopClock(shop), undefined, staffTranslator("en-US")),
-      getTripOverview(db, shop, reef.id, owner.person.id),
+      getTodayWork(db, unfilteredToday(shop)),
+      getTripOverview(db, { shop, tripId: reef.id, actorPersonId: owner.person.id }),
     ]);
     expect(today.actions.some((action) => action.id === ordersRow)).toBe(false);
     expect(overview?.pulse.work.openOrders).toBe(0);
@@ -732,14 +627,7 @@ describe("the welcome cue on Today", () => {
   it("rides on the departure and never becomes a Needs you row", async () => {
     const { db, shop } = ctx;
     const now = nowDate();
-    const before = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const before = await getTodayWork(db, unfilteredToday(shop, now));
     const departure = before.departures.find((row) => row.booked > 0);
     if (!departure) throw new Error("demo needs a booked departure today");
     const roster = await getTripRoster(db, shop.id, departure.tripId);
@@ -752,14 +640,7 @@ describe("the welcome cue on Today", () => {
       now,
     });
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop, now));
     const card = work.departures.find((row) => row.tripId === departure.tripId);
     expect(card?.welcome?.map((entry) => entry.name)).toContain(seat.person.fullName);
     expect(work.actions.map((action) => action.kind as string)).not.toContain("say_hello");

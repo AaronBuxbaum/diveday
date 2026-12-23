@@ -43,7 +43,10 @@ async function diverOffTheBoat(tripId: string) {
       ),
     );
   for (const row of rows) {
-    if (row.email && (await getBookableDiver(ctx.db, ctx.shop.id, tripId, row.id))) {
+    if (
+      row.email &&
+      (await getBookableDiver(ctx.db, { shopId: ctx.shop.id, tripId, personId: row.id }))
+    ) {
       return { ...row, email: row.email };
     }
   }

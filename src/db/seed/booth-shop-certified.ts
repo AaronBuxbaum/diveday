@@ -214,14 +214,13 @@ export async function seedShopCertified(
   const issuedAt = at(-back + 1, 15, 40);
   const seated: string[] = [];
   for (const lead of [16, 9]) {
-    const student = await firstFree(
-      db,
+    const student = await firstFree(db, {
       shopId,
-      ctx.cohort,
-      ctx.used,
+      candidates: ctx.cohort,
+      used: ctx.used,
       window,
-      (diver) => diver.level === "advanced_open_water",
-    );
+      accept: (diver) => diver.level === "advanced_open_water",
+    });
     if (!student) break;
     const bookedAt = new Date(window.startsAt.getTime() - lead * DAY_MS);
     const [booking] = await db

@@ -147,7 +147,9 @@ describe("POST /api/test/shop", () => {
     // Checked in is the arrival trail's word on a held seat.
     expect(row?.booking.status).toBe("booked");
     if (!row) throw new Error("the checked-in diver is not on the trip");
-    expect(await standingArrivalStatus(db, shop.id, tripId, row.booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, { shopId: shop.id, tripId, bookingId: row.booking.id }),
+    ).toBe("arrived");
     expect(row.readiness.status).toBe("blocked");
   }, 60_000);
 
@@ -242,7 +244,9 @@ describe("POST /api/test/shop", () => {
     // seen, never a seat status.
     expect(seat?.status).toBe("booked");
     if (!seat) throw new Error("the uncounted seat is missing");
-    expect(await standingArrivalStatus(db, shop.id, tripId, seat.id)).toBe("arrived");
+    expect(await standingArrivalStatus(db, { shopId: shop.id, tripId, bookingId: seat.id })).toBe(
+      "arrived",
+    );
   }, 60_000);
 
   /**

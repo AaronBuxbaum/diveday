@@ -271,7 +271,7 @@ describe("sendFindMyBookingLinks", () => {
     const [trip] = await upcomingTripsWithCounts(db, shop.id);
     if (!trip) throw new Error("expected a seeded trip");
     await bookedDiver(db, shop.id, trip.id);
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
 
     await sendFindMyBookingLinks(db, {
       shopId: shop.id,

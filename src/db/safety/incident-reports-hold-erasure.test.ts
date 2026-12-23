@@ -56,7 +56,11 @@ describe("erasing a diver named in a report under a legal hold", () => {
     ).toEqual({ ok: true });
     expect(await erase()).toMatchObject({ ok: true });
 
-    const view = await getIncidentReport(db, shop.id, started.reportId, f.owner.id);
+    const view = await getIncidentReport(db, {
+      shopId: shop.id,
+      reportId: started.reportId,
+      viewerPersonId: f.owner.id,
+    });
     expect(view?.status).toBe("filed");
     expect(view?.fields.whatHappened).toBe(`${name} surfaced coughing.`);
     const [row] = await db

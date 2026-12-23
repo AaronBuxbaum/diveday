@@ -44,10 +44,12 @@ import {
  */
 export async function listRecapPhotosForBooking(
   db: AppDb,
-  shopId: string,
-  bookingId: string,
-  tripId?: string,
-  leftAtDock?: Promise<Set<string>>,
+  {
+    shopId,
+    bookingId,
+    tripId,
+    leftAtDock,
+  }: { shopId: string; bookingId: string; tripId?: string; leftAtDock?: Promise<Set<string>> },
 ): Promise<RecapPhotoView[]> {
   const [diverRows, crewRows] = await Promise.all([
     db

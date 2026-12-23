@@ -20,9 +20,7 @@ export { isStaleCounterClaim } from "@/db/money/orders";
  */
 export async function getOrderDetailPage(
   db: AppDb,
-  shopId: string,
-  orderId: string,
-  personId: string,
+  { shopId, orderId, personId }: { shopId: string; orderId: string; personId: string },
 ) {
   const order = await getOrder(db, shopId, orderId);
   if (!order) return null;

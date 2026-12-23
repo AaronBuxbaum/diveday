@@ -84,7 +84,13 @@ describe("thanks to the crew (loop 5, row 6)", () => {
       .select({ id: tripReviews.id })
       .from(tripReviews)
       .where(eq(tripReviews.bookingId, bookingId));
-    return ruleCrewThanks(db, shop.id, row?.id ?? "", ruling, ownerId, nowDate());
+    return ruleCrewThanks(db, {
+      shopId: shop.id,
+      reviewId: row?.id ?? "",
+      ruling,
+      actorPersonId: ownerId,
+      at: nowDate(),
+    });
   }
 
   it("keeps a thanks for a crew member of the departure, off the public page", async () => {
@@ -259,7 +265,13 @@ describe("thanks to the crew (loop 5, row 6)", () => {
     });
     const [review] = (await listShopReviewsForStaff(db, shop.id, { withCrewThanks: true })).reviews;
     expect(
-      await ruleCrewThanks(db, OTHER_SHOP_ID, review?.id ?? "", "passed", ownerId, nowDate()),
+      await ruleCrewThanks(db, {
+        shopId: OTHER_SHOP_ID,
+        reviewId: review?.id ?? "",
+        ruling: "passed",
+        actorPersonId: ownerId,
+        at: nowDate(),
+      }),
     ).toBe("not_found");
   });
 

@@ -13,15 +13,14 @@ import {
 import { courseCrewCountsByTrip } from "@/db/training/course-crew-counts";
 import { createTrip } from "@/db/trips/trips";
 import { getStaffingView } from "@/features/crew-and-boats/staffing/store";
-import { shopClock } from "@/features/day/shop-clock";
 import { getTripOverview } from "@/features/trips/trip-overview";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { getTodayWork } from "./index";
+import { unfilteredToday } from "./today.test-support";
 
 const ctx = fileScopedShopContext();
 
@@ -209,9 +208,10 @@ describe("the supervision count reads recorded ratings (issue #1853)", () => {
         email: "future-rating-sold@example.com",
       }),
     ).resolves.toMatchObject({ ok: true });
-    expect((await getTripOverview(db, shop, trip.id, keiko))?.crew.unverifiedCrew).toEqual([
-      { personId: keiko, fullName: "Keiko Tanaka" },
-    ]);
+    expect(
+      (await getTripOverview(db, { shop, tripId: trip.id, actorPersonId: keiko }))?.crew
+        .unverifiedCrew,
+    ).toEqual([{ personId: keiko, fullName: "Keiko Tanaka" }]);
   });
 
   it("reads the departure's day in the shop's zone, not in UTC", async () => {
@@ -361,14 +361,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
       shiftCalendarDate(lastDayOfDeparture(trip.endsAt, shop.timezone), -1),
     );
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `instructor:${trip.id}`);
     expect(row?.kind).toBe("instructor_missing");
     expect(row?.detail).toBe("Keiko Tanaka has a rating that isn’t current for this departure.");
@@ -389,14 +382,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
       .update(staffCredentials)
       .set({ issuedAt: shiftCalendarDate(calendarDateInTimezone(startsAt, shop.timezone), 1) })
       .where(eq(staffCredentials.personId, keiko));
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `instructor:${trip.id}`);
     expect(row?.detail).toBe(
       "Keiko Tanaka has a rating issued after this departure starts. Check the cards.",
@@ -417,14 +403,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
       .update(staffCredentials)
       .set({ issuedAt: shiftCalendarDate(calendarDateInTimezone(startsAt, shop.timezone), 1) })
       .where(eq(staffCredentials.personId, keiko));
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `uncrewed:${trip.id}`);
     expect(row?.kindLabelKey).toBe("today.actionKind.crewRatingUnverified");
     expect(row?.detail).toBe(
@@ -444,7 +423,7 @@ describe("the surfaces that state the claim say why (issue #1853)", () => {
       shiftCalendarDate(lastDayOfDeparture(trip.endsAt, shop.timezone), -1),
     );
 
-    const overview = await getTripOverview(db, shop, trip.id, keiko);
+    const overview = await getTripOverview(db, { shop, tripId: trip.id, actorPersonId: keiko });
     expect(overview?.crew.inWaterCrew).toEqual({ instructorCount: 0, assistantCount: 0 });
     expect(overview?.crew.crewGap.code).toBe("no_instructor");
     expect(overview?.crew.lapsedCrew).toEqual([{ personId: keiko, fullName: "Keiko Tanaka" }]);
@@ -478,14 +457,7 @@ describe("a lapse is said only where it opened the gap", () => {
       { personId: bea, fullName: "Bea Lapsed", lost: "certified_assistant" },
     ]);
     // …but she is not why the session has no instructor.
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `instructor:${trip.id}`);
     expect(row?.detail).toBe("No instructor assigned.");
 
@@ -515,20 +487,13 @@ describe("a lapse is said only where it opened the gap", () => {
     await rating(db, shop.id, bea, dayBefore(trip, shop.timezone), "divemaster_rating");
 
     // Today: nobody current in the water, and the lapse is why.
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `uncrewed:${trip.id}`);
     expect(row?.kind).toBe("uncrewed_departure");
     expect(row?.detail).toContain("Bea Lapsed has a rating that isn’t current for this departure.");
 
     // The trip page's own target reads the same narrowed count.
-    const overview = await getTripOverview(db, shop, trip.id, bea);
+    const overview = await getTripOverview(db, { shop, tripId: trip.id, actorPersonId: bea });
     expect(overview?.crew.ratioGap).toMatchObject({ code: "under_target", divemasterCount: 0 });
 
     const view = await getStaffingView(
@@ -558,14 +523,7 @@ describe("a lapse is said only where it opened the gap", () => {
     await seat(db, shop.id, trip.id, 12);
     await rating(db, shop.id, bea, dayBefore(trip, shop.timezone), "divemaster_rating");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `crew-target:${trip.id}`);
     expect(row?.kind).toBe("crew_below_target");
     expect(row?.detail).toContain("Bea Lapsed has a rating that isn’t current for this departure.");
@@ -587,14 +545,7 @@ describe("a lapse is said only where it opened the gap", () => {
     await seat(db, shop.id, trip.id, 18);
     await rating(db, shop.id, bea, dayBefore(trip, shop.timezone), "divemaster_rating");
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const row = work.actions.find((action) => action.id === `crew-target:${trip.id}`);
     expect(row?.kind).toBe("crew_below_target");
     expect(row?.detail).not.toContain("isn’t current");

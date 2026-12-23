@@ -67,7 +67,10 @@ beforeEach(async () => {
 });
 
 async function depositSettles() {
-  await markCheckoutPaidBySessionId(ctx.db, "cs_party_deposit", undefined, 2 * DEPOSIT);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: "cs_party_deposit",
+    settledTotalCents: 2 * DEPOSIT,
+  });
   advanceClock();
 }
 

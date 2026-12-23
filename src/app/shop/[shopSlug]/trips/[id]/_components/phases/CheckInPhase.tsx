@@ -21,7 +21,11 @@ export async function CheckInPhase({
 }) {
   const { context, tripId, t } = record;
   const { db, shop, session } = context;
-  const incidents = await listTripIncidentReports(db, shop.id, tripId, session.user.personId);
+  const incidents = await listTripIncidentReports(db, {
+    shopId: shop.id,
+    tripId,
+    viewerPersonId: session.user.personId,
+  });
   return (
     <div data-phase-panel="checkin" className="space-y-6 sm:space-y-10">
       {guests}

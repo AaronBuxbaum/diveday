@@ -45,7 +45,7 @@ describe("promotional trip credit lifecycle", () => {
       expect((await redeemTripCredit(db, redeem)).ok).toBe(true);
       // Phase one calls off the departure while retaining its bookings. A resumed
       // cancellation must return promotional value even before a seat is removed.
-      await setTripStatus(db, shop.id, trip.id, "cancelled");
+      await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
       const input = { shopId: shop.id, bookingId: booking.id };
       expect(await refund(db, input)).toEqual({ status: "credit_returned" });
       expect(await refund(db, input)).toEqual({ status: "credit_returned" });

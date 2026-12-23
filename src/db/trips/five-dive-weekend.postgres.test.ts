@@ -121,13 +121,12 @@ describePostgres("five-dive course constraint", () => {
       pg,
       sql`select id from trips where id = ${sibling.id} for update`,
     );
-    const apply = applyDetailsToFutureSeries(
-      pg.connect(),
-      shop.id,
-      series.series.id,
-      source.id,
-      new Date("2030-09-09T10:00:00Z"),
-    );
+    const apply = applyDetailsToFutureSeries(pg.connect(), {
+      shopId: shop.id,
+      seriesId: series.series.id,
+      sourceTripId: source.id,
+      now: new Date("2030-09-09T10:00:00Z"),
+    });
     const record = upsertExecutedDive(pg.connect(), {
       shopId: shop.id,
       tripId: sibling.id,
@@ -179,13 +178,12 @@ describePostgres("five-dive course constraint", () => {
     let apply: ReturnType<typeof applyDetailsToFutureSeries> | undefined;
     try {
       await waitForLockWaiters(pg.db, 1);
-      apply = applyDetailsToFutureSeries(
-        pg.connect(),
-        shop.id,
-        series.series.id,
-        source.id,
-        new Date("2030-10-14T10:00:00Z"),
-      );
+      apply = applyDetailsToFutureSeries(pg.connect(), {
+        shopId: shop.id,
+        seriesId: series.series.id,
+        sourceTripId: source.id,
+        now: new Date("2030-10-14T10:00:00Z"),
+      });
       await waitForLockWaiters(pg.db, 2);
     } finally {
       await fenceGate.release();

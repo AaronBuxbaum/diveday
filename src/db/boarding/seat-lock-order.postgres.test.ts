@@ -270,9 +270,13 @@ describePostgres("seat writers on one departure take the trip, then the booking"
     expect(failure(boarded)).toBeNull();
     // The rail never refuses a body on the boat.
     expect(boarded).toMatchObject({ value: { ok: true } });
-    expect(await departureRollCallForBooking(pg.db, seat.shopId, seat.tripId, seat.bookingId)).toBe(
-      "boarded",
-    );
+    expect(
+      await departureRollCallForBooking(pg.db, {
+        shopId: seat.shopId,
+        tripId: seat.tripId,
+        bookingId: seat.bookingId,
+      }),
+    ).toBe("boarded");
     expect(seatIsHeld(await statusOf(pg.db, seat.bookingId))).toBe(true);
   });
 

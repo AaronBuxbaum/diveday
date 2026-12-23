@@ -227,7 +227,12 @@ describe("mixed Stripe deposit and external balance", () => {
       method: "cash",
     });
     advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: "cs_mixed",
+      expectedAccountId: "acct_mixed",
+      settledTotalCents: 5_000,
+      settledTaxCents: 0,
+    });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       amountCents: 12_000,
       manualHeldCents: 7_000,
@@ -408,7 +413,12 @@ describe("mixed Stripe deposit and external balance", () => {
       occurredAt: new Date("2026-07-21T13:30:01Z"),
     });
     advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: "cs_mixed",
+      expectedAccountId: "acct_mixed",
+      settledTotalCents: 5_000,
+      settledTaxCents: 0,
+    });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "partly_refunded",
       amountCents: 3_000,
@@ -437,7 +447,12 @@ describe("mixed Stripe deposit and external balance", () => {
       method: "cash",
     });
     advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: "cs_mixed",
+      expectedAccountId: "acct_mixed",
+      settledTotalCents: 5_000,
+      settledTaxCents: 0,
+    });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "partly_refunded",
       amountCents: 9_000,
@@ -467,7 +482,12 @@ describe("mixed Stripe deposit and external balance", () => {
       method: "cash",
     });
     advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: "cs_mixed",
+      expectedAccountId: "acct_mixed",
+      settledTotalCents: 5_000,
+      settledTaxCents: 0,
+    });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       status: "refunded",
       manualHeldCents: 0,
@@ -535,7 +555,12 @@ describe("mixed Stripe deposit and external balance", () => {
         tripCents: 2_000,
       });
       advanceClock();
-      await markCheckoutPaidBySessionId(f.db, extra.stripeSessionId, "acct_mixed", 2_000, 0);
+      await markCheckoutPaidBySessionId(f.db, {
+        stripeSessionId: extra.stripeSessionId,
+        expectedAccountId: "acct_mixed",
+        settledTotalCents: 2_000,
+        settledTaxCents: 0,
+      });
       expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
         id: before.id,
         amountCents: before.amountCents,
@@ -551,7 +576,12 @@ describe("mixed Stripe deposit and external balance", () => {
           }),
         }),
       );
-      await markCheckoutPaidBySessionId(f.db, extra.stripeSessionId, "acct_mixed", 2_000, 0);
+      await markCheckoutPaidBySessionId(f.db, {
+        stripeSessionId: extra.stripeSessionId,
+        expectedAccountId: "acct_mixed",
+        settledTotalCents: 2_000,
+        settledTaxCents: 0,
+      });
       expect(
         (await f.db.select().from(paymentOperationIntents)).filter(
           (intent) => intent.stripeObjectId === extra.stripeSessionId,
@@ -583,7 +613,12 @@ describe("mixed Stripe deposit and external balance", () => {
     const before = await getBookingPayment(f.db, f.shop.id, f.booking.id);
     expect(before).toMatchObject({ status: "refunded", providerRef: "re_known" });
     advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: "cs_mixed",
+      expectedAccountId: "acct_mixed",
+      settledTotalCents: 5_000,
+      settledTaxCents: 0,
+    });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       id: before?.id,
       status: "refunded",
@@ -606,7 +641,12 @@ describe("mixed Stripe deposit and external balance", () => {
       operation: "order_settled",
     });
     advanceClock();
-    await markCheckoutPaidBySessionId(f.db, "cs_mixed", "acct_mixed", 5_000, 0);
+    await markCheckoutPaidBySessionId(f.db, {
+      stripeSessionId: "cs_mixed",
+      expectedAccountId: "acct_mixed",
+      settledTotalCents: 5_000,
+      settledTaxCents: 0,
+    });
     expect(await getBookingPayment(f.db, f.shop.id, f.booking.id)).toMatchObject({
       id: latest?.id,
       status: "paid",

@@ -16,11 +16,19 @@ export type OpenOrderFact = { id: string; hostedInvoiceUrl: string | null };
  */
 export async function fixListFacts(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  startsAt: Date,
-  bookingIds: readonly string[],
-  owingBookingIds: readonly string[],
+  {
+    shopId,
+    tripId,
+    startsAt,
+    bookingIds,
+    owingBookingIds,
+  }: {
+    shopId: string;
+    tripId: string;
+    startsAt: Date;
+    bookingIds: readonly string[];
+    owingBookingIds: readonly string[];
+  },
 ): Promise<{
   helpRequestByBooking: ReadonlyMap<string, TodayHelpRequest>;
   openOrderByBooking: ReadonlyMap<string, OpenOrderFact>;

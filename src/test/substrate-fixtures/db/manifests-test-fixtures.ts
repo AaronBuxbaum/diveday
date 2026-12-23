@@ -29,9 +29,7 @@ export async function manifestContext() {
 /** The assigned crew member's paid seat, for dual-role roll-call scenarios. */
 export async function manifestCrewSeat(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  staffId: string,
+  { shopId, tripId, staffId }: { shopId: string; tripId: string; staffId: string },
 ) {
   await db
     .insert(tripAssignments)

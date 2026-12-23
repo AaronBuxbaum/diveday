@@ -87,14 +87,11 @@ async function deliverPaid(
   const outcome: { firstCompletion: boolean; reportedOverCeiling?: boolean } = {
     firstCompletion: false,
   };
-  const checkout = await markCheckoutPaidBySessionId(
-    g.db,
-    g.checkout.stripeSessionId,
-    undefined,
-    settledCents,
-    undefined,
+  const checkout = await markCheckoutPaidBySessionId(g.db, {
+    stripeSessionId: g.checkout.stripeSessionId,
+    settledTotalCents: settledCents,
     outcome,
-  );
+  });
   if (checkout && outcome.firstCompletion) {
     return {
       first: true,
@@ -183,12 +180,10 @@ describe("sendPartyPaymentReceipt", () => {
   it("sends nothing when the lead's latest checkout is a different one than the one completing", async () => {
     const g = await group(["Pat Party", "Sam Second"]);
     const email = fakeEmail();
-    const checkout = await markCheckoutPaidBySessionId(
-      g.db,
-      g.checkout.stripeSessionId,
-      undefined,
-      31_590,
-    );
+    const checkout = await markCheckoutPaidBySessionId(g.db, {
+      stripeSessionId: g.checkout.stripeSessionId,
+      settledTotalCents: 31_590,
+    });
     if (!checkout) throw new Error("expected the checkout");
     // A newer, completed attempt over the same seats: the lead's latest.
     const { id: _id, ...rest } = checkout;

@@ -30,7 +30,7 @@ describePostgres("the yard window read in the nightly roll", () => {
       .values({ name: `Yard lock ${suffix}`, slug: `yard-lock-${suffix}`, timezone: TZ })
       .returning();
     if (!shop) throw new Error("shop insert returned no row");
-    const boat = await createBoat(pg.db, shop.id, "Hull Y", 12);
+    const boat = await createBoat(pg.db, { shopId: shop.id, name: "Hull Y", capacity: 12 });
     const made = await createTripSeriesOrRefusal(pg.db, {
       shopId: shop.id,
       title: "Wednesday boat",

@@ -98,7 +98,12 @@ describePostgres("staff credential history under contention", () => {
     });
     expect(fixed?.revision).toBe(card.revision + 1);
     expect(
-      await deleteStaffCredential(pg.connect(), shop.id, card.id, staff.person.id, card.revision),
+      await deleteStaffCredential(pg.connect(), {
+        shopId: shop.id,
+        credentialId: card.id,
+        deletedByPersonId: staff.person.id,
+        expectedRevision: card.revision,
+      }),
     ).toBe(false);
   });
 });

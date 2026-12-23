@@ -48,13 +48,12 @@ export const checkInAction = defineAnswer({
     const bookingId = bookingIdFrom(ctx.form, back);
     const db = ctx.db;
     // A seat from another departure is not this counter's (../roster-booking.ts).
-    await requireRosterBooking(
-      db,
-      session.user.shopId,
+    await requireRosterBooking(db, {
+      shopId: session.user.shopId,
       tripId,
       bookingId,
-      noticeUrl(back, "invalid"),
-    );
+      back: noticeUrl(back, "invalid"),
+    });
 
     const outcome = await checkInBooking(db, {
       shopId: session.user.shopId,
@@ -97,13 +96,12 @@ export const undoCheckInAction = defineAnswer({
     const bookingId = bookingIdFrom(ctx.form, back);
     const db = ctx.db;
     // A seat from another departure is not this counter's (../roster-booking.ts).
-    await requireRosterBooking(
-      db,
-      session.user.shopId,
+    await requireRosterBooking(db, {
+      shopId: session.user.shopId,
       tripId,
       bookingId,
-      noticeUrl(back, "invalid"),
-    );
+      back: noticeUrl(back, "invalid"),
+    });
 
     const outcome = await undoCheckInBooking(db, {
       shopId: session.user.shopId,
@@ -142,13 +140,12 @@ export const markNoShowAction = defineAnswer({
     const bookingId = bookingIdFrom(ctx.form, back);
     const db = ctx.db;
     // A seat from another departure is not this counter's (../roster-booking.ts).
-    await requireRosterBooking(
-      db,
-      session.user.shopId,
+    await requireRosterBooking(db, {
+      shopId: session.user.shopId,
       tripId,
       bookingId,
-      noticeUrl(back, "invalid"),
-    );
+      back: noticeUrl(back, "invalid"),
+    });
 
     const outcome = await markBookingNoShow(db, {
       shopId: session.user.shopId,
@@ -188,13 +185,12 @@ export const undoNoShowAction = defineAnswer({
     const { bookingId, observationKey } = parsed.data;
     const db = ctx.db;
     // A seat from another departure is not this counter's (../roster-booking.ts).
-    await requireRosterBooking(
-      db,
-      session.user.shopId,
+    await requireRosterBooking(db, {
+      shopId: session.user.shopId,
       tripId,
       bookingId,
-      noticeUrl(back, "invalid"),
-    );
+      back: noticeUrl(back, "invalid"),
+    });
 
     const outcome = await undoBookingNoShow(db, {
       shopId: session.user.shopId,
@@ -242,13 +238,12 @@ export const turnAwayAction = defineAnswer({
     const { bookingId, reason } = parsed.data;
     const db = ctx.db;
     // A seat from another departure is not this counter's (../roster-booking.ts).
-    await requireRosterBooking(
-      db,
-      session.user.shopId,
+    await requireRosterBooking(db, {
+      shopId: session.user.shopId,
       tripId,
       bookingId,
-      noticeUrl(back, "invalid"),
-    );
+      back: noticeUrl(back, "invalid"),
+    });
 
     const outcome = await turnBookingAway(db, {
       shopId: session.user.shopId,

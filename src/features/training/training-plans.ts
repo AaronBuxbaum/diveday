@@ -201,7 +201,11 @@ export async function setTrainingPlanAssignment(
           },
           enrollment,
         ) ||
-        !(await teachesSessionAsRostered(tx, input.shopId, enrollment.tripId, teacher.personId))
+        !(await teachesSessionAsRostered(tx, {
+          shopId: input.shopId,
+          tripId: enrollment.tripId,
+          personId: teacher.personId,
+        }))
       )
         return { ok: false };
       const sessionCrew =

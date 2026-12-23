@@ -9,7 +9,7 @@ export const GET = staffApiRoute<{ personId: string; assetId: string }>({
   run: async ({ params: { personId, assetId }, db, shop }) => {
     if (!isUuid(personId) || !/^[A-Za-z0-9_-]{22}\.jpg$/.test(assetId))
       return privatePersonPhotoNotFound();
-    const url = await currentPrivatePersonPhoto(db, shop.id, personId, assetId);
+    const url = await currentPrivatePersonPhoto(db, { shopId: shop.id, personId, assetId });
     return url ? servePrivatePersonPhoto(url) : privatePersonPhotoNotFound();
   },
 });

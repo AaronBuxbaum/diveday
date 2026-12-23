@@ -76,9 +76,14 @@ describe("staff credential versions", () => {
     });
     expect(corrected?.issuedAt).toBe("2020-01-01");
     if (!corrected) throw new Error("correction missing");
-    expect(await deleteStaffCredential(db, shop.id, card.id, person.id, corrected.revision)).toBe(
-      true,
-    );
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: card.id,
+        deletedByPersonId: person.id,
+        expectedRevision: corrected.revision,
+      }),
+    ).toBe(true);
     const events = await db
       .select()
       .from(staffCredentialHistory)
@@ -94,7 +99,13 @@ describe("staff credential versions", () => {
   it("erases the history even if the credential was deleted before staff offboarding", async () => {
     const { db, shop, person, card } = await fixture();
     const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    expect(await deleteStaffCredential(db, shop.id, card.id, owner)).toBe(true);
+    expect(
+      await deleteStaffCredential(db, {
+        shopId: shop.id,
+        credentialId: card.id,
+        deletedByPersonId: owner,
+      }),
+    ).toBe(true);
     await db.delete(personRoles).where(eq(personRoles.personId, person.id));
     await db.insert(personRoles).values({ personId: person.id, role: "diver" });
     expect(

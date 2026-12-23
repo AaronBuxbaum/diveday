@@ -241,7 +241,11 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
       .returning();
     if (!survivor) throw new Error("survivor insert failed");
     await ctx.db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
-    const preview = await getDiverMergePreview(ctx.db, ctx.shop.id, ctx.seat.personId, survivor.id);
+    const preview = await getDiverMergePreview(ctx.db, {
+      shopId: ctx.shop.id,
+      personId: ctx.seat.personId,
+      survivorId: survivor.id,
+    });
     const merged = await mergeDiverRecords({
       db: ctx.db,
       shopId: ctx.shop.id,
@@ -296,7 +300,11 @@ describe("course forms — export, erasure and merge parity (in-memory PGlite)",
     if (!survivor) throw new Error("survivor insert failed");
     await ctx.db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
 
-    const preview = await getDiverMergePreview(ctx.db, ctx.shop.id, ctx.seat.personId, survivor.id);
+    const preview = await getDiverMergePreview(ctx.db, {
+      shopId: ctx.shop.id,
+      personId: ctx.seat.personId,
+      survivorId: survivor.id,
+    });
     const merged = await mergeDiverRecords({
       db: ctx.db,
       shopId: ctx.shop.id,

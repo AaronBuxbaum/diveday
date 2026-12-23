@@ -241,7 +241,7 @@ describe("booking capabilities (in-memory PGlite)", () => {
       bookingId,
       purpose: "confirm",
     });
-    await setTripStatus(db, shop.id, open.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
     const ctx = await verifyBookingCapability(db, {
       token: issued?.token ?? "",
       purpose: "confirm",
@@ -286,7 +286,7 @@ describe("booking capabilities (in-memory PGlite)", () => {
 
     it("opens a live readiness link whose departure was called off, to its own booking", async () => {
       const { db, shop, open, bookingId, token } = await strandedLink();
-      await setTripStatus(db, shop.id, open.id, "cancelled");
+      await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
       expect(await verifyStrandedBookingCapability(db, { token })).toEqual({
         bookingId,
         shopId: shop.id,
@@ -300,7 +300,11 @@ describe("booking capabilities (in-memory PGlite)", () => {
 
     it("refuses a revoked link, a cancelled seat, another purpose and a guessed token", async () => {
       const revoked = await strandedLink();
-      await setTripStatus(revoked.db, revoked.shop.id, revoked.open.id, "cancelled");
+      await setTripStatus(revoked.db, {
+        shopId: revoked.shop.id,
+        tripId: revoked.open.id,
+        status: "cancelled",
+      });
       await revokeBookingCapabilities(revoked.db, {
         shopId: revoked.shop.id,
         bookingId: revoked.bookingId,
@@ -323,7 +327,7 @@ describe("booking capabilities (in-memory PGlite)", () => {
         purpose: "confirm",
       });
       await cancelBooking(db, shop.id, seat);
-      await setTripStatus(db, shop.id, other.id, "cancelled");
+      await setTripStatus(db, { shopId: shop.id, tripId: other.id, status: "cancelled" });
       expect(await verifyStrandedBookingCapability(db, { token: link?.token ?? "" })).toBeNull();
       expect(await verifyStrandedBookingCapability(db, { token: confirm?.token ?? "" })).toBeNull();
       expect(await verifyStrandedBookingCapability(db, { token: "not-a-token" })).toBeNull();
@@ -331,7 +335,7 @@ describe("booking capabilities (in-memory PGlite)", () => {
 
     it("refuses a confirm link on a called-off departure", async () => {
       const { db, shop, open, token } = await strandedLink("confirm");
-      await setTripStatus(db, shop.id, open.id, "cancelled");
+      await setTripStatus(db, { shopId: shop.id, tripId: open.id, status: "cancelled" });
       expect(await verifyStrandedBookingCapability(db, { token })).toBeNull();
     });
   });

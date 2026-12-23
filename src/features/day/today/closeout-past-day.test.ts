@@ -86,7 +86,12 @@ describe("a past day's close-out", () => {
     const { trip } = await countedAtTheDock(db, shop.id, 3);
     const day = calendarDateInTimezone(trip.startsAt, shop.timezone);
 
-    const state = await getDayCloseout(db, shop.id, shop.timezone, undefined, shop, day);
+    const state = await getDayCloseout(db, {
+      shopId: shop.id,
+      timeZone: shop.timezone,
+      loadOutShop: shop,
+      day,
+    });
 
     expect(state.shopDay).toBe(day);
     expect(state.departures.map((departure) => departure.tripId)).toContain(trip.id);
@@ -102,7 +107,7 @@ describe("a past day's close-out", () => {
     const { trip, backAboard } = await countedAtTheDock(db, shop.id, 3);
     const day = calendarDateInTimezone(trip.startsAt, shop.timezone);
     const read = async () =>
-      (await getDayCloseout(db, shop.id, shop.timezone, undefined, undefined, day)).departures.find(
+      (await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, day })).departures.find(
         (departure) => departure.tripId === trip.id,
       );
 
@@ -124,7 +129,7 @@ describe("a past day's close-out", () => {
     const { trip, backAboard } = await countedAtTheDock(db, shop.id, 45);
     const day = calendarDateInTimezone(trip.startsAt, shop.timezone);
     const read = async () =>
-      (await getDayCloseout(db, shop.id, shop.timezone, undefined, undefined, day)).departures.find(
+      (await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, day })).departures.find(
         (departure) => departure.tripId === trip.id,
       );
 
@@ -154,7 +159,7 @@ describe("a past day's close-out", () => {
     });
     const day = calendarDateInTimezone(startsAt, shop.timezone);
 
-    const state = await getDayCloseout(db, shop.id, shop.timezone, undefined, undefined, day);
+    const state = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, day });
 
     expect(state.shopDay).toBe(day);
     expect(state.departures).toEqual([]);
@@ -240,7 +245,7 @@ describe("a past day's dock count", () => {
   }
 
   async function station(db: AppDb, shopId: string, timeZone: string, tripId: string, day: string) {
-    const state = await getDayCloseout(db, shopId, timeZone, undefined, undefined, day);
+    const state = await getDayCloseout(db, { shopId, timeZone, day });
     return state.departures.find((departure) => departure.tripId === tripId);
   }
 

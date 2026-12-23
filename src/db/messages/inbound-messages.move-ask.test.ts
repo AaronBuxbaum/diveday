@@ -74,7 +74,7 @@ describe("an Ask to move", () => {
   it("files one page message naming the booking, as a move, from the diver on file", async () => {
     const { db, shop } = ctx;
     const { bookingId, personId } = await aBooking();
-    expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(false);
     const first = await recordMoveAsk(db, {
       shopId: shop.id,
       bookingId,
@@ -92,8 +92,8 @@ describe("an Ask to move", () => {
       answeredAt: null,
       senderAuthenticated: true,
     });
-    expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(true);
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(true);
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
       note: "Any Saturday in August",
       sentAt: NOW,
     });
@@ -103,7 +103,9 @@ describe("an Ask to move", () => {
       .from(bookings)
       .where(eq(bookings.id, bookingId));
     if (!seat) throw new Error("seeded booking missing");
-    expect(await hasMoveAsk(db, shop.id, bookingId, seat.tripId)).toBe(true);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId, knownTripId: seat.tripId })).toBe(
+      true,
+    );
     expect(await countUnansweredMessages(db, shop.id)).toBeGreaterThan(0);
 
     const again = await recordMoveAsk(db, {
@@ -113,7 +115,7 @@ describe("an Ask to move", () => {
       now: new Date(NOW.getTime() + 60_000),
     });
     expect(again.status).toBe("already");
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
       note: "Any Saturday in August",
       sentAt: NOW,
     });
@@ -151,12 +153,14 @@ describe("an Ask to move", () => {
       .limit(1);
     if (!other) throw new Error("expected a second seeded trip");
     await db.update(bookings).set({ tripId: other.id }).where(eq(bookings.id, bookingId));
-    expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(false);
-    expect(await getPendingMoveAsk(db, shop.id, bookingId, tripId)).toBeNull();
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(false);
+    expect(
+      await getPendingMoveAsk(db, { shopId: shop.id, bookingId, knownTripId: tripId }),
+    ).toBeNull();
     const second = await recordMoveAsk(db, { shopId: shop.id, bookingId, now: NOW });
     if (second.status !== "recorded") throw new Error(`expected recorded, got ${second.status}`);
     expect(second.id).not.toBe(first.id);
-    expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(true);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(true);
   });
 
   it.each(["answered", "deleted"] as const)(
@@ -170,7 +174,7 @@ describe("an Ask to move", () => {
         .update(inboundMessages)
         .set(state === "answered" ? { answeredAt: NOW } : { deletedAt: NOW })
         .where(eq(inboundMessages.id, first.id));
-      expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(false);
+      expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(false);
       const later = new Date(NOW.getTime() + 60_000);
       const again = await recordMoveAsk(db, {
         shopId: shop.id,
@@ -184,7 +188,7 @@ describe("an Ask to move", () => {
         answeredAt: null,
         receivedAt: later,
       });
-      expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+      expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
         note: "Still sick, any date next month",
         sentAt: later,
       });
@@ -207,12 +211,12 @@ describe("an Ask to move", () => {
     if (renewed.status !== "recorded") throw new Error("renewal not filed");
     expect(renewed.id).not.toBe(first.id);
     expect(await markInboundAnswered(db, shop.id, first.id, later, NOW)).toBe(false);
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
       note: "September instead",
       sentAt: later,
     });
     expect(await markInboundAnswered(db, shop.id, renewed.id, later, later)).toBe(true);
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toBeNull();
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toBeNull();
   });
 
   it.each(["done", "reopen", "sent reply"] as const)(
@@ -253,7 +257,7 @@ describe("an Ask to move", () => {
           sentAt: NOW,
         });
       }
-      expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+      expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
         note: "September instead",
         sentAt: NOW,
       });
@@ -263,7 +267,7 @@ describe("an Ask to move", () => {
         answeredAt: NOW,
       });
       expect(await markInboundAnswered(db, shop.id, renewed.id, NOW, NOW)).toBe(true);
-      expect(await getPendingMoveAsk(db, shop.id, bookingId)).toBeNull();
+      expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toBeNull();
     },
   );
 
@@ -288,14 +292,14 @@ describe("an Ask to move", () => {
       sentByPersonId: null,
       delivery: { status: "failed", detail: "Provider-private failure" },
     });
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
       note: "August please",
       sentAt: NOW,
     });
     await markInboundAnswered(db, shop.id, asked.id, NOW);
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toBeNull();
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toBeNull();
     await reopenInboundMessage(db, shop.id, asked.id);
-    expect(await getPendingMoveAsk(db, shop.id, bookingId)).toEqual({
+    expect(await getPendingMoveAsk(db, { shopId: shop.id, bookingId })).toEqual({
       note: "August please",
       sentAt: NOW,
     });
@@ -345,7 +349,9 @@ describe("an Ask to move", () => {
         .update(peopleWithRemoved)
         .set({ anonymizedAt: NOW, deletedAt: NOW })
         .where(eq(peopleWithRemoved.id, personId));
-    expect(await getPendingMoveAsk(db, shop.id, bookingId, tripId)).toBeNull();
+    expect(
+      await getPendingMoveAsk(db, { shopId: shop.id, bookingId, knownTripId: tripId }),
+    ).toBeNull();
     expect(
       await recordMoveAsk(db, { shopId: shop.id, bookingId, expectedTripId: tripId, now: NOW }),
     ).toEqual({ status: "not_found" });
@@ -384,7 +390,7 @@ describe("an Ask to move", () => {
         now: NOW,
       }),
     ).toEqual({ status: "not_found" });
-    expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(false);
   });
 
   /** H-20261022-called-off-boat-offers: the called-off card's ask opens only a booked seat on a cancelled departure. */
@@ -417,7 +423,7 @@ describe("an Ask to move", () => {
         now: NOW,
       });
       expect(asked).toEqual({ status: "not_found" });
-      expect(await hasMoveAsk(db, shop.id, bookingId, undefined, { calledOff: true })).toBe(false);
+      expect(await hasMoveAsk(db, { shopId: shop.id, bookingId, calledOff: true })).toBe(false);
     },
   );
 
@@ -435,8 +441,8 @@ describe("an Ask to move", () => {
       now: NOW,
     });
     expect(filed.status).toBe("recorded");
-    expect(await hasMoveAsk(db, shop.id, bookingId, undefined, { calledOff: true })).toBe(true);
-    expect(await hasMoveAsk(db, shop.id, bookingId)).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId, calledOff: true })).toBe(true);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId })).toBe(false);
   });
 
   it("lets an ordinary ask filed before the call-off lapse, so the called-off card can ask afresh", async () => {
@@ -458,7 +464,7 @@ describe("an Ask to move", () => {
 
     // The live-boat ask was about a departure that no longer sails: it does not
     // stand on the called-off card, which keeps offering the move.
-    expect(await hasMoveAsk(db, shop.id, bookingId, undefined, { calledOff: true })).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId, calledOff: true })).toBe(false);
 
     const filed = await recordMoveAsk(db, {
       shopId: shop.id,
@@ -489,7 +495,7 @@ describe("an Ask to move", () => {
     expect(lapsed?.providerMessageId).toMatch(/:superseded:/);
 
     // The ask filed after the call-off stands: a repeat is `already`.
-    expect(await hasMoveAsk(db, shop.id, bookingId, undefined, { calledOff: true })).toBe(true);
+    expect(await hasMoveAsk(db, { shopId: shop.id, bookingId, calledOff: true })).toBe(true);
     expect(
       await recordMoveAsk(db, { shopId: shop.id, bookingId, calledOff: true, now: NOW }),
     ).toEqual({ status: "already" });
@@ -533,6 +539,6 @@ describe("an Ask to move", () => {
     expect(await recordMoveAsk(db, { shopId: elsewhere, bookingId, now: NOW })).toEqual({
       status: "not_found",
     });
-    expect(await hasMoveAsk(db, elsewhere, bookingId)).toBe(false);
+    expect(await hasMoveAsk(db, { shopId: elsewhere, bookingId })).toBe(false);
   });
 });

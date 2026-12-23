@@ -135,16 +135,16 @@ describe("buddy teams — the split-team alert (ADR 20260804-buddy-teams)", () =
       ],
     });
     const snapshot: OfflineManifestSnapshot = {
-      ...serializeManifests(
-        [saved],
-        {
+      ...serializeManifests({
+        manifests: [saved],
+        shop: {
           slug: "blue-mantis",
           name: "Blue Mantis",
           timezone: "America/New_York",
           emergencyReference: EMPTY_EMERGENCY_REFERENCE,
         },
-        () => "",
-      ),
+        resolveBlockerText: () => "",
+      }),
       version: OFFLINE_MANIFEST_RECORD_VERSION,
       snapshotId: "snapshot-buddy",
       savedAt: "2026-07-20T11:45:00.000Z",

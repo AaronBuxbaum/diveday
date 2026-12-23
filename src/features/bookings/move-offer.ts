@@ -141,7 +141,13 @@ export async function strandedMoveAsk(
   db: AppDb,
   input: { shopId: string; bookingId: string; now: Date },
 ): Promise<StrandedMoveAsk | null> {
-  if (await hasMoveAsk(db, input.shopId, input.bookingId, undefined, { calledOff: true })) {
+  if (
+    await hasMoveAsk(db, {
+      shopId: input.shopId,
+      bookingId: input.bookingId,
+      calledOff: true,
+    })
+  ) {
     return { state: "asked" };
   }
   const found = await strandedMoveOffer(db, input);

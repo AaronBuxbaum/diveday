@@ -29,7 +29,12 @@ async function readPartyPaymentForm(ctx: ActionContext, tripId: string) {
   const form = readForm(partyPaymentForm, ctx.form);
   const { bookingId } = form;
   const { db, session: s } = ctx;
-  await requireRosterBooking(db, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
+  await requireRosterBooking(db, {
+    shopId: s.user.shopId,
+    tripId,
+    bookingId,
+    back: noticeUrl(back, "invalid"),
+  });
   const currency = await getShopCurrency(db, s.user.shopId);
   const mark = readManualPaymentMark("paid", form.amount, form.method, currency);
   if (mark.kind === "invalid" || mark.kind === "no_money" || mark.kind === "not_money") {

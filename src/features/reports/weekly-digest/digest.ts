@@ -341,20 +341,17 @@ export async function readWeeklyDigestFacts(
 
   // One graph supplies both grades. Today projects the staff rows before
   // folding, excluding every row produced by the operations-only facts.
-  const reportsToday = await getTodayWork(
-    db,
-    shop.id,
-    shop.slug,
-    shopClock(shop, now),
-    undefined,
-    staffTranslator(shop.defaultLocale),
-    undefined,
-    true,
+  const reportsToday = await getTodayWork(db, {
+    shopId: shop.id,
+    shopSlug: shop.slug,
+    clock: shopClock(shop, now),
+    personId: undefined,
+    t: staffTranslator(shop.defaultLocale),
+    includeOpsAlerts: true,
     evidence,
-    shop.diversPerDivemaster,
-    undefined,
-    false,
-  );
+    diversPerDivemaster: shop.diversPerDivemaster,
+    withForecast: false,
+  });
 
   const [
     bookingsMade,

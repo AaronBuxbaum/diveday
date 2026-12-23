@@ -224,15 +224,15 @@ export async function postgresTestDb(
 
   if (options.migrations !== false) migratedTemplate ??= buildMigratedTemplate();
   const template = options.migrations === false ? undefined : await migratedTemplate;
-  await prepareScratchDatabase(
+  await prepareScratchDatabase({
     name,
     pools,
     idleErrors,
-    (label, work) => adminOperation(POSTGRES_TEST_URL, idleErrors, label, work),
+    runAdmin: (label, work) => adminOperation(POSTGRES_TEST_URL, idleErrors, label, work),
     // Same existing 30s budget: pool close <=5s, drain <=10s, DROP <=10s.
-    (cleanup) => onTestFinished(cleanup, 30_000),
+    registerCleanup: (cleanup) => onTestFinished(cleanup, 30_000),
     template,
-  );
+  });
 
   return { db: connect(), url, connect };
 }

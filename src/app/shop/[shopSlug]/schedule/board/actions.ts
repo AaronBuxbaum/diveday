@@ -345,19 +345,23 @@ export const addDepartureAction = defineAction({
         actorPersonId: session.user.personId,
         write: { code: "series_added", tripId: firstTrip.id },
       });
-      await attachRequestedInterests(db, shop.id, firstTrip.id, session.user.personId, formData);
+      await attachRequestedInterests(db, {
+        shopId: shop.id,
+        tripId: firstTrip.id,
+        actorPersonId: session.user.personId,
+        formData,
+      });
       await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
       await discardFormDraft(db, shop.id, session.user.personId, "add_departure");
-      return await landAfterAdd(
-        db,
+      return await landAfterAdd(db, {
         shop,
-        ctx.shopSlug,
+        shopSlug: ctx.shopSlug,
         title,
-        series.trips.length,
-        firstTrip.id,
+        createdCount: series.trips.length,
+        createdTripId: firstTrip.id,
         formData,
         crewIncomplete,
-      );
+      });
     }
 
     // A hull in the yard is refused in the write, under the window's lock, naming its first yard day.
@@ -380,7 +384,12 @@ export const addDepartureAction = defineAction({
       }));
     }
     // A rehearsal answers nobody's request, and the writer skips it.
-    await attachRequestedInterests(db, shop.id, created.id, session.user.personId, formData);
+    await attachRequestedInterests(db, {
+      shopId: shop.id,
+      tripId: created.id,
+      actorPersonId: session.user.personId,
+      formData,
+    });
     // "Add it as well": the pattern's second departure, read back off the board here rather than
     // taken from the form, so what goes up is what the shop actually ran.
     const also =
@@ -400,16 +409,15 @@ export const addDepartureAction = defineAction({
     crewIncomplete ||= addedAlso.crewIncomplete;
     await trackEvent({ name: "schedule_builder_action", action: "add", outcome: "ok" });
     await discardFormDraft(db, shop.id, session.user.personId, "add_departure");
-    return await landAfterAdd(
-      db,
+    return await landAfterAdd(db, {
       shop,
-      ctx.shopSlug,
+      shopSlug: ctx.shopSlug,
       title,
-      addedAlso.added ? 2 : 1,
-      created.id,
+      createdCount: addedAlso.added ? 2 : 1,
+      createdTripId: created.id,
       formData,
       crewIncomplete,
-    );
+    });
   },
 });
 

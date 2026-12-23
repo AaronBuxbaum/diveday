@@ -156,7 +156,7 @@ describe("sendDepartureNote", () => {
   it("refuses a cancelled departure", async () => {
     const { db, shop } = ctx;
     const trip = await departure(db, shop.id);
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
     expect(await checkDepartureNote(db, { shopId: shop.id, tripId: trip.id, body: NOTE })).toEqual({
       ok: false,
       reason: "cancelled",
@@ -381,7 +381,7 @@ describe("a held departure note", () => {
       payload: { kind: "departure_note", tripId: trip.id, body: NOTE },
       actorPersonId: null,
     });
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
 
     const claim = await claimHeldSend(db, shop.id, held.id, undefined, { early: true });
     if (claim.status !== "claimed") throw new Error(`not claimed: ${claim.status}`);

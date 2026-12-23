@@ -140,7 +140,11 @@ export async function markBookingNoShow(
       // Correct without its own lock only because the rail takes the booking row `FOR UPDATE` too
       // (`recordRollCall`); `roll-call.postgres.test.ts` races them. Any checkpoint and both statements that
       // place the diver at sea count; the dock's own `not_boarded` means "never left" and stays eligible.
-      onTheWater: await onTheWaterByRollCall(tx, input.shopId, seat.tripId, seat.id),
+      onTheWater: await onTheWaterByRollCall(tx, {
+        shopId: input.shopId,
+        tripId: seat.tripId,
+        bookingId: seat.id,
+      }),
       tripStatus: seat.tripStatus,
       startsAt: seat.startsAt,
       now,

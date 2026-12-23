@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { listCheckInQueue } from "@/features/boarding/check-in/store";
 import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { type OperationalWindow, operationalWindow } from "@/lib/day/operational-window";
 import { nowDate } from "@/lib/time/clock";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { countBlockedDiversNextBoatDay, getTodayWork } from "./index";
+import { unfilteredToday } from "./today.test-support";
 
 const ctx = fileScopedShopContext();
 
@@ -45,14 +45,7 @@ describe("one operational window across the readiness surfaces", () => {
   it("a station's blocked count is the shared readiness pass's own answer", async () => {
     const { db, shop } = ctx;
     const [work, blocked] = await Promise.all([
-      getTodayWork(
-        db,
-        shop.id,
-        shop.slug,
-        shopClock(shop, NOW),
-        undefined,
-        staffTranslator("en-US"),
-      ),
+      getTodayWork(db, unfilteredToday(shop, NOW)),
       blockedByTrip(db, shop.id),
     ]);
 
@@ -73,14 +66,7 @@ describe("one operational window across the readiness surfaces", () => {
   it("the nav badge is the sum of the next boat day's cards plus the divers aboard, exactly", async () => {
     const { db, shop } = ctx;
     const [work, badge] = await Promise.all([
-      getTodayWork(
-        db,
-        shop.id,
-        shop.slug,
-        shopClock(shop, NOW),
-        undefined,
-        staffTranslator("en-US"),
-      ),
+      getTodayWork(db, unfilteredToday(shop, NOW)),
       countBlockedDiversNextBoatDay(db, shop.id, shopClock(shop, NOW)),
     ]);
     const blockedToday = work.departures.reduce((sum, departure) => sum + departure.blocked, 0);

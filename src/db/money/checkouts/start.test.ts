@@ -51,7 +51,7 @@ it("puts an attempt refused for a used-up code on record as failed", async () =>
   const [first, second] = bookingIds as [string, string];
   const used = await start([first]);
   if (!used.ok) throw new Error(used.reason);
-  await markCheckoutPaidBySessionId(db, used.checkout.stripeSessionId);
+  await markCheckoutPaidBySessionId(db, { stripeSessionId: used.checkout.stripeSessionId });
   advanceClock();
 
   expect(await start([second])).toEqual({ ok: false, reason: "promo_used_up" });

@@ -91,10 +91,18 @@ export async function turnBookingAway(
       bookingStatus: seat.status,
       checkedIn: isCheckedIn(
         seat.status,
-        await standingArrivalStatus(tx, input.shopId, seat.tripId, seat.id),
+        await standingArrivalStatus(tx, {
+          shopId: input.shopId,
+          tripId: seat.tripId,
+          bookingId: seat.id,
+        }),
       ),
       // Correct under the booking's `FOR UPDATE`: the rail takes the same lock.
-      onTheWater: await onTheWaterByRollCall(tx, input.shopId, seat.tripId, seat.id),
+      onTheWater: await onTheWaterByRollCall(tx, {
+        shopId: input.shopId,
+        tripId: seat.tripId,
+        bookingId: seat.id,
+      }),
       tripStatus: seat.tripStatus,
       startsAt: seat.startsAt,
       now,

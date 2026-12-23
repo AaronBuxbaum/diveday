@@ -308,14 +308,13 @@ export async function settleCheckoutPaid(
   account: string | undefined,
 ) {
   const settlement = { firstCompletion: false, reportedOverCeiling: false };
-  const checkout = await markCheckoutPaidBySessionId(
-    db,
-    session.id,
-    account,
-    inShopUnits(session.amount_total, session.currency),
-    inShopUnits(session.total_details?.amount_tax, session.currency),
-    settlement,
-  );
+  const checkout = await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: session.id,
+    expectedAccountId: account,
+    settledTotalCents: inShopUnits(session.amount_total, session.currency),
+    settledTaxCents: inShopUnits(session.total_details?.amount_tax, session.currency),
+    outcome: settlement,
+  });
   // A tip never reports as a first completion; the purpose is checked here as well.
   if (checkout && checkout.purpose === "fare" && settlement.firstCompletion) {
     await sendPartyPaymentReceipt(db, checkout, {

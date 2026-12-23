@@ -105,7 +105,11 @@ describe("anonymizeDiver — a third-party roll-call note that names the diver",
       { personId: source.id, role: "diver" },
       { personId: erased.id, role: "diver" },
     ]);
-    const preview = await getDiverMergePreview(db, shop.id, source.id, erased.id);
+    const preview = await getDiverMergePreview(db, {
+      shopId: shop.id,
+      personId: source.id,
+      survivorId: erased.id,
+    });
     if (!preview) throw new Error("expected a same-shop diver merge preview");
     const merged = await mergeDiverRecords({
       db,

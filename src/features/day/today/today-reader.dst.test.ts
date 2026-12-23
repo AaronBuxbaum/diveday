@@ -116,7 +116,7 @@ describe("2026-11-01, the 25-hour day (fall back)", () => {
     await departure(db, shop.id, "Late night dive", "2026-11-02T03:00:00.000Z"); // 22:00 EST
     await departure(db, shop.id, "Next day owl", "2026-11-02T05:30:00.000Z");
 
-    const close = await getDayCloseout(db, shop.id, ZONE, nowDate());
+    const close = await getDayCloseout(db, { shopId: shop.id, timeZone: ZONE, now: nowDate() });
 
     expect(close.shopDay).toBe("2026-11-01");
     expect(close.departures.map((trip) => trip.title).sort()).toEqual([
@@ -164,7 +164,7 @@ describe("2026-03-08, the 23-hour day (spring forward)", () => {
     await departure(db, shop.id, "Late night dive", "2026-03-09T02:00:00.000Z"); // 22:00 EDT
     await departure(db, shop.id, "Next day owl", "2026-03-09T04:30:00.000Z");
 
-    const close = await getDayCloseout(db, shop.id, ZONE, nowDate());
+    const close = await getDayCloseout(db, { shopId: shop.id, timeZone: ZONE, now: nowDate() });
 
     expect(close.shopDay).toBe("2026-03-08");
     expect(close.departures.map((trip) => trip.title)).toEqual(["Late night dive"]);

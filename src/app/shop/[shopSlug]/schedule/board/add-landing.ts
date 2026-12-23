@@ -39,13 +39,23 @@ async function landCarryingWaitlist(
  */
 export async function landAfterAdd(
   db: AppDb,
-  shop: { id: string; isDemo: boolean },
-  shopSlug: string,
-  title: string,
-  createdCount: number,
-  createdTripId: string,
-  formData: FormData,
-  crewIncomplete = false,
+  {
+    shop,
+    shopSlug,
+    title,
+    createdCount,
+    createdTripId,
+    formData,
+    crewIncomplete = false,
+  }: {
+    shop: { id: string; isDemo: boolean };
+    shopSlug: string;
+    title: string;
+    createdCount: number;
+    createdTripId: string;
+    formData: FormData;
+    crewIncomplete?: boolean;
+  },
 ): Promise<Landing<"waitlist-carried">> {
   const carried = await landCarryingWaitlist(
     db,

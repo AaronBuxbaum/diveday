@@ -33,13 +33,23 @@ export type Fixture = Awaited<ReturnType<typeof fixture>>;
 /** Fixture evidence: observation is explicit, even when its source is live. */
 export async function mark(
   db: AppDb,
-  shopId: string,
-  f: Fixture,
-  bookingId: string,
-  status: "boarded" | "not_boarded",
-  occurredAt: Date,
-  source: "live" | "offline" = "live",
-  observation: { observesPrevious: boolean } = { observesPrevious: false },
+  {
+    shopId,
+    f,
+    bookingId,
+    status,
+    occurredAt,
+    source = "live",
+    observation = { observesPrevious: false },
+  }: {
+    shopId: string;
+    f: Fixture;
+    bookingId: string;
+    status: "boarded" | "not_boarded";
+    occurredAt: Date;
+    source?: "live" | "offline";
+    observation?: { observesPrevious: boolean };
+  },
 ) {
   await seedRollCallEvidence(
     db,
@@ -61,7 +71,14 @@ export async function mark(
 export async function missingSeat(db: AppDb, shopId: string, source: "live" | "offline" = "live") {
   await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shopId));
   const f = await fixture(db, shopId);
-  await mark(db, shopId, f, f.seat.booking.id, "not_boarded", MARKED_AT, source);
+  await mark(db, {
+    shopId,
+    f,
+    bookingId: f.seat.booking.id,
+    status: "not_boarded",
+    occurredAt: MARKED_AT,
+    source,
+  });
   const input = {
     shopId,
     tripId: f.trip.id,

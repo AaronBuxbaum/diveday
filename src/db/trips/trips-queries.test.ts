@@ -101,7 +101,7 @@ describe("countShopTrips", () => {
 
     // Cancelled still counts: "has this shop ever scheduled?" is the question
     // the bookable-moment caller asks, and a cancelled trip answers yes.
-    await setTripStatus(db, fresh.id, first.id, "cancelled");
+    await setTripStatus(db, { shopId: fresh.id, tripId: first.id, status: "cancelled" });
     expect(await countShopTrips(db, fresh.id)).toBe(1);
 
     // The seeded shop's own count never bleeds in.
@@ -648,7 +648,7 @@ describe("listShopDayDepartures", () => {
       capacity: 6,
     });
     if (!sailing || !called || !removed) throw new Error("trip not created");
-    await setTripStatus(db, shop.id, called.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: called.id, status: "cancelled" });
     // The soft delete every entity carries (ADR 20260820-every-delete-is-soft);
     // the `trips` view is what keeps it off the sheet.
     await db
