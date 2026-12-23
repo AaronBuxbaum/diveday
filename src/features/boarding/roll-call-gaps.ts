@@ -557,6 +557,7 @@ function dayGaps(input: {
   const crewNotBackAboard = checkpoints.map(() => 0);
   let departureAwaiting = 0;
   // Kept to checkpoints someone started once the scan is done.
+  const afterDives = [...checkpoints.entries()].slice(1);
   const awaitingAt = new Map<string, number[]>();
   const crewAwaitingAt = new Map<string, number[]>();
   let dockOffBoat = 0;
@@ -571,8 +572,7 @@ function dayGaps(input: {
       dockOffBoat += 1;
     } else if (states[0] === undefined) departureAwaiting += 1;
     if (!inAfterDivePopulation(states) && !input.diverRisk(bookingId)) continue;
-    for (const [dive, checkpoint] of checkpoints.entries()) {
-      if (dive === 0) continue;
+    for (const [dive, checkpoint] of afterDives) {
       const state = states[dive];
       population[dive] = (population[dive] ?? 0) + 1;
       const protectedMissing = input.diverProtected(bookingId, checkpoint) === true;
@@ -599,17 +599,12 @@ function dayGaps(input: {
     // A crew-only head count is still a roll call.
     if (states.some((state) => state !== undefined)) anyEvent = true;
     if (!inAfterDivePopulation(states) && !input.crewRisk(personId)) continue;
-    const missingCrew = states.some((state, dive) => {
-      const afterDive = checkpoints[dive];
-      return (
-        dive >= 1 &&
-        state === "not_boarded" &&
-        ((afterDive !== undefined && input.crewProtected(personId, afterDive)) ||
-          !states.slice(dive + 1).includes("boarded"))
-      );
-    });
-    for (const [dive, checkpoint] of checkpoints.entries()) {
-      if (dive === 0) continue;
+    const missingCrew = afterDives.some(
+      ([dive, checkpoint]) =>
+        states[dive] === "not_boarded" &&
+        (input.crewProtected(personId, checkpoint) || !states.slice(dive + 1).includes("boarded")),
+    );
+    for (const [dive, checkpoint] of afterDives) {
       const state = states[dive];
       crewPopulation[dive] = (crewPopulation[dive] ?? 0) + 1;
       const protectedMissing = input.crewProtected(personId, checkpoint) === true;

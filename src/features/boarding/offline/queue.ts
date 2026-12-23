@@ -246,6 +246,7 @@ const SETTLED_STATUSES = ["applied", "duplicate", "rejected"] as const;
 
 function syncResponse(body: unknown): OfflineSyncResponse | null {
   const results = fieldOf(body, "results");
+  // mutation-ok: reading results that are no list throws, and a throw is sync_unreachable too
   if (!Array.isArray(results)) return null;
   return {
     results: results.flatMap(syncResult),
