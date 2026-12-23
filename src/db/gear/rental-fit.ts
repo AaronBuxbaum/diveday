@@ -24,6 +24,7 @@ import {
   toRentableKinds,
 } from "@/lib/gear/rentals";
 import { trimmedOrNull } from "@/lib/platform/text";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import type { PrepDiver } from "@/lib/trips/dive-prep";
 import { verifiedNitroxPersonIds } from "./nitrox";
@@ -457,9 +458,10 @@ export async function applyPaidRentalKindsToFit(
   if (!booking) return false;
   const paid = new Set<string>(paidKinds(booking.paidRentalKinds));
   if (paid.size === 0) return false;
-  const rents = Object.fromEntries(
-    RENTABLE_ITEMS.map((item) => [item.field, paid.has(item.kind)]),
-  ) as Record<RentalFitField, boolean>;
+  const rents = recordFrom(
+    RENTABLE_ITEMS.map((item) => item.field),
+    (field) => RENTABLE_ITEMS.some((item) => item.field === field && paid.has(item.kind)),
+  );
   const profile = await recordRentalFit(db, {
     shopId: input.shopId,
     personId: booking.personId,

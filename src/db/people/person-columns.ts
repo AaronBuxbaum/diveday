@@ -1566,26 +1566,26 @@ export type SingletonPersonTable = Extract<Row, { singleton: true }>["table"];
 
 /** The tables whose bare `person_id` the merge repoints, in order. */
 export function movedPersonTables(): MovedPersonTable[] {
-  return rows.filter((row) => row.merge === "move").map((row) => row.table) as MovedPersonTable[];
+  return rows.filter((row) => row.merge === "move").map((row) => row.table);
 }
 
 /** One-row-per-person tables among them. */
 export function singletonPersonTables(): SingletonPersonTable[] {
-  return rows.filter((row) => "singleton" in row).map((row) => row.table) as SingletonPersonTable[];
+  return rows.filter((row) => "singleton" in row).map((row) => row.table);
 }
 
 /** Staff tables scoped by shop whose rows on either side refuse the merge. */
 export function refusedPersonTables(): { table: RefusedPersonTable; column: string }[] {
-  return rows
-    .filter((row) => row.merge === "refuse" && !("withoutShop" in row))
-    .map((row) => ({ table: row.table as RefusedPersonTable, column: row.column }));
+  return rows.flatMap((row) =>
+    row.merge === "refuse" && !("withoutShop" in row)
+      ? [{ table: row.table, column: row.column }]
+      : [],
+  );
 }
 
 /** Staff tables with no `shop_id` whose rows on either side refuse the merge. */
 export function refusedPersonOnlyTables(): RefusedPersonOnlyTable[] {
-  return rows
-    .filter((row) => "withoutShop" in row)
-    .map((row) => row.table) as RefusedPersonOnlyTable[];
+  return rows.filter((row) => "withoutShop" in row).map((row) => row.table);
 }
 
 /** What erasing the person a row's column names does to it. */

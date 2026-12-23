@@ -136,65 +136,64 @@ export function InboxRow({
   const translation = assisted ? message.assistTranslation : null;
   const translatedFrom = translation ? languageName(message.assistLanguage, locale) : null;
   type Fact = { key: string; node: ReactNode };
-  const facts = (
-    [
-      // The address is on the stranger's row only: for a diver on file the name above already says
-      // who this is, and their address is on their record.
-      message.personId ? null : { key: "from", node: message.fromAddress },
-      // A LATE reply already marked the seat; the seat's own fact says so.
-      message.keywordIntent && !(message.keywordIntent === "late" && seats.some(marked))
-        ? { key: "keyword", node: t(KEYWORD_KEYS[message.keywordIntent]) }
-        : null,
-      assisted && message.assistUrgent && !done
+  const factsOffered: (Fact | null)[] = [
+    // The address is on the stranger's row only: for a diver on file the name above already says
+    // who this is, and their address is on their record.
+    message.personId ? null : { key: "from", node: message.fromAddress },
+    // A LATE reply already marked the seat; the seat's own fact says so.
+    message.keywordIntent && !(message.keywordIntent === "late" && seats.some(marked))
+      ? { key: "keyword", node: t(KEYWORD_KEYS[message.keywordIntent]) }
+      : null,
+    assisted && message.assistUrgent && !done
+      ? {
+          key: "urgent",
+          node: <span className="font-medium text-danger">{t("assistsFront.inbox.urgent")}</span>,
+        }
+      : null,
+    intent ? { key: "intent", node: t(INTENT_KEYS[intent]) } : null,
+    ...seats.flatMap((seat): (Fact | null)[] => [
+      {
+        key: `seat-${seat.bookingId}`,
+        node: (
+          // Above the row's stretched door (`z-0`), so it takes its own tap.
+          <Link
+            href={`${seatHref(seat)}#booking-${seat.bookingId}`}
+            className={`${tapTargetLinkClass} relative z-10 font-medium text-primary hover:underline`}
+          >
+            {t("inbox.seat", { trip: seat.title, when: when(seat) })}
+          </Link>
+        ),
+      },
+      // **What the roster's Move will refuse**: an Ask to move on a party lead's seat or a
+      // buddy-teamed one, said before the desk opens the roster and is refused there.
+      seat.moveRefusal
         ? {
-            key: "urgent",
-            node: <span className="font-medium text-danger">{t("assistsFront.inbox.urgent")}</span>,
+            key: `refusal-${seat.bookingId}`,
+            node:
+              seat.moveRefusal.kind === "leads_party"
+                ? t("inbox.moveRefusal.leadsParty", { count: seat.moveRefusal.partySize })
+                : t("inbox.moveRefusal.onBuddyTeam"),
           }
         : null,
-      intent ? { key: "intent", node: t(INTENT_KEYS[intent]) } : null,
-      ...seats.flatMap((seat): (Fact | null)[] => [
-        {
-          key: `seat-${seat.bookingId}`,
-          node: (
-            // Above the row's stretched door (`z-0`), so it takes its own tap.
-            <Link
-              href={`${seatHref(seat)}#booking-${seat.bookingId}`}
-              className={`${tapTargetLinkClass} relative z-10 font-medium text-primary hover:underline`}
-            >
-              {t("inbox.seat", { trip: seat.title, when: when(seat) })}
-            </Link>
-          ),
-        },
-        // **What the roster's Move will refuse**: an Ask to move on a party lead's seat or a
-        // buddy-teamed one, said before the desk opens the roster and is refused there.
-        seat.moveRefusal
-          ? {
-              key: `refusal-${seat.bookingId}`,
-              node:
-                seat.moveRefusal.kind === "leads_party"
-                  ? t("inbox.moveRefusal.leadsParty", { count: seat.moveRefusal.partySize })
-                  : t("inbox.moveRefusal.onBuddyTeam"),
-            }
-          : null,
-        seat.runningLateAt
-          ? {
-              key: `late-${seat.bookingId}`,
-              node: severalLate
-                ? t("inbox.late.markedFor", {
-                    trip: seat.title,
-                    time: formatTime(seat.runningLateAt, locale, timezone),
-                  })
-                : t("inbox.late.marked", {
-                    time: formatTime(seat.runningLateAt, locale, timezone),
-                  }),
-            }
-          : null,
-      ]),
-      message.mediaCount > 0
-        ? { key: "media", node: t("inbox.attachments", { count: message.mediaCount }) }
+      seat.runningLateAt
+        ? {
+            key: `late-${seat.bookingId}`,
+            node: severalLate
+              ? t("inbox.late.markedFor", {
+                  trip: seat.title,
+                  time: formatTime(seat.runningLateAt, locale, timezone),
+                })
+              : t("inbox.late.marked", {
+                  time: formatTime(seat.runningLateAt, locale, timezone),
+                }),
+          }
         : null,
-    ] as (Fact | null)[]
-  ).filter((fact): fact is Fact => fact !== null);
+    ]),
+    message.mediaCount > 0
+      ? { key: "media", node: t("inbox.attachments", { count: message.mediaCount }) }
+      : null,
+  ];
+  const facts = factsOffered.filter((fact): fact is Fact => fact !== null);
 
   return (
     <LedgerRow

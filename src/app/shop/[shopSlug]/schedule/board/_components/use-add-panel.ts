@@ -52,17 +52,15 @@ export function useAddPanel({
   // a shore-and-pool operation must not be able to put a departure on a hull it has told us it does
   // not have, and its form should open on the mode it does run rather than on one it has to change
   // away from every time.
-  const offeredModes: DiveMode[] = useMemo(
-    () =>
-      options
-        ? ([
-            options.hasBoatDiving ? "boat" : null,
-            options.hasShoreDiving ? "shore" : null,
-            options.hasPoolDiving ? "pool" : null,
-          ].filter(Boolean) as DiveMode[])
-        : ["boat"],
-    [options],
-  );
+  const offeredModes: DiveMode[] = useMemo(() => {
+    if (!options) return ["boat"];
+    const modes: (DiveMode | null)[] = [
+      options.hasBoatDiving ? "boat" : null,
+      options.hasShoreDiving ? "shore" : null,
+      options.hasPoolDiving ? "pool" : null,
+    ];
+    return modes.filter((mode) => mode !== null);
+  }, [options]);
   const defaultMode: DiveMode = offeredModes[0] ?? "boat";
   const [diveMode, setDiveMode] = useState<DiveMode>(defaultMode);
   // The options arrive after first paint, so a shop whose first offered mode is

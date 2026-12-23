@@ -1,9 +1,10 @@
-import { and, eq, inArray, notInArray, or, type SQL } from "drizzle-orm";
+import { and, eq, inArray, notInArray, type SQL } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { refuseEncounteredDockSightings } from "@/db/demo/demo-sighting-guard";
 import { clearCompletedDemoPhotoObligations } from "@/db/demo/private-photo-demo-guard";
 import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
+import { allOf, anyOf } from "@/db/platform/conditions";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import {
   authVerifications,
@@ -152,14 +153,14 @@ export async function clearDemoSchedule(
   await deleteShopRows(db, shopId, (name, rows) => {
     if (name in RESET_KEEPS) return null;
     if (name === "capabilities") {
-      return or(
-        and(
+      return anyOf(
+        allOf(
           eq(capabilities.shopId, shopId),
           notInArray(capabilities.purpose, keptCapabilityPurposes()),
         ),
         inArray(capabilities.personId, purge.personIds),
         inArray(capabilities.userAccountId, purge.accountIds),
-      ) as SQL;
+      );
     }
     if (name in RESET_PERSON_SCOPED) return purgedRows(name, purge);
     return rows;
@@ -304,13 +305,13 @@ function purgedRows(name: string, purge: DemoPurge): SQL {
   const columns = getTableConfig(shopTable(name).table).columns;
   const ids = { person: purge.personIds, account: purge.accountIds };
   const purgedBy = Object.entries(RESET_PERSON_SCOPED[name]?.purgedBy ?? {});
-  return or(
-    ...purgedBy.map(([columnName, kind]) => {
-      const column = columns.find((candidate) => candidate.name === columnName);
-      if (!column) throw new Error(`reset: ${name} has no ${columnName}`);
-      return inArray(column, ids[kind]);
-    }),
-  ) as SQL;
+  const [first, ...rest] = purgedBy.map(([columnName, kind]) => {
+    const column = columns.find((candidate) => candidate.name === columnName);
+    if (!column) throw new Error(`reset: ${name} has no ${columnName}`);
+    return inArray(column, ids[kind]);
+  });
+  if (!first) throw new Error(`reset: ${name} names no column to purge by`);
+  return anyOf(first, ...rest);
 }
 
 async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promise<void> {
@@ -341,9 +342,7 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
         .select({ id: peopleWithRemoved.id, email: peopleWithRemoved.email })
         .from(includingRemoved(peopleWithRemoved))
         .where(eq(peopleWithRemoved.shopId, shopId))
-    )
-      .filter((person) => person.email)
-      .map((person) => [person.email as string, person.id]),
+    ).flatMap(({ id, email }) => (email ? [[email, id] as const] : [])),
   );
 
   const missing = staffDefs.filter((s) => !idByAddress.has(addressFor(s.local)));
@@ -360,7 +359,9 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
         })),
       )
       .returning({ id: peopleWithRemoved.id, email: peopleWithRemoved.email });
-    for (const person of restored) idByAddress.set(person.email as string, person.id);
+    for (const { id, email } of restored) {
+      if (email) idByAddress.set(email, id);
+    }
     // The same shift the stable seed gives every one of them. Without it the
     // repair leaves a person on the roster and off the rostering surface, which
     // is a different wrong answer from the one it just fixed — and the reset

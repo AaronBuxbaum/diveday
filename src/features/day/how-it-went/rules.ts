@@ -192,20 +192,21 @@ function sortedBeforeBoarding(input: HowItWentInput, dockTaken: boolean): HowItW
     const dock = diver.rollCall.find((result) => result.checkpoint === "departure");
     if (dock?.label !== "boarded" || !dock.occurredAt) continue;
     const boardedAt = ms(dock.occurredAt);
-    const before = (at: string | Date | null | undefined): at is string | Date =>
+    const before = <At extends string | Date>(at: At | null | undefined): at is At =>
       !!at && ms(at) >= span.from.getTime() && ms(at) <= boardedAt;
     const fixes: HowItWentFix[] = [];
     if (diver.waiver?.state === "complete" && before(diver.waiver.signedAt)) {
-      fixes.push({ kind: "waiver", at: diver.waiver.signedAt as string });
+      fixes.push({ kind: "waiver", at: diver.waiver.signedAt });
     }
     const cards = diver.certificationsAtCapture ?? diver.certifications;
     const cardAt = cards
-      .filter((card) => card.status === "verified" && before(card.reviewedAt))
-      .map((card) => card.reviewedAt as string)
+      .flatMap(({ status, reviewedAt }) =>
+        status === "verified" && before(reviewedAt) ? [reviewedAt] : [],
+      )
       .sort()[0];
     if (cardAt) fixes.push({ kind: "card", at: cardAt });
     const fit = input.fitStatedAt.get(diver.bookingId);
-    if (before(fit)) fixes.push({ kind: "rentalFit", at: (fit as Date).toISOString() });
+    if (before(fit)) fixes.push({ kind: "rentalFit", at: fit.toISOString() });
     if (fixes.length > 0) {
       fixes.sort((a, b) => a.at.localeCompare(b.at));
       sorted.push({ name: diver.fullName, fixes });

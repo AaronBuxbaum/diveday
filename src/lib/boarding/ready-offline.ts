@@ -2,6 +2,8 @@
  * Keep this diver's trip-prep page on their phone (`src/worker/ready-page-cache.ts`), scoped to
  * `/ready/`, never `/`. Silent by design: any failure leaves the page as it was online.
  */
+import { isRecord } from "@/lib/platform/unknown-value";
+
 const READY_WORKER_SCOPE = "/ready/";
 
 /** The Cache Storage cache that holds the one kept copy (`src/worker/ready-page-cache.ts`). */
@@ -33,14 +35,13 @@ export type ReadySnapshot = {
 
 /** The snapshot in `value`, or null when anything about its shape is off. */
 export function parseReadySnapshot(value: unknown): ReadySnapshot | null {
-  if (typeof value !== "object" || value === null) return null;
-  const { generatedAt, keepUntil, saved, unverified, rollback, staleNotice } = value as Record<
-    string,
-    unknown
-  >;
+  if (!isRecord(value)) return null;
+  const { generatedAt, keepUntil, saved, unverified, rollback, staleNotice } = value;
   if (
+    typeof generatedAt !== "number" ||
     !Number.isSafeInteger(generatedAt) ||
-    (generatedAt as number) <= 0 ||
+    generatedAt <= 0 ||
+    typeof keepUntil !== "number" ||
     !Number.isSafeInteger(keepUntil) ||
     typeof saved !== "string" ||
     typeof unverified !== "string" ||
@@ -50,8 +51,8 @@ export function parseReadySnapshot(value: unknown): ReadySnapshot | null {
     return null;
   }
   return {
-    generatedAt: generatedAt as number,
-    keepUntil: keepUntil as number,
+    generatedAt,
+    keepUntil,
     saved,
     unverified,
     rollback,

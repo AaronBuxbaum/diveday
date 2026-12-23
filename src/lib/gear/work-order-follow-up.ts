@@ -56,7 +56,7 @@ export function customerGearDueDates(piece: {
 }): CustomerGearDueDate[] {
   return customerDueFields(piece.kind).flatMap((field) => {
     const dueOn = piece[field];
-    return dueOn ? [{ clock: DUE_FIELD_CLOCK[field], dueOn: dueOn as CalendarDate }] : [];
+    return dueOn ? [{ clock: DUE_FIELD_CLOCK[field], dueOn }] : [];
   });
 }
 

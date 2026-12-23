@@ -1,5 +1,6 @@
 import { isManagedStorageUrl } from "@/lib/platform/blob-host";
 import { unguardFormula } from "@/lib/platform/csv-formula";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   MAX_IMPORT_BYTES,
   MAX_IMPORT_CELL_LENGTH,
@@ -224,7 +225,7 @@ function finiteNumber(value: string | null): number | null {
 }
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T | null {
-  return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
+  return isOneOf(allowed, value) ? value : null;
 }
 
 /**
@@ -374,18 +375,17 @@ export function prepareDiveSiteImport(
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
     return { rows: [], unknownColumns: [], fatal: "cell_too_long" };
 
-  const known = new Set<string>(DIVE_SITE_IMPORT_COLUMNS);
   const indexes = new Map<Column, number>();
   const unknownColumns: string[] = [];
   header.forEach((raw, index) => {
     const name = normalizeImportKey(raw);
     if (!name) return;
-    if (!known.has(name)) {
+    if (!isOneOf(DIVE_SITE_IMPORT_COLUMNS, name)) {
       unknownColumns.push(raw.trim() || name);
       return;
     }
     // First wins on a duplicated column, the way every other reader here does.
-    if (!indexes.has(name as Column)) indexes.set(name as Column, index);
+    if (!indexes.has(name)) indexes.set(name, index);
   });
   if (unknownColumns.length > 0) return { rows: [], unknownColumns, fatal: "unknown_columns" };
   if (!indexes.has("name")) return { rows: [], unknownColumns, fatal: "no_name_column" };
@@ -610,17 +610,16 @@ export function prepareDiveSiteCreaturesImport(csv: string): PreparedDiveSiteCre
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
     return { rows: [], unknownColumns: [], fatal: "cell_too_long" };
 
-  const known = new Set<string>(DIVE_SITE_CREATURE_IMPORT_COLUMNS);
   const indexes = new Map<CreatureColumn, number>();
   const unknownColumns: string[] = [];
   header.forEach((raw, index) => {
     const name = normalizeImportKey(raw);
     if (!name) return;
-    if (!known.has(name)) {
+    if (!isOneOf(DIVE_SITE_CREATURE_IMPORT_COLUMNS, name)) {
       unknownColumns.push(raw.trim() || name);
       return;
     }
-    if (!indexes.has(name as CreatureColumn)) indexes.set(name as CreatureColumn, index);
+    if (!indexes.has(name)) indexes.set(name, index);
   });
   if (unknownColumns.length > 0) return { rows: [], unknownColumns, fatal: "unknown_columns" };
   if (!indexes.has("catalog_slug") || !indexes.has("dive_site_id"))

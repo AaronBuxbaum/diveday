@@ -44,10 +44,10 @@ export function monthGridWeeks(
 
 /** The week opens on Sunday or Monday, as the reader's locale has it. */
 export function weekStartsOnFor(locale: string): 0 | 1 {
-  const info = new Intl.Locale(locale) as Intl.Locale & {
+  const info: Intl.Locale & {
     getWeekInfo?: () => { firstDay: number };
     weekInfo?: { firstDay: number };
-  };
+  } = new Intl.Locale(locale);
   const firstDay = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay;
   return firstDay === 1 ? 1 : 0;
 }

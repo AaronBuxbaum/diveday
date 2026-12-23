@@ -1,6 +1,7 @@
 // i18n-exempt-file: pure SVG artwork — every node is aria-hidden path data,
 // no words; a control that needs a name gets it from its own label.
 import type { ReactNode } from "react";
+import { keysOf } from "@/lib/platform/typed-record";
 
 export type DisclosureCaretDirection = "right" | "down";
 export type WaiverActionIconName = "email" | "text" | "link" | "paper";
@@ -366,25 +367,18 @@ export function DiveDayIcon<N extends DiveDaySharedIconName>({
   trim?: [N] extends [TrimmableIconName] ? boolean : never;
 }) {
   const isCaret = name === "caret";
+  const trimmable = trim ? keysOf(TRIM_X).find((known) => known === name) : undefined;
   const isEmpty = name === "empty";
   const isMark = name.startsWith("waiver-mark-");
   const stroke = isMark ? 2.4 : isCaret ? 2.5 : isEmpty ? EMPTY_STROKE : strokeWidth;
   return (
     <DiveDayGlyph
-      viewBox={
-        trim && name in TRIM_X
-          ? trimmedViewBox(TRIM_X[name as TrimmableIconName], stroke)
-          : ICON_VIEWBOX[name]
-      }
+      viewBox={trimmable ? trimmedViewBox(TRIM_X[trimmable], stroke) : ICON_VIEWBOX[name]}
       stroke={stroke}
       inked={name !== "info"}
       className={className}
     >
-      {isCaret ? (
-        <path d={CARET_PATHS[direction]} />
-      ) : (
-        SHARED_ICON_PATHS[name as Exclude<DiveDaySharedIconName, "caret">]
-      )}
+      {name === "caret" ? <path d={CARET_PATHS[direction]} /> : SHARED_ICON_PATHS[name]}
     </DiveDayGlyph>
   );
 }

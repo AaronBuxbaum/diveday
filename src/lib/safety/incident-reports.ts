@@ -1,4 +1,5 @@
 import { can, isStaff, type Role } from "@/lib/accounts/authz";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * **An incident report's rules, without a database** (ADR
@@ -177,15 +178,15 @@ export function yesNo(value: FormValue): boolean | null {
 /** A code from a fixed list, or null for anything else, blank included. */
 function oneOf<T extends string>(list: readonly T[], value: FormValue): T | null {
   const code = text(value);
-  return code !== null && (list as readonly string[]).includes(code) ? (code as T) : null;
+  return code !== null && isOneOf(list, code) ? code : null;
 }
 
 function isHandoverKind(value: string): value is IncidentHandoverKind {
-  return (INCIDENT_HANDOVER_KINDS as readonly string[]).includes(value);
+  return isOneOf(INCIDENT_HANDOVER_KINDS, value);
 }
 
 export function isIncidentInvolvement(value: unknown): value is IncidentInvolvement {
-  return (INCIDENT_INVOLVEMENTS as readonly unknown[]).includes(value);
+  return isOneOf(INCIDENT_INVOLVEMENTS, value);
 }
 
 /**

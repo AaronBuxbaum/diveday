@@ -1,7 +1,9 @@
+import { isOfflineManifestPayload } from "@/lib/boarding/offline-manifest-shapes";
 import type {
   OfflineManifestPayload,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 type Tenant = { shopSlug: string; round: number };
 
@@ -44,9 +46,10 @@ export async function readReviewContext(
     { cache: "no-store" },
   );
   if (!response.ok) throw new Error("review unavailable");
-  const body = (await response.json()) as { current?: OfflineManifestPayload };
+  const body: unknown = await response.json();
   await stillCurrent();
-  if (!body.current || body.current.shop.slug !== tenant.shopSlug)
+  const current = fieldOf(body, "current");
+  if (!isOfflineManifestPayload(current) || current.shop.slug !== tenant.shopSlug)
     throw new Error("tenant changed");
-  return body.current;
+  return current;
 }

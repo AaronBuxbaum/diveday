@@ -94,7 +94,7 @@ export function withStatementTiming<Client extends object>(
       if (typeof value !== "function") return value;
       if (property === "query") {
         return (...args: unknown[]) => {
-          const send = () => Reflect.apply(value, target, args) as Promise<unknown>;
+          const send = (): Promise<unknown> => Reflect.apply(value, target, args);
           const chainable = options.serialize && typeof args[args.length - 1] !== "function";
           return timeStatement(chainable ? () => queued(send) : send);
         };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
 import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
+import { record, text } from "@/test/narrow";
 import { AGENCY_CHECKS, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
 import {
   CHECK_REQUEST_TYPE,
@@ -435,12 +436,10 @@ describe("the extension's copy of the protocol", () => {
   });
 
   it("processes with the agencies the app offers, each on a site the manifest names", () => {
-    const { PROCESSING } = extension as unknown as {
-      PROCESSING: Record<string, { url: string }>;
-    };
-    expect(Object.keys(PROCESSING).sort()).toEqual([...PROCESSING_AGENCIES].sort());
-    for (const { url } of Object.values(PROCESSING)) {
-      expect(manifest.host_permissions).toContain(`${new URL(url).origin}/*`);
+    const processing = record(extension.PROCESSING);
+    expect(Object.keys(processing).sort()).toEqual([...PROCESSING_AGENCIES].sort());
+    for (const site of Object.values(processing)) {
+      expect(manifest.host_permissions).toContain(`${new URL(text(record(site).url)).origin}/*`);
     }
   });
 

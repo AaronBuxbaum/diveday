@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * One process at a time on a file-backed PGlite directory.
@@ -146,7 +147,7 @@ function defaultDeps(): LockDeps {
         return true;
       } catch (error) {
         // EPERM means it exists and belongs to somebody else — still running.
-        return (error as NodeJS.ErrnoException).code === "EPERM";
+        return fieldOf(error, "code") === "EPERM";
       }
     },
     startToken: (pid) => processStartToken(pid),

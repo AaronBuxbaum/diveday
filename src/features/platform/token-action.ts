@@ -160,8 +160,11 @@ export function defineTokenAction<
   Bound extends z.ZodType,
   Opened,
   Schema extends z.ZodType = z.ZodObject<Record<string, never>>,
->(spec: TokenSpec<Bound, Opened, Schema, TokenLanding>): TokenAction<Bound> {
-  const action = async (...args: unknown[]): Promise<never> => {
+>(spec: TokenSpec<Bound, Opened, Schema, TokenLanding>): TokenAction<Bound>;
+export function defineTokenAction<Bound extends z.ZodType, Opened>(
+  spec: TokenSpec<Bound, Opened, z.ZodType, TokenLanding>,
+): (...args: unknown[]) => Promise<never> {
+  return async (...args: unknown[]): Promise<never> => {
     const opening = await openDoor(spec, args);
     if (!opening.ok) return leave("answer" in opening ? opening.answer : opening.landing);
     const { opened, request, parsed } = opening;
@@ -169,9 +172,8 @@ export function defineTokenAction<
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
       return leave(spec.invalid(opened, parsed.fields, request));
     }
-    return leave(await spec.run(opened, parsed.data as z.output<Schema>, request));
+    return leave(await spec.run(opened, parsed.data, request));
   };
-  return action as TokenAction<Bound>;
 }
 
 export function defineTokenAnswer<
@@ -186,8 +188,15 @@ export function defineTokenAnswer<
     readonly closed?: (landing: TokenLanding) => Answer;
     readonly failed?: { readonly action: string; readonly answer: () => Answer };
   },
-): TokenAnswerAction<Answer, Bound, T> {
-  const action = async (...args: unknown[]): Promise<Answer> => {
+): TokenAnswerAction<Answer, Bound, T>;
+export function defineTokenAnswer<Answer, Bound extends z.ZodType, Opened>(
+  spec: TokenSpec<Bound, Opened, z.ZodType, Answer> & {
+    readonly takes?: Takes;
+    readonly closed?: (landing: TokenLanding) => Answer;
+    readonly failed?: { readonly action: string; readonly answer: () => Answer };
+  },
+): (...args: unknown[]) => Promise<Answer> {
+  return async (...args: unknown[]): Promise<Answer> => {
     const opening = await openDoor(spec, args);
     if (!opening.ok) {
       if ("answer" in opening) return opening.answer;
@@ -198,8 +207,7 @@ export function defineTokenAnswer<
       if (!spec.invalid) throw new Error(`form refused: ${parsed.fields.join(", ")}`);
       return spec.invalid(opened, parsed.fields, request);
     }
-    const work = () => spec.run(opened, parsed.data as z.output<Schema>, request);
+    const work = () => spec.run(opened, parsed.data, request);
     return spec.failed ? answerOrRecord(spec.failed.action, work, spec.failed.answer) : work();
   };
-  return action as TokenAnswerAction<Answer, Bound, T>;
 }

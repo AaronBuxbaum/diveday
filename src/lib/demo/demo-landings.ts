@@ -1,4 +1,5 @@
 import { staffDestinationGates } from "@/lib/accounts/authz";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   type StaffDestinationId,
   staffDestination,
@@ -42,11 +43,9 @@ export const DEMO_LANDINGS = [
 
 export type DemoLanding = (typeof DEMO_LANDINGS)[number];
 
-const LANDINGS = new Set<string>(DEMO_LANDINGS);
-
 /** A posted `landing` field, held to the list; `null` for anything else. */
 export function demoLandingFrom(value: unknown): DemoLanding | null {
-  return typeof value === "string" && LANDINGS.has(value) ? (value as DemoLanding) : null;
+  return isOneOf(DEMO_LANDINGS, value) ? value : null;
 }
 
 /**

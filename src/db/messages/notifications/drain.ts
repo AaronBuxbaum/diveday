@@ -17,7 +17,6 @@ import {
   type NotificationRetrySummary,
   rearmLostFlySafePayload,
   requeueExpiredNotificationClaims,
-  reviveQueuedNotification,
   switchedOffSinceQueued,
   terminalizeStaleRetry,
 } from "./drain-checks";
@@ -185,14 +184,13 @@ export async function drainNotificationRetries(
     // would be due on every invocation rather than once a day, and two
     // overlapping cron runs could burn two of the fourteen passes the bound
     // above counts in wall-clock days.
-    const opened = openQueuedPayload(candidate.payloadSealed, key);
-    if (!opened) {
+    const notification = openQueuedPayload(candidate.payloadSealed, key);
+    if (!notification) {
       await parkUnreadableQueuedPayload(db, claimed);
       summary.failed += 1;
       continue;
     }
 
-    const notification = reviveQueuedNotification(opened);
     const payloadBookingId = queuedSeatId(notification);
     if (
       (payloadBookingId &&

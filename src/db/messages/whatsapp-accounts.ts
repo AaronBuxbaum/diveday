@@ -230,18 +230,11 @@ const CLAIM_BOUNDS = [
   sql`set local idle_in_transaction_session_timeout = '45s'`,
 ];
 
-/** Rows out of a `tx.execute` result, whichever shape the driver returned. */
-function executedRows<T>(result: unknown): T[] {
-  if (Array.isArray(result)) return result as T[];
-  const rows = (result as { rows?: unknown })?.rows;
-  return Array.isArray(rows) ? (rows as T[]) : [];
-}
-
 async function tryTransactionLock(tx: DbExecutor, key: string): Promise<boolean> {
-  const result = await tx.execute(
+  const result = await tx.execute<{ locked: boolean }>(
     sql`select pg_try_advisory_xact_lock(hashtext(${key})) as locked`,
   );
-  return executedRows<{ locked: boolean }>(result)[0]?.locked === true;
+  return result.rows[0]?.locked === true;
 }
 
 /** Age past which another shop's claim deletes a parked row holding the number (measured from `updated_at`). */

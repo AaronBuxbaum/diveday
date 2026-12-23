@@ -309,28 +309,29 @@ export async function seedCertGates(
     })),
   );
 
+  type CrewRow = { tripId: string; personId: string; tripRole: TripAssignmentRole };
   await shopCrew(db, shopId).values(
-    insertedTrips.flatMap((trip) => {
+    insertedTrips.flatMap((trip): CrewRow[] => {
       if (trip.courseId) {
         return [
-          { tripId: trip.id, personId: instructorId, tripRole: "instructor" as TripAssignmentRole },
+          { tripId: trip.id, personId: instructorId, tripRole: "instructor" as const },
           // The owner, not the captain — see `ownerId` above. A course session
           // still has somebody driving it, which is the thing the seeded
           // roster is careful about (`trips.ts`: "a boat with nobody
           // driving it").
-          { tripId: trip.id, personId: ownerId, tripRole: "captain" as TripAssignmentRole },
+          { tripId: trip.id, personId: ownerId, tripRole: "captain" as const },
         ];
       }
       return [
         ...(captainId
-          ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as TripAssignmentRole }]
+          ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as const }]
           : []),
         ...(divemasterId
           ? [
               {
                 tripId: trip.id,
                 personId: divemasterId,
-                tripRole: "divemaster" as TripAssignmentRole,
+                tripRole: "divemaster" as const,
               },
             ]
           : []),

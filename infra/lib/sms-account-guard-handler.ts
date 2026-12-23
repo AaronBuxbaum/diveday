@@ -24,6 +24,13 @@ export type NumberCapability = (typeof NUMBER_CAPABILITIES)[number];
 export const UPDATE_BATCH_SIZE = 100;
 
 type CountryRuleSet = Record<string, { ProtectStatus?: string }>;
+function isCountryRuleSet(value: unknown): value is CountryRuleSet {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.values(value).every((rule) => typeof rule === "object" && rule !== null)
+  );
+}
 type CountryRuleUpdates = Record<string, { ProtectStatus: "ALLOW" | "BLOCK" }>;
 
 /**
@@ -85,22 +92,26 @@ export async function applySmsAccountGuard(event: GuardEvent, send: Send) {
     MonthlyLimit: Number(props.MonthlySpendLimitUsd),
   });
 
-  const created = !isProtectConfigurationId(event.PhysicalResourceId);
-  const protectConfigurationId = created
-    ? String(
-        (await send("CreateProtectConfiguration", { DeletionProtectionEnabled: false }))
-          .ProtectConfigurationId,
-      )
-    : (event.PhysicalResourceId as string);
+  const existing = isProtectConfigurationId(event.PhysicalResourceId)
+    ? event.PhysicalResourceId
+    : null;
+  const created = existing === null;
+  const protectConfigurationId =
+    existing ??
+    String(
+      (await send("CreateProtectConfiguration", { DeletionProtectionEnabled: false }))
+        .ProtectConfigurationId,
+    );
 
   try {
     for (const capability of NUMBER_CAPABILITIES) {
-      const { CountryRuleSet = {} } = await send("GetProtectConfigurationCountryRuleSet", {
+      const { CountryRuleSet: current = {} } = await send("GetProtectConfigurationCountryRuleSet", {
         ProtectConfigurationId: protectConfigurationId,
         NumberCapability: capability,
       });
+      if (!isCountryRuleSet(current)) throw new Error("sms guard: unreadable country rules");
       for (const updates of countryRuleUpdates(
-        CountryRuleSet as CountryRuleSet,
+        current,
         allowedFor(capability, props.AllowedSmsCountries),
       )) {
         await send("UpdateProtectConfigurationCountryRuleSet", {

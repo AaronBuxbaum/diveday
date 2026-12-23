@@ -3,7 +3,12 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useDirtySections } from "@/components/editor/EditorRail";
 import { useHydrated } from "@/components/use-hydrated";
-import { type FormControlSnapshot, snapshotFormControls } from "./form-control-snapshot";
+import {
+  type FormControlSnapshot,
+  isFormControl,
+  isFormControlSnapshot,
+  snapshotFormControls,
+} from "./form-control-snapshot";
 
 /** One control's state as the writer left it, addressed by name and position. */
 /**
@@ -40,8 +45,9 @@ function liveDraft(storageKey: string): FormControlSnapshot[] | null {
   try {
     const stored = window.sessionStorage.getItem(storageKey);
     if (!stored) return null;
-    const saved = JSON.parse(stored) as FormControlSnapshot[];
-    if (!Array.isArray(saved)) return null;
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return null;
+    const saved = parsed.filter(isFormControlSnapshot);
     const typedAgainst = saved.find(
       (field) => field.name === "expectedVersion" && field.index === 0,
     )?.value;
@@ -61,9 +67,8 @@ function liveDraft(storageKey: string): FormControlSnapshot[] | null {
 function restore(form: HTMLFormElement, saved: FormControlSnapshot[]): number {
   const seen = new Map<string, number>();
   let changed = 0;
-  for (const element of Array.from(form.elements)) {
-    const field = element as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-    if (!field.name || neverRestored(field.name)) continue;
+  for (const field of Array.from(form.elements)) {
+    if (!isFormControl(field) || !field.name || neverRestored(field.name)) continue;
     if (field instanceof HTMLInputElement && field.type === "file") continue;
     const index = seen.get(field.name) ?? 0;
     seen.set(field.name, index + 1);
@@ -222,12 +227,12 @@ export function UnsavedChangesGuard({
         ref={wrapper}
         data-hydrated={hydrated ? "true" : undefined}
         onInputCapture={(event) => {
-          formEl.current = (event.target as HTMLElement).closest("form");
+          formEl.current = event.target instanceof Element ? event.target.closest("form") : null;
           setDirty(true);
           scheduleSave();
         }}
         onChangeCapture={(event) => {
-          formEl.current = (event.target as HTMLElement).closest("form");
+          formEl.current = event.target instanceof Element ? event.target.closest("form") : null;
           setDirty(true);
           scheduleSave();
         }}

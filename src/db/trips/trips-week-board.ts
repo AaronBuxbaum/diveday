@@ -12,6 +12,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { shiftWeek, weekDates } from "@/lib/crew-and-boats/week-board";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -154,9 +155,7 @@ export async function weekBoard(
   // Every column exists whether or not anything sails in it: an empty cell is
   // the information the grid is for, and a caller that had to invent the gaps
   // would be re-deriving the calendar this query already knows.
-  const days: Record<CalendarDate, WeekBoardEntry[]> = Object.fromEntries(
-    dayIsos.map((iso) => [iso, [] as WeekBoardEntry[]]),
-  );
+  const days: Record<CalendarDate, WeekBoardEntry[]> = recordFrom(dayIsos, () => []);
 
   // Overlap, not containment: a course that met on Sunday and meets again on
   // Monday belongs to both weeks. The join is on the meeting windows rather

@@ -14,12 +14,12 @@ type ManifestMessages = {
 
 export function manifestTranslatorOver(
   locale: DiverLocale,
-  messages: object,
+  messages: ManifestMessages,
   fallback: object = messages,
 ) {
   return createTranslator({
     locale,
-    messages: messages as ManifestMessages,
+    messages,
     onError: translatorOnError,
     getMessageFallback: ({ key }) => messageFallback(fallback, key),
   });

@@ -74,10 +74,7 @@ function issueValues(
 ): Record<string, string | number> {
   if (!params) return {};
   const { field, ...rest } = params;
-  const values = field
-    ? { ...rest, field: t(`settings.import.wizard.fieldLabels.${field}`) }
-    : rest;
-  return values as Record<string, string | number>;
+  return field ? { ...rest, field: t(`settings.import.wizard.fieldLabels.${field}`) } : rest;
 }
 
 export const PREVIEW_LIMIT = 60;

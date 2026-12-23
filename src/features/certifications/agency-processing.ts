@@ -17,6 +17,7 @@ import {
   type ProcessingQuery,
 } from "@/lib/certifications/cert-check-extension";
 import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
 
@@ -32,7 +33,7 @@ export const CARD_KINDS = ["level", "nitrox", "specialty"] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
 export function isCardKind(value: unknown): value is CardKind {
-  return typeof value === "string" && (CARD_KINDS as readonly string[]).includes(value);
+  return isOneOf(CARD_KINDS, value);
 }
 
 /** What the card certifies, as codes for its line on the list. */

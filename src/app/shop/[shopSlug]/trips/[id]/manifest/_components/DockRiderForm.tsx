@@ -15,6 +15,7 @@ import {
   FormStatus,
 } from "@/components/ui/form";
 import { fill } from "@/i18n/fill";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { DockRiderState } from "../dock-rider-actions";
 
 export type DockRiderCopy = {
@@ -50,9 +51,8 @@ export type DockRiderCopy = {
 };
 
 function refusalText(copy: DockRiderCopy, reason: string): string {
-  return Object.hasOwn(copy.refusals, reason)
-    ? copy.refusals[reason as keyof DockRiderCopy["refusals"]]
-    : copy.refusals.other;
+  const known = keysOf(copy.refusals).find((candidate) => candidate === reason);
+  return known ? copy.refusals[known] : copy.refusals.other;
 }
 
 /**

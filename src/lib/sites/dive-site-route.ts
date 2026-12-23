@@ -26,6 +26,7 @@
  */
 
 import { safeJson } from "@/lib/platform/safe-json";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 /** One waypoint, as a percentage of the satellite frame. */
 export type RoutePoint = { x: number; y: number };
@@ -72,8 +73,8 @@ export function parseRoutePoints(raw: unknown): RoutePoint[] {
   const points: RoutePoint[] = [];
   for (const entry of list) {
     if (points.length >= MAX_ROUTE_POINTS) break;
-    if (typeof entry !== "object" || entry === null) continue;
-    const { x, y } = entry as { x?: unknown; y?: unknown };
+    if (!isRecord(entry)) continue;
+    const { x, y } = entry;
     if (typeof x !== "number" || typeof y !== "number") continue;
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     points.push({ x: clampCoordinate(x), y: clampCoordinate(y) });

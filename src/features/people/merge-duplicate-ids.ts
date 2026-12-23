@@ -47,7 +47,7 @@ export async function listDiverMergeDuplicateIds(
             or other.name_key = page.name_key)
      where page.id in ${pageIds}
   `);
-  const rows = (Array.isArray(result) ? result : (result.rows ?? [])) as PairRow[];
+  const rows = Array.isArray(result) ? result : (result.rows ?? []);
   const duplicateIds = new Set<string>();
   for (const row of rows) {
     const page = {

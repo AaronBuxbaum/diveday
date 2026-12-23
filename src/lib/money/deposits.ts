@@ -104,7 +104,7 @@ export function checkoutSeatTerms(
       const seat = seatCheckoutCharge(trip, null, type);
       return [
         {
-          type: type as NonDiverParticipantType,
+          type,
           fareCents,
           depositCents: seat?.isDeposit ? seat.amountCents : null,
         },

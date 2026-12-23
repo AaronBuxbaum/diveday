@@ -74,7 +74,7 @@ describe("takeSeedLock", () => {
   it("holds an advisory lock for the life of the transaction, and no longer", async () => {
     const db = await unseededTestDb();
     const advisoryLocks = async (executor: Pick<typeof db, "execute">) => {
-      const result = await executor.execute(
+      const result = await executor.execute<{ n: number }>(
         sql`select count(*)::int as n from pg_locks where locktype = 'advisory'`,
       );
       return (result.rows[0] as { n: number }).n;

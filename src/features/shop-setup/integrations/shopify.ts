@@ -5,6 +5,7 @@ import { type RentalPricing, toRentableKinds } from "@/lib/gear/rentals";
 import { minorToMajor, toShopCurrency } from "@/lib/money/money";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { escapeHtml } from "@/lib/platform/html";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import {
   getShopIntegration,
   listIntegrationSyncRecords,
@@ -115,23 +116,27 @@ export async function exchangeShopifyCode(
     return { status: "failed", code: "shopify_exchange_unavailable" };
   }
   if (!response.ok) return { status: "failed", code: "shopify_exchange_refused" };
-  const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-  const accessToken = typeof body?.access_token === "string" ? body.access_token : null;
+  const body: unknown = await response.json().catch(() => null);
+  const accessToken = stringField(body, "access_token");
   if (!accessToken) return { status: "failed", code: "shopify_exchange_invalid" };
   return {
     status: "connected",
     credentials: {
       accessToken,
       shopDomain,
-      scope: typeof body?.scope === "string" ? body.scope : undefined,
+      scope: stringField(body, "scope") ?? undefined,
     },
   };
 }
 
-type GraphqlResponse = {
-  data?: Record<string, unknown>;
-  errors?: Array<{ message?: string }>;
-};
+function stringField(body: unknown, key: string): string | null {
+  const value = fieldOf(body, key);
+  return typeof value === "string" ? value : null;
+}
+
+function holdsErrors(errors: unknown): boolean {
+  return (Array.isArray(errors) || typeof errors === "string") && errors.length > 0;
+}
 
 function credentialString(credentials: IntegrationCredentials, key: string): string | null {
   const value = credentials[key];
@@ -161,10 +166,11 @@ async function shopifyGraphql(
   ).catch(() => null);
   if (!response) return { status: "failed", code: "shopify_api_unavailable" };
   if (!response.ok) return { status: "failed", code: "shopify_api_refused" };
-  const body = (await response.json().catch(() => null)) as GraphqlResponse | null;
-  if (!body?.data || body.errors?.length)
+  const body: unknown = await response.json().catch(() => null);
+  const data = fieldOf(body, "data");
+  if (!isRecord(data) || holdsErrors(fieldOf(body, "errors")))
     return { status: "failed", code: "shopify_graphql_error" };
-  return { status: "ok", data: body.data };
+  return { status: "ok", data };
 }
 
 export function shopifyProductSetVariables(
@@ -215,7 +221,8 @@ export function buildShopifyCatalog(input: {
   const pricing = input.rentalPricing;
   const catalog: ShopifyCatalogItem[] = [];
   for (const kind of toRentableKinds(input.rentalItems)) {
-    const priceCents = pricing.perItemCents[kind as keyof typeof pricing.perItemCents];
+    if (kind === "nitrox") continue;
+    const priceCents = pricing.perItemCents[kind];
     if (typeof priceCents !== "number") continue;
     catalog.push({
       sourceType: "rental",
@@ -305,17 +312,12 @@ export async function syncShopifyCatalog(
       },
       fetchImpl,
     );
-    const productSet =
-      result.status === "ok"
-        ? (result.data.productSet as
-            | { product?: { id?: string }; userErrors?: unknown[] }
-            | undefined)
-        : undefined;
-    const externalId = productSet?.product?.id;
+    const productSet = result.status === "ok" ? result.data.productSet : undefined;
+    const externalId = fieldOf(fieldOf(productSet, "product"), "id");
     if (
       result.status !== "ok" ||
       typeof externalId !== "string" ||
-      productSet?.userErrors?.length
+      holdsErrors(fieldOf(productSet, "userErrors"))
     ) {
       failed += 1;
       firstError ??= result.status === "ok" ? "shopify_product_sync_failed" : result.code;

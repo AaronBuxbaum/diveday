@@ -1,4 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { formatTime, formatWeekday } from "@/lib/time/format";
 import { CLOCK_PHASES, type ClockPhase, type PhaseWhen } from "@/lib/trips/trip-clock";
 
@@ -38,16 +39,11 @@ export function phaseStripCopy(
   };
   return {
     label: t("trips.clock.label"),
-    phases: Object.fromEntries(
-      CLOCK_PHASES.map((phase) => [
-        phase,
-        {
-          name: clockPhaseName(t, phase),
-          short: t(`trips.clock.short.${phase}`),
-          when: whenText(whens[phase]),
-        },
-      ]),
-    ) as PhaseStripCopy["phases"],
+    phases: recordFrom(CLOCK_PHASES, (phase) => ({
+      name: clockPhaseName(t, phase),
+      short: t(`trips.clock.short.${phase}`),
+      when: whenText(whens[phase]),
+    })),
     backToNow: (phase) => t("trips.clock.backToNow", { phase }),
   };
 }

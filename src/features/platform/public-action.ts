@@ -31,9 +31,9 @@ export type PublicAnswerAction<Answer, T extends Takes, Schema extends z.ZodType
     ? (previous: unknown, formData: FormData) => Promise<Answer>
     : (formData?: FormData) => Promise<Answer>;
 
-async function answerPublic<Schema extends z.ZodType, Answer>(
-  spec: PublicSpec<Schema, Answer>,
-  parsed: FormParse<z.output<Schema>>,
+async function answerPublic<Answer>(
+  spec: PublicSpec<z.ZodType, Answer>,
+  parsed: FormParse<unknown>,
   form: FormData,
 ): Promise<Answer> {
   const allowed = await withinLimits(spec.limits, parsed.ok ? { named: parsed.data } : null);
@@ -43,19 +43,15 @@ async function answerPublic<Schema extends z.ZodType, Answer>(
   return spec.invalid({ form, fields: parsed.fields, messages: parsed.messages });
 }
 
-function parsePosted<Schema extends z.ZodType>(
-  schema: Schema | undefined,
-  form: FormData,
-): FormParse<z.output<Schema>> {
-  return parseForm(schema ?? z.object({}), form) as FormParse<z.output<Schema>>;
-}
+const noFields = z.object({});
 
 export function definePublicAction<Schema extends z.ZodType = NoInput>(
   spec: PublicSpec<Schema, TokenLanding>,
-): PublicAction {
+): PublicAction;
+export function definePublicAction(spec: PublicSpec<z.ZodType, TokenLanding>): PublicAction {
   return async (posted) => {
     const form = posted instanceof FormData ? posted : new FormData();
-    return leave(await answerPublic(spec, parsePosted(spec.input, form), form));
+    return leave(await answerPublic(spec, parseForm(spec.input ?? noFields, form), form));
   };
 }
 
@@ -63,15 +59,17 @@ export function definePublicAnswer<
   Answer,
   Schema extends z.ZodType = NoInput,
   T extends Takes = "form",
->(spec: PublicSpec<Schema, Answer> & { readonly takes: T }): PublicAnswerAction<Answer, T, Schema> {
-  const action = async (...args: unknown[]): Promise<Answer> => {
+>(spec: PublicSpec<Schema, Answer> & { readonly takes: T }): PublicAnswerAction<Answer, T, Schema>;
+export function definePublicAnswer<Answer>(
+  spec: PublicSpec<z.ZodType, Answer> & { readonly takes: Takes },
+): (...args: unknown[]) => Promise<Answer> {
+  return async (...args) => {
     const last = args.at(-1);
     const form = last instanceof FormData ? last : new FormData();
     const parsed =
       spec.takes === "args"
-        ? (parseValue(spec.input ?? z.tuple([]), args) as FormParse<z.output<Schema>>)
-        : parsePosted(spec.input, form);
+        ? parseValue(spec.input ?? z.tuple([]), args)
+        : parseForm(spec.input ?? noFields, form);
     return answerPublic(spec, parsed, form);
   };
-  return action as PublicAnswerAction<Answer, T, Schema>;
 }

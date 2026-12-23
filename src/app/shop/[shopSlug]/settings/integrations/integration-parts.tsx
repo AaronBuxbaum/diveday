@@ -5,7 +5,7 @@ import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatDateTimeTz } from "@/lib/time/format";
 import { disconnectIntegrationAction } from "./actions";
-import { EVENT_OPTIONS, type EventLabelKey } from "./event-options";
+import { EVENT_OPTIONS } from "./event-options";
 
 export function EventCheckboxes({
   t,
@@ -27,7 +27,7 @@ export function EventCheckboxes({
           value={event.value}
           defaultChecked={selected.includes(event.value)}
         >
-          {t(event.label as EventLabelKey)}
+          {t(event.label)}
         </ChoicePill>
       ))}
     </ChoiceFieldset>

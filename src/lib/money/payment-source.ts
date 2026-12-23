@@ -1,3 +1,5 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export type PaymentStatusValue =
   | "unpaid"
   | "deposit_paid"
@@ -47,7 +49,7 @@ export type PaymentSourceCode =
 export function isCapturedPaymentStatus(
   status: PaymentStatusValue | null | undefined,
 ): status is (typeof CAPTURED_PAYMENT_STATUSES)[number] {
-  return status != null && (CAPTURED_PAYMENT_STATUSES as readonly string[]).includes(status);
+  return status != null && isOneOf(CAPTURED_PAYMENT_STATUSES, status);
 }
 
 /**

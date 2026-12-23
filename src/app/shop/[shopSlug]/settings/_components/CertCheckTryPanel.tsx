@@ -2,13 +2,14 @@ import { AGENCY_KEYS } from "@/app/shop/[shopSlug]/divers/[personId]/_components
 import { agencyVerificationPage } from "@/features/certifications/agency-verification";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { AGENCY_CHECKS, type CheckableAgency } from "@/lib/certifications/agency-check";
+import { AGENCY_CHECKS } from "@/lib/certifications/agency-check";
+import { keysOf } from "@/lib/platform/typed-record";
 import { CertCheckReadinessProvider } from "./CertCheckReadiness";
 import { CertCheckTry } from "./CertCheckTry";
 
 /** Every agency the extension checks on its own, by key and name: PADI, behind a member sign-in, aside. */
 function publicAgencies(t: StaffTranslator) {
-  return (Object.keys(AGENCY_CHECKS) as CheckableAgency[])
+  return keysOf(AGENCY_CHECKS)
     .filter((agency) => agencyVerificationPage(agency)?.kind !== "member_sign_in")
     .map((agency) => ({ key: agency, name: t(AGENCY_KEYS[agency]) }));
 }

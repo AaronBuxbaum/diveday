@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { TripManifest } from "./manifest-types";
 import { isNotBackAboard, type RollCallCheckpoint, rollCallCheckpointOrdinal } from "./manifests";
 import { inAfterDivePopulation, type RollCallState } from "./roll-call-population";
@@ -130,7 +131,7 @@ export function plannedDivesWithout(gap: CheckpointGap): number {
 const HOMEWARD_STAGES = ["heading_in", "home"] as const;
 
 export function isHomewardStage(stage: string): stage is (typeof HOMEWARD_STAGES)[number] {
-  return (HOMEWARD_STAGES as readonly string[]).includes(stage);
+  return isOneOf(HOMEWARD_STAGES, stage);
 }
 
 /**

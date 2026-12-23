@@ -2,13 +2,14 @@ import { requireCronSecret } from "@/features/platform/cron-auth";
 import { flushLogs } from "@/features/platform/log-shipping";
 import { noteCronOk } from "@/features/platform/platform-health";
 import { sentry } from "@/features/platform/sentry-server";
-import { type ReadableEnvKey, readEnv } from "@/lib/platform/env";
+import { liveEnvironment, type ReadableEnvKey, readEnv } from "@/lib/platform/env";
 import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
-import { log } from "@/lib/platform/log";
+import { log, type ScanCompleteEvent } from "@/lib/platform/log";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 
 export type CronSignals = {
-  readonly complete: string | null;
+  readonly complete: ScanCompleteEvent | null;
   readonly failed: string;
   readonly sentryScan: string;
   readonly unavailable: string;
@@ -29,7 +30,7 @@ type CronPass<Summary, Prepared> =
  * `maxDuration` is not an option: Next reads it statically from the route file's own export.
  */
 export type CronRouteOptions<
-  Summary = unknown,
+  Summary extends object = object,
   Id extends string = string,
   Prepared = undefined,
 > = {
@@ -59,8 +60,10 @@ type SlugEnvOption<Id extends string> =
     ? { slugEnv?: ReadableEnvKey }
     : { slugEnv: ReadableEnvKey };
 
-function derivedSlugEnv<Id extends string>(id: Id): DerivedSlugEnv<Id> {
-  return `SENTRY_${id.toUpperCase().replaceAll("-", "_")}_CRON_MONITOR_SLUG` as DerivedSlugEnv<Id>;
+function derivedMonitorSlug(id: string): string | undefined {
+  const key = `SENTRY_${id.toUpperCase().replaceAll("-", "_")}_CRON_MONITOR_SLUG`;
+  const slug = fieldOf(liveEnvironment(), key);
+  return typeof slug === "string" ? slug : undefined;
 }
 
 function derivedSignals(id: string): CronSignals {
@@ -87,13 +90,13 @@ async function preparedOrAnswered<Prepared>(
   }
 }
 
-export function cronRoute<Summary, Id extends string, Prepared = undefined>(
+export function cronRoute<Summary extends object, Id extends string, Prepared = undefined>(
   options: CronRouteOptions<Summary, Id, Prepared>,
 ): (request: Request) => Promise<Response> {
   const { id, crontab } = options;
   const signals = options.signals ?? derivedSignals(id);
-  const slugEnv = options.slugEnv ?? (derivedSlugEnv(id) as ReadableEnvKey);
-  const monitorSlug = readEnv(slugEnv) || options.monitorSlug || `diveday-${id}`;
+  const configuredSlug = options.slugEnv ? readEnv(options.slugEnv) : derivedMonitorSlug(id);
+  const monitorSlug = configuredSlug || options.monitorSlug || `diveday-${id}`;
   const monitorConfig = {
     schedule: { type: "crontab", value: crontab },
     checkinMargin: options.checkinMargin ?? 20,
@@ -123,7 +126,7 @@ export function cronRoute<Summary, Id extends string, Prepared = undefined>(
     try {
       const summary = await pass();
       if (signals.complete) {
-        log(signals.complete, "info", summary as Parameters<typeof log>[2]);
+        log(signals.complete, "info", summary);
       }
       const ok = options.healthy ? options.healthy(summary) : true;
       if (ok) await noteCronOk(id, nowDate());

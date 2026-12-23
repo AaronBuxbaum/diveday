@@ -48,9 +48,17 @@ export function parseDepartureTimes(raw: string): string[] | null {
     .split(/[,;]/)
     .map((part) => part.trim())
     .filter(Boolean);
-  const times = parts.map(parseDepartureTime);
-  if (times.some((time) => time === null)) return null;
-  return [...new Set(times as string[])].sort();
+  return sortedDepartureTimes(parts);
+}
+
+function sortedDepartureTimes(parts: readonly string[]): string[] | null {
+  const times = new Set<string>();
+  for (const part of parts) {
+    const time = parseDepartureTime(part);
+    if (time === null) return null;
+    times.add(time);
+  }
+  return [...times].sort();
 }
 
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -123,8 +131,8 @@ export function parsePreviewInput(
     if (!color.valid || !color.value) return { ok: false, error: "invalid_color" };
     brandColor = color.value;
   }
-  const departureTimes = (data.departureTimes ?? []).map(parseDepartureTime);
-  if (departureTimes.some((time) => time === null)) return { ok: false, error: "invalid_times" };
+  const departureTimes = sortedDepartureTimes(data.departureTimes ?? []);
+  if (departureTimes === null) return { ok: false, error: "invalid_times" };
   return {
     ok: true,
     input: {
@@ -139,7 +147,7 @@ export function parsePreviewInput(
         data.latitude !== undefined && data.longitude !== undefined
           ? { latitude: data.latitude, longitude: data.longitude }
           : null,
-      departureTimes: [...new Set(departureTimes as string[])].sort(),
+      departureTimes,
       boatNames: [...new Set(data.boatNames ?? [])],
       logoUrl: data.logoUrl ?? null,
     },

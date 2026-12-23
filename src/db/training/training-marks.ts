@@ -192,8 +192,7 @@ export async function markTrainingDive(
   // The crew's copy, the offline one included, reads the new blockers. After
   // commit, never inside it (`cancelBooking`'s note).
   if (outcome.ok && outcome.tripId) await publishManifestEvent(db, input.shopId, outcome.tripId);
-  const { tripId: _tripId, ...result } = outcome;
-  return result as MarkTrainingDiveOutcome;
+  return outcome.ok ? { ok: true, changed: outcome.changed } : outcome;
 }
 
 export type ClearTrainingDiveOutcome =
@@ -350,8 +349,7 @@ export async function clearTrainingDive(
     },
   );
   if (outcome.ok && outcome.tripId) await publishManifestEvent(db, input.shopId, outcome.tripId);
-  const { tripId: _tripId, ...result } = outcome;
-  return result as ClearTrainingDiveOutcome;
+  return outcome.ok ? { ok: true, changed: outcome.changed } : outcome;
 }
 
 /** A course seat a staffer may mark a dive as training for. */
@@ -465,7 +463,7 @@ export async function trainingMarksForRoster(
       readTrainingEnrollments(
         db,
         shopId,
-        marked.map((seat) => seat.trainingEnrollmentBookingId as string),
+        marked.flatMap((seat) => seat.trainingEnrollmentBookingId ?? []),
       ),
     () =>
       offerable.length === 0

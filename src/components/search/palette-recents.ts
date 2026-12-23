@@ -1,4 +1,5 @@
 import { isRecentKind, MAX_RECENTS, type RecentKind } from "@/lib/platform/recent-refs";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 /**
  * **What this staffer opened from ⌘K, on this device**.
@@ -22,15 +23,14 @@ export function recentsStorageKey(shopSlug: string, readerId: string | undefined
 }
 
 function isStored(value: unknown): value is StoredRecent {
-  if (typeof value !== "object" || value === null) return false;
-  const row = value as Record<string, unknown>;
-  const keys = Object.keys(row);
+  if (!isRecord(value)) return false;
+  const keys = Object.keys(value);
   return (
     keys.length === 3 &&
-    isRecentKind(row.kind) &&
-    typeof row.id === "string" &&
-    /^[\w-]+$/.test(row.id) &&
-    row.key === `${row.kind}:${row.id}`
+    isRecentKind(value.kind) &&
+    typeof value.id === "string" &&
+    /^[\w-]+$/.test(value.id) &&
+    value.key === `${value.kind}:${value.id}`
   );
 }
 

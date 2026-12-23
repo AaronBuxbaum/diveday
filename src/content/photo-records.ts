@@ -55,7 +55,7 @@ export type PhotoRecords = {
 export const photoRecordsPath = path.join(process.cwd(), "src", "content", "photo-records.json");
 
 export async function readPhotoRecords(): Promise<PhotoRecords> {
-  return JSON.parse(await readFile(photoRecordsPath, "utf8")) as PhotoRecords;
+  return JSON.parse(await readFile(photoRecordsPath, "utf8"));
 }
 
 /** Sorted keys, two-space JSON, a trailing newline: a diff shows only what moved. */

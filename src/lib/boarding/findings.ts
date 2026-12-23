@@ -5,6 +5,8 @@ import type {
   JuniorVerificationReason,
 } from "@/lib/certifications/depth-ceiling";
 import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import type { CourseCrewRemedy, CourseRatioKind } from "@/lib/training/course-ratios";
 import type { ReadinessBlockerCode, ReadinessStatus } from "./readiness";
@@ -208,12 +210,9 @@ export type Advisory = BookingAdvisory | DepartureAdvisory;
  * let through.
  */
 export function findingsStatus(findings: readonly { code: string }[]): ReadinessStatus {
-  for (const finding of findings) {
-    const strictness: FindingStrictness | undefined = Object.hasOwn(
-      FINDING_STRICTNESS,
-      finding.code,
-    )
-      ? FINDING_STRICTNESS[finding.code as FindingCode]
+  for (const { code } of findings) {
+    const strictness: FindingStrictness | undefined = isOneOf(keysOf(FINDING_STRICTNESS), code)
+      ? FINDING_STRICTNESS[code]
       : undefined;
     if (strictness !== "informs") return "blocked";
   }

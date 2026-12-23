@@ -1,6 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import type { DiveSiteFitTone, DiveSpecialty } from "@/db/schema/index";
 import { certificationLevel, diveSiteFitTone, diveSites, diveSpecialty } from "@/db/schema/index";
 import {
   createDiveSite,
@@ -11,7 +10,7 @@ import {
   SITE_NAME_TAKEN,
 } from "@/db/sites/dive-sites";
 import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
-import type { CertificationLevel } from "@/lib/certifications/certification-levels";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 import type { MarineLifeSlug } from "@/lib/sites/marine-life-catalog";
 import type {
@@ -299,8 +298,8 @@ async function restoreClosure(
   await recordDiveSiteClosure(db, { shopId, siteId, window: row.closure });
 }
 
-function member<T extends string>(value: string | null, allowed: readonly string[]): T | null {
-  return value !== null && allowed.includes(value) ? (value as T) : null;
+function member<T extends string>(value: string | null, allowed: readonly T[]): T | null {
+  return isOneOf(allowed, value) ? value : null;
 }
 
 /**
@@ -354,16 +353,13 @@ function diveSiteInput(
     currentNote: row.currentNote ?? undefined,
     divePlan: row.divePlan ?? undefined,
     conservationNote: row.conservationNote ?? undefined,
-    fitTone: member<DiveSiteFitTone>(row.fitTone, diveSiteFitTone.enumValues),
+    fitTone: member(row.fitTone, diveSiteFitTone.enumValues),
     fitNote: row.fitNote ?? undefined,
     fieldGuideTipsHeading: row.fieldGuideTipsHeading ?? undefined,
     landmarks: row.landmarks ?? undefined,
-    minimumCertificationLevel: member<CertificationLevel>(
-      row.minimumCertificationLevel,
-      certificationLevel.enumValues,
-    ),
-    requiredSpecialties: (row.requiredSpecialties ?? []).filter((code): code is DiveSpecialty =>
-      (diveSpecialty.enumValues as readonly string[]).includes(code),
+    minimumCertificationLevel: member(row.minimumCertificationLevel, certificationLevel.enumValues),
+    requiredSpecialties: (row.requiredSpecialties ?? []).filter((code) =>
+      isOneOf(diveSpecialty.enumValues, code),
     ),
     requiresNitrox: row.requiresNitrox ?? false,
     routePoints: row.routePoints ?? undefined,

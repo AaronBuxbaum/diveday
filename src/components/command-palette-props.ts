@@ -3,10 +3,10 @@ import type { StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
 import {
   STAFF_DESTINATION_LABEL_KEYS,
   STAFF_DESTINATION_TITLE_KEYS,
-  type StaffDestinationId,
   type StaffDestinationLabels,
   type StaffDestinationTitles,
 } from "@/lib/platform/staff-destinations";
+import { keysOf, recordFrom } from "@/lib/platform/typed-record";
 import type { CommandPaletteCopy } from "./search/CommandPalette";
 
 /**
@@ -26,11 +26,9 @@ import type { CommandPaletteCopy } from "./search/CommandPalette";
  * without a word is a type error in `STAFF_DESTINATION_LABEL_KEYS`.
  */
 function destinationLabelsFor(t: (key: StaffMessageKey) => string): StaffDestinationLabels {
-  const entries = Object.entries(STAFF_DESTINATION_LABEL_KEYS) as [
-    StaffDestinationId,
-    StaffMessageKey,
-  ][];
-  return Object.fromEntries(entries.map(([id, key]) => [id, t(key)])) as StaffDestinationLabels;
+  return recordFrom(keysOf(STAFF_DESTINATION_LABEL_KEYS), (id) =>
+    t(STAFF_DESTINATION_LABEL_KEYS[id]),
+  );
 }
 
 /**
@@ -39,11 +37,12 @@ function destinationLabelsFor(t: (key: StaffMessageKey) => string): StaffDestina
  * month". Only the stable headlines; see `STAFF_DESTINATION_TITLE_KEYS`.
  */
 function destinationTitlesFor(t: (key: StaffMessageKey) => string): StaffDestinationTitles {
-  const entries = Object.entries(STAFF_DESTINATION_TITLE_KEYS) as [
-    StaffDestinationId,
-    StaffMessageKey,
-  ][];
-  return Object.fromEntries(entries.map(([id, key]) => [id, t(key)]));
+  return Object.fromEntries(
+    keysOf(STAFF_DESTINATION_TITLE_KEYS).flatMap((id) => {
+      const key = STAFF_DESTINATION_TITLE_KEYS[id];
+      return key ? [[id, t(key)]] : [];
+    }),
+  );
 }
 
 export /** Every word the ⌘K palette speaks, wherever it is mounted. */
