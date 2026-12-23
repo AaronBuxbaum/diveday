@@ -18,7 +18,7 @@ export function ArrivalMapCanvas({
   useEffect(() => {
     let cancelled = false;
     let map: import("leaflet").Map | undefined;
-    import("leaflet").then((L) => {
+    void import("leaflet").then((L) => {
       if (cancelled || !ref.current) return;
       map = createInteractiveMap(L, ref.current, {
         center: [latitude, longitude],

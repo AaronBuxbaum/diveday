@@ -40,7 +40,7 @@ let decoyHash: Promise<string> | undefined;
 function decoyPasswordHash(): Promise<string> {
   decoyHash ??= hashPassword(randomBytes(32).toString("hex"));
   const pending = decoyHash;
-  pending.catch(() => {
+  void pending.catch(() => {
     // Never memoize a failure — and attaching this handler is also what keeps
     // the un-awaited warm-up call from surfacing as an unhandled rejection.
     if (decoyHash === pending) decoyHash = undefined;

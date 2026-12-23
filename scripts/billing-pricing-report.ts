@@ -39,7 +39,7 @@ async function main(): Promise<number> {
   return 0;
 }
 
-main().then(
+void main().then(
   (code) => process.exit(code),
   (error: unknown) => {
     console.error(error);

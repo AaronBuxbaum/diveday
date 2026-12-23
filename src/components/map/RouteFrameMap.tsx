@@ -37,7 +37,7 @@ export function RouteFrameMap({
   useEffect(() => {
     let cancelled = false;
     let created: LeafletMap | null = null;
-    import("leaflet").then((L) => {
+    void import("leaflet").then((L) => {
       const container = containerRef.current;
       if (cancelled || !container) return;
       const start = initial.current;

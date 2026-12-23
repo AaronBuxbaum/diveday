@@ -54,7 +54,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-main(process.argv.slice(2)).then(
+void main(process.argv.slice(2)).then(
   (code) => process.exit(code),
   (error) => {
     console.error(error instanceof Error ? error.message : String(error));

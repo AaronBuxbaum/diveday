@@ -50,7 +50,7 @@ export function useLiveAnswering(liveHref: string | null): boolean {
         return false;
       } finally {
         clearTimeout(deadline);
-        asked.catch(() => undefined);
+        void asked.catch(() => undefined);
       }
     };
 

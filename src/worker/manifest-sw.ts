@@ -151,7 +151,7 @@ async function networkFirst(
   const copy = await saved("slow");
   if (!copy) return network.catch(() => Response.error());
   controller.abort();
-  network.catch(() => undefined);
+  void network.catch(() => undefined);
   return copy;
 }
 
@@ -225,7 +225,7 @@ function keepReadyPage(
 }
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  void self.skipWaiting();
   if (inReadyScope()) return;
   event.waitUntil(cacheOfflineShell());
 });
@@ -748,8 +748,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       networkFirst(
         (signal) =>
-          fetch(event.request, { signal }).then(async (response) => {
-            if (response.ok) (await caches.open(CACHE_NAME)).put(OFFLINE_SHELL, response.clone());
+          fetch(event.request, { signal }).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              event.waitUntil(
+                caches
+                  .open(CACHE_NAME)
+                  .then((cache) => cache.put(OFFLINE_SHELL, copy))
+                  .catch(() => undefined),
+              );
+            }
             return response;
           }),
         () => caches.match(OFFLINE_SHELL),

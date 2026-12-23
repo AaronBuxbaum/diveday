@@ -359,7 +359,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
 // tsx imports its entry module, so import.meta.main is undefined there.
 if (process.argv[1]?.endsWith("preview.ts")) {
-  main(process.argv.slice(2)).then(
+  void main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (error: unknown) => {
       console.error(error);

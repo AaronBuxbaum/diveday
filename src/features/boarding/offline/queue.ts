@@ -295,7 +295,7 @@ async function postPendingEvents(batch: {
     throw new OfflineManifestError("sync_unreachable");
   } finally {
     clearTimeout(timer);
-    roundTrip.catch(() => undefined);
+    void roundTrip.catch(() => undefined);
   }
 }
 

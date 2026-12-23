@@ -52,6 +52,7 @@
     "check:voice": "node scripts/check-voice.mjs",
     "check:image-sizes": "node scripts/check-image-sizes.mjs",
     "check:db-concurrency": "node scripts/check-db-concurrency.mjs",
+    "check:floating-promises": "node scripts/check-floating-promises.mjs",
     "check:adrs": "node scripts/check-adrs.mjs",
     "check:human-decisions": "node scripts/check-human-decisions.mjs",
     "check:design-canvases": "node scripts/check-design-canvases.mjs",

@@ -22,7 +22,7 @@ export function OfflineShellVersionBanner({ copy }: { copy: OfflineShellVersionB
 
   useEffect(() => {
     let cancelled = false;
-    getActiveOfflineShellVersion().then((version) => {
+    void getActiveOfflineShellVersion().then((version) => {
       if (!cancelled && version && version !== OFFLINE_MANIFEST_SHELL_VERSION) setStale(true);
     });
     if (!("serviceWorker" in navigator)) return;
