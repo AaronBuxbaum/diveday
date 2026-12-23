@@ -354,8 +354,11 @@ describe("the referee's report", () => {
     const CI = ".github/workflows/ci.yml";
     const uses = (name, digit, release) => `      - uses: ${name}@${digit.repeat(40)} # ${release}`;
     const old = uses("actions/setup-node", "a", "v7.1.0");
+    const releaseCommit = (repo, release) =>
+      repo === "actions/setup-node" && release !== "v9.9.9" ? "b".repeat(40) : null;
     const edited = (path, removed, added) =>
       report({
+        releaseCommit,
         changes: [change(path, "M", added.length, removed.length)],
         hunks: [{ file: path, removed, added }],
       });
@@ -372,7 +375,10 @@ describe("the referee's report", () => {
       const next = uses("actions/setup-node", "b", "v7.2.0");
       const loosened = [
         [[old], [uses("someone/setup-node", "b", "v7.2.0")]],
-        [[old], [`      - uses: actions/setup-node@main # v7.2.0`]],
+        [[old], ["      - uses: actions/setup-node@main # v7.2.0"]],
+        [[old], [uses("actions/setup-node", "d", "v7.2.0")]],
+        [[old], [uses("actions/setup-node", "b", "v7.0.9")]],
+        [[old], [uses("actions/setup-node", "b", "v9.9.9")]],
         [[old], [`      - uses: actions/setup-node@${"b".repeat(40)}`]],
         [[old], [next, "        continue-on-error: true"]],
         [
@@ -384,6 +390,7 @@ describe("the referee's report", () => {
       for (const [removed, added] of loosened)
         expect(edited(CI, removed, added).loosens, added.join("|")).toBe(1);
       const mixed = report({
+        releaseCommit,
         changes: [change(CI, "M", 1, 2)],
         hunks: [
           { file: CI, removed: [old], added: [next] },
@@ -392,6 +399,11 @@ describe("the referee's report", () => {
       });
       expect(mixed.loosens).toBe(1);
       expect(edited("scripts/check-tenant-gates.mjs", [old], [next]).loosens).toBe(1);
+      const unanswered = { file: CI, removed: [old], added: [next] };
+      expect(
+        report({ changes: [change(CI, "M", 1, 1)], hunks: [unanswered] }).loosens,
+        "GitHub cannot say what the release points at",
+      ).toBe(1);
     });
   });
 

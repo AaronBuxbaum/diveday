@@ -274,34 +274,36 @@ const addsExclusion = (file, hunks) =>
   file === "biome.json" &&
   hunks.some((hunk) => hunk.file === file && hunk.added.some((line) => /^\s*"!/.test(line)));
 
-/** The version a rule file pins, and the line without it. The action's own name stays, so a swap differs. */
-const PINNED_VERSION = {
-  ci: [
-    /^(\s*(?:-\s+)?uses:\s+[\w.-]+(?:\/[\w.-]+)+)@[0-9a-f]{40}\s+#\s*v\d+(?:\.\d+)*\s*$/,
-    "$1@pin",
-  ],
-  lint: [
-    /^(\s*"\$schema":\s*"https:\/\/biomejs\.dev\/schemas)\/\d+\.\d+\.\d+\/schema\.json",?\s*$/,
-    "$1/pin",
-  ],
-};
+const PINNED_ACTION =
+  /^(?<name>\s*(?:-\s+)?uses:\s+(?<repo>[\w.-]+\/[\w.-]+)(?:\/[\w.-]+)*)@(?<sha>[0-9a-f]{40})\s+#\s*(?<release>v\d+(?:\.\d+)*)\s*$/;
+const PINNED_SCHEMA =
+  /^(?<name>\s*"\$schema":\s*"https:\/\/biomejs\.dev\/schemas)\/(?<release>\d+\.\d+\.\d+)\/schema\.json",?\s*$/;
+const PINS = { ci: PINNED_ACTION, lint: PINNED_SCHEMA };
 
-/** Whether every line of a rule file's change is a pinned version moving in place. */
-export function onlyMovesVersions(file, hunks) {
-  const pinned = PINNED_VERSION[ruleFileKind(file)?.kind];
+function isOlderRelease(now, was) {
+  return now.localeCompare(was, "en", { numeric: true }) < 0;
+}
+
+/**
+ * Whether every changed line of a rule file is a pinned version moving forward in place. An action's
+ * new commit must be the one `releaseCommit(repo, release)` answers for the release beside it.
+ */
+export function onlyMovesVersions(file, hunks, releaseCommit) {
+  const pin = PINS[ruleFileKind(file)?.kind];
   const own = hunks.filter((hunk) => hunk.file === file);
-  if (!pinned || own.length === 0) return false;
-  const [version, placeholder] = pinned;
+  if (!pin || own.length === 0) return false;
+  const movesForward = (line, added) => {
+    const was = line.match(pin)?.groups;
+    const now = added.match(pin)?.groups;
+    if (!was || !now || was.name !== now.name) return false;
+    if (isOlderRelease(now.release, was.release)) return false;
+    return !now.repo || releaseCommit(now.repo, now.release) === now.sha;
+  };
   return own.every(
     ({ removed, added }) =>
       removed.length > 0 &&
       removed.length === added.length &&
-      removed.every(
-        (line, at) =>
-          version.test(line) &&
-          version.test(added[at]) &&
-          line.replace(version, placeholder) === added[at].replace(version, placeholder),
-      ),
+      removed.every((line, at) => movesForward(line, added[at])),
   );
 }
 
@@ -336,7 +338,7 @@ const quoteProse = (text, limit = 220) => {
  *   hunks     parseHunks(-U0 patch over the changed files)
  *   body      the pull request body
  */
-export function refereeReport({ changes, before, after, hunks, body }) {
+export function refereeReport({ changes, before, after, hunks, body, releaseCommit = () => null }) {
   const statement = statementOf(body);
   const reason = statement
     ? `The author's reason: "${quoteProse(statement)}"`
@@ -525,7 +527,7 @@ export function refereeReport({ changes, before, after, hunks, body }) {
     } else if (change.status === "D") {
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "removed" });
-    } else if (onlyMovesVersions(change.path, hunks)) {
+    } else if (onlyMovesVersions(change.path, hunks, releaseCommit)) {
       ruleEdits.push({ ...change, ...kind, how: "bumped" });
     } else if (kind.kind === "lint" && addsExclusion(change.path, hunks)) {
       loosens += 1;
@@ -667,6 +669,21 @@ function shown(rev, file) {
   }
 }
 
+/** The commit GitHub says an action's release tag points at, or null when it cannot answer. */
+function publishedCommit(repo, release) {
+  try {
+    return String(
+      readBounded("gh", ["api", `repos/${repo}/commits/${release}`, "--jq", ".sha"], {
+        encoding: "utf8",
+        timeoutMs: SUBPROCESS_TIMEOUTS.ghHookRead,
+        stdio: ["ignore", "pipe", "ignore"],
+      }),
+    ).trim();
+  } catch {
+    return null;
+  }
+}
+
 /** The report for `base...head`, with the git reads in one place. */
 export function reportFor({ base, head, body }) {
   const range = `${base}...${head}`;
@@ -687,7 +704,6 @@ export function reportFor({ base, head, body }) {
     added: numstat.get(file)?.added ?? 0,
     removed: numstat.get(file)?.removed ?? 0,
   }));
-  // Only the files whose changed lines, not just their count, decide something.
   const interesting = changes
     .filter((change) => change.status !== "D")
     .filter(
@@ -705,6 +721,7 @@ export function reportFor({ base, head, body }) {
     after: (file) => shown(head, file),
     hunks: parseHunks(patch),
     body,
+    releaseCommit: publishedCommit,
   });
   return { report, changes, fork };
 }
