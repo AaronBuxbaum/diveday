@@ -235,8 +235,6 @@ export function DiverList({
   const narrowed = Boolean(query) || filter !== "all";
   /** The views row governs a roster. */
   const showViews = rows.length > 0 || narrowed;
-  // Sorted by last dive, the letters mean nothing: one group, in the query's order.
-  const groups = sort === "last_dived" ? [{ letter: null, rows: [...rows] }] : groupByLetter(rows);
 
   return (
     <section className="mt-8">
@@ -314,98 +312,118 @@ export function DiverList({
       <div ref={rosterRef}>
         {orderLine}
         {rows.length === 0 ? (
-          <EmptyState
-            className="mt-8"
-            title={narrowed ? t("divers.list.noDiversMatchView") : t("divers.list.noDiversOnFile")}
-            body={narrowed ? null : t("divers.list.addOneHere")}
-            /* Narrowed to nothing and empty on day one are different problems,
-             so they get different doors: widen the view, or start the roster. */
-            action={
-              narrowed ? (
-                <Link
-                  href={hrefFor("", "all")}
-                  scroll={false}
-                  // Same reasoning as the view chips: this link clears the search
-                  // and the view together, so a pending keystroke must not land
-                  // afterwards and put half of it back.
-                  onClick={cancelPendingSearch}
-                  className={buttonClass({ variant: "secondary", size: "sm" })}
-                >
-                  {t("divers.list.emptyShowAll")}
-                </Link>
-              ) : importHref ? (
-                <div className="flex flex-col items-center gap-2">
-                  <p className="max-w-md text-sm text-muted">{t("divers.list.emptyImportBody")}</p>
-                  <Link
-                    href={importHref}
-                    className={buttonClass({ variant: "secondary", size: "sm" })}
-                  >
-                    {t("divers.list.emptyImportAction")}
-                  </Link>
-                </div>
-              ) : null
-            }
+          <RosterEmpty
+            showAllHref={narrowed ? hrefFor("", "all") : null}
+            onShowAll={cancelPendingSearch}
+            importHref={importHref}
           />
         ) : (
-          <div className="mt-8 flex flex-col gap-7">
-            {groups.map((group, index) => {
-              const labelId = `roster-letter-${index}`;
-              return (
-                <LedgerGroup
-                  // The index is part of the key on purpose: a collation can put
-                  // the same letter in two runs, and `groupByLetter` renders both
-                  // rather than reordering the page under the pager.
-                  key={labelId}
-                  as="h2"
-                  id={labelId}
-                  label={
-                    group.letter ??
-                    (sort === "last_dived"
-                      ? t("divers.list.lastDivedGroup")
-                      : t("divers.list.letterOther"))
-                  }
-                >
-                  <ul aria-labelledby={labelId}>
-                    {group.rows.map((row) => (
-                      // Everything sits in the row's own content rather than in `LedgerRow`'s
-                      // `trailing` slot, and the row carries no control at all: `trailing` is
-                      // `z-10`, deliberately, so that a real button sits *above* the stretched link
-                      // — and a quiet date parked there would be a strip of dead pixels down the
-                      // right of every row on a page whose whole interaction is "tap the row".
-                      <LedgerRow key={row.personId} href={row.href} linkLabel={row.fullName}>
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <PersonAvatar name={row.fullName} photoPath={row.photoPath} size="sm" />
-                          <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
-                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                              <span className="break-words font-semibold">{row.fullName}</span>
-                              {row.badges.map((badge) => (
-                                <Badge
-                                  key={badge.label}
-                                  tone={badge.tone}
-                                  size="sm"
-                                  className="shrink-0"
-                                >
-                                  {badge.label}
-                                </Badge>
-                              ))}
-                            </div>
-                            {row.fact ? (
-                              <div className="mt-1 flex min-w-0 shrink-0 items-center gap-2 text-sm text-muted tabular-nums sm:mt-0 sm:max-w-[45%]">
-                                <span className="min-w-0 truncate">{row.fact}</span>
-                              </div>
-                            ) : null}
-                          </div>
-                        </div>
-                      </LedgerRow>
-                    ))}
-                  </ul>
-                </LedgerGroup>
-              );
-            })}
-          </div>
+          <RosterLedger rows={rows} sort={sort} />
         )}
         {pager}
       </div>
     </section>
+  );
+}
+
+function RosterEmpty({
+  showAllHref,
+  onShowAll,
+  importHref,
+}: {
+  showAllHref: string | null;
+  onShowAll: () => void;
+  importHref: string | null;
+}) {
+  const t = useStaffTranslations();
+  return (
+    <EmptyState
+      className="mt-8"
+      title={showAllHref ? t("divers.list.noDiversMatchView") : t("divers.list.noDiversOnFile")}
+      body={showAllHref ? null : t("divers.list.addOneHere")}
+      /* Narrowed to nothing and empty on day one are different problems,
+             so they get different doors: widen the view, or start the roster. */
+      action={
+        showAllHref ? (
+          <Link
+            href={showAllHref}
+            scroll={false}
+            // Same reasoning as the view chips: this link clears the search
+            // and the view together, so a pending keystroke must not land
+            // afterwards and put half of it back.
+            onClick={onShowAll}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("divers.list.emptyShowAll")}
+          </Link>
+        ) : importHref ? (
+          <div className="flex flex-col items-center gap-2">
+            <p className="max-w-md text-sm text-muted">{t("divers.list.emptyImportBody")}</p>
+            <Link href={importHref} className={buttonClass({ variant: "secondary", size: "sm" })}>
+              {t("divers.list.emptyImportAction")}
+            </Link>
+          </div>
+        ) : null
+      }
+    />
+  );
+}
+
+function RosterLedger({ rows, sort }: { rows: readonly RosterRow[]; sort: DiverSort }) {
+  const t = useStaffTranslations();
+  // Sorted by last dive, the letters mean nothing: one group, in the query's order.
+  const groups = sort === "last_dived" ? [{ letter: null, rows: [...rows] }] : groupByLetter(rows);
+  return (
+    <div className="mt-8 flex flex-col gap-7">
+      {groups.map((group, index) => {
+        const labelId = `roster-letter-${index}`;
+        return (
+          <LedgerGroup
+            // The index is part of the key on purpose: a collation can put
+            // the same letter in two runs, and `groupByLetter` renders both
+            // rather than reordering the page under the pager.
+            key={labelId}
+            as="h2"
+            id={labelId}
+            label={
+              group.letter ??
+              (sort === "last_dived"
+                ? t("divers.list.lastDivedGroup")
+                : t("divers.list.letterOther"))
+            }
+          >
+            <ul aria-labelledby={labelId}>
+              {group.rows.map((row) => (
+                // Everything sits in the row's own content rather than in `LedgerRow`'s
+                // `trailing` slot, and the row carries no control at all: `trailing` is
+                // `z-10`, deliberately, so that a real button sits *above* the stretched link
+                // — and a quiet date parked there would be a strip of dead pixels down the
+                // right of every row on a page whose whole interaction is "tap the row".
+                <LedgerRow key={row.personId} href={row.href} linkLabel={row.fullName}>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <PersonAvatar name={row.fullName} photoPath={row.photoPath} size="sm" />
+                    <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        <span className="break-words font-semibold">{row.fullName}</span>
+                        {row.badges.map((badge) => (
+                          <Badge key={badge.label} tone={badge.tone} size="sm" className="shrink-0">
+                            {badge.label}
+                          </Badge>
+                        ))}
+                      </div>
+                      {row.fact ? (
+                        <div className="mt-1 flex min-w-0 shrink-0 items-center gap-2 text-sm text-muted tabular-nums sm:mt-0 sm:max-w-[45%]">
+                          <span className="min-w-0 truncate">{row.fact}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </LedgerRow>
+              ))}
+            </ul>
+          </LedgerGroup>
+        );
+      })}
+    </div>
   );
 }

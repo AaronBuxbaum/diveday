@@ -259,7 +259,7 @@ describe("near the limit", () => {
     ]);
     const warnings = nearLimit(counts, {}, FUNCTION_LINE_LIMIT);
     expect(warnings).toHaveLength(2);
-    expect(warnings[0]).toMatch(/^b#g: 300 of 300/);
+    expect(warnings[0]).toMatch(/^b#g: 150 of 150/);
   });
 
   it("leaves alone an entry below the band, over the limit, or already banked", () => {
@@ -268,6 +268,6 @@ describe("near the limit", () => {
       ["over#f", FUNCTION_LINE_LIMIT + 1],
       ["banked#f", FUNCTION_LINE_LIMIT - 1],
     ]);
-    expect(nearLimit(counts, { "banked#f": 290 }, FUNCTION_LINE_LIMIT)).toEqual([]);
+    expect(nearLimit(counts, { "banked#f": 140 }, FUNCTION_LINE_LIMIT)).toEqual([]);
   });
 });

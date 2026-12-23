@@ -379,7 +379,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
     )
       continue;
     const key = recountKey(event, day);
-    const currentMark = event.bookingId ? byId.get(event.bookingId) : undefined;
+    const currentMark = event.bookingId ? byId.get(event.bookingId) : undefined; // mutation-ok: nothing is filed under null
     const crew = event.crewPersonId
       ? crewById.get(`${event.tripId}:${event.crewPersonId}`)
       : undefined;

@@ -50,27 +50,8 @@ const specialtyReviewer = alias(
 );
 const nitroxReviewer = alias(includingRemoved(peopleWithRemoved), "nitrox_certification_reviewer");
 
-/**
- * One diver's whole record.
- *
- * `includeRemoved` is what makes removal reversible from the UI. A removed
- * diver's record used to 404, so the only way back was the few seconds the
- * undo toast was on screen — after that a shop owner had a person on file they
- * could neither see nor restore. Callers that drive shop work leave it off and
- * keep the old behaviour; the diver record turns it on so the page can render
- * the record with a Restore on it. `person.deletedAt` tells a caller which one
- * it got, and every surface that acts on a diver is expected to read it.
- *
- * An **erased** record is still absent either way — `anonymizeDiver` soft-deletes
- * as part of erasing, and there is no undo for that (ADR 20260802-diver-data-erasure).
- */
-export async function getDiverProfile(
-  db: AppDb,
-  shopId: string,
-  personId: string,
-  options: { includeRemoved?: boolean } = {},
-) {
-  const [personRow] = await db
+function readDiverRow(db: AppDb, shopId: string, personId: string, includeRemoved: boolean) {
+  return db
     .select({
       person: peopleWithRemoved,
       clearedByName: clearedBy.fullName,
@@ -111,132 +92,121 @@ export async function getDiverProfile(
         eq(peopleWithRemoved.id, personId),
         eq(peopleWithRemoved.shopId, shopId),
         eq(personRoles.role, "diver"),
-        options.includeRemoved
+        includeRemoved
           ? isNull(peopleWithRemoved.anonymizedAt)
           : isNull(peopleWithRemoved.deletedAt),
       ),
     )
     .limit(1);
-  if (!personRow) return null;
+}
 
-  const [
-    levelCards,
-    specialtyCards,
-    nitroxCards,
-    profile,
-    bookingRows,
-    personOrders,
-    personBookingPayments,
-    visitRows,
-    signedWaivers,
-    waiverTemplate,
-    waiverRequest,
-    waiverChannels,
-    shopRows,
-    staffRoleRows,
-    friendsBrought,
-  ] = await Promise.all([
-    db
-      .select({
-        card: cards,
-        reviewedByName: levelReviewer.fullName,
-        juniorStatusVerifiedByName: juniorReviewer.fullName,
-        agencyCheckVerdictByName: levelChecker.fullName,
-      })
-      .from(cards)
-      .leftJoin(
-        levelChecker,
-        and(
-          eq(levelChecker.id, cards.agencyCheckVerdictByPersonId),
-          eq(levelChecker.shopId, shopId),
-          isNull(levelChecker.anonymizedAt),
-        ),
-      )
-      .leftJoin(
-        levelReviewer,
-        and(
-          eq(levelReviewer.id, cards.reviewedByPersonId),
-          eq(levelReviewer.shopId, shopId),
-          // An erased staffer is "staff", never the erasure placeholder.
-          isNull(levelReviewer.anonymizedAt),
-        ),
-      )
-      .leftJoin(
-        juniorReviewer,
-        and(
-          eq(juniorReviewer.id, cards.juniorStatusVerifiedByPersonId),
-          eq(juniorReviewer.shopId, shopId),
-          isNull(juniorReviewer.anonymizedAt),
-        ),
-      )
-      .where(
-        and(
-          eq(cards.kind, "level"),
-          eq(cards.shopId, shopId),
-          eq(cards.personId, personId),
-          isNull(cards.deletedAt),
-        ),
-      )
-      .orderBy(
-        desc(cards.createdAt),
-        asc(cards.agency),
-        asc(cards.level),
-        asc(cards.identifier),
-        asc(cards.id),
+function readLevelCards(db: AppDb, shopId: string, personId: string) {
+  return db
+    .select({
+      card: cards,
+      reviewedByName: levelReviewer.fullName,
+      juniorStatusVerifiedByName: juniorReviewer.fullName,
+      agencyCheckVerdictByName: levelChecker.fullName,
+    })
+    .from(cards)
+    .leftJoin(
+      levelChecker,
+      and(
+        eq(levelChecker.id, cards.agencyCheckVerdictByPersonId),
+        eq(levelChecker.shopId, shopId),
+        isNull(levelChecker.anonymizedAt),
       ),
-    db
-      .select({ card: cards, reviewedByName: specialtyReviewer.fullName })
-      .from(cards)
-      .leftJoin(
-        specialtyReviewer,
-        and(
-          eq(specialtyReviewer.id, cards.reviewedByPersonId),
-          eq(specialtyReviewer.shopId, shopId),
-          // An erased staffer is "staff", never the erasure placeholder.
-          isNull(specialtyReviewer.anonymizedAt),
-        ),
-      )
-      .where(
-        and(
-          eq(cards.kind, "specialty"),
-          eq(cards.shopId, shopId),
-          eq(cards.personId, personId),
-          isNull(cards.deletedAt),
-        ),
-      )
-      .orderBy(
-        desc(cards.createdAt),
-        asc(cards.agency),
-        asc(cards.specialty),
-        asc(cards.identifier),
-        asc(cards.id),
+    )
+    .leftJoin(
+      levelReviewer,
+      and(
+        eq(levelReviewer.id, cards.reviewedByPersonId),
+        eq(levelReviewer.shopId, shopId),
+        // An erased staffer is "staff", never the erasure placeholder.
+        isNull(levelReviewer.anonymizedAt),
       ),
-    db
-      .select({ card: cards, reviewedByName: nitroxReviewer.fullName })
-      .from(cards)
-      .leftJoin(
-        nitroxReviewer,
-        and(
-          eq(nitroxReviewer.id, cards.reviewedByPersonId),
-          eq(nitroxReviewer.shopId, shopId),
-          // An erased staffer is "staff", never the erasure placeholder.
-          isNull(nitroxReviewer.anonymizedAt),
-        ),
-      )
-      .where(
-        and(
-          eq(cards.kind, "nitrox"),
-          eq(cards.shopId, shopId),
-          eq(cards.personId, personId),
-          isNull(cards.deletedAt),
-        ),
-      )
-      .orderBy(desc(cards.createdAt), asc(cards.agency), asc(cards.identifier), asc(cards.id)),
-    db
-      .select()
-      .from(rentalFitProfiles)
-      .where(and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, personId)))
-      .limit(1),
+    )
+    .leftJoin(
+      juniorReviewer,
+      and(
+        eq(juniorReviewer.id, cards.juniorStatusVerifiedByPersonId),
+        eq(juniorReviewer.shopId, shopId),
+        isNull(juniorReviewer.anonymizedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(cards.kind, "level"),
+        eq(cards.shopId, shopId),
+        eq(cards.personId, personId),
+        isNull(cards.deletedAt),
+      ),
+    )
+    .orderBy(
+      desc(cards.createdAt),
+      asc(cards.agency),
+      asc(cards.level),
+      asc(cards.identifier),
+      asc(cards.id),
+    );
+}
+
+function readSpecialtyCards(db: AppDb, shopId: string, personId: string) {
+  return db
+    .select({ card: cards, reviewedByName: specialtyReviewer.fullName })
+    .from(cards)
+    .leftJoin(
+      specialtyReviewer,
+      and(
+        eq(specialtyReviewer.id, cards.reviewedByPersonId),
+        eq(specialtyReviewer.shopId, shopId),
+        // An erased staffer is "staff", never the erasure placeholder.
+        isNull(specialtyReviewer.anonymizedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(cards.kind, "specialty"),
+        eq(cards.shopId, shopId),
+        eq(cards.personId, personId),
+        isNull(cards.deletedAt),
+      ),
+    )
+    .orderBy(
+      desc(cards.createdAt),
+      asc(cards.agency),
+      asc(cards.specialty),
+      asc(cards.identifier),
+      asc(cards.id),
+    );
+}
+
+function readNitroxCards(db: AppDb, shopId: string, personId: string) {
+  return db
+    .select({ card: cards, reviewedByName: nitroxReviewer.fullName })
+    .from(cards)
+    .leftJoin(
+      nitroxReviewer,
+      and(
+        eq(nitroxReviewer.id, cards.reviewedByPersonId),
+        eq(nitroxReviewer.shopId, shopId),
+        // An erased staffer is "staff", never the erasure placeholder.
+        isNull(nitroxReviewer.anonymizedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(cards.kind, "nitrox"),
+        eq(cards.shopId, shopId),
+        eq(cards.personId, personId),
+        isNull(cards.deletedAt),
+      ),
+    )
+    .orderBy(desc(cards.createdAt), asc(cards.agency), asc(cards.identifier), asc(cards.id));
+}
+
+function readStorySeats(db: AppDb, shopId: string, personId: string) {
+  return (
     db
       // The diver's own stars for each seat, if they left any: one of the
       // things the story says was notable about a trip. One review per
@@ -269,7 +239,75 @@ export async function getDiverProfile(
         desc(tripsWithDeleted.startsAt),
         asc(tripsWithDeleted.title),
         asc(tripsWithDeleted.id),
-      ),
+      )
+  );
+}
+
+/**
+ * The furthest instant any upcoming seat's roster measures this release at, so the record says
+ * "runs out before the trip" for the same diver the roster blocks for it, not "Signed".
+ */
+function furthestWaiverInstant(
+  seats: Awaited<ReturnType<typeof readStorySeats>>,
+  now: Date,
+): Date | undefined {
+  return seats.reduce<Date | undefined>((latest, { booking, trip }) => {
+    if (booking.status === "cancelled" || trip.deletedAt) return latest;
+    if (trip.status !== "scheduled") return latest;
+    const at = waiverClockInstant({ now, startsAt: trip.startsAt, endsAt: trip.endsAt });
+    return !latest || at > latest ? at : latest;
+  }, undefined);
+}
+
+/**
+ * One diver's whole record.
+ *
+ * `includeRemoved` is what makes removal reversible from the UI. A removed
+ * diver's record used to 404, so the only way back was the few seconds the
+ * undo toast was on screen — after that a shop owner had a person on file they
+ * could neither see nor restore. Callers that drive shop work leave it off and
+ * keep the old behaviour; the diver record turns it on so the page can render
+ * the record with a Restore on it. `person.deletedAt` tells a caller which one
+ * it got, and every surface that acts on a diver is expected to read it.
+ *
+ * An **erased** record is still absent either way — `anonymizeDiver` soft-deletes
+ * as part of erasing, and there is no undo for that (ADR 20260802-diver-data-erasure).
+ */
+export async function getDiverProfile(
+  db: AppDb,
+  shopId: string,
+  personId: string,
+  options: { includeRemoved?: boolean } = {},
+) {
+  const [personRow] = await readDiverRow(db, shopId, personId, options.includeRemoved ?? false);
+  if (!personRow) return null;
+
+  const [
+    levelCards,
+    specialtyCards,
+    nitroxCards,
+    profile,
+    bookingRows,
+    personOrders,
+    personBookingPayments,
+    visitRows,
+    signedWaivers,
+    waiverTemplate,
+    waiverRequest,
+    waiverChannels,
+    shopRows,
+    staffRoleRows,
+    friendsBrought,
+  ] = await Promise.all([
+    readLevelCards(db, shopId, personId),
+    readSpecialtyCards(db, shopId, personId),
+    readNitroxCards(db, shopId, personId),
+    db
+      .select()
+      .from(rentalFitProfiles)
+      .where(and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, personId)))
+      .limit(1),
+    readStorySeats(db, shopId, personId),
     listOrdersForPerson(db, shopId, personId),
     listPersonBookingPayments(db, shopId, personId),
     // History from the shop's prior system (ADR 20260725-import-prior-visits).
@@ -331,19 +369,7 @@ export async function getDiverProfile(
       minorDeclared,
       timezone: shopTimezone,
     },
-    // The furthest instant any upcoming seat's roster measures this release
-    // at, so the record says "runs out before the trip" for the
-    // same diver the roster blocks for it, not "Signed".
-    through: bookingRows.reduce<Date | undefined>((latest, row) => {
-      if (row.booking.status === "cancelled" || row.trip.deletedAt) return latest;
-      if (row.trip.status !== "scheduled") return latest;
-      const at = waiverClockInstant({
-        now: waiverNow,
-        startsAt: row.trip.startsAt,
-        endsAt: row.trip.endsAt,
-      });
-      return !latest || at > latest ? at : latest;
-    }, undefined),
+    through: furthestWaiverInstant(bookingRows, waiverNow),
     now: waiverNow,
   });
   const medicalEarlierReferral =

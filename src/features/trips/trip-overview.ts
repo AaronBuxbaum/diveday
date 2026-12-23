@@ -28,26 +28,13 @@ import {
 } from "@/db/trips/trips";
 import { type BoatWork, boatWorkFor, readBoatWork } from "@/features/crew-and-boats/boat-work";
 import { crewLanguageBriefings } from "@/features/crew-and-boats/crew-languages";
-import { shopCrewTarget } from "@/features/crew-and-boats/crew-schedule";
-import {
-  divemasterRatioGap,
-  inWaterDivemasterCount,
-} from "@/features/crew-and-boats/divemaster-ratio";
 import { crewShiftCoverage } from "@/features/crew-and-boats/staffing";
+import { crewStanding } from "@/features/trips/crew-standing";
 import { type DepartureCount, departureCounts } from "@/features/trips/departure-counts";
 import type { TripSharedReads } from "@/features/trips/trip-shared-reads";
-import {
-  countBothClaims,
-  lapsedRungs,
-  lastDayOfDeparture,
-  narrowedByLapse,
-  rungLostToUnverified,
-  unverifiedRungs,
-} from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds, utcToWallTime } from "@/lib/time/zoned";
-import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
 import { summarizeTripDiveSites } from "@/lib/trips/trip-dives";
 import { hasReturned } from "@/lib/trips/trips";
 
@@ -82,6 +69,22 @@ export type TripOverviewShop = {
 };
 
 export type TripOverview = Awaited<ReturnType<typeof getTripOverview>>;
+
+/** The crew whose away dates touch any of the departure's days, each named once. */
+function awayOnAnyDay(
+  blocks: Awaited<ReturnType<typeof listCrewAvailabilityBlocks>>,
+  days: readonly { startsAt: Date; endsAt: Date }[],
+  timezone: string,
+): string[] {
+  const onADay = blocks.filter((block) =>
+    days.some(
+      (day) =>
+        block.startsOn <= calendarDateInTimezone(new Date(day.endsAt.getTime() - 1), timezone) &&
+        block.endsOn >= calendarDateInTimezone(day.startsAt, timezone),
+    ),
+  );
+  return [...new Set(onADay.map((block) => block.personId))];
+}
 
 export async function getTripOverview(
   db: AppDb,
@@ -260,21 +263,11 @@ export async function getTripOverview(
     })),
   );
 
-  const awayBlocks = await awayBlocksRead;
-  const awayPersonIds = [
-    ...new Set(
-      awayBlocks
-        .filter((block) =>
-          (scheduleDays.length ? scheduleDays : [trip]).some(
-            (day) =>
-              block.startsOn <=
-                calendarDateInTimezone(new Date(day.endsAt.getTime() - 1), shop.timezone) &&
-              block.endsOn >= calendarDateInTimezone(day.startsAt, shop.timezone),
-          ),
-        )
-        .map((block) => block.personId),
-    ),
-  ];
+  const awayPersonIds = awayOnAnyDay(
+    await awayBlocksRead,
+    scheduleDays.length ? scheduleDays : [trip],
+    shop.timezone,
+  );
   const startWall = utcToWallTime(trip.startsAt, shop.timezone);
   // Day one's window, not the trip's whole span: a multi-day departure ends on
   // its *last* day, and the details editor's Departs/Returns boxes describe one
@@ -300,62 +293,8 @@ export async function getTripOverview(
   };
 
   const crewIds = crewAssignments.map((entry) => entry.personId);
-  const tripRoleByPerson = new Map(
-    crewAssignments.map((entry) => [entry.personId, entry.tripRole] as const),
-  );
-  const assignedCrew = staff.filter((entry) => crewIds.includes(entry.person.id));
-  // Who counts as an instructor or an in-water certified assistant is
-  // `countInWaterCrew` (src/lib/crew-and-boats/crew-roles.ts) — one definition shared with the
-  // booking gate, the staffing window, and Today, so a divemaster rostered as
-  // this trip's captain stops buying two students' worth of capacity here too
-  // (DOM-M3).
-  //
-  // This page states the supervision claim, so it reads each rostered
-  // professional's recorded ratings against the departure's last shop-local
-  // day, as Today and the staffing week do. The booking gate on
-  // this same trip does not: it sells on the roster's claim (H-20260825-staff-credentials-renewal-clock).
   const { credentials, shiftCoverage } = crewEvidence;
-  const divesOn = lastDayOfDeparture(trip.endsAt, shop.timezone);
-  const firstCrewDay = calendarDateInTimezone(trip.startsAt, shop.timezone);
-  const crewMembers = assignedCrew.map((entry) => ({
-    person: entry.person,
-    tripRole: tripRoleByPerson.get(entry.person.id) ?? null,
-    shopRoles: entry.roles,
-    lapsedRungs: lapsedRungs(credentials.get(entry.person.id) ?? [], divesOn, firstCrewDay),
-    unverifiedRungs: unverifiedRungs(credentials.get(entry.person.id) ?? [], firstCrewDay),
-  }));
-  const { supervision: inWaterCrew, roster: rosterInWaterCrew } = countBothClaims(crewMembers);
-  // Who a lapse took down a rung, so the Crew panel can say why a list that
-  // names an instructor still reads as short.
-  const lapsedCrew = crewMembers
-    .filter(narrowedByLapse)
-    .map((member) => ({ personId: member.person.id, fullName: member.person.fullName }));
-  const unverifiedCrew = crewMembers
-    .filter((member) => rungLostToUnverified(member) !== null)
-    .map((member) => ({ personId: member.person.id, fullName: member.person.fullName }));
-  // `courseCrewGap` is the one computation of "does this course session have
-  // enough crew", also consumed by the staffing coverage list and the Today
-  // queue — `over_ratio` is the visible nudge to fix a ratio-gated session before
-  // sailing, never a retroactive block on the bookings already taken.
-  // Its students are its divers.
-  const crewGap = courseCrewGap({
-    course: courseSession(trip.course, trip.diveMode),
-    ...inWaterCrew,
-    booked: trip.bookedDivers,
-  });
-  // The shop's own target, measured off the same crew count and reported
-  // separately from the two agency gates above — it applies to every departure,
-  // course or fun dive, and it refuses nothing.
-  const ratioGap = divemasterRatioGap({
-    // Divers only (ADR 20261007-participant-types): a snorkeler or a rider is
-    // aboard, not supervised underwater.
-    divers: trip.bookedDivers,
-    divemasterCount: inWaterDivemasterCount(inWaterCrew),
-    diversPerDivemaster: shopCrewTarget(shop),
-    // A departure the shop has marked self-guided is never short of its own
-    // target — the whole point of the mark.
-    selfGuided: trip.selfGuided,
-  });
+  const { assignedCrew, crew } = crewStanding({ trip, shop, staff, crewAssignments, credentials });
   // Same stance as ratioGap above: informs, refuses nothing.
   // Diver languages come only from a first-hand signal (`bookedDiverLanguages`
   // above), so a trip full of divers with no stated preference correctly
@@ -374,23 +313,6 @@ export async function getTripOverview(
         shopLanguage: shop.defaultLocale.split("-")[0] ?? "",
       })
     : { uncovered: [], covered: [] };
-
-  // The other half of the shift <-> crew cross-link: whether each assigned crew
-  // member actually has a working shift covering this sailing. `null` — the shop
-  // has never scheduled a shift — means the question doesn't apply.
-  //
-  // Beside it, the clash the crew panel had no way to know about:
-  // who on this crew is on another departure whose hours overlap this one. No
-  // write door will *create* it — `setTripCrew` and `changeTripCrew` both
-  // refuse — so it arrives from a write that moves the boat without reading the
-  // roster, and there are three of those rather than the one `moveTrip` this
-  // comment used to name (`crewClashes`' own docblock, "Three doors, not one").
-  //
-  // And the hull's own (H-20260916-may-one-hull-carry): one boat, one departure at a time,
-  // asked by the same overlap predicate. The Details form writes `boat_id` and
-  // the window with no read of either, so this is the only place that door
-  // gets an answer.
-  // (All three are read in the wave above.)
 
   return {
     trip,
@@ -425,14 +347,9 @@ export async function getTripOverview(
     crewMoveTargets,
     crew: {
       crewIds,
-      tripRoleByPerson,
-      inWaterCrew,
-      rosterInWaterCrew,
-      lapsedCrew,
-      unverifiedCrew,
-      crewGap,
-      ratioGap,
+      ...crew,
       languageBriefings,
+      /** Null when the shop has never scheduled a shift: the question doesn't apply. */
       onShiftIds: shiftCoverage === null ? null : [...shiftCoverage],
       clashes,
       awayWorking: crewAwayWorking,

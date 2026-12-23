@@ -106,6 +106,39 @@ function releasedSeatControl({
   );
 }
 
+function WelcomeLine({
+  cue,
+  personName,
+  certification,
+  hello,
+  locale,
+  t,
+}: {
+  cue: NonNullable<ReturnType<typeof welcomeCueFor>>;
+  personName: string;
+  certification: Parameters<typeof welcomeDockLine>[1]["certification"];
+  hello: Parameters<typeof welcomeDockLine>[1]["hello"];
+  locale: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="mt-1 text-sm text-muted">
+      <p>{welcomeCueText(t, cue, locale)}</p>
+      {cue.kind === "first_trip" ? (
+        // A card nobody has verified wears the warning tone the phrase
+        // wears everywhere else (`certificationSummaryUnchecked`).
+        <p className={welcomeDockLineUnchecked(certification) ? "text-warning-strong" : undefined}>
+          {welcomeDockLine(t, {
+            personName,
+            certification,
+            hello,
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * **The desk, composed for the Trip page**: what the roster does not already have — the count, the
  * check-in tap and its undo, "Not here", the released seat's next step and the paper pass.
@@ -178,6 +211,21 @@ export async function buildArrivalDesk({
 
   const controls = new Map<string, ReactNode>();
   const below = new Map<string, ReactNode>();
+  const stack = (bookingId: string, line: ReactNode, place: "above" | "under") => {
+    const existing = below.get(bookingId);
+    const [first, second] = place === "above" ? [line, existing] : [existing, line];
+    below.set(
+      bookingId,
+      existing ? (
+        <>
+          {first}
+          {second}
+        </>
+      ) : (
+        line
+      ),
+    );
+  };
   const acts = new Map<string, ArrivalAct[]>();
   const act = (bookingId: string, entry: ArrivalAct) =>
     acts.set(bookingId, [...(acts.get(bookingId) ?? []), entry]);
@@ -328,18 +376,7 @@ export async function buildArrivalDesk({
         })}
       </p>
     );
-    const existing = below.get(row.bookingId);
-    below.set(
-      row.bookingId,
-      existing ? (
-        <>
-          {line}
-          {existing}
-        </>
-      ) : (
-        line
-      ),
-    );
+    stack(row.bookingId, line, "above");
   }
 
   // **The welcome word, at the counter**: the
@@ -369,39 +406,17 @@ export async function buildArrivalDesk({
     const cue = cues.get(row.bookingId);
     if (!cue) continue;
     const line = (
-      <div key="welcome" className="mt-1 text-sm text-muted">
-        <p>{welcomeCueText(t, cue, locale)}</p>
-        {cue.kind === "first_trip" ? (
-          // A card nobody has verified wears the warning tone the phrase
-          // wears everywhere else (`certificationSummaryUnchecked`).
-          <p
-            className={
-              welcomeDockLineUnchecked(cards.get(row.personId) ?? null)
-                ? "text-warning-strong"
-                : undefined
-            }
-          >
-            {welcomeDockLine(t, {
-              personName: row.personName,
-              certification: cards.get(row.personId) ?? null,
-              hello: welcomeInputs.get(row.bookingId)?.hello ?? null,
-            })}
-          </p>
-        ) : null}
-      </div>
+      <WelcomeLine
+        key="welcome"
+        cue={cue}
+        personName={row.personName}
+        certification={cards.get(row.personId) ?? null}
+        hello={welcomeInputs.get(row.bookingId)?.hello ?? null}
+        locale={locale}
+        t={t}
+      />
     );
-    const existing = below.get(row.bookingId);
-    below.set(
-      row.bookingId,
-      existing ? (
-        <>
-          {line}
-          {existing}
-        </>
-      ) : (
-        line
-      ),
-    );
+    stack(row.bookingId, line, "above");
   }
 
   // **Something of theirs is in lost and found**: the crew wrote it down against their seat on an
@@ -419,18 +434,7 @@ export async function buildArrivalDesk({
         {foundItemsText(t, items)}
       </p>
     );
-    const existing = below.get(row.bookingId);
-    below.set(
-      row.bookingId,
-      existing ? (
-        <>
-          {existing}
-          {line}
-        </>
-      ) : (
-        line
-      ),
-    );
+    stack(row.bookingId, line, "under");
   }
 
   // **The bar** reads off one tally (`src/lib/boarding/check-in.ts`), so nobody has to subtract.

@@ -387,8 +387,20 @@ export function CertificationsGroup({
     numberError && status?.cardId === cardId ? numberError : undefined;
   const groupStatus = numberError && status?.cardId ? undefined : status;
 
-  const markCertified = markCertifiedCopy(t);
-  const markCertify = markCertifiedAction.bind(null, personId);
+  const markCopy = markCertifiedCopy(t);
+  /* The settled control keeps its Undo toast mounted after review. */
+  const markControl = (
+    cardType: "level" | "specialty" | "nitrox",
+    card: Parameters<typeof markState>[0] & { id: string },
+  ) => (
+    <MarkCertifiedControl
+      action={markCertifiedAction.bind(null, personId)}
+      certificationId={card.id}
+      cardType={cardType}
+      state={markState(card)}
+      copy={markCopy}
+    />
+  );
   const agencyCheck = agencyCheckActions(personId);
   const listed = listedChecks(diver.person, { ...shop, locale }, agencyCheck);
   const deleteLevel = deleteCertificationAction.bind(null, personId);
@@ -442,9 +454,6 @@ export function CertificationsGroup({
 
   for (const card of diver.certifications) {
     const selfDeclared = isUnsightedSelfDeclaration(card);
-    const claimWithoutANumber = selfDeclared && !card.identifier;
-    const declaredNumber = selfDeclared ? card.declaredIdentifier : null;
-    const shopIssuedWithoutANumber = isShopIssuedCard(card) && !card.identifier;
     const awaiting = selfDeclared || card.status === "pending";
     rows.push(
       <CardRow
@@ -461,42 +470,24 @@ export function CertificationsGroup({
           </>
         }
         detail={
-          <>
-            {declaredNumber
-              ? t("divers.certifications.declaredNumber", { number: declaredNumber })
-              : claimWithoutANumber
-                ? t("divers.certifications.selfDeclaredLabel")
-                : shopIssuedWithoutANumber
-                  ? t("divers.certifications.shopIssuedNoNumberLabel")
-                  : card.identifier}
-            {isShopIssuedCard(card) ? <> · {t("divers.certifications.shopIssuedLabel")}</> : null}
-            <AgencyCheckLink
-              agency={card.agency}
-              t={t}
-              check={{
-                certificationId: card.id,
-                awaiting: awaiting || needsImportConfirm(card),
-                ...levelCardCheck(card, diver.person, { ...shop, locale }, selfDeclared),
-                ...agencyCheck,
-              }}
-            />
-            {card.reviewNote ? <span className="block italic">{card.reviewNote}</span> : null}
-            {card.reviewedAt && card.reviewedByName ? (
-              <span className="block">
-                {card.agencyCheckedAt && card.agency !== "other"
-                  ? t("divers.certifications.checkedWithAgencyBy", {
-                      agency: t(AGENCY_KEYS[card.agency]),
-                      name: card.reviewedByName,
-                      date: formatShortDate(card.reviewedAt, locale, shop.timezone),
-                    })
-                  : t("divers.certifications.verifiedBy", {
-                      name: card.reviewedByName,
-                      date: formatShortDate(card.reviewedAt, locale, shop.timezone),
-                    })}
-              </span>
-            ) : null}
-            <JuniorCardStatus card={card} t={t} />
-          </>
+          <LevelCardDetail
+            card={card}
+            t={t}
+            locale={locale}
+            timezone={shop.timezone}
+            agencyLink={
+              <AgencyCheckLink
+                agency={card.agency}
+                t={t}
+                check={{
+                  certificationId: card.id,
+                  awaiting: awaiting || needsImportConfirm(card),
+                  ...levelCardCheck(card, diver.person, { ...shop, locale }, selfDeclared),
+                  ...agencyCheck,
+                }}
+              />
+            }
+          />
         }
         actions={
           <>
@@ -509,14 +500,7 @@ export function CertificationsGroup({
                 numberError={numberErrorFor(card.id)}
               />
             ) : (
-              /* The settled control keeps its Undo toast mounted after review. */
-              <MarkCertifiedControl
-                action={markCertify}
-                certificationId={card.id}
-                cardType="level"
-                state={markState(card)}
-                copy={markCertified}
-              />
+              markControl("level", card)
             )}
             {card.status === "verified" ? (
               <JuniorCardControl
@@ -567,13 +551,7 @@ export function CertificationsGroup({
                 numberError={numberErrorFor(card.id)}
               />
             ) : (
-              <MarkCertifiedControl
-                action={markCertify}
-                certificationId={card.id}
-                cardType="specialty"
-                state={markState(card)}
-                copy={markCertified}
-              />
+              markControl("specialty", card)
             )}
             {deleteButton(t, deleteSpecialty, card.id, false)}
           </>
@@ -624,13 +602,7 @@ export function CertificationsGroup({
                 numberError={numberErrorFor(card.id)}
               />
             ) : (
-              <MarkCertifiedControl
-                action={markCertify}
-                certificationId={card.id}
-                cardType="nitrox"
-                state={markState(card)}
-                copy={markCertified}
-              />
+              markControl("nitrox", card)
             )}
             {deleteButton(t, deleteSpecialty, card.id, true)}
           </>
@@ -680,5 +652,53 @@ export function CertificationsGroup({
         />
       </InsetGroup>
     </DiverFileGroupDisclosure>
+  );
+}
+
+function LevelCardDetail({
+  card,
+  agencyLink,
+  locale,
+  timezone,
+  t,
+}: {
+  card: DiverProfile["certifications"][number];
+  agencyLink: ReactNode;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+}) {
+  const selfDeclared = isUnsightedSelfDeclaration(card);
+  const claimWithoutANumber = selfDeclared && !card.identifier;
+  const declaredNumber = selfDeclared ? card.declaredIdentifier : null;
+  const shopIssuedWithoutANumber = isShopIssuedCard(card) && !card.identifier;
+  return (
+    <>
+      {declaredNumber
+        ? t("divers.certifications.declaredNumber", { number: declaredNumber })
+        : claimWithoutANumber
+          ? t("divers.certifications.selfDeclaredLabel")
+          : shopIssuedWithoutANumber
+            ? t("divers.certifications.shopIssuedNoNumberLabel")
+            : card.identifier}
+      {isShopIssuedCard(card) ? <> · {t("divers.certifications.shopIssuedLabel")}</> : null}
+      {agencyLink}
+      {card.reviewNote ? <span className="block italic">{card.reviewNote}</span> : null}
+      {card.reviewedAt && card.reviewedByName ? (
+        <span className="block">
+          {card.agencyCheckedAt && card.agency !== "other"
+            ? t("divers.certifications.checkedWithAgencyBy", {
+                agency: t(AGENCY_KEYS[card.agency]),
+                name: card.reviewedByName,
+                date: formatShortDate(card.reviewedAt, locale, timezone),
+              })
+            : t("divers.certifications.verifiedBy", {
+                name: card.reviewedByName,
+                date: formatShortDate(card.reviewedAt, locale, timezone),
+              })}
+        </span>
+      ) : null}
+      <JuniorCardStatus card={card} t={t} />
+    </>
   );
 }
