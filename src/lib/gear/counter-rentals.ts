@@ -73,33 +73,39 @@ export function checkCounterRentalWindow(input: {
  * Every rentable kind carries its own configured price. Register kinds without
  * a catalog entry (a tank, a reel, boots) are left for the staffer to price.
  */
-function priceListKind(kind: GearItemKind): RentableItemKind | null {
-  switch (kind) {
-    case "bcd":
-    case "regulator":
-    case "wetsuit":
-    case "weights":
-    case "dive_computer":
-    case "gopro":
-    case "drysuit":
-    case "hood":
-    case "gloves":
-    case "torch":
-    case "smb":
-    case "mask":
-    case "fins":
-      return kind;
-    default:
-      return null;
-  }
-}
+const PRICE_LIST_KIND: Record<GearItemKind, RentableItemKind | null> = {
+  bcd: "bcd",
+  regulator: "regulator",
+  wetsuit: "wetsuit",
+  boots: null,
+  mask: "mask",
+  fins: "fins",
+  weights: "weights",
+  dive_computer: "dive_computer",
+  gopro: "gopro",
+  tank: null,
+  drysuit: "drysuit",
+  hood: "hood",
+  gloves: "gloves",
+  torch: "torch",
+  dpv: null,
+  smb: "smb",
+  reel: null,
+  camera: null,
+  nitrox_analyzer: null,
+  o2_kit: null,
+  aed: null,
+  first_aid_kit: null,
+  flares: null,
+  other: null,
+};
 
 /** The shop's per-day price for a unit of this kind, or null when it has none. */
 export function counterRentalDayRateCents(
   pricing: RentalPricing,
   kind: GearItemKind,
 ): number | null {
-  const listKind = priceListKind(kind);
+  const listKind = PRICE_LIST_KIND[kind];
   if (!listKind) return null;
   return pricing.perItemCents[listKind] ?? null;
 }

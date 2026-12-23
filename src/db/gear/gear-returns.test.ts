@@ -152,7 +152,6 @@ describe("listFitAdjustedReturns", () => {
       reservationId: bcdReservation,
       kind: "bcd",
       size: "M",
-      recordedSize: "S",
       personName: "Nadia Osei",
     });
   });
@@ -318,7 +317,6 @@ describe("listFitAdjustedReturns", () => {
       kind: "drysuit",
       unitLabel: "Drysuit #3",
       size: "ML",
-      recordedSize: "M",
       personName: "Keiko Tanaka",
     });
   });
@@ -349,7 +347,7 @@ describe("listFitAdjustedReturns", () => {
     });
 
     expect(await listFitAdjustedReturns(db, shop.id, wholeDay())).toMatchObject([
-      { kind: "drysuit", size: "L", recordedSize: null },
+      { kind: "drysuit", size: "L" },
     ]);
   });
 
@@ -368,7 +366,7 @@ describe("listFitAdjustedReturns", () => {
     });
 
     expect(await listFitAdjustedReturns(db, shop.id, wholeDay())).toMatchObject([
-      { kind: "drysuit", size: "ML, rock boot 9", recordedSize: "M" },
+      { kind: "drysuit", size: "ML, rock boot 9" },
     ]);
   });
 

@@ -71,7 +71,6 @@ beforeEach(() => {
         crewingTrips: [],
       },
     ],
-    crewGaps: { departures: 0, needCrew: 0 },
     gapTrips: [],
   });
   awayRead.mockResolvedValue({ blocks: [], canManageStaffAccounts: true });

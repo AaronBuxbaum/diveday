@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GearItemKind } from "@/lib/gear/gear";
 import {
   chargedRentalKinds,
   checkoutRentableItems,
@@ -742,12 +743,9 @@ describe("sizedRentalKindOfGearKind", () => {
       "nitrox_analyzer",
       "o2_kit",
       "other",
-    ]) {
+    ] satisfies GearItemKind[]) {
       expect(sizedRentalKindOfGearKind(kind)).toBeNull();
     }
-    // Not a register kind at all, and the signature takes a plain string so
-    // this module never loads the register (ADR 20260815-minimal-gear-register).
-    expect(sizedRentalKindOfGearKind("")).toBeNull();
   });
 
   it("teaches a hood and gloves their own columns, now that each has a size (H-20261007-hood-glove-sizes)", () => {

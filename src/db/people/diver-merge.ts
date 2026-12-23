@@ -104,7 +104,7 @@ export type DiverMergeWarning =
   | "declined_clearance";
 
 export type DiverMergeResult =
-  | { ok: true; survivorId: string; mergedPersonId: string }
+  | { ok: true; survivorId: string }
   | {
       ok: false;
       reason: DiverMergeRefusal;
@@ -1017,7 +1017,7 @@ export async function mergeDiverRecords(input: {
         await retireRecapLinks(tx, { shopId: input.shopId, personId: source.id });
       }
 
-      return { ok: true, survivorId: survivor.id, mergedPersonId: source.id };
+      return { ok: true, survivorId: survivor.id };
     });
   } catch (error) {
     // A unique collision rolls back the whole merge and becomes a refusal.

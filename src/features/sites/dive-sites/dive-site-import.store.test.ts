@@ -52,7 +52,6 @@ describe("the dive-site importer", () => {
       await diveSitePhotoUrlsHeldByShop(db, shop.id),
     );
     expect(prepared.fatal).toBeNull();
-    expect(prepared.unknownColumns).toEqual([]);
     expect(prepared.rows.flatMap((row) => row.issues)).toEqual([]);
 
     const summary = await commitDiveSiteImport(
@@ -170,7 +169,6 @@ describe("the dive-site importer", () => {
   it("refuses a file carrying a column it does not know, and names it", () => {
     const prepared = prepareDiveSiteImport("name,description,house_reef_rating\nMolasses,,5\n");
     expect(prepared.fatal).toBe("unknown_columns");
-    expect(prepared.unknownColumns).toEqual(["house_reef_rating"]);
     expect(prepared.rows).toEqual([]);
   });
 

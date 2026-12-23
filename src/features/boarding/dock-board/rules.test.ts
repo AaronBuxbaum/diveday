@@ -32,7 +32,6 @@ describe("boardRoster", () => {
       { id: "r", name: "Rob K.", mark: "ready" },
     ]);
     expect(roster.ready).toBe(2);
-    expect(roster.seeDesk).toBe(1);
     expect(JSON.stringify(roster)).not.toMatch(/blocked|waiver|medical|card/i);
   });
 });

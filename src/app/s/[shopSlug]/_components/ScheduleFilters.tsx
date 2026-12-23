@@ -10,8 +10,6 @@ import { SchedulePartySize } from "./SchedulePartySize";
 export type ScheduleFiltersCopy = {
   partySize: string;
   anyPartySize: string;
-  fewerPeople: string;
-  morePeople: string;
   /** The one word the rail shows at rest, on the disclosure that holds the rest. */
   disclosure: string;
   tripType: string;

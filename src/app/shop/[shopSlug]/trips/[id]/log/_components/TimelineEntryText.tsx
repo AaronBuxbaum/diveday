@@ -200,7 +200,8 @@ function actText(entry: IncidentTimelineEntry, t: StaffTranslator): string {
         : entry.subjectName;
       return `${who} — ${t(ROSTER_CHANGE_KEYS[entry.action])}`;
     }
-    default:
+    case "crew":
+    case "diver":
       return rollCallActText(entry, t);
   }
 }

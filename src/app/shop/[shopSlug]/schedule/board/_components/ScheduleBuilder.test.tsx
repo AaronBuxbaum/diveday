@@ -71,7 +71,6 @@ describe("ScheduleBuilder week board", () => {
       rollCallOpen: null,
       ref: "Open Water Diver — three-day course, Aug 28 – 30, 2026",
       startColumn: 5,
-      columnSpan: 3,
       ...overrides,
     };
   }

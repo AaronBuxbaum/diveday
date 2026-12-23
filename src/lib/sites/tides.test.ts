@@ -12,7 +12,6 @@ import {
 const turn = (iso: string, kind: "high" | "low"): TidePrediction => ({
   at: new Date(iso),
   kind,
-  heightMeters: kind === "high" ? 0.7 : 0.1,
 });
 
 // The real Carysfort Reef table for 2026-07-21 (GMT), as NOAA published it.
@@ -83,7 +82,7 @@ describe("tideWindowAt", () => {
   });
 
   it("drops a prediction whose instant is invalid rather than failing the day", () => {
-    const withJunk = [...DAY, { at: new Date(Number.NaN), kind: "high", heightMeters: 0 } as const];
+    const withJunk = [...DAY, { at: new Date(Number.NaN), kind: "high" } as const];
     expect(tideWindowAt(withJunk, new Date("2026-07-21T03:30:00Z"))?.phase).toBe("flood");
   });
 });

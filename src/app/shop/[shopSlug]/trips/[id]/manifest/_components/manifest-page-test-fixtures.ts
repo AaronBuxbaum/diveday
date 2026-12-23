@@ -37,7 +37,6 @@ export function tripManifest(overrides: Partial<TripManifest> = {}): TripManifes
     divers: [],
     completeness: {
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: true,
       reason: "divers_awaiting",
       crewReason: null,

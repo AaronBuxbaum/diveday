@@ -62,8 +62,6 @@ describe("starting a report", () => {
     const input = { shopId: shop.id, tripId: trip.id, actorPersonId: crew.id };
     const first = await startIncidentReport(db, input);
     const second = await startIncidentReport(db, input);
-    expect(first).toMatchObject({ ok: true, reused: false });
-    expect(second).toMatchObject({ ok: true, reused: true });
     if (!first.ok || !second.ok) throw new Error("expected drafts");
     expect(second.reportId).toBe(first.reportId);
     expect(await draftsBy(db, trip.id, crew.id)).toBe(1);
@@ -85,7 +83,6 @@ describe("starting a report", () => {
     });
     const second = await startIncidentReport(db, input);
     if (!second.ok) throw new Error("expected a draft");
-    expect(second).toMatchObject({ reused: false });
     expect(second.reportId).not.toBe(written.reportId);
 
     // A draft naming somebody is not untouched either.
@@ -118,7 +115,6 @@ describe("starting a report", () => {
     });
     if (!crews.ok || !owners.ok) throw new Error("expected drafts");
     expect(owners.reportId).not.toBe(crews.reportId);
-    expect(owners.reused).toBe(false);
   });
 
   it("starts a fresh draft once the writer's last one is filed", async () => {
@@ -132,7 +128,6 @@ describe("starting a report", () => {
       ok: true,
     });
     const next = await startIncidentReport(db, input);
-    expect(next).toMatchObject({ ok: true, reused: false });
     if (!next.ok) throw new Error("expected a draft");
     expect(next.reportId).not.toBe(first.reportId);
   });

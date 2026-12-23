@@ -45,7 +45,6 @@ export type BoardDeparture = {
   /** Empty once the boat has sailed or the departure is cancelled. */
   people: BoardPerson[];
   ready: number;
-  seeDesk: number;
 };
 
 export type DockBoard = {

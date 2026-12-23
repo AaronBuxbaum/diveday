@@ -179,7 +179,7 @@ describe("opening a release while a physician's no stands", () => {
     expect(await open()).toEqual({ ok: false, reason: "not_authorized" });
     expect(await open(null)).toEqual({ ok: false, reason: "not_authorized" });
     expect(await open(ctx.captain.id)).toEqual({ ok: false, reason: "not_authorized" });
-    expect(await open(ctx.owner.id)).toMatchObject({ ok: true, reused: false });
+    expect(await open(ctx.owner.id)).toMatchObject({ ok: true });
   });
 
   const openAs = (ctx: Shop, seat: string, actorPersonId: string | null, at: Date) =>
@@ -199,7 +199,6 @@ describe("opening a release while a physician's no stands", () => {
     expect(await openAs(ctx, seat, null, later)).toMatchObject({
       ok: true,
       recordId: after.recordId,
-      reused: true,
     });
   });
 

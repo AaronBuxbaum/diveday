@@ -287,7 +287,6 @@ describe("the service sentence", () => {
             state: "overdue",
             kind: "visual_inspection",
             nextDueOn: "2026-07-01",
-            daysOverdue: 50,
           },
         }),
       ]),
@@ -405,7 +404,6 @@ describe("the service-due view", () => {
     state: "overdue",
     kind: "visual_inspection",
     nextDueOn: "2026-07-01",
-    daysOverdue: 50,
   } as const;
 
   it("says each unit's clock, and carries no heading of its own", () => {

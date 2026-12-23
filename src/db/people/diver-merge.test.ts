@@ -86,7 +86,7 @@ describe("diver record merge", () => {
       actorPersonId: owner.id,
     });
 
-    expect(result).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
+    expect(result).toEqual({ ok: true, survivorId: survivor.id });
     const [mergedSurvivor] = await db
       .select({ email: peopleWithRemoved.email })
       .from(peopleWithRemoved)
@@ -186,7 +186,7 @@ describe("diver record merge", () => {
       survivorId: survivor.id,
       actorPersonId: owner.id,
     });
-    expect(result).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
+    expect(result).toEqual({ ok: true, survivorId: survivor.id });
 
     expect(
       (
@@ -337,7 +337,7 @@ describe("what the merge derives from the person-column registry", () => {
         survivorId: survivor.id,
         actorPersonId: owner.id,
       }),
-    ).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
+    ).toEqual({ ok: true, survivorId: survivor.id });
 
     const [after] = await db
       .select({
@@ -382,7 +382,7 @@ describe("what the merge derives from the person-column registry", () => {
         survivorId: survivor.id,
         actorPersonId: owner.id,
       }),
-    ).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
+    ).toEqual({ ok: true, survivorId: survivor.id });
 
     const [moved] = await db
       .select({ personId: gearReservations.personId })
@@ -426,7 +426,7 @@ describe("merging the no-certification stamp", () => {
         survivorId: survivor.id,
         actorPersonId: owner.id,
       }),
-    ).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
+    ).toEqual({ ok: true, survivorId: survivor.id });
 
     const [merged] = await db
       .select()
@@ -574,7 +574,7 @@ describe("merging a one-row-per-person record", () => {
         survivorId: survivor.id,
         actorPersonId: owner.id,
       }),
-    ).toEqual({ ok: true, survivorId: survivor.id, mergedPersonId: source.id });
+    ).toEqual({ ok: true, survivorId: survivor.id });
 
     // The survivor is the record the shop chose to keep, so its sizes stand.
     const profiles = await db

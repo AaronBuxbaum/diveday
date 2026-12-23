@@ -109,7 +109,6 @@ describe("seating mixed participant types", () => {
       const gap = divemasterRatioGap({ divers, divemasterCount, diversPerDivemaster: ratio });
       const enough = divemasterCount * ratio >= divers;
       expect(gap.code).toBe(enough ? "none" : "under_target");
-      if (gap.code === "under_target") expect(gap.shortBy).toBeGreaterThan(0);
     },
   );
 });

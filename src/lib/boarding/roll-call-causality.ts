@@ -74,7 +74,6 @@ export type RollCallProjection = {
   frontier: string[];
   orderingUnknown: boolean;
   /** A conflict cannot close a checkpoint even when its risk status is aboard. */
-  accountedFor: boolean;
 };
 
 function causalEvidenceFrontier(
@@ -179,11 +178,6 @@ export function foldRollCallEvidence(
     conflict,
     frontier: frontier.map((item) => item.id).sort(),
     orderingUnknown: conflict && frontier.some((item) => item.observed === undefined),
-    accountedFor:
-      !conflict &&
-      status !== null &&
-      status !== "cleared" &&
-      (checkpoint === "departure" || status === "boarded"),
   };
 }
 

@@ -339,7 +339,7 @@ async function loadCheckoutIntegrationPayload(
   );
   // Words for an accountant's ledger, not a person's screen: the departure's
   // own title, as the order adapters already write "DiveDay order …".
-  const describe: Record<string, string> = {
+  const describe: Record<"fare" | "gear" | "pass_through", string> = {
     fare: checkout.isDeposit ? `${row.tripTitle} (deposit)` : row.tripTitle,
     gear: `${row.tripTitle} (gear)`,
     pass_through: `${row.tripTitle} (fees collected for others)`,
@@ -353,7 +353,7 @@ async function loadCheckoutIntegrationPayload(
           {
             id: `${checkoutId}:${kind}`,
             kind: kind === "fare" && checkout.isDeposit ? "deposit" : kind,
-            description: describe[kind] ?? row.tripTitle,
+            description: describe[kind],
             quantity: 1,
             unitAmountCents: cents,
           },

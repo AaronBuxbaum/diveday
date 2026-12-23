@@ -387,7 +387,7 @@ export function formatOrdinal(count: number, locale = "en-US"): string {
   if (locale.startsWith("es")) {
     return `${count}.º`;
   }
-  const suffixes: Record<string, string> = {
+  const suffixes: Partial<Record<Intl.LDMLPluralRule, string>> = {
     one: "st",
     two: "nd",
     few: "rd",

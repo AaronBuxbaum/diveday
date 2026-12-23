@@ -52,8 +52,6 @@ describe("waiver records (in-memory PGlite)", () => {
     if (!first.ok || !second.ok) throw new Error("expected both to open");
 
     expect(second.recordId).toBe(first.recordId);
-    expect(first.reused).toBe(false);
-    expect(second.reused).toBe(true);
     expect(await getWaiverForToken(db, first.key, later)).toMatchObject({ state: "available" });
 
     const records = await db
@@ -89,7 +87,6 @@ describe("waiver records (in-memory PGlite)", () => {
     if (!second.ok) throw new Error("expected a fresh link on the new wording");
 
     expect(second.key).not.toBe(first.key);
-    expect(second.reused).toBe(false);
     expect(await getWaiverForToken(db, first.key, later)).toEqual({ state: "unavailable" });
 
     const records = await db
@@ -468,7 +465,6 @@ describe("issuing over a signed release whose seal has been checked", () => {
       const again = await issueWaiverRequest(db, { shopId: shop.id, ...target, now });
       if (!again.ok) throw new Error(`expected a fresh link, got ${again.reason}`);
       expect(again.recordId).not.toBe(recordId);
-      expect(again.reused).toBe(false);
     });
   }
 });

@@ -189,7 +189,6 @@ export type RollCallIncompleteReason =
 
 export type RollCallCompleteness = {
   complete: boolean;
-  diversAccountedFor: boolean;
   crewAccountedFor: boolean;
   /** Divers outrank crew. */
   reason: RollCallIncompleteReason | null;

@@ -24,10 +24,10 @@
     "src": 426,
     "src/app": 29509,
     "src/components": 8283,
-    "src/db": 29099,
-    "src/features": 21512,
+    "src/db": 29095,
+    "src/features": 21413,
     "src/i18n": 2368,
-    "src/lib": 21203,
+    "src/lib": 21195,
     "src/test": 2922,
     "src/worker": 561
   },
@@ -309,12 +309,6 @@
     "//": "Line counts of the files under src/app, src/components, src/db, src/lib, src/features, src/i18n, src/worker, e2e, scripts, the test files under src, scripts and the workflows under .github/workflows still over 900 lines, the size scripts/guard-read.mjs refuses to read whole. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "activity_events export renamed activityEventsAllAudiences; the longer name re-wraps lines",
-        "files": {
-          "src/features/people/divers/store.test.ts": "2761 -> 2767"
-        }
-      },
-      {
         "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
         "files": {
           "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905"
@@ -364,7 +358,7 @@
     "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 984,
     "src/db/safety/fly-safe-correction.ts": 1049,
-    "src/db/safety/incident-reports.ts": 1400,
+    "src/db/safety/incident-reports.ts": 1398,
     "src/db/schema/payments.ts": 1093,
     "src/db/sites/dive-sites.ts": 1417,
     "src/db/training/course-forms.ts": 1825,
@@ -372,7 +366,7 @@
     "src/db/trips/trips-series.ts": 1483,
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
-    "src/features/people/divers/store.test.ts": 2768,
+    "src/features/people/divers/store.test.ts": 2764,
     "src/lib/boarding/offline-manifests.ts": 1123,
     "src/lib/waivers/waivers.ts": 1299
   },
@@ -443,12 +437,6 @@
     "//": "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
     "//absorbed": [
       {
-        "why": "two lines where a prop made required keeps undefined and the formatter breaks its type",
-        "files": {
-          "src/app/s": "19302 -> 19304"
-        }
-      },
-      {
         "why": "Spanish courtesy copy beside the release and medical questions (#5094)",
         "files": {
           "src/app/(token)": "21245 -> 21304"
@@ -456,7 +444,7 @@
       }
     ],
     "src/app/(token)": 21383,
-    "src/app/s": 19317
+    "src/app/s": 19302
   },
   "type-casts": {
     "//": "Type casts per file. Written by `node scripts/check-type-casts.mjs --write`. Each number may only go down; see scripts/check-type-casts.mjs.",
