@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { aDiverProfile } from "@/test/diver-profile";
+import { aDiverProfile, aSignedWaiver } from "@/test/diver-profile";
+import { aMedicalWaiverMark } from "@/test/manifest";
 import { instance } from "@/test/narrow";
 import type { DiverProfile } from "./shared";
 import { WaiverGroup } from "./WaiverGroup";
@@ -83,11 +84,11 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+          medical: null,
+        }),
       }),
     );
 
@@ -101,18 +102,17 @@ describe("the waiver group", () => {
   it("labels a UTC-midnight medical cutoff with the shop-local date", () => {
     const profile = (runsOutBeforeTrip: boolean) =>
       diver({
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T00:00:00.000Z"),
           runsOutBeforeTrip,
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-07-21T00:00:00.000Z"),
             source: "cleared",
             overriddenReferralAt: null,
             clearance: { recordId: "record-1", documentOnFile: true, fromDiver: false },
-          },
-        } as DiverProfile["waiver"],
+          }),
+        }),
       });
     renderCard(profile(false));
 
@@ -135,12 +135,12 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           recordId: "waiver-9",
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+          medical: null,
+        }),
       }),
     );
     const row = screen.getByTestId("diver-file-group-waiver");
@@ -156,18 +156,17 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-07-21T15:00:00.000Z"),
             source: "cleared",
             overriddenReferralAt: null,
             clearance: null,
             guardian: { name: "Jordan Guardian", relationship: "parent" },
-          },
-        } as DiverProfile["waiver"],
+          }),
+        }),
       }),
     );
 
@@ -213,11 +212,11 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+          medical: null,
+        }),
       }),
       undefined,
       false,
@@ -247,11 +246,11 @@ describe("the waiver group", () => {
       diver({
         email: "priya@dive.day",
         waiverSealFailed: true,
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+          medical: null,
+        }),
       }),
     );
     expect(screen.getAllByText("Changed after signing").length).toBeGreaterThan(0);
@@ -295,7 +294,7 @@ describe("the waiver group", () => {
         waiver: {
           state: "medical_review",
           at: new Date("2026-09-02T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+        },
       }),
     );
 
@@ -319,12 +318,12 @@ describe("the waiver group", () => {
       waiver: {
         state: "medical_review",
         at: new Date("2026-09-02T15:00:00.000Z"),
-      } as DiverProfile["waiver"],
+      },
     });
     renderCard({
       ...profile,
       diverMedicalForm: { recordId: "rec-9", sentAt: new Date("2026-09-03T15:00:00.000Z") },
-    } as DiverProfile);
+    });
     const link = screen.getByRole("link", {
       // The date is one unit, joined by U+00A0 (`keepUnitsWhole`).
       name: /^Open the signed form the diver sent on Sep\s3,\s2026$/,
@@ -340,7 +339,7 @@ describe("the waiver group", () => {
         waiver: {
           state: "medical_review",
           at: new Date("2026-09-02T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+        },
       }),
     );
     expect(screen.queryByRole("link", { name: /signed form the diver sent/ })).toBeNull();
@@ -371,7 +370,7 @@ describe("the waiver group", () => {
         waiver: {
           state: "medical_review",
           at: new Date("2026-09-02T15:00:00.000Z"),
-        } as DiverProfile["waiver"],
+        },
       }),
     );
     const heldState = held.container.querySelector(".divide-y > :first-child");
@@ -387,7 +386,7 @@ describe("the waiver group", () => {
       form: "waiver",
       tone: "warning",
       text: "Confirm you reviewed the medical questionnaire before recording a paper waiver.",
-    } as ComponentProps<typeof WaiverGroup>["status"]);
+    });
     const options = rowOf(screen.getByRole("button", { name: "Copy link" }));
     const outcome = rowOf(
       instance(
@@ -412,17 +411,16 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-07-21T15:00:00.000Z"),
             source: "cleared",
             overriddenReferralAt: new Date("2026-06-02T15:00:00.000Z"),
             clearance: null,
-          },
-        } as DiverProfile["waiver"],
+          }),
+        }),
       }),
     );
 
@@ -446,11 +444,10 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-07-21T15:00:00.000Z"),
             source: "digital",
             overriddenReferralAt: new Date("2026-06-02T15:00:00.000Z"),
@@ -461,8 +458,8 @@ describe("the waiver group", () => {
             },
             overriddenRefusal: null,
             clearance: null,
-          },
-        } as DiverProfile["waiver"],
+          }),
+        }),
       }),
     );
 
@@ -487,18 +484,21 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-07-21T15:00:00.000Z"),
             source: "digital",
             overriddenReferralAt: null,
-            overriddenRefusal: { recordId: "w-refused", at: new Date("2026-06-02T15:00:00.000Z") },
+            overriddenRefusal: {
+              recordId: "w-refused",
+              personId: "person-1",
+              at: new Date("2026-06-02T15:00:00.000Z"),
+            },
             clearance: null,
-          },
-        } as DiverProfile["waiver"],
+          }),
+        }),
       }),
     );
 
@@ -543,17 +543,16 @@ describe("the waiver group", () => {
     renderCard(
       diver({
         email: "priya@dive.day",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           signedAt: new Date("2026-07-21T15:00:00.000Z"),
           expiresAt: new Date("2027-07-21T15:00:00.000Z"),
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-07-21T15:00:00.000Z"),
             source: "cleared",
             overriddenReferralAt: null,
             clearance: null,
-          },
-        } as DiverProfile["waiver"],
+          }),
+        }),
       }),
     );
 
@@ -613,10 +612,10 @@ describe("the waiver group", () => {
       diver({
         email: "priya@dive.day",
         phone: "+13055550142",
-        waiver: {
-          state: "signed",
+        waiver: aSignedWaiver({
           expiresAt: new Date("2027-01-01T00:00:00Z"),
-        } as DiverProfile["waiver"],
+          medical: null,
+        }),
       }),
     );
 
@@ -637,16 +636,15 @@ describe("the waiver group", () => {
    */
   function clearedDiver(documentOnFile: boolean, fromDiver = false) {
     return diver({
-      waiver: {
-        state: "signed",
+      waiver: aSignedWaiver({
         expiresAt: new Date("2027-01-01T00:00:00Z"),
-        medical: {
+        medical: aMedicalWaiverMark({
           at: new Date("2026-05-01T00:00:00Z"),
           source: "cleared",
           overriddenReferralAt: null,
           clearance: { recordId: "record-1", documentOnFile, fromDiver },
-        },
-      } as DiverProfile["waiver"],
+        }),
+      }),
     });
   }
 
@@ -766,7 +764,7 @@ describe("the waiver group", () => {
       form: "waiver",
       tone: "warning",
       text: "Confirm you reviewed the medical questionnaire before recording a paper waiver.",
-    } as ComponentProps<typeof WaiverGroup>["status"]);
+    });
 
     expect(screen.getByRole("checkbox")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Record paper signature" })).toBeTruthy();
@@ -792,7 +790,7 @@ describe("the waiver group", () => {
         email: "priya@dive.day",
         waiver: { state: "lapsed", signedAt: new Date("2025-08-27T14:00:00.000Z") },
         waiverRequest: "failed",
-      } as Parameters<typeof diver>[0]),
+      }),
     );
     const door = screen.getByTestId("diver-file-group-waiver").querySelector("summary");
     expect(door).not.toHaveTextContent("Not signed");
@@ -810,7 +808,7 @@ describe("the waiver group", () => {
       form: "waiver",
       tone: "success",
       text: "Paper waiver recorded, signed and on file.",
-    } as ComponentProps<typeof WaiverGroup>["status"]);
+    });
 
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeTruthy();
