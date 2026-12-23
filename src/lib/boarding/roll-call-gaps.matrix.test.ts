@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { ROLL_CALL_GAPS, type RollCallGapReason } from "./roll-call-gaps";
 
 const MATRIX: Record<

@@ -54,7 +54,22 @@ describe("the offline manifest's small pure edges", () => {
     expect(offlineManifestPayloads(null)).toEqual([]);
     expect(offlineManifestPayloads({})).toEqual([]);
     expect(offlineManifestPayloads({ payloads: "nope" })).toEqual([]);
-    expect(offlineManifestPayloads({ payloads: [{ trip: 1 }] })).toEqual([{ trip: 1 }]);
+  });
+
+  it("leaves out a payload that names no shop or no trip, and keeps the rest of the board", () => {
+    const whole = { shop: { slug: "blue-mantle" }, manifests: [{ trip: { id: "trip-1" } }] };
+    expect(
+      offlineManifestPayloads({
+        payloads: [
+          { trip: 1 },
+          null,
+          { ...whole, shop: {} },
+          { ...whole, manifests: [] },
+          { ...whole, manifests: [{ trip: {} }] },
+          whole,
+        ],
+      }),
+    ).toEqual([whole]);
   });
 
   it("puts a diver's alert words back only by their own booking, and never from the prototype", () => {

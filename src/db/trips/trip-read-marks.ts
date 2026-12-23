@@ -23,7 +23,7 @@ import {
   tripReadMarks,
   trips,
 } from "@/db/schema";
-import type { CatchUpEvent } from "@/lib/day/catch-up";
+import type { CatchUpEvent, CatchUpKind } from "@/lib/day/catch-up";
 import {
   catchUpKind,
   DESK_FLAGGED_CODES,
@@ -210,10 +210,10 @@ export async function listCatchUpSince(
 /** Read each row's code as the sentence it feeds, dropping any that feeds none. */
 export function asCatchUpEvents<
   Row extends { code: string; params: unknown; seq: number; occurredAt: Date },
->(rows: readonly Row[]): (Omit<Row, "code" | "params"> & CatchUpEvent)[] {
+>(rows: readonly Row[]): (Omit<Row, "code" | "params"> & { kind: CatchUpKind })[] {
   return rows.flatMap(({ code, params, ...row }) => {
     const kind = catchUpKind(code, params);
-    return kind ? [{ ...row, kind } as Omit<Row, "code" | "params"> & CatchUpEvent] : [];
+    return kind ? [{ ...row, kind }] : [];
   });
 }
 

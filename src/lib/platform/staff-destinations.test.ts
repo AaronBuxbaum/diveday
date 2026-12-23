@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { STAFF_DESTINATION_COVERAGE } from "@/lib/shop-setup/feature-coverage";
 import {
   ALL_SWITCHES_ON,
   type ShopSwitch,
   type ShopSwitchesOn,
 } from "@/lib/shop-setup/shop-features";
-import { keysOf } from "@/test/keys";
 import { record, text } from "@/test/narrow";
 import {
   currentStaffDestination,

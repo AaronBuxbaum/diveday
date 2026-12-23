@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { COURSE_FORM_TITLE_MAX } from "@/lib/training/course-forms";
 import {
   COURSE_CONTENT_LIMITS,
@@ -6,7 +7,6 @@ import {
   courseDepthPlaceholderIssues,
   resolveCourseContentDepths,
 } from "@/lib/training/courses";
-import { keysOf } from "@/test/keys";
 import { COURSE_TEMPLATES } from "./course-templates";
 
 describe("standard course forms", () => {

@@ -1,5 +1,6 @@
 import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { ThreadStep, ThreadStepId, ThreadStepState } from "@/lib/boarding/thread-steps";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { DiverMessageKey } from "./messages";
 
 /**
@@ -122,20 +123,16 @@ export function threadNextKey(step: Pick<ThreadStep, "id" | "item">): DiverMessa
   if (step.id === "sign") {
     // The release is on file and the course forms are what is left.
     if (step.item?.state === "done") return "thread.next.signForms";
-    const code = step.item?.code;
-    return code && Object.hasOwn(SIGN_NEXT_KEYS, code)
-      ? SIGN_NEXT_KEYS[code as SignNextCode]
-      : "thread.next.signWaiver";
+    const code = keysOf(SIGN_NEXT_KEYS).find((known) => known === step.item?.code);
+    return code ? SIGN_NEXT_KEYS[code] : "thread.next.signWaiver";
   }
   if (step.id === "certification") {
     // Several cards short is one row with several jobs; name them together.
     if (step.item?.detailCode === "certification_multiple_needed") {
       return "thread.next.certificationMultiple";
     }
-    const code = step.item?.code;
-    return code && Object.hasOwn(CERTIFICATION_NEXT_KEYS, code)
-      ? CERTIFICATION_NEXT_KEYS[code as CertificationNextCode]
-      : "thread.next.certification";
+    const code = keysOf(CERTIFICATION_NEXT_KEYS).find((known) => known === step.item?.code);
+    return code ? CERTIFICATION_NEXT_KEYS[code] : "thread.next.certification";
   }
   return `thread.next.${step.id}`;
 }

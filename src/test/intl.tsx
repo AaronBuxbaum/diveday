@@ -6,7 +6,7 @@ import {
   DIVER_MESSAGES,
   SERVER_ONLY_DIVER_NAMESPACES,
 } from "@/i18n/messages";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 
 /** Every namespace a client may be handed — the test default, so a test
  * doesn't have to enumerate namespaces just to keep `useTranslations()`

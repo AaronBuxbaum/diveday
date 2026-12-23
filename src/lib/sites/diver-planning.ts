@@ -1,4 +1,5 @@
 import { CORE_RENTAL_KINDS, type RentableItemKind, SCUBA_UNIT_KINDS } from "@/lib/gear/rentals";
+import { recordFrom } from "@/lib/platform/typed-record";
 import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 
@@ -68,14 +69,12 @@ export const DOCK_DAY_FIELDS = [
 
 /** A submitted rhythm, or `null` if any field is out of bounds: refused whole, never clamped. */
 export function parseDockDayRhythm(values: Partial<Record<keyof DockDayRhythm, unknown>>) {
-  const parsed = {} as DockDayRhythm;
-  for (const field of DOCK_DAY_FIELDS) {
-    const minutes = Number(values[field]);
+  const parsed: DockDayRhythm = recordFrom(DOCK_DAY_FIELDS, (field) => Number(values[field]));
+  const inBounds = DOCK_DAY_FIELDS.every((field) => {
     const { min, max } = DOCK_DAY_LIMITS[field];
-    if (!Number.isInteger(minutes) || minutes < min || minutes > max) return null;
-    parsed[field] = minutes;
-  }
-  return parsed;
+    return Number.isInteger(parsed[field]) && parsed[field] >= min && parsed[field] <= max;
+  });
+  return inBounds ? parsed : null;
 }
 
 /** One beat on the clock; a boat departure carries the ride out as `rideMinutes`. */

@@ -217,19 +217,21 @@ export async function pagedShopActivity(
     pageSize: options.pageSize ?? SHOP_ACTIVITY_PAGE_SIZE,
     countRows: async () => {
       if (!union) return 0;
-      const result = await db.execute(sql`select count(*)::int as total from (${union}) lines`);
-      return Number((result.rows[0] as { total?: number } | undefined)?.total ?? 0);
+      const result = await db.execute<{ total: number }>(
+        sql`select count(*)::int as total from (${union}) lines`,
+      );
+      return Number(result.rows[0]?.total ?? 0);
     },
     fetchRows: async (offset, limit) => {
       if (!union) return [];
       // Newest first; within one instant the trail's own `seq` decides, and
       // the source name keeps two trails' ties in a stable order.
-      const result = await db.execute(
+      const result = await db.execute<LineRow>(
         sql`select * from (${union}) lines
           order by occurred_at desc, source asc, seq desc, id asc
           limit ${limit} offset ${offset}`,
       );
-      return result.rows as LineRow[];
+      return result.rows;
     },
   });
 

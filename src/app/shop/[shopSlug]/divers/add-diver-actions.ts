@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { seatNewDiverAction, seatPartyAction } from "@/app/actions/seat-diver";
-import type { SeatSurfaceId } from "@/app/actions/seat-diver-surfaces";
 import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions";
 import { createDiver, findSimilarDivers } from "@/features/people/divers";
 import { discardFormDraft } from "@/features/platform/form-drafts";
@@ -50,7 +49,7 @@ export const createDiverFormAction = defineAction({
     // is no context, and the diver's own fields decide the rest.
     const opened = parseForm(newDiverContextForm, formData);
     const context = opened.ok ? opened.data : {};
-    const activeSurface = (context.surface ?? null) as SeatSurfaceId | null;
+    const activeSurface = context.surface ?? null;
     const activeTripId = context.tripId ? context.tripId : null;
     const activeWaitlist = context.waitlist === "true";
     const force = context.force === "true";

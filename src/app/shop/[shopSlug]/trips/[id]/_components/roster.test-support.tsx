@@ -99,6 +99,7 @@ export type RosterFixtureOptions = {
   selectedBookingId?: string | null;
   roster: RosterEntry[];
   readiness: ReadinessByBooking;
+  waivers?: WaiverByBooking;
   rentalFit?: RentalFitByBooking;
   /** The clock phase the list is drawn for; Check-in when the desk is open, else after. */
   phase?: FixListPhase;
@@ -134,6 +135,7 @@ export type RosterFixtureOptions = {
 function rosterProps({
   roster,
   readiness,
+  waivers = waiversOf(readiness),
   rentalFit,
   phase,
   addGuestHref = null,
@@ -180,7 +182,7 @@ function rosterProps({
     rows: {
       roster,
       readinessByBooking: readiness,
-      waiverByBooking: waiversOf(readiness),
+      waiverByBooking: waivers,
       textableBookings: new Set<string>(),
       helpRequestByBooking: new Map(),
       openOrderByBooking: new Map(),

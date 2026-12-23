@@ -14,7 +14,7 @@ import {
   tripsWithDeleted,
   userAccounts,
 } from "@/db/schema/index";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   initializeRetentionPruneState,

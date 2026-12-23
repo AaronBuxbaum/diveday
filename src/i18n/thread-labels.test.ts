@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { THREAD_STEP_ORDER, type ThreadStepId } from "@/lib/boarding/thread-steps";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { diverTranslator } from "./messages";
 import { CERTIFICATION_NEXT_KEYS, SIGN_NEXT_KEYS, threadNextKey } from "./thread-labels";
 

@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { STAFF_ROUTES, staffRouteAt, wayUpHref } from "./staff-routes";
 
 /**

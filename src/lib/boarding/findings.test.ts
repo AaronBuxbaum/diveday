@@ -4,8 +4,8 @@ import {
   type DepthCeilingCheck,
   diverDepthLimit,
 } from "@/lib/certifications/depth-ceiling";
+import { keysOf } from "@/lib/platform/typed-record";
 import { aCertification } from "@/test/cards";
-import { keysOf } from "@/test/keys";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
 import {

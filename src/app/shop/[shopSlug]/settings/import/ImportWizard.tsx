@@ -10,9 +10,10 @@ import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
+  IMPORT_FIELDS,
   type ImportAssist,
-  type ImportField,
   MANUAL_MAPPABLE_FIELDS,
   type ManualImportMapping,
   type PreparedImport,
@@ -164,7 +165,7 @@ function ImportWizardVisit({
     // A revised preview is a different request, including while a prior import is finishing.
     fileGeneration.current += 1;
     const next = { ...manual };
-    if (field) next[header] = field as ImportField;
+    if (isOneOf(IMPORT_FIELDS, field)) next[header] = field;
     else delete next[header];
     setManual(next);
     setMatches(null);

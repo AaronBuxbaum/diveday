@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 
 /**
  * **`/about` speaks as the company, and tells the Lonergan story within its

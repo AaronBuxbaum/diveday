@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gearAssignmentNeeds } from "@/lib/gear/gear";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { RentalItemKind } from "@/lib/trips/dive-prep";
-import { keysOf } from "@/test/keys";
 import {
   countParticipants,
   diverSeatLimit,

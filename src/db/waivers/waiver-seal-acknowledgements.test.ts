@@ -66,6 +66,20 @@ async function brokenRelease() {
   return { ...ctx, recordId: issued.recordId, owner };
 }
 
+describe("the state an acknowledgement is pinned to", () => {
+  it("tells a sealed value of false or empty from one that is absent", async () => {
+    const { db, recordId } = await brokenRelease();
+    const [row] = await db
+      .select({ record: WAIVER_SEALED_COLUMNS })
+      .from(waiverRecords)
+      .where(eq(waiverRecords.id, recordId));
+    if (!row) throw new Error("record missing");
+    const digest = (signedName: string | null) =>
+      waiverSealStateDigest({ ...row.record, signedName });
+    expect(digest("")).not.toBe(digest(null));
+  });
+});
+
 describe("acknowledging a broken waiver seal (#3891)", () => {
   async function acknowledged() {
     const ctx = await brokenRelease();

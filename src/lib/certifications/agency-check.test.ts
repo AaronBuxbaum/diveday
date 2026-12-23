@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   AGENCY_CHECKS,
   agencyCheckQuery,

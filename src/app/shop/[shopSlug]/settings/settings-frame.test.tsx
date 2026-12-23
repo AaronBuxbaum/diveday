@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { keysOf } from "@/lib/platform/typed-record";
 import { fileScopedShopContext } from "@/test/db";
 import { hrefsIn } from "@/test/jsx-inspect";
-import { keysOf } from "@/test/keys";
 import { MoneyGroup } from "./_components/groups/groups";
 import SettingsLayout from "./layout";
 

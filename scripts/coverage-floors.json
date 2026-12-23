@@ -323,6 +323,7 @@
   "src/lib/boarding/manifest-types.ts": 100,
   "src/lib/boarding/manifests.ts": 98.59,
   "src/lib/boarding/offline-erasure-epoch.ts": 88.23,
+  "src/lib/boarding/offline-manifest-shapes.ts": 100,
   "src/lib/boarding/offline-manifests.ts": 99.61,
   "src/lib/boarding/offline-manifest-events.ts": 100,
   "src/lib/boarding/offline-roll-call-witness.ts": 90.32,

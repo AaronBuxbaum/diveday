@@ -30,10 +30,8 @@ export function localeDirection(locale: string): "ltr" | "rtl" {
     // pre-hydration script's lookup table, which is built here), so this only
     // ever needs Node's `Intl`.
     type TextInfo = { direction?: string };
-    const parsed = new Intl.Locale(locale) as Intl.Locale & {
-      getTextInfo?: () => TextInfo;
-      textInfo?: TextInfo;
-    };
+    const parsed: Intl.Locale & { getTextInfo?: () => TextInfo; textInfo?: TextInfo } =
+      new Intl.Locale(locale);
     const info = parsed.getTextInfo?.() ?? parsed.textInfo;
     return info?.direction === "rtl" ? "rtl" : "ltr";
   } catch {

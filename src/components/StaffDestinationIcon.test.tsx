@@ -7,7 +7,7 @@ import {
   STAFF_DESTINATIONS,
   type StaffDestinationId,
 } from "@/lib/platform/staff-destinations";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DiveDayIcon } from "./DiveDayIcon";
 import { StaffDestinationIcon } from "./StaffDestinationIcon";
 

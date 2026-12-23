@@ -131,8 +131,8 @@ async function seedBoatAtSeaWithinTransaction(db: DbExecutor, shopId: string): P
   if (!plan) return;
 
   const crew = await atSeaCrew(db, shopId);
-  if (crew.length !== AT_SEA_CREW.length) return;
-  const captainId = crew.find((member) => member.tripRole === "captain")?.personId as string;
+  const captainId = crew.find((member) => member.tripRole === "captain")?.personId;
+  if (crew.length !== AT_SEA_CREW.length || !captainId) return;
 
   const sites = new Map(
     (
@@ -377,31 +377,32 @@ async function writeSeats(
   divers: readonly { personId: string; fullName: string }[],
 ): Promise<Diver[]> {
   if (divers.length === 0) return [];
-  const bookedAt = divers.map(
-    (_, seat) =>
-      new Date(
-        plan.startsAt.getTime() -
-          (BOOKED_DAYS_AHEAD[seat] ?? 1) * 24 * 60 * 60_000 -
-          (seat + 1) * 7 * 60_000,
-      ),
-  );
+  const booked = divers.map((diver, seat) => ({
+    ...diver,
+    seat,
+    at: new Date(
+      plan.startsAt.getTime() -
+        (BOOKED_DAYS_AHEAD[seat] ?? 1) * 24 * 60 * 60_000 -
+        (seat + 1) * 7 * 60_000,
+    ),
+  }));
   const rows = await db
     .insert(bookings)
     .values(
-      divers.map((diver, seat) => ({
+      booked.map((diver) => ({
         bookedAs: "diver" as const,
         shopId,
         tripId: trip.id,
         personId: diver.personId,
         status: "booked" as const,
-        createdAt: bookedAt[seat] as Date,
+        createdAt: diver.at,
       })),
     )
     .returning({ id: bookings.id, personId: bookings.personId });
   const bookingOf = new Map(rows.map((row) => [row.personId, row.id]));
-  const seated = divers.flatMap((diver, seat) => {
+  const seated = booked.flatMap((diver) => {
     const bookingId = bookingOf.get(diver.personId);
-    return bookingId ? [{ ...diver, bookingId, seat, at: bookedAt[seat] as Date }] : [];
+    return bookingId ? [{ ...diver, bookingId }] : [];
   });
   // Every one of them came through the desk before the boat left.
   await seedArrivals(

@@ -120,14 +120,13 @@ export function diverDepthLimit(
 ): DepthLimit {
   const verified = certifications.filter(validVerifiedCertification);
   const age = dateOfBirth && onDate ? ageOnDate(dateOfBirth, onDate) : null;
-  const cards = verified as readonly (Certification & {
+  const cards: readonly (Certification & {
     juniorStatus?: "junior" | "full" | null;
-  })[];
+  })[] = verified;
   const reasons = new Set<JuniorVerificationReason>();
   if (age !== null && age < JUNIOR_AGE_END) reasons.add("junior_limits");
   if (age === null && verified.length === 0) reasons.add("junior_limits");
   for (const card of cards) {
-    if (!card.agency) continue;
     if (card.juniorStatus == null) reasons.add("card_status");
     if (
       age === null ||

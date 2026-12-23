@@ -24,11 +24,11 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { getOrderBookingContext } from "@/features/money/order-booking";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import { firstRow, mustExist } from "@/lib/platform/must-exist";
+import { keysOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
-import { keysOf } from "@/test/keys";
 import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 

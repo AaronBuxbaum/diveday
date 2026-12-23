@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { READINESS_BLOCKERS, type ReadinessBlocker } from "@/lib/boarding/readiness";
 import { heldSeatBlockers } from "@/lib/people/identity-match";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { aMedicalWaiverMark } from "@/test/manifest";
 import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import {

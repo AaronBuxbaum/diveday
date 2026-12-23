@@ -22,10 +22,10 @@ export async function lockBoardingCertificationEvidence(
 ): Promise<void> {
   await boundLockWaits(tx);
   if (mode === "boarding") {
-    const isolation = await tx.execute(
+    const isolation = await tx.execute<{ isolation: string }>(
       sql`select current_setting('transaction_isolation') as isolation`,
     );
-    if ((isolation.rows[0] as { isolation: string } | undefined)?.isolation !== "read committed") {
+    if (isolation.rows[0]?.isolation !== "read committed") {
       throw new Error("Boarding certification capture requires a READ COMMITTED transaction");
     }
     await tx.execute(

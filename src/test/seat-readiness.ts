@@ -116,6 +116,7 @@ export function aSeatReadiness(
     specialtyCertifications: seat.specialtyCertifications,
     nitroxCertifications: seat.nitroxCertifications,
     paymentStatus: seat.paymentStatus,
+    paidOnlyExtras: seat.paidOnlyExtras,
     identityUnconfirmed: seat.booking.identityUnconfirmedAt !== null,
     participantType: seat.booking.participantType,
     statedFree: seat.statedFree,

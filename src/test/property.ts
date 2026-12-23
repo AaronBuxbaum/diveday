@@ -12,12 +12,12 @@ import {
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { keysOf } from "@/lib/platform/typed-record";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import type { Requirement } from "@/lib/waivers/requirement";
 import { aCertification, aNitroxCard, aSpecialtyCard } from "./cards";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";
-import { keysOf } from "./keys";
 
 /**
  * **Property tests: a rule stated once, attacked with generated cases.**

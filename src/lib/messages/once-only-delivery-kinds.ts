@@ -1,4 +1,5 @@
 import type { notificationKind } from "@/db/schema";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /** Every kind a `notification_deliveries` row can carry. */
 export type NotificationDeliveryKind = (typeof notificationKind.enumValues)[number];
@@ -37,7 +38,7 @@ export type OnceOnlyDeliveryKind = (typeof ONCE_ONLY_DELIVERY_KINDS)[number];
 export function isOnceOnlyDeliveryKind(
   kind: NotificationDeliveryKind,
 ): kind is OnceOnlyDeliveryKind {
-  return (ONCE_ONLY_DELIVERY_KINDS as readonly string[]).includes(kind);
+  return isOneOf(ONCE_ONLY_DELIVERY_KINDS, kind);
 }
 
 /**

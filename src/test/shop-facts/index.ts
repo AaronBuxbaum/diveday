@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { AppDb } from "@/db/client";
+import { keysOf } from "@/lib/platform/typed-record";
 import { HOUR_MS } from "@/lib/time/clock";
-import { keysOf } from "@/test/keys";
 import { addASiteItsStationIsNowhereNear } from "./add-a-site-its-station-is-nowhere-near";
 import { answerTheNewestReview } from "./answer-the-newest-review";
 import { askForAPieceTheShopNoLongerRents } from "./ask-for-a-piece-the-shop-no-longer-rents";

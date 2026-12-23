@@ -17,6 +17,7 @@ import {
   type SecretKey,
   sealSecret,
 } from "@/lib/platform/secret-box";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
@@ -96,6 +97,14 @@ export async function getShopIntegration(
   return row ?? null;
 }
 
+function heldCredentials(opened: Record<string, unknown>): IntegrationCredentials {
+  const credentials: IntegrationCredentials = {};
+  for (const [name, value] of Object.entries(opened)) {
+    if (typeof value === "string" || typeof value === "number") credentials[name] = value;
+  }
+  return credentials;
+}
+
 export async function readIntegrationCredentials(
   integration: ShopIntegration,
 ): Promise<IntegrationCredentialResult> {
@@ -104,11 +113,11 @@ export async function readIntegrationCredentials(
   try {
     const opened = openSecret(integration.credentialsSealed, key);
     if (!opened) return { status: "invalid_credentials" };
-    const parsed = JSON.parse(opened) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    const parsed: unknown = JSON.parse(opened);
+    if (!isRecord(parsed) || Array.isArray(parsed)) {
       return { status: "invalid_credentials" };
     }
-    return { status: "ok", credentials: parsed as IntegrationCredentials };
+    return { status: "ok", credentials: heldCredentials(parsed) };
   } catch {
     return { status: "invalid_credentials" };
   }

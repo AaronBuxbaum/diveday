@@ -1,4 +1,6 @@
 import { DEFAULT_SHOP_CURRENCY, isShopCurrency, type ShopCurrency } from "@/lib/money/money";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import type { TemperatureUnit } from "@/lib/sites/temperature-units";
 import type { CuratedTimeZone } from "@/lib/time/timezones";
@@ -407,9 +409,7 @@ const OTHER_COUNTRY_CURRENCY: Readonly<Record<string, string>> = {
 /** Each known country's currency: the curated zone tables, the euro area, then the rest. */
 const COUNTRY_CURRENCY: ReadonlyMap<string, string> = new Map([
   ...Object.entries(OTHER_COUNTRY_CURRENCY),
-  ...(Object.keys(ZONE_COUNTRY) as CuratedTimeZone[]).map(
-    (zone) => [ZONE_COUNTRY[zone], ZONE_CURRENCY[zone]] as const,
-  ),
+  ...keysOf(ZONE_COUNTRY).map((zone) => [ZONE_COUNTRY[zone], ZONE_CURRENCY[zone]] as const),
   ...[...EURO_COUNTRIES].map((country) => [country, "eur"] as const),
 ]);
 
@@ -457,7 +457,11 @@ export function shopDefaults({
 }): ShopDefaults {
   const typed = country?.trim().toUpperCase() || null;
   const iso =
-    typed ?? ZONE_COUNTRY[timeZone as CuratedTimeZone] ?? ZONE_COUNTRY_BY_IANA[timeZone] ?? null;
+    typed ??
+    (isOneOf(keysOf(ZONE_COUNTRY), timeZone)
+      ? ZONE_COUNTRY[timeZone]
+      : ZONE_COUNTRY_BY_IANA[timeZone]) ??
+    null;
   const imperial = iso !== null && IMPERIAL_COUNTRIES.has(iso);
   const derived = (iso && COUNTRY_CURRENCY.get(iso)) ?? (imperial ? "usd" : undefined);
   return {

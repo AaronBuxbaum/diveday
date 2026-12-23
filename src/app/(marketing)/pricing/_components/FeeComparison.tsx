@@ -8,8 +8,9 @@ import {
   compareMonth,
   type DiveDayTerms,
   FEE_ASSUMPTIONS,
-  type SystemCost,
 } from "@/features/money/fee-comparison";
+import { mustExist } from "@/lib/platform/must-exist";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { formatMoneyScanned } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { MoneySlider } from "./MoneySlider";
@@ -55,10 +56,12 @@ export function FeeComparison({
       maximumFractionDigits: 1,
     }).format(fraction);
   const rows = compareMonth(received, diveDay);
-  const byName = Object.fromEntries(rows.map((row) => [row.system, row])) as Record<
-    ComparedSystem,
-    SystemCost
-  >;
+  const byName = recordFrom(COMPARED_SYSTEMS, (system) =>
+    mustExist(
+      rows.find((row) => row.system === system),
+      `the ${system} row`,
+    ),
+  );
   const rate = (basisPoints: number) => percent(basisPoints / 10_000);
   // A fee's rate beside the dollars it comes to, "6% ($9,000)"; "Free" when it is nothing.
   const fee = (basisPoints: number, cents: number) =>

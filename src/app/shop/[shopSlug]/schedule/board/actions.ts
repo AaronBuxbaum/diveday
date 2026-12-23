@@ -45,6 +45,8 @@ import { copyCrewIfAsked, duplicateSchema } from "./copy-departure";
 import { crewPersonIdsFrom, repeatWeekdaysFrom } from "./crew-form";
 import { plannedDiveCardsFrom, selectTripDefaults } from "./select-trip-defaults";
 
+const DIVE_MODES = ["boat", "shore", "pool"] as const;
+
 const removeDepartureForm = z.object({ tripId: z.uuid() });
 
 /*
@@ -84,10 +86,7 @@ const addSchema = z.object({
     (value) => value === "true" || value === true,
     z.boolean().optional().default(false),
   ),
-  diveMode: z.preprocess(
-    (value) => value || "boat",
-    z.enum(["boat", "shore", "pool"]).default("boat"),
-  ),
+  diveMode: z.preprocess((value) => value || "boat", z.enum(DIVE_MODES).default("boat")),
   boatId: z.preprocess((value) => value || undefined, z.uuid().optional()),
   // The shop's own word for this kind of day (ADR 20260904-reef-all-the-way-down).
   lensId: z.preprocess((value) => value || undefined, z.uuid().optional()),
@@ -451,7 +450,7 @@ async function addPatternDeparture(
       dayCount: MIN_TRIP_DAYS,
       priceDollars:
         also.priceCents === null ? undefined : minorToMajor(also.priceCents, shop.currency),
-      diveMode: (also.diveMode as "boat" | "shore" | "pool" | null) ?? undefined,
+      diveMode: DIVE_MODES.find((mode) => mode === also.diveMode),
       boatId,
       capacity: also.capacity ?? fallback.capacity,
       boatCapacity: boatId ? (boats?.find((boat) => boat.id === boatId)?.capacity ?? null) : null,

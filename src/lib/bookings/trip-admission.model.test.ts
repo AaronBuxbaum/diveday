@@ -11,10 +11,10 @@ import {
   calculateReadiness,
   type SiteCertRequirement,
 } from "@/lib/boarding/readiness";
+import { keysOf } from "@/lib/platform/typed-record";
 import { decideCourseAdmission } from "@/lib/training/course-admission";
 import type { TrainingDiveCourse, TrainingDiveReach } from "@/lib/training/training-mark";
 import { aCertification } from "@/test/cards";
-import { keysOf } from "@/test/keys";
 import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";

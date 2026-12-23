@@ -7,6 +7,7 @@ import type { ReadinessRow } from "@/test/readiness-row";
 import { aBooking } from "@/test/roster";
 import { aRefusedRelease, aSeatReadiness } from "@/test/seat-readiness";
 import { renderStaff } from "@/test/staff-intl";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { entry, renderRoster, seatFacts } from "./roster.test-support";
 import { rowOutstanding } from "./roster-row-outstanding";
 
@@ -83,7 +84,14 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
     (paidOnlyExtras, line) => {
       const seat = seatFacts(entry("o", "Rene Marsh"), {
         readiness: new Map([
-          ["o", aSeatReadiness([], { paymentStatus: "deposit_paid", paidOnlyExtras })],
+          [
+            "o",
+            aSeatReadiness(paidOnlyExtras ? ["payment_due"] : [], {
+              requirement: aTripRequirement({ requiresPayment: true }),
+              paymentStatus: "deposit_paid",
+              paidOnlyExtras,
+            }),
+          ],
         ]),
         requiresPayment: true,
       });

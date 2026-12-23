@@ -1,4 +1,5 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
@@ -22,7 +23,7 @@ export const FORM_DRAFT_LABEL_KEYS: Record<FormDraftKind, StaffMessageKey> = {
 };
 
 export function isFormDraftKind(value: unknown): value is FormDraftKind {
-  return typeof value === "string" && (FORM_DRAFT_KINDS as readonly string[]).includes(value);
+  return isOneOf(FORM_DRAFT_KINDS, value);
 }
 
 export const FORM_DRAFT_TTL_MS = DAY_MS;

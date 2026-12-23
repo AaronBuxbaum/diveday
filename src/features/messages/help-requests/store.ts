@@ -31,6 +31,7 @@ import { seatNotCancelled } from "@/db/trips/trips";
 import { pingCrewAboutDiver } from "@/features/boarding/diver-pings";
 import { lockHelpRequestDeparture } from "@/features/messages/help-request-lock";
 import { isStaff, STAFF_ROLES } from "@/lib/accounts/authz";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { nowDate } from "@/lib/time/clock";
 
 export type HelpRequestKind = (typeof tripHelpRequests.kind.enumValues)[number];
@@ -184,7 +185,11 @@ export async function listTodayHelpWork(
       asc(peopleWithRemoved.fullName),
       asc(tripHelpRequests.id),
     );
-  const openRows = rows.filter(({ request }) => request.status !== "handled");
+  const openRows = rows.flatMap(({ request, ...row }) =>
+    isOneOf(activeStatuses, request.status)
+      ? [{ ...row, request: { ...request, status: request.status } }]
+      : [],
+  );
   const crewRows = openRows.length
     ? await db
         .select({ tripId: tripAssignments.tripId, personId: people.id, fullName: people.fullName })
@@ -211,10 +216,6 @@ export async function listTodayHelpWork(
 
   const open = openRows.map(({ request, personName, helperPersonName, trip }) => ({
     ...request,
-    // The filter above leaves only `activeStatuses`; keep that invariant in
-    // the returned type so Today cannot expose a handled or withdrawn request
-    // as an actionable row.
-    status: request.status as TodayHelpRequest["status"],
     personName,
     helperPersonName,
     crew: [...(crewByTrip.get(trip.id)?.values() ?? [])],

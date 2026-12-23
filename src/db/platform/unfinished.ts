@@ -31,6 +31,7 @@ import {
 } from "@/db/money/payment-operations";
 import { paidOnlyExtras } from "@/db/money/seat-fare";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
+import { allOf, anyOf } from "@/db/platform/conditions";
 import type {
   MediaDeletionAttempt,
   PaymentOperationIntent,
@@ -168,14 +169,15 @@ function ledgerUnfinished(
   if (windowed.length > 0) {
     clauses.push(
       olderThan
-        ? (and(inArray(status, windowed), lt(since, olderThan)) as SQL)
+        ? allOf(inArray(status, windowed), lt(since, olderThan))
         : inArray(status, windowed),
     );
   }
   // An empty `or()` is no filter at all: every row of the shop, done ones
   // included. A kind that lists nothing is a mistake in ATTEMPT_RULES.
-  if (clauses.length === 0) throw new Error(`unfinished: ${kind} lists no status`);
-  return or(...clauses) as SQL;
+  const [first, ...rest] = clauses;
+  if (!first) throw new Error(`unfinished: ${kind} lists no status`);
+  return anyOf(first, ...rest);
 }
 
 /**
@@ -768,7 +770,7 @@ export async function listUnfinished<K extends UnfinishedKind>(
 ): Promise<UnfinishedRows[K][]> {
   const olderThan =
     options.olderThan === undefined ? stuckBefore(kind, nowDate()) : options.olderThan;
-  return (READERS[kind] as KindReader<K>)(db, shopId, olderThan, options);
+  return READERS[kind](db, shopId, olderThan, options);
 }
 
 /**
@@ -780,10 +782,26 @@ export async function readUnfinished<K extends UnfinishedKind>(
   shopId: string,
   kinds: { [P in K]: UnfinishedOptions },
 ): Promise<{ [P in K]: UnfinishedRows[P][] }> {
-  const entries = await Promise.all(
-    (Object.keys(kinds) as K[]).map(
-      async (kind) => [kind, await listUnfinished(db, shopId, kind, kinds[kind])] as const,
-    ),
-  );
-  return Object.fromEntries(entries) as { [P in K]: UnfinishedRows[P][] };
+  const asked: Partial<Record<UnfinishedKind, UnfinishedOptions>> = kinds;
+  const read = async <P extends UnfinishedKind>(kind: P) => {
+    const options = asked[kind];
+    return options ? listUnfinished(db, shopId, kind, options) : [];
+  };
+  const [payments, media, erasures, shopCancelled, owed, failed] = await Promise.all([
+    read("payment_operation"),
+    read("media_deletion"),
+    read("processor_erasure"),
+    read("shop_cancellation_refund"),
+    read("owed_cancellation_refund"),
+    read("failed_refund"),
+  ]);
+  const everyKind: { [P in UnfinishedKind]: UnfinishedRows[P][] } = {
+    payment_operation: payments,
+    media_deletion: media,
+    processor_erasure: erasures,
+    shop_cancellation_refund: shopCancelled,
+    owed_cancellation_refund: owed,
+    failed_refund: failed,
+  };
+  return everyKind;
 }

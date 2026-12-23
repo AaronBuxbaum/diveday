@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mustExist } from "@/lib/platform/must-exist";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DEMO_ILLUSTRATIONS, demoIllustration } from "./demo-illustrations";
 import ledger from "./photo-records.json";
 import { demoPlaceholderAllowed } from "./photo-rules";

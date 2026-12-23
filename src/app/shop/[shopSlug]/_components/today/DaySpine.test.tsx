@@ -34,7 +34,7 @@ import {
   renderSpine,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { instance } from "@/test/narrow";
 
 afterEach(() => {

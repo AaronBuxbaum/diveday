@@ -1,5 +1,6 @@
-import { and, eq, type SQL, sql } from "drizzle-orm";
+import { eq, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { allOf } from "@/db/platform/conditions";
 import { includingDeleted, tripsWithDeleted } from "@/db/schema";
 
 export type ShopTrip = { shopId: string; tripId: string };
@@ -9,5 +10,5 @@ export function tripOwnedBy(tripId: AnyPgColumn, shopId: string): SQL {
 }
 
 export function onShopTrip(tripId: AnyPgColumn, trip: ShopTrip): SQL {
-  return and(eq(tripId, trip.tripId), tripOwnedBy(tripId, trip.shopId)) as SQL;
+  return allOf(eq(tripId, trip.tripId), tripOwnedBy(tripId, trip.shopId));
 }

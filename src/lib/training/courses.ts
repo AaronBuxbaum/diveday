@@ -215,7 +215,6 @@ function resolveOptional(text: string | null, format: CourseDepthFormat): string
 export function resolveCourseContentDepths<
   T extends CourseContent & { description?: string | null },
 >(content: T, format: CourseDepthFormat): T {
-  // Generic so a caller gets the whole row back; the cast is the price of spreading a generic.
   return {
     ...content,
     // The staff-picker blurb, which JSON-LD falls back to when there is no
@@ -244,7 +243,7 @@ export function resolveCourseContentDepths<
       name: resolveCourseDepths(material.name, format),
       ...(material.note ? { note: resolveCourseDepths(material.note, format) } : {}),
     })),
-  } as T;
+  };
 }
 
 export type CourseFaq = { question: string; answer: string };

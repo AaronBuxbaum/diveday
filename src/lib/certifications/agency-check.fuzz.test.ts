@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { callable } from "@/test/callable";
 import { loadExtensionScripts } from "@/test/extension-scripts";
-import { keysOf } from "@/test/keys";
 import { text } from "@/test/narrow";
 import {
   AGENCY_CHECKS,

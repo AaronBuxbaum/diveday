@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
-import { keysOf } from "@/test/keys";
 import {
   ATTEMPT_RULES,
   DERIVED_STATES,

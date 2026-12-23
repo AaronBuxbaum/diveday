@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { inlinedEnvironment } from "./inlined-env";
 
 describe("inlinedEnvironment", () => {

@@ -2,7 +2,7 @@ import { type RenderResult, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 
 const ALL_STAFF_FILES = keysOf(STAFF_MESSAGES["en-US"]);
 

@@ -8,6 +8,6 @@ export const QUIET_DAY_TIP_COUNT = 6;
  * calendar day, so it holds still all day and moves on tomorrow.
  */
 export function quietDayTipIndex(day: CalendarDate): number {
-  const days = calendarDaysBetween("2026-01-01" as CalendarDate, day);
+  const days = calendarDaysBetween("2026-01-01", day);
   return ((days % QUIET_DAY_TIP_COUNT) + QUIET_DAY_TIP_COUNT) % QUIET_DAY_TIP_COUNT;
 }

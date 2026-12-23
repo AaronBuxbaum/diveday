@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { EDGE_PADDING, PADDED_SIZES, SIZES } from "@/test/button-sizes";
-import { keysOf } from "@/test/keys";
 import { type ButtonVariant, buttonClass, proseLinkClass, tapTargetLineClass } from "./button";
 
 /**

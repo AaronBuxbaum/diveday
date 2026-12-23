@@ -13,8 +13,8 @@ import {
 } from "@/db/trips/trips";
 import { seatStandingCrew } from "@/db/trips/trips-crew-standing";
 import { PERMISSIONS, type Role } from "@/lib/accounts/authz";
+import { keysOf } from "@/lib/platform/typed-record";
 import { fileScopedShopContext } from "@/test/db";
-import { keysOf } from "@/test/keys";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();

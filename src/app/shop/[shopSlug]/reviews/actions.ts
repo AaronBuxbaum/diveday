@@ -16,6 +16,7 @@ import {
 import { parseForm } from "@/features/platform/form-parse";
 import { defineAction, defineAnswer, land } from "@/features/platform/server-action";
 import { CREW_THANKS_RULINGS } from "@/lib/after-the-dive/reviews";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { isUuid } from "@/lib/platform/uuid";
 import { publicReviewsPath, publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -154,9 +155,7 @@ export const reviewRowAction = defineAnswer({
 /** A posted value narrowed to a real reason code, or null — never a coerced one. */
 function parseReviewModerationReason(value: string | undefined): ReviewModerationReason | null {
   const candidate = value ?? "";
-  return REVIEW_MODERATION_REASONS.includes(candidate as ReviewModerationReason)
-    ? (candidate as ReviewModerationReason)
-    : null;
+  return isOneOf(REVIEW_MODERATION_REASONS, candidate) ? candidate : null;
 }
 
 /**

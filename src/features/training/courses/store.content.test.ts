@@ -9,7 +9,6 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowMs } from "@/lib/time/clock";
 import { pullAsOwner } from "@/test/course-template-pull";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { record } from "@/test/narrow";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   editCourse,
@@ -240,10 +239,10 @@ describe("course content and public pages (in-memory PGlite)", () => {
       { url: "/b.jpg", alt: "" },
     ]);
 
-    const columns = await db.execute(
+    const columns = await db.execute<{ column_name: string }>(
       sql`SELECT "column_name" FROM information_schema.columns WHERE "table_name" = 'courses'`,
     );
-    const names = columns.rows.map((entry) => record(entry).column_name);
+    const names = columns.rows.map((entry) => entry.column_name);
     expect(names).toContain("gallery_photos");
     expect(names).not.toContain("image_urls");
     expect(names).not.toContain("image_alts");

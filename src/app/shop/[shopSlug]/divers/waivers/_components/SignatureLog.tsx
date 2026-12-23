@@ -289,12 +289,14 @@ export function SignatureLog({
   // keeps arrival order inside a day — puts it first in whichever day it
   // belongs to without anything having to sort within the group.
   const all = pinned ? [pinned, ...entries] : [...entries];
-  const dated = all.filter((entry) => entry.signedAt !== null);
+  const dated = all.flatMap((entry) =>
+    entry.signedAt === null ? [] : [{ ...entry, signedAt: entry.signedAt }],
+  );
   // A completed record always carries its signing instant, but the column is
   // nullable, and a log that throws on the one malformed row is worse than a
   // log with a tail group. They cannot be grouped by a day they do not have.
   const undated = all.filter((entry) => entry.signedAt === null);
-  const days = groupByLocalDay(dated, timezone, (entry) => entry.signedAt as Date).reverse();
+  const days = groupByLocalDay(dated, timezone, (entry) => entry.signedAt).reverse();
 
   const rows = (group: readonly SignedWaiverEntry[]) =>
     group.map((entry) => (

@@ -12,8 +12,8 @@ import {
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
 import { resolveCopy } from "@/lib/platform/copy";
+import { keysOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
-import { keysOf } from "@/test/keys";
 import { blockerDestination, isWaiverCode } from "./blockers";
 import { aboardBlockerKind, type ReadinessBlockerParams } from "./readiness";
 import {

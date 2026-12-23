@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import * as sentry from "@/test/fake-sentry";
-import { keysOf } from "@/test/keys";
 import {
   checkRateLimit,
   checkRateLimitFailClosed,

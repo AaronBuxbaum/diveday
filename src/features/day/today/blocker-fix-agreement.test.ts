@@ -9,8 +9,8 @@ import type {
 } from "@/lib/boarding/readiness";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness-blocker-codes";
 import { resolveCopy } from "@/lib/platform/copy";
+import { keysOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
-import { keysOf } from "@/test/keys";
 import { diverBlockerAction } from "./index";
 
 const t = staffTranslator("en-US");

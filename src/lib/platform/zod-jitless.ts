@@ -15,7 +15,7 @@
  * Zod upgrade renames the global.
  */
 export function makeZodJitless(target: typeof globalThis = globalThis): void {
-  const holder = target as { __zod_globalConfig?: { jitless?: boolean } };
+  const holder: typeof globalThis & { __zod_globalConfig?: { jitless?: boolean } } = target;
   holder.__zod_globalConfig ??= {};
   holder.__zod_globalConfig.jitless = true;
 }

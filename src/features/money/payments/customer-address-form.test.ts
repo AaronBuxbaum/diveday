@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { CUSTOMER_ADDRESS_FIELDS, customerAddressFromForm } from "./customer-address-form";
 
 function form(values: Partial<Record<keyof typeof CUSTOMER_ADDRESS_FIELDS, string>>) {

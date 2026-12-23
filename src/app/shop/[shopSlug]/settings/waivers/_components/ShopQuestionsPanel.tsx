@@ -36,7 +36,7 @@ export function shopQuestionsCopy(t: StaffTranslator): ShopQuestionsCopy {
     moveDown: t("waiversStaff.questions.moveDown"),
     delete: t("waiversStaff.questions.delete"),
     healthWarning: t("waiversStaff.questions.healthWarning"),
-    questionLabel: t.raw("waiversStaff.questions.questionLabel") as string,
+    questionLabel: String(t.raw("waiversStaff.questions.questionLabel")),
     problems: {
       promptEmpty: t("waiversStaff.questions.problem.promptEmpty"),
       promptTooLong: t("waiversStaff.questions.problem.promptTooLong", {

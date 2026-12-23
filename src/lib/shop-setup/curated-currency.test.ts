@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isShopCurrency, SHOP_CURRENCIES } from "@/lib/money/money";
+import { keysOf } from "@/lib/platform/typed-record";
 import { CURATED_TIMEZONE_GROUPS } from "@/lib/time/timezones";
-import { keysOf } from "@/test/keys";
 import {
   NO_LOCAL_CURRENCY,
   shopDefaults,

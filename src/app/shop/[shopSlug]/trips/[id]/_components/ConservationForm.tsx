@@ -12,6 +12,7 @@ import {
   textareaClassFor,
 } from "@/components/ui/form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { CONSERVATION_KINDS, type ConservationKind } from "@/lib/sites/conservation";
 import { useConservationActions } from "./ConservationActions";
 
@@ -58,7 +59,10 @@ export function ConservationForm({
           <select
             name="kind"
             value={kind}
-            onChange={(event) => setKind(event.target.value as ConservationKind)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (isOneOf(CONSERVATION_KINDS, next)) setKind(next);
+            }}
             className={controlClass}
           >
             {CONSERVATION_KINDS.map((kind) => (

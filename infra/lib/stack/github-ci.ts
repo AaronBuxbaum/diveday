@@ -100,7 +100,10 @@ export function addGithubCi(
   // Point it at a managed one (cost-guardrails.test.ts, "AWS trimming").
   const oidcProviderHandler = this.node
     .findChild("Custom::AWSCDKOpenIdConnectProviderCustomResourceProvider")
-    .node.findChild("Handler") as cdk.CfnResource;
+    .node.findChild("Handler");
+  if (!(oidcProviderHandler instanceof cdk.CfnResource)) {
+    throw new Error("The OIDC provider's handler is no longer a plain CloudFormation resource");
+  }
   const oidcProviderHandlerLogs = new logs.LogGroup(this, "GitHubActionsOidcProviderHandlerLogs", {
     logGroupName: "/aws/lambda/diveday-oidc-provider-handler",
     retention: logs.RetentionDays.ONE_MONTH,

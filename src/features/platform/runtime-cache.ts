@@ -5,16 +5,17 @@ import { type LogContext, log } from "@/lib/platform/log";
  * Wall time from `performance`, not the app clock: the e2e harness freezes `nowMs()`, which would read every hit as a miss.
  */
 
-type GenerationGlobal = typeof globalThis & { __divedayShopRowsCacheGeneration?: number };
+declare global {
+  var __divedayShopRowsCacheGeneration: number | undefined;
+}
 
 /** Part of the cache key. Always 0 in a deployment; e2e routes that rewrite a shop's rows bump it so a test reads what it seeded. On `globalThis` so every bundle sees one value. */
 export function shopRowsCacheGeneration(): number {
-  return (globalThis as GenerationGlobal).__divedayShopRowsCacheGeneration ?? 0;
+  return globalThis.__divedayShopRowsCacheGeneration ?? 0;
 }
 
 export function expireShopRowsCaches(): void {
-  const shared = globalThis as GenerationGlobal;
-  shared.__divedayShopRowsCacheGeneration = shopRowsCacheGeneration() + 1;
+  globalThis.__divedayShopRowsCacheGeneration = shopRowsCacheGeneration() + 1;
 }
 
 /** A value younger than this was computed during the render that reads it. */

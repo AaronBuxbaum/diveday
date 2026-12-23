@@ -195,6 +195,26 @@ describe("assembleDisputeSheet: what may appear", () => {
     ]);
   });
 
+  it.each([
+    ["nothing", null],
+    ["a list", ["Sam"]],
+    ["text", "Sam"],
+    ["names that are not text", { actor: 5, diver: 5 }],
+  ])("prints no name from a line whose params hold %s", (_what, params) => {
+    const sheet = assembleDisputeSheet(
+      input({ activity: [{ code: "payment_waived", params, occurredAt: at(2), seq: 1 }] }),
+    );
+    expect(sheet.activity).toEqual([{ code: "payment_waived", params: {}, at: at(2) }]);
+  });
+
+  it("names nobody on a diver's own cancel whose params are a list", () => {
+    const code = "seat_self_cancelled";
+    const sheet = assembleDisputeSheet(
+      input({ activity: [{ code, params: [], occurredAt: at(2), seq: 1 }] }),
+    );
+    expect(sheet.activity).toEqual([{ code, params: {}, at: at(2) }]);
+  });
+
   it("names the diver as the actor of their own cancel and drops lines about a second diver", () => {
     const sheet = assembleDisputeSheet(
       input({

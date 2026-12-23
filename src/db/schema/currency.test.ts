@@ -39,7 +39,9 @@ describe("a stored currency", () => {
 
   for (const [table, column] of SEEDED) {
     it(`refuses ${table}.${column} outside that list`, async () => {
-      const rows = await ctx.db.execute(sql`select 1 from ${sql.raw(table)}`);
+      const rows = await ctx.db.execute<Record<string, unknown>>(
+        sql`select 1 from ${sql.raw(table)}`,
+      );
       expect(rows.rows.length).toBeGreaterThan(0);
       await expect(
         ctx.db.execute(sql`update ${sql.raw(table)} set ${sql.raw(column)} = 'xyz'`),

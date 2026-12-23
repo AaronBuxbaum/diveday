@@ -131,7 +131,7 @@ export async function listCheckInQueue(
 
   return rows.map(({ emergencyContactName, emergencyContactPhone, ...row }) => ({
     ...row,
-    bookingStatus: row.bookingStatus as "booked" | "no_show",
+    bookingStatus: row.bookingStatus === "no_show" ? "no_show" : "booked",
     runningLateAt: runningLateShown(row),
     boarded: boardedBookingIds.has(row.bookingId),
     onTheWater: boardedBookingIds.has(row.bookingId)
@@ -423,7 +423,7 @@ export async function checkInBooking(
     }
 
     // Live readiness, re-read now on both doors: an offline tap gets no way around it.
-    const readiness = await getBookingReadiness(tx as DbExecutor, input.shopId, booking.id);
+    const readiness = await getBookingReadiness(tx, input.shopId, booking.id);
     if (readiness?.status !== "ready") {
       return {
         ok: false,

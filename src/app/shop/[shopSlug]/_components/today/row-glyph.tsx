@@ -59,7 +59,8 @@ const QUIET_ROW_ICON: Record<QuietKind, RowIconName> = {
 
 /** The quiet icon for a kind, or none for a kind that is not quiet. */
 export function quietIcon(kind: TodayAction["kind"]): RowIconName | undefined {
-  return (QUIET_ROW_ICON as Partial<Record<TodayAction["kind"], RowIconName>>)[kind];
+  const icons: Partial<Record<TodayAction["kind"], RowIconName>> = QUIET_ROW_ICON;
+  return icons[kind];
 }
 
 /** A row's leading mark: the status shape when something is wrong, the category drawing when not. */

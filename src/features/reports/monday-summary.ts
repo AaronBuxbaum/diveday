@@ -55,7 +55,7 @@ export function mondayReadCall<Kind extends string>(
   sections: readonly (MondaySection & { kind: Kind })[],
   locale: string,
 ) {
-  const kinds = sections.map((section) => section.kind) as [Kind, ...Kind[]];
+  const kinds = sections.map((section) => section.kind);
   const schema = z.object({
     sentences: z.array(z.object({ section: z.enum(kinds), text: z.string() })),
   });

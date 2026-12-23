@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { shiftCalendarDateMonths } from "@/lib/time/calendar-date";
-import { keysOf } from "@/test/keys";
 import {
   benchReturnConcerns,
   GEAR_KIND_ORDER,

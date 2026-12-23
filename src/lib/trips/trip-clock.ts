@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { meetingDayWindows } from "./trip-days";
 import { tripPhaseOf } from "./trip-phase";
@@ -25,7 +26,7 @@ export type ClockPhase = (typeof CLOCK_PHASES)[number];
 type ClockInput = Parameters<typeof tripPhaseOf>[0];
 
 function isClockPhase(value: unknown): value is ClockPhase {
-  return typeof value === "string" && (CLOCK_PHASES as readonly string[]).includes(value);
+  return isOneOf(CLOCK_PHASES, value);
 }
 
 /**

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { CERTIFICATION_ROW_STATE_BADGE } from "@/i18n/card-labels";
 import { readinessStatusText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { keysOf } from "@/test/keys";
+import { keysOf } from "@/lib/platform/typed-record";
 import { BookingStoryRow, CertificationCardRow, WaiverStateRow } from "./rows";
 
 afterEach(cleanup);

@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReadinessRow } from "@/test/readiness-row";
 import { aRefusedRelease, aSeatReadiness, aSignedRelease } from "@/test/seat-readiness";
-import { entry, seatFacts } from "./roster.test-support";
-import { rosterSeatWaiver } from "./roster-model";
+import { entry, seatFacts, waiversOf } from "./roster.test-support";
 import type { ReadinessByBooking } from "./types";
 
 /**
@@ -100,8 +99,14 @@ describe("rosterSeat waiver standing", () => {
   });
 
   it("reads the seat's one record when the readiness read left no word", () => {
-    expect(rosterSeatWaiver(undefined, aSignedRelease()).standing).toBe("signed");
-    const unread = facts(entry("a", "Asha Osei"), false, new Map());
+    const asha = entry("a", "Asha Osei");
+    const signed = seatFacts(asha, {
+      readiness: new Map(),
+      waivers: waiversOf(new Map([["a", aSeatReadiness()]])),
+    });
+    expect(signed.waiverStatus).toBe("signed");
+    expect(signed.waiverControl.action).toBeNull();
+    const unread = facts(asha, false, new Map());
     expect(unread.waiverStatus).toBe("none");
     expect(unread.waiverControl.action).toBe("send");
   });

@@ -48,6 +48,7 @@ import {
 } from "@/db/schema/index";
 import { purposesNaming } from "@/lib/accounts/capabilities";
 import { log } from "@/lib/platform/log";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -177,7 +178,7 @@ function olderThan(clock: PgColumn | SQL, cutoff: Date): SQL {
   return clock instanceof SQL ? lt(clock, cutoff) : lt(clock, cutoff);
 }
 
-export function retentionIdentityMatches(id: PgColumn | SQL, ids: string[]): SQL {
+export function retentionIdentityMatches(id: PgColumn | SQL, ids: unknown[]): SQL {
   if (id instanceof SQL) return inArray(id, ids);
   return inArray(id, ids);
 }
@@ -199,11 +200,7 @@ async function pruneBatch(
     arm.extraWhere,
   );
   try {
-    const rows = (await db
-      .select({ id: arm.id })
-      .from(arm.from)
-      .where(eligible)
-      .limit(batchLimit)) as { id: string }[];
+    const rows = await db.select({ id: arm.id }).from(arm.from).where(eligible).limit(batchLimit);
     if (rows.length === 0) {
       return { table, deleted: 0, capped: false, failed: false, skipped: false, retentionDays };
     }
@@ -482,7 +479,8 @@ export const PRUNE_ARMS = {
 /** Within the route's 60-second ceiling. */
 export const PRUNE_TIME_BUDGET_MS = 45_000;
 
-const TABLES = Object.keys(PRUNE_ARMS) as RetainedTable[];
+const TABLES = keysOf(PRUNE_ARMS);
+const tableNames: readonly string[] = TABLES;
 const FIRST_TABLE: RetainedTable = "stripe_webhook_events";
 
 /** One initialization per run, separate from the short reservation transaction. */
@@ -509,7 +507,7 @@ export async function reserveRetentionPruneTable(
       .where(eq(retentionPruneState.id, "weekly"))
       .for("update");
     if (!state) throw new Error("retention_prune_state_missing");
-    const cursor = (TABLES as readonly string[]).indexOf(state.nextTable);
+    const cursor = tableNames.indexOf(state.nextTable);
     const start = cursor < 0 ? 0 : cursor;
     for (let offset = 0; offset < TABLES.length; offset += 1) {
       const index = (start + offset) % TABLES.length;
