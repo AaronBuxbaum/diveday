@@ -24,7 +24,11 @@ export type LogContext = Record<string, string | number | boolean | null | undef
  * (ADR 20260806-cloudwatch-log-shipping); buffering never throws. `event` is a dotted code, and a
  * contract: the metric filters in `infra/lib/observability.ts` count it by its exact string.
  */
-export function log(event: string, level: LogLevel, context: LogContext = {}): void {
+export type ScanCompleteEvent = `${string}.scan_complete`;
+
+export function log(event: ScanCompleteEvent, level: "info", summary: object): void;
+export function log(event: string, level: LogLevel, context?: LogContext): void;
+export function log(event: string, level: LogLevel, context: object = {}): void {
   const time = nowDate();
   const line = JSON.stringify({ time: time.toISOString(), level, event, ...context });
   if (level === "error") console.error(line);

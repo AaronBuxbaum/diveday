@@ -1,4 +1,5 @@
 "use client";
+import { isRecord } from "@/lib/platform/unknown-value";
 import {
   type OfflineBlobStore,
   type OfflineMetaName,
@@ -99,6 +100,28 @@ async function readOrCreateKey(): Promise<CryptoKey> {
   });
 }
 
+function storedRound(transaction: IDBTransaction): IDBRequest<unknown> {
+  return transaction.objectStore(META_STORE).get(META_KEYS["tenant-verification-round"]);
+}
+
+function isArrayBuffer(value: unknown): value is ArrayBuffer {
+  return Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+}
+
+function sealedRecord(tripId: string, stored: unknown): SealedManifestRecord | undefined {
+  if (!isRecord(stored)) return undefined;
+  const { version, expiresAt, shopSlug, pendingEvents, iv, ciphertext } = stored;
+  return {
+    tripId,
+    version: typeof version === "number" ? version : Number.NaN,
+    expiresAt: typeof expiresAt === "string" ? expiresAt : "",
+    ...(typeof shopSlug === "string" ? { shopSlug } : {}),
+    pendingEvents: typeof pendingEvents === "number" ? pendingEvents : Number.NaN,
+    iv: isArrayBuffer(iv) ? iv : new ArrayBuffer(0),
+    ciphertext: isArrayBuffer(ciphertext) ? ciphertext : new ArrayBuffer(0),
+  };
+}
+
 export function indexedDbBlobStore(): OfflineBlobStore {
   // Callers in this context share one read; the lock covers other tabs and the worker.
   let keyRequest: Promise<CryptoKey> | undefined;
@@ -113,21 +136,17 @@ export function indexedDbBlobStore(): OfflineBlobStore {
     readRecord: (tripId) =>
       withDatabase(async (db) => {
         const transaction = db.transaction(RECORD_STORE, "readonly");
-        const record = (await requestResult(transaction.objectStore(RECORD_STORE).get(tripId))) as
-          | SealedManifestRecord
-          | undefined;
+        const stored = await requestResult(transaction.objectStore(RECORD_STORE).get(tripId));
         await transactionDone(transaction);
-        return record;
+        return sealedRecord(tripId, stored);
       }),
 
     recordIds: () =>
       withDatabase(async (db) => {
         const transaction = db.transaction(RECORD_STORE, "readonly");
-        const ids = (await requestResult(
-          transaction.objectStore(RECORD_STORE).getAllKeys(),
-        )) as string[];
+        const ids = await requestResult(transaction.objectStore(RECORD_STORE).getAllKeys());
         await transactionDone(transaction);
-        return ids;
+        return ids.filter((id) => typeof id === "string");
       }),
 
     writeRecord: (record, options = {}) =>
@@ -141,12 +160,12 @@ export function indexedDbBlobStore(): OfflineBlobStore {
         };
         const { whenTenantRound } = options;
         if (whenTenantRound === undefined) write();
-        else
-          transaction
-            .objectStore(META_STORE)
-            .get(META_KEYS["tenant-verification-round"]).onsuccess = (event) => {
-            if ((event.target as IDBRequest<unknown>).result === whenTenantRound) write();
+        else {
+          const round = storedRound(transaction);
+          round.onsuccess = () => {
+            if (round.result === whenTenantRound) write();
           };
+        }
         await done;
         return written;
       }),
@@ -170,16 +189,14 @@ export function indexedDbBlobStore(): OfflineBlobStore {
             records.delete(tripId);
             deleted = true;
           };
-          transaction
-            .objectStore(META_STORE)
-            .get(META_KEYS["tenant-verification-round"]).onsuccess = (event) => {
-            round = { value: (event.target as IDBRequest<unknown>).result };
+          const roundRead = storedRound(transaction);
+          roundRead.onsuccess = () => {
+            round = { value: roundRead.result };
             decide();
           };
-          records.get(tripId).onsuccess = (event) => {
-            record = {
-              value: (event.target as IDBRequest<SealedManifestRecord | undefined>).result,
-            };
+          const recordRead: IDBRequest<unknown> = records.get(tripId);
+          recordRead.onsuccess = () => {
+            record = { value: sealedRecord(tripId, recordRead.result) };
             decide();
           };
         }
@@ -210,8 +227,9 @@ export function indexedDbBlobStore(): OfflineBlobStore {
         const done = transactionDone(transaction);
         const store = transaction.objectStore(META_STORE);
         let stored: unknown;
-        store.get(META_KEYS[name]).onsuccess = (event) => {
-          const value = next((event.target as IDBRequest<unknown>).result);
+        const previous: IDBRequest<unknown> = store.get(META_KEYS[name]);
+        previous.onsuccess = () => {
+          const value = next(previous.result);
           if (value === undefined) return;
           store.put(value, META_KEYS[name]);
           stored = value;

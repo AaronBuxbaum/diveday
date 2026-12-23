@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 const FAILED = "failed";
 const CANCELED = "canceled";
@@ -33,7 +34,7 @@ export type PayoutOutcome =
   | { status: "not_found" };
 
 function isNeverArrived(status: string): boolean {
-  return (NEVER_ARRIVED as readonly string[]).includes(status);
+  return isOneOf(NEVER_ARRIVED, status);
 }
 
 /**

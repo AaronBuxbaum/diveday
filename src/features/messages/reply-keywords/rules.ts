@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { authSecret } from "@/lib/accounts/auth-secret";
 import { deriveLabelKey } from "@/lib/platform/signed-token";
+import { entriesOf } from "@/lib/platform/typed-record";
 import { MINUTE_MS } from "@/lib/time/clock";
 
 /**
@@ -139,10 +140,7 @@ export function normalizeKeywordBody(body: string): string {
 export function parseReplyKeyword(body: string): ReplyKeywordParse {
   const normalized = normalizeKeywordBody(body);
   if (normalized.length === 0 || normalized.length > KEYWORD_MAX_LENGTH) return { kind: "none" };
-  for (const [intent, tokens] of Object.entries(KEYWORD_TOKENS) as [
-    ReplyKeywordIntent,
-    readonly string[],
-  ][]) {
+  for (const [intent, tokens] of entriesOf(KEYWORD_TOKENS)) {
     if (tokens.includes(normalized)) return { kind: "intent", intent };
   }
   const upper = normalized.toUpperCase();

@@ -7,7 +7,6 @@ import {
   type OfflineChecklistEvent,
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
-  type OfflineManifestUpcomingResponse,
   type OfflineMedicalAlertsSavedBy,
   type OfflineRollCallEvent,
   offlineManifestExpiresAt,
@@ -19,6 +18,7 @@ import {
   withMedicalAlertWords,
 } from "@/lib/boarding/offline-medical-alerts";
 import { log } from "@/lib/platform/log";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { OfflineStorageBlocked, offlineBlobStore, type SealedManifestRecord } from "./blob-store";
 import { announceManifestChange, type OfflineManifestChangeReason } from "./changes";
@@ -49,19 +49,24 @@ export type DiscardedOfflineRecord = {
 
 const DISCARD_NOTICE_LIMIT = 50;
 
+export const NOTE_DISPOSITIONS = [
+  "discarded_erasure_cutoff",
+  "discarded_unverified_snapshot",
+] as const;
+
 export type OfflineSyncResult = {
   clientEventId: string;
-  status: "applied" | "duplicate" | "rejected";
+  status: "applied" | "duplicate" | "rejected" | "unrecognized";
   storedOccurredAt?: string;
   reason?: string;
-  noteDisposition?: "discarded_erasure_cutoff" | "discarded_unverified_snapshot";
+  noteDisposition?: (typeof NOTE_DISPOSITIONS)[number];
 };
 
 export type OfflineSyncResponse = {
   results: OfflineSyncResult[];
-  refreshedManifests?: OfflineManifestUpcomingResponse;
+  refreshedManifests: unknown;
   /** Absent when its read failed (`offlineEventInCopy`). */
-  snapshotRevisions?: Record<string, number>;
+  snapshotRevisions: unknown;
 };
 
 /** A code: callers translate it (ADR 20260731-domain-layer-copy-leaks). */
@@ -132,7 +137,7 @@ function erasedSubjectNote(payload: OfflineManifestPayload, tripId: string) {
 }
 
 function additionalData(version: number, tripId: string): ArrayBuffer {
-  return new TextEncoder().encode(`${version}:${tripId}`).buffer as ArrayBuffer;
+  return new TextEncoder().encode(`${version}:${tripId}`).buffer;
 }
 
 type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents"> & {
@@ -193,7 +198,7 @@ export async function persistEnvelope(
   const tripId = envelope.snapshot.manifests[0]?.trip.id;
   if (!tripId) throw new Error("Manifest snapshot has no trip");
   const key = await blobs().encryptionKey();
-  const iv = crypto.getRandomValues(new Uint8Array(12)).buffer as ArrayBuffer;
+  const iv = crypto.getRandomValues(new Uint8Array(12)).buffer;
   const ciphertext = await crypto.subtle.encrypt(
     {
       name: "AES-GCM",
@@ -201,7 +206,7 @@ export async function persistEnvelope(
       additionalData: additionalData(OFFLINE_MANIFEST_RECORD_VERSION, tripId),
     },
     key,
-    new TextEncoder().encode(JSON.stringify(envelope)).buffer as ArrayBuffer,
+    new TextEncoder().encode(JSON.stringify(envelope)).buffer,
   );
   const persisted = await blobs().writeRecord(
     {
@@ -246,7 +251,20 @@ function withNoticeLock<T>(fn: () => Promise<T>): Promise<T> {
 
 async function readNotices(): Promise<DiscardedOfflineRecord[]> {
   const stored = await blobs().readMeta("discarded-pending-roll-call");
-  return Array.isArray(stored) ? (stored as DiscardedOfflineRecord[]) : [];
+  return Array.isArray(stored) ? stored.filter(isRecord).map(discardNotice) : [];
+}
+
+function discardNotice(stored: Record<string, unknown>): DiscardedOfflineRecord {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  return {
+    noticeId: text(stored.noticeId),
+    tripId: text(stored.tripId),
+    tripTitle: text(stored.tripTitle),
+    shopName: text(stored.shopName),
+    shopSlug: text(stored.shopSlug),
+    pendingEvents: typeof stored.pendingEvents === "number" ? stored.pendingEvents : 0,
+    discardedAt: text(stored.discardedAt),
+  };
 }
 
 /** Never throws: the caller is mid-delete on a record that must go regardless. */

@@ -21,6 +21,7 @@ import {
   validateComputerParseOptions,
 } from "@/lib/after-the-dive/computer-import";
 import { firstRow } from "@/lib/platform/must-exist";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { createDuplicateIndex } from "./duplicate-index";
@@ -79,21 +80,19 @@ async function authorize(db: DbExecutor, scope: ComputerScope, lock = false) {
 function importOptions(raw: unknown): ComputerImportOptions {
   if (raw === undefined) return {};
   if (
-    raw === null ||
-    typeof raw !== "object" ||
+    !isRecord(raw) ||
     Array.isArray(raw) ||
     ![Object.prototype, null].includes(Object.getPrototypeOf(raw)) ||
     Object.keys(raw).some((key) => key !== "provider" && key !== "csvMapping")
   )
     throw new Error("invalid_options");
-  const value = raw as Record<string, unknown>;
-  const provider = value.provider;
-  if (Object.hasOwn(value, "provider") && !isComputerLogbookProvider(provider))
+  const { provider } = raw;
+  if (Object.hasOwn(raw, "provider") && !isComputerLogbookProvider(provider))
     throw new Error("invalid_options");
   return {
     ...(isComputerLogbookProvider(provider) ? { provider } : {}),
     ...validateComputerParseOptions(
-      Object.hasOwn(value, "csvMapping") ? { csvMapping: value.csvMapping } : {},
+      Object.hasOwn(raw, "csvMapping") ? { csvMapping: raw.csvMapping } : {},
     ),
   };
 }
@@ -149,7 +148,7 @@ function parseFiles(files: ComputerFile[], options: ComputerImportOptions) {
           record,
         });
       });
-      return { name: file.name.slice(0, 200), error: null as string | null };
+      return { name: file.name.slice(0, 200), error: null };
     } catch (error) {
       return {
         name: file.name.slice(0, 200),
