@@ -9,6 +9,7 @@ import { bookings, trips } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { readEnv } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
@@ -134,15 +135,18 @@ export async function connectAndListen(
   createClient?: () => NotifyClient,
 ): Promise<void> {
   const connectionString = readEnv("DATABASE_URL_UNPOOLED") || readEnv("DATABASE_URL");
-  if (!createClient && !connectionString) return;
+  const dial =
+    createClient ??
+    (connectionString
+      ? () => new Client({ connectionString: withExplicitSslMode(connectionString) })
+      : undefined);
+  if (!dial) return;
   const state = listenState();
   // Claimed synchronously, before the first await, so a second caller landing
   // in the same tick sees `running` and does not dial a second connection.
   state.running = true;
   const generation = state.generation;
-  const client =
-    createClient?.() ??
-    new Client({ connectionString: withExplicitSslMode(connectionString as string) });
+  const client: NotifyClient = dial();
   let reconnecting = false;
   // Reset once LISTEN succeeds, so a later drop retries fast instead of inheriting this attempt's backoff.
   let nextDelayMs = retryDelayMs;
@@ -202,7 +206,7 @@ export async function connectAndListen(
 
 /** A `pg` error's SQLSTATE, when the failure came from Postgres at all. */
 function sqlState(error: unknown): string | undefined {
-  const code = (error as { code?: unknown } | null)?.code;
+  const code = fieldOf(error, "code");
   return typeof code === "string" ? code : undefined;
 }
 

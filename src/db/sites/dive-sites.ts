@@ -1301,7 +1301,7 @@ export async function convertImportedSiteProseToUnit(
 ): Promise<{ converted: number; leftAlone: number; leftAloneNames: string[] }> {
   if (from === to) return { converted: 0, leftAlone: 0, leftAloneNames: [] };
   // Inside the caller's transaction this nests as a savepoint.
-  return (db as AppDb).transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const sites = await tx
       .select()
       .from(diveSites)

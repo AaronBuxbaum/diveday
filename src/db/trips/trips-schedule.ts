@@ -257,7 +257,7 @@ export type DeleteTripOutcome =
  * A trip with a roster, wait list or roll call is cancelled instead (`setTripStatus`).
  */
 export async function deleteTrip(
-  db: AppDb,
+  db: DbExecutor,
   shopId: string,
   tripId: string,
 ): Promise<DeleteTripOutcome> {
