@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { asText } from "@/db/platform/sql-values";
 import { type TripRows, tripDives } from "@/db/schema";
 
 /**
@@ -14,12 +15,15 @@ import { type TripRows, tripDives } from "@/db/schema";
  * A correlated subquery over `trip_dives_trip_number_unique`; the outer query
  * must select from the `trips` table itself, not an alias.
  */
-export const tripPrimarySiteId = (trip: TripRows) => sql<string | null>`(
+export const tripPrimarySiteId = (trip: TripRows) =>
+  sql`(
   select ${tripDives.diveSiteId} from ${tripDives}
   where ${tripDives.tripId} = ${trip.id} and ${tripDives.diveSiteId} is not null
   order by ${tripDives.diveNumber}
   limit 1
-)`;
+)`
+    .mapWith(asText)
+    .nullable();
 
 /** True when some dive of the trip is planned at `siteId`: the multi-site-correct "trips at this site". */
 export function tripVisitsSite(trip: TripRows, siteId: unknown) {

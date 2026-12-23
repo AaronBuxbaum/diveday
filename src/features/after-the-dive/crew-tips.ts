@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, inArray, isNull, lt, lte, or, sql, sum } from
 import type { DbExecutor } from "@/db/client";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asDecimal } from "@/db/platform/sql-values";
 import { tipCheckouts, tripsWithDeleted } from "@/db/schema";
 import {
   boats,
@@ -211,15 +212,18 @@ export async function crewMonth(
       db
         .select({
           tripId: tripScheduleDays.tripId,
-          minutes: sql<number>`sum(extract(epoch from (${tripScheduleDays.endsAt} - ${tripScheduleDays.startsAt})) / 60)`,
+          minutes:
+            sql`sum(extract(epoch from (${tripScheduleDays.endsAt} - ${tripScheduleDays.startsAt})) / 60)`.mapWith(
+              asDecimal,
+            ),
         })
         .from(tripScheduleDays)
         .where(inArray(tripScheduleDays.tripId, ids))
         .groupBy(tripScheduleDays.tripId),
   ]);
-  const loggedBy = new Map(logged.map((row) => [row.tripId, Number(row.dives)]));
-  const plannedBy = new Map(planned.map((row) => [row.tripId, Number(row.dives)]));
-  const scheduledBy = new Map(scheduleDays.map((row) => [row.tripId, Number(row.minutes)]));
+  const loggedBy = new Map(logged.map((row) => [row.tripId, row.dives]));
+  const plannedBy = new Map(planned.map((row) => [row.tripId, row.dives]));
+  const scheduledBy = new Map(scheduleDays.map((row) => [row.tripId, row.minutes]));
   let dives = 0;
   let minutes = 0;
   for (const trip of crewed) {

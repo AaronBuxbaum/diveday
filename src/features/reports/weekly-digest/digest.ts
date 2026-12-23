@@ -9,10 +9,12 @@
  * can never tell an owner something the app itself would contradict. It reads
  * Today's queue, which is why it sits above Today rather than in `src/db`.
  */
+
 import { and, count, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asText } from "@/db/platform/sql-values";
 import {
   activityEvents,
   bookings,
@@ -204,8 +206,8 @@ async function readEmergencyReads(
     eq(tripsWithDeleted.shopId, activityEvents.shopId),
     sql`${tripsWithDeleted.id}::text = ${activityEvents.params}->>'departure'`,
   );
-  const readerName = sql<string | null>`max(${activityEvents.params}->>'actor')`;
-  const reads = sql<number>`count(*)::int`;
+  const readerName = sql`max(${activityEvents.params}->>'actor')`.mapWith(asText).nullable();
+  const reads = count();
   const [rows, readers] = await queryAll(db, [
     () =>
       db

@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import { asText } from "@/db/platform/sql-values";
 import { type cards, peopleWithRemoved, personRoles } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
@@ -10,7 +11,7 @@ type WholeCardRow<T extends CardRow> = Omit<T, "reviewedByPersonId" | "issuedByP
 };
 
 export function staffOtherThan(shopId: string, cardholderId: string): SQL<string> {
-  return sql<string>`(select ${personRoles.personId} from ${personRoles}
+  return sql`(select ${personRoles.personId} from ${personRoles}
     join ${peopleWithRemoved} on ${peopleWithRemoved.id} = ${personRoles.personId}
     where ${peopleWithRemoved.shopId} = ${shopId}
       and ${peopleWithRemoved.deletedAt} is null
@@ -19,7 +20,7 @@ export function staffOtherThan(shopId: string, cardholderId: string): SQL<string
         STAFF_ROLES.map((role) => sql`${role}`),
         sql`, `,
       )})
-    order by ${personRoles.personId} limit 1)`;
+    order by ${personRoles.personId} limit 1)`.mapWith(asText);
 }
 
 export function wholeCard<T extends CardRow>(row: T): WholeCardRow<T> {

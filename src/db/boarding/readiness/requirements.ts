@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import type { DiveSpecialty } from "@/db/schema";
@@ -223,7 +223,7 @@ export async function getTripMaxDepthMeters(
 ): Promise<number | null> {
   const [row] = await db
     .select({
-      maxDepth: sql<number | null>`max(${diveSites.maxDepthMeters})`,
+      maxDepth: max(diveSites.maxDepthMeters),
     })
     .from(trips)
     .innerJoin(

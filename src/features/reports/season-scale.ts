@@ -1,6 +1,7 @@
 import { and, asc, countDistinct, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   includingRemoved,
@@ -85,7 +86,7 @@ export async function seasonScale(
           // Answered per seat in SQL rather than by handing the domain layer a
           // set of every person who has dived this season: the shop day is
           // bounded, the season is not.
-          seenEarlierThisSeason: sql<boolean>`exists (
+          seenEarlierThisSeason: sql`exists (
             select 1 from ${bookings} as earlier
             join ${tripsWithDeleted} as earlier_trip on earlier_trip.id = earlier.trip_id
             where earlier.person_id = ${bookings.personId}
@@ -95,7 +96,7 @@ export async function seasonScale(
               and not earlier_trip.is_rehearsal
               and earlier_trip.starts_at >= ${seasonStart}
               and earlier_trip.starts_at < ${from}
-          )`,
+          )`.mapWith(asBoolean),
         })
         .from(bookings)
         // diveday:allow-rehearsal: `seatIsLive` carries the filter.

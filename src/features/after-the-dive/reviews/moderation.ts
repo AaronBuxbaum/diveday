@@ -1,5 +1,6 @@
-import { and, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm";
+import { and, count, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   peopleWithRemoved,
@@ -235,9 +236,9 @@ export async function readReviewsAwaitingModeration(
   const hidden = hiddenReviewExists(db);
   const [row] = await db
     .select({
-      count: sql<number>`count(*)::int`,
+      count: count(),
       // Cast to text: min() over uuid needs Postgres 16.
-      anyId: sql<string | null>`min(${tripReviews.id}::text)`,
+      anyId: sql`min(${tripReviews.id}::text)`.mapWith(asText).nullable(),
     })
     .from(tripReviews)
     .innerJoin(shops, eq(shops.id, tripReviews.shopId))
@@ -248,6 +249,6 @@ export async function readReviewsAwaitingModeration(
         waitingWhere(hidden, true),
       ),
     );
-  const count = row?.count ?? 0;
-  return { count, onlyId: count === 1 ? (row?.anyId ?? null) : null };
+  const waiting = row?.count ?? 0;
+  return { count: waiting, onlyId: waiting === 1 ? (row?.anyId ?? null) : null };
 }

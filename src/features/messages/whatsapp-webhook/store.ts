@@ -37,13 +37,13 @@ export async function recordWhatsAppDeliveredUsage(
         .select({
           shopId: shopWhatsappAccounts.shopId,
           phoneNumberId: shopWhatsappAccounts.phoneNumberId,
-          wabaId: sql<string>`${shopWhatsappAccounts.wabaId}`.as("waba_id"),
-          messageFingerprint: sql<string>`${messageFingerprint}`.as("message_fingerprint"),
-          deliveredAt: sql<Date>`${event.occurredAt.toISOString()}::timestamptz`.as("delivered_at"),
-          pricingModel: sql<string | null>`${event.pricing?.model ?? null}`.as("pricing_model"),
-          category: sql<string | null>`${event.pricing?.category ?? null}`.as("category"),
-          pricingType: sql<string | null>`${event.pricing?.type ?? null}`.as("pricing_type"),
-          billable: sql<boolean | null>`${event.pricing?.billable ?? null}::boolean`.as("billable"),
+          wabaId: sql`${shopWhatsappAccounts.wabaId}`.as("waba_id"),
+          messageFingerprint: sql`${messageFingerprint}`.as("message_fingerprint"),
+          deliveredAt: sql`${event.occurredAt.toISOString()}::timestamptz`.as("delivered_at"),
+          pricingModel: sql`${event.pricing?.model ?? null}`.as("pricing_model"),
+          category: sql`${event.pricing?.category ?? null}`.as("category"),
+          pricingType: sql`${event.pricing?.type ?? null}`.as("pricing_type"),
+          billable: sql`${event.pricing?.billable ?? null}::boolean`.as("billable"),
         })
         .from(shopWhatsappAccounts)
         .where(
