@@ -215,7 +215,7 @@ export function OfflineDeckDelivery({
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
   const [refused, setRefused] = useState(false);
   useEffect(() => {
-    offlineStoragePersistence()
+    void offlineStoragePersistence()
       .then((answer) => setRefused(answer === "refused"))
       .catch(() => {});
   }, []);

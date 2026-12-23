@@ -137,7 +137,7 @@ export function usePaletteRecents(
     const stored = readRecents(storageKey);
     if (stored.length === 0) return;
     const controller = new AbortController();
-    (async () => {
+    void (async () => {
       try {
         const response = await fetch(
           `/api/search?recent=${encodeURIComponent(recentParam(stored))}`,

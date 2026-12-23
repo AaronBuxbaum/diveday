@@ -261,7 +261,7 @@ function selectedTripInitialStatus(
 
 function useDiscardedRefresh(setDiscarded: Dispatch<SetStateAction<DiscardedOfflineRecord[]>>) {
   return useCallback(() => {
-    readDiscardedOfflineRecords()
+    void readDiscardedOfflineRecords()
       .then(setDiscarded)
       // Best-effort: both branches below already report unreadable storage.
       .catch(() => {});

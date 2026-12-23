@@ -58,6 +58,7 @@ One file per guard in [repo-checks/](repo-checks/); a failing guard in `pnpm che
 - [mockup-mirrors](repo-checks/mockup-mirrors.md)
 - [uuid-path-segment](repo-checks/uuid-segments.md)
 - [transaction-concurrency](repo-checks/db-concurrency.md)
+- [floating-promises](repo-checks/floating-promises.md)
 - [db-mocks](repo-checks/db-mocks.md)
 - [import-cycles](repo-checks/import-cycles.md)
 - [offline-manifest-bundle](repo-checks/offline-manifest-bundle.md)

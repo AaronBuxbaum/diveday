@@ -152,7 +152,7 @@ export function SegmentedControl({
     setPillReady(true);
     // Remeasure once fonts load, without motion.
     let live = true;
-    document.fonts?.ready.then(() => {
+    void document.fonts?.ready.then(() => {
       if (live) place(false);
     });
     // The viewport can move the track without resizing it.

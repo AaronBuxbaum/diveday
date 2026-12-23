@@ -37,7 +37,7 @@ export async function readAfterTheDive(
   // One read of the dock answers the afterglow's question and is handed to the
   // recap, which asks the same one.
   const dock = boatIsHome ? readDockEvidence(db, [candidate]) : null;
-  dock?.catch(() => null);
+  void dock?.catch(() => null);
   // Started early only past the recap floor, where the afterglow is the answer
   // unless the crew left the diver at the dock. Between the boat coming home
   // and that floor, a shop that keeps no roll call stays on the thread, so the
@@ -47,7 +47,7 @@ export async function readAfterTheDive(
   const readRecap = () => getRecapPageState(db, bookingId, undefined, undefined, dock ?? undefined);
   const recapRead = speculate ? readRecap() : null;
   // Settled here so a page that stays on the thread never leaves it unhandled.
-  recapRead?.catch(() => null);
+  void recapRead?.catch(() => null);
   const word = dock ? dockWordForSeat(await dock, bookingId) : null;
   return {
     afterTheDive: isAfterTheDive({

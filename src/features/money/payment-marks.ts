@@ -272,9 +272,7 @@ async function readPartySplit(
       return {
         bookingId: seat.id,
         owedCents: facts.get(seat.id)?.balanceOwedCents ?? null,
-        handMarkRefused:
-          Boolean(payment?.provider) &&
-          !(payment?.status === "deposit_paid" && addsToHeldMoney(payment)),
+        handMarkRefused: payment != null && payment.provider !== null && !addsToHeldMoney(payment),
       };
     }),
   );
