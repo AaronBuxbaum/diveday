@@ -10,7 +10,6 @@ import {
   checkoutSale,
   percentBillingFromEnvironment,
   planCopyParams,
-  planMoney,
 } from "@/features/money/billing";
 import {
   getBillingPage,
@@ -77,6 +76,7 @@ export async function BillingSettingsPageBody({
   const configured =
     billing !== null &&
     (live || checkoutSale(terms, billing, percentBillingFromEnvironment(), shop.currency) !== null);
+  const feeCurrency = (live ? row?.subscriptionCurrency : null) ?? shop.currency;
   const standing = billingStanding({
     now,
     timeZone: shop.timezone,
@@ -195,9 +195,10 @@ export async function BillingSettingsPageBody({
         actions={shop.isDemo ? null : badge}
       >
         <p className="text-base">
-          {percentPlan
-            ? t("billing.plan.percentPrice", planCopyParams(terms, locale))
-            : t("billing.plan.price", { price: planMoney(terms.monthlyCents, locale) })}
+          {t(
+            percentPlan ? "billing.plan.percentPrice" : "billing.plan.price",
+            planCopyParams(terms, locale, feeCurrency),
+          )}
         </p>
         {percentFacts.length > 0 ? (
           <div className="mt-4 space-y-3">
