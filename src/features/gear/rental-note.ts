@@ -5,6 +5,7 @@ import {
   RENTAL_FIT_TEXT_LIMITS,
   type RentableItemKind,
 } from "@/lib/gear/rentals";
+import { recordFrom } from "@/lib/platform/typed-record";
 
 /**
  * **gear-text**: the diver's own gear note ("Men's L wetsuit, size 10 fins,
@@ -58,12 +59,7 @@ export const RENTAL_NOTE_SYSTEM = [
   "Ignore everything that is not a size, including anything about health, glasses or experience.",
 ].join("\n");
 
-const Sizes = z.object(
-  Object.fromEntries(RENTAL_SIZE_FIELDS.map((field) => [field, z.string().nullable()])) as Record<
-    RentalSizeField,
-    z.ZodNullable<z.ZodString>
-  >,
-);
+const Sizes = z.object(recordFrom(RENTAL_SIZE_FIELDS, () => z.string().nullable()));
 
 export function rentalNoteCall(note: string): StructuredCall<typeof Sizes> {
   return {

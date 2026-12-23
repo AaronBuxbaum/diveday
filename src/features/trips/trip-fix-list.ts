@@ -1,4 +1,5 @@
 import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { keysOf } from "@/lib/platform/typed-record";
 
 /**
  * **The fix list** (ADR 20261117-trip-page-clock): what stands between a
@@ -38,7 +39,7 @@ export type AdvisoryReason = (typeof ADVISORY_REASONS)[number];
 export type FixReason = ReadinessBlockerCode | AdvisoryReason;
 
 /** Every readiness blocker code, read off the one registry that lists them all. */
-export const BLOCKER_REASONS = Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[];
+export const BLOCKER_REASONS = keysOf(READINESS_BLOCKERS);
 
 /** The one remedy a reason calls for, as a door the page already has. */
 export type FixRemedy =

@@ -288,9 +288,9 @@ export async function commitContactImport(
       .where(and(eq(cards.shopId, shopId), eq(cards.kind, "level"), isNull(cards.deletedAt)));
     // A numberless row drops out of the dedupe map rather than keying on "".
     const seenCerts = new Map(
-      liveCerts
-        .filter((c) => c.identifier !== null)
-        .map((c) => [cardKey(c.agency, c.identifier as string), c.personId]),
+      liveCerts.flatMap(({ identifier, ...c }) =>
+        identifier === null ? [] : [[cardKey(c.agency, identifier), c.personId]],
+      ),
     );
 
     // Keyed on the specialty too, like its unique index: one number carries a diver's Deep and Wreck cards.
@@ -305,9 +305,9 @@ export async function commitContactImport(
       .where(and(eq(cards.shopId, shopId), eq(cards.kind, "specialty"), isNull(cards.deletedAt)));
     // A numberless row is no duplicate of a numbered one.
     const seenSpecialty = new Map(
-      liveSpecialty
-        .filter((c) => c.identifier !== null)
-        .map((c) => [specialtyKey(c.agency, c.specialty, c.identifier as string), c.personId]),
+      liveSpecialty.flatMap(({ identifier, ...c }) =>
+        identifier === null ? [] : [[specialtyKey(c.agency, c.specialty, identifier), c.personId]],
+      ),
     );
 
     const liveNitrox = await tx
@@ -319,9 +319,9 @@ export async function commitContactImport(
       .from(cards)
       .where(and(eq(cards.shopId, shopId), eq(cards.kind, "nitrox"), isNull(cards.deletedAt)));
     const seenNitrox = new Map(
-      liveNitrox
-        .filter((c) => c.identifier !== null)
-        .map((c) => [cardKey(c.agency, c.identifier as string), c.personId]),
+      liveNitrox.flatMap(({ identifier, ...c }) =>
+        identifier === null ? [] : [[cardKey(c.agency, identifier), c.personId]],
+      ),
     );
 
     for (const row of rows) {

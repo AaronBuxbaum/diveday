@@ -196,6 +196,6 @@ export async function lastSafetyDrills(
     .where(and(eq(safetyDrills.shopId, shopId), isNull(safetyDrills.deletedAt)))
     .groupBy(safetyDrills.kind);
   return new Map(
-    rows.flatMap((row) => (row.heldOn ? [[row.kind, row.heldOn] as [DrillKind, string]] : [])),
+    rows.flatMap<[DrillKind, string]>((row) => (row.heldOn ? [[row.kind, row.heldOn]] : [])),
   );
 }

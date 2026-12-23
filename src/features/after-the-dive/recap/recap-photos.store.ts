@@ -15,6 +15,7 @@ import {
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { allOf } from "@/db/platform/conditions";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import {
   bookings,
@@ -138,7 +139,7 @@ export async function listRecapPhotosForBooking(
  * left at the dock is dropped after the read (ADR 20261016-shared-boat-photos §3).
  */
 function boatShares(tripId: string, bookingId: string): SQL {
-  return and(
+  return allOf(
     eq(recapPhotos.tripId, tripId),
     eq(bookings.tripId, tripId),
     ne(recapPhotos.bookingId, bookingId),
@@ -147,7 +148,7 @@ function boatShares(tripId: string, bookingId: string): SQL {
     isNull(bookings.identityUnconfirmedAt),
     isNull(peopleWithRemoved.deletedAt),
     isNull(peopleWithRemoved.anonymizedAt),
-  ) as SQL;
+  );
 }
 
 export type RecapPhotoEligibility =
