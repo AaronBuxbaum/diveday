@@ -1,5 +1,5 @@
 import { SubmitButton } from "@/components/SubmitButton";
-import { TimezoneOptions, type TimezoneZoneLabels } from "@/components/TimezoneOptions";
+import { TimezoneOptions } from "@/components/TimezoneOptions";
 import { buttonClass } from "@/components/ui/button";
 import { FactLine } from "@/components/ui/FactLine";
 import { controlClass, Field, FieldActions, FieldGrid } from "@/components/ui/form";
@@ -8,6 +8,7 @@ import type { stripeCurrencyMismatch } from "@/db/money/stripe-accounts";
 import { currencyOptions } from "@/i18n/currency-labels";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { toShopCurrency } from "@/lib/money/money";
+import { keysOf, recordFrom } from "@/lib/platform/typed-record";
 import {
   type CuratedTimeZone,
   type CuratedTimezoneGroupKey,
@@ -59,8 +60,8 @@ const CURATED_TIMEZONE_KEYS: Record<CuratedTimeZone, StaffMessageKey> = {
 
 export function timezoneRow({ shop, t, banner, activeSection }: SettingsView) {
   const zoneId = shop.timezone || DEFAULT_TIMEZONE;
-  const timezoneValue =
-    zoneId in CURATED_TIMEZONE_KEYS ? t(CURATED_TIMEZONE_KEYS[zoneId as CuratedTimeZone]) : zoneId;
+  const curated = keysOf(CURATED_TIMEZONE_KEYS).find((zone) => zone === zoneId);
+  const timezoneValue = curated ? t(CURATED_TIMEZONE_KEYS[curated]) : zoneId;
   return (
     <SettingsRow
       heading={t("settings.main.timezone.heading")}
@@ -87,11 +88,9 @@ export function timezoneRow({ shop, t, banner, activeSection }: SettingsView) {
                 asiaPacific: t(TIMEZONE_GROUP_KEYS.asiaPacific),
                 allZones: t(TIMEZONE_GROUP_KEYS.allZones),
               }}
-              zoneLabels={
-                Object.fromEntries(
-                  Object.entries(CURATED_TIMEZONE_KEYS).map(([zone, key]) => [zone, t(key)]),
-                ) as TimezoneZoneLabels
-              }
+              zoneLabels={recordFrom(keysOf(CURATED_TIMEZONE_KEYS), (zone) =>
+                t(CURATED_TIMEZONE_KEYS[zone]),
+              )}
             />
           </select>
         </Field>

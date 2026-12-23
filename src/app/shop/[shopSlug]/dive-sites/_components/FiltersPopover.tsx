@@ -22,7 +22,8 @@ export function FiltersPopover({
       if (ref.current) ref.current.open = false;
     };
     const onPointer = (event: PointerEvent) => {
-      if (ref.current?.open && !ref.current.contains(event.target as Node)) close();
+      if (ref.current?.open && event.target instanceof Node && !ref.current.contains(event.target))
+        close();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
@@ -49,7 +50,9 @@ export function FiltersPopover({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: closes on a followed link only */}
       <div
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest("a") && ref.current) ref.current.open = false;
+          if (event.target instanceof Element && event.target.closest("a") && ref.current) {
+            ref.current.open = false;
+          }
         }}
         onKeyDown={undefined}
         className="absolute end-0 top-full z-20 mt-2 w-[min(24rem,calc(100vw-2rem))] space-y-4 rounded-xl border border-border bg-surface p-4 shadow-lg"

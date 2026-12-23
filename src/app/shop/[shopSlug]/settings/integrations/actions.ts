@@ -244,12 +244,9 @@ export const testZapierIntegrationAction = defineAction({
     const row = await getShopIntegration(db, session.user.shopId, "zapier");
     if (!row) done(path, "failed");
     const stored = await readIntegrationCredentials(row);
-    if (stored.status !== "ok" || typeof stored.credentials.webhookUrl !== "string")
-      done(path, "failed");
-    const result = await sendZapierTest(
-      stored.credentials.webhookUrl as string,
-      session.user.shopId,
-    );
+    const webhookUrl = stored.status === "ok" ? stored.credentials.webhookUrl : undefined;
+    if (typeof webhookUrl !== "string") done(path, "failed");
+    const result = await sendZapierTest(webhookUrl, session.user.shopId);
     done(path, result.status === "sent" ? "test-sent" : "failed");
   },
 });

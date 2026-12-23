@@ -7,6 +7,7 @@ import {
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { BackupsSection, deliveryErrorText } from "../export/_components/BackupsSection";
@@ -33,7 +34,7 @@ const NOTICE_TONE = {
 type NoticeCode = keyof typeof NOTICE_TONE;
 
 function noticeFrom(value: string | undefined): NoticeCode | null {
-  return value && Object.hasOwn(NOTICE_TONE, value) ? (value as NoticeCode) : null;
+  return keysOf(NOTICE_TONE).find((code) => code === value) ?? null;
 }
 
 /**

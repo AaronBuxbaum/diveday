@@ -9,6 +9,7 @@ import type {
   ExtensionFailureReason,
   ProcessingQuery,
 } from "@/lib/certifications/cert-check-extension";
+import { keysOf } from "@/lib/platform/typed-record";
 
 const OUTCOME_KEYS = {
   manual_opened: "trips.roster.processOpened",
@@ -18,9 +19,8 @@ const OUTCOME_KEYS = {
 } as const;
 
 function outcomeKey(reason: ExtensionFailureReason) {
-  return reason in OUTCOME_KEYS
-    ? OUTCOME_KEYS[reason as keyof typeof OUTCOME_KEYS]
-    : "trips.roster.processFailed";
+  const known = keysOf(OUTCOME_KEYS).find((candidate) => candidate === reason);
+  return known ? OUTCOME_KEYS[known] : "trips.roster.processFailed";
 }
 
 /**

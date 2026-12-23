@@ -36,6 +36,7 @@ import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 import { RENEWAL_DATE_REQUIRED_KINDS } from "@/lib/crew-and-boats/crew-roles";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
@@ -171,15 +172,14 @@ export const inviteStaffAction = defineAction({
       // wordless (the same discipline `SEAT_SURFACES.refusalNotice` uses).
       return land(
         page,
-        {
-          already_on_team: "invite-already-on-team",
-          email_registered_elsewhere: "invite-email-taken",
-          // The reserved demo namespace (ADR 20260803-demo-bypass-containment).
-          email_reserved: "invite-email-reserved",
-        }[result.reason] as
-          | "invite-already-on-team"
-          | "invite-email-taken"
-          | "invite-email-reserved",
+        (
+          {
+            already_on_team: "invite-already-on-team",
+            email_registered_elsewhere: "invite-email-taken",
+            // The reserved demo namespace (ADR 20260803-demo-bypass-containment).
+            email_reserved: "invite-email-reserved",
+          } as const
+        )[result.reason],
       );
     }
 
@@ -415,9 +415,7 @@ export const restoreStaffAction = defineAction({
     if (malformedId(fields.personId, fields.userAccountId)) return land(page, "not-found");
 
     const { personId, userAccountId } = fields;
-    const roles = fields.roles
-      .split(",")
-      .filter((value): value is Role => (STAFF_ROLES as readonly string[]).includes(value));
+    const roles = fields.roles.split(",").filter((value) => isOneOf(STAFF_ROLES, value));
     if (!personId || !userAccountId || roles.length === 0) return land(page);
 
     const result = await restoreStaffMember(db, { shopId, personId, userAccountId, roles });

@@ -14,8 +14,7 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * `useStaffTranslations()`, with the same full keys, under a `StaffIntlProvider` that carries only
  * the parts of the bundle it names, mounted somewhere under `src/app/shop`; `pnpm check:architecture` refuses the
  * provider and the hook anywhere else, so staff copy still never reaches an anonymous diver's
- * JavaScript. `useTranslations()` itself types against the diver `AppConfig.Messages`, so the
- * hook is the one place that cast lives.
+ * JavaScript.
  *
  * ## The one surface that does ship staff copy, and why it is not a hole
  *
@@ -35,15 +34,15 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * that route is behind a staff session, not an anonymous diver's page.
  */
 
-export const STAFF_MESSAGES = {
+export type StaffMessages = typeof enUS;
+
+export const STAFF_MESSAGES: Readonly<Record<DiverLocale, StaffMessages>> = {
   "en-US": enUS,
   "es-ES": esES,
-} as const satisfies Record<DiverLocale, unknown>;
-
-export type StaffMessages = (typeof STAFF_MESSAGES)["en-US"];
+};
 
 export function staffMessagesFor(locale: string | null | undefined): StaffMessages {
-  return STAFF_MESSAGES[toDiverLocale(locale)] as StaffMessages;
+  return STAFF_MESSAGES[toDiverLocale(locale)];
 }
 
 /**

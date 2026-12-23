@@ -106,14 +106,13 @@ export const markPaymentAction = defineAction({
     // paid is a real write, and a re-submit with the amount left blank is not
     // a request to wipe one.
     const incrementalReceipt =
-      current && addsToHeldMoney(current) && (mark.kind === "money" || mark.kind === "no_money");
+      current && addsToHeldMoney(current) && (mark.kind === "money" || mark.kind === "no_money")
+        ? { previous: current, mark }
+        : null;
     if (incrementalReceipt && version === null)
       return land(back, "invalid", { extra: { bid: bookingId } });
     const held = incrementalReceipt
-      ? heldAfterDepositReceipt(
-          current,
-          mark as Extract<typeof mark, { kind: "money" | "no_money" }>,
-        )
+      ? heldAfterDepositReceipt(incrementalReceipt.previous, incrementalReceipt.mark)
       : heldAfterMark(current ?? null, submitted, mark);
     if (
       current?.status !== undefined &&
@@ -146,7 +145,7 @@ export const markPaymentAction = defineAction({
     ) {
       return land(back, "payment-online", { extra: { bid: bookingId } });
     }
-    if (incrementalReceipt && current.currency !== currency) {
+    if (incrementalReceipt && incrementalReceipt.previous.currency !== currency) {
       return land(back, "invalid", { extra: { bid: bookingId } });
     }
     const nextManualHeldCents =

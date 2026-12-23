@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/form";
 import { ITEM_TITLE_CLASS, LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { telHref } from "@/lib/messages/contact-links";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   COURSE_INQUIRY_EXPERIENCE,
   COURSE_INQUIRY_EXPERIENCE_KEYS,
@@ -274,9 +275,12 @@ export function DateRequestForm({
                 <select
                   name="experience"
                   value={experience}
-                  onChange={(event) =>
-                    setExperience(event.target.value as CourseInquiryExperience | "")
-                  }
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (next === "" || isOneOf(COURSE_INQUIRY_EXPERIENCE, next)) {
+                      setExperience(next);
+                    }
+                  }}
                   className={controlClass}
                 >
                   <option value="">{copy.chooseOne}</option>

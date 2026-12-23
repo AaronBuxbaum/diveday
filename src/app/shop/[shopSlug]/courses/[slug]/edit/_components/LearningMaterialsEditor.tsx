@@ -9,6 +9,7 @@ import {
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { LEARNING_MATERIAL_LIMITS, MAX_LEARNING_MATERIALS } from "@/lib/training/course-limits";
+import { isMaterial } from "./draft-guards";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /** One row as the boxes hold it: every value a string, blank meaning absent. */
@@ -46,10 +47,11 @@ export function LearningMaterialsEditor({
   useEffect(() => {
     const draft = draftFieldValue(storageKey, "learningMaterialsJson");
     if (!draft) return;
-    let saved: Material[];
+    let saved: { name: string; url?: string; note?: string }[];
     try {
-      saved = JSON.parse(draft) as Material[];
-      if (!Array.isArray(saved)) return;
+      const parsed: unknown = JSON.parse(draft);
+      if (!Array.isArray(parsed) || !parsed.every(isMaterial)) return;
+      saved = parsed;
     } catch {
       return;
     }
