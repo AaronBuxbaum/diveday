@@ -598,14 +598,13 @@ describe("rentalFitCompleteness", () => {
   it("never asks for a size the one-size gear doesn't have", () => {
     // Regulator, dive computer and GoPro have no size column, so a diver who
     // rents only those has told the shop everything there is to tell.
-    expect(
-      rentalFitCompleteness({
-        ...OWN_KIT,
-        // Deliberately shaped like a stored row that also carries the
-        // sizeless toggles — they must not reach the answer.
-        ...{ rentsRegulator: true, rentsDiveComputer: true, rentsGopro: true },
-      } as RentalFitSizes),
-    ).toEqual({ state: "complete" });
+    // Deliberately shaped like a stored row that also carries the
+    // sizeless toggles — they must not reach the answer.
+    const storedRow = {
+      ...OWN_KIT,
+      ...{ rentsRegulator: true, rentsDiveComputer: true, rentsGopro: true },
+    };
+    expect(rentalFitCompleteness(storedRow)).toEqual({ state: "complete" });
   });
 
   it("stops asking for a size once the shop drops that item from its catalog", () => {

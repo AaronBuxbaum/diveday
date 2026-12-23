@@ -258,11 +258,11 @@ describe("export media completeness", () => {
   it("retains a coded failure alongside successful bytes without serializing URLs", async () => {
     const result = await fetchExportPhotos(
       [`${host}/waivers/missing.pdf?secret=private`, `${host}/cards/ok.jpg`],
-      vi.fn(async (url) =>
+      vi.fn<typeof fetch>(async (url) =>
         String(url).includes("missing")
           ? new Response(null, { status: 404 })
           : new Response(new Uint8Array([1, 2, 3])),
-      ) as typeof fetch,
+      ),
       env,
     );
     expect(result.manifest).toMatchObject({
@@ -286,9 +286,9 @@ describe("export media completeness", () => {
   it("records fetch and body errors without leaking exception details", async () => {
     const result = await fetchExportPhotos(
       [`${host}/waivers/a.pdf`],
-      vi.fn(async () => {
+      vi.fn<typeof fetch>(async () => {
         throw new Error("private-url-and-row");
-      }) as typeof fetch,
+      }),
       env,
     );
     expect(result.manifest).toMatchObject({ complete: false, files: [{ reason: "fetch_failed" }] });
@@ -300,7 +300,7 @@ it("reads private import evidence through signed S3, never a public CDN request"
   const fetchImpl = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([7, 8])));
   const result = await fetchExportPhotos(
     ["https://media.example.com/import-waivers/source.pdf"],
-    fetchImpl as typeof fetch,
+    fetchImpl,
     {
       MEDIA_PUBLIC_URL_BASE: "https://media.example.com",
       MEDIA_BUCKET_NAME: "diveday-media",
@@ -321,7 +321,7 @@ it("exports a private diver photo through a signed S3 read", async () => {
   const fetchImpl = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([7, 8])));
   const result = await fetchExportPhotos(
     ["https://media.example.com/private-person-photos/abcdefghijklmnopqrstuv.jpg"],
-    fetchImpl as typeof fetch,
+    fetchImpl,
     {
       MEDIA_PUBLIC_URL_BASE: "https://media.example.com",
       MEDIA_BUCKET_NAME: "diveday-media",

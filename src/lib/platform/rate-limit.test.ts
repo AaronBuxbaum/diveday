@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as sentry from "@/test/fake-sentry";
+import { keysOf } from "@/test/keys";
 import {
   checkRateLimit,
   checkRateLimitFailClosed,
@@ -271,8 +272,9 @@ describe("rate-limiting runbook", () => {
     const stated = [...runbook.matchAll(documented)];
     expect(stated.length).toBeGreaterThan(0);
     for (const [, name, capacity, window] of stated) {
-      const config = RATE_LIMITS[name as keyof typeof RATE_LIMITS];
-      expect(config, `runbook names RATE_LIMITS.${name}, which does not exist`).toBeDefined();
+      const policy = keysOf(RATE_LIMITS).find((key) => key === name);
+      if (!policy) throw new Error(`runbook names RATE_LIMITS.${name}, which does not exist`);
+      const config = RATE_LIMITS[policy];
       expect(`${capacity}/${window}`, `runbook figure for RATE_LIMITS.${name}`).toBe(
         policyText(config),
       );

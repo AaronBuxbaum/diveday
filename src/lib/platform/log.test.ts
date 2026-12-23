@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { text } from "@/test/narrow";
 import { log } from "./log";
 
 describe("log", () => {
@@ -21,7 +22,7 @@ describe("log", () => {
     expect(console.log).toHaveBeenCalledTimes(1);
     expect(console.warn).not.toHaveBeenCalled();
     expect(console.error).not.toHaveBeenCalled();
-    const line = vi.mocked(console.log).mock.calls[0]?.[0] as string;
+    const line = text(vi.mocked(console.log).mock.calls[0]?.[0]);
     expect(() => JSON.parse(line)).not.toThrow();
     expect(JSON.parse(line)).toEqual({
       time: "2026-08-01T12:00:00.000Z",
@@ -36,7 +37,7 @@ describe("log", () => {
 
     expect(console.warn).toHaveBeenCalledTimes(1);
     expect(console.log).not.toHaveBeenCalled();
-    const line = vi.mocked(console.warn).mock.calls[0]?.[0] as string;
+    const line = text(vi.mocked(console.warn).mock.calls[0]?.[0]);
     expect(JSON.parse(line)).toEqual({
       time: "2026-08-01T12:00:00.000Z",
       level: "warn",
@@ -50,7 +51,7 @@ describe("log", () => {
 
     expect(console.error).toHaveBeenCalledTimes(1);
     expect(console.log).not.toHaveBeenCalled();
-    const line = vi.mocked(console.error).mock.calls[0]?.[0] as string;
+    const line = text(vi.mocked(console.error).mock.calls[0]?.[0]);
     expect(JSON.parse(line)).toEqual({
       time: "2026-08-01T12:00:00.000Z",
       level: "error",
@@ -62,7 +63,7 @@ describe("log", () => {
   it("defaults context to an empty object, emitting just event/level/time", () => {
     log("cron_reminders.scan_complete", "info");
 
-    const line = vi.mocked(console.log).mock.calls[0]?.[0] as string;
+    const line = text(vi.mocked(console.log).mock.calls[0]?.[0]);
     expect(JSON.parse(line)).toEqual({
       time: "2026-08-01T12:00:00.000Z",
       level: "info",

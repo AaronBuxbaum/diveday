@@ -65,7 +65,7 @@ describe("the feature page registry", () => {
 });
 
 describe("each feature page's copy and checklist", () => {
-  const pages = marketing.featurePages as Record<string, Record<string, string>>;
+  const pages: Record<string, Record<string, string>> = marketing.featurePages;
   const fields = Object.keys(pages.onlineBooking);
 
   it.each(FEATURE_PAGES)("gives $slug the same fields as every other page", (page) => {

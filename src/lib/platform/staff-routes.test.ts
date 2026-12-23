@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { STAFF_ROUTES, type StaffRouteKey, staffRouteAt, wayUpHref } from "./staff-routes";
+import { keysOf } from "@/test/keys";
+import { STAFF_ROUTES, staffRouteAt, wayUpHref } from "./staff-routes";
 
 /**
  * **Every staff page is a node**. This replaces a scan of each
@@ -41,13 +42,13 @@ describe("the staff route tree", () => {
   });
 
   it("resolves every node to itself", () => {
-    for (const key of Object.keys(STAFF_ROUTES) as StaffRouteKey[]) {
+    for (const key of keysOf(STAFF_ROUTES)) {
       expect(staffRouteAt(samplePath(key))?.key, key).toBe(key);
     }
   });
 
   it("points every way up at a page in the tree", () => {
-    for (const key of Object.keys(STAFF_ROUTES) as StaffRouteKey[]) {
+    for (const key of keysOf(STAFF_ROUTES)) {
       const parent = staffRouteAt(samplePath(key))?.parentHref;
       if (parent == null) continue;
       expect(staffRouteAt(parent), `${key} -> ${parent}`).not.toBeNull();

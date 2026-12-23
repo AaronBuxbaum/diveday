@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/test/keys";
 import { KIND_SEVERITY, TODAY_SEVERITY_TIERS, type TodayActionKind } from "./today-kinds";
 
 function tiersBySeverity(): TodayActionKind[][] {
   const byRank = new Map<number, TodayActionKind[]>();
-  for (const [kind, rank] of Object.entries(KIND_SEVERITY) as [TodayActionKind, number][]) {
+  for (const kind of keysOf(KIND_SEVERITY)) {
+    const rank = KIND_SEVERITY[kind];
     byRank.set(rank, [...(byRank.get(rank) ?? []), kind]);
   }
   return [...byRank.entries()].sort(([a], [b]) => a - b).map(([, kinds]) => kinds.sort());

@@ -7,6 +7,8 @@ import {
   type ShopSwitch,
   type ShopSwitchesOn,
 } from "@/lib/shop-setup/shop-features";
+import { keysOf } from "@/test/keys";
+import { record, text } from "@/test/narrow";
 import {
   currentStaffDestination,
   currentStaffSection,
@@ -15,7 +17,6 @@ import {
   STAFF_DESTINATION_TITLE_KEYS,
   STAFF_DESTINATIONS,
   type StaffDestinationGates,
-  type StaffDestinationId,
   type StaffNavOffers,
   staffDestination,
   staffDestinationHref,
@@ -122,21 +123,23 @@ describe("the staff destination registry", () => {
  */
 describe("the one word per destination", () => {
   const bundle = (name: string) =>
-    JSON.parse(
-      readFileSync(
-        path.join(
-          import.meta.dirname,
-          "..",
-          "..",
-          "i18n",
-          "locales",
-          "en-US",
-          "staff",
-          `${name}.json`,
+    record(
+      JSON.parse(
+        readFileSync(
+          path.join(
+            import.meta.dirname,
+            "..",
+            "..",
+            "i18n",
+            "locales",
+            "en-US",
+            "staff",
+            `${name}.json`,
+          ),
+          "utf8",
         ),
-        "utf8",
       ),
-    ) as Record<string, unknown>;
+    );
 
   function resolve(key: string): unknown {
     const [namespace, ...rest] = key.split(".");
@@ -144,7 +147,7 @@ describe("the one word per destination", () => {
     let current: unknown = bundle(namespace);
     for (const step of rest) {
       if (typeof current !== "object" || current === null) return undefined;
-      current = (current as Record<string, unknown>)[step];
+      current = record(current)[step];
     }
     return current;
   }
@@ -170,9 +173,9 @@ describe("the one word per destination", () => {
    * then match the same row twice for no gain.
    */
   it("only lists a title where the page genuinely calls itself something else", () => {
-    for (const [id, titleKey] of Object.entries(STAFF_DESTINATION_TITLE_KEYS)) {
-      const label = resolve(STAFF_DESTINATION_LABEL_KEYS[id as StaffDestinationId]);
-      expect(resolve(titleKey), id).not.toBe(label);
+    for (const id of keysOf(STAFF_DESTINATION_TITLE_KEYS)) {
+      const label = resolve(STAFF_DESTINATION_LABEL_KEYS[id]);
+      expect(resolve(text(STAFF_DESTINATION_TITLE_KEYS[id])), id).not.toBe(label);
     }
   });
 });
@@ -445,11 +448,10 @@ describe("what each consumer derives", () => {
     // cannot board is a row on the station of the boat waiting for them (ADR
     // 20260827-clearwater-surface-language, decision 4). Today carries the
     // blocked badge, and there is one row in the palette for one URL.
-    expect(STAFF_DESTINATIONS.some((destination) => destination.id === ("blockers" as never))).toBe(
-      false,
+    expect(STAFF_DESTINATIONS.map((destination): string => destination.id)).not.toContain(
+      "blockers",
     );
-    const today = STAFF_DESTINATIONS.find((destination) => destination.id === "today");
-    expect(staffDestinationHref(staffShopRoot("blue-mantis"), today ?? ({} as never))).toBe(
+    expect(staffDestinationHref(staffShopRoot("blue-mantis"), staffDestination("today"))).toBe(
       "/shop/blue-mantis",
     );
   });
@@ -567,7 +569,8 @@ describe("the calendar subscription survives the settings gate", () => {
 describe("one destination by id", () => {
   it("resolves, and throws on an id the registry lost", () => {
     expect(staffDestination("inbox").suffix).toBe("/inbox");
-    expect(() => staffDestination("gone" as StaffDestinationId)).toThrow(/unregistered/);
+    // @ts-expect-error an id the registry never held
+    expect(() => staffDestination("gone")).toThrow(/unregistered/);
   });
 });
 
@@ -627,11 +630,12 @@ describe("whether a destination's own link opens the page being read", () => {
 
 describe("a switched-off feature leaves every list", () => {
   // Every destination tied to a switch, by that switch (`feature-coverage.ts`).
-  const tied = Object.entries(STAFF_DESTINATION_COVERAGE).flatMap(([id, coverage]) =>
-    typeof coverage === "string" && coverage !== "divingOptions"
-      ? [[id as StaffDestinationId, coverage] as const]
-      : [],
-  );
+  const tied = keysOf(STAFF_DESTINATION_COVERAGE).flatMap((id) => {
+    const coverage = STAFF_DESTINATION_COVERAGE[id];
+    return typeof coverage === "string" && coverage !== "divingOptions"
+      ? [[id, coverage] as const]
+      : [];
+  });
 
   it.each(tied)("drops %s from the palette when %s is off", (id, feature) => {
     expect(staffPaletteDestinations(owner, ALL_SWITCHES_ON).map((d) => d.id)).toContain(id);

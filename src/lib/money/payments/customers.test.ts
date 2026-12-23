@@ -3,8 +3,8 @@ import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 import { ERASURE_FAILURE_DETAIL } from "./erasure-failure";
 
-function providerWith(env: Record<string, string | undefined>, fetchImpl: unknown) {
-  return customerProviderFromEnvironment(env, fetchImpl as typeof fetch);
+function providerWith(env: Record<string, string | undefined>, fetchImpl: typeof fetch) {
+  return customerProviderFromEnvironment(env, fetchImpl);
 }
 
 const CONFIGURED = { STRIPE_SECRET_KEY: "sk_test_123" };

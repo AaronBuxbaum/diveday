@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isShopCurrency, SHOP_CURRENCIES } from "@/lib/money/money";
-import { CURATED_TIMEZONE_GROUPS, type CuratedTimeZone } from "@/lib/time/timezones";
+import { CURATED_TIMEZONE_GROUPS } from "@/lib/time/timezones";
+import { keysOf } from "@/test/keys";
 import {
   NO_LOCAL_CURRENCY,
   shopDefaults,
@@ -50,9 +51,7 @@ describe("the curated timezone shortcuts and the currency picker", () => {
     // The half that makes this a ratchet rather than a rug: the day a currency
     // is added, its exemption has to go, or the list rots into a record of
     // decisions nobody re-made.
-    const stale = Object.keys(NO_LOCAL_CURRENCY).filter((zone) =>
-      isShopCurrency(ZONE_CURRENCY[zone as CuratedTimeZone]),
-    );
+    const stale = keysOf(NO_LOCAL_CURRENCY).filter((zone) => isShopCurrency(ZONE_CURRENCY[zone]));
     expect(stale).toEqual([]);
   });
 
@@ -338,7 +337,7 @@ describe("a shop that gave only a timezone outside the curated zones", () => {
   });
 
   it("never lets the wider table overrule a curated zone", () => {
-    for (const zone of Object.keys(ZONE_COUNTRY) as CuratedTimeZone[]) {
+    for (const zone of keysOf(ZONE_COUNTRY)) {
       expect(shopDefaults({ timeZone: zone })).toEqual(
         shopDefaults({ country: ZONE_COUNTRY[zone], timeZone: zone }),
       );

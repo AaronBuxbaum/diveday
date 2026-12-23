@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Certification } from "@/db/schema";
 import type { CertRequirementSource } from "@/lib/boarding/readiness";
 import type { TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
+import { aCertification } from "@/test/cards";
 import {
   BLOWOUT_MAX_OFFERS,
   BLOWOUT_OFFER_HORIZON_DAYS,
@@ -18,14 +19,7 @@ function daysFromNow(days: number): Date {
 }
 
 function certification(overrides: Partial<Certification> = {}): Certification {
-  return {
-    kind: "level",
-    status: "verified",
-    level: "open_water",
-    specialty: null,
-    expiresAt: null,
-    ...overrides,
-  } as Certification;
+  return aCertification({ status: "verified", ...overrides });
 }
 
 function evidence(overrides: Partial<TripAdmissionEvidence> = {}): TripAdmissionEvidence {
