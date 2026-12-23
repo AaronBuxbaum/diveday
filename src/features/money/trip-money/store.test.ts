@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { setBookingPayment } from "@/test/seat-payment";
 import { text } from "@/test/narrow";
+import { setBookingPayment } from "@/test/seat-payment";
 import { getTripMoney } from "./store";
 
 const OTHER_SHOP_ID = "00000000-0000-0000-0000-000000000000";

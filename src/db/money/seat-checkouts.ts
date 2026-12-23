@@ -3,7 +3,7 @@ import { type AnyPgColumn, alias, QueryBuilder } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { heldForSeatByCheckout, sharesNotReturnedToSeats } from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
-import { asInteger, asText } from "@/db/platform/sql-values";
+import { asBoolean, asInteger, asText } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema";
 import {
   bookingPaymentEvents,
@@ -33,7 +33,10 @@ const capturedFromStripe = and(
   inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
 );
 
-export const invoicePaidItsSeat = sql<boolean>`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${orders.shopId} and ${bookingPaymentEvents.bookingId} = ${orders.bookingId} and ${bookingPaymentEvents.providerRef} = ${orders.stripeInvoiceId} and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
+export const invoicePaidItsSeat =
+  sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${orders.shopId} and ${bookingPaymentEvents.bookingId} = ${orders.bookingId} and ${bookingPaymentEvents.providerRef} = ${orders.stripeInvoiceId} and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`.mapWith(
+    asBoolean,
+  );
 
 const paidEntry = alias(bookingPaymentEvents, "paid_entry");
 const freshStart = alias(bookingPaymentEvents, "fresh_start");
@@ -101,7 +104,10 @@ async function checkoutsThatPaidSeats(
       stripeSessionId: fareCheckouts.stripeSessionId,
       refundedCents: fareCheckouts.refundedCents,
       capturedOnSeatCents: max(bookingPaymentEvents.amountCents),
-      paidSinceRefund: sql<boolean>`${paidSinceSeatWasRefunded(shopId, paidSeat, fareCheckouts.stripeSessionId)}`,
+      paidSinceRefund:
+        sql`${paidSinceSeatWasRefunded(shopId, paidSeat, fareCheckouts.stripeSessionId)}`.mapWith(
+          asBoolean,
+        ),
     })
     .from(fareCheckouts)
     .innerJoin(
