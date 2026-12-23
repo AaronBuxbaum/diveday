@@ -124,12 +124,21 @@ describe("setSeatSource", () => {
     sourcesDisagreeBecause("the total is held still on purpose");
     const { ana, deposit } = await party();
     await write(ana, { from: deposit, holds: 3_000 }, 3_000);
-    await write(ana, { from: deposit, holds: 2_000 }, 3_000);
+    await write(ana, { from: deposit, gaveBack: 1_000 }, 3_000);
     expect(await lines(ana)).toEqual([
       [deposit.checkoutId, 3_000],
       [deposit.checkoutId, 2_000],
     ]);
     expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(3_000);
+  });
+
+  it("takes the seat's total from its payments when one states what it holds", async () => {
+    const { ana, deposit, balance } = await party();
+    await write(ana, { from: deposit, holds: 3_000 }, 0);
+    await write(ana, { from: balance, holds: 7_000 }, 0);
+    expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(10_000);
+    await write(ana, { from: deposit, holds: 2_000 }, 0);
+    expect((await getBookingPayment(ctx.db, ctx.shop.id, ana))?.amountCents).toBe(9_000);
   });
 
   it("counts nothing held before the desk started the seat again", async () => {

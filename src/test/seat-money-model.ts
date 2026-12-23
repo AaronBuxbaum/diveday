@@ -269,7 +269,6 @@ export type FaultName =
   | "a desk invoice pays a seat its package paid"
   | "a waiting payment is still listed whole after its refund"
   | "a waiting invoice's refund rewrites the seat"
-  | "a waiting invoice is counted on the seat too"
   | "a repeated payment message lands a waiting payment twice"
   | "a waiting payment's failed refund is lost"
   | "a failed refund is lost once something else pays the seat"
@@ -294,8 +293,7 @@ function faultOf(before: State, step: MoneyStep, after: State): FaultName | null
     if (books.parkedRefundCents > 0) return "a parked refund is taken off early";
     return tail === "desk" ? "a desk invoice misses the seat" : null;
   }
-  if (verb === "pay")
-    return waiting(books) > 0 ? "a waiting invoice is counted on the seat too" : null;
+  if (verb === "pay") return null;
   if (verb !== "refund") return null;
   if (tail === "fails") {
     const paidOtherwise = seats.some(

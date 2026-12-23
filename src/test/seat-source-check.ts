@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import { expect } from "vitest";
 import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
-import type { bookingPaymentEvents } from "@/db/schema";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 
 const disagreement = z.object({
@@ -51,20 +50,7 @@ export async function seatsWhoseSourcesDisagree(db: DbExecutor): Promise<SourceD
   return z.object({ rows: z.array(disagreement) }).parse(result).rows;
 }
 
-type TrailEntry = Pick<
-  typeof bookingPaymentEvents.$inferSelect,
-  "sourceKind" | "checkoutId" | "orderId" | "sourceHeldCents"
->;
-
-export function heldBySource(newestFirst: readonly TrailEntry[]): Map<string, number> {
-  const held = new Map<string, number>();
-  for (const { sourceKind, checkoutId, orderId, sourceHeldCents } of newestFirst) {
-    if (sourceKind === "decision") break;
-    const source = checkoutId ?? orderId ?? sourceKind ?? "unnamed";
-    if (!held.has(source)) held.set(source, sourceHeldCents ?? 0);
-  }
-  return held;
-}
+export { heldBySeatSource as heldBySource } from "@/lib/money/seat-source";
 
 let expectedDisagreement: string | null = null;
 
