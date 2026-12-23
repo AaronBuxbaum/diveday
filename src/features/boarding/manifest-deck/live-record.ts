@@ -108,6 +108,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
         note: tap.note,
         clientEventId,
         observedEvidenceIds: tap.observedEvidenceIds,
+        meetingDay: tap.context?.meetingDay,
       });
   const receipt: OfflineRecordReceipt = {
     ok: true,
@@ -155,7 +156,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
     void requestBackgroundFlush();
     return receipt;
   }
-  return { ok: false, reason: kept?.reason === "not_allowed" ? "not_ready" : "error" };
+  return { ok: false, reason: kept?.reason === "blocked" ? "not_ready" : "error" };
 }
 
 export function liveObservedEvidence(

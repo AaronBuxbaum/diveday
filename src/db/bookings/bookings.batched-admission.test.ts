@@ -18,7 +18,9 @@ import { tripAdmissionFor, tripAdmissionsFor } from "./bookings";
 
 const ctx = fileScopedShopContext();
 
-async function departure(title: string, demands: CertificationLevel | null) {
+type Departure = { id: string; courseId: string | null; startsAt: Date };
+
+async function departure(title: string, demands: CertificationLevel | null): Promise<Departure> {
   const startsAt = new Date(nowMs() + 20 * DAY_MS);
   const trip = await createTrip(ctx.db, {
     shopId: ctx.shop.id,
@@ -33,7 +35,7 @@ async function departure(title: string, demands: CertificationLevel | null) {
     .update(tripRequirements)
     .set({ minimumCertificationLevel: demands, minimumCertificationIsDefault: false })
     .where(eq(tripRequirements.tripId, trip.id));
-  return { id: trip.id, courseId: null as string | null, startsAt };
+  return { id: trip.id, courseId: null, startsAt };
 }
 
 async function diver(fullName: string, level: CertificationLevel) {
