@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import type { CallTranscript } from "@/lib/ai/claude/transcript";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { numbersCameFrom, sameNumberWords } from "./facts";
 
 /**
@@ -30,7 +31,7 @@ const INBOX_INTENTS = ["cancel", "move", "question", "payment", "waiver", "late"
 export type InboxIntent = (typeof INBOX_INTENTS)[number];
 
 export function isInboxIntent(value: unknown): value is InboxIntent {
-  return typeof value === "string" && (INBOX_INTENTS as readonly string[]).includes(value);
+  return isOneOf(INBOX_INTENTS, value);
 }
 
 /** Two- or three-letter language codes, lowercased: what a translation is keyed on. */

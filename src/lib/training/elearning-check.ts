@@ -1,5 +1,6 @@
 import { foldText } from "@/lib/certifications/agency-check";
 import { escapeRegExp } from "@/lib/platform/escape-regexp";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * **Has a course student finished the agency's eLearning?** (H-20261008-padi-elearning-check, ADR
@@ -143,7 +144,7 @@ export function elearningCheckQuery(input: {
 }): ElearningQuery | null {
   // A course's agency is free text: "PADI" and " padi " are PADI.
   const agency = foldText(input.agency);
-  if (!(ELEARNING_AGENCIES as readonly string[]).includes(agency)) return null;
+  if (!isOneOf(ELEARNING_AGENCIES, agency)) return null;
   const email = input.email?.trim().toLowerCase() ?? "";
   if (!EMAIL.test(email)) return null;
   const words = input.fullName.trim().split(/\s+/).filter(Boolean);

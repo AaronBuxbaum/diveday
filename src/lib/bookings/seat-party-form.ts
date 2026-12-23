@@ -1,5 +1,6 @@
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { diverEmailSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
 
@@ -114,8 +115,7 @@ export function readParty(entries: Iterable<[string, FormDataEntryValue]>): Seat
     if (!fullName) continue;
     const read = facts(raw);
     const type = raw.type?.trim() || undefined;
-    const typeInvalid =
-      type !== undefined && !(PARTICIPANT_TYPES as readonly string[]).includes(type);
+    const typeInvalid = type !== undefined && !isOneOf(PARTICIPANT_TYPES, type);
     const email = raw.email?.trim() || undefined;
     const emailInvalid = email !== undefined && !diverEmailSchema.safeParse(email).success;
     const phone = raw.phone?.trim() || undefined;

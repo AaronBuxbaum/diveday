@@ -5,13 +5,13 @@
  * any final mix, 32 included; `membrane_premix` fills from a membrane or
  * premixed bank gas, which commonly needs no O2 cleaning at 40% or below.
  */
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const NITROX_FILL_METHODS = ["blending", "membrane_premix"] as const;
 
 export type NitroxFillMethod = (typeof NITROX_FILL_METHODS)[number];
 
 /** Narrows an untrusted form value to a fill method, or null. */
 export function parseNitroxFillMethod(value: unknown): NitroxFillMethod | null {
-  return typeof value === "string" && (NITROX_FILL_METHODS as readonly string[]).includes(value)
-    ? (value as NitroxFillMethod)
-    : null;
+  return isOneOf(NITROX_FILL_METHODS, value) ? (value as NitroxFillMethod) : null;
 }

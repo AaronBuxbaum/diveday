@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import {
@@ -51,7 +52,7 @@ export const OPEN_WORK_ORDER_STATUSES = [
 ] as const satisfies readonly WorkOrderStatus[];
 
 export function isWorkOrderStatus(value: string): value is WorkOrderStatus {
-  return (WORK_ORDER_STATUSES as readonly string[]).includes(value);
+  return isOneOf(WORK_ORDER_STATUSES, value);
 }
 
 export function isOpenWorkOrderStatus(status: WorkOrderStatus): boolean {
@@ -219,7 +220,7 @@ export const WORK_ORDER_OUTCOMES = ["done", "declined", "unserviceable", "condem
 export type WorkOrderOutcome = (typeof WORK_ORDER_OUTCOMES)[number];
 
 export function isWorkOrderOutcome(value: string): value is WorkOrderOutcome {
-  return (WORK_ORDER_OUTCOMES as readonly string[]).includes(value);
+  return isOneOf(WORK_ORDER_OUTCOMES, value);
 }
 
 /**
@@ -262,7 +263,7 @@ export type CustomerRegulatorServiceMonths = (typeof CUSTOMER_REGULATOR_SERVICE_
 export function isCustomerRegulatorServiceMonths(
   value: number,
 ): value is CustomerRegulatorServiceMonths {
-  return (CUSTOMER_REGULATOR_SERVICE_MONTHS as readonly number[]).includes(value);
+  return isOneOf(CUSTOMER_REGULATOR_SERVICE_MONTHS, value);
 }
 
 /**

@@ -17,6 +17,7 @@
  */
 
 import { isManagedStorageUrl } from "@/lib/platform/blob-host";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { safeJson } from "@/lib/platform/safe-json";
 
 /**
@@ -83,9 +84,7 @@ const MAX_LANDMARK_NAME = 80;
 const MAX_LANDMARK_NOTE = 400;
 
 function isKind(value: unknown): value is DiveSiteLandmarkKind {
-  return (
-    typeof value === "string" && (DIVE_SITE_LANDMARK_KINDS as readonly string[]).includes(value)
-  );
+  return isOneOf(DIVE_SITE_LANDMARK_KINDS, value);
 }
 
 /**

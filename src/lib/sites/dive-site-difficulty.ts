@@ -17,6 +17,8 @@
  * both of which read certification levels and specialties. This is a word on a
  * briefing, and a site with no difficulty set is the ordinary case.
  */
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const DIVE_SITE_DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
 
 export type DiveSiteDifficulty = (typeof DIVE_SITE_DIFFICULTIES)[number];
@@ -53,9 +55,7 @@ export type SiteLibraryGroupLabel = (typeof SITE_LIBRARY_GROUPS)[number];
 export function parseDiveSiteDifficulty(value: unknown): DiveSiteDifficulty | null {
   if (typeof value !== "string") return null;
   const code = value.trim().toLowerCase();
-  return (DIVE_SITE_DIFFICULTIES as readonly string[]).includes(code)
-    ? (code as DiveSiteDifficulty)
-    : null;
+  return isOneOf(DIVE_SITE_DIFFICULTIES, code) ? (code as DiveSiteDifficulty) : null;
 }
 
 /**

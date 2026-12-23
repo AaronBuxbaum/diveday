@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
@@ -82,7 +83,7 @@ export function shopAnswerField(questionId: string): string {
 }
 
 export function isShopQuestionKind(value: unknown): value is ShopQuestionKind {
-  return typeof value === "string" && (SHOP_QUESTION_KINDS as readonly string[]).includes(value);
+  return isOneOf(SHOP_QUESTION_KINDS, value);
 }
 
 export function isShopQuestionId(value: unknown): value is string {

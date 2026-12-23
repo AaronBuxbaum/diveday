@@ -1,6 +1,7 @@
 import type { BoardingObservationConflict } from "@/lib/boarding/boarding-observations";
 import type { TurnAwayReason } from "@/lib/boarding/turn-away";
 import type { CatchUpKind } from "@/lib/day/catch-up";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 
 /**
@@ -455,7 +456,7 @@ export const ACTIVITY_REDACTED = {
 
 /** Whether a stored value is a code this build knows; a newer build's code renders an honest fallback. */
 export function isActivityCode(value: string): value is ActivityCode {
-  return (ACTIVITY_CODES as readonly string[]).includes(value);
+  return isOneOf(ACTIVITY_CODES, value);
 }
 
 /** The stored names as a flat string map; `jsonb` is read defensively so one bad line never takes a page down. */

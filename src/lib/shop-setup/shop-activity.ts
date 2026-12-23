@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { ActivityCode } from "@/lib/records/activity";
 
 /**
@@ -26,7 +27,7 @@ export const SHOP_ACTIVITY_KINDS = [
 export type ShopActivityKind = (typeof SHOP_ACTIVITY_KINDS)[number];
 
 export function isShopActivityKind(value: unknown): value is ShopActivityKind {
-  return (SHOP_ACTIVITY_KINDS as readonly unknown[]).includes(value);
+  return isOneOf(SHOP_ACTIVITY_KINDS, value);
 }
 
 /**

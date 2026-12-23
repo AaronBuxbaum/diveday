@@ -18,6 +18,8 @@
  * enum without a cycle.
  */
 
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const PARTICIPANT_TYPES = ["diver", "snorkeler", "rider"] as const;
 
 export type ParticipantType = (typeof PARTICIPANT_TYPES)[number];
@@ -26,7 +28,7 @@ export type ParticipantType = (typeof PARTICIPANT_TYPES)[number];
 export type NonDiverParticipantType = Exclude<ParticipantType, "diver">;
 
 export function isParticipantType(value: unknown): value is ParticipantType {
-  return typeof value === "string" && (PARTICIPANT_TYPES as readonly string[]).includes(value);
+  return isOneOf(PARTICIPANT_TYPES, value);
 }
 
 /**

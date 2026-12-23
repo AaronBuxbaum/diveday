@@ -21,6 +21,8 @@
  *   show. The words live in the message bundles; this file owns the lists.
  */
 
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const BRAND_DISPLAY_FONTS = {
   bricolage_grotesque: {
     family: "Bricolage Grotesque",
@@ -96,7 +98,7 @@ export const BRAND_BADGE_CODES = [
 export type BrandBadgeCode = (typeof BRAND_BADGE_CODES)[number];
 
 function isBrandBadgeCode(value: unknown): value is BrandBadgeCode {
-  return typeof value === "string" && (BRAND_BADGE_CODES as readonly string[]).includes(value);
+  return isOneOf(BRAND_BADGE_CODES, value);
 }
 
 /**

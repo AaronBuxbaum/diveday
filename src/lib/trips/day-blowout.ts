@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { addCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 
@@ -28,7 +29,7 @@ const DAY_BLOWOUT_PICKS = ["all", "morning"] as const;
 export type DayBlowoutPick = (typeof DAY_BLOWOUT_PICKS)[number];
 
 export function isDayBlowoutPick(value: unknown): value is DayBlowoutPick {
-  return typeof value === "string" && (DAY_BLOWOUT_PICKS as readonly string[]).includes(value);
+  return isOneOf(DAY_BLOWOUT_PICKS, value);
 }
 
 /** One departure of the day, as the call sees it. */

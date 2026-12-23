@@ -12,6 +12,7 @@
  *
  * Client-safe on purpose: the diver record's client component imports it.
  */
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { type PageShape, parsePageShape } from "./page-shape";
 
 /** Set on `<html>` by the extension's content script, to its version. */
@@ -230,7 +231,7 @@ export function parsePadiSession(data: Record<string, unknown>): PadiSession | n
 
 /** The extension's reason, or `fill_failed` for anything it did not say plainly. */
 export function extensionFailureReason(reason: unknown): ExtensionFailureReason {
-  return (EXTENSION_FAILURE_REASONS as readonly unknown[]).includes(reason)
+  return isOneOf(EXTENSION_FAILURE_REASONS, reason)
     ? (reason as ExtensionFailureReason)
     : "fill_failed";
 }
