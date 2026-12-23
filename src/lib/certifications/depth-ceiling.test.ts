@@ -380,6 +380,7 @@ describe("agency-specific junior depth evidence", () => {
   it("asks staff to verify age and supervision when no verified card or birthday is on file", () => {
     for (const cards of [[], [card("open_water", { status: "pending" })]]) {
       const limit = diverDepthLimit(cards, [], null, TODAY);
+      expect(limit).toMatchObject({ basis: "no_card", level: null });
       for (const siteDepth of [8, null]) {
         expect(checkDepthCeiling(siteDepth, limit)).toMatchObject({
           status: "verification_required",
