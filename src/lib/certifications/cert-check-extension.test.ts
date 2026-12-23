@@ -13,6 +13,7 @@ import {
   EXTENSION_READY_EVENT,
   extensionFailureReason,
   HELLO_REQUEST_TYPE,
+  isProcessingAgency,
   MANUAL_RETURNED_TYPE,
   PADI_SESSION_REQUEST_TYPE,
   PAGE_MESSAGE_SOURCE,
@@ -427,6 +428,11 @@ describe("the extension's copy of the protocol", () => {
       "https://www.divessi.com/",
     ],
   ] as const;
+
+  it("answers which agencies a student can be processed with", () => {
+    expect(PROCESSING_AGENCIES.map(isProcessingAgency)).toEqual([true, true]);
+    expect(isProcessingAgency("naui")).toBe(false);
+  });
 
   it("processes with the agencies the app offers, each on a site the manifest names", () => {
     const { PROCESSING } = extension as unknown as {
