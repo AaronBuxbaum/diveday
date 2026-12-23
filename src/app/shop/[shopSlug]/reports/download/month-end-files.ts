@@ -22,6 +22,6 @@ export async function monthEndFiles(
   return queryAll(db, [
     () => monthReportFile(db, shop, month, now, staffTranslator(locale)),
     () => ordersMonthFile(db, shop, month),
-    () => crewSheetFile(db, shop, month, locale),
+    () => crewSheetFile(db, shop, month, now, locale),
   ]);
 }

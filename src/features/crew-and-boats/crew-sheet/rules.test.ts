@@ -3,6 +3,7 @@ import {
   assembleCrewSheet,
   buildCrewSheetCsv,
   type CrewSheetAssignment,
+  type CrewSheetHeader,
   crewSheetFileName,
   hoursFromMinutes,
   splitTipsEqually,
@@ -21,6 +22,8 @@ const assignment = (
   personName: "Crew",
   tripRole: null,
   minutes: 240,
+  days: [],
+  taught: [],
   ...overrides,
 });
 
@@ -71,6 +74,7 @@ describe("assembleCrewSheet", () => {
         assignment({ tripId: "t2", personId: "p1", personName: "Ana", minutes: 180 }),
       ],
       tips: [],
+      certified: [],
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ personId: "p1", departures: 2, minutes: 420, tipsCents: 0 });
@@ -85,6 +89,7 @@ describe("assembleCrewSheet", () => {
         assignment({ tripId: "t4", personId: "p1", personName: "Ana", tripRole: null }),
       ],
       tips: [],
+      certified: [],
     });
     expect(rows[0]?.roles).toEqual(["instructor", "crew"]);
     expect(rows[0]?.roleUnspecified).toBe(true);
@@ -99,6 +104,7 @@ describe("assembleCrewSheet", () => {
     const rows = assembleCrewSheet({
       assignments: [assignment({ tripId: "t1", personId: "p1", personName: "Ana" })],
       tips: [{ tripId: "t1", amountCents: 0 }],
+      certified: [],
     });
     expect(rows[0]?.tipsCents).toBe(0);
   });
@@ -111,7 +117,7 @@ describe("assembleCrewSheet", () => {
    * as a pay run rather than a record of the month.
    */
   it("prints nobody who worked no departures", () => {
-    expect(assembleCrewSheet({ assignments: [], tips: [] })).toEqual([]);
+    expect(assembleCrewSheet({ assignments: [], tips: [], certified: [] })).toEqual([]);
   });
 
   it("splits one departure's tips across everyone who worked it", () => {
@@ -121,6 +127,7 @@ describe("assembleCrewSheet", () => {
         assignment({ tripId: "t1", personId: "p2", personName: "Ben" }),
       ],
       tips: [{ tripId: "t1", amountCents: 4001 }],
+      certified: [],
     });
     expect(rows.map((row) => row.tipsCents).reduce((sum, cents) => sum + cents, 0)).toBe(4001);
   });
@@ -132,11 +139,41 @@ describe("assembleCrewSheet", () => {
         { tripId: "t1", amountCents: 1000 },
         { tripId: "t-uncrewed", amountCents: 2500 },
       ],
+      certified: [],
     });
     expect(rows).toHaveLength(2);
     expect(rows.at(-1)).toMatchObject({ personId: null, departures: 0, tipsCents: 2500 });
     // The whole month's tips are still on the sheet.
     expect(rows.reduce((sum, row) => sum + row.tipsCents, 0)).toBe(3500);
+  });
+
+  it("counts a day once and a student once per course, however many sessions", () => {
+    const [ana] = assembleCrewSheet({
+      assignments: [
+        assignment({ tripId: "t1", personId: "p1", days: ["2026-07-08"], taught: ["ow:s1"] }),
+        assignment({ tripId: "t2", personId: "p1", days: ["2026-07-08"], taught: ["ow:s1"] }),
+        assignment({
+          tripId: "t3",
+          personId: "p1",
+          days: ["2026-07-09"],
+          taught: ["ow:s2", "aow:s1"],
+        }),
+      ],
+      tips: [],
+      certified: [{ personId: "p1", personName: "Ana", students: 2 }],
+    });
+    expect(ana).toMatchObject({ departures: 3, days: 2, studentsTaught: 3, studentsCertified: 2 });
+  });
+
+  it("lists somebody who certified a student without being on a crew list", () => {
+    const rows = assembleCrewSheet({
+      assignments: [],
+      tips: [],
+      certified: [{ personId: "p1", personName: "Ana", students: 1 }],
+    });
+    expect(rows).toMatchObject([
+      { personName: "Ana", departures: 0, days: 0, studentsCertified: 1 },
+    ]);
   });
 
   it("orders crew by name for the reader, not by id", () => {
@@ -146,6 +183,7 @@ describe("assembleCrewSheet", () => {
         assignment({ tripId: "t1", personId: "aaa", personName: "Ben" }),
       ],
       tips: [],
+      certified: [],
     });
     expect(rows.map((row) => row.personName)).toEqual(["Ana", "Ben"]);
   });
@@ -165,10 +203,13 @@ describe("buildCrewSheetCsv", () => {
     "Crew member",
     "Role",
     "Departures",
+    "Days",
     "Hours",
+    "Students taught",
+    "Students certified",
     "Tips",
     "Currency",
-  ] as const satisfies readonly [string, string, string, string, string, string];
+  ] as const satisfies CrewSheetHeader;
 
   const roleLabels = {
     instructor: "Instructor",
@@ -201,11 +242,14 @@ describe("buildCrewSheetCsv", () => {
           }),
         ],
         tips: [{ tripId: "t1", amountCents: 4250 }],
+        certified: [],
       }),
     );
     const lines = out.trim().split("\r\n");
-    expect(lines[0]).toBe("Crew member,Role,Departures,Hours,Tips,Currency");
-    expect(lines[1]).toBe("Ana Reyes,Divemaster,1,4.5,42.5,USD");
+    expect(lines[0]).toBe(
+      "Crew member,Role,Departures,Days,Hours,Students taught,Students certified,Tips,Currency",
+    );
+    expect(lines[1]).toBe("Ana Reyes,Divemaster,1,0,4.5,0,0,42.5,USD");
   });
 
   /**
@@ -221,11 +265,14 @@ describe("buildCrewSheetCsv", () => {
         roles: ["captain"],
         roleUnspecified: false,
         departures: 3,
+        days: 2,
         minutes: 95,
+        studentsTaught: 4,
+        studentsCertified: 3,
         tipsCents: 1234,
       },
     ]);
-    expect(out.trim().split("\r\n")[1]).toBe("Ana,Captain,3,1.58,12.34,USD");
+    expect(out.trim().split("\r\n")[1]).toBe("Ana,Captain,3,2,1.58,4,3,12.34,USD");
   });
 
   it("names the unassigned remainder rather than leaving the line blank", () => {
@@ -236,11 +283,14 @@ describe("buildCrewSheetCsv", () => {
         roles: [],
         roleUnspecified: false,
         departures: 0,
+        days: 2,
         minutes: 0,
+        studentsTaught: 4,
+        studentsCertified: 3,
         tipsCents: 2500,
       },
     ]);
-    expect(out.trim().split("\r\n")[1]).toBe("No crew recorded,,0,0,25,USD");
+    expect(out.trim().split("\r\n")[1]).toBe("No crew recorded,,0,2,0,4,3,25,USD");
   });
 
   /**
@@ -258,7 +308,10 @@ describe("buildCrewSheetCsv", () => {
         roles: [],
         roleUnspecified: false,
         departures: 1,
+        days: 2,
         minutes: 60,
+        studentsTaught: 4,
+        studentsCertified: 3,
         tipsCents: 0,
       },
     ]);
@@ -274,7 +327,10 @@ describe("buildCrewSheetCsv", () => {
         roles: [],
         roleUnspecified: false,
         departures: 1,
+        days: 2,
         minutes: 60,
+        studentsTaught: 4,
+        studentsCertified: 3,
         tipsCents: 0,
       },
     ]);

@@ -124,6 +124,9 @@
     "row": "{title}, {date}",
     "seats": "{count, plural, one {# seat} other {# seats}}"
   },
+  "crewMonth": {
+    "heading": "Crew month"
+  },
   "payouts": {
     "heading": "Paid to your bank"
   },

@@ -1038,7 +1038,7 @@
   },
   "crewSheet": {
     "heading": "Crew sheet",
-    "description": "Departures worked, hours, and each crew member’s share of the month’s tips, as one CSV.",
+    "description": "Departures, days, hours, students taught, students certified, and each crew member’s share of the month’s tips, as one CSV.",
     "note": "It records the month as it happened; what anyone is owed is your bookkeeper’s call.",
     "monthLabel": "Month",
     "download": "Download crew sheet",
@@ -1046,7 +1046,10 @@
       "person": "Crew member",
       "roles": "Role",
       "departures": "Departures",
+      "days": "Days",
       "hours": "Hours",
+      "taught": "Students taught",
+      "certified": "Students certified",
       "tips": "Tips",
       "currency": "Currency"
     },

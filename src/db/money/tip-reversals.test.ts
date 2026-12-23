@@ -150,7 +150,13 @@ describe("a refunded tip", () => {
     expect(report.tipsCents).toBe(2_000);
     expect(report.tipCount).toBe(1);
     const sheet = assembleCrewSheet(
-      await crewSheetForMonth(db, s.shop.id, "UTC", { year: 2026, month: 10 }),
+      await crewSheetForMonth(
+        db,
+        s.shop.id,
+        "UTC",
+        { year: 2026, month: 10 },
+        new Date("2026-11-02T00:00:00Z"),
+      ),
     );
     expect(sheet.map((row) => row.tipsCents)).toEqual([1_000, 1_000]);
   });

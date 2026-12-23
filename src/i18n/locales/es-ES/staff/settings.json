@@ -1038,7 +1038,7 @@
   },
   "crewSheet": {
     "heading": "Hoja de tripulación",
-    "description": "Salidas trabajadas, horas y la parte de las propinas de cada miembro de la tripulación, en un CSV.",
+    "description": "Salidas, días, horas, alumnos enseñados, alumnos certificados y la parte de las propinas de cada miembro de la tripulación, en un CSV.",
     "note": "Registra el mes tal como ocurrió; lo que se le debe a cada persona lo decide tu contabilidad.",
     "monthLabel": "Mes",
     "download": "Descargar hoja de tripulación",
@@ -1046,7 +1046,10 @@
       "person": "Miembro de la tripulación",
       "roles": "Rol",
       "departures": "Salidas",
+      "days": "Días",
       "hours": "Horas",
+      "taught": "Alumnos enseñados",
+      "certified": "Alumnos certificados",
       "tips": "Propinas",
       "currency": "Moneda"
     },

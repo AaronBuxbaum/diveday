@@ -4,19 +4,12 @@ import { buildCsv, type CsvValue } from "@/lib/records/export";
 import { cachedCollator } from "@/lib/time/intl-cache";
 
 /**
- * **The crew sheet a bookkeeper reads** (N-43): per crew member, for one
- * month, the departures they worked, the jobs they did, the hours those
- * departures ran, and their share of the month's tips.
+ * **The crew sheet a bookkeeper reads** (N-43): per crew member, for one month, what they worked,
+ * whom they taught and certified, and their share of the tips. Reports' Crew month table shows the
+ * same rows.
  *
- * **It is not payroll, and nothing here may imply otherwise.** There is no pay
- * rate, no total owed, no deduction and no period. It is display arithmetic
- * over facts the shop already recorded — the same posture the roadmap's tips
- * disclosure takes — handed over as a CSV so a bookkeeper can do the part that
- * is actually their job. A shop that pays its divemasters by the trip and one
- * that pays by the hour both read the same sheet.
- *
- * Framework-free on purpose: the month's rows arrive from `src/features/crew-and-boats/crew-sheet/store.ts`
- * and leave as a string the route can stream.
+ * **It is not payroll, and nothing here may imply otherwise**: no pay rate, no total owed, no
+ * deduction. It is display arithmetic over facts the shop already recorded.
  */
 
 /** One person on one departure, as the month's assignments record it. */
@@ -32,7 +25,14 @@ export type CrewSheetAssignment = {
    * days rather than seventy-two hours.
    */
   minutes: number;
+  /** The shop-local calendar days it ran on. */
+  days: readonly string[];
+  /** `course:student` for each student this person taught there; empty when they were not the instructor. */
+  taught: readonly string[];
 };
+
+/** Students one person issued a card to in the month, whether or not they were on a crew list. */
+export type CrewSheetCertified = { personId: string; personName: string; students: number };
 
 /** Paid tips settled against one departure, in the shop's minor units. */
 export type CrewSheetTripTips = { tripId: string; amountCents: number };
@@ -46,7 +46,12 @@ export type CrewSheetRow = {
   /** True when at least one assignment named no job at all. */
   roleUnspecified: boolean;
   departures: number;
+  /** Distinct days worked, so two boats in one day is one day. */
+  days: number;
   minutes: number;
+  /** Distinct students, once per course however many sessions it ran. */
+  studentsTaught: number;
+  studentsCertified: number;
   tipsCents: number;
 };
 
@@ -78,6 +83,29 @@ export function splitTipsEqually(
   return split;
 }
 
+const emptyRow: Omit<CrewSheetRow, "roles"> = {
+  personId: null,
+  personName: null,
+  roleUnspecified: false,
+  departures: 0,
+  days: 0,
+  minutes: 0,
+  studentsTaught: 0,
+  studentsCertified: 0,
+  tipsCents: 0,
+};
+
+function sizeAfterAdding(
+  sets: Map<string, Set<string>>,
+  personId: string,
+  values: readonly string[],
+) {
+  const set = sets.get(personId) ?? new Set<string>();
+  for (const value of values) set.add(value);
+  sets.set(personId, set);
+  return set.size;
+}
+
 /**
  * The month's rows, in the order the sheet prints them: crew by name, then the
  * unassigned remainder if there is one.
@@ -90,6 +118,7 @@ export function splitTipsEqually(
 export function assembleCrewSheet(input: {
   assignments: readonly CrewSheetAssignment[];
   tips: readonly CrewSheetTripTips[];
+  certified: readonly CrewSheetCertified[];
   locale?: string;
 }): CrewSheetRow[] {
   const crewByTrip = new Map<string, string[]>();
@@ -118,24 +147,33 @@ export function assembleCrewSheet(input: {
   }
 
   const byPerson = new Map<string, CrewSheetRow>();
+  const rowFor = (personId: string, personName: string): CrewSheetRow => {
+    const known = byPerson.get(personId);
+    if (known) return known;
+    const row: CrewSheetRow = {
+      ...emptyRow,
+      personId,
+      personName,
+      roles: [],
+      tipsCents: tipsByPerson.get(personId) ?? 0,
+    };
+    byPerson.set(personId, row);
+    return row;
+  };
+  const days = new Map<string, Set<string>>();
+  const taught = new Map<string, Set<string>>();
   for (const assignment of input.assignments) {
-    let row = byPerson.get(assignment.personId);
-    if (!row) {
-      row = {
-        personId: assignment.personId,
-        personName: assignment.personName,
-        roles: [],
-        roleUnspecified: false,
-        departures: 0,
-        minutes: 0,
-        tipsCents: tipsByPerson.get(assignment.personId) ?? 0,
-      };
-      byPerson.set(assignment.personId, row);
-    }
+    const row = rowFor(assignment.personId, assignment.personName);
     row.departures += 1;
     row.minutes += assignment.minutes;
+    row.days = sizeAfterAdding(days, assignment.personId, assignment.days);
+    row.studentsTaught = sizeAfterAdding(taught, assignment.personId, assignment.taught);
     if (assignment.tripRole === null) row.roleUnspecified = true;
     else if (!row.roles.includes(assignment.tripRole)) row.roles.push(assignment.tripRole);
+  }
+
+  for (const { personId, personName, students } of input.certified) {
+    rowFor(personId, personName).studentsCertified = students;
   }
 
   const collator = cachedCollator(input.locale ?? "en-US");
@@ -147,18 +185,23 @@ export function assembleCrewSheet(input: {
   }
 
   if (unassignedTipsCents > 0) {
-    rows.push({
-      personId: null,
-      personName: null,
-      roles: [],
-      roleUnspecified: false,
-      departures: 0,
-      minutes: 0,
-      tipsCents: unassignedTipsCents,
-    });
+    rows.push({ ...emptyRow, roles: [], tipsCents: unassignedTipsCents });
   }
   return rows;
 }
+
+/** One translated word per column, in the order the sheet prints them. */
+export type CrewSheetHeader = readonly [
+  person: string,
+  roles: string,
+  departures: string,
+  days: string,
+  hours: string,
+  taught: string,
+  certified: string,
+  tips: string,
+  currency: string,
+];
 
 /** Hours to two decimals — a plain number a spreadsheet adds up, never a duration string. */
 export function hoursFromMinutes(minutes: number): number {
@@ -178,7 +221,7 @@ export function hoursFromMinutes(minutes: number): number {
 export function buildCrewSheetCsv(input: {
   rows: readonly CrewSheetRow[];
   currency: string;
-  header: readonly [string, string, string, string, string, string];
+  header: CrewSheetHeader;
   /** The words for each job, and for an assignment that named none. */
   roleLabels: Record<TripCrewRole, string>;
   roleUnspecifiedLabel: string;
@@ -194,7 +237,10 @@ export function buildCrewSheetCsv(input: {
       row.personName ?? input.unassignedLabel,
       roleWords.length > 0 ? input.joinRoles(roleWords) : "",
       row.departures,
+      row.days,
       hoursFromMinutes(row.minutes),
+      row.studentsTaught,
+      row.studentsCertified,
       minorToMajor(row.tipsCents, input.currency),
       input.currency.toUpperCase(),
     ];

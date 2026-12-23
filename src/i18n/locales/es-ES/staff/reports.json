@@ -124,6 +124,9 @@
     "row": "{title}, {date}",
     "seats": "{count, plural, one {# plaza} other {# plazas}}"
   },
+  "crewMonth": {
+    "heading": "Mes de la tripulación"
+  },
   "payouts": {
     "heading": "Pagado a tu banco"
   },

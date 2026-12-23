@@ -24,13 +24,14 @@ export const GET = staffShopRoute({
     }
 
     const requested = url.searchParams.get("month");
-    const wall = utcToWallTime(nowDate(), shop.timezone);
+    const now = nowDate();
+    const wall = utcToWallTime(now, shop.timezone);
     const thisMonth: MonthRef = { year: wall.year, month: wall.month };
     const month = requested === null ? thisMonth : parseMonthKey(requested);
     if (!month) return new Response("Expected month=YYYY-MM", { status: 400 });
 
     const locale = await requestLocale(shop.defaultLocale);
-    const { fileName, csv } = await crewSheetFile(db, shop, month, locale);
+    const { fileName, csv } = await crewSheetFile(db, shop, month, now, locale);
 
     return new Response(csv, {
       headers: {
