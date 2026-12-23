@@ -36,11 +36,11 @@ function standIn(version: string) {
 }
 
 /** The stand-in on every page this one loads from now on. */
-export async function installExtensionStandIn(page: Page, version = "1.9.0") {
+export async function installExtensionStandIn(page: Page, version = "1.10.0") {
   await page.addInitScript(standIn, version);
 }
 
 /** The stand-in on the page already open. */
-export async function installExtensionStandInNow(page: Page, version = "1.9.0") {
+export async function installExtensionStandInNow(page: Page, version = "1.10.0") {
   await page.evaluate(standIn, version);
 }

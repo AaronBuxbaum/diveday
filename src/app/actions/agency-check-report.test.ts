@@ -64,8 +64,8 @@ describe("sendCertCheckTryReportAction", () => {
   const report = {
     report: "diveday-cert-check-try",
     at: "2026-12-04T10:00:00.000Z",
-    extension: "1.9.0",
-    minimum: "1.9.0",
+    extension: "1.10.0",
+    minimum: "1.10.0",
     agencies: ["ssi", "naui"],
     elearning: ["padi"],
     samples: {
@@ -84,7 +84,7 @@ describe("sendCertCheckTryReportAction", () => {
       "info",
       expect.objectContaining({
         shopId: "shop-try-a",
-        extension: "1.9.0",
+        extension: "1.10.0",
         padi: "signed_out",
         samples: "ssi:passed naui:failed:blocked:missing=birthDate",
       }),

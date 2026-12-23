@@ -47,8 +47,21 @@ describe("processingQuery", () => {
     expect(processingQuery(early, student, shop)?.certifiedOn).toBe("2026-07-19");
   });
 
+  it("sends SSI the student without a certification date, whatever the PADI switch says", () => {
+    expect(
+      processingQuery({ ...card, agency: "ssi" }, student, { ...shop, padiChecksEnabled: false }),
+    ).toEqual({
+      agency: "ssi",
+      firstName: "María",
+      lastName: "del Carmen Ruiz",
+      birthDate: "1990-04-12",
+      email: "maria@processing.example",
+      certifiedOn: null,
+    });
+  });
+
   it("offers nothing for another agency, a card already sent, or a shop with PADI checks off", () => {
-    expect(processingQuery({ ...card, agency: "ssi" }, student, shop)).toBeNull();
+    expect(processingQuery({ ...card, agency: "naui" }, student, shop)).toBeNull();
     expect(processingQuery({ ...card, processedAt: card.issuedAt }, student, shop)).toBeNull();
     expect(processingQuery(card, student, { ...shop, padiChecksEnabled: false })).toBeNull();
     expect(processingQuery(card, { ...student, fullName: " " }, shop)).toBeNull();

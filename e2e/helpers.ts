@@ -1177,16 +1177,16 @@ export async function requireCourseForm(
 }
 
 /**
- * Schedule a session of Open Water Diver with an instructor on its crew, so
- * it takes bookings, and return the staff path of its Trip page.
+ * Schedule a session of a course with an instructor on its crew, and return its Trip page's path.
  */
 export async function scheduleCrewedOpenWaterSession(
   page: Page,
   title: string,
   daysOut: number,
+  course = "Open Water Diver",
 ): Promise<string> {
   await createTrip(page, {
-    course: "Open Water Diver",
+    course,
     title,
     date: daysFromNow(daysOut),
     departsAt: "08:00",

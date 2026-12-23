@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { currencyFractionDigits, SHOP_CURRENCIES, type ShopCurrency } from "@/lib/money/money";
-import { monthlyFeeIn } from "./base-fee";
+import { BASE_FEE_RATES, monthlyFeeIn } from "./base-fee";
 
 const percent = (monthlyCents: number) =>
   ({ plan: "percent_of_volume", monthlyCents, basisPoints: 100 }) as const;
@@ -41,6 +42,23 @@ describe("the percent plan's base fee in a shop's currency", () => {
     expect(new Set(SHOP_CURRENCIES.map(currencyFractionDigits))).toEqual(new Set([0, 2]));
     expect(currencyFractionDigits("jpy")).toBe(0);
     expect(currencyFractionDigits("eur")).toBe(2);
+  });
+
+  it("holds the rates and rounding steps the decision record lists", () => {
+    const record = readFileSync(
+      "docs/product/human-decisions/H-20261223-base-fee-per-currency.md",
+      "utf8",
+    );
+    const listed = [...record.matchAll(/^\| ([A-Z]{3}) \| ([\d.,]+) \| ([\d.,]+) \|/gm)].map(
+      ([, code, perUsd, roundTo]) => [
+        code?.toLowerCase(),
+        {
+          perUsd: Number(perUsd?.replaceAll(",", "")),
+          roundTo: Number(roundTo?.replaceAll(",", "")),
+        },
+      ],
+    );
+    expect(Object.fromEntries(listed)).toEqual(BASE_FEE_RATES);
   });
 
   it("keeps a dollar shop's fee to the cent", () => {

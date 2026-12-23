@@ -275,7 +275,7 @@ async function readPartySplit(
     const payment = await getBookingPayment(db, input.shopId, seat.id);
     payments.set(
       seat.id,
-      payment && { ...payment, paidOnlyExtras: facts.get(seat.id)?.paidOnlyExtras ?? false },
+      payment && { ...payment, paidOnlyExtras: facts.get(seat.id)?.paidOnlyExtras ?? false }, // mutation-ok: every seat read here has facts
     );
   }
   const split = splitPartyPayment(

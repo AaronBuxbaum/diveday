@@ -93,3 +93,5 @@ How each of these works, and the rules the filler and the judge follow, are in t
 - **2026-12-23** (Aaron Buxbaum, #5062). "Process with PADI" on a course roster opens PADI's student
   portal and fills in the student for a card this shop issued. The staffer submits; the extension
   presses nothing, reads nothing back and marks nothing sent. PADI first, MySSI after.
+- **2026-12-23** (Aaron Buxbaum, #5522). "Process with SSI" does the same on MySSI, built before
+  anyone has seen its student form; the certification date is left out.

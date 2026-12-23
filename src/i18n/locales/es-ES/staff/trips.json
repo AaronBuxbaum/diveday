@@ -625,8 +625,14 @@
     "certifyConfirm": "Confirmar certificación",
     "processWith": "Tramitar con {agency}",
     "processOpening": "Abriendo {agency}…",
-    "processOpened": "Si este alumno aún no está en la lista de {agency}, elige allí Add Student y el formulario se rellena. Revísalo, envíalo y marca aquí la certificación como enviada.",
-    "processSignedOut": "Inicia sesión en el PADI Pros’ Site primero e inténtalo de nuevo.",
+    "processOpened": {
+      "padi": "Si este alumno aún no está en la lista de PADI, elige allí Add Student y el formulario se rellena. Revísalo, envíalo y marca aquí la certificación como enviada.",
+      "ssi": "Si este alumno aún no está en MySSI, abre allí el formulario de alumno nuevo. DiveDay rellena las casillas que reconoce. Revísalo, envíalo y marca aquí la certificación como enviada."
+    },
+    "processSignedOut": {
+      "padi": "Inicia sesión en el PADI Pros’ Site primero e inténtalo de nuevo.",
+      "ssi": "Inicia sesión en MySSI primero e inténtalo de nuevo."
+    },
     "processFailed": "No se pudo abrir la página de {agency}.",
     "processedMark": "Marcar como enviada a {agency}",
     "processedLine": "Tramitado con {agency} · {date}",
