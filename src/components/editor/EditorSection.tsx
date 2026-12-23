@@ -244,7 +244,7 @@ function useSectionWiring({
     };
 
     const onOtherOpened = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== id) setOpen(false);
+      if (!(event instanceof CustomEvent) || event.detail !== id) setOpen(false);
     };
     const onHashChange = () => jump(decodeFragment(window.location.hash.slice(1)));
     const onClick = (event: MouseEvent) => {
@@ -357,7 +357,13 @@ export function sectionPreview(body: Element): string {
 }
 
 function pairedPreview(controls: NodeListOf<Element>): string {
-  const [first = "", second = ""] = [...controls].map((c) => (c as HTMLInputElement).value.trim());
+  const [first = "", second = ""] = [...controls].map((c) =>
+    c instanceof HTMLInputElement ||
+    c instanceof HTMLSelectElement ||
+    c instanceof HTMLTextAreaElement
+      ? c.value.trim()
+      : "",
+  );
   if (!first && !second) return "";
   const fill = (template: string | null | undefined, values: Record<string, string>) =>
     (template ?? "").replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");

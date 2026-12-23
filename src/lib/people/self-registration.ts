@@ -1,5 +1,6 @@
 import type { CertificationAgency } from "@/db/schema";
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * **The shop's QR door: a diver puts themselves on file before any booking
@@ -60,8 +61,7 @@ const NO_ENTRY_LEVEL_CARD = ["nss_cds", "nacd"] as const satisfies readonly Cert
  * the form and the action that parses it read one list.
  */
 export const SELF_DECLARED_AGENCIES = CERTIFICATION_AGENCIES.filter(
-  (agency): agency is SelfDeclaredAgency =>
-    !(NO_ENTRY_LEVEL_CARD as readonly string[]).includes(agency),
+  (agency): agency is SelfDeclaredAgency => !isOneOf(NO_ENTRY_LEVEL_CARD, agency),
 );
 
 export type SelfDeclaredAgency = Exclude<CertificationAgency, (typeof NO_ENTRY_LEVEL_CARD)[number]>;

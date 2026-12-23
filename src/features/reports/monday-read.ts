@@ -10,6 +10,7 @@ import {
 } from "@/features/reports/monday-summary";
 import { sourceDigest } from "@/lib/ai/assists/shop-translate";
 import type { WeeklyDigestEmailSection } from "@/lib/messages/notifications";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * **monday**: the Monday email's opening sentences, written once per shop,
@@ -37,7 +38,7 @@ export async function mondayReadFor(
   const digest = sourceDigest(JSON.stringify(sections));
   const stored = await readAssistResult(db, input.shopId, MONDAY_READ_FEATURE, subjectKey);
   if (stored && stored.inputDigest === digest) {
-    return mondayRead(stored.value as { sentences: MondaySentence[] } | null, sections);
+    return mondayRead(storedSentences(stored.value), sections);
   }
   const { status, value } = await runAssistOutcome(db, {
     ...options,
@@ -57,4 +58,16 @@ export async function mondayReadFor(
     inputDigest: digest,
   });
   return mondayRead(answer, sections);
+}
+
+function storedSentences(value: unknown): { sentences: MondaySentence[] } | null {
+  const sentences = fieldOf(value, "sentences");
+  if (!Array.isArray(sentences)) return null;
+  return {
+    sentences: sentences.flatMap((sentence: unknown) => {
+      const section = fieldOf(sentence, "section");
+      const text = fieldOf(sentence, "text");
+      return typeof section === "string" && typeof text === "string" ? [{ section, text }] : [];
+    }),
+  };
 }

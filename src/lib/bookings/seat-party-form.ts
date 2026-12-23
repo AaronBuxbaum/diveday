@@ -1,5 +1,6 @@
 import { isPlausibleDateOfBirth } from "@/lib/people/age";
 import { diverEmailSchema, diverPhoneSchema } from "@/lib/people/person-fields";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
 
@@ -21,7 +22,8 @@ export const PARTY_FIRST_ROW = 0;
 /** What the on-file choice posts for "New person"; otherwise it posts the record's id. */
 export const PARTY_NEW_PERSON = "new";
 
-export type PartyMemberField = "name" | "email" | "phone" | "minor" | "dob" | "type" | "match";
+const PARTY_MEMBER_FIELDS = ["name", "email", "phone", "minor", "dob", "type", "match"] as const;
+export type PartyMemberField = (typeof PARTY_MEMBER_FIELDS)[number];
 
 /**
  * A party row's field: `member-<n>-name`, `-email` and `-phone` (each
@@ -97,11 +99,12 @@ function facts(raw: Raw): { facts: PartyMemberFacts; invalid: boolean } {
 export function readParty(entries: Iterable<[string, FormDataEntryValue]>): SeatParty {
   const byRow = new Map<number, Raw>();
   for (const [name, value] of entries) {
-    const match = /^member-(\d{1,4})-(name|email|phone|minor|dob|type|match)$/.exec(name);
-    if (!match || typeof value !== "string") continue;
+    const match = /^member-(\d{1,4})-([a-z]+)$/.exec(name);
+    const field = match?.[2];
+    if (!match || !isOneOf(PARTY_MEMBER_FIELDS, field) || typeof value !== "string") continue;
     const row = Number(match[1]);
     const current = byRow.get(row) ?? {};
-    current[match[2] as PartyMemberField] = value;
+    current[field] = value;
     byRow.set(row, current);
   }
   let invalid = false;
@@ -114,8 +117,7 @@ export function readParty(entries: Iterable<[string, FormDataEntryValue]>): Seat
     if (!fullName) continue;
     const read = facts(raw);
     const type = raw.type?.trim() || undefined;
-    const typeInvalid =
-      type !== undefined && !(PARTICIPANT_TYPES as readonly string[]).includes(type);
+    const typeInvalid = type !== undefined && !isOneOf(PARTICIPANT_TYPES, type);
     const email = raw.email?.trim() || undefined;
     const emailInvalid = email !== undefined && !diverEmailSchema.safeParse(email).success;
     const phone = raw.phone?.trim() || undefined;
@@ -127,7 +129,7 @@ export function readParty(entries: Iterable<[string, FormDataEntryValue]>): Seat
       ...(email && !emailInvalid ? { email } : {}),
       ...(phone && !phoneInvalid ? { phone } : {}),
       ...read.facts,
-      participantType: type && !typeInvalid ? (type as ParticipantType) : "diver",
+      participantType: isOneOf(PARTICIPANT_TYPES, type) ? type : "diver",
     });
   }
   if (rows.length > PARTY_MAX - 1) invalid = true;

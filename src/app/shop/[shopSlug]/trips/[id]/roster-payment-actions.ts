@@ -100,23 +100,27 @@ export const markPaymentAction = defineAction({
       )
     )
       return land(back, "invalid", { extra: { bid: bookingId } });
+    const facts = (await paymentMarkFactsForTrip(db, s.user.shopId, tripId)).get(bookingId);
+    const paidOnlyExtras = facts?.paidOnlyExtras ?? false;
     const receiptAfterRefund = current?.status === "refunded" && mark.kind === "money";
     // An unchanged status changes nothing unless it brings money the row does
     // not already hold: a staffer recording the cash on a seat already marked
     // paid is a real write, and a re-submit with the amount left blank is not
     // a request to wipe one.
     const incrementalReceipt =
-      current && addsToHeldMoney(current) && (mark.kind === "money" || mark.kind === "no_money");
+      current &&
+      addsToHeldMoney({ ...current, paidOnlyExtras }) &&
+      (mark.kind === "money" || mark.kind === "no_money")
+        ? { previous: current, mark }
+        : null;
     if (incrementalReceipt && version === null)
       return land(back, "invalid", { extra: { bid: bookingId } });
     const held = incrementalReceipt
-      ? heldAfterDepositReceipt(
-          current,
-          mark as Extract<typeof mark, { kind: "money" | "no_money" }>,
-        )
+      ? heldAfterDepositReceipt(incrementalReceipt.previous, incrementalReceipt.mark)
       : heldAfterMark(current ?? null, submitted, mark);
     if (
       current?.status !== undefined &&
+      !paidOnlyExtras &&
       current.status === submitted &&
       (mark.kind !== "money" ||
         (current.amountCents === held.amountCents && current.method === held.method))
@@ -146,7 +150,7 @@ export const markPaymentAction = defineAction({
     ) {
       return land(back, "payment-online", { extra: { bid: bookingId } });
     }
-    if (incrementalReceipt && current.currency !== currency) {
+    if (incrementalReceipt && incrementalReceipt.previous.currency !== currency) {
       return land(back, "invalid", { extra: { bid: bookingId } });
     }
     const nextManualHeldCents =
@@ -166,12 +170,10 @@ export const markPaymentAction = defineAction({
       PAYMENT_STATUS_TABLE[submitted].handMark === "write_off" ||
       (current?.status !== undefined &&
         PAYMENT_STATUS_TABLE[current.status].handMark === "write_off" &&
-        !receiptAfterRefund);
+        !receiptAfterRefund &&
+        !paidOnlyExtras);
     // What the seat owes before this mark: Paid on less is the rest written off.
-    const balanceOwedCents = owedBeforeHandMark(
-      current?.status,
-      (await paymentMarkFactsForTrip(db, s.user.shopId, tripId)).get(bookingId),
-    );
+    const balanceOwedCents = owedBeforeHandMark(current?.status, facts);
     const writesOff = markNeedsWriteOffRight(mark, submitted, balanceOwedCents);
     if ((decidesAboutMoney || writesOff) && !(await ctx.allowed())) {
       // A Paid mark left blank by someone who may not write a seat off is far

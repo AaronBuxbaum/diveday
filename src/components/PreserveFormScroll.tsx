@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect } from "react";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 const storageKey = "diveday:form-scroll";
 
@@ -111,8 +112,8 @@ function PreserveFormScrollEffects() {
     } catch {
       return landed();
     }
-    if (typeof position !== "object" || position === null) return landed();
-    const { page, y } = position as { page?: unknown; y?: unknown };
+    if (!isRecord(position)) return landed();
+    const { page, y } = position;
     if (page !== pageKey(pathname) || typeof y !== "number") return landed();
     requestAnimationFrame(() => {
       window.scrollTo({ top: y, behavior: "instant" });

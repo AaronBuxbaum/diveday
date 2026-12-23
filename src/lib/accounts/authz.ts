@@ -3,6 +3,7 @@
  * server code re-checks with requireStaffSession() (ADR 20260824-migrate-staff-auth-to-better-auth).
  */
 
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { StaffDestinationGates } from "@/lib/platform/staff-destinations";
 import type { EmergencyReadWindow } from "@/lib/safety/medical-alert";
 
@@ -21,7 +22,7 @@ export const ALL_ROLES = [
 export type Role = (typeof ALL_ROLES)[number];
 
 export function isRole(value: string): value is Role {
-  return (ALL_ROLES as readonly string[]).includes(value);
+  return isOneOf(ALL_ROLES, value);
 }
 
 export const CREWING_ROLES: readonly Role[] = [

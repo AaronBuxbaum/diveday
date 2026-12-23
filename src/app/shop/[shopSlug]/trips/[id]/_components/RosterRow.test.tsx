@@ -11,13 +11,7 @@ import { renderStaff } from "@/test/staff-intl";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rosterSeatWaiver, waiverControls } from "./roster-model";
-import type {
-  NitroxByBooking,
-  ReadinessByBooking,
-  RentalFitByBooking,
-  RosterEntry,
-  WaiverByBooking,
-} from "./types";
+import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 
 afterEach(cleanup);
 
@@ -91,13 +85,13 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
     rows: {
       roster: [seat],
       readinessByBooking: new Map([["b-1", readinessRow]]),
-      waiverByBooking: new Map() as WaiverByBooking,
+      waiverByBooking: new Map(),
       textableBookings: new Set<string>(),
       helpRequestByBooking: new Map(),
       openOrderByBooking: new Map(),
       nextReminderAtByBooking: new Map(),
-      rentalFitByBooking: new Map() as RentalFitByBooking,
-      nitroxByBooking: new Map() as NitroxByBooking,
+      rentalFitByBooking: new Map(),
+      nitroxByBooking: new Map(),
       notesByBooking: new Map(),
     },
     actions: {
@@ -163,6 +157,46 @@ describe("RosterRow", () => {
     ).toBe(true);
     fireEvent.change(select, { target: { value: "paid" } });
     expect(screen.getByLabelText(t("trips.roster.paymentAmountLabel"))).toHaveValue("");
+  });
+
+  it("offers the whole fare on a seat whose only payment was a rental, since part refunded online", () => {
+    const context = contextFor("blocked");
+    context.trip.requiresPayment = true;
+    context.rows.readinessByBooking = new Map([
+      [
+        "b-1",
+        {
+          ...context.rows.readinessByBooking.get("b-1"),
+          paymentStatus: "partly_refunded",
+          paidOnlyExtras: true,
+          paymentProvider: "stripe",
+        },
+      ],
+    ]) as ReadinessByBooking;
+    context.rows.paymentMarksByBooking = new Map([
+      [
+        "b-1",
+        {
+          shopCurrency: "usd",
+          paidOnlyExtras: true,
+          onlineHeldCents: 3_000,
+          balanceOwedCents: 12_000,
+          depositUnrecorded: false,
+          seatPriceCents: 12_000,
+          mark: null,
+        },
+      ],
+    ]);
+    renderStaff(
+      <ul>
+        <RosterRow entry={seat} settled={false} context={context} />
+      </ul>,
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: /payment status/i }), {
+      target: { value: "paid" },
+    });
+    expect(screen.getByRole("textbox", { name: /^Amount received now/ })).toHaveValue("$120");
+    expect(screen.getByTestId("payment-mark")).toHaveTextContent("$120.00");
   });
 
   it("tells staff a deposit's amount was never recorded instead of naming the whole price", () => {

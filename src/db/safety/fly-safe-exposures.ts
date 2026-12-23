@@ -11,6 +11,25 @@ export type FlySafeExposure = {
   accepted: boolean;
 };
 
+function isExposure(entry: unknown): entry is FlySafeExposure {
+  return (
+    !!entry &&
+    typeof entry === "object" &&
+    "id" in entry &&
+    typeof entry.id === "string" &&
+    "email" in entry &&
+    (entry.email === null || typeof entry.email === "string") &&
+    "hours" in entry &&
+    typeof entry.hours === "number" &&
+    "correctionId" in entry &&
+    (entry.correctionId === null || typeof entry.correctionId === "string") &&
+    "corrected" in entry &&
+    typeof entry.corrected === "boolean" &&
+    "accepted" in entry &&
+    typeof entry.accepted === "boolean"
+  );
+}
+
 export function openFlySafeExposures(
   sealed: string,
   shopId: string,
@@ -34,27 +53,7 @@ export function openFlySafeExposures(
     )
       return null;
     const entries: unknown[] = value.exposures;
-    if (
-      !entries.every(
-        (entry) =>
-          entry &&
-          typeof entry === "object" &&
-          "id" in entry &&
-          typeof entry.id === "string" &&
-          "email" in entry &&
-          (entry.email === null || typeof entry.email === "string") &&
-          "hours" in entry &&
-          typeof entry.hours === "number" &&
-          "correctionId" in entry &&
-          (entry.correctionId === null || typeof entry.correctionId === "string") &&
-          "corrected" in entry &&
-          typeof entry.corrected === "boolean" &&
-          "accepted" in entry &&
-          typeof entry.accepted === "boolean",
-      )
-    )
-      return null;
-    return entries as FlySafeExposure[];
+    return entries.every(isExposure) ? entries : null;
   } catch {
     return null;
   }

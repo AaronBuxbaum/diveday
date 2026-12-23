@@ -7,6 +7,7 @@ import {
   waiverRecords,
   waiverSealAcknowledgements,
 } from "@/db/schema";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   integrityDigest,
   verifyIntegrityDigest,
@@ -33,9 +34,9 @@ import { WAIVER_SEALED_COLUMNS } from "./waiver-record-columns";
  * plain hash of a diver's medical answers.
  */
 function waiverSealState(record: WaiverSealedFields): string {
-  const ordered = Object.keys(record)
+  const ordered = keysOf(record)
     .sort()
-    .map((key) => [key, record[key as keyof WaiverSealedFields] ?? null]);
+    .map((key) => [key, record[key] ?? null]);
   return `waiver-seal-state\0${JSON.stringify(ordered)}`;
 }
 

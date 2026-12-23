@@ -521,13 +521,9 @@ exports.handler = async () => {
   // to the observability topic. Cost: the first 14 million scheduler
   // invocations and a million Lambda requests a month are free; this is
   // about 1,200 a month.
-  const cronEntries = (
-    JSON.parse(
-      readFileSync(path.join(__dirname, "..", "..", "..", "config", "crons.json"), "utf8"),
-    ) as {
-      crons: { path: string; schedule: string }[];
-    }
-  ).crons;
+  const { crons: cronEntries }: { crons: { path: string; schedule: string }[] } = JSON.parse(
+    readFileSync(path.join(__dirname, "..", "..", "..", "config", "crons.json"), "utf8"),
+  );
   const cronDispatcher = new lambda.Function(this, "CronDispatcher", {
     functionName: "diveday-cron-dispatcher",
     runtime: NODEJS_RUNTIME,

@@ -1,5 +1,6 @@
 import { foldText } from "@/lib/certifications/agency-check";
 import { escapeRegExp } from "@/lib/platform/escape-regexp";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * **Has a course student finished the agency's eLearning?** (H-20261008-padi-elearning-check, ADR
@@ -143,16 +144,18 @@ export function elearningCheckQuery(input: {
 }): ElearningQuery | null {
   // A course's agency is free text: "PADI" and " padi " are PADI.
   const agency = foldText(input.agency);
-  if (!(ELEARNING_AGENCIES as readonly string[]).includes(agency)) return null;
+  if (!isOneOf(ELEARNING_AGENCIES, agency)) return null;
   const email = input.email?.trim().toLowerCase() ?? "";
   if (!EMAIL.test(email)) return null;
   const words = input.fullName.trim().split(/\s+/).filter(Boolean);
-  if (words.length < 2) return null;
+  const [firstName, ...rest] = words;
+  const lastName = rest.at(-1);
+  if (firstName === undefined || lastName === undefined) return null;
   if (courseWords(input.courseTitle).length === 0) return null;
   return {
-    agency: agency as ElearningAgency,
-    firstName: words[0] as string,
-    lastName: words[words.length - 1] as string,
+    agency,
+    firstName,
+    lastName,
     email,
     courseTitle: input.courseTitle,
   };
@@ -265,33 +268,33 @@ export function judgeElearningPage(input: {
 
   let found: string | null = null;
   for (let index = 0; index < lines.length; index += 1) {
-    if (!nameLine.test(nameLines[index] as string)) continue;
+    if (!nameLine.test(nameLines[index] ?? "")) continue;
     // The record runs on for a few lines, until a second address: another
     // student's, or this one's again on a sibling's row (a family sharing one
     // email), so a record never reads a line that belongs to someone else.
-    let seenAddress = ADDRESS_ON_LINE.test(rawLines[index] as string);
+    let seenAddress = ADDRESS_ON_LINE.test(rawLines[index] ?? "");
     let to = index + 1;
     while (to < lines.length && to <= index + RECORD_LINES) {
-      const raw = rawLines[to] as string;
-      if (nameLine.test(nameLines[to] as string)) break;
+      const raw = rawLines[to] ?? "";
+      if (nameLine.test(nameLines[to] ?? "")) break;
       if (ADDRESS_ON_LINE.test(raw)) {
         if (seenAddress || namesSomeoneElse(raw, email)) break;
         seenAddress = true;
       }
       to += 1;
     }
-    if (namesSomeoneElse(rawLines[index] as string, email)) continue;
+    if (namesSomeoneElse(rawLines[index] ?? "", email)) continue;
     const record = lines.slice(index, to);
     if (!hasWords(record.join(" "), foldedEmail)) continue;
     if (record.some(saysNoRecord)) continue;
 
     for (let at = index; at < to; at += 1) {
-      if (!isCourseLine(lines[at] as string, words, titleWords)) continue;
+      if (!isCourseLine(lines[at] ?? "", words, titleWords)) continue;
       // The status sits on the course's own line, or alone on the one under it.
-      const next = at + 1 < to ? (lines[at + 1] as string) : null;
+      const next = at + 1 < to ? (lines[at + 1] ?? null) : null;
       const takesNext = next !== null && isStatusOnly(next);
       const window = rawLines.slice(at, takesNext ? at + 2 : at + 1);
-      const shown = evidence([rawLines[index] as string, ...window]);
+      const shown = evidence([rawLines[index] ?? "", ...window]);
       if (statusOf(window) === "complete") return { verdict: "complete", evidence: shown };
       found ??= shown;
     }

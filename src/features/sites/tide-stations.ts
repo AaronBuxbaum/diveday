@@ -1,5 +1,6 @@
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { distanceKm as greatCircleKm } from "@/lib/sites/geo";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
@@ -61,8 +62,6 @@ export type TideStationCheck = {
 /** The station a site points at, with what it looks like against that site's own position. */
 export type TideStationEcho = TideStation & TideStationCheck;
 
-type StationsResponse = { stations?: unknown };
-
 /**
  * Farther than this and the pairing is worth a second look.
  *
@@ -96,17 +95,11 @@ function coordinate(value: unknown): number | null {
  * echoed back would read as a confirmation of an id nothing confirmed.
  */
 export function parseTideStation(payload: unknown, id: string): TideStation | null {
-  if (!payload || typeof payload !== "object") return null;
-  const { stations } = payload as StationsResponse;
+  const stations = fieldOf(payload, "stations");
   if (!Array.isArray(stations)) return null;
-  const [station] = stations;
-  if (!station || typeof station !== "object") return null;
-  const { name, state, lat, lng } = station as {
-    name?: unknown;
-    state?: unknown;
-    lat?: unknown;
-    lng?: unknown;
-  };
+  const [station]: unknown[] = stations;
+  if (!isRecord(station)) return null;
+  const { name, state, lat, lng } = station;
   if (typeof name !== "string" || name.trim() === "") return null;
   const latitude = coordinate(lat);
   const longitude = coordinate(lng);

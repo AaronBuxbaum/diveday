@@ -4,7 +4,6 @@ import {
   type diveSites,
   peopleWithRemoved,
   personRoles,
-  type TripAssignmentRole,
   tripAssignments,
   tripDives,
   tripRequirements,
@@ -119,7 +118,7 @@ export async function seedMinimumSeats(
       shopId: shopId,
       tripId: trip.id,
       personId: ctx.ownerId,
-      tripRole: "captain" as TripAssignmentRole,
+      tripRole: "captain" as const,
     },
     ...(ctx.divemasterId
       ? [
@@ -127,7 +126,7 @@ export async function seedMinimumSeats(
             shopId: shopId,
             tripId: trip.id,
             personId: ctx.divemasterId,
-            tripRole: "divemaster" as TripAssignmentRole,
+            tripRole: "divemaster" as const,
           },
         ]
       : []),

@@ -23,6 +23,7 @@
     "paymentStatus": {
       "unpaid": "Sin pagar",
       "depositPaid": "Depósito pagado",
+      "extrasPaid": "Extras pagados",
       "paid": "Pagado",
       "waived": "Exonerado",
       "partlyRefunded": "Reembolsado en parte",

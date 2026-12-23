@@ -55,6 +55,8 @@ export function DiveSiteMap({ site, t }: { site: DiveSiteRouteMap; t: DiverTrans
   const query = routeMapQuery(site);
   const start = site.routePoints[0];
   const finish = site.routePoints.at(-1);
+  const { forecastLatitude: latitude, forecastLongitude: longitude } = site;
+  if (latitude === null || longitude === null) return null;
   if (!query || !start || !finish || !hasRoute(site.routePoints)) return null;
   const path = routePathD(site.routePoints);
   // Crop in on the route itself. A shop draws on the whole frame — that is the
@@ -94,8 +96,8 @@ export function DiveSiteMap({ site, t }: { site: DiveSiteRouteMap; t: DiverTrans
               rather than a 256px-tall pretend one. */}
           <MapEmbed
             title={t("site.terrainMapTitle", { site: site.name })}
-            latitude={site.forecastLatitude as number}
-            longitude={site.forecastLongitude as number}
+            latitude={latitude}
+            longitude={longitude}
             zoom={site.routeZoom}
             className="h-full w-full"
           >

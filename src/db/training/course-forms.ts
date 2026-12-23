@@ -71,6 +71,7 @@ import {
   localTypedConsentProvider,
   namesakeAttestationProvider,
 } from "@/lib/waivers/signatures";
+import { PAPER_COPY_UNCONFIRMED, type PaperCourseFormInput } from "./paper-course-form-input";
 import { resolveTrainingMarks, teachesSessionAsRostered } from "./training-mark-resolve";
 
 /**
@@ -1604,20 +1605,19 @@ export type PaperCourseFormOutcome =
  */
 export async function recordPaperCourseForm(
   db: AppDb,
-  input: {
-    shopId: string;
-    bookingId: string;
-    formId: string;
-    recordedByPersonId: string;
-    paperCopyConfirmed: boolean;
-    /** The date written on the paper, `YYYY-MM-DD`, when the staffer gave one. */
-    signedOn?: string;
-    guardian?: { name: string; relationship: string; namesakeAttested?: boolean };
-    now?: Date;
-  },
+  input: PaperCourseFormInput,
 ): Promise<PaperCourseFormOutcome> {
+  const { student, outcome } = await writePaperCourseForm(db, input);
+  await publishSigned(db, input.shopId, student, outcome);
+  return outcome;
+}
+
+export async function writePaperCourseForm(
+  db: DbExecutor,
+  input: PaperCourseFormInput,
+): Promise<{ student: string | null; outcome: PaperCourseFormOutcome }> {
   const now = input.now ?? nowDate();
-  if (!input.paperCopyConfirmed) return { ok: false, reason: "paper_copy_unconfirmed" };
+  if (!input.paperCopyConfirmed) return PAPER_COPY_UNCONFIRMED;
   let student: string | null = null;
   const outcome = await db.transaction(async (tx): Promise<PaperCourseFormOutcome> => {
     const roles = await loadActiveStaffRoles(tx, input.shopId, input.recordedByPersonId);
@@ -1703,8 +1703,7 @@ export async function recordPaperCourseForm(
       guardian,
     });
   });
-  await publishSigned(db, input.shopId, student, outcome);
-  return outcome;
+  return { student, outcome };
 }
 
 /** How many students, on how many sessions, a change to forms reaches. */

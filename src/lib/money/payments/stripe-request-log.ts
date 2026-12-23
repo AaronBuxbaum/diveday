@@ -1,4 +1,5 @@
 import { log } from "@/lib/platform/log";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * The trace a Stripe call leaves when it *throws* rather than answers.
@@ -28,8 +29,8 @@ export function logStripeRequestThrew(operation: string, error: unknown): void {
  */
 function errorCodeOf(error: unknown): string {
   if (!(error instanceof Error)) return "unknown_error";
-  const detail = (error as { detail?: unknown }).detail;
+  const detail = fieldOf(error, "detail");
   const cause = detail instanceof Error ? detail : error;
-  if ((cause as { code?: unknown }).code === "ETIMEDOUT") return "TimeoutError";
+  if (fieldOf(cause, "code") === "ETIMEDOUT") return "TimeoutError";
   return cause.name;
 }

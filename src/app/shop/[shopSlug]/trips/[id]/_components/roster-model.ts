@@ -28,6 +28,7 @@ import {
   type ManualPaymentMethodCode,
   type MarkRetry,
 } from "@/lib/money/payment-marks";
+import { keysOf, recordFrom } from "@/lib/platform/typed-record";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
 import type { PaperWaiverAction } from "@/lib/waivers/paper-waiver-form";
@@ -39,7 +40,7 @@ import {
 import type { ElearningCheckResult } from "../elearning-actions";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { PaymentStatus } from "./PaymentStatusControl";
-import { type NotCountedAfterDiveGroup, recordGroups } from "./record-groups";
+import { type RosterGroups, recordGroups } from "./record-groups";
 import { SHARED_FACT_MIN } from "./shared-facts";
 import type {
   NitroxByBooking,
@@ -539,16 +540,14 @@ export function waiverControls(
         },
       }
     : WAIVER_CONTROL_KEYS;
-  return Object.fromEntries(
-    Object.entries(keys).map(([status, entry]) => [
-      status,
-      {
-        ...entry,
-        label: t(entry.labelKey),
-        hint: entry.hintKey ? t(entry.hintKey) : undefined,
-      } satisfies WaiverControl,
-    ]),
-  ) as WaiverControls;
+  return recordFrom(keysOf(keys), (status): WaiverControl => {
+    const entry = keys[status];
+    return {
+      ...entry,
+      label: t(entry.labelKey),
+      hint: entry.hintKey ? t(entry.hintKey) : undefined,
+    };
+  });
 }
 
 /** **Which group every seat files under**, and the facts the bands say once. */
@@ -566,7 +565,7 @@ export function groupRoster({
   arrival: RosterArrival | undefined;
   controls: WaiverControls;
   record?: RosterRecord;
-}) {
+}): RosterGroups {
   const { roster, readinessByBooking, waiverByBooking } = rows;
   if (record) return recordGroups(t, roster, record);
   const WAIVER_CONTROLS = controls;
@@ -698,13 +697,13 @@ export function groupRoster({
     blockedCount,
     sharedFacts,
     sharedAdvisoryTexts,
-    sailed: [] as RosterEntry[],
-    didNotSail: [] as RosterEntry[],
-    joinedAtSite: [] as RosterEntry[],
-    uncounted: [] as RosterEntry[],
-    unrecorded: [] as RosterEntry[],
-    unaccounted: [] as RosterEntry[],
-    notCountedAfterDive: [] as NotCountedAfterDiveGroup[],
-    sailedMeta: undefined as string | undefined,
+    sailed: [],
+    didNotSail: [],
+    joinedAtSite: [],
+    uncounted: [],
+    unrecorded: [],
+    unaccounted: [],
+    notCountedAfterDive: [],
+    sailedMeta: undefined,
   };
 }

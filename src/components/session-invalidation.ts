@@ -14,7 +14,7 @@ function ensureReceiver() {
   if (!current) return;
   try {
     receiver = new current(CHANNEL);
-    (receiver as BroadcastChannel & { unref?: () => void }).unref?.();
+    if ("unref" in receiver && typeof receiver.unref === "function") receiver.unref();
     receiver.onmessage = (event) => {
       if (event.data !== "invalidate") return;
       documentSessionGeneration += 1;

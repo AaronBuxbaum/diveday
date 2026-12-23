@@ -30,8 +30,8 @@ export function parseSeasonStart(month: unknown, day: unknown): SeasonStart | nu
   const m = Number(month);
   const d = Number(day);
   if (!Number.isInteger(m) || !Number.isInteger(d)) return null;
-  if (m < 1 || m > 12) return null;
-  if (d < 1 || d > (DAYS_IN_MONTH[m - 1] as number)) return null;
+  const longest = DAYS_IN_MONTH[m - 1];
+  if (longest === undefined || d < 1 || d > longest) return null;
   return { month: m, day: d };
 }
 

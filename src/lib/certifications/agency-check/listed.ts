@@ -99,8 +99,8 @@ function listedOnRecord(
   if (oneDiver && input.cardNumber && !hasCardNumber(record.folded, input.cardNumber)) return null;
   const onRecord: { kind: AgencyListedKind; word: string; cardNumber: string | null }[] = [];
   let end = record.folded.length;
-  for (let index = 0; index < record.folded.length; index += 1) {
-    let line = record.folded[index] as string;
+  for (const [index, folded] of record.folded.entries()) {
+    let line = folded;
     if (oneDiver) {
       const trainer = TRAINER_WORDS.map((word) => ` ${line} `.indexOf(` ${word} `))
         .filter((at) => at >= 0)
@@ -151,7 +151,7 @@ function listedOnRecord(
     }
     const ownNumber =
       !numbersTheDiver && here.length === 1
-        ? cardNumberOn(record.raw[index] as string, input.cardNumber)
+        ? cardNumberOn(record.raw[index] ?? "", input.cardNumber)
         : null;
     onRecord.push(...here.map((card) => ({ ...card, cardNumber: ownNumber })));
   }

@@ -1,22 +1,19 @@
-// Runs inside the PADI Pros' Site, through chrome.scripting.executeScript, so
+// Runs inside the agency's own site (PADI's Pros' Site, MySSI), through chrome.scripting.executeScript, so
 // this function must stand alone: no references outside its own body.
 
 /**
- * Wait for PADI's student form and fill in what DiveDay knows; never press anything. The staffer
- * opens the form, checks it and submits it. False when the page asks to sign in.
+ * Wait for the agency's student form and fill in what DiveDay knows; never press anything. The
+ * staffer opens the form, checks it and submits it. False when the page asks to sign in. `labels`
+ * is the agency's own (`PROCESSING` in agencies.js), as pattern sources: a box it has no label for
+ * is never filled.
  *
  * It fills once, only when exactly one first-name box and one last-name box show, and nothing at
  * all when any box it knows already holds something else: that form is another person's.
  */
-function fillPadiStudentForm(query, origins, signInPath) {
-  const NAMES = {
-    first: /\b(first|given)\s*name\b/i,
-    last: /\b(last|family)\s*name\b|\bsurname\b/i,
-    birth: /\b(birthday|birth\s*date|date\s*of\s*birth|dob)\b/i,
-    email: /\be\s?mail\b/i,
-    certified:
-      /\b(certification|completion)\s*date\b|\bdate\s*(certified|completed|of\s*(certification|completion))\b/i,
-  };
+function fillStudentForm(query, origins, signInPath, labels) {
+  const NAMES = Object.fromEntries(
+    Object.entries(labels).map(([kind, words]) => [kind, new RegExp(words, "i")]),
+  );
   const SOMEONE_ELSE =
     /\b(search|filter|find|parent|guardian|emergency|contact|instructor|confirm|verify)\b/i;
   function rawWords(box) {
@@ -127,5 +124,5 @@ function fillPadiStudentForm(query, origins, signInPath) {
 }
 
 globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
-  fillPadiStudentForm,
+  fillStudentForm,
 });

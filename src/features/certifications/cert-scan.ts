@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ClaudeRequest } from "@/lib/ai/claude/provider";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import { MAX_CARD_NUMBER_LENGTH, MIN_CARD_NUMBER_LENGTH } from "@/lib/certifications/card-number";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * **certscan**: a photo of a certification card prefills the agency, the card
@@ -157,11 +158,10 @@ export function parseCardImage(
   data: unknown,
   mediaType: unknown,
 ): { data: string; mediaType: CertScanMediaType } | null {
-  if (typeof data !== "string" || typeof mediaType !== "string") return null;
-  if (!(CERT_SCAN_MEDIA_TYPES as readonly string[]).includes(mediaType)) return null;
+  if (typeof data !== "string" || !isOneOf(CERT_SCAN_MEDIA_TYPES, mediaType)) return null;
   if (data.length === 0 || data.length > CERT_SCAN_MAX_BASE64_LENGTH) return null;
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return null;
-  return { data, mediaType: mediaType as CertScanMediaType };
+  return { data, mediaType };
 }
 
 /** The e2e fixture's reading: the first offered agency and card, a plain number. */

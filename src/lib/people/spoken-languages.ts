@@ -13,6 +13,8 @@
  * record it yet, which is a real gap and a smaller, separate change from
  * this one.
  */
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const COMMON_SPOKEN_LANGUAGES = [
   "en",
   "es",
@@ -35,5 +37,5 @@ export const COMMON_SPOKEN_LANGUAGES = [
 export type SpokenLanguageTag = (typeof COMMON_SPOKEN_LANGUAGES)[number];
 
 export function isSpokenLanguageTag(value: string): value is SpokenLanguageTag {
-  return (COMMON_SPOKEN_LANGUAGES as readonly string[]).includes(value);
+  return isOneOf(COMMON_SPOKEN_LANGUAGES, value);
 }

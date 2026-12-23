@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { StatusMark, StatusMarkColumn } from "@/components/ui/StatusMark";
 import { SUB_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
@@ -117,7 +116,7 @@ export function WaiverSigningFallback({
                   <span data-walk-point="no" className="relative inline-flex">
                     <span
                       data-walk-gone=""
-                      style={{ "--late-delay": "900ms" } as CSSProperties}
+                      style={{ "--late-delay": "900ms" }}
                       className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs"
                     >
                       <StatusMark variant="pending" className="text-muted" />
@@ -127,7 +126,7 @@ export function WaiverSigningFallback({
                     <span
                       aria-hidden="true"
                       data-walk-late=""
-                      style={{ "--late-delay": "900ms" } as CSSProperties}
+                      style={{ "--late-delay": "900ms" }}
                       className="absolute inset-0 inline-flex items-center gap-2 rounded-lg border border-primary bg-primary-tint px-3 text-xs font-medium text-primary"
                     >
                       <NoSelected label={t("waiver.answerNo")} />
@@ -152,13 +151,13 @@ export function WaiverSigningFallback({
             <p className="mt-3 flex items-baseline gap-2 text-xs">
               {filling ? (
                 <span data-walk-point="agree" className="relative inline-flex">
-                  <span data-walk-gone="" style={{ "--late-delay": "3000ms" } as CSSProperties}>
+                  <span data-walk-gone="" style={{ "--late-delay": "3000ms" }}>
                     <StatusMarkColumn variant="pending" className="text-muted" />
                   </span>
                   <span
                     aria-hidden="true"
                     data-walk-late=""
-                    style={{ "--late-delay": "3000ms" } as CSSProperties}
+                    style={{ "--late-delay": "3000ms" }}
                     className="absolute inset-0"
                   >
                     <StatusMarkColumn variant="checked" className="text-primary" />

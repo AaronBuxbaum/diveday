@@ -18,6 +18,7 @@ import {
   diverNameSchema,
   diverPhoneSchema,
 } from "@/lib/people/person-fields";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
@@ -122,7 +123,6 @@ export const tookACallAction = defineAction({
     handoff.set("fullName", fullName);
     if (email) handoff.set("email", email);
     if (phone) handoff.set("phone", phone);
-    // `tripId` is proved present by `callRefusal` above for this outcome.
-    return addToWaitlistAction(tripId as string, handoff);
+    return addToWaitlistAction(mustExist(tripId, "the wait list's departure"), handoff);
   },
 });

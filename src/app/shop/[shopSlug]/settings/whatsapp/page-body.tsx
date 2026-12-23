@@ -14,6 +14,7 @@ import { ownerOrManagerWords, sayWords } from "@/i18n/shared-sentences";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import type { NoticeCodeOf } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import { formatDateTimeTz } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { settingsPaneClass } from "../_components/settings-pane";
@@ -50,7 +51,7 @@ const NOTICE_TONE = {
 type NoticeCode = keyof typeof NOTICE_TONE;
 
 function noticeFrom(value: string | undefined): NoticeCode | null {
-  return value && Object.hasOwn(NOTICE_TONE, value) ? (value as NoticeCode) : null;
+  return keysOf(NOTICE_TONE).find((code) => code === value) ?? null;
 }
 
 /**

@@ -32,6 +32,7 @@ import {
   attributeUnattributedRefund,
   listUnattributedRefunds,
 } from "@/features/money/unattributed-refunds";
+import { entriesOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -93,7 +94,10 @@ beforeEach(async () => {
     })),
   );
   if (!party.ok) throw new Error(party.reason);
-  [friend, seat] = party.bookings.map((booking) => booking.bookingId) as [string, string];
+  const [first, second] = party.bookings;
+  if (!first || !second) throw new Error("party is short of seats");
+  friend = first.bookingId;
+  seat = second.bookingId;
 });
 
 function nextPage() {
@@ -180,11 +184,11 @@ async function invoice(lines: Partial<Record<OrderLineItemKind, number>>, taxCen
       personId: booking.personId,
       bookingId: seat,
       createdByPersonId: staff,
-      lineItems: Object.entries(lines).map(([kind, unitAmountCents]) => ({
-        kind: kind as OrderLineItemKind,
+      lineItems: entriesOf(lines).map(([kind, unitAmountCents]) => ({
+        kind,
         description: kind,
         quantity: 1,
-        unitAmountCents,
+        unitAmountCents: unitAmountCents ?? 0,
       })),
     },
     invoicingWithTax(taxCents),

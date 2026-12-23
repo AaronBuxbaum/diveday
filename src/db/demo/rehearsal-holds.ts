@@ -35,7 +35,7 @@ type TripHandles = {
 
 function tripHandlesOf(notification: Notification): TripHandles {
   const handles: TripHandles = {};
-  const fields = notification as Record<string, unknown>;
+  const fields: Record<string, unknown> = notification;
   for (const key of [
     "tripId",
     "bookingId",

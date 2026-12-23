@@ -9,14 +9,9 @@ export async function settleWithLimit<Item, Value>(
 ): Promise<PromiseSettledResult<Value>[]> {
   if (limit < 1) throw new RangeError(`settleWithLimit: limit must be at least 1, got ${limit}`);
   const results: PromiseSettledResult<Value>[] = new Array(items.length);
-  let next = 0;
-  // `next` is read and incremented with no await between, so two workers cannot claim the same index.
+  const unclaimed = items.entries();
   const worker = async () => {
-    for (;;) {
-      const index = next;
-      if (index >= items.length) return;
-      next += 1;
-      const item = items[index] as Item;
+    for (const [index, item] of unclaimed) {
       try {
         results[index] = { status: "fulfilled", value: await work(item, index) };
       } catch (reason) {

@@ -4,7 +4,6 @@ import {
   type diveSites,
   peopleWithRemoved,
   personRoles,
-  type TripAssignmentRole,
   tripAssignments,
   tripDives,
   tripRequirements,
@@ -146,13 +145,13 @@ export async function seedCounterBlockers(
       shopId: shopId,
       tripId: trip.id,
       personId: ctx.ownerId,
-      tripRole: "captain" as TripAssignmentRole,
+      tripRole: "captain" as const,
     },
     {
       shopId: shopId,
       tripId: trip.id,
       personId: ctx.assistingInstructorId,
-      tripRole: "divemaster" as TripAssignmentRole,
+      tripRole: "divemaster" as const,
     },
   ]);
 

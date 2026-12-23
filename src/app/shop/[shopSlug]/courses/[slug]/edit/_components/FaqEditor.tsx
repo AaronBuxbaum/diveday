@@ -10,6 +10,7 @@ import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/u
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_FAQS } from "@/lib/training/course-limits";
 import type { CourseFaq } from "@/lib/training/courses";
+import { isFaq } from "./draft-guards";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 type Row = CourseFaq & { key: number };
@@ -54,8 +55,9 @@ export function FaqEditor({
     if (!draft) return;
     let saved: CourseFaq[];
     try {
-      saved = JSON.parse(draft) as CourseFaq[];
-      if (!Array.isArray(saved)) return;
+      const parsed: unknown = JSON.parse(draft);
+      if (!Array.isArray(parsed) || !parsed.every(isFaq)) return;
+      saved = parsed;
     } catch {
       return;
     }

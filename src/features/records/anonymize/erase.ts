@@ -236,12 +236,13 @@ export async function anonymizeDiver(
             ne(mediaDeletionAttempts.status, "succeeded"),
           ),
         );
+      const raisedProcessorErasures: ProcessorErasureObligation[] = [];
       return {
         ok: true,
         alreadyAnonymized: true,
         queuedMediaDeletions: 0,
         raisedMediaDeletionIds: pendingMedia.map((row) => row.id),
-        raisedProcessorErasures: [] as ProcessorErasureObligation[],
+        raisedProcessorErasures,
         bookkeeperCleared: false,
       } as const;
     }

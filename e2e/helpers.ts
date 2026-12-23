@@ -4,6 +4,7 @@ import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { LOCALE_COOKIE } from "../src/i18n/locale-cookie";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { offlineStorageAnswered } from "./offline-storage-answer";
 import { E2E_FROZEN_CLOCK, E2E_STRIPE_TEST_WEBHOOK_SECRET } from "./servers";
 
 const courseNeedsInstructorCopy = staffTranslator("en-US")("trips.crew.courseNeedsInstructor");
@@ -1002,14 +1003,13 @@ export async function manifestRow(page: Page, name: string, locale = "en-US"): P
  */
 export async function offlineCopySaved(page: Page, locale = "en-US"): Promise<void> {
   const t = staffTranslator(locale);
-  const labels = [
-    t("trips.offlineManifestManager.freshnessCurrent"),
-    t("trips.offlineManifestManager.freshnessAging"),
-    t("trips.offlineManifestManager.freshnessStale"),
-  ];
+  const labels = (["freshnessCurrent", "freshnessAging", "freshnessStale"] as const).map((key) =>
+    t(`trips.offlineManifestManager.${key}`),
+  );
   await expect(page.locator("[data-offline-copy]")).toContainText(
     new RegExp(`(?:${labels.map(escapeRegExp).join("|")})`),
   );
+  await offlineStorageAnswered(page);
 }
 
 /** Open the manifest's boat check, which rests as one line counting what is checked. */
@@ -1177,16 +1177,16 @@ export async function requireCourseForm(
 }
 
 /**
- * Schedule a session of Open Water Diver with an instructor on its crew, so
- * it takes bookings, and return the staff path of its Trip page.
+ * Schedule a session of a course with an instructor on its crew, and return its Trip page's path.
  */
 export async function scheduleCrewedOpenWaterSession(
   page: Page,
   title: string,
   daysOut: number,
+  course = "Open Water Diver",
 ): Promise<string> {
   await createTrip(page, {
-    course: "Open Water Diver",
+    course,
     title,
     date: daysFromNow(daysOut),
     departsAt: "08:00",

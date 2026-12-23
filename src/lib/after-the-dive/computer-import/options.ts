@@ -1,4 +1,5 @@
 import { safeComputerCsvColumn as safeCsvColumn } from "@/lib/after-the-dive/computer-csv-columns";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 import { refuse } from "./types";
 
@@ -19,7 +20,17 @@ export type ComputerCsvMapping = {
 };
 export type ComputerParseOptions = { csvMapping?: ComputerCsvMapping };
 
-const columnNames = ["date", "time", "duration", "maxDepth", "utcOffset", "device", "sourceId"];
+const dateFormats = ["iso", "dmy", "mdy"] as const;
+const durationUnits = ["seconds", "minutes"] as const;
+const depthUnits = ["m", "ft"] as const;
+const optionalColumns = [
+  "time",
+  "duration",
+  "maxDepth",
+  "utcOffset",
+  "device",
+  "sourceId",
+] as const;
 
 function object(value: unknown): value is Record<string, unknown> {
   return (
@@ -41,21 +52,19 @@ export function validateComputerParseOptions(raw: unknown): ComputerParseOptions
   const mapping = raw.csvMapping;
   if (!object(mapping)) refuse("invalid_options");
   keys(mapping, ["columns", "dateFormat", "durationUnit", "depthUnit"]);
+  const { dateFormat, durationUnit, depthUnit } = mapping;
   if (
-    typeof mapping.dateFormat !== "string" ||
-    !["iso", "dmy", "mdy"].includes(mapping.dateFormat) ||
-    typeof mapping.durationUnit !== "string" ||
-    !["seconds", "minutes"].includes(mapping.durationUnit) ||
-    typeof mapping.depthUnit !== "string" ||
-    !["m", "ft"].includes(mapping.depthUnit) ||
+    !isOneOf(dateFormats, dateFormat) ||
+    !isOneOf(durationUnits, durationUnit) ||
+    !isOneOf(depthUnits, depthUnit) ||
     !object(mapping.columns)
   )
     refuse("invalid_options");
-  keys(mapping.columns, columnNames);
-  if (!Object.hasOwn(mapping.columns, "date") || !safeCsvColumn(mapping.columns.date))
-    refuse("invalid_options");
-  const columns: Record<string, string> = {};
-  for (const name of columnNames) {
+  keys(mapping.columns, ["date", ...optionalColumns]);
+  const date = Object.hasOwn(mapping.columns, "date") ? mapping.columns.date : undefined;
+  if (!safeCsvColumn(date)) refuse("invalid_options");
+  const columns: ComputerCsvMapping["columns"] = { date };
+  for (const name of optionalColumns) {
     if (!Object.hasOwn(mapping.columns, name)) continue;
     const value = mapping.columns[name];
     if (!safeCsvColumn(value)) refuse("invalid_options");
@@ -63,12 +72,5 @@ export function validateComputerParseOptions(raw: unknown): ComputerParseOptions
   }
   if (new Set(Object.values(columns)).size !== Object.keys(columns).length)
     refuse("invalid_options");
-  return {
-    csvMapping: {
-      columns: columns as ComputerCsvMapping["columns"],
-      dateFormat: mapping.dateFormat as ComputerCsvMapping["dateFormat"],
-      durationUnit: mapping.durationUnit as ComputerCsvMapping["durationUnit"],
-      depthUnit: mapping.depthUnit as ComputerCsvMapping["depthUnit"],
-    },
-  };
+  return { csvMapping: { columns, dateFormat, durationUnit, depthUnit } };
 }

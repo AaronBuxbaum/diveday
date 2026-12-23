@@ -23,6 +23,7 @@
     "paymentStatus": {
       "unpaid": "Unpaid",
       "depositPaid": "Deposit paid",
+      "extrasPaid": "Extras paid",
       "paid": "Paid",
       "waived": "Waived",
       "partlyRefunded": "Partly refunded",
