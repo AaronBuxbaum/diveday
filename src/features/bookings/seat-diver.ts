@@ -31,6 +31,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { trackEvent } from "@/lib/platform/analytics";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 import { textStaffSeatingConfirmation } from "./seat-confirmation-text";
@@ -377,7 +378,7 @@ async function departureOwesConfirmation(
     .from(trips)
     .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
     .limit(1);
-  return Boolean(row) && !hasSailed(row.startsAt, now);
+  return !hasSailed(mustExist(row, "the departure just booked").startsAt, now);
 }
 
 export type { MoveBookingRefusal as MoveSeatRefusal } from "@/db/bookings/bookings";

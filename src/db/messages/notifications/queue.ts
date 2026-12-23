@@ -3,7 +3,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
-import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-correction";
+import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-queued";
 import { bookings, notificationSendQueue, peopleWithRemoved, waiverRecords } from "@/db/schema";
 import {
   type Notification,
@@ -29,7 +29,7 @@ import {
   dailyPassesWithin,
   nextDailyTickAtOrAfter,
 } from "@/lib/time/cron-schedule";
-import { drainableStatus } from "./drain-checks";
+import { drainableStatus } from "./drainable";
 
 export const RETRY_QUEUE_LIMIT = 100;
 
@@ -50,12 +50,6 @@ const RETRY_WINDOW_MS = 3 * DAILY_TICK_INTERVAL_MS;
 
 /** One attempt per drain pass inside the window; bounds `sendAttemptsOf()`, not raw `attempts`. */
 export const RETRY_QUEUE_MAX_ATTEMPTS = dailyPassesWithin(RETRY_WINDOW_MS);
-
-/**
- * Passes a `sealed_payload_unreadable` row is re-offered for: a fortnight, so someone can restore a rotated
- * `SECRET_ENCRYPTION_KEY`. Counted in `recovery_attempts`; the last pass writes the row off.
- */
-export const UNREADABLE_RETRY_MAX_ATTEMPTS = dailyPassesWithin(14 * DAILY_TICK_INTERVAL_MS);
 
 /** Passes that reached or tried a provider: `attempts` less `recovery_attempts`; a pass that died after its claim counts. */
 export function sendAttemptsOf(row: { attempts: number; recoveryAttempts: number }) {

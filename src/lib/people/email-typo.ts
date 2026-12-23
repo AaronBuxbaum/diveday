@@ -1,3 +1,5 @@
+import { mustExist } from "@/lib/platform/must-exist";
+
 /**
  * A gentle "did you mean gmail.com?" for a booking email — the one field a
  * diver's whole trip (confirmation, waiver, readiness link) hangs off. It is a
@@ -37,21 +39,28 @@ const REAL_NEIGHBOURS = ["mail.com", "email.com", "ymail.com"] as const;
  * so a swapped pair like `gmial` reads as one mistake, not two.
  */
 function editDistance(a: string, b: string): number {
-  const rows = a.length + 1;
-  const cols = b.length + 1;
-  const d: number[][] = Array.from({ length: rows }, () => new Array(cols).fill(0));
-  for (let i = 0; i < rows; i++) d[i][0] = i;
-  for (let j = 0; j < cols; j++) d[0][j] = j;
-  for (let i = 1; i < rows; i++) {
-    for (let j = 1; j < cols; j++) {
+  const settled = (row: readonly number[], column: number) =>
+    mustExist(row[column], "an edit distance already worked out");
+  let twoAbove: readonly number[] = [];
+  let above: readonly number[] = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      let distance = Math.min(
+        settled(above, j) + 1,
+        settled(row, j - 1) + 1,
+        settled(above, j - 1) + cost,
+      );
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        distance = Math.min(distance, settled(twoAbove, j - 2) + 1);
       }
+      row.push(distance);
     }
+    twoAbove = above;
+    above = row;
   }
-  return d[a.length][b.length];
+  return settled(above, b.length);
 }
 
 /**

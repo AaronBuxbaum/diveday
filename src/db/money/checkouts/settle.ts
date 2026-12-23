@@ -1,6 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
+import { capturedTotalCents, seatAsks } from "@/db/money/checkout-shares";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
@@ -22,7 +23,7 @@ import { allocateSettledTotal } from "@/lib/money/payments/settlement";
 import { taxAddedCents } from "@/lib/money/tax";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { capturedTotalCents, recordCheckoutStripeCustomer, seatAsks } from "./reads";
+import { recordCheckoutStripeCustomer } from "./reads";
 
 /**
  * Lock a checkout's seats in id order before the checkout row: expiring writers hold the seat and then retire

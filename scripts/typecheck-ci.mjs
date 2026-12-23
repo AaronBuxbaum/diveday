@@ -3,10 +3,14 @@ import { fileURLToPath } from "node:url";
 import { e2eBuildEnv } from "./e2e-build-env.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
-/** Keep the full app checker in Next's required build; otherwise generate then check here. */
+/** Next's required build owns the full app check; the worker and the stricter product programs run here. */
 export function typecheckCI(run = runBounded, buildChecksApp = false) {
   const commands = buildChecksApp
-    ? [["exec", "tsc", "--noEmit", "-p", "src/worker"]]
+    ? [
+        ["exec", "next", "typegen"],
+        ["exec", "tsc", "--noEmit", "-p", "src/worker"],
+        ["typecheck:product"],
+      ]
     : [["exec", "next", "typegen"], ["typecheck"]];
   for (const args of commands) {
     const result = run("pnpm", args, {

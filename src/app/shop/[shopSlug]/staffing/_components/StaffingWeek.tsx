@@ -424,12 +424,12 @@ export function StaffingWeek({
   const dayFaces = weekDayFaces(week.days, locale);
   // Below desktop the week is a calendar strip with one day opened under it.
   const perDay = dayFaces.map((day, index) => {
-    const rows = week.people
-      .map((person) => ({ person, cell: person.days[index] }))
-      .filter(
-        ({ cell }) =>
-          cell && (cell.shifts.length > 0 || cell.crewing.length > 0 || cell.away.length > 0),
-      );
+    const rows = week.people.flatMap((person) => {
+      const cell = person.days[index];
+      return cell && (cell.shifts.length > 0 || cell.crewing.length > 0 || cell.away.length > 0)
+        ? [{ person, cell }]
+        : [];
+    });
     const gaps = week.gapDays[index]?.gaps ?? [];
     const count = (pick: (cell: (typeof rows)[number]["cell"]) => number) =>
       rows.reduce((sum, { cell }) => sum + pick(cell), 0);

@@ -22,6 +22,7 @@ import {
   prepareDiveSiteCreaturesImport,
   prepareDiveSiteImport,
 } from "@/features/sites/dive-sites";
+import { firstRow } from "@/lib/platform/must-exist";
 import { MAX_IMPORT_BYTES } from "@/lib/records/import";
 import { mapImportColumns, parseImportColumnMapping } from "@/lib/records/import-column-mapping";
 
@@ -73,7 +74,7 @@ export const reviewExistingImportAction = defineAnswer({
       mapped.push({ csv: result.csv, type });
     }
     if (kind === "gear") {
-      const prepared = prepareGearImport(mapped[0].csv);
+      const prepared = prepareGearImport(firstRow(mapped, "the gear file").csv);
       if (prepared.fatal) return { error: prepared.fatal };
       if (!commit) return { rows: [await previewGearImport(db, session.user.shopId, prepared)] };
       const summary = await commitGearImport(
@@ -101,17 +102,16 @@ export const reviewExistingImportAction = defineAnswer({
     }
     const sites = mapped.filter((file) => file.type === "sites");
     const creatures = mapped.filter((file) => file.type === "creatures");
-    if (sites.length !== 1 || creatures.length > 1) return { error: "wrong_files" };
+    const [siteFile] = sites;
+    const [creatureFile] = creatures;
+    if (!siteFile || sites.length !== 1 || creatures.length > 1) return { error: "wrong_files" };
     const prepared = prepareDiveSiteImport(
-      sites[0].csv,
+      siteFile.csv,
       await diveSitePhotoUrlsHeldByShop(db, session.user.shopId),
     );
-    const guide = creatures.length ? prepareDiveSiteCreaturesImport(creatures[0].csv) : undefined;
+    const guide = creatureFile ? prepareDiveSiteCreaturesImport(creatureFile.csv) : undefined;
     if (prepared.fatal || guide?.fatal)
       return { error: prepared.fatal ?? guide?.fatal ?? "invalid_mapping" };
-    const rows = mapped.map((file) =>
-      file.type === "sites" ? prepared.rows : (guide?.rows ?? []),
-    );
     if (!commit) {
       const siteRows = await previewDiveSiteImport(db, session.user.shopId, prepared);
       return {
@@ -142,8 +142,8 @@ export const reviewExistingImportAction = defineAnswer({
         guides: summary.guides,
         creaturesSkipped: summary.creaturesSkipped.length,
       },
-      rows: mapped.map((file, index) =>
-        rows[index].map((row) => {
+      rows: mapped.map((file) =>
+        (file.type === "sites" ? prepared.rows : (guide?.rows ?? [])).map((row) => {
           const refusal = (file.type === "sites" ? summary.skipped : summary.creaturesSkipped).find(
             (skipped) => skipped.rowNumber === row.rowNumber,
           );

@@ -32,6 +32,7 @@ import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import type { DiveSiteDifficulty } from "@/lib/sites/dive-site-difficulty";
+import { primaryLanguage } from "@/lib/text/primary-language";
 import { tripPrimarySiteId } from "./trip-primary-site";
 import { notRehearsal } from "./trips-live";
 import {
@@ -209,7 +210,7 @@ export async function bookedDiverLanguages(
   // Each diver with the language they read, so the crew note can name them
   //. The codes alone are `[...new Set(languages)]`.
   return rows.flatMap((row) =>
-    row.locale === null ? [] : [{ name: row.name, language: row.locale.split("-")[0] }],
+    row.locale === null ? [] : [{ name: row.name, language: primaryLanguage(row.locale) }],
   );
 }
 

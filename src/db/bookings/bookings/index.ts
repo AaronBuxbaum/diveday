@@ -6,7 +6,7 @@
  * | --- | --- |
  * | `types.ts` | the request, outcome and refusal shapes |
  * | `create.ts` | the booking doors: one seat, a party, a seat added to a party, a walk-in |
- * | `seat-write.ts` | the capacity transaction under the trip lock: the seat row, its person, its gate |
+ * | `seat-write.ts`, `walk-in.ts` | the capacity transaction under the trip lock: the seat row, its person, its gate |
  * | `course-seats.ts` | course student caps and the trip-admission read |
  * | `packages.ts` | dive-package coverage settled and released with a seat |
  * | `reads.ts` | small reads of one booking |

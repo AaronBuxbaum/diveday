@@ -1,4 +1,5 @@
 "use client";
+import { offlineSnapshotTokenClaims } from "@/lib/boarding/offline-manifest-events";
 import {
   isOfflineManifestExpired,
   OFFLINE_MANIFEST_MAX_RETENTION_MS,
@@ -10,7 +11,6 @@ import {
   type OfflineMedicalAlertsSavedBy,
   type OfflineRollCallEvent,
   offlineManifestExpiresAt,
-  offlineSnapshotTokenClaims,
   pendingOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
 import {

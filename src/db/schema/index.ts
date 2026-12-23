@@ -23,6 +23,7 @@ export * from "./checkout-bookings";
 export * from "./computer-dives";
 export * from "./conservation";
 export * from "./core";
+export * from "./course-elearning-codes";
 export * from "./course-forms";
 export * from "./courses";
 export * from "./crew";

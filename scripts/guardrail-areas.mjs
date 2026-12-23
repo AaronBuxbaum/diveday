@@ -83,7 +83,7 @@ const RULE_FILES = [
     /^scripts\/(?:ci-merge-verdict|risk-card|guardrail-areas)\.mjs$/,
   ],
   ["lint", "a lint rule", /^(?:biome\.json|scripts\/lint-rules\/.*)$/],
-  ["types", "the type checker's settings", /^tsconfig\.json$/],
+  ["types", "the type checker's settings", /^(?:src\/worker\/)?tsconfig(?:\.product)?\.json$/],
   [
     "test-config",
     "a test or build setting",

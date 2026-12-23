@@ -79,10 +79,10 @@ export function separateShopAnchor<T extends { id: string }>(
   const clearOf = (a: { x: number; y: number }, b: { x: number; y: number }) =>
     (a.x - b.x) ** 2 + (a.y - b.y) ** 2 >= MAP_CLUSTER_GRID_SIZE ** 2;
 
-  for (let index = 0; index < groups.length; index += 1) {
+  for (const [index, group] of groups.entries()) {
     const anchor = anchors[index];
     if (!anchor || clearOf(anchor, shop)) continue;
-    const representative = groups[index].find((pin) => {
+    const representative = group.find((pin) => {
       const point = positions.get(pin.id);
       return (
         point &&
@@ -95,7 +95,7 @@ export function separateShopAnchor<T extends { id: string }>(
     });
     // The elevated shop landmark remains visible even for coincident sites.
     if (!representative) continue;
-    resolved[index] = [representative, ...groups[index].filter((pin) => pin !== representative)];
+    resolved[index] = [representative, ...group.filter((pin) => pin !== representative)];
     anchors[index] = positions.get(representative.id);
   }
 

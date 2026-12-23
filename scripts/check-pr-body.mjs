@@ -2,15 +2,7 @@
 // A pull request that touches a safety-critical or security-sensitive path names, in its
 // body's "Reviews launched" section, the reviewer agent that path needs.
 //
-// AGENTS.md says the reviewer agents are "launched, never skipped": `dive-domain-expert` for
-// manifests, roll call, readiness, cert gating, medical flags and erasure; `security-reviewer`
-// for auth, tokens, personal or medical data, and export/import. Nothing checked it. Between
-// 2026-10-07 and 2026-10-10, 17 of 85 merged pull requests mentioned a reviewer anywhere, while
-// `src/lib/boarding/manifests.ts`, `src/features/bookings/seat-diver.ts` and the course-form seal all changed. A launch
-// that is not written down cannot be told from one that never happened, so the body is where
-// it is recorded (`.github/pull_request_template.md`), and this reads it.
-//
-// It checks that the reviewer is *named* with an answer — "launched" and what it found, or "not
+// Why it exists: docs/agents/repo-checks/pr-body.md. It checks that the reviewer is *named* with an answer — "launched" and what it found, or "not
 // needed because …" with a reason — never the quality of the review. A reason is a human's to
 // judge; "yes" or "n/a" is not one.
 //
@@ -20,7 +12,9 @@
 // tracker is read through scripts/tracker.mjs; when GitHub cannot answer, that half is skipped
 // with a warning, never failed.
 //
-// CI runs it in the safeguards job on every pull request event, with the body read live (so an
+// A receipt of the review answers on its own: the line under "Reviews launched" is then a courtesy.
+//
+// CI runs it in the `Reviews` job on every pull request event, with the body read live (so an
 // edit counts on the next run) or from the event payload, and the diff against the base:
 //
 //   node scripts/check-pr-body.mjs --body-file <path> --base <sha> [--head <branch>] [--pr <n>]
@@ -385,9 +379,15 @@ export function receiptLineProblems(section, receipts, onBranch, isOlder) {
   return problems;
 }
 
+/** Whether a receipt that counts for this branch shows `agent` ran. */
+export function reviewReceived(agent, receipts, onBranch, isOlder) {
+  return receiptsFor(agent, receipts ?? [], onBranch, isOlder).accepted.length > 0;
+}
+
 /**
  * Every problem with this body for this diff, as sentences. Empty means it passes. With
- * `receipts`, a "launched" line also needs a receipt `receiptsFor` accepts.
+ * `receipts`, a "launched" line also needs a receipt `receiptsFor` accepts, and such a receipt
+ * answers with no line at all.
  */
 export function bodyProblems({ body, files, receipts, onBranch = () => false, isOlder }) {
   const problems = [];
@@ -406,6 +406,7 @@ export function bodyProblems({ body, files, receipts, onBranch = () => false, is
   if (needed.length === 0) return problems;
   const section = reviewsSection(body);
   for (const review of needed) {
+    if (reviewReceived(review.agent, receipts, onBranch, isOlder)) continue;
     const answered = review.framings
       ? framedReviewsAnswered(section, review.agent, review.framings)
       : reviewAnswered(section, review.agent);

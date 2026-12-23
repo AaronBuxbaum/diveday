@@ -89,6 +89,8 @@ export function TripHeader({
   // included, so the hero never shows a lower price than the form.
   const perDiverPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const multiDay = meetingDays.length > 1;
+  const [firstDay] = meetingDays;
+  const lastDay = meetingDays.at(-1);
   const otherSeatPrices = otherSeatPriceLines(trip, currency, locale, t);
   // The header opens the column, with no margin of its own above it: the page stands in the public
   // pages' frame, and the staff preview bar keeps its own `mb-6`. A wrapping `mt-4` put the eyebrow
@@ -109,18 +111,14 @@ export function TripHeader({
         : {})}
       meta={
         <>
-          {multiDay ? (
+          {multiDay && firstDay && lastDay ? (
             // A multi-day departure leads with its whole span, then names every day.
             <>
               <p className="text-lg font-medium">
                 {t("trip.meetingDaysSummary", {
                   count: meetingDays.length,
-                  first: formatShortDate(meetingDays[0].startsAt, locale, shop.timezone),
-                  last: formatShortDate(
-                    meetingDays[meetingDays.length - 1].startsAt,
-                    locale,
-                    shop.timezone,
-                  ),
+                  first: formatShortDate(firstDay.startsAt, locale, shop.timezone),
+                  last: formatShortDate(lastDay.startsAt, locale, shop.timezone),
                 })}
               </p>
               <ol className="mt-2 space-y-0.5 text-sm text-muted">

@@ -1,5 +1,5 @@
 import type { AppDb, AppTransaction } from "@/db/client";
-import { heldForSeatByCheckout } from "@/db/money/checkouts";
+import { heldForSeatByCheckout } from "@/db/money/checkout-shares";
 import {
   idempotencyKeyFor,
   markPaymentOperationUnanswered,
@@ -14,7 +14,7 @@ import {
   type BookingRefundDecision,
   claimBookingRefund,
   countCheckoutRefund,
-} from "./cancellation";
+} from "./refund-claim";
 
 type StillHeld = { amountCents: number; providerRef: string };
 

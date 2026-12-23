@@ -1,3 +1,5 @@
+import { mustExist } from "@/lib/platform/must-exist";
+
 /**
  * **The sheets a document actually holds**: the packets that resolved to something, given one
  * settled result per departure asked for, so a departure deleted mid-request drops out instead of
@@ -8,6 +10,8 @@ export function keptSheets<T>(
   ids: readonly string[],
 ): { id: string; packet: T }[] {
   return results.flatMap((result, index) =>
-    result.status === "fulfilled" && result.value ? [{ id: ids[index], packet: result.value }] : [],
+    result.status === "fulfilled" && result.value
+      ? [{ id: mustExist(ids[index], "a departure for every sheet"), packet: result.value }]
+      : [],
   );
 }
