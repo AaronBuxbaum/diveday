@@ -1,4 +1,11 @@
-import { expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+
+export async function refuseToKeepStorage(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    if (typeof StorageManager === "undefined") return;
+    StorageManager.prototype.persist = () => Promise.resolve(false);
+  });
+}
 
 export async function offlineStorageAnswered(page: Page): Promise<void> {
   await expect.poll(() => offlineStorageAnswer(page)).toMatch(/^(?:granted|refused|unsupported)$/);
