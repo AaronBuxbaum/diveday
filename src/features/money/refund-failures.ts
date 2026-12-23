@@ -182,7 +182,11 @@ async function reverseOnOrder(
       })
       .where(eq(orders.id, current.id));
     await recordOrderCollection(tx, current.shopId, current.id, true);
-    if (current.bookingId) {
+    if (
+      // mutation-ok: a null booking matches no row, and the call inside is drilled
+      current.bookingId &&
+      !(await hasUndrawnSettlementHold(tx, current.shopId, { orderId: current.id }))
+    ) {
       const seat = await getBookingPayment(tx, current.shopId, current.bookingId);
       const manualHeldCents = seat?.provider === "mixed" ? seat.manualHeldCents : 0;
       const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
@@ -361,7 +365,7 @@ async function reverseOnCheckout(
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&
         (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything) &&
-        !(await hasUndrawnSettlementHold(tx, current.shopId, current.id))
+        !(await hasUndrawnSettlementHold(tx, current.shopId, { checkoutId: current.id }))
       ) {
         await setBookingPayment(tx, {
           shopId: current.shopId,
