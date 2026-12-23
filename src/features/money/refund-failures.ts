@@ -283,7 +283,7 @@ async function lastReceiptStatus(tx: AppTransaction, shopId: string, bookingId: 
       ),
     )
     .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
-    .limit(1);
+    .limit(1); // mutation-ok: only the first row is read
   return receipt?.status;
 }
 
