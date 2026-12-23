@@ -25,6 +25,7 @@ import { PAYMENT_METHOD_WORDS, PAYMENT_STATUS_WORDS } from "./payment-words";
 export type PaymentStatus =
   | "unpaid"
   | "deposit_paid"
+  | "extras_paid"
   | "paid"
   | "partly_refunded"
   | "waived"
@@ -122,9 +123,15 @@ export function PaymentStatusControl({
     (mark.manualHeldCents ?? 0) > 0 &&
     allowedStatuses.includes("refunded");
   const showRefund =
-    (optimisticStatus === "paid" || optimisticStatus === "deposit_paid") && refundNote;
+    (optimisticStatus === "paid" ||
+      optimisticStatus === "deposit_paid" ||
+      optimisticStatus === "extras_paid") &&
+    refundNote;
   const showPackage =
-    (optimisticStatus === "unpaid" || optimisticStatus === "deposit_paid") && packageNote;
+    (optimisticStatus === "unpaid" ||
+      optimisticStatus === "deposit_paid" ||
+      optimisticStatus === "extras_paid") &&
+    packageNote;
   return (
     <form
       action={(formData) => {
@@ -174,8 +181,14 @@ export function PaymentStatusControl({
                   value === status ||
                   (allowedStatuses.includes(value) &&
                     paymentTransitionAllowed(
-                      { status, provider: null },
-                      { status: value, takesNewMoney: MONEY_STATUSES.includes(value) },
+                      {
+                        status: status === "extras_paid" ? "deposit_paid" : status,
+                        provider: null,
+                      },
+                      {
+                        status: value === "extras_paid" ? "deposit_paid" : value,
+                        takesNewMoney: MONEY_STATUSES.includes(value),
+                      },
                       "hand",
                     ) &&
                     (!mark.handMarkRefused ||

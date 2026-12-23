@@ -224,6 +224,7 @@ and run the command again.
 | H-20261220-percent-fee-in-shop-currency | Implemented | 2026-12-19 | In which money is a non-dollar shop's percent fee billed? |
 | H-20261220-reply-keywords-by-text | Implemented | 2026-12-20 | May a texted C cancel a seat? |
 | H-20261220-text-owners-missing-diver | Implemented | 2026-12-19 | Does a missing-diver alarm ring the owners' phones? |
+| H-20261223-base-fee-per-currency | Implemented | 2026-12-23 | What is the percent plan's monthly base fee in a currency other than dollars? |
 
 <!-- human-decision-index:end -->
 

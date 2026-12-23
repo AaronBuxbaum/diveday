@@ -4,6 +4,7 @@ import { bookingRecipient } from "@/db/bookings/booking-address";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { settledPartyPayment } from "@/db/money/checkouts";
+import { paidOnlyExtras } from "@/db/money/seat-fare";
 import {
   bookingPayments,
   bookings,
@@ -138,6 +139,7 @@ async function sendStoredBookingConfirmation(
         course: courses,
         /** Who took the money, when anyone has: "stripe" is a card checkout. */
         paymentProvider: bookingPayments.provider,
+        paidOnlyExtras,
       })
       .from(bookings)
       .innerJoin(
@@ -254,7 +256,7 @@ async function sendStoredBookingConfirmation(
           trip: row.trip,
           course: row.course,
           participantType: row.booking.participantType,
-          chargesOnline: row.paymentProvider === "stripe",
+          chargesOnline: row.paymentProvider === "stripe" && !row.paidOnlyExtras,
           origin,
           // What the party's card checkout settled, for the lead.
           partyPaid:

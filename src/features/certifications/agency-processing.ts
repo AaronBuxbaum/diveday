@@ -12,7 +12,10 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
-import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
+import {
+  isProcessingAgency,
+  type ProcessingQuery,
+} from "@/lib/certifications/cert-check-extension";
 import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
@@ -56,22 +59,23 @@ function lastCourseDayOrEarlierTap(card: SessionIssuedCard, timezone: string) {
   return tappedOn < lastDay ? tappedOn : lastDay;
 }
 
-/** Every word of the name goes across, since this becomes a PADI record; the staffer corrects the split. */
+/** Every word of the name goes across, since this becomes the agency's record; the staffer corrects the split. */
 export function processingQuery(
   card: SessionIssuedCard,
   student: { fullName: string; dateOfBirth: string | null; email: string | null },
   shop: { padiChecksEnabled: boolean; timezone: string },
 ): ProcessingQuery | null {
-  if (card.agency !== "padi" || card.processedAt || !agencyCheckOffered("padi", shop)) return null;
+  if (!isProcessingAgency(card.agency) || card.processedAt) return null;
+  if (!agencyCheckOffered(card.agency, shop)) return null;
   const [firstName, ...rest] = student.fullName.trim().split(/\s+/);
   if (!firstName) return null;
   return {
-    agency: "padi",
+    agency: card.agency,
     firstName,
     lastName: rest.join(" "),
     birthDate: student.dateOfBirth,
     email: student.email?.trim() || null,
-    certifiedOn: lastCourseDayOrEarlierTap(card, shop.timezone),
+    certifiedOn: card.agency === "padi" ? lastCourseDayOrEarlierTap(card, shop.timezone) : null,
   };
 }
 

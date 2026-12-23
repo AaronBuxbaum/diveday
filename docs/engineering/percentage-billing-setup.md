@@ -44,8 +44,9 @@ Use test-mode fixtures only. Do not run the setup against live accounts as part 
   unreported. One in another currency than the shop's subscription (a shop that changed currency
   after subscribing, or a subscription Stripe has not named a currency for) is logged as
   `pricing_close.subscription_currency_mismatch` for a person and never converted.
-- The percent plan's base fee is a dollar amount, and a subscription holds one currency, so a
-  non-USD shop whose terms carry a base fee cannot check out until a per-currency base fee exists.
+- The percent plan's base fee is set in dollars and sold in the shop's currency at a fixed rate,
+  rounded (H-20261223-base-fee-per-currency). With `PRICING_MONTHLY_CENTS=2900`, a EUR shop's
+  Billing page and Checkout both show €27, and a JPY shop's both show ¥4,700.
 - Missing exact settlement totals, missing enabled-tax evidence and contradictory totals hold
   the affected checkout, not the month: the close leaves it out and lists it in the statement's
   `held_checkouts`, and its amount is billed in the first close after its evidence is recorded; only

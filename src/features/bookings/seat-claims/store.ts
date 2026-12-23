@@ -1,15 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getViewSelectedFields,
-  isNotNull,
-  isNull,
-  ne,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
@@ -25,11 +14,11 @@ import {
 import { partySeatGoesWithLead, tripAdmissionFor } from "@/db/bookings/bookings";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { paidOnlyExtras } from "@/db/money/seat-fare";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation, unshownOrder } from "@/db/platform/query-helpers";
-import { asInteger } from "@/db/platform/sql-values";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookingPayments,
   bookings,
@@ -45,7 +34,6 @@ import {
   trips,
   tripsWithDeleted,
   waiverRecords,
-  waiverTemplates,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
@@ -53,6 +41,7 @@ import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
+import { currentWaiverGenerationColumn } from "@/db/waivers/waivers-templates";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { hasArrived } from "@/lib/boarding/presence";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
@@ -61,6 +50,7 @@ import type { ParticipantType } from "@/lib/bookings/participant-types";
 import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
 import { seatListPriceCents } from "@/lib/money/deposits";
+import { paymentStanding } from "@/lib/money/payment-status";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { trackEvent } from "@/lib/platform/analytics";
@@ -541,18 +531,11 @@ export async function issuePartySeatClaims(
         riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       waiver: WAIVER_STATE_COLUMNS,
-      // In the same statement: no extra round trip on a page the render-cost ratchet counts.
-      generation: sql`(${db
-        .select({ materialGeneration: waiverTemplates.materialGeneration })
-        .from(waiverTemplates)
-        .where(and(eq(waiverTemplates.shopId, input.shopId), isNull(waiverTemplates.deletedAt)))
-        .orderBy(...unshownOrder(desc(waiverTemplates.createdAt), desc(waiverTemplates.id)))
-        .limit(1)})`
-        .mapWith(asInteger)
-        .nullable(),
+      generation: currentWaiverGenerationColumn(db, input.shopId),
       leadTripId: partyLead.tripId,
       course: courses,
       paymentStatus: bookingPayments.status,
+      paidOnlyExtras,
     })
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
@@ -619,7 +602,7 @@ export async function issuePartySeatClaims(
     });
     seats.push({
       bookingId: row.booking.id,
-      paymentStatus: row.paymentStatus,
+      paymentStatus: paymentStanding(row.paymentStatus, row.paidOnlyExtras),
       seatPriceCents: seatListPriceCents(row.trip, row.course, row.booking.participantType),
       groupHoldUntil: row.booking.groupHoldUntil,
       groupHoldExpired: row.booking.groupHoldExpiredAt !== null,

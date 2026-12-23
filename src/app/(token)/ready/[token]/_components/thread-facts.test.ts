@@ -62,6 +62,11 @@ describe("readyThreadFacts", () => {
     expect(unpriced.amountDueText).toBeNull();
   });
 
+  it("quotes what is left of the fare where an invoice paid part of it", () => {
+    const facts = readyThreadFacts(data({ depositBalanceCents: 12_500 }), true, ENGLISH);
+    expect(facts.amountDueText).toBe("$125.00");
+  });
+
   it("names the rung the departure demands", () => {
     expect(readyThreadFacts(data(), true, ENGLISH).requiredLevel).toBe("advanced_open_water");
   });
