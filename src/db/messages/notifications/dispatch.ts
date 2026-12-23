@@ -39,11 +39,19 @@ import { withShopSender } from "./send";
 
 export async function dispatchQueuedRetry(
   db: AppDb,
-  claimed: typeof notificationSendQueue.$inferSelect,
-  notification: Notification,
-  provider: NotificationProvider,
-  senders: Map<string, NotificationSender | undefined>,
-  now: Date,
+  {
+    claimed,
+    notification,
+    provider,
+    senders,
+    now,
+  }: {
+    claimed: typeof notificationSendQueue.$inferSelect;
+    notification: Notification;
+    provider: NotificationProvider;
+    senders: Map<string, NotificationSender | undefined>;
+    now: Date;
+  },
 ): Promise<{
   delivery: NotificationDelivery;
   suppressed: boolean;

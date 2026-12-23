@@ -73,12 +73,10 @@ async function payDeposit(gearCents = 0) {
     stripe().provider,
   );
   if (!started.ok) throw new Error(started.reason);
-  await markCheckoutPaidBySessionId(
-    ctx.db,
-    started.checkout.stripeSessionId,
-    undefined,
-    started.checkout.totalCents,
-  );
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: started.checkout.stripeSessionId,
+    settledTotalCents: started.checkout.totalCents,
+  });
   advanceClock();
 }
 
@@ -167,7 +165,10 @@ describe("paying the rest online", () => {
     ]);
     expect(started.checkout).toMatchObject({ isDeposit: false, totalCents: BALANCE });
 
-    await markCheckoutPaidBySessionId(ctx.db, started.checkout.stripeSessionId, undefined, BALANCE);
+    await markCheckoutPaidBySessionId(ctx.db, {
+      stripeSessionId: started.checkout.stripeSessionId,
+      settledTotalCents: BALANCE,
+    });
     expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
       status: "paid",
       amountCents: PRICE,

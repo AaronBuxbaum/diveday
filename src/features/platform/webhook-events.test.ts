@@ -115,7 +115,7 @@ describe("claimStripeWebhookEvent", () => {
 
     // First delivery: claimed, so the route would call the real handler.
     expect(await claimStripeWebhookEvent(db, event)).toBe(true);
-    await markCheckoutPaidBySessionId(db, stripeSessionId, "acct_test");
+    await markCheckoutPaidBySessionId(db, { stripeSessionId, expectedAccountId: "acct_test" });
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({ status: "paid" });
 
     // A human refunds the booking by hand between deliveries.
@@ -133,7 +133,8 @@ describe("claimStripeWebhookEvent", () => {
     const claimedAgain = await claimStripeWebhookEvent(db, event);
     expect(claimedAgain).toBe(false);
     // Mirrors what `POST /api/webhooks/stripe` does with the same `claimed` result.
-    if (claimedAgain) await markCheckoutPaidBySessionId(db, stripeSessionId, "acct_test");
+    if (claimedAgain)
+      await markCheckoutPaidBySessionId(db, { stripeSessionId, expectedAccountId: "acct_test" });
 
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({
       status: "refunded",
@@ -222,7 +223,7 @@ describe("releaseStripeWebhookEventClaim", () => {
 
     // Stripe retries the 5xx delivery; this time the handler runs to completion.
     expect(await claimStripeWebhookEvent(db, event)).toBe(true);
-    await markCheckoutPaidBySessionId(db, stripeSessionId, "acct_test");
+    await markCheckoutPaidBySessionId(db, { stripeSessionId, expectedAccountId: "acct_test" });
     expect(await getBookingPayment(db, shop.id, bookingId)).toMatchObject({ status: "paid" });
   });
 });

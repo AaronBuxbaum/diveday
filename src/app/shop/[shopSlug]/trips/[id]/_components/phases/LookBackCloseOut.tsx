@@ -24,7 +24,7 @@ export async function LookBackCloseOut({
   const [view, rentalsOut, incidents, flySafe] = await Promise.all([
     readManifestView({ ...context, shopSlug: shop.slug, tripId, locale, t }),
     cancelled ? [] : listTripUnitsToCheckIn(db, shop.id, tripId),
-    listTripIncidentReports(db, shop.id, tripId, session.user.personId),
+    listTripIncidentReports(db, { shopId: shop.id, tripId, viewerPersonId: session.user.personId }),
     listFlySafeFollowUps(db, { shopId: shop.id, tripId }),
   ]);
   const standing = view.status === "ready" ? waterStandingOf(view) : null;

@@ -7,6 +7,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
 /** Today's `crew_away` row, apart from `today.test.ts`. */
@@ -52,14 +53,7 @@ describe("crew rostered while away", () => {
     });
     expect(saved.ok).toBe(true);
 
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter(
       (action) => action.kind === "crew_away" && action.departure?.tripId === trip.id,
     );
@@ -84,14 +78,7 @@ describe("crew rostered while away", () => {
         actorPersonId: owner.id,
       }),
     ).toBe("saved");
-    const after = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const after = await getTodayWork(db, unfilteredToday(shop));
     expect(
       after.actions.filter(
         (action) => action.kind === "crew_away" && action.departure?.tripId === trip.id,
@@ -100,14 +87,13 @@ describe("crew rostered while away", () => {
 
     // Not a course session, so it is not on "Your sessions"; the row is the
     // reader's own lead instead. A session the reader teaches carries the days.
-    const own = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      instructor.id,
-      staffTranslator("en-US"),
-    );
+    const own = await getTodayWork(db, {
+      shopId: shop.id,
+      shopSlug: shop.slug,
+      clock: shopClock(shop),
+      personId: instructor.id,
+      t: staffTranslator("en-US"),
+    });
     expect(own.crewedTripIds).toContain(trip.id);
     for (const session of own.crewedSessions) {
       expect(Array.isArray(session.away)).toBe(true);

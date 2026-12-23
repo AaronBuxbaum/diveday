@@ -10,12 +10,21 @@ import type { Boat, BoatPapersInput } from "./store";
  */
 export async function editBoat(
   db: AppDb,
-  shopId: string,
-  boatId: string,
-  name: string,
-  capacity: number,
-  description: string | null = null,
-  papers?: BoatPapersInput,
+  {
+    shopId,
+    boatId,
+    name,
+    capacity,
+    description = null,
+    papers,
+  }: {
+    shopId: string;
+    boatId: string;
+    name: string;
+    capacity: number;
+    description?: string | null;
+    papers?: BoatPapersInput;
+  },
 ): Promise<Boat | null> {
   const [boat] = await db
     .update(boats)

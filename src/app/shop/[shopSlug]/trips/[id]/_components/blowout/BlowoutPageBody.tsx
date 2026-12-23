@@ -57,7 +57,7 @@ export async function BlowoutPageBody({
   const { db, shop, session } = await requireShopSurface(shopSlug);
   const [locale, page] = await Promise.all([
     requestLocale(shop.defaultLocale),
-    getBlowoutPage(db, shop.id, tripId, session.user.personId),
+    getBlowoutPage(db, { shopId: shop.id, tripId, personId: session.user.personId }),
   ]);
   if (!page) notFound();
   const {

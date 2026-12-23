@@ -200,7 +200,7 @@ describe("publicRouteLookup", () => {
   /** Cancelled and unlisted departures are the page's to decline; the edge cannot see the reader. */
   it("never refuses a departure still on the board, whatever the page will make of it", async () => {
     const cancelled = await aDeparture();
-    await setTripStatus(ctx.db, ctx.shop.id, cancelled, "cancelled");
+    await setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId: cancelled, status: "cancelled" });
     const unlisted = await aDeparture({ isPrivate: true });
 
     for (const tripId of [cancelled, unlisted]) {

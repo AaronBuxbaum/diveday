@@ -51,14 +51,20 @@ async function departure(db: AppDb, shopId: string, boatId: string | null, start
 }
 
 async function paperedBoat(db: AppDb, shopId: string) {
-  return createBoat(db, shopId, "Snapshot Hull", 12, null, {
-    certifiedPassengers: 12,
-    certifiedTotalPersons: 15,
-    coiExpiresOn: "2027-05-01",
-    // Lapsed before the departure day: the notice the log must keep.
-    inspectionDueOn: "2026-10-01",
-    registrationExpiresOn: null,
-    insuranceExpiresOn: null,
+  return createBoat(db, {
+    shopId,
+    name: "Snapshot Hull",
+    capacity: 12,
+    description: null,
+    papers: {
+      certifiedPassengers: 12,
+      certifiedTotalPersons: 15,
+      coiExpiresOn: "2027-05-01",
+      // Lapsed before the departure day: the notice the log must keep.
+      inspectionDueOn: "2026-10-01",
+      registrationExpiresOn: null,
+      insuranceExpiresOn: null,
+    },
   });
 }
 
@@ -143,16 +149,22 @@ describe("captureDepartureBoatSafety", () => {
 
   it("keeps the boat's radio identity as the emergency card printed it (records review S1)", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Radio Hull", 12, null, {
-      certifiedPassengers: null,
-      certifiedTotalPersons: null,
-      coiExpiresOn: null,
-      inspectionDueOn: null,
-      registrationExpiresOn: null,
-      insuranceExpiresOn: null,
-      callSign: "WDM2201",
-      mmsi: "338055502",
-      workingChannel: "68",
+    const boat = await createBoat(db, {
+      shopId: shop.id,
+      name: "Radio Hull",
+      capacity: 12,
+      description: null,
+      papers: {
+        certifiedPassengers: null,
+        certifiedTotalPersons: null,
+        coiExpiresOn: null,
+        inspectionDueOn: null,
+        registrationExpiresOn: null,
+        insuranceExpiresOn: null,
+        callSign: "WDM2201",
+        mmsi: "338055502",
+        workingChannel: "68",
+      },
     });
     const trip = await departure(db, shop.id, boat.id);
     expect(await captureDepartureBoatSafety(db, shop.id, trip.id, BEFORE)).toBe("captured");
@@ -364,7 +376,11 @@ describe("captureDepartureBoatSafety", () => {
   it("never rewrites kept sailed evidence with a later offline tap against a changed hull", async () => {
     const { db, shop } = ctx;
     const boat = await paperedBoat(db, shop.id);
-    const replacement = await createBoat(db, shop.id, "Replacement Hull", 12);
+    const replacement = await createBoat(db, {
+      shopId: shop.id,
+      name: "Replacement Hull",
+      capacity: 12,
+    });
     const startsAt = new Date(nowMs() - 4 * 3_600_000);
     const trip = await departure(db, shop.id, boat.id, startsAt);
     const firstTap = new Date(startsAt.getTime() - 10 * 60_000);

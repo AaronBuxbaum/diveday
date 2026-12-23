@@ -35,7 +35,7 @@ it("settles a departure the return buffer still calls still out, once the crew t
     .returning();
   if (!trip) throw new Error("fixture trip insert returned no row");
 
-  const before = await getDayCloseout(db, shop.id, shop.timezone);
+  const before = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
   expect(before.departures.find((d) => d.tripId === trip.id)?.status).toBe("still_out");
 
   const tap = await recordTripStage(db, {
@@ -46,6 +46,6 @@ it("settles a departure the return buffer still calls still out, once the crew t
   });
   if (!tap.ok) throw new Error(`stage refused: ${tap.reason}`);
 
-  const after = await getDayCloseout(db, shop.id, shop.timezone);
+  const after = await getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone });
   expect(after.departures.find((d) => d.tripId === trip.id)?.status).toBe("all_home");
 });

@@ -66,7 +66,11 @@ describe("trip conservation records", () => {
         fact: { ...fact, kind: "line_m", quantity: 12 },
       }),
     ).toEqual({ ok: true });
-    const panel = await getTripConservationPanel(db, shop.id, trip.id, input.personId);
+    const panel = await getTripConservationPanel(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: input.personId,
+    });
     expect(panel?.editable).toBe(true);
     expect(panel?.rows).toHaveLength(2);
     const row = panel?.rows.find((r) => r.kind === "litter_kg");
@@ -105,7 +109,13 @@ describe("trip conservation records", () => {
     await recordTripConservation(db, input);
     await db.update(shops).set({ conservationEnabled: false }).where(eq(shops.id, shop.id));
     expect(await tripConservationFacts(db, shop.id, trip.id)).toEqual([]);
-    expect(await getTripConservationPanel(db, shop.id, trip.id, input.personId)).toBeNull();
+    expect(
+      await getTripConservationPanel(db, {
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: input.personId,
+      }),
+    ).toBeNull();
     expect(await recordTripConservation(db, input)).toEqual({ ok: false, reason: "unavailable" });
     await db.update(shops).set({ conservationEnabled: true }).where(eq(shops.id, shop.id));
     expect(await tripConservationFacts(db, shop.id, trip.id)).toHaveLength(1);
@@ -158,7 +168,11 @@ describe("trip conservation records", () => {
   it("does not publish rehearsal facts or let another trip edit a record", async () => {
     const { db, shop, trip, input } = await fixture();
     await recordTripConservation(db, input);
-    const panel = await getTripConservationPanel(db, shop.id, trip.id, input.personId);
+    const panel = await getTripConservationPanel(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: input.personId,
+    });
     const row = panel?.rows[0];
     if (!row) throw new Error("expected conservation fact");
     const other = await createTrip(db, {
@@ -188,7 +202,11 @@ describe("trip conservation records", () => {
 it("undo restores only the exact deleted revision and rechecks the feature switch", async () => {
   const { db, shop, trip, input } = await fixture();
   await recordTripConservation(db, input);
-  const panel = await getTripConservationPanel(db, shop.id, trip.id, input.personId);
+  const panel = await getTripConservationPanel(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: input.personId,
+  });
   const row = panel?.rows[0];
   if (!row) throw new Error("Expected recorded conservation fact");
   await recordTripConservation(db, {
@@ -227,7 +245,11 @@ it("keeps lionfish counts distinct through correction, deletion, restoration and
     await recordTripConservation(db, { ...input, fact: { ...lionfish, quantity: 1.5 } }),
   ).toEqual({ ok: false, reason: "invalid" });
   expect(await recordTripConservation(db, { ...input, fact: lionfish })).toEqual({ ok: true });
-  const panel = await getTripConservationPanel(db, shop.id, trip.id, input.personId);
+  const panel = await getTripConservationPanel(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: input.personId,
+  });
   const row = panel?.rows[0];
   if (!row) throw new Error("Expected lionfish record");
   expect(

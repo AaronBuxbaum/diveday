@@ -205,24 +205,25 @@ export function CourseAdmission({
   );
 }
 
+type HeroDateAsk = {
+  sessions: readonly CourseSession[];
+  shopSlug: string;
+  shop: { timezone: string; waitlistEnabled: boolean };
+  locale: string;
+  t: DiverTranslator;
+};
+
 /** The dates panel's featured session, brought into the opening (principle 10). */
-export function courseHeroDate(
-  sessions: readonly CourseSession[],
-  shopSlug: string,
-  timezone: string,
-  locale: string,
-  t: DiverTranslator,
-  waitlistOn = true,
-) {
+export function courseHeroDate({ sessions, shopSlug, shop, locale, t }: HeroDateAsk) {
   const next = firstBookableCourseSession(sessions);
   if (!next) return null;
   const full = isFull(next);
   return {
     label: next === sessions[0] ? t("course.nextDate") : t("course.nextOpenDate"),
-    dates: sessionFacts(next, timezone, locale, t).dates,
+    dates: sessionFacts(next, shop.timezone, locale, t).dates,
     href: publicTripPath(shopSlug, next.id),
     action: full
-      ? waitlistOn
+      ? shop.waitlistEnabled
         ? t("course.joinWaitList")
         : t("course.seeFullDate")
       : t("course.enrollOnThisDate"),

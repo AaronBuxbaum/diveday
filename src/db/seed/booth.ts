@@ -191,7 +191,12 @@ async function seedDiveCard(
     (a, b) =>
       (tally.get(b.id) ?? 0) - (tally.get(a.id) ?? 0) || a.fullName.localeCompare(b.fullName),
   );
-  const regular = await firstFree(db, shopId, byVisits, ctx.used, boat);
+  const regular = await firstFree(db, {
+    shopId,
+    candidates: byVisits,
+    used: ctx.used,
+    window: boat,
+  });
   if (!regular) return;
 
   const boughtAt = at(-35, 11, 40);
@@ -443,7 +448,7 @@ async function seedWeatherCall(
   );
   const candidates = [...ctx.cohort].reverse().filter((diver) => !rebooked.has(diver.id));
   for (const [seat, lead] of WEATHER_LEAD_DAYS.entries()) {
-    const diver = await firstFree(db, shopId, candidates, ctx.used, window);
+    const diver = await firstFree(db, { shopId, candidates, used: ctx.used, window });
     if (!diver) break;
     const bookedAt = new Date(window.startsAt.getTime() - lead * DAY_MS - (seat + 1) * 9 * 60_000);
     const refundedAt = new Date(calledAt.getTime() + (seat + 3) * 60_000);
@@ -585,7 +590,7 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
   let open = run.capacity - (await seatsTaken(db, run.id));
   let order = 0;
   while (open > 0) {
-    const diver = await firstFree(db, shopId, pool, used, run);
+    const diver = await firstFree(db, { shopId, candidates: pool, used, window: run });
     if (!diver) break;
     // A Saturday sells through the week before it, never ahead of the clock.
     const ahead = Math.max(1, 9 - order * 1.5);
@@ -598,7 +603,7 @@ export async function fillWeeklyRun(db: DbExecutor, shopId: string): Promise<voi
   }
   const waiting = [];
   for (let index = 0; index < WEEKLY_RUN_WAITING; index += 1) {
-    const diver = await firstFree(db, shopId, pool, used, run);
+    const diver = await firstFree(db, { shopId, candidates: pool, used, window: run });
     if (diver) waiting.push(diver);
   }
   if (waiting.length > 0) {

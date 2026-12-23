@@ -40,11 +40,13 @@ import {
  */
 export async function getSafetyMonth(
   db: DbExecutor,
-  shopId: string,
-  from: Date,
-  to: Date,
-  timeZone: string,
-  now: Date = nowDate(),
+  {
+    shopId,
+    from,
+    to,
+    timeZone,
+    now = nowDate(),
+  }: { shopId: string; from: Date; to: Date; timeZone: string; now?: Date },
 ): Promise<SafetyMonth> {
   const tripRows = (
     await db
@@ -238,7 +240,7 @@ export async function getSafetyYear(
   for (let month = 1; month <= 12; month++) {
     const { from, to } = shopMonthBounds({ year, month }, timeZone);
     if (from >= now) break;
-    months.push(await getSafetyMonth(db, shopId, from, to, timeZone, now));
+    months.push(await getSafetyMonth(db, { shopId, from, to, timeZone, now }));
   }
   return summarizeSafetyYear(months);
 }
@@ -266,7 +268,7 @@ export async function getSafetyPage(
   const yearMonths =
     period.year !== null ? await getSafetyYear(db, shopId, period.year, timeZone, now) : null;
   const safety: SafetyMonth =
-    yearMonths ?? (await getSafetyMonth(db, shopId, from, to, timeZone, now));
+    yearMonths ?? (await getSafetyMonth(db, { shopId, from, to, timeZone, now }));
   const incidents = await listShopIncidentReports(db, shopId, personId, from, to);
   return { yearMonths, safety, incidents };
 }

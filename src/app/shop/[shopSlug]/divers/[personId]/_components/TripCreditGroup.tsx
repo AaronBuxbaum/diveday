@@ -33,7 +33,7 @@ export async function TripCreditGroup({
   const db = await getDb();
   const [credit, options] = await Promise.all([
     readTripCredit(db, shopId, personId, currency),
-    removed ? Promise.resolve([]) : tripCreditBookingOptions(db, shopId, personId),
+    removed ? Promise.resolve([]) : tripCreditBookingOptions(db, { shopId, personId }),
   ]);
   if (!canGrant && !credit.entries.length) return null;
   const balances = credit.balances.filter(

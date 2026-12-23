@@ -69,16 +69,16 @@ describe("offline manifest policy", () => {
       },
     };
 
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     expect(payload.manifests[0]?.divers[0]?.rollCall).toEqual({
       state: "not_boarded",
       occurredAt: "2026-07-20T13:30:00.000Z",
@@ -103,17 +103,23 @@ describe("offline manifest policy", () => {
         { text: "Flares: expired 3 days ago", tone: "warning" as const },
       ],
     };
-    const saved = serializeManifests(
-      [baseManifest()],
+    const saved = serializeManifests({
+      manifests: [baseManifest()],
       shop,
-      (blocker) => blocker.code,
-      [],
-      section,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+      checklist: [],
+      boatSafety: section,
+    });
     // Words, not codes: the dock reads it with no server to word it.
     expect(saved.boatSafety).toEqual(section);
     expect(
-      serializeManifests([baseManifest()], shop, (blocker) => blocker.code, [], null),
+      serializeManifests({
+        manifests: [baseManifest()],
+        shop,
+        resolveBlockerText: (blocker) => blocker.code,
+        checklist: [],
+        boatSafety: null,
+      }),
     ).not.toHaveProperty("boatSafety");
   });
 
@@ -194,12 +200,13 @@ describe("offline manifest policy", () => {
         blockers: [{ code: "identity_unconfirmed" }, { code: "medical_review" }],
       },
     } as TripManifest["divers"][number];
-    const payload = serializeManifests(
-      [{ ...base, divers: [heldDiver] }],
+    const payload = serializeManifests({
+      manifests: [{ ...base, divers: [heldDiver] }],
       shop,
       // The resolver sees the withheld row, so it can say other holds apply.
-      (blocker, diver) => `${blocker.code}${diver.moreHoldsBehindConfirmation ? "+more" : ""}`,
-    );
+      resolveBlockerText: (blocker, diver) =>
+        `${blocker.code}${diver.moreHoldsBehindConfirmation ? "+more" : ""}`,
+    });
     expect(payload.manifests[0]?.divers[0]).toMatchObject({
       ...SOLD_AS_DIVER,
       bookingId: "booking-1",
@@ -219,8 +226,8 @@ describe("offline manifest policy", () => {
     expect(JSON.stringify(payload)).not.toContain("Nobody Asked");
 
     // Confirmed, the same diver's contact rides as it always has.
-    const confirmed = serializeManifests(
-      [
+    const confirmed = serializeManifests({
+      manifests: [
         {
           ...base,
           divers: [
@@ -233,8 +240,8 @@ describe("offline manifest policy", () => {
         },
       ],
       shop,
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     expect(confirmed.manifests[0]?.divers[0]?.identityWithheld).toBeUndefined();
     expect(confirmed.manifests[0]?.divers[0]).toMatchObject({
       emergencyContactName: "Luis Santos",
@@ -278,7 +285,11 @@ describe("offline manifest policy", () => {
         medicalWaiver,
         ...(held ? { identityClaim: { bookedAs: "Maria" } } : {}),
       } as TripManifest["divers"][number];
-      return serializeManifests([{ ...base, divers: [diver] }], shop, (blocker) => blocker.code);
+      return serializeManifests({
+        manifests: [{ ...base, divers: [diver] }],
+        shop,
+        resolveBlockerText: (blocker) => blocker.code,
+      });
     };
 
     it("carries both warnings as dates, and nothing else of the mark", () => {
@@ -373,29 +384,29 @@ describe("offline manifest policy", () => {
       ...base,
       divers: [{ ...base.divers[0], notHere: true } as TripManifest["divers"][number]],
     };
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     expect(payload.manifests[0]?.divers[0]?.notHere).toBe(true);
     // Absent means nobody was written off — which is every copy saved before
     // the counter could say it, and the safe direction: the crew go looking.
-    const quiet = serializeManifests(
-      [baseManifest()],
-      {
+    const quiet = serializeManifests({
+      manifests: [baseManifest()],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     expect(quiet.manifests[0]?.divers[0]?.notHere).toBeUndefined();
   });
 
@@ -419,11 +430,19 @@ describe("offline manifest policy", () => {
         } as TripManifest["divers"][number],
       ],
     };
-    const payload = serializeManifests([late], shop, (blocker) => blocker.code);
+    const payload = serializeManifests({
+      manifests: [late],
+      shop,
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     expect(payload.manifests[0]?.divers[0]?.runningLateAt).toBe("2026-07-20T11:42:00.000Z");
     // Absent rather than null, so a copy with nobody late serializes to
     // exactly what it did before the field.
-    const quiet = serializeManifests([baseManifest()], shop, (blocker) => blocker.code);
+    const quiet = serializeManifests({
+      manifests: [baseManifest()],
+      shop,
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     expect(quiet.manifests[0]?.divers[0]).not.toHaveProperty("runningLateAt");
   });
 
@@ -512,16 +531,16 @@ describe("offline manifest policy", () => {
       },
     };
 
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const [tom, omar] = payload.manifests[0]?.divers ?? [];
     // Every teammate, crew included, by name — and only by name.
     expect(tom?.buddyTeamNames).toEqual(["Lena Fischer", "Keiko Tanaka"]);
@@ -599,16 +618,16 @@ describe("offline manifest policy", () => {
       },
     };
 
-    const payload = serializeManifests(
-      [manifest],
-      {
+    const payload = serializeManifests({
+      manifests: [manifest],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: EMPTY_EMERGENCY_REFERENCE,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
     const diver = payload.manifests[0]?.divers[0] as Record<string, unknown> | undefined;
     expect(diver).toBeDefined();
     expect(diver).not.toHaveProperty("age");

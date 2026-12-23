@@ -221,13 +221,11 @@ export async function sendDueCheckoutRecoveries(
     }
     if (sessionIsSettled(lookup.session)) {
       // Stripe's settled total, recorded as the webhook path does.
-      await markCheckoutPaidBySessionId(
-        db,
-        checkout.stripeSessionId,
-        undefined,
-        lookup.session.amountTotalCents,
-        lookup.session.taxAmountCents,
-      );
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: checkout.stripeSessionId,
+        settledTotalCents: lookup.session.amountTotalCents,
+        settledTaxCents: lookup.session.taxAmountCents,
+      });
       summary.resolved += 1;
       continue;
     }

@@ -158,7 +158,10 @@ async function redeemPromoOnce(
     checkout,
   );
   if (!started.ok) throw new Error(`checkout failed: ${started.reason}`);
-  await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, 14_400);
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: started.checkout.stripeSessionId,
+    settledTotalCents: 14_400,
+  });
 }
 
 describe("createShopPromoCode", () => {
@@ -506,7 +509,10 @@ describe("redemption recording", () => {
     expect((await promoNamed(db, shop.id, "REEF20")).timesRedeemed).toBe(0);
 
     // 20% off $180 — Stripe reports the $144 it actually collected.
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, 14_400);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: started.checkout.stripeSessionId,
+      settledTotalCents: 14_400,
+    });
     expect((await promoNamed(db, shop.id, "REEF20")).timesRedeemed).toBe(1);
     // The checkout keeps what the shop received with this code applied, copied
     // from Stripe's own total — not the $180 that was asked (PAY-H2).
@@ -514,7 +520,10 @@ describe("redemption recording", () => {
     expect(redemption?.settledTotalCents).toBe(14_400);
 
     // Stripe retries deliveries; a second one must not inflate the count.
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, 14_400);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: started.checkout.stripeSessionId,
+      settledTotalCents: 14_400,
+    });
     expect((await promoNamed(db, shop.id, "REEF20")).timesRedeemed).toBe(1);
     expect((await redemptionsOf(db, created.promo.id)).length).toBe(1);
   });
@@ -568,7 +577,7 @@ describe("redemption recording", () => {
     );
     if (!started.ok) throw new Error(`checkout failed: ${started.reason}`);
 
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: started.checkout.stripeSessionId });
     const [redemption] = await redemptionsOf(db, created.promo.id);
     // No settled figure exists, so the diver's payment is recorded at $180 less
     // this code's own 20% — never the pre-discount $180 the diver was quoted
@@ -619,7 +628,7 @@ describe("redemption recording", () => {
       fakeCheckout(),
     );
     if (!started.ok) throw new Error("checkout failed");
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: started.checkout.stripeSessionId });
 
     expect((await promoNamed(db, shop.id, "REEF20")).timesRedeemed).toBe(0);
   });

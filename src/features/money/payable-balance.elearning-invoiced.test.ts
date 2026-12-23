@@ -37,7 +37,10 @@ it("does not ask a student online for the e-learning the desk has already invoic
     stripe.provider,
   );
   if (!deposit.ok) throw new Error(deposit.reason);
-  await markCheckoutPaidBySessionId(ctx.db, deposit.checkout.stripeSessionId, undefined, DEPOSIT);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: deposit.checkout.stripeSessionId,
+    settledTotalCents: DEPOSIT,
+  });
   advanceClock();
   expect(liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents).toBe(
     TUITION + E_LEARNING - DEPOSIT,

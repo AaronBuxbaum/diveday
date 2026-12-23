@@ -64,11 +64,25 @@ describe("discarding an unfiled draft", () => {
     expect(line?.params).toEqual({ actor: owner.fullName });
 
     // Gone from every working list, and from the report's own door.
-    expect(await getIncidentReport(db, shop.id, reportId, owner.id)).toBeNull();
-    expect((await listTripIncidentReports(db, shop.id, trip.id, owner.id)).reports).toEqual([]);
+    expect(
+      await getIncidentReport(db, { shopId: shop.id, reportId, viewerPersonId: owner.id }),
+    ).toBeNull();
+    expect(
+      (
+        await listTripIncidentReports(db, {
+          shopId: shop.id,
+          tripId: trip.id,
+          viewerPersonId: owner.id,
+        })
+      ).reports,
+    ).toEqual([]);
     expect(await listUnfiledIncidentDrafts(db, shop.id, owner.id)).toEqual([]);
     // Still on the log, as a deleted draft and by whom.
-    const logged = await listDepartureLogIncidentReports(db, shop.id, trip.id, owner.id);
+    const logged = await listDepartureLogIncidentReports(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      viewerPersonId: owner.id,
+    });
     expect(logged).toMatchObject([{ reportId, status: "draft", deletedByName: owner.fullName }]);
     expect(logged?.[0]?.deletedAt).toBeInstanceOf(Date);
   });

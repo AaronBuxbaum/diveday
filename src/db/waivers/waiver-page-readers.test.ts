@@ -29,7 +29,12 @@ async function setup() {
 describe("getSignedWaiverPage", () => {
   it("gives the owner the record, the shop's answers and the medical permissions", async () => {
     const { db, shop, owner, record } = await setup();
-    const page = await getSignedWaiverPage(db, shop.id, record.personId, record.id, owner.id);
+    const page = await getSignedWaiverPage(db, {
+      shopId: shop.id,
+      personId: record.personId,
+      recordId: record.id,
+      readerPersonId: owner.id,
+    });
     expect(page?.waiver).toBeTruthy();
     expect(page?.shopAnswers).not.toBeNull();
     expect(page?.can).toEqual({
@@ -55,14 +60,26 @@ describe("getSignedWaiverPage", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id));
     const reader = everyone.find((row) => !staff.has(row.id));
     if (!reader) throw new Error("setup: no diver-only person");
-    const page = await getSignedWaiverPage(db, shop.id, record.personId, record.id, reader.id);
+    const page = await getSignedWaiverPage(db, {
+      shopId: shop.id,
+      personId: record.personId,
+      recordId: record.id,
+      readerPersonId: reader.id,
+    });
     expect(page?.shopAnswers).toBeNull();
     expect(page?.can.readMedicalAnswers).toBe(false);
   });
 
   it("is null when the record is not this diver's", async () => {
     const { db, shop, owner, record } = await setup();
-    expect(await getSignedWaiverPage(db, shop.id, owner.id, record.id, owner.id)).toBeNull();
+    expect(
+      await getSignedWaiverPage(db, {
+        shopId: shop.id,
+        personId: owner.id,
+        recordId: record.id,
+        readerPersonId: owner.id,
+      }),
+    ).toBeNull();
   });
 });
 

@@ -36,7 +36,7 @@ export const addInternalNoteAction = defineAnswer({
   run: async (ctx, { bookingId, note: body }, tripId) => {
     const back = tripPage(ctx, tripId);
     const { db, shopId, personId } = ctx;
-    await requireRosterBooking(db, shopId, tripId, bookingId, noticeUrl(back, "invalid"));
+    await requireRosterBooking(db, { shopId, tripId, bookingId, back: noticeUrl(back, "invalid") });
     const saved = await addInternalNote(db, {
       shopId,
       tripId,

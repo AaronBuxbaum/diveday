@@ -28,25 +28,35 @@ describe("dock-day rhythm", () => {
   const end = new Date("2026-07-18T17:00:00Z");
 
   it("gives dock times relative to the trip start", () => {
-    expect(dockDayTimeline(start, rhythm())[0]?.at.toISOString()).toBe("2026-07-18T11:30:00.000Z");
+    expect(dockDayTimeline({ startsAt: start, rhythm: rhythm() })[0]?.at.toISOString()).toBe(
+      "2026-07-18T11:30:00.000Z",
+    );
   });
 
   it("uses the shop's dock call time for the arrival step", () => {
-    const timeline = dockDayTimeline(start, rhythm({ dockCallMinutes: 45 }));
+    const timeline = dockDayTimeline({ startsAt: start, rhythm: rhythm({ dockCallMinutes: 45 }) });
     expect(timeline[0]?.at.toISOString()).toBe("2026-07-18T11:15:00.000Z");
   });
 
   it("never lets a dock beat land before the diver was asked to arrive", () => {
     // A 10-minute call with a 30-minute briefing is a shop typing a day that
     // doesn't fit; the briefing clamps onto the arrival rather than preceding it.
-    const short = dockDayTimeline(start, rhythm({ dockCallMinutes: 10, briefingMinutes: 30 }));
+    const short = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm({ dockCallMinutes: 10, briefingMinutes: 30 }),
+    });
     expect(short[0]?.step).toBe("arrive");
     expect(short[1]?.step).toBe("briefing");
     expect(short[1]?.at.getTime()).toBeGreaterThanOrEqual(short[0]?.at.getTime() ?? 0);
   });
 
   it("lays the water half out from the shop's own durations, in order", () => {
-    const timeline = dockDayTimeline(start, rhythm(), end, 2);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+    });
     expect(beats(timeline)).toEqual([
       "arrive",
       "briefing",
@@ -65,7 +75,12 @@ describe("dock-day rhythm", () => {
   it("folds the ride out into the departure, so one minute is one row", () => {
     // "7:00 AM Departure" over "7:00 AM Ride out to the site" read as two
     // things at once.
-    const timeline = dockDayTimeline(start, rhythm(), end, 2);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+    });
     const departure = timeline.find(({ step }) => step === "departure");
     expect(departure?.rideMinutes).toBe(20);
     expect(new Set(timeline.map(({ at }) => at.getTime())).size).toBe(timeline.length);
@@ -76,27 +91,37 @@ describe("dock-day rhythm", () => {
   });
 
   it("names no ride when the day stops at the dock", () => {
-    const docks = dockDayTimeline(start, rhythm());
+    const docks = dockDayTimeline({ startsAt: start, rhythm: rhythm() });
     expect(docks.find(({ step }) => step === "departure")?.rideMinutes).toBeUndefined();
     // Nor when the first dive does not fit the window the shop sold.
-    const tight = dockDayTimeline(start, rhythm(), new Date("2026-07-18T12:10:00Z"), 2);
+    const tight = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: new Date("2026-07-18T12:10:00Z"),
+      plannedDives: 2,
+    });
     expect(tight.find(({ step }) => step === "departure")?.rideMinutes).toBeUndefined();
   });
 
   it("gives a one-dive trip no surface interval", () => {
-    const timeline = dockDayTimeline(start, rhythm(), end, 1);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 1,
+    });
     expect(beats(timeline)).not.toContain("surfaceInterval1");
     expect(beats(timeline)).toContain("dive1");
   });
 
   it("drops the beats a shop turned off rather than stacking them on departure", () => {
     // Briefs on the boat, kits up on board, walks in off the beach.
-    const shore = dockDayTimeline(
-      start,
-      rhythm({ briefingMinutes: 0, gearSetupMinutes: 0, boatRideMinutes: 0 }),
-      end,
-      2,
-    );
+    const shore = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm({ briefingMinutes: 0, gearSetupMinutes: 0, boatRideMinutes: 0 }),
+      endsAt: end,
+      plannedDives: 2,
+    });
     expect(beats(shore)).toEqual([
       "arrive",
       "departure",
@@ -110,14 +135,19 @@ describe("dock-day rhythm", () => {
   });
 
   it("shows a set-up beat when the shop kits up at the dock", () => {
-    const timeline = dockDayTimeline(start, rhythm({ gearSetupMinutes: 25 }));
+    const timeline = dockDayTimeline({ startsAt: start, rhythm: rhythm({ gearSetupMinutes: 25 }) });
     expect(beats(timeline)).toEqual(["arrive", "gearSetup", "briefing", "departure"]);
   });
 
   it("never prints a beat the published return time has already passed", () => {
     // A fourth dive does not fit a five-hour window at this shop's numbers; the
     // return the shop sold wins, and the page does not argue with itself.
-    const timeline = dockDayTimeline(start, rhythm(), end, 4);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 4,
+    });
     expect(beats(timeline)).toContain("dive3");
     expect(beats(timeline)).not.toContain("dive4");
     // ...and the surface interval that was leading into dive four goes with it,
@@ -128,7 +158,11 @@ describe("dock-day rhythm", () => {
   });
 
   it("renders only the dock beats when there is no return to bound the day", () => {
-    expect(beats(dockDayTimeline(start, rhythm()))).toEqual(["arrive", "briefing", "departure"]);
+    expect(beats(dockDayTimeline({ startsAt: start, rhythm: rhythm() }))).toEqual([
+      "arrive",
+      "briefing",
+      "departure",
+    ]);
   });
 
   it("previews the same shape Settings shows, without inventing a return", () => {
@@ -178,15 +212,13 @@ describe("a day that never leaves the shore", () => {
   it("still bounds the water half at the published return", () => {
     // The truncation rule is about the trip's own window, not about the hull —
     // a shore day that overruns its stated return must still stop at it.
-    const tight = dockDayTimeline(
-      start,
-      rhythm({ bottomTimeMinutes: 200 }),
-      end,
-      3,
-      undefined,
-      undefined,
-      "shore",
-    );
+    const tight = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm({ bottomTimeMinutes: 200 }),
+      endsAt: end,
+      plannedDives: 3,
+      diveMode: "shore",
+    });
     expect(tight.every((entry) => entry.at <= end)).toBe(true);
     expect(beats(tight)).not.toContain("dive3");
   });
@@ -234,15 +266,32 @@ describe("a dive site's own time in the water", () => {
   // shop runs at 30 minutes and a shallow reef it runs at 60, and one
   // shop-wide number told the diver the wrong time on whichever it was not.
   it("counts each dive at its own site's minutes", () => {
-    const timeline = dockDayTimeline(start, rhythm(), end, 2, [30, 60]);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      siteBottomTimes: [30, 60],
+    });
     const dive2 = timeline.find((beat) => beat.step === "dive" && beat.number === 2);
     // Departure + 20 boat ride + 30 (this site) + 60 surface interval.
     expect(dive2?.at.toISOString()).toBe("2026-07-18T13:50:00.000Z");
   });
 
   it("falls back to the shop's figure for a dive whose site names none", () => {
-    const withOverride = dockDayTimeline(start, rhythm(), end, 2, [null, 60]);
-    const shopOnly = dockDayTimeline(start, rhythm(), end, 2);
+    const withOverride = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      siteBottomTimes: [null, 60],
+    });
+    const shopOnly = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+    });
     const at = (entries: ReturnType<typeof dockDayTimeline>) =>
       entries.find((beat) => beat.step === "dive" && beat.number === 2)?.at.toISOString();
     // Dive 1 named nothing, so dive 2 starts exactly where it always did.
@@ -252,8 +301,20 @@ describe("a dive site's own time in the water", () => {
   // Absent, short, and zero-ish lists all mean "nothing to say about this
   // dive" rather than "a dive of no length".
   it("ignores a list that runs out, and a nonsense figure inside it", () => {
-    const short = dockDayTimeline(start, rhythm(), end, 2, [30]);
-    const zero = dockDayTimeline(start, rhythm(), end, 2, [30, 0]);
+    const short = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      siteBottomTimes: [30],
+    });
+    const zero = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      siteBottomTimes: [30, 0],
+    });
     expect(beats(short)).toEqual(beats(zero));
     const dive2 = short.find((beat) => beat.step === "dive" && beat.number === 2);
     expect(dive2?.at.toISOString()).toBe("2026-07-18T13:50:00.000Z");
@@ -280,15 +341,32 @@ describe("a departure's own legs", () => {
 
   it("rides out on the trip's own first leg rather than the shop's usual one", () => {
     // Ten minutes to the house reef, not the shop's habitual twenty.
-    const timeline = dockDayTimeline(start, rhythm(), end, 2, undefined, [10]);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      legTravelTimes: [10],
+    });
     expect(diveAt(timeline, 1)).toBe("2026-07-18T12:10:00.000Z");
   });
 
   it("leaves a leg the trip says nothing about on the shop's own figure", () => {
     // The whole no-regression promise: a departure that states one leg must not
     // read worse than one that states none.
-    const partial = dockDayTimeline(start, rhythm(), end, 2, undefined, [10, null]);
-    const empty = dockDayTimeline(start, rhythm(), end, 2);
+    const partial = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      legTravelTimes: [10, null],
+    });
+    const empty = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+    });
     expect(beats(partial)).toEqual(beats(empty));
     // Only the leg that was stated moved: dive 2 is still 45 under + 60 up.
     expect(diveAt(partial, 2)).toBe("2026-07-18T13:55:00.000Z");
@@ -296,23 +374,51 @@ describe("a departure's own legs", () => {
   });
 
   it("changes nothing at all for a shop that has filled nothing in", () => {
-    const before = dockDayTimeline(start, rhythm(), end, 3);
-    const after = dockDayTimeline(start, rhythm(), end, 3, undefined, [null, undefined]);
+    const before = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 3,
+    });
+    const after = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 3,
+      legTravelTimes: [null, undefined],
+    });
     expect(after).toEqual(before);
   });
 
   it("runs to the next site inside the surface interval it fits in", () => {
     // Twenty-five minutes across the reef, under a sixty-minute interval: the
     // boat moves while the divers sit it out, so the day does not grow.
-    const timeline = dockDayTimeline(start, rhythm(), end, 2, undefined, [20, 25]);
-    expect(diveAt(timeline, 2)).toBe(diveAt(dockDayTimeline(start, rhythm(), end, 2), 2));
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      legTravelTimes: [20, 25],
+    });
+    expect(diveAt(timeline, 2)).toBe(
+      diveAt(
+        dockDayTimeline({ startsAt: start, rhythm: rhythm(), endsAt: end, plannedDives: 2 }),
+        2,
+      ),
+    );
     expect(beats(timeline)).toContain("surfaceInterval1");
   });
 
   it("lets a run longer than the interval push the next dive out, and name itself", () => {
     // Ninety minutes out to the wall under a sixty-minute interval: the run is
     // the dominant fact about that window, so it is what the diver reads.
-    const timeline = dockDayTimeline(start, rhythm(), end, 2, undefined, [20, 90]);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      legTravelTimes: [20, 90],
+    });
     expect(beats(timeline)).toEqual([
       "arrive",
       "briefing",
@@ -329,20 +435,40 @@ describe("a departure's own legs", () => {
   it("honors a stated zero, which a bottom time deliberately does not", () => {
     // Same site twice, or a walk-in entry: `0` is an answer here, so the ride
     // out drops rather than falling back to the shop's twenty minutes.
-    const timeline = dockDayTimeline(start, rhythm(), end, 2, undefined, [0]);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      legTravelTimes: [0],
+    });
     expect(timeline.find(({ step }) => step === "departure")?.rideMinutes).toBeUndefined();
     expect(diveAt(timeline, 1)).toBe(start.toISOString());
   });
 
   it("ignores a nonsense leg rather than laying out a negative run", () => {
-    const nonsense = dockDayTimeline(start, rhythm(), end, 2, undefined, [-5, 12.5]);
-    expect(nonsense).toEqual(dockDayTimeline(start, rhythm(), end, 2));
+    const nonsense = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+      legTravelTimes: [-5, 12.5],
+    });
+    expect(nonsense).toEqual(
+      dockDayTimeline({ startsAt: start, rhythm: rhythm(), endsAt: end, plannedDives: 2 }),
+    );
   });
 
   it("still lets the published return time truncate a day the legs made too long", () => {
     // Two hours out and two hours back across is a day this window cannot hold.
     const short = new Date("2026-07-18T15:00:00Z");
-    const timeline = dockDayTimeline(start, rhythm(), short, 2, undefined, [120, 120]);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: short,
+      plannedDives: 2,
+      legTravelTimes: [120, 120],
+    });
     // The second run is walked back off the tail with the dive it existed for,
     // rather than sitting at the end as a boat that set off and gave up.
     expect(beats(timeline)).toEqual(["arrive", "briefing", "departure", "dive1", "return"]);
@@ -426,9 +552,12 @@ describe("booking delight planning", () => {
   });
 
   it("separates what a diver brings from requested rental gear", () => {
-    const plan = packingConfidence(["Swimsuit", "Certification card"], {
-      rentsBcd: true,
-      rentsWetsuit: false,
+    const plan = packingConfidence({
+      shopItems: ["Swimsuit", "Certification card"],
+      rental: {
+        rentsBcd: true,
+        rentsWetsuit: false,
+      },
     });
     expect(plan.bring).toContain("Swimsuit");
     expect(plan.rented).toEqual(["bcd"]);
@@ -439,41 +568,74 @@ describe("booking delight planning", () => {
     // saved on its own. Every `rents_*` column defaults to true, so a diver who
     // typed one sentence and never opened the gear form would otherwise be told
     // the shop has a full kit waiting for them.
-    const plan = packingConfidence(["Swimsuit"], {
-      rentsBcd: true,
-      rentsWetsuit: true,
-      fitStatedAt: null,
+    const plan = packingConfidence({
+      shopItems: ["Swimsuit"],
+      rental: {
+        rentsBcd: true,
+        rentsWetsuit: true,
+        fitStatedAt: null,
+      },
     });
     expect(plan.rented).toEqual([]);
     expect(plan.bring).toContain("Swimsuit");
   });
 
   it("still rents off a fit built without the marker, so no real diver is dropped", () => {
-    expect(packingConfidence([], { rentsBcd: true }).rented).toEqual(["bcd"]);
+    expect(packingConfidence({ shopItems: [], rental: { rentsBcd: true } }).rented).toEqual([
+      "bcd",
+    ]);
   });
 
   it("does not promise free weights when the charter offers them as a rental", () => {
-    expect(packingConfidence([], { rentsWeights: true }, true, [], ["weights"]).provided).toEqual([
-      "tanks",
-      "crewBriefing",
-    ]);
-    expect(packingConfidence([], null, false, [], ["weights"]).provided).toEqual(["tanks"]);
-    expect(packingConfidence([], null, true, ["weights"], ["weights"]).provided).toEqual([
-      "tanksAndWeights",
-      "instructorBriefing",
-    ]);
+    expect(
+      packingConfidence({
+        shopItems: [],
+        rental: { rentsWeights: true },
+        briefs: true,
+        courseIncluded: [],
+        rentedAtShop: ["weights"],
+      }).provided,
+    ).toEqual(["tanks", "crewBriefing"]);
+    expect(
+      packingConfidence({
+        shopItems: [],
+        rental: null,
+        briefs: false,
+        courseIncluded: [],
+        rentedAtShop: ["weights"],
+      }).provided,
+    ).toEqual(["tanks"]);
+    expect(
+      packingConfidence({
+        shopItems: [],
+        rental: null,
+        briefs: true,
+        courseIncluded: ["weights"],
+        rentedAtShop: ["weights"],
+      }).provided,
+    ).toEqual(["tanksAndWeights", "instructorBriefing"]);
   });
 
   it("gives every diver the same fixed provided-item codes", () => {
-    expect(packingConfidence([], null).provided).toEqual(["tanksAndWeights", "crewBriefing"]);
+    expect(packingConfidence({ shopItems: [], rental: null }).provided).toEqual([
+      "tanksAndWeights",
+      "crewBriefing",
+    ]);
   });
 
   it("stops promising a briefing to a shop that doesn't run one", () => {
-    expect(packingConfidence([], null, false).provided).toEqual(["tanksAndWeights"]);
+    expect(packingConfidence({ shopItems: [], rental: null, briefs: false }).provided).toEqual([
+      "tanksAndWeights",
+    ]);
   });
 
   it("names the scuba unit on a course whose fee includes it, and leaves personal gear to bring (ideas item 16)", () => {
-    const packing = packingConfidence(["Towel"], null, false, ["bcd", "regulator", "weights"]);
+    const packing = packingConfidence({
+      shopItems: ["Towel"],
+      rental: null,
+      briefs: false,
+      courseIncluded: ["bcd", "regulator", "weights"],
+    });
     expect(packing.provided).toEqual(["scubaUnit", "instructorBriefing"]);
     expect(packing.providedKinds).toEqual([]);
     expect(packing.bringPersonal).toEqual(["mask", "fins", "snorkel", "boots"]);
@@ -482,14 +644,12 @@ describe("booking delight planning", () => {
 
   // A course fee can cover more than the scuba unit, or less.
   it("takes mask and fins off Bring when the fee includes them, and names the extra kinds provided", () => {
-    const packing = packingConfidence([], null, true, [
-      "bcd",
-      "regulator",
-      "weights",
-      "wetsuit",
-      "mask",
-      "fins",
-    ]);
+    const packing = packingConfidence({
+      shopItems: [],
+      rental: null,
+      briefs: true,
+      courseIncluded: ["bcd", "regulator", "weights", "wetsuit", "mask", "fins"],
+    });
     expect(packing.provided).toEqual(["scubaUnit", "instructorBriefing"]);
     expect(packing.providedKinds).toEqual(["wetsuit", "mask", "fins"]);
     // Boots stay: whether a suit or fins come with boots is the shop's to say.
@@ -497,7 +657,14 @@ describe("booking delight planning", () => {
   });
 
   it("provides explicit personal kit without asking the student to bring it or renting it", () => {
-    const packing = packingConfidence([], null, true, ["mask", "fins"], [], ["snorkel", "boots"]);
+    const packing = packingConfidence({
+      shopItems: [],
+      rental: null,
+      briefs: true,
+      courseIncluded: ["mask", "fins"],
+      rentedAtShop: [],
+      includedPersonalGear: ["snorkel", "boots"],
+    });
     expect(packing.bringPersonal).toEqual([]);
     expect(packing.providedPersonal).toEqual(["snorkel", "boots"]);
     expect(packing.rented).toEqual([]);
@@ -505,7 +672,14 @@ describe("booking delight planning", () => {
   });
 
   it("supports personal-kit-only inclusions without inventing included scuba equipment", () => {
-    const packing = packingConfidence([], null, false, [], ["weights"], ["snorkel"]);
+    const packing = packingConfidence({
+      shopItems: [],
+      rental: null,
+      briefs: false,
+      courseIncluded: [],
+      rentedAtShop: ["weights"],
+      includedPersonalGear: ["snorkel"],
+    });
     expect(packing.bringPersonal).toEqual(["mask", "fins", "boots"]);
     expect(packing.providedPersonal).toEqual(["snorkel"]);
     expect(packing.provided).toEqual(["tanks", "instructorBriefing"]);
@@ -513,24 +687,34 @@ describe("booking delight planning", () => {
   });
 
   it("promises no scuba unit when the fee includes only part of it", () => {
-    const packing = packingConfidence([], null, true, ["wetsuit", "weights"]);
+    const packing = packingConfidence({
+      shopItems: [],
+      rental: null,
+      briefs: true,
+      courseIncluded: ["wetsuit", "weights"],
+    });
     expect(packing.provided).toEqual(["tanksAndWeights", "instructorBriefing"]);
     expect(packing.providedKinds).toEqual(["wetsuit"]);
     expect(packing.bringPersonal).toEqual(["mask", "fins", "snorkel", "boots"]);
   });
 
   it("promises only tanks when the fee leaves the weights out, which /ready then prices", () => {
-    const packing = packingConfidence([], null, true, ["bcd", "wetsuit"]);
+    const packing = packingConfidence({
+      shopItems: [],
+      rental: null,
+      briefs: true,
+      courseIncluded: ["bcd", "wetsuit"],
+    });
     expect(packing.provided).toEqual(["tanks", "instructorBriefing"]);
     expect(packing.providedKinds).toEqual(["bcd", "wetsuit"]);
   });
 
   it("lists nothing the course provides on an ordinary departure", () => {
-    expect(packingConfidence([], null).providedKinds).toEqual([]);
+    expect(packingConfidence({ shopItems: [], rental: null }).providedKinds).toEqual([]);
   });
 
   it("asks nobody to bring personal gear on an ordinary departure", () => {
-    expect(packingConfidence(["Towel"], null).bringPersonal).toEqual([]);
+    expect(packingConfidence({ shopItems: ["Towel"], rental: null }).bringPersonal).toEqual([]);
   });
 
   // A course student with no certification has no dives
@@ -632,7 +816,7 @@ describe("dock-day rhythm on the fall-back day", () => {
     // 01:15 EST is the second pass through the hour; 60 elapsed minutes before
     // is 01:15 EDT, not 00:15 EDT.
     const start = new Date("2026-11-01T06:15:00.000Z");
-    const [arrive] = dockDayTimeline(start, rhythm({ dockCallMinutes: 60 }));
+    const [arrive] = dockDayTimeline({ startsAt: start, rhythm: rhythm({ dockCallMinutes: 60 }) });
     expect(arrive?.step).toBe("arrive");
     expect(arrive?.at.toISOString()).toBe("2026-11-01T05:15:00.000Z");
   });
@@ -643,7 +827,12 @@ describe("dock-day rhythm on the fall-back day", () => {
     // would say 03:35).
     const start = new Date("2026-11-01T05:30:00.000Z");
     const end = new Date("2026-11-01T10:30:00.000Z");
-    const timeline = dockDayTimeline(start, rhythm(), end, 2);
+    const timeline = dockDayTimeline({
+      startsAt: start,
+      rhythm: rhythm(),
+      endsAt: end,
+      plannedDives: 2,
+    });
     const dive2 = timeline.find((beat) => beat.step === "dive" && beat.number === 2);
     expect(dive2?.at.toISOString()).toBe("2026-11-01T07:35:00.000Z");
   });

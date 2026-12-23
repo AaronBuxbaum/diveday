@@ -211,7 +211,7 @@ export function liveThreadSpine({
           settled={spine.done === spine.countable}
         />
         <ThreadSpine steps={spineSteps} heading={t("ready.checklistHeading")} />
-        <AtShopMoney {...{ t, locale, data, fullTrip, partySeatClaims }} />
+        <AtShopMoney {...{ t, locale, data, trip: fullTrip, partySeats: partySeatClaims }} />
         <OwnTripCredit token={token} locale={locale} t={t} />
       </>
     ),

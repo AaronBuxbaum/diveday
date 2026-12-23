@@ -28,7 +28,12 @@ export const GET = staffApiRoute({
       const recent = await resolveRecentRecords(db, shop.id, refs, shop.timezone, locale);
       return Response.json({ ...recent, answer: null }, { headers: STAFF_API_NO_STORE });
     }
-    const results = await searchShop(db, shop.id, query, shop.timezone, locale);
+    const results = await searchShop(db, {
+      shopId: shop.id,
+      rawQuery: query,
+      timeZone: shop.timezone,
+      locale,
+    });
     // **Ask it, and it answers** (ADR 20260906-before-you-ask, decision 3).
     const now = nowDate();
     const naming = paletteQueryNames({

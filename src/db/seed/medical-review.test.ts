@@ -73,7 +73,13 @@ describe("seeded medical-review training scenario", () => {
     // staff row the foreign key accepts. `canonical: true` because this *is*
     // blue-mantis, which is what the real seed passes for it — and what makes
     // the re-inserted row take its pinned id back.
-    await seedMedicalReview(db, shop.id, template, tripRows, fixturePerson.id, true);
+    await seedMedicalReview(db, {
+      shopId: shop.id,
+      waiverTemplate: template,
+      tripRows,
+      reviewerId: fixturePerson.id,
+      canonical: true,
+    });
 
     const peopleRows = await db
       .select({ id: peopleWithRemoved.id })

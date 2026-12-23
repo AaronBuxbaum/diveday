@@ -24,7 +24,7 @@ describePostgres("packet identity against concurrent committed ABA hull edits", 
       .insert(shops)
       .values({ name: `Packet ${suffix}`, slug: `packet-${suffix}`, timezone: "UTC" })
       .returning();
-    const boat = await createBoat(pg.db, shop.id, "Original Hull", 12);
+    const boat = await createBoat(pg.db, { shopId: shop.id, name: "Original Hull", capacity: 12 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
     const [trip] = await pg.db
       .insert(tripsWithDeleted)

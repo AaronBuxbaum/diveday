@@ -423,9 +423,7 @@ export async function resolveTrainingMarks(
  */
 export async function teachesSessionAsRostered(
   tx: DbExecutor,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<boolean> {
   const rows = await tx
     .select({ tripRole: tripAssignments.tripRole, role: personRoles.role })

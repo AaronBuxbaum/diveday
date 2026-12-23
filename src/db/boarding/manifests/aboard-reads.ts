@@ -85,9 +85,7 @@ export async function listCountedAboardBlockedByTrip(
 /** One seat's departure result for the diver's page (never inferred from a clock), composed from the trip reader. */
 export async function departureRollCallForBooking(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<"boarded" | "not_boarded" | null> {
   const byTrip = await listDepartureRollCallByTrip(db, shopId, [tripId]);
   return byTrip.get(tripId)?.get(bookingId) ?? null;
@@ -101,9 +99,7 @@ export async function departureRollCallForBooking(
  */
 export async function onTheWaterByRollCall(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ): Promise<OnTheWater> {
   const rows = await db
     .select({

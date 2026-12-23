@@ -117,7 +117,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     ).resolves.toMatchObject({ ok: true });
 
     expect(await statusOf(db, booking.booking.id)).toBe("booked");
-    expect(await standingArrivalStatus(db, shop.id, reef.id, booking.booking.id)).toBe("arrived");
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).toBe("arrived");
   });
 
   it("puts a diver the desk had cleared back as booked when the crew board them", async () => {
@@ -163,9 +169,13 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
     ).resolves.toMatchObject({ ok: true });
 
     expect(await statusOf(db, booking.booking.id)).toBe("booked");
-    expect(await standingArrivalStatus(db, shop.id, reef.id, booking.booking.id)).not.toBe(
-      "arrived",
-    );
+    expect(
+      await standingArrivalStatus(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingId: booking.booking.id,
+      }),
+    ).not.toBe("arrived");
   });
 
   /**
@@ -559,7 +569,11 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
   // An opaque undo retains independent evidence but cannot confirm attendance.
   it("retains late aboard evidence when an opaque cleared statement proves no target", async () => {
     const { db, shop, reef, staff } = await manifestContext();
-    const seat = await manifestCrewSeat(db, shop.id, reef.id, staff.id);
+    const seat = await manifestCrewSeat(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      staffId: staff.id,
+    });
     const now = nowMs();
 
     expect(
@@ -598,7 +612,9 @@ describe("trip manifest and roll call (in-memory PGlite)", () => {
       }),
     ).resolves.toMatchObject({ ok: true });
 
-    expect(await onTheWaterByRollCall(db, shop.id, reef.id, seat.id)).toBeNull();
+    expect(
+      await onTheWaterByRollCall(db, { shopId: shop.id, tripId: reef.id, bookingId: seat.id }),
+    ).toBeNull();
     const shown = (await getTripManifest(db, shop.id, reef.id))?.crew.find(
       (row) => row.id === staff.id,
     );

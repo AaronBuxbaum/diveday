@@ -210,7 +210,7 @@ describe("double-submitted actions settle exactly once", () => {
       provider,
     );
     if (!start.ok) throw new Error("checkout start failed");
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     const insideWindow = new Date(reef.startsAt.getTime() - 72 * HOUR_MS);
 
     // First pass: cancel frees the seat, the refund follows.
@@ -283,12 +283,10 @@ describe("a canceled or moved seat versus the tab that kept paying", () => {
     // The forgotten tab settles the session anyway. The checkout records the
     // completion (so webhook retries stop reprocessing it), but the cancelled
     // seat must never read as paid for.
-    const completed = await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      REEF_PRICE_CENTS,
-    );
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: REEF_PRICE_CENTS,
+    });
     expect(completed?.status).toBe("completed");
     expect(await getBookingPayment(db, shop.id, booked.bookingId)).toBeNull();
     expect(await listBookingPaymentEvents(db, shop.id, booked.bookingId)).toHaveLength(0);
@@ -331,12 +329,10 @@ describe("a canceled or moved seat versus the tab that kept paying", () => {
     // The old tab settles the reef checkout afterwards. The source seat is
     // cancelled (nothing to pay for), and the night seat was never covered by
     // that session — neither may end up marked paid.
-    await markCheckoutPaidBySessionId(
-      db,
-      start.checkout.stripeSessionId,
-      undefined,
-      REEF_PRICE_CENTS,
-    );
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: REEF_PRICE_CENTS,
+    });
     expect(await getBookingPayment(db, shop.id, booked.bookingId)).toBeNull();
     expect(await getBookingPayment(db, shop.id, rebooked.bookingId)).toBeNull();
   });
@@ -379,7 +375,10 @@ describe("the recovery cron and the completion webhook, in every order that can 
   it("the webhook settling first leaves nothing for the cron to scan", async () => {
     const provider = fakeCheckout();
     const { db, shop, bookingId, sessionId } = await staleCheckoutScenario(provider);
-    await markCheckoutPaidBySessionId(db, sessionId, undefined, REEF_PRICE_CENTS);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: sessionId,
+      settledTotalCents: REEF_PRICE_CENTS,
+    });
 
     const summary = await runScan(db, provider);
     expect(summary.scanned).toBe(0);
@@ -408,7 +407,10 @@ describe("the recovery cron and the completion webhook, in every order that can 
     // The webhook's completion arrives after the cron already retired the row:
     // refused, and the counter payment is never overwritten with a Stripe ref.
     expect(
-      await markCheckoutPaidBySessionId(db, sessionId, undefined, REEF_PRICE_CENTS),
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: sessionId,
+        settledTotalCents: REEF_PRICE_CENTS,
+      }),
     ).toBeNull();
     const [checkout] = await db
       .select()
@@ -449,7 +451,10 @@ describe("the recovery cron and the completion webhook, in every order that can 
 
     // The delayed webhook delivery re-runs the same completion: self-healing
     // by design, but nothing may change and no second trail row may appear.
-    await markCheckoutPaidBySessionId(db, sessionId, undefined, REEF_PRICE_CENTS);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: sessionId,
+      settledTotalCents: REEF_PRICE_CENTS,
+    });
     expect(await getBookingPayment(db, shop.id, bookingId)).toEqual(settled);
     expect(await listBookingPaymentEvents(db, shop.id, bookingId)).toHaveLength(1);
     const [checkout] = await db

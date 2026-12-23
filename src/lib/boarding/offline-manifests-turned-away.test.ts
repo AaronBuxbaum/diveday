@@ -78,12 +78,20 @@ function released(over: { turnedAway?: boolean }): TripManifest {
  */
 describe("serializeManifests, a seat the desk turned away", () => {
   it("carries the turn-away beside the release", () => {
-    const payload = serializeManifests([released({ turnedAway: true })], SHOP, (b) => b.code);
+    const payload = serializeManifests({
+      manifests: [released({ turnedAway: true })],
+      shop: SHOP,
+      resolveBlockerText: (b) => b.code,
+    });
     expect(payload.manifests[0]?.divers[0]).toMatchObject({ notHere: true, turnedAway: true });
   });
 
   it("carries nothing extra for a plain write-off", () => {
-    const payload = serializeManifests([released({})], SHOP, (b) => b.code);
+    const payload = serializeManifests({
+      manifests: [released({})],
+      shop: SHOP,
+      resolveBlockerText: (b) => b.code,
+    });
     expect(payload.manifests[0]?.divers[0]?.notHere).toBe(true);
     expect(payload.manifests[0]?.divers[0]).not.toHaveProperty("turnedAway");
   });

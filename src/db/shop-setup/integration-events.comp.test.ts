@@ -67,13 +67,12 @@ async function settledCheckout(settledTotalCents: number, compPercent?: number) 
     checkoutProvider,
   );
   if (!started.ok) throw new Error(`checkout failed: ${started.reason}`);
-  await markCheckoutPaidBySessionId(
-    db,
-    started.checkout.stripeSessionId,
-    "acct_comp",
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: started.checkout.stripeSessionId,
+    expectedAccountId: "acct_comp",
     settledTotalCents,
-    0,
-  );
+    settledTaxCents: 0,
+  });
   const [event] = await db
     .select({ payload: integrationEvents.payload })
     .from(integrationEvents)

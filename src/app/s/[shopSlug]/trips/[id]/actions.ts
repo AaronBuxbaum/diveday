@@ -251,7 +251,7 @@ export const bookSpot = defineTokenAnswer({
       return leave(go(`${tripPagePath({ shopSlug, tripId, embed })}?error=unavailable`));
     }
     const [confirmedBooking, tripNow] = await Promise.all([
-      getBookingForTrip(dbi, shopNow.id, tripId, primaryBookingId),
+      getBookingForTrip(dbi, { shopId: shopNow.id, tripId, bookingId: primaryBookingId }),
       getTripWithBooked(dbi, shopNow.id, tripId),
     ]);
     const expectedPersonId = outcome.bookings.find(

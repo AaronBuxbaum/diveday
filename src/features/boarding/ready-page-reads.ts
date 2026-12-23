@@ -154,7 +154,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     !row.checkedIn &&
     !hasSailed(row.tripStartsAt, now) &&
     row.identityUnconfirmedAt === null
-      ? getPendingMoveAsk(db, row.shopId, bookingId, row.tripId)
+      ? getPendingMoveAsk(db, { shopId: row.shopId, bookingId, knownTripId: row.tripId })
       : null,
     row.tripCourseId !== null
       ? courseCodesByBooking(db, { shopId: row.shopId, bookingIds: [bookingId] }).then(

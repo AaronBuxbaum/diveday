@@ -44,23 +44,23 @@ export function offlineManifestPayload({
 }) {
   const boundaries = rollCallDayBoundariesOf(meetingWindows);
   return {
-    ...serializeManifests(
-      roster.manifests,
-      {
+    ...serializeManifests({
+      manifests: roster.manifests,
+      shop: {
         slug: shop.slug,
         name: shop.name,
         timezone: shop.timezone,
         emergencyReference: shop.emergencyReference,
         buddyTeamsEnabled: shop.buddyTeamsEnabled,
       },
-      (blocker, diver) => crewBlockerText(t, diver, blocker),
-      checklistItems.map((item) => ({
+      resolveBlockerText: (blocker, diver) => crewBlockerText(t, diver, blocker),
+      checklist: checklistItems.map((item) => ({
         id: item.id,
         label: item.label,
         check: checklistChecks.get(item.id),
       })),
       boatSafety,
-      {
+      snags: {
         heading: t("trips.preDepartureCheck.snagsHeading"),
         items: snags.map((snag) => {
           const said = snagSentences({ snag, locale, timeZone: shop.timezone, t });
@@ -71,11 +71,11 @@ export function offlineManifestPayload({
           };
         }),
       },
-      (advisory) =>
+      resolveJuniorAdvisory: (advisory) =>
         advisory.params.verificationReasons?.length
           ? t("shared.offlineManifest.juniorCheckRequired")
           : depthWarningText(t, advisory),
-    ),
+    }),
     ...(boundaries ? { rollCallDayBoundaries: boundaries } : {}),
     rollCallMeetingDays: meetingWindows?.map((day) => ({
       startsAt: day.startsAt.toISOString(),

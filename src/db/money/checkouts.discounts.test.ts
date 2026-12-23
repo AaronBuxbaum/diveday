@@ -99,7 +99,7 @@ describe("a fixed-amount promotion", () => {
 
     // With no settled figure from Stripe, the party is recorded net of the
     // $20, split by each diver's ask — $340 in all, never $320.
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     const recorded = await Promise.all(
       bookingIds.map(
         async (bookingId) => (await getBookingPayment(db, shop.id, bookingId))?.amountCents ?? 0,
@@ -120,7 +120,7 @@ describe("a fixed-amount promotion", () => {
     if (!start.ok) throw new Error("checkout start failed");
     expect(start.checkout.appliedDiscountCents).toBe(36_000);
 
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     for (const bookingId of bookingIds) {
       expect((await getBookingPayment(db, shop.id, bookingId))?.amountCents).toBe(0);
     }
@@ -244,7 +244,7 @@ describe("a capped discount on the pass-through path", () => {
 
     const first = await startBookingCheckout(db, withCode(bookingIds), fakeCheckout());
     if (!first.ok) throw new Error(`first checkout refused: ${first.reason}`);
-    await markCheckoutPaidBySessionId(db, first.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: first.checkout.stripeSessionId });
 
     const later = await party(db, shop.id, reef.id, "Cap Plusone");
     expect(await startBookingCheckout(db, withCode(later), fakeCheckout())).toEqual({
@@ -315,7 +315,7 @@ describe("a capped discount on the pass-through path", () => {
     if (!first.ok) throw new Error(`first checkout refused: ${first.reason}`);
     // Spent through the one-off coupon: Stripe's own count of the code stays at zero.
     expect(seen.requests[0]?.promotionCouponId).toBeDefined();
-    await markCheckoutPaidBySessionId(db, first.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: first.checkout.stripeSessionId });
 
     await setShopPassThroughFee(db, shop.id, null);
     const later = await party(db, shop.id, reef.id, "After The Fee");
@@ -374,7 +374,7 @@ describe("a capped discount on the pass-through path", () => {
 
     const first = await startBookingCheckout(db, withDeal(bookingIds), fakeCheckout());
     if (!first.ok) throw new Error(`first checkout refused: ${first.reason}`);
-    await markCheckoutPaidBySessionId(db, first.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: first.checkout.stripeSessionId });
 
     const later = await party(db, shop.id, reef.id, "Deal Plusone");
     expect(await startBookingCheckout(db, withDeal(later), fakeCheckout())).toEqual({
@@ -516,7 +516,7 @@ describe("a capped discount on the pass-through path", () => {
 
     const first = await startBookingCheckout(db, withDeal(bookingIds), provider);
     if (!first.ok) throw new Error(`first checkout refused: ${first.reason}`);
-    await markCheckoutPaidBySessionId(db, first.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: first.checkout.stripeSessionId });
     const second = await startBookingCheckout(db, withDeal(later), provider);
     expect(second.ok).toBe(true);
   });

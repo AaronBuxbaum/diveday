@@ -325,7 +325,7 @@ async function assembleIncidentExport(
         ),
       )
       .orderBy(asc(activityEvents.occurredAt), asc(activityEvents.seq)),
-    listDepartureLogIncidentReports(db, shopId, tripId, generatedByPersonId),
+    listDepartureLogIncidentReports(db, { shopId, tripId, viewerPersonId: generatedByPersonId }),
     // The boat as it stood at the departure checkpoint.
     departureBoatSafetySnapshot(db, shopId, tripId),
     departureBoatId(db, shopId, tripId),
@@ -460,10 +460,12 @@ async function assembleIncidentExport(
 /** The evidence document remains independent of its screen-only presentation. */
 export async function getIncidentExport(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  generatedByPersonId: string,
-  generatedAt: Date = nowDate(),
+  {
+    shopId,
+    tripId,
+    generatedByPersonId,
+    generatedAt = nowDate(),
+  }: { shopId: string; tripId: string; generatedByPersonId: string; generatedAt?: Date },
 ): Promise<IncidentExportDocument | null> {
   return (
     (await assembleIncidentExport(db, shopId, tripId, generatedByPersonId, generatedAt))?.doc ??
@@ -479,9 +481,7 @@ export async function getIncidentExport(
  */
 export async function getTripLogPage(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
+  { shopId, tripId, personId }: { shopId: string; tripId: string; personId: string },
 ): Promise<
   | { allowed: false }
   | { allowed: true; doc: IncidentExportDocument | null; crewPhotos: (string | null)[] }

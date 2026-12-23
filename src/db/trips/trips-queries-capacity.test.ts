@@ -9,7 +9,7 @@ const ctx = fileScopedShopContext();
 describe("trip query capacity with assigned crew", () => {
   it("projects total boat capacity and limits seats by assigned crew", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Eight aboard", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Eight aboard", capacity: 8 });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Crew-reserved capacity",
@@ -36,7 +36,7 @@ describe("trip query capacity with assigned crew", () => {
 
   it("shows the crew-reserved passenger limit on the live week board", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Week board boat", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Week board boat", capacity: 8 });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Week board capacity",

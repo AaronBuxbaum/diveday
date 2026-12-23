@@ -29,8 +29,8 @@ async function shopWithHulls(pg: Awaited<ReturnType<typeof postgresTestDb>>) {
   if (!shop) throw new Error("shop insert returned no row");
   return {
     shop,
-    hullA: await createBoat(pg.db, shop.id, "Hull A", 12),
-    hullB: await createBoat(pg.db, shop.id, "Hull B", 12),
+    hullA: await createBoat(pg.db, { shopId: shop.id, name: "Hull A", capacity: 12 }),
+    hullB: await createBoat(pg.db, { shopId: shop.id, name: "Hull B", capacity: 12 }),
   };
 }
 

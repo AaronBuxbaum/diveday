@@ -27,11 +27,13 @@ import { assembleDisputeSheet, DISPUTE_ACTIVITY_CODES, type DisputeSheet } from 
  */
 export async function getDisputeSheet(
   db: DbExecutor,
-  shopId: string,
-  orderId: string,
-  shopName: string,
-  timezone: string,
-  generatedAt: Date = nowDate(),
+  {
+    shopId,
+    orderId,
+    shopName,
+    timezone,
+    generatedAt = nowDate(),
+  }: { shopId: string; orderId: string; shopName: string; timezone: string; generatedAt?: Date },
 ): Promise<DisputeSheet | null> {
   if (!isUuid(shopId) || !isUuid(orderId)) return null;
 
@@ -218,9 +220,7 @@ export async function getDisputeSheet(
 /** A held seat writes no line: the record would be the matched person's. Never throws. */
 export async function recordDisputeSheetOpened(
   db: AppDb,
-  shopId: string,
-  orderId: string,
-  actorPersonId: string,
+  { shopId, orderId, actorPersonId }: { shopId: string; orderId: string; actorPersonId: string },
 ): Promise<boolean> {
   if (!isUuid(shopId) || !isUuid(orderId)) return false;
   const [seat] = await db

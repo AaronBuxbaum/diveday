@@ -25,7 +25,7 @@ export async function OwnTripCredit({
   if (!cap?.delivered) return null;
   const [shop, options] = await Promise.all([
     getShopById(db, cap.shopId),
-    tripCreditBookingOptions(db, cap.shopId, cap.personId, cap.bookingId),
+    tripCreditBookingOptions(db, cap),
   ]);
   const option = options.find((item) => item.bookingId === cap.bookingId);
   if (!shop || !option) return null;

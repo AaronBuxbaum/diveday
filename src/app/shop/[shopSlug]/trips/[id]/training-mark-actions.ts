@@ -53,7 +53,7 @@ export const markTrainingDiveAction = defineAction({
     const enrollmentBookingId = uuidParam(fields.enrollmentBookingId);
     if (!bookingId || !enrollmentBookingId) return land(back, "training-mark-invalid");
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     const outcome = await markTrainingDive(db, {
       shopId: s.user.shopId,
       bookingId,
@@ -84,7 +84,7 @@ export const clearTrainingDiveAction = defineAction({
     const bookingId = uuidParam(fields.bookingId);
     if (!bookingId) return land(back, "training-mark-invalid");
     const db = ctx.db;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId: s.user.shopId, tripId, bookingId, back });
     const outcome = await clearTrainingDive(db, {
       shopId: s.user.shopId,
       bookingId,

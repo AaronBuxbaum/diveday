@@ -707,9 +707,7 @@ function conflictingFields(source: DiverMergeSide, survivor: DiverMergeSide): Di
 /** The preview for merging `personId` into `survivorId`; null (a 404) for a foreign pair or a staff record. */
 export async function getDiverMergePreview(
   db: AppDb,
-  shopId: string,
-  personId: string,
-  survivorId: string,
+  { shopId, personId, survivorId }: { shopId: string; personId: string; survivorId: string },
 ): Promise<DiverMergePreview | null> {
   if (personId === survivorId) return null;
   const rows = await db
@@ -905,13 +903,12 @@ export async function mergeDiverRecords(input: {
         .where(eq(peopleWithRemoved.id, survivor.id));
 
       // Make room for moved singletons; the kept record's wins unless the staffer chose the other's sizes. Sequential.
-      await makeRoomForSingletons(
-        tx,
-        input.shopId,
-        source.id,
-        survivor.id,
-        choices.rentalFit === "source",
-      );
+      await makeRoomForSingletons(tx, {
+        shopId: input.shopId,
+        fromPersonId: source.id,
+        toPersonId: survivor.id,
+        sourceSizesChosen: choices.rentalFit === "source",
+      });
 
       // A ticked course step is one row per person, course and step: where both
       // records ticked the same step, the kept record's tick stands.
@@ -920,7 +917,11 @@ export async function mergeDiverRecords(input: {
       );
 
       // Interests unique per person and departure: the kept record's row stands.
-      await mergeInterests(tx, input.shopId, source.id, survivor.id);
+      await mergeInterests(tx, {
+        shopId: input.shopId,
+        fromPersonId: source.id,
+        toPersonId: survivor.id,
+      });
 
       // Releases via the sealed refile (`person_id` is sealed); erased releases stay put. Ids come from the locked refile.
       const movedWaiverIds = new Set(
@@ -952,13 +953,12 @@ export async function mergeDiverRecords(input: {
         survivorPersonId: survivor.id,
         actorPersonId: input.actorPersonId,
       });
-      await repointDiverHistory(
-        tx,
-        input.shopId,
-        source.id,
-        survivor.id,
-        assessment.seatsLeftBehind,
-      );
+      await repointDiverHistory(tx, {
+        shopId: input.shopId,
+        fromPersonId: source.id,
+        toPersonId: survivor.id,
+        seatsLeftBehind: assessment.seatsLeftBehind,
+      });
 
       // After the seats have moved, so the evidence reads each referral as the
       // roster will: a hold is only as old as the seat it was given on.

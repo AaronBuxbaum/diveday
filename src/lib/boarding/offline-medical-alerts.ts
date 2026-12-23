@@ -1,3 +1,4 @@
+import type { TripManifest } from "./manifest-types";
 import type { OfflineManifestPayload, OfflineMedicalAlertsSavedBy } from "./offline-manifests";
 
 export type OfflineMedicalAlertWords = { text: string; release: string };
@@ -6,6 +7,18 @@ export type OfflineMedicalAlertsResponse = {
   words: Record<string, OfflineMedicalAlertWords>;
   savedBy: OfflineMedicalAlertsSavedBy;
 };
+
+/** The alert's fact alone; the words never ride a server payload (H-20261023-medical-alert-for-the). */
+export function offlineMedicalAlert(diver: TripManifest["divers"][number]): {
+  medicalAlert?: NonNullable<
+    OfflineManifestPayload["manifests"][number]["divers"][number]["medicalAlert"]
+  >;
+} {
+  if (!diver.medicalAlert || diver.identityWithheld) return {};
+  return {
+    medicalAlert: { release: diver.medicalAlertRelease },
+  };
+}
 
 /** Sets alerted divers' words and clears the rest; words never add a flag. */
 export function withMedicalAlertWords(

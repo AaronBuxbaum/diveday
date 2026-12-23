@@ -115,9 +115,9 @@ export async function buildOfflineManifestCopies(
               }),
             )
           : null;
-        const payload = serializeManifests(
+        const payload = serializeManifests({
           manifests,
-          {
+          shop: {
             ...shopIdentity,
             buddyTeamsEnabled: shop.buddyTeamsEnabled,
             emergencyReference: emergencyReferenceForDeparture(
@@ -125,19 +125,18 @@ export async function buildOfflineManifestCopies(
               vessels.get(tripId) ?? null,
             ),
           },
-          (blocker, diver) => crewBlockerText(t, diver, blocker),
-          checklistItems.map((item) => ({
+          resolveBlockerText: (blocker, diver) => crewBlockerText(t, diver, blocker),
+          checklist: checklistItems.map((item) => ({
             id: item.id,
             label: item.label,
             check: checks.get(item.id),
           })),
           boatSafety,
-          undefined,
-          (advisory) =>
+          resolveJuniorAdvisory: (advisory) =>
             advisory.params.verificationReasons?.length
               ? t("shared.offlineManifest.juniorCheckRequired")
               : depthWarningText(t, advisory),
-        );
+        });
         const boundaries = rollCallDayBoundariesOf(meetingWindows);
         const rollCallWitnesses: Record<string, string> = {};
         const meetingDay = payload.rollCallMeetingDay ?? 0;
@@ -222,12 +221,11 @@ export async function buildOfflineManifestCopies(
   for (const payload of served) {
     const tripId = payload.manifests[0]?.trip.id;
     if (!tripId) continue;
-    mayHoldMedicalAlertWords[tripId] = await canPersonReadMedicalAlertOnTrip(
-      db,
-      shop.id,
-      user.personId,
+    mayHoldMedicalAlertWords[tripId] = await canPersonReadMedicalAlertOnTrip(db, {
+      shopId: shop.id,
+      personId: user.personId,
       tripId,
-    );
+    });
   }
 
   const body: OfflineManifestUpcomingResponse = {

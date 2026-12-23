@@ -73,8 +73,13 @@ function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManif
 }
 
 const save = (diver: Partial<TripManifest["divers"][number]>) =>
-  serializeManifests([manifestWith(diver)], shop, (blocker) => blocker.code, [], null).manifests[0]
-    ?.divers[0] as Record<string, unknown>;
+  serializeManifests({
+    manifests: [manifestWith(diver)],
+    shop,
+    resolveBlockerText: (blocker) => blocker.code,
+    checklist: [],
+    boatSafety: null,
+  }).manifests[0]?.divers[0] as Record<string, unknown>;
 
 describe("the dock copy of a medical alert", () => {
   it("carries the fact and never any words: the server serializes none into a payload", () => {

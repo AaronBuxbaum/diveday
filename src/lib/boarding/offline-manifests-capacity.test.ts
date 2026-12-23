@@ -19,16 +19,16 @@ it("keeps the boat's total-person certificate limit through the saved JSON", () 
     crew: [],
     divers: [],
   });
-  const payload = serializeManifests(
-    [manifest],
-    {
+  const payload = serializeManifests({
+    manifests: [manifest],
+    shop: {
       slug: "blue-mantis",
       name: "Blue Mantis",
       timezone: "America/New_York",
       emergencyReference: EMPTY_EMERGENCY_REFERENCE,
     },
-    (blocker) => blocker.code,
-  );
+    resolveBlockerText: (blocker) => blocker.code,
+  });
   expect(JSON.parse(JSON.stringify(payload)).manifests[0].trip.certifiedTotalPersons).toBe(12);
   expect(payload.manifests[0]?.trip.certifiedTotalPersons).toBe(12);
 });

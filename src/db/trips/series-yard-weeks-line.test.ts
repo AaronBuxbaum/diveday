@@ -32,7 +32,7 @@ async function wednesdayRun(
 ) {
   const { db, shop } = ctx;
   await db.update(shops).set({ timezone: TZ }).where(eq(shops.id, shop.id));
-  const boat = await createBoat(db, shop.id, "Hull Y", 12);
+  const boat = await createBoat(db, { shopId: shop.id, name: "Hull Y", capacity: 12 });
   const [endDay, endHour] = options.endsAtHour ?? [7, 12];
   const made = await createTripSeriesOrRefusal(db, {
     shopId: shop.id,
@@ -174,7 +174,7 @@ describe("the yard line's reads", () => {
   it("reads only the cadence slots inside the roll's horizon, not every instance the run ever had", async () => {
     const log = await countingShopContext();
     const db = log.uncounted;
-    const boat = await createBoat(db, log.shop.id, "Hull Y", 12);
+    const boat = await createBoat(db, { shopId: log.shop.id, name: "Hull Y", capacity: 12 });
     const made = await createTripSeriesOrRefusal(db, {
       shopId: log.shop.id,
       title: "Wednesday boat",

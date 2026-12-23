@@ -68,17 +68,25 @@ function logPaidDisqualified(
  */
 export async function markCheckoutPaidBySessionId(
   db: DbExecutor,
-  stripeSessionId: string,
-  expectedAccountId?: string,
-  /** Stripe's `amount_total`, split across bookings; absent, bookings fall back to their asked amounts. */
-  settledTotalCents?: number | null,
-  /** Stripe's reported tax total for the completed session. */
-  settledTaxCents?: number | null,
-  /**
-   * Out: `firstCompletion` when this call moved `pending -> completed` (once, under the lock), for the party receipt;
-   * `reportedOverCeiling` when Stripe's total exceeded what was asked (clamped; no receipt).
-   */
-  outcome?: { firstCompletion: boolean; reportedOverCeiling?: boolean },
+  {
+    stripeSessionId,
+    expectedAccountId,
+    settledTotalCents,
+    settledTaxCents,
+    outcome,
+  }: {
+    stripeSessionId: string;
+    expectedAccountId?: string;
+    /** Stripe's `amount_total`, split across bookings; absent, bookings fall back to their asked amounts. */
+    settledTotalCents?: number | null;
+    /** Stripe's reported tax total for the completed session. */
+    settledTaxCents?: number | null;
+    /**
+     * Out: `firstCompletion` when this call moved `pending -> completed` (once, under the lock), for the party receipt;
+     * `reportedOverCeiling` when Stripe's total exceeded what was asked (clamped; no receipt).
+     */
+    outcome?: { firstCompletion: boolean; reportedOverCeiling?: boolean };
+  },
 ): Promise<BookingCheckout | null> {
   let firstCompletion = false;
   let reportedOverCeiling = false;
@@ -458,13 +466,11 @@ export async function refreshCheckoutFromStripe(
   }
   if (sessionIsSettled(result.session)) {
     // Pass Stripe's settled total through, as the webhook would (PAY-H1/H2).
-    return markCheckoutPaidBySessionId(
-      db,
-      row.stripeSessionId,
-      undefined,
-      result.session.amountTotalCents,
-      result.session.taxAmountCents,
-    );
+    return markCheckoutPaidBySessionId(db, {
+      stripeSessionId: row.stripeSessionId,
+      settledTotalCents: result.session.amountTotalCents,
+      settledTaxCents: result.session.taxAmountCents,
+    });
   }
   if (result.session.stripeStatus === "expired") {
     return markCheckoutExpiredBySessionId(db, row.stripeSessionId);
@@ -499,13 +505,12 @@ export async function recheckCollectionReview(
   for (const row of held) {
     const result = await checkout.retrieveCheckoutSession(row.stripeAccountId, row.stripeSessionId);
     if (result.status === "ok" && sessionIsSettled(result.session)) {
-      await markCheckoutPaidBySessionId(
-        db,
-        row.stripeSessionId,
-        row.stripeAccountId,
-        result.session.amountTotalCents,
-        result.session.taxAmountCents,
-      );
+      await markCheckoutPaidBySessionId(db, {
+        stripeSessionId: row.stripeSessionId,
+        expectedAccountId: row.stripeAccountId,
+        settledTotalCents: result.session.amountTotalCents,
+        settledTaxCents: result.session.taxAmountCents,
+      });
       // Read back: a paid-after-close checkout's completion answers null either way.
       const [after] = await db
         .select({ held: fareCheckouts.collectionNeedsReview })

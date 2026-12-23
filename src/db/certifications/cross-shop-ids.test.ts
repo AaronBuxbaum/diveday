@@ -61,7 +61,7 @@ describe("ids from another shop are refused", () => {
       .returning();
     if (!shift) throw new Error("shift insert failed");
 
-    expect(await deleteStaffShift(db, mine.id, shift.id)).toBe(false);
+    expect(await deleteStaffShift(db, { shopId: mine.id, shiftId: shift.id })).toBe(false);
     expect(await db.select().from(staffShifts).where(eq(staffShifts.id, shift.id))).toHaveLength(1);
   });
 

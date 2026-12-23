@@ -68,7 +68,10 @@ beforeEach(async () => {
 });
 
 async function depositSettles() {
-  await markCheckoutPaidBySessionId(ctx.db, "cs_party_deposit", undefined, 2 * DEPOSIT);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: "cs_party_deposit",
+    settledTotalCents: 2 * DEPOSIT,
+  });
   advanceClock();
 }
 
@@ -86,7 +89,10 @@ async function samPaysTheRest() {
     stripe("cs_sam_balance"),
   );
   if (!balance.ok) throw new Error(balance.reason);
-  await markCheckoutPaidBySessionId(ctx.db, "cs_sam_balance", undefined, BALANCE);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: "cs_sam_balance",
+    settledTotalCents: BALANCE,
+  });
   advanceClock();
 }
 

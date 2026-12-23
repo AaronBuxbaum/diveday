@@ -365,14 +365,21 @@ async function pruneCopies(storage: ReadyCacheStorage, cache: ReadyCache): Promi
  * A nondurable request may still process terminal truth, but cannot publish a
  * saved copy.
  */
-export async function saveReadyPage(
-  storage: ReadyCacheStorage,
-  path: string,
-  response: Response,
-  now: number,
-  request?: ReadyPageRequest,
-  mayPublish: () => boolean = () => true,
-): Promise<boolean> {
+export async function saveReadyPage({
+  storage,
+  path,
+  response,
+  now,
+  request,
+  mayPublish = () => true,
+}: {
+  storage: ReadyCacheStorage;
+  path: string;
+  response: Response;
+  now: number;
+  request?: ReadyPageRequest;
+  mayPublish?: () => boolean;
+}): Promise<boolean> {
   if (!storable(response)) return false;
   const hash = await pathHash(path);
   const order = request ?? (await beginReadyPageRequest(storage, path));

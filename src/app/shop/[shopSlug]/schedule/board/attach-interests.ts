@@ -29,10 +29,12 @@ export async function requestsAskForCharter(
 
 export async function attachRequestedInterests(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  actorPersonId: string,
-  formData: FormData,
+  {
+    shopId,
+    tripId,
+    actorPersonId,
+    formData,
+  }: { shopId: string; tripId: string; actorPersonId: string; formData: FormData },
 ): Promise<number> {
   return attachDateInterestsToDeparture(db, {
     shopId,

@@ -45,7 +45,11 @@ async function opened() {
 }
 
 const paid = (sessionId: string, total: number, tax: number) =>
-  markCheckoutPaidBySessionId(ctx.db, sessionId, undefined, total, tax);
+  markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: sessionId,
+    settledTotalCents: total,
+    settledTaxCents: tax,
+  });
 
 const seats = () =>
   Promise.all(ctx.bookingIds.map((id) => getBookingPayment(ctx.db, ctx.shop.id, id)));

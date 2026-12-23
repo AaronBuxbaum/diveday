@@ -30,14 +30,21 @@ export function useCopyCaveat(searchParams: Pick<URLSearchParams, "get">) {
 }
 
 /** A late review response may update the screen only in its verified tenant and trip. */
-export function offlineReviewControls(
-  resolveTenant: () => Promise<string | null>,
-  getTenantRound: () => number | null,
-  verifiedTenantSlugRef: MutableRefObject<string | null>,
-  selectedTripStorageRef: MutableRefObject<SelectedTripStorageState>,
-  tripId: string | null,
-  dispatchSaved: Dispatch<SavedCopyAction>,
-) {
+export function offlineReviewControls({
+  resolveTenant,
+  getTenantRound,
+  verifiedTenantSlugRef,
+  selectedTripStorageRef,
+  tripId,
+  dispatchSaved,
+}: {
+  resolveTenant: () => Promise<string | null>;
+  getTenantRound: () => number | null;
+  verifiedTenantSlugRef: MutableRefObject<string | null>;
+  selectedTripStorageRef: MutableRefObject<SelectedTripStorageState>;
+  tripId: string | null;
+  dispatchSaved: Dispatch<SavedCopyAction>;
+}) {
   return {
     async reviewTenant() {
       const shopSlug = await resolveTenant();

@@ -252,7 +252,7 @@ export const removeBookingAction = defineAction({
     const s = ctx.session;
     if (!uuidParam(bookingId)) return land(back);
     const dbi = ctx.db;
-    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(dbi, { shopId: s.user.shopId, tripId, bookingId, back });
     // Refused, with nothing sent, for a diver marked aboard at sea (H-20261015-aboard-diver-removal-at).
     const from = await removeSeat(dbi, s.user.shopId, bookingId, back, s.user.personId);
     // `removeSeat` answers "cancelled" for a seat already cancelled (a double
@@ -349,7 +349,7 @@ export const setParticipantTypeAction = defineAction({
     const { bookingId, participantType: to } = parsed.data;
     const confirmCertBlock = parsed.data.confirmCertBlock === "1";
     const dbi = ctx.db;
-    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(dbi, { shopId: s.user.shopId, tripId, bookingId, back });
     if (confirmCertBlock && !(await ctx.allowed())) return ctx.refuse();
     const outcome = await setBookingParticipantType(dbi, {
       shopId: s.user.shopId,
@@ -424,7 +424,7 @@ export const moveSeatAction = defineAction({
     if (!uuidParam(tripId) || !parsed.ok) return land(back);
     const { bookingId, toTripId } = parsed.data;
     const dbi = ctx.db;
-    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(dbi, { shopId: s.user.shopId, tripId, bookingId, back });
     if (parsed.data.party) {
       return await moveWholeParty(ctx, tripId, toTripId, bookingId);
     }
@@ -443,7 +443,11 @@ export const moveSeatAction = defineAction({
     }
     ctx.revalidate(tripPage(ctx, toTripId));
     // Read after the move committed, so a crew edit or another move that landed first is in it.
-    const clashes = await seatClashesAfterMove(dbi, s.user.shopId, toTripId, bookingId);
+    const clashes = await seatClashesAfterMove(dbi, {
+      shopId: s.user.shopId,
+      tripId: toTripId,
+      bookingId,
+    });
     const flySafeUnreached = moved.flySafe === "failed" || moved.flySafe.unreached.length > 0;
     const notice = flySafeUnreached
       ? moved.owedCents
@@ -558,7 +562,7 @@ export const undoRemoveBookingAction = defineAction({
     const s = ctx.session;
     if (!uuidParam(bookingId)) return land(back);
     const dbi = ctx.db;
-    await requireRosterBooking(dbi, s.user.shopId, tripId, bookingId, back);
+    await requireRosterBooking(dbi, { shopId: s.user.shopId, tripId, bookingId, back });
     // Only a real restore writes its trail line, inside the restore: a refused undo changed
     // nothing, and a line for it would read like the diver went back on the boat.
     const outcome = await restoreBooking(dbi, s.user.shopId, bookingId, {
@@ -596,7 +600,7 @@ export const updateBookingDietaryNoteAction = defineAction({
     const parsed = dietaryNoteSchema.safeParse(Object.fromEntries(ctx.form));
     if (!parsed.success) return land(back, "dietary-invalid", { extra: { bid: bookingId } });
     const { db, shopId } = ctx;
-    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId, tripId, bookingId, back });
     // The writer refuses a departure that does not serve lunch aboard (N-a):
     // the roster shows no lunch control there, so nothing was asked of anyone.
     const saved = await setBookingDietaryNote(db, {
@@ -623,7 +627,7 @@ export const updateBookingPickupAction = defineAction({
     // Hotel pickups switched off (the Features page): the roster draws no form,
     // so a hand-built post sets nothing. A pickup already set stays.
     if (!(await shopHasFeatureOn(db, shopId, "hotelPickup"))) return land(back);
-    await requireRosterBooking(db, shopId, tripId, bookingId, back);
+    await requireRosterBooking(db, { shopId, tripId, bookingId, back });
     const pickupTime = parsed.data.pickupTime ? parsed.data.pickupTime.trim() || null : null;
     const hotelPickupLocation = parsed.data.hotelPickupLocation
       ? parsed.data.hotelPickupLocation.trim() || null

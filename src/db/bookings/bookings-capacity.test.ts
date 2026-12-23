@@ -9,7 +9,7 @@ const ctx = fileScopedShopContext();
 describe("booking capacity with assigned crew", () => {
   it("reserves boat occupants for crew and keeps existing bookings after crew grows", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Three aboard", 3);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Three aboard", capacity: 3 });
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: "Crew takes a place",

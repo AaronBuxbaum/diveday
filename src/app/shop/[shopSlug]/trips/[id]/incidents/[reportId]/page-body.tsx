@@ -38,7 +38,12 @@ export async function IncidentReportPageBody({
   { shopSlug: string; id: string; reportId: string },
   { notice?: string; from?: string; checkpoint?: string }
 >) {
-  const page = await getIncidentReportPage(db, shop.id, tripId, reportId, session.user.personId);
+  const page = await getIncidentReportPage(db, {
+    shopId: shop.id,
+    tripId,
+    reportId,
+    personId: session.user.personId,
+  });
   if (!page) notFound();
   const {
     report,

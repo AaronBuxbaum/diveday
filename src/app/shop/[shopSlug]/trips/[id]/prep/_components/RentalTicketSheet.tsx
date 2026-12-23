@@ -42,7 +42,7 @@ export async function RentalTicketSheet({
   // Tenancy is the session's shop, never the slug. A trip belonging to another shop — or a booking
   // belonging to another trip — resolves to nothing here rather than printing one shop's diver on
   // another's paper.
-  const ticket = await getRentalTicket(db, shop.id, tripId, bookingId);
+  const ticket = await getRentalTicket(db, { shopId: shop.id, tripId, bookingId });
   if (!ticket) notFound();
   const { trip, diver, assignments } = ticket;
 

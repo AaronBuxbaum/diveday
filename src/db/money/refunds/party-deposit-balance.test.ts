@@ -54,7 +54,10 @@ beforeEach(async () => {
     stripe("cs_party_deposit"),
   );
   if (!deposit.ok) throw new Error(deposit.reason);
-  await markCheckoutPaidBySessionId(ctx.db, "cs_party_deposit", undefined, 2 * DEPOSIT);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: "cs_party_deposit",
+    settledTotalCents: 2 * DEPOSIT,
+  });
   await ctx.db
     .update(checkoutsOfEitherPurpose)
     .set({ stripePaymentIntentId: "pi_party_deposit" })
@@ -76,7 +79,10 @@ async function samPaysTheRest() {
     stripe("cs_party_balance"),
   );
   if (!balance.ok) throw new Error(balance.reason);
-  await markCheckoutPaidBySessionId(ctx.db, "cs_party_balance", undefined, PRICE - DEPOSIT);
+  await markCheckoutPaidBySessionId(ctx.db, {
+    stripeSessionId: "cs_party_balance",
+    settledTotalCents: PRICE - DEPOSIT,
+  });
   advanceClock();
 }
 

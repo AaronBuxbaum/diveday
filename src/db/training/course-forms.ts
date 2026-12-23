@@ -1630,12 +1630,11 @@ export async function recordPaperCourseForm(
     if (
       enrollment.viaBookingId !== null &&
       !can(roles, "manageWaiverTemplates") &&
-      !(await teachesSessionAsRostered(
-        tx,
-        input.shopId,
-        enrollment.tripId,
-        input.recordedByPersonId,
-      ))
+      !(await teachesSessionAsRostered(tx, {
+        shopId: input.shopId,
+        tripId: enrollment.tripId,
+        personId: input.recordedByPersonId,
+      }))
     ) {
       return { ok: false, reason: "not_authorized" };
     }

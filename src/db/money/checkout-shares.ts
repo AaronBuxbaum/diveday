@@ -91,9 +91,7 @@ async function seatShareOfCheckout(
 
 export async function heldForSeatByCheckout(
   db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  checkoutId: string,
+  { shopId, bookingId, checkoutId }: { shopId: string; bookingId: string; checkoutId: string },
 ): Promise<number> {
   const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
   return share ? Math.min(share.notReturnedToSeatCents, share.leftOnCheckoutCents) : 0;
@@ -101,9 +99,7 @@ export async function heldForSeatByCheckout(
 
 export async function shareNotReturnedToSeat(
   db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  checkoutId: string,
+  { shopId, bookingId, checkoutId }: { shopId: string; bookingId: string; checkoutId: string },
 ): Promise<number> {
   const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
   return share ? share.notReturnedToSeatCents : 0;

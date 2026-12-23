@@ -235,7 +235,7 @@ describePostgres("initial held reschedule revision fence", () => {
     const releaseWriter = barrier();
     const cancel = pg.connect().transaction(async (tx) => {
       await lockTripRevisionNotificationFence(tx, shop.id, trip.id, "revision-write");
-      await setTripStatus(tx, shop.id, trip.id, "cancelled", now);
+      await setTripStatus(tx, { shopId: shop.id, tripId: trip.id, status: "cancelled", now });
       writerReady.resolve();
       await releaseWriter.promise;
     });
@@ -335,7 +335,7 @@ describePostgres("initial held reschedule revision fence", () => {
     const releaseWriter = barrier();
     const cancel = pg.connect().transaction(async (tx) => {
       await lockTripRevisionNotificationFence(tx, shop.id, trip.id, "revision-write");
-      await setTripStatus(tx, shop.id, trip.id, "cancelled", now);
+      await setTripStatus(tx, { shopId: shop.id, tripId: trip.id, status: "cancelled", now });
       writerReady.resolve();
       await releaseWriter.promise;
     });

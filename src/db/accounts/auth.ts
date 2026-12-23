@@ -98,14 +98,13 @@ function diveDayCredentialsPlugin(db: DbExecutor) {
           )
             throw new APIError("UNAUTHORIZED", { message: "rate_limited" });
           const ceremonyCookie = passkeyCookie("sign-in", runtimeMode().secureSessionCookies);
-          const result = await startPasskeySignIn(
-            db,
+          const result = await startPasskeySignIn(db, {
             rp,
-            readPendingHandle(ctx.headers, ceremonyCookie.name),
-            ctx.body.response,
-            readPendingHandle(ctx.headers, cookie.name),
-            createProviderSession,
-          );
+            handle: readPendingHandle(ctx.headers, ceremonyCookie.name),
+            response: ctx.body.response,
+            previousPending: readPendingHandle(ctx.headers, cookie.name),
+            persist: createProviderSession,
+          });
           ctx.setCookie(ceremonyCookie.name, "", { ...ceremonyCookie.attributes, maxAge: 0 });
           ctx.setCookie(cookie.name, "", { ...cookie.attributes, maxAge: 0 });
           if (result.status === "invalid")

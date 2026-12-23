@@ -778,13 +778,13 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     servedWithoutAnswer,
     copyCaveat,
     signedOut,
-    ...offlineReviewControls(
+    ...offlineReviewControls({
       resolveTenant,
       getTenantRound,
       verifiedTenantSlugRef,
       selectedTripStorageRef,
       tripId,
       dispatchSaved,
-    ),
+    }),
   };
 }

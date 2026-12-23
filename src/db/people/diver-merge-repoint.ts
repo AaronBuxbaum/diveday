@@ -99,10 +99,12 @@ export async function retireMergedPhoto(
 
 export async function makeRoomForSingletons(
   tx: DbExecutor,
-  shopId: string,
-  fromPersonId: string,
-  toPersonId: string,
-  sourceSizesChosen: boolean,
+  {
+    shopId,
+    fromPersonId,
+    toPersonId,
+    sourceSizesChosen,
+  }: { shopId: string; fromPersonId: string; toPersonId: string; sourceSizesChosen: boolean },
 ) {
   for (const tableName of SINGLETON_PER_PERSON_TABLES) {
     const singleton = { table: tableName, column: "person_id" };
@@ -120,9 +122,11 @@ export async function makeRoomForSingletons(
 
 export async function mergeInterests(
   tx: DbExecutor,
-  shopId: string,
-  fromPersonId: string,
-  toPersonId: string,
+  {
+    shopId,
+    fromPersonId,
+    toPersonId,
+  }: { shopId: string; fromPersonId: string; toPersonId: string },
 ) {
   await tx.execute(
     sql`delete from "interests" where "shop_id" = ${shopId} and "person_id" = ${fromPersonId} and "scope" = 'departure' and "trip_id" in (select "trip_id" from "interests" where "shop_id" = ${shopId} and "person_id" = ${toPersonId} and "scope" = 'departure')`,
@@ -179,10 +183,17 @@ export async function revokeTransferredSeatLinks(
 
 export async function repointDiverHistory(
   tx: DbExecutor,
-  shopId: string,
-  fromPersonId: string,
-  toPersonId: string,
-  seatsLeftBehind: readonly string[],
+  {
+    shopId,
+    fromPersonId,
+    toPersonId,
+    seatsLeftBehind,
+  }: {
+    shopId: string;
+    fromPersonId: string;
+    toPersonId: string;
+    seatsLeftBehind: readonly string[];
+  },
 ) {
   for (const tableName of DIVER_HISTORY_TABLES) {
     if (tableName === "waiver_records" || tableName === "course_form_records") continue;

@@ -42,7 +42,11 @@ export async function nextSourceToRefund(
   if (paidBy.invoiceIds.length > 0) return null;
   const holding: StillHeld[] = [];
   for (const checkout of paidBy.checkouts) {
-    const heldCents = await heldForSeatByCheckout(tx, shopId, bookingId, checkout.id);
+    const heldCents = await heldForSeatByCheckout(tx, {
+      shopId,
+      bookingId,
+      checkoutId: checkout.id,
+    });
     if (heldCents > 0) {
       holding.push({ amountCents: heldCents, providerRef: checkout.stripeSessionId });
     }

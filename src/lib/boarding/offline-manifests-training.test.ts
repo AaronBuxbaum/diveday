@@ -74,8 +74,11 @@ function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManif
 }
 
 const save = (diver: Partial<TripManifest["divers"][number]>) =>
-  serializeManifests([manifestWith(diver)], shop, (blocker) => blocker.code).manifests[0]
-    ?.divers[0] as Record<string, unknown>;
+  serializeManifests({
+    manifests: [manifestWith(diver)],
+    shop,
+    resolveBlockerText: (blocker) => blocker.code,
+  }).manifests[0]?.divers[0] as Record<string, unknown>;
 
 describe("the dock copy of a training dive", () => {
   it("carries the course it counts toward and whether an instructor is aboard", () => {
@@ -129,15 +132,14 @@ describe("junior safety advisories on a saved manifest", () => {
         { code: "depth_verification_required", params: { verificationReasons: ["card_status"] } },
       ],
     });
-    const payload = serializeManifests(
-      [manifest],
+    const payload = serializeManifests({
+      manifests: [manifest],
       shop,
-      (b) => b.code,
-      [],
-      null,
-      undefined,
-      () => "Check the dive plan and supervision",
-    );
+      resolveBlockerText: (b) => b.code,
+      checklist: [],
+      boatSafety: null,
+      resolveJuniorAdvisory: () => "Check the dive plan and supervision",
+    });
     expect(payload.manifests[0]?.divers[0]).toMatchObject({
       safetyAdvisoryText: "Check the dive plan and supervision",
     });
@@ -151,15 +153,14 @@ describe("junior safety advisories on a saved manifest", () => {
         { code: "depth_verification_required", params: { verificationReasons: ["card_status"] } },
       ],
     });
-    const payload = serializeManifests(
-      [manifest],
+    const payload = serializeManifests({
+      manifests: [manifest],
       shop,
-      (b) => b.code,
-      [],
-      null,
-      undefined,
-      () => "Check the dive plan and supervision",
-    );
+      resolveBlockerText: (b) => b.code,
+      checklist: [],
+      boatSafety: null,
+      resolveJuniorAdvisory: () => "Check the dive plan and supervision",
+    });
     expect(payload.manifests[0]?.divers[0]?.safetyAdvisoryText).toBeUndefined();
   });
 });
@@ -177,8 +178,14 @@ describe("a plain depth-ceiling warning on a saved manifest (issue #3719)", () =
   };
   const word = (advisory: { code: string }) => `warned:${advisory.code}`;
   const saved = (diver: Partial<TripManifest["divers"][number]>) =>
-    serializeManifests([manifestWith(diver)], shop, (b) => b.code, [], null, undefined, word)
-      .manifests[0]?.divers[0];
+    serializeManifests({
+      manifests: [manifestWith(diver)],
+      shop,
+      resolveBlockerText: (b) => b.code,
+      checklist: [],
+      boatSafety: null,
+      resolveJuniorAdvisory: word,
+    }).manifests[0]?.divers[0];
 
   it("carries the one resolved sentence for an adult Open Water diver on a 30 m site", () => {
     const row = saved({ advisories: [ceiling] });

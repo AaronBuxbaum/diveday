@@ -31,11 +31,11 @@ import {
   getTodayWork,
   todaysDepartures,
 } from "@/features/day/today";
+import { unfilteredToday } from "@/features/day/today/today.test-support";
 import { getTripGuests } from "@/features/trips/trip-guests/store";
 import { getTripOverview } from "@/features/trips/trip-overview";
 import { loadTripSharedReads } from "@/features/trips/trip-shared-reads";
 import { latestTripStage } from "@/features/trips/trip-stages";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
@@ -119,17 +119,7 @@ describe("what a staff render sends", () => {
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
     const { stats } = await withQueryStats(async () => {
       const evidence = await inHorizonReadiness(db, shop.id, now);
-      await getTodayWork(
-        db,
-        shop.id,
-        shop.slug,
-        shopClock(shop, now),
-        undefined,
-        staffTranslator("en-US"),
-        undefined,
-        true,
-        evidence,
-      );
+      await getTodayWork(db, { ...unfilteredToday(shop, now), includeOpsAlerts: true, evidence });
       await getShopDayDepartures(db, shop.id, shop.timezone, tomorrow, evidence);
       await getShopStripeAccount(db, shop.id);
     });
@@ -150,7 +140,7 @@ describe("what a staff render sends", () => {
     const { stats } = await withQueryStats(() => {
       const shared = loadTripSharedReads(db, shop.id, trip.id);
       return Promise.all([
-        getTripOverview(db, shop, trip.id, ownerId, undefined, shared),
+        getTripOverview(db, { shop, tripId: trip.id, actorPersonId: ownerId, sharedReads: shared }),
         getTripGuests(db, shop, trip.id, {}, shared),
       ]);
     });
@@ -183,17 +173,7 @@ describe("how many round trips a staff render waits for, one after another", () 
     // pass in its first wave, then today and tomorrow side by side.
     const evidence = await inHorizonReadiness(db, shop.id, now);
     await Promise.all([
-      getTodayWork(
-        db,
-        shop.id,
-        shop.slug,
-        shopClock(shop, now),
-        undefined,
-        staffTranslator("en-US"),
-        undefined,
-        true,
-        evidence,
-      ),
+      getTodayWork(db, { ...unfilteredToday(shop, now), includeOpsAlerts: true, evidence }),
       getShopDayDepartures(db, shop.id, shop.timezone, tomorrow, evidence),
     ]);
     expect(report("today phases", phases())).toBeLessThanOrEqual(TODAY_PHASE_CEILING);
@@ -214,7 +194,7 @@ describe("how many round trips a staff render waits for, one after another", () 
     if (!trip) throw new Error("the seeded shop has no upcoming departure");
     const shared = loadTripSharedReads(db, shop.id, trip.id);
     await Promise.all([
-      getTripOverview(db, shop, trip.id, ownerId, undefined, shared),
+      getTripOverview(db, { shop, tripId: trip.id, actorPersonId: ownerId, sharedReads: shared }),
       getTripGuests(db, shop, trip.id, {}, shared),
     ]);
     expect(report("trip phases", phases())).toBeLessThanOrEqual(TRIP_PHASE_CEILING);
@@ -376,7 +356,7 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
     const { db, phases } = phaseCountingDb(plain.$client as PGlite);
     const shared = loadTripSharedReads(db, shop.id, trip.id);
     await Promise.all([
-      getTripOverview(db, shop, trip.id, ownerId, undefined, shared),
+      getTripOverview(db, { shop, tripId: trip.id, actorPersonId: ownerId, sharedReads: shared }),
       getTripGuests(db, shop, trip.id, {}, shared),
     ]);
     expect(report("trip phases, held seat + waitlist + course", phases())).toBeLessThanOrEqual(

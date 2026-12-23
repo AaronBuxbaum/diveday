@@ -49,7 +49,11 @@ export async function validateOfflineRollCallCapture(
     return { ok: false as const };
   if (source === "live" && offlineRollCallWitnessEnabled()) {
     const { causal, recount } = await manifestRollCallReads(tx, input.shopId, input.tripId);
-    const unknownDay = recountHasUnknownDay(recount, input.shopId, input.tripId, input.bookingId);
+    const unknownDay = recountHasUnknownDay(recount, {
+      shopId: input.shopId,
+      tripId: input.tripId,
+      subjectId: input.bookingId,
+    });
     const needsRecount = recountApplies(recount, {
       shopId: input.shopId,
       tripId: input.tripId,

@@ -77,7 +77,11 @@ describePostgres("offline evidence across diver merge", () => {
         rollCallWitness: witness,
         offlineSnapshotSavedAt: nowDate(),
       };
-      const preview = await getDiverMergePreview(pg.db, shop.id, source.id, survivor.id);
+      const preview = await getDiverMergePreview(pg.db, {
+        shopId: shop.id,
+        personId: source.id,
+        survivorId: survivor.id,
+      });
       expect(preview?.refusal).toBeNull();
       const mergeInput = {
         shopId: shop.id,

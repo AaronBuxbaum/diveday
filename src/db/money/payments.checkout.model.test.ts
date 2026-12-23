@@ -125,7 +125,11 @@ async function tellRefunded(db: AppDb, world: World, stripe: Stripe) {
 
 async function realStep(db: AppDb, world: World, stripe: Stripe, step: Step): Promise<Stripe> {
   if (step.kind === "pay" || step.kind === "replayPay") {
-    await markCheckoutPaidBySessionId(db, world.sessionId, undefined, PRICE, 0);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: world.sessionId,
+      settledTotalCents: PRICE,
+      settledTaxCents: 0,
+    });
     return { ...stripe, captured: PRICE };
   }
   if (step.kind === "cancel" || step.kind === "staffRefundsByCard") {

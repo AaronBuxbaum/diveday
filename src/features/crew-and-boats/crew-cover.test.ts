@@ -13,9 +13,8 @@ import {
 import { setCrewCoverAsked } from "@/features/crew-and-boats/crew-cover";
 import { crewWeekFor } from "@/features/crew-and-boats/crew-week";
 import { getStaffingView } from "@/features/crew-and-boats/staffing";
-import { shopClock } from "@/features/day/shop-clock";
 import { getTodayWork } from "@/features/day/today";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { unfilteredToday } from "@/features/day/today/today.test-support";
 import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -126,14 +125,7 @@ describe("a crew member who can't make it", () => {
   it("puts one row on the owner's Today, opening that day of the crew week", async () => {
     const { db, shop, trip, rae, ask } = await crewed();
     await ask(true);
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop));
     const rows = work.actions.filter(
       (action) => action.kind === "cover_needed" && action.departure?.tripId === trip.id,
     );

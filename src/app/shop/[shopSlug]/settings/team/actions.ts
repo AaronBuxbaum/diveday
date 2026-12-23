@@ -528,7 +528,12 @@ export const deleteStaffCredentialAction = defineAction({
     const revision = z.string().regex(/^\d+$/).transform(Number).safeParse(fields.revision);
     if (!id.success || !revision.success || !Number.isSafeInteger(revision.data))
       return land(page, "credential-invalid");
-    const deleted = await deleteStaffCredential(db, shopId, id.data, personId, revision.data);
+    const deleted = await deleteStaffCredential(db, {
+      shopId,
+      credentialId: id.data,
+      deletedByPersonId: personId,
+      expectedRevision: revision.data,
+    });
     return land(page, deleted ? "credential-deleted" : "credential-invalid");
   },
 });

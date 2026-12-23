@@ -489,7 +489,7 @@ describe("settleCheckoutPaid", () => {
     outcome: { firstCompletion?: boolean; reportedOverCeiling?: boolean } = {},
   ) {
     vi.mocked(checkouts.markCheckoutPaidBySessionId).mockImplementation(
-      async (_db, _id, _account, _total, _tax, settlement) => {
+      async (_db, { outcome: settlement }) => {
         if (settlement) Object.assign(settlement, outcome);
         return checkout;
       },
@@ -500,14 +500,13 @@ describe("settleCheckoutPaid", () => {
     const fare = aBookingCheckout({ purpose: "fare", status: "completed" });
     settles(fare, { firstCompletion: true, reportedOverCeiling: true });
     expect(await events.settleCheckoutPaid(db, session, "acct_1")).toBe(fare);
-    expect(checkouts.markCheckoutPaidBySessionId).toHaveBeenCalledWith(
-      db,
-      "cs_1",
-      "acct_1",
-      1_500_000,
-      3,
-      expect.anything(),
-    );
+    expect(checkouts.markCheckoutPaidBySessionId).toHaveBeenCalledWith(db, {
+      stripeSessionId: "cs_1",
+      expectedAccountId: "acct_1",
+      settledTotalCents: 1_500_000,
+      settledTaxCents: 3,
+      outcome: expect.anything(),
+    });
     expect(sendPartyPaymentReceipt).toHaveBeenCalledWith(db, fare, {
       currency: "idr",
       overCeiling: true,

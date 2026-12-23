@@ -80,24 +80,32 @@ export const HELD_DIVER_WAIVER_IDS = {
  */
 export async function seedMedicalReview(
   db: DbExecutor,
-  shopId: string,
-  waiverTemplate: {
-    id: string;
-    title: string;
-    version: number;
-    materialGeneration: number;
-    body: string;
+  {
+    shopId,
+    waiverTemplate,
+    tripRows,
+    reviewerId,
+    canonical,
+  }: {
+    shopId: string;
+    waiverTemplate: {
+      id: string;
+      title: string;
+      version: number;
+      materialGeneration: number;
+      body: string;
+    };
+    tripRows: (typeof tripsWithDeleted.$inferSelect)[];
+    /** The staffer this diver's card was checked by — see `reviewedBy`. */
+    reviewerId: string;
+    /**
+     * True only for the canonical `blue-mantis` demo — the one shop the visual
+     * suite photographs, and therefore the only one whose two tied waiver rows
+     * need a fixed order. See HELD_DIVER_WAIVER_IDS for why it may not be every
+     * shop.
+     */
+    canonical: boolean;
   },
-  tripRows: (typeof tripsWithDeleted.$inferSelect)[],
-  /** The staffer this diver's card was checked by — see `reviewedBy`. */
-  reviewerId: string,
-  /**
-   * True only for the canonical `blue-mantis` demo — the one shop the visual
-   * suite photographs, and therefore the only one whose two tied waiver rows
-   * need a fixed order. See HELD_DIVER_WAIVER_IDS for why it may not be every
-   * shop.
-   */
-  canonical: boolean,
 ): Promise<void> {
   await seedHeldDiver(db, shopId, waiverTemplate, tripRows, reviewerId, canonical, {
     fullName: DEMO_MEDICAL_REVIEW_DIVER,

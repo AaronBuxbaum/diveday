@@ -360,7 +360,14 @@ describe("a sync whose shop changed while it was in flight", () => {
 describe("a review under a stale round", () => {
   const context = { snapshotId: "review-snapshot", meetingDay: 0, witness: "proof" };
   const prepare = (id: string, round: number) =>
-    prepareOfflineRollCallConfirmation(tripId, id, "boarded", "blue-mantis", round, context);
+    prepareOfflineRollCallConfirmation({
+      tripId,
+      eventId: id,
+      status: "boarded",
+      shopSlug: "blue-mantis",
+      tenantRound: round,
+      context,
+    });
   const stored = async () => (await loadOfflineManifest(tripId))?.events[0];
 
   it("reserves no confirmation, and reserves one under the newest round", async () => {
@@ -377,10 +384,22 @@ describe("a review under a stale round", () => {
     const { stale, current } = await staleAndCurrent();
     const { confirmationId } = await prepare(id, current);
     await expect(
-      completeOfflineRollCallConfirmation(tripId, id, confirmationId, "blue-mantis", stale),
+      completeOfflineRollCallConfirmation({
+        tripId,
+        eventId: id,
+        confirmationId,
+        shopSlug: "blue-mantis",
+        tenantRound: stale,
+      }),
     ).rejects.toMatchObject({ code: "shop_changed" });
     expect((await stored())?.reviewResolution).toBeUndefined();
-    await completeOfflineRollCallConfirmation(tripId, id, confirmationId, "blue-mantis", current);
+    await completeOfflineRollCallConfirmation({
+      tripId,
+      eventId: id,
+      confirmationId,
+      shopSlug: "blue-mantis",
+      tenantRound: current,
+    });
     expect((await stored())?.reviewResolution).toBe("confirmed");
   });
 
@@ -389,10 +408,22 @@ describe("a review under a stale round", () => {
     const { stale, current } = await staleAndCurrent();
     const { confirmationId } = await prepare(id, current);
     await expect(
-      releaseOfflineRollCallConfirmation(tripId, id, confirmationId, "blue-mantis", stale),
+      releaseOfflineRollCallConfirmation({
+        tripId,
+        eventId: id,
+        confirmationId,
+        shopSlug: "blue-mantis",
+        tenantRound: stale,
+      }),
     ).rejects.toMatchObject({ code: "shop_changed" });
     expect((await stored())?.reviewConfirmation?.clientEventId).toBe(confirmationId);
-    await releaseOfflineRollCallConfirmation(tripId, id, confirmationId, "blue-mantis", current);
+    await releaseOfflineRollCallConfirmation({
+      tripId,
+      eventId: id,
+      confirmationId,
+      shopSlug: "blue-mantis",
+      tenantRound: current,
+    });
     expect((await stored())?.reviewConfirmation).toBeUndefined();
   });
 

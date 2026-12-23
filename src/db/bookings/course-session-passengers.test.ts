@@ -167,8 +167,12 @@ describe("a non-diver seat on a course session", () => {
 
     const seats = await listCourseSeatsInTraining(db, shop.id, [riderPerson, studentPerson]);
     expect(seats.map((row) => row.personId)).toEqual([studentPerson]);
-    expect(await studentOnSeat(db, shop.id, trip.id, rider.bookingId)).toBeNull();
-    expect(await studentOnSeat(db, shop.id, trip.id, student.bookingId)).toBe(studentPerson);
+    expect(
+      await studentOnSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: rider.bookingId }),
+    ).toBeNull();
+    expect(
+      await studentOnSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: student.bookingId }),
+    ).toBe(studentPerson);
   });
 });
 
@@ -253,9 +257,19 @@ describe("a shop-issued card on a course session", () => {
     const other = await session(db, shop.id, "Open Water Diver");
     const student = await seat(db, shop.id, trip.id, "diver");
     if (!student.ok) throw new Error("setup failed");
-    expect(await studentOnSeat(db, shop.id, other.trip.id, student.bookingId)).toBeNull();
     expect(
-      await studentOnSeat(db, "00000000-0000-0000-0000-000000000000", trip.id, student.bookingId),
+      await studentOnSeat(db, {
+        shopId: shop.id,
+        tripId: other.trip.id,
+        bookingId: student.bookingId,
+      }),
+    ).toBeNull();
+    expect(
+      await studentOnSeat(db, {
+        shopId: "00000000-0000-0000-0000-000000000000",
+        tripId: trip.id,
+        bookingId: student.bookingId,
+      }),
     ).toBeNull();
   });
 
@@ -273,7 +287,9 @@ describe("a shop-issued card on a course session", () => {
       .from(bookings)
       .where(eq(bookings.id, student.bookingId));
     if (!row) throw new Error("student missing");
-    expect(await studentOnSeat(db, shop.id, trip.id, student.bookingId)).toBeNull();
+    expect(
+      await studentOnSeat(db, { shopId: shop.id, tripId: trip.id, bookingId: student.bookingId }),
+    ).toBeNull();
     expect(
       await issueShopCertification(db, {
         shopId: shop.id,
@@ -344,7 +360,11 @@ describe("the ratio beside priced passengers", () => {
     expect(await tripRatioGapNeedsInstructor(db, shop.id, trip.id)).toBe(false);
     const [shopRow] = await db.select().from(shops).where(eq(shops.id, shop.id));
     if (!shopRow) throw new Error("shop missing");
-    const overview = await getTripOverview(db, shopRow, trip.id, staff.id);
+    const overview = await getTripOverview(db, {
+      shop: shopRow,
+      tripId: trip.id,
+      actorPersonId: staff.id,
+    });
     expect(overview?.crew.crewGap).toEqual({ code: "none" });
   });
 

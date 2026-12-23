@@ -81,16 +81,16 @@ describe("the offline snapshot's shop identity", () => {
       plan: "Call the chamber, then the coastguard.",
     };
 
-    const payload = serializeManifests(
-      [],
-      {
+    const payload = serializeManifests({
+      manifests: [],
+      shop: {
         slug: "blue-mantis",
         name: "Blue Mantis",
         timezone: "America/New_York",
         emergencyReference: reference,
       },
-      (blocker) => blocker.code,
-    );
+      resolveBlockerText: (blocker) => blocker.code,
+    });
 
     expect(payload.shop.emergencyReference).toEqual(reference);
     // And it survives the JSON round trip the encrypted store puts it through —

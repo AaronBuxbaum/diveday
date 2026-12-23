@@ -114,14 +114,13 @@ export async function dispatchDueIntegrationDeliveries(
       if (candidate.integration.provider === "quickbooks") {
         const config = quickBooksConfigFromEnvironment();
         result = config
-          ? await deliverQuickBooksEvent(
-              db,
-              candidate.integration,
+          ? await deliverQuickBooksEvent(db, {
+              integration: candidate.integration,
               event,
               config,
               fetchImpl,
-              deliveryController.signal,
-            )
+              deliverySignal: deliveryController.signal,
+            })
           : { status: "failed", code: "quickbooks_not_configured", retryable: false };
       } else if (candidate.integration.provider === "zapier") {
         result = await deliverZapierEvent(

@@ -36,9 +36,9 @@ it("prepares actual receipts, external return, goodwill and a cancelled-diver cl
   );
   expect(day?.returns).toContainEqual(expect.objectContaining({ amountCents: 1000, count: 1 }));
   expect((await readTripCredit(db, shop.id, fact.personId, shop.currency)).balanceCents).toBe(7000);
-  expect(await tripCreditBookingOptions(db, shop.id, fact.personId)).toContainEqual(
-    expect.objectContaining({ bookingId: fact.eligibleBookingId }),
-  );
+  expect(
+    await tripCreditBookingOptions(db, { shopId: shop.id, personId: fact.personId }),
+  ).toContainEqual(expect.objectContaining({ bookingId: fact.eligibleBookingId }));
   const credit = await readTripCredit(db, shop.id, fact.personId, shop.currency);
   expect(credit.entries.map((entry) => entry.kind)).toEqual(
     expect.arrayContaining(["grant", "redeem"]),

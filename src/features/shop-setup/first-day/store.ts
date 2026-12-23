@@ -44,7 +44,11 @@ export async function createFirstDay(
   const endTime = firstDepartureEndTime(input.departure);
   if (!endTime) return null;
 
-  const boat = await createBoat(db, shop.id, input.boatName, FIRST_BOAT_CAPACITY);
+  const boat = await createBoat(db, {
+    shopId: shop.id,
+    name: input.boatName,
+    capacity: FIRST_BOAT_CAPACITY,
+  });
 
   const details = tripDetailsPatch(
     {

@@ -43,7 +43,12 @@ export async function SignedWaiverPageBody({
   // answers", whose action records the read. The medical alert
   // is owner and manager only here: this page has no departure whose crew the
   // reader could be on.
-  const record = await getSignedWaiverPage(db, shop.id, personId, recordId, session.user.personId);
+  const record = await getSignedWaiverPage(db, {
+    shopId: shop.id,
+    personId,
+    recordId,
+    readerPersonId: session.user.personId,
+  });
   if (!record) notFound();
   const {
     waiver,

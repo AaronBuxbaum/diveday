@@ -115,12 +115,11 @@ export const deleteShiftAction = defineAction({
     const { shiftId } = readForm(shiftIdForm, formData);
     if (!z.string().uuid().safeParse(shiftId).success)
       return land(path, reasonNotice("invalid"), { extra: at });
-    const deleted = await deleteStaffShift(
-      ctx.db,
-      session.user.shopId,
+    const deleted = await deleteStaffShift(ctx.db, {
+      shopId: session.user.shopId,
       shiftId,
-      canManage ? undefined : session.user.personId,
-    );
+      onlyPersonId: canManage ? undefined : session.user.personId,
+    });
     return land(path, reasonNotice(deleted ? "shift-deleted" : "invalid"), { extra: at });
   },
 });

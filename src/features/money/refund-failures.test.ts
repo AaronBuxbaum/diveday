@@ -225,7 +225,11 @@ describe("recordStripeRefundFailure on a checkout", () => {
       fakeCheckout(),
     );
     if (!start.ok) throw new Error("checkout start failed");
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, "acct_test", 18_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 18_000,
+    });
     await recordCheckoutPaymentIntent(db, {
       stripeSessionId: start.checkout.stripeSessionId,
       paymentIntentId: "pi_seat",
@@ -298,7 +302,11 @@ describe("recordStripeRefundFailure on a checkout", () => {
     );
     if (!start.ok) throw new Error("checkout start failed");
     await markCheckoutExpiredBySessionId(db, start.checkout.stripeSessionId);
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, "acct_test", 18_000);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      expectedAccountId: "acct_test",
+      settledTotalCents: 18_000,
+    });
     await recordCheckoutPaymentIntent(db, {
       stripeSessionId: start.checkout.stripeSessionId,
       paymentIntentId: "pi_late",

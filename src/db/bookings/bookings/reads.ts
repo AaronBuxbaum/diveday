@@ -26,9 +26,7 @@ export async function getShopBookingTripId(
  */
 export async function getBookingForTrip(
   db: DbExecutor,
-  shopId: string,
-  tripId: string,
-  bookingId: string,
+  { shopId, tripId, bookingId }: { shopId: string; tripId: string; bookingId: string },
 ) {
   const [row] = await db
     .select({ booking: bookings, person: bookingRecipient(peopleWithRemoved) })

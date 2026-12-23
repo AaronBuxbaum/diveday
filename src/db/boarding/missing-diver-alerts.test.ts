@@ -370,7 +370,12 @@ describe("filing a report of a missing diver", () => {
 
   it("tells the report's reader whether the owners were reached", async () => {
     const { db, shop, owner, target } = await draft(missing);
-    const read = () => getIncidentReport(db, shop.id, target.reportId, owner.id);
+    const read = () =>
+      getIncidentReport(db, {
+        shopId: shop.id,
+        reportId: target.reportId,
+        viewerPersonId: owner.id,
+      });
     // A draft has told nobody anything.
     expect((await read())?.ownersAlert).toBeNull();
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });

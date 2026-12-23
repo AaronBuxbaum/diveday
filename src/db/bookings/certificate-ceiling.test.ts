@@ -274,13 +274,12 @@ describe("each path that writes a departure from another ends unable to sell abo
       priceCents: 12_500,
     });
 
-    const applied = await applyDetailsToFutureSeries(
-      db,
-      shop.id,
+    const applied = await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
       seriesId,
-      source.id,
-      at("2030-09-01T12:00:00.000Z"),
-    );
+      sourceTripId: source.id,
+      now: at("2030-09-01T12:00:00.000Z"),
+    });
     expect(applied).toEqual({ updated: 2, skipped: 0 });
     const [smallAfter] = await db
       .select()
@@ -332,13 +331,12 @@ describe("each path that writes a departure from another ends unable to sell abo
     });
 
     expect(
-      await applyDetailsToFutureSeries(
-        db,
-        shop.id,
+      await applyDetailsToFutureSeries(db, {
+        shopId: shop.id,
         seriesId,
-        source.id,
-        at("2030-09-01T12:00:00.000Z"),
-      ),
+        sourceTripId: source.id,
+        now: at("2030-09-01T12:00:00.000Z"),
+      }),
     ).toEqual({ updated: 1, skipped: 1 });
     const [smallAfter] = await db
       .select()
@@ -375,13 +373,12 @@ describe("each path that writes a departure from another ends unable to sell abo
       plannedDives: source.plannedDives,
     });
 
-    await applyDetailsToFutureSeries(
-      db,
-      shop.id,
+    await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
       seriesId,
-      source.id,
-      at("2030-09-01T12:00:00.000Z"),
-    );
+      sourceTripId: source.id,
+      now: at("2030-09-01T12:00:00.000Z"),
+    });
     const [roomyAfter] = await db
       .select()
       .from(tripsWithDeleted)
@@ -393,7 +390,7 @@ describe("each path that writes a departure from another ends unable to sell abo
     const { db, shop } = ctx;
     const boat = await certifiedBoat(db, shop.id, LIMIT);
     const trip = await overLimitTrip(db, shop.id, boat.id);
-    await setTripStatus(db, shop.id, trip.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled" });
     await reinstateTrip(db, shop.id, trip.id);
 
     await fillToCertificate(db, shop.id, trip.id);

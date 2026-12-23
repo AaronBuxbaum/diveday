@@ -136,13 +136,11 @@ describe("startBookingCheckout", () => {
     expect(outcome.checkout.taxEnabled).toBe(true);
     expect(outcome.checkout.taxCents).toBeNull();
 
-    const completed = await markCheckoutPaidBySessionId(
-      db,
-      outcome.checkout.stripeSessionId,
-      undefined,
-      REEF_PRICE_CENTS * 2 + 3_600,
-      3_600,
-    );
+    const completed = await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: outcome.checkout.stripeSessionId,
+      settledTotalCents: REEF_PRICE_CENTS * 2 + 3_600,
+      settledTaxCents: 3_600,
+    });
     expect(completed?.taxCents).toBe(3_600);
   });
 
@@ -286,7 +284,7 @@ describe("startBookingCheckout", () => {
       fakeCheckout(),
     );
     if (!started.ok) throw new Error("expected ok");
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: started.checkout.stripeSessionId });
 
     expect(await setShopCurrency(db, shop.id, "jpy")).toBe("money-exists");
     const settled = await getLatestCheckoutForBooking(db, shop.id, bookingIds[0]);
@@ -456,7 +454,7 @@ describe("retirePendingCheckoutIfRepriced", () => {
     await repriceTo(db, shop.id, reef, { priceCents: 21_000 });
     // The caller is holding the row it read a moment ago; Stripe's completion
     // landed in between. Money that already moved outranks a stale quote.
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: checkout.stripeSessionId });
     await retirePendingCheckoutIfRepriced(db, shop.id, checkout);
     const [row] = await db
       .select()
@@ -500,7 +498,7 @@ describe("deposit checkout", () => {
     expect(start.checkout.isDeposit).toBe(true);
     expect(start.checkout.totalCents).toBe(DEPOSIT_CENTS * 2);
 
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: start.checkout.stripeSessionId });
     for (const bookingId of bookingIds) {
       const payment = await getBookingPayment(db, shop.id, bookingId);
       expect(payment?.status).toBe("deposit_paid");
@@ -668,7 +666,10 @@ describe("settledPartyPayment", () => {
     const [lead, member] = bookingIds;
     expect(await settledPartyPayment(db, shop.id, lead)).toBeNull();
 
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, 31_590);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: started.checkout.stripeSessionId,
+      settledTotalCents: 31_590,
+    });
     expect(await settledPartyPayment(db, shop.id, lead)).toEqual({
       checkoutId: started.checkout.id,
       amountCents: 31_590,
@@ -694,7 +695,10 @@ describe("settledPartyPayment", () => {
     );
     if (!started.ok) throw new Error("expected ok");
     const [lead, member] = bookingIds;
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId, undefined, 31_590);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: started.checkout.stripeSessionId,
+      settledTotalCents: 31_590,
+    });
 
     await db
       .update(checkoutsOfEitherPurpose)
@@ -718,7 +722,7 @@ describe("settledPartyPayment", () => {
       fakeCheckout(),
     );
     if (!started.ok) throw new Error("expected ok");
-    await markCheckoutPaidBySessionId(db, started.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: started.checkout.stripeSessionId });
     expect(await settledPartyPayment(db, shop.id, bookingIds[0])).toBeNull();
   });
 });
@@ -732,8 +736,8 @@ describe("a completed checkout reaches the shop's books (batch 6 item 9)", () =>
       fakeCheckout(),
     );
     if (!outcome.ok) throw new Error("expected ok");
-    await markCheckoutPaidBySessionId(db, outcome.checkout.stripeSessionId);
-    await markCheckoutPaidBySessionId(db, outcome.checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: outcome.checkout.stripeSessionId });
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: outcome.checkout.stripeSessionId });
 
     const events = await db
       .select()

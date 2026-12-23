@@ -37,7 +37,11 @@ it("rebinds known-unsailed safety provenance atomically when the demo moves a fu
     personId: owner.id,
     email: "owner@provenance-demo.demo.invalid",
   });
-  const boat = await createBoat(db, shop.id, "Demo Provenance Hull", 12);
+  const boat = await createBoat(db, {
+    shopId: shop.id,
+    name: "Demo Provenance Hull",
+    capacity: 12,
+  });
   const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
   const [trip] = await db
     .insert(tripsWithDeleted)

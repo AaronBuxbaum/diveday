@@ -145,7 +145,7 @@ export async function readManifestPage(
     // What the desk did since *this* staffer last looked. Empty for somebody who has never
     // worked this departure: replaying the morning to a first-time reader is the surveillance
     // feed the boundary refuses.
-    listCatchUpSince(db, shopId, tripId, personId),
+    listCatchUpSince(db, { shopId, tripId, personId }),
     // Codes and counts, never a row per seat.
     diveIntentTallyForTrip(db, shopId, tripId),
     // The newest word the crew tapped; `stageStripProps` reads it by the rule Today's card and the
@@ -155,7 +155,7 @@ export async function readManifestPage(
     getTripMeetingPointFields(db, shopId, tripId),
     // Who may start an incident report here: a row marked not back aboard
     // offers the missing diver report to them alone.
-    mayStartTripIncidentReport(db, shopId, tripId, personId),
+    mayStartTripIncidentReport(db, { shopId, tripId, personId }),
     // The departure's own boat, for the emergency card and the printed head
     vesselRows,
     // The oxygen and first aid kit the register holds aboard that boat, for the printed kit lines.
@@ -171,10 +171,10 @@ export async function readManifestPage(
     openMissingAlerts(db, shopId, tripId),
     // Whether this reader may open a medical alert's words here: the owner, a manager, or crew
     // a manager put on this departure.
-    canPersonReadMedicalAlertOnTrip(db, shopId, personId, tripId),
+    canPersonReadMedicalAlertOnTrip(db, { shopId, personId, tripId }),
     // Where they stand for opening one in an emergency instead:
     // any active staffer, on the days of the trip in the shop's zone.
-    emergencyMedicalAlertStanding(db, shopId, personId, tripId),
+    emergencyMedicalAlertStanding(db, { shopId, personId, tripId }),
     guides,
     listTripSightings(db, shopId, tripId),
     listShopPickedSpecies(db, shopId),

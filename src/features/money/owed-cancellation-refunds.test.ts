@@ -91,7 +91,10 @@ async function cancelledSeat(paidBy: "card" | "counter", windowHours: number | n
       checkout({ status: "refunded", refundId: "re_seed" }),
     );
     if (!start.ok) throw new Error("checkout start failed");
-    await markCheckoutPaidBySessionId(db, start.checkout.stripeSessionId, undefined, null);
+    await markCheckoutPaidBySessionId(db, {
+      stripeSessionId: start.checkout.stripeSessionId,
+      settledTotalCents: null,
+    });
   } else {
     await setBookingPayment(db, {
       shopId: shop.id,

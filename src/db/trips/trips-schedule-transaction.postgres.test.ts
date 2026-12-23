@@ -18,7 +18,11 @@ describePostgres("moveTrip transaction composition", () => {
   it("rolls back related writes when the expected companion schedule changes", async () => {
     const pg = await postgresTestDb();
     const shop = await raceShop(pg.db, "Move transaction");
-    const hull = await createBoat(pg.db, shop.id, "Move transaction hull", 8);
+    const hull = await createBoat(pg.db, {
+      shopId: shop.id,
+      name: "Move transaction hull",
+      capacity: 8,
+    });
     const hostStartsAt = new Date("2035-03-12T12:00:00.000Z");
     const hostEndsAt = new Date("2035-03-12T16:00:00.000Z");
     const moverStartsAt = new Date("2035-03-12T17:00:00.000Z");

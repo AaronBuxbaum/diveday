@@ -73,14 +73,12 @@ async function fixture() {
   const start = await beginPasskeyRegistration(db, binding, rp, null);
   if (!start) throw new Error("registration unavailable");
   const register = () =>
-    registerAccountPasskey(
-      db,
-      binding,
+    registerAccountPasskey(db, binding, {
       rp,
-      start.handle,
-      authenticator.register(start.options.challenge, rp.origin, rp.rpId),
-      "My phone",
-    );
+      handle: start.handle,
+      response: authenticator.register(start.options.challenge, rp.origin, rp.rpId),
+      name: "My phone",
+    });
   const signIn = async (
     overrides: {
       origin?: string;
@@ -102,20 +100,25 @@ async function fixture() {
     return {
       attempt,
       response,
-      finish: () => startPasskeySignIn(db, rp, attempt.handle, response, null, persist),
+      finish: () =>
+        startPasskeySignIn(db, {
+          rp,
+          handle: attempt.handle,
+          response,
+          previousPending: null,
+          persist,
+        }),
     };
   };
   const prove = async () => {
     const attempt = await beginPasskeyAuthentication(db, rp, null, binding, "security");
     expect(
-      await verifyPasskeyStepUp(
-        db,
-        binding,
-        "security",
+      await verifyPasskeyStepUp(db, binding, {
+        purpose: "security",
         rp,
-        attempt.handle,
-        authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId, 0),
-      ),
+        handle: attempt.handle,
+        response: authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId, 0),
+      }),
     ).toBe(true);
   };
   return { db, shop, account, binding, authenticator, start, register, signIn, prove };
@@ -183,14 +186,12 @@ describe("staff passkeys", () => {
     await h.register();
     const attempt = await beginPasskeyAuthentication(h.db, rp, null, h.binding, "money");
     expect(
-      await verifyPasskeyStepUp(
-        h.db,
-        h.binding,
-        "money",
+      await verifyPasskeyStepUp(h.db, h.binding, {
+        purpose: "money",
         rp,
-        attempt.handle,
-        h.authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId),
-      ),
+        handle: attempt.handle,
+        response: h.authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId),
+      }),
     ).toBe(true);
     expect(await beginPasskeyRegistration(h.db, h.binding, rp, null)).toBeNull();
     const [key] = await listAccountPasskeys(h.db, h.account.id, h.shop.id);
@@ -245,7 +246,12 @@ describe("staff passkeys", () => {
         fault !== "uv",
       );
       expect(
-        await registerAccountPasskey(h.db, binding, rp, h.start.handle, response, "Phone"),
+        await registerAccountPasskey(h.db, binding, {
+          rp,
+          handle: h.start.handle,
+          response,
+          name: "Phone",
+        }),
       ).toBe(false);
       expect(await listAccountPasskeys(h.db, h.account.id, h.shop.id)).toEqual([]);
     },
@@ -253,14 +259,12 @@ describe("staff passkeys", () => {
   it("spends registration once and refuses a browser without its handle", async () => {
     const h = await fixture();
     expect(
-      await registerAccountPasskey(
-        h.db,
-        h.binding,
+      await registerAccountPasskey(h.db, h.binding, {
         rp,
-        null,
-        h.authenticator.register(h.start.options.challenge, rp.origin, rp.rpId),
-        "Phone",
-      ),
+        handle: null,
+        response: h.authenticator.register(h.start.options.challenge, rp.origin, rp.rpId),
+        name: "Phone",
+      }),
     ).toBe(false);
     expect(await h.register()).toBe(true);
     expect(await h.register()).toBe(false);
@@ -340,14 +344,12 @@ describe("staff passkeys", () => {
           .where(eq(accountSessions.id, h.binding.accountSessionId));
       if (fault === "expired") advanceClock(300001);
       expect(
-        await verifyPasskeyStepUp(
-          h.db,
-          binding,
-          fault === "purpose" ? "export" : "money",
+        await verifyPasskeyStepUp(h.db, binding, {
+          purpose: fault === "purpose" ? "export" : "money",
           rp,
-          attempt.handle,
-          h.authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId),
-        ),
+          handle: attempt.handle,
+          response: h.authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId),
+        }),
       ).toBe(false);
       expect(await hasStepUp(h.db, { ...h.binding, purpose: "money" })).toBe(false);
     },
@@ -370,15 +372,25 @@ describe("staff passkeys", () => {
     expect(await hasRequiredStepUp(h.db, session, "money")).toBe(false);
     const attempt = await beginPasskeyAuthentication(h.db, rp, null, h.binding, "money");
     const response = h.authenticator.authenticate(attempt.options.challenge, rp.origin, rp.rpId);
-    expect(await verifyPasskeyStepUp(h.db, h.binding, "money", rp, attempt.handle, response)).toBe(
-      true,
-    );
+    expect(
+      await verifyPasskeyStepUp(h.db, h.binding, {
+        purpose: "money",
+        rp,
+        handle: attempt.handle,
+        response,
+      }),
+    ).toBe(true);
     expect(await hasRequiredStepUp(h.db, session, "money")).toBe(true);
     expect(await hasRequiredStepUp(h.db, session, "export")).toBe(false);
     expect(await h.db.select().from(accountSessions)).toHaveLength(1);
-    expect(await verifyPasskeyStepUp(h.db, h.binding, "money", rp, attempt.handle, response)).toBe(
-      false,
-    );
+    expect(
+      await verifyPasskeyStepUp(h.db, h.binding, {
+        purpose: "money",
+        rp,
+        handle: attempt.handle,
+        response,
+      }),
+    ).toBe(false);
     expect(await h.db.select().from(accountPasskeyChallenges)).toEqual([]);
   });
 });

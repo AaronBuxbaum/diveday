@@ -43,15 +43,15 @@ export async function getTripManifest(
   const sharedReads = loadTripSharedReads(db, shop.id, tripId);
   const [overview, guests, refund, stage, coursePulse, retireMedicalRefusal, reportIncident] =
     await Promise.all([
-      getTripOverview(db, shop, tripId, personId, undefined, sharedReads),
+      getTripOverview(db, { shop, tripId, actorPersonId: personId, sharedReads }),
       getTripGuests(db, shop, tripId, input.filters, sharedReads),
       canPerson(db, shop.id, personId, "refund"),
       latestTripStage(db, shop.id, tripId),
-      getCoursePulse(db, shop.id, tripId, personId, sharedReads),
+      getCoursePulse(db, { shopId: shop.id, tripId, personId, shared: sharedReads }),
       // Who may give a refused seat a fresh release; the action re-checks.
       canPerson(db, shop.id, personId, "retireMedicalRefusal"),
       // Who the header's More offers "Report an incident"; the action re-checks.
-      mayStartTripIncidentReport(db, shop.id, tripId, personId),
+      mayStartTripIncidentReport(db, { shopId: shop.id, tripId, personId }),
     ]);
   if (!overview || !guests) return null;
   return {
@@ -78,7 +78,7 @@ export async function getSeriesPage(
   personId: string,
 ) {
   const [overview, mayRefund] = await Promise.all([
-    getTripOverview(db, shop, tripId, personId),
+    getTripOverview(db, { shop, tripId, actorPersonId: personId }),
     canPerson(db, shop.id, personId, "refund"),
   ]);
   const series = overview?.series;

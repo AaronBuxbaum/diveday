@@ -158,7 +158,7 @@ describe("refreshCheckoutFromStripe", () => {
 
   it("does not call Stripe again for a settled checkout", async () => {
     const { db, shop, checkout } = await pendingCheckout();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: checkout.stripeSessionId });
     let calls = 0;
     const refreshed = await refreshCheckoutFromStripe(
       db,
@@ -185,7 +185,7 @@ describe("refreshCheckoutFromStripe", () => {
       currency: "usd",
       note: "cash at counter",
     });
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: checkout.stripeSessionId });
     const payment = await getBookingPayment(db, shop.id, bookingIds[0]);
     expect(payment?.status).toBe("paid");
   });
@@ -248,7 +248,7 @@ describe("markCheckoutPaymentFailedBySessionId", () => {
   // stale/duplicate failure event lands. It must never demote settled money.
   it("never demotes a checkout Stripe already reported paid", async () => {
     const { db, shop, bookingIds, checkout } = await pendingCheckoutFor();
-    await markCheckoutPaidBySessionId(db, checkout.stripeSessionId);
+    await markCheckoutPaidBySessionId(db, { stripeSessionId: checkout.stripeSessionId });
 
     expect(await markCheckoutPaymentFailedBySessionId(db, checkout.stripeSessionId)).toBeNull();
     const row = await checkoutRow(db, checkout.id);
@@ -264,7 +264,9 @@ describe("markCheckoutPaymentFailedBySessionId", () => {
     const { db, shop, bookingIds, checkout } = await pendingCheckoutFor();
     await markCheckoutPaymentFailedBySessionId(db, checkout.stripeSessionId);
 
-    expect(await markCheckoutPaidBySessionId(db, checkout.stripeSessionId)).toBeNull();
+    expect(
+      await markCheckoutPaidBySessionId(db, { stripeSessionId: checkout.stripeSessionId }),
+    ).toBeNull();
     const row = await checkoutRow(db, checkout.id);
     expect(row?.status).toBe("expired");
     expect(row?.completedAt).toBeNull();

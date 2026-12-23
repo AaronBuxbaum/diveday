@@ -49,7 +49,10 @@ export async function payBalance(
     openedSession(sessionId, seat.balanceCents),
   );
   if (!balance.ok) throw new Error(balance.reason);
-  await markCheckoutPaidBySessionId(db, sessionId, undefined, seat.balanceCents);
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: sessionId,
+    settledTotalCents: seat.balanceCents,
+  });
   advanceClock();
 }
 
@@ -69,7 +72,10 @@ export async function payPartyDeposit(
     openedSession(sessionId, totalCents),
   );
   if (!deposit.ok) throw new Error(deposit.reason);
-  await markCheckoutPaidBySessionId(db, sessionId, undefined, totalCents);
+  await markCheckoutPaidBySessionId(db, {
+    stripeSessionId: sessionId,
+    settledTotalCents: totalCents,
+  });
   await recordCheckoutPaymentIntent(db, {
     stripeSessionId: sessionId,
     paymentIntentId: `pi_${party.name}`,

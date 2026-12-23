@@ -143,15 +143,15 @@ export async function readManifestView({
     stage: read.stageStrip.stage,
     seats: manifest.divers,
   };
-  const paperIdentity = manifestPaperIdentity(
+  const paperIdentity = manifestPaperIdentity({
     shop,
-    departureManifest.trip,
-    read.vessel,
+    trip: departureManifest.trip,
+    vessel: read.vessel,
     checkpoint,
     locale,
     t,
-    session.user.name,
-  );
+    printedBy: session.user.name,
+  });
   return {
     status: "ready" as const,
     ...read,

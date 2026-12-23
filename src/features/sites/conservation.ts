@@ -46,10 +46,12 @@ async function conservationRows(db: DbExecutor, shopId: string, tripId: string) 
 /** Staff editor, hidden entirely when the shop switches this feature off. */
 export async function getTripConservationPanel(
   db: AppDb,
-  shopId: string,
-  tripId: string,
-  personId: string,
-  now = nowDate(),
+  {
+    shopId,
+    tripId,
+    personId,
+    now = nowDate(),
+  }: { shopId: string; tripId: string; personId: string; now?: Date },
 ) {
   const roles = await readActiveStaffRoles(db, shopId, personId);
   if (!roles || !isStaff(roles)) return null;

@@ -36,7 +36,7 @@ describe("private course preparation", () => {
       trip.title.includes("Advanced Open Water Diver"),
     );
     if (!course) throw new Error("Missing Advanced course departure");
-    const pulse = await getCoursePulse(db, shop.id, course.id, personId);
+    const pulse = await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId });
     expect(pulse?.rows.some((row) => row.items.length > 0)).toBe(true);
     const groups = pulse?.rows.map((row) => Number(row.items.length > 0)) ?? [];
     expect(groups).toEqual([...groups].sort((left, right) => right - left));
@@ -51,7 +51,7 @@ describe("private course preparation", () => {
         expectedNote: null,
       }),
     ).toEqual({ ok: true, note: "Practice buoyancy before the navigation dive." });
-    const pulse = await getCoursePulse(db, shop.id, course.id, personId);
+    const pulse = await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId });
     expect(pulse?.note).toBe("Practice buoyancy before the navigation dive.");
     expect(pulse?.noteAt).toBeInstanceOf(Date);
     expect(pulse?.noteBy).toBeTruthy();
@@ -62,7 +62,7 @@ describe("private course preparation", () => {
     expect(
       await recordCourseTeachingNote(db, { ...input, note: "", expectedNote: pulse?.note ?? null }),
     ).toEqual({ ok: true, note: null, deletedRevision: expect.any(Number) });
-    const cleared = await getCoursePulse(db, shop.id, course.id, personId);
+    const cleared = await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId });
     expect([cleared?.note, cleared?.noteAt, cleared?.noteBy]).toEqual([null, null, null]);
   });
   it("withholds private text from the general departure reader and feature-off reads", async () => {
@@ -81,7 +81,7 @@ describe("private course preparation", () => {
       "courseTeachingNoteDeletedAt",
     );
     await db.update(shops).set({ coursePulseEnabled: false }).where(eq(shops.id, shop.id));
-    expect(await getCoursePulse(db, shop.id, course.id, personId)).toBeNull();
+    expect(await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId })).toBeNull();
     expect(
       await recordCourseTeachingNote(db, {
         shopId: shop.id,
@@ -92,7 +92,7 @@ describe("private course preparation", () => {
       }),
     ).toEqual({ ok: false, reason: "disabled" });
     await db.update(shops).set({ coursePulseEnabled: true }).where(eq(shops.id, shop.id));
-    expect((await getCoursePulse(db, shop.id, course.id, personId))?.note).toBe(
+    expect((await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId }))?.note).toBe(
       "Private lesson focus",
     );
   });
@@ -104,7 +104,7 @@ describe("private course preparation", () => {
       .update(bookings)
       .set({ identityUnconfirmedAt: nowDate(), identityBookedAs: "Typed student name" })
       .where(eq(bookings.id, student.booking.id));
-    const pulse = await getCoursePulse(db, shop.id, course.id, personId);
+    const pulse = await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId });
     expect(pulse?.rows.find((row) => row.bookingId === student.booking.id)).toEqual({
       bookingId: student.booking.id,
       fullName: "Typed student name",
@@ -132,26 +132,33 @@ describe("private course preparation", () => {
       note: "Navigation focus",
       expectedNote: null,
     };
-    expect(await getCoursePulse(db, shop.id, course.id, instructor.id)).toBeNull();
+    expect(
+      await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: instructor.id }),
+    ).toBeNull();
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "forbidden" });
     await db
       .insert(tripAssignments)
       .values({ shopId: shop.id, tripId: course.id, personId: instructor.id });
     expect((await recordCourseTeachingNote(db, input)).ok).toBe(true);
-    expect((await getCoursePulse(db, shop.id, course.id, instructor.id))?.note).toBe(
-      "Navigation focus",
-    );
+    expect(
+      (await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: instructor.id }))
+        ?.note,
+    ).toBe("Navigation focus");
     await db
       .update(tripAssignments)
       .set({ tripRole: "captain" })
       .where(eq(tripAssignments.personId, instructor.id));
-    expect(await getCoursePulse(db, shop.id, course.id, instructor.id)).toBeNull();
+    expect(
+      await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: instructor.id }),
+    ).toBeNull();
     await db
       .update(tripAssignments)
       .set({ tripRole: "instructor" })
       .where(eq(tripAssignments.personId, instructor.id));
     await db.delete(personRoles).where(eq(personRoles.personId, instructor.id));
-    expect(await getCoursePulse(db, shop.id, course.id, instructor.id)).toBeNull();
+    expect(
+      await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId: instructor.id }),
+    ).toBeNull();
     expect(
       await recordCourseTeachingNote(db, { ...input, expectedNote: "Navigation focus" }),
     ).toEqual({ ok: false, reason: "forbidden" });
@@ -184,7 +191,7 @@ describe("private course preparation", () => {
       .update(tripsWithDeleted)
       .set(calledOffColumns())
       .where(eq(tripsWithDeleted.id, course.id));
-    expect(await getCoursePulse(db, shop.id, course.id, personId)).toBeNull();
+    expect(await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId })).toBeNull();
     expect(await recordCourseTeachingNote(db, input)).toEqual({ ok: false, reason: "cancelled" });
     await db
       .update(tripsWithDeleted)
@@ -210,7 +217,9 @@ it("undo restores only the retained deleted note and refuses replacement and dis
     expectedNote: null,
     restoreRevision: deleted.deletedRevision,
   };
-  expect((await getCoursePulse(db, shop.id, course.id, personId))?.note).toBeNull();
+  expect(
+    (await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId }))?.note,
+  ).toBeNull();
   await db.update(shops).set({ coursePulseEnabled: false }).where(eq(shops.id, shop.id));
   expect(await recordCourseTeachingNote(db, restore)).toEqual({ ok: false, reason: "disabled" });
   await db.update(shops).set({ coursePulseEnabled: true }).where(eq(shops.id, shop.id));
@@ -222,7 +231,9 @@ it("undo restores only the retained deleted note and refuses replacement and dis
   await recordCourseTeachingNote(db, { ...input, note: "", expectedNote: "Original lesson" });
   await recordCourseTeachingNote(db, { ...input, note: "New lesson", expectedNote: null });
   expect(await recordCourseTeachingNote(db, restore)).toEqual({ ok: false, reason: "changed" });
-  expect((await getCoursePulse(db, shop.id, course.id, personId))?.note).toBe("New lesson");
+  expect((await getCoursePulse(db, { shopId: shop.id, tripId: course.id, personId }))?.note).toBe(
+    "New lesson",
+  );
   await recordCourseTeachingNote(db, { ...input, note: "", expectedNote: "New lesson" });
   expect(await recordCourseTeachingNote(db, restore)).toEqual({ ok: false, reason: "changed" });
 });

@@ -319,7 +319,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       capacity: 20,
       plannedDives: first.plannedDives,
     });
-    await setTripStatus(db, shop.id, first.id, "cancelled");
+    await setTripStatus(db, { shopId: shop.id, tripId: first.id, status: "cancelled" });
 
     const editedFirst = await getTripWithBooked(db, shop.id, first.id);
     const untouchedSecond = await getTripWithBooked(db, shop.id, second.id);
@@ -375,7 +375,12 @@ describe("recurring trip series (in-memory PGlite)", () => {
       priceCents: 22_000,
     });
 
-    const applied = await applyDetailsToFutureSeries(db, shop.id, result.series.id, source.id, now);
+    const applied = await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
+      seriesId: result.series.id,
+      sourceTripId: source.id,
+      now,
+    });
     expect(applied).toEqual({ updated: 1, skipped: 1 });
 
     const changed = await getTripWithBooked(db, shop.id, untouched.id);
@@ -439,7 +444,12 @@ describe("recurring trip series (in-memory PGlite)", () => {
     const settled = await getTripWithBooked(db, shop.id, alreadyThere.id);
     expect(settled?.revision).toBe(1);
 
-    const applied = await applyDetailsToFutureSeries(db, shop.id, result.series.id, source.id, now);
+    const applied = await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
+      seriesId: result.series.id,
+      sourceTripId: source.id,
+      now,
+    });
     expect(applied).toEqual({ updated: 2, skipped: 0 });
 
     expect((await getTripWithBooked(db, shop.id, alreadyThere.id))?.revision).toBe(1);
@@ -498,7 +508,12 @@ describe("recurring trip series (in-memory PGlite)", () => {
       plannedDives: 1,
     });
 
-    const applied = await applyDetailsToFutureSeries(db, shop.id, result.series.id, source.id, now);
+    const applied = await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
+      seriesId: result.series.id,
+      sourceTripId: source.id,
+      now,
+    });
     expect(applied).toEqual({ updated: 0, skipped: 1 });
 
     const untouched = await getTripWithBooked(db, shop.id, sailed.id);
@@ -547,7 +562,12 @@ describe("recurring trip series (in-memory PGlite)", () => {
       plannedDives: 1,
     });
 
-    const applied = await applyDetailsToFutureSeries(db, shop.id, result.series.id, source.id, now);
+    const applied = await applyDetailsToFutureSeries(db, {
+      shopId: shop.id,
+      seriesId: result.series.id,
+      sourceTripId: source.id,
+      now,
+    });
     expect(applied).toEqual({ updated: 0, skipped: 1 });
     expect((await getTripWithBooked(db, shop.id, sailed.id))?.plannedDives).toBe(2);
   });
@@ -793,7 +813,8 @@ describe("what keeps running past the public board's last month (2026-10-12)", (
     );
     if (!open || !finite || !privateRun || !called) throw new Error("series not created");
     // Every date of this one is cancelled, but the run itself was never stopped.
-    for (const trip of called.trips) await setTripStatus(db, shop.id, trip.id, "cancelled", now);
+    for (const trip of called.trips)
+      await setTripStatus(db, { shopId: shop.id, tripId: trip.id, status: "cancelled", now });
 
     const running = await listRunningPublicSeries(db, shop.id, now);
     expect(running).toEqual([

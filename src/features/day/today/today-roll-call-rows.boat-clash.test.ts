@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, moveTrip, setTripStatus } from "@/db/trips/trips";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
-import { shopClock } from "@/features/day/shop-clock";
-import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
 const ctx = fileScopedShopContext();
@@ -20,7 +19,7 @@ const HOUR = 60 * 60 * 1000;
  */
 describe("boat clashes on Today (H-20260916-may-one-hull-carry, issue #2135)", () => {
   async function hull(name = "Clash hull") {
-    return createBoat(ctx.db, ctx.shop.id, name, 12);
+    return createBoat(ctx.db, { shopId: ctx.shop.id, name, capacity: 12 });
   }
 
   async function departure(title: string, startsAt: Date, hours: number, boatId: string | null) {
@@ -38,14 +37,7 @@ describe("boat clashes on Today (H-20260916-may-one-hull-carry, issue #2135)", (
 
   async function boatClashRows(now: Date) {
     const { db, shop } = ctx;
-    const work = await getTodayWork(
-      db,
-      shop.id,
-      shop.slug,
-      shopClock(shop, now),
-      undefined,
-      staffTranslator("en-US"),
-    );
+    const work = await getTodayWork(db, unfilteredToday(shop, now));
     return work.actions.filter((action) => action.kind === "boat_clash");
   }
 
@@ -135,7 +127,7 @@ describe("boat clashes on Today (H-20260916-may-one-hull-carry, issue #2135)", (
     const now = nowDate();
     const { id: boatId } = await hull();
     const { charter } = await oneHullTwice(now, boatId);
-    await setTripStatus(ctx.db, ctx.shop.id, charter.id, "cancelled");
+    await setTripStatus(ctx.db, { shopId: ctx.shop.id, tripId: charter.id, status: "cancelled" });
     expect(await boatClashRows(now)).toEqual([]);
   });
 

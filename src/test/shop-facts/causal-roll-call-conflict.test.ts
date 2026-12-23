@@ -44,16 +44,16 @@ for (const role of ["diver", "crew"] as const) {
       ]);
       expect(liveEvidence?.every((item) => item.recordedByName.length > 0)).toBe(true);
       if (!manifest) throw new Error("fixture missing manifest");
-      const payload = serializeManifests(
-        [manifest],
-        {
+      const payload = serializeManifests({
+        manifests: [manifest],
+        shop: {
           slug: shop.slug,
           name: shop.name,
           timezone: shop.timezone,
           emergencyReference: EMPTY_EMERGENCY_REFERENCE,
         },
-        () => "",
-      );
+        resolveBlockerText: () => "",
+      });
       const copy = {
         version: OFFLINE_MANIFEST_RECORD_VERSION,
         ...payload,

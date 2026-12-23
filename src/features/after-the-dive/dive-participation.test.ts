@@ -54,7 +54,7 @@ describe("dive participation notes (in-memory PGlite)", () => {
   it("reads no note as unknown, never as did not dive", async () => {
     const { db, shop, reef, bookingId } = await noteContext();
     expect((await diveParticipationForTrip(db, shop.id, reef.id)).get(bookingId)).toBeUndefined();
-    expect((await satOutDives(db, shop.id, reef.id, bookingId)).size).toBe(0);
+    expect((await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId })).size).toBe(0);
   });
 
   it("keeps sat out, dived and unknown apart, and the newest word is the note", async () => {
@@ -68,17 +68,19 @@ describe("dive participation notes (in-memory PGlite)", () => {
     let seat = (await diveParticipationForTrip(db, shop.id, reef.id)).get(bookingId);
     expect(seat?.get(1)).toBe("dived");
     expect(seat?.get(2)).toBe("sat_out");
-    expect([...(await satOutDives(db, shop.id, reef.id, bookingId))]).toEqual([2]);
+    expect([...(await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId }))]).toEqual([
+      2,
+    ]);
 
     // They changed their mind and went in after all: the crew corrects it.
     await recordDiveParticipation(db, { ...base, diveNumber: 2, participation: "dived" });
-    expect((await satOutDives(db, shop.id, reef.id, bookingId)).size).toBe(0);
+    expect((await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId })).size).toBe(0);
 
     // A mis-tap taken back is unknown again, not "did not dive".
     await recordDiveParticipation(db, { ...base, diveNumber: 2, participation: "unknown" });
     seat = (await diveParticipationForTrip(db, shop.id, reef.id)).get(bookingId);
     expect(seat?.get(2)).toBe("unknown");
-    expect((await satOutDives(db, shop.id, reef.id, bookingId)).size).toBe(0);
+    expect((await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId })).size).toBe(0);
   });
 
   it("leaves the head count and every roll-call event exactly as they were", async () => {
@@ -146,8 +148,12 @@ describe("dive participation notes (in-memory PGlite)", () => {
 
     await recordDiveParticipation(db, note);
     expect((await diveParticipationForTrip(db, otherShop.id, reef.id)).size).toBe(0);
-    expect((await satOutDives(db, otherShop.id, reef.id, bookingId)).size).toBe(0);
-    expect((await satOutDives(db, shop.id, reef.id, bookingId)).has(1)).toBe(true);
+    expect((await satOutDives(db, { shopId: otherShop.id, tripId: reef.id, bookingId })).size).toBe(
+      0,
+    );
+    expect((await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId })).has(1)).toBe(
+      true,
+    );
   });
 
   it("takes the row written last as the note when two share a timestamp", async () => {
@@ -161,10 +167,12 @@ describe("dive participation notes (in-memory PGlite)", () => {
     expect((await diveParticipationForTrip(db, shop.id, reef.id)).get(bookingId)?.get(1)).toBe(
       "dived",
     );
-    expect((await satOutDives(db, shop.id, reef.id, bookingId)).size).toBe(0);
+    expect((await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId })).size).toBe(0);
     await db
       .insert(diveParticipationNotes)
       .values({ ...base, diveNumber: 1, participation: "sat_out", recordedAt: at });
-    expect([...(await satOutDives(db, shop.id, reef.id, bookingId))]).toEqual([1]);
+    expect([...(await satOutDives(db, { shopId: shop.id, tripId: reef.id, bookingId }))]).toEqual([
+      1,
+    ]);
   });
 });

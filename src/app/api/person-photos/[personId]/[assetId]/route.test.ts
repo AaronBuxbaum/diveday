@@ -63,12 +63,11 @@ describe("private person photo GET", () => {
     const response = await GET(request, params());
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(currentPrivatePersonPhoto).toHaveBeenCalledWith(
-      expect.anything(),
-      "shop",
+    expect(currentPrivatePersonPhoto).toHaveBeenCalledWith(expect.anything(), {
+      shopId: "shop",
       personId,
       assetId,
-    );
+    });
     expect(readS3Object).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
       prefix: "private-person-photos",
     });

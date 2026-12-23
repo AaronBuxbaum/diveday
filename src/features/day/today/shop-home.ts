@@ -72,7 +72,7 @@ async function readTodayFirstWave({
     // One readiness pass shared by both shop-day reads; it costs about ten queries.
     sharedInHorizonReadiness(db, shop.id, now),
     readArrivalLookup(db, shop.id, arrivalQuery, now),
-    getDayCloseout(db, shop.id, shop.timezone, now, shop),
+    getDayCloseout(db, { shopId: shop.id, timeZone: shop.timezone, now, loadOutShop: shop }),
     // Facts shared with the chrome (`shopRenderFacts`); a demo shop sits out.
     shop.isDemo ? null : shopRenderFacts(db, shop.id),
     shop.isDemo ? null : shopStripeAccountForRender(db, shop.id),
@@ -125,7 +125,7 @@ async function readTodaySecondWave({
   shop: HomeShop;
   shopSlug: string;
   personId: string;
-  roles: Parameters<typeof getTodayWork>[10];
+  roles: Parameters<typeof getTodayWork>[1]["roles"];
   now: Date;
   lens: ReturnType<typeof roleLensFor>;
   t: StaffTranslator;
@@ -140,23 +140,22 @@ async function readTodaySecondWave({
     ...(eveningClose.carryover ? [eveningClose.carryover] : []),
   ];
   const [work, tomorrowDepartures, headCountCloses, sailedBefore, dayMoney] = await Promise.all([
-    getTodayWork(
-      db,
-      shop.id,
+    getTodayWork(db, {
+      shopId: shop.id,
       shopSlug,
-      shopClock(shop, now),
-      lens ? personId : undefined,
+      clock: shopClock(shop, now),
+      personId: lens ? personId : undefined,
       t,
       locale,
       // Owner/manager chores, same gate as Reports, read live above.
-      canReadShopMoney,
+      includeOpsAlerts: canReadShopMoney,
       evidence,
-      shopCrewTarget(shop),
+      diversPerDivemaster: shopCrewTarget(shop),
       roles,
-      true,
+      withForecast: true,
       // The reader, for the unfiled incident reports row.
-      personId,
-    ),
+      viewerPersonId: personId,
+    }),
     getShopDayDepartures(db, shop.id, shop.timezone, tomorrowNoon(now, shop.timezone), evidence),
     closingStations.length > 0
       ? listHeadCountCloses(

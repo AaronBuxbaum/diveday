@@ -17,7 +17,7 @@ const ctx = fileScopedShopContext();
 describe("boat and trip-tag deletion counts", () => {
   it("counts cancelled trips only when a latest diver or crew result says someone sailed", async () => {
     const { db, shop } = ctx;
-    const boat = await createBoat(db, shop.id, "Sailing history", 8);
+    const boat = await createBoat(db, { shopId: shop.id, name: "Sailing history", capacity: 8 });
     const lens = await createTripLens(db, shop.id, "Sailing evidence");
     if (!lens) throw new Error("trip tag creation failed");
     const lensId = lens.id;

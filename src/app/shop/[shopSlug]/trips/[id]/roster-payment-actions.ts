@@ -57,7 +57,12 @@ export const markPaymentAction = defineAction({
     // a cancelled trip "the obvious way to get this wrong".
     const db = ctx.db;
     const s = ctx.session;
-    await requireRosterBooking(db, s.user.shopId, tripId, bookingId, noticeUrl(back, "invalid"));
+    await requireRosterBooking(db, {
+      shopId: s.user.shopId,
+      tripId,
+      bookingId,
+      back: noticeUrl(back, "invalid"),
+    });
     const current = await getBookingPayment(db, s.user.shopId, bookingId);
     const version = ctx.form.get("paymentEntryId");
     if (version !== null && String(version) !== (current?.id ?? "")) {
