@@ -11,7 +11,7 @@ import type { InfraStack } from "../infra-stack";
 import {
   alarmDescriptionFor,
   alarmNameFor,
-  filterPatternFor,
+  filterPatternsFor,
   LOG_SIGNALS,
   METRIC_NAMESPACE,
   MUTATION_DURATION_SIGNAL,
@@ -137,23 +137,27 @@ export function addObservability(
   // an alarm. See
   // infra/lib/observability.ts for why the set is deliberately small.
   const signalMetrics = LOG_SIGNALS.map((signal) => {
-    const filter = new logs.MetricFilter(this, `${signal.metricName}Filter`, {
-      logGroup: appLogGroup,
-      metricNamespace: METRIC_NAMESPACE,
-      metricName: signal.metricName,
-      filterPattern: logs.FilterPattern.literal(filterPatternFor(signal)),
-      metricValue: "1",
-      // Publish a 0 for a period the app logged in but this signal did not
-      // match. Without it a metric filter emits nothing at all when things are
-      // fine, so every graph is gappy and every alarm sits at
-      // INSUFFICIENT_DATA - which reads identically to "the alarm is broken".
-      defaultValue: 0,
+    filterPatternsFor(signal).forEach((pattern, index) => {
+      new logs.MetricFilter(this, `${signal.metricName}Filter${index === 0 ? "" : index + 1}`, {
+        logGroup: appLogGroup,
+        metricNamespace: METRIC_NAMESPACE,
+        metricName: signal.metricName,
+        filterPattern: logs.FilterPattern.literal(pattern),
+        metricValue: "1",
+        // Publish a 0 for a period the app logged in but this signal did not
+        // match. Without it a metric filter emits nothing at all when things are
+        // fine, so every graph is gappy and every alarm sits at
+        // INSUFFICIENT_DATA - which reads identically to "the alarm is broken".
+        defaultValue: 0,
+      });
     });
     // No `label` here, deliberately: a labelled metric forces CloudFormation
     // to render the alarm as a metric-math query rather than the flat
     // MetricName/Period form, which is harder to read in the console and in a
     // template diff. The dashboard adds the label where it is actually shown.
-    const metric = filter.metric({
+    const metric = new cloudwatch.Metric({
+      namespace: METRIC_NAMESPACE,
+      metricName: signal.metricName,
       statistic: "Sum",
       period: cdk.Duration.minutes(signal.periodMinutes),
     });

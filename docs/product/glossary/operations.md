@@ -2542,3 +2542,4 @@
   in, never cleared to dive. The leader sends **the boat's list**, a printable page and CSV of every
   answer, whose link dies 14 days after the trip. The list is purged 30 days after the trip. Not the shop's
   **party** (a booking's guests) and not the manifest.
+- **Platform health** — the page at `/platform` that says whether DiveDay itself is all right: a green or red mark and a date for each outside signal and each scheduled job, read once a week (`src/features/platform/platform-health/`, ADR 20261223-platform-health-page). Only the person the founder digest is mailed to can open it. A signal nobody could read is red. Not the public **status page** (`/status`), which answers a shop asking if the app is up right now.

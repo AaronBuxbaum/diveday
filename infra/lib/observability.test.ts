@@ -8,7 +8,8 @@ import { GlobalStack } from "./global-stack";
 import { InfraStack } from "./infra-stack";
 import {
   alarmNameFor,
-  filterPatternFor,
+  FILTER_PATTERN_MAX_LENGTH,
+  filterPatternsFor,
   LOG_SIGNALS,
   METRIC_NAMESPACE,
   MUTATION_DURATION_SIGNAL,
@@ -239,12 +240,23 @@ cronRoute({ id: "usage", signals, run })`;
   });
 
   it("builds a CloudWatch JSON filter pattern for both signal shapes", () => {
-    expect(filterPatternFor({ ...LOG_SIGNALS[0], level: "error", events: undefined })).toBe(
+    expect(filterPatternsFor({ ...LOG_SIGNALS[0], level: "error", events: undefined })).toEqual([
       '{ $.level = "error" }',
-    );
-    expect(filterPatternFor({ ...LOG_SIGNALS[0], level: undefined, events: ["a.b", "c.d"] })).toBe(
-      '{ $.event = "a.b" || $.event = "c.d" }',
-    );
+    ]);
+    expect(
+      filterPatternsFor({ ...LOG_SIGNALS[0], level: undefined, events: ["a.b", "c.d"] }),
+    ).toEqual(['{ $.event = "a.b" || $.event = "c.d" }']);
+  });
+
+  it("splits a pattern CloudFormation would refuse as too long, and loses no event", () => {
+    const events = Array.from({ length: 60 }, (_, index) => `cron_pass_${index}.scan_failed`);
+    const patterns = filterPatternsFor({ ...LOG_SIGNALS[0], level: undefined, events });
+    expect(patterns.length).toBeGreaterThan(1);
+    const matched = patterns.flatMap((pattern) => pattern.match(/cron_pass_\d+\.scan_failed/g));
+    expect(matched).toEqual(events);
+    for (const pattern of [...patterns, ...LOG_SIGNALS.flatMap(filterPatternsFor)]) {
+      expect(pattern.length).toBeLessThanOrEqual(FILTER_PATTERN_MAX_LENGTH);
+    }
   });
 
   it("renders an alarm name a human can read in a subject line", () => {
@@ -389,7 +401,10 @@ describe("the synthesized observability stack", () => {
     // Count signals plus web-vital signals; only the three Core Web Vitals
     // among the latter carry an alarm.
     expect(filters).toHaveLength(
-      LOG_SIGNALS.length + WEB_VITAL_SIGNALS.length + 1 + RENDER_DB_QUERIES_SIGNAL.metrics.length,
+      LOG_SIGNALS.flatMap(filterPatternsFor).length +
+        WEB_VITAL_SIGNALS.length +
+        1 +
+        RENDER_DB_QUERIES_SIGNAL.metrics.length,
     );
     // The SES reputation alarms and the external uptime alarms are deliberately
     // absent: they are in the email and global stacks, and this count is what
@@ -411,15 +426,19 @@ describe("the synthesized observability stack", () => {
     expect(smsSpend?.Properties?.AlarmActions).toHaveLength(1);
 
     for (const signal of LOG_SIGNALS) {
-      const filter = filters.find((candidate) =>
+      const published = filters.filter((candidate) =>
         candidate.Properties?.MetricTransformations?.some(
           (transformation) => transformation.MetricName === signal.metricName,
         ),
       );
-      expect(filter?.Properties?.FilterPattern).toBe(filterPatternFor(signal));
-      expect(filter?.Properties?.MetricTransformations?.[0]?.MetricNamespace).toBe(
-        METRIC_NAMESPACE,
+      expect(published.map((filter) => filter.Properties?.FilterPattern)).toEqual(
+        filterPatternsFor(signal),
       );
+      for (const filter of published) {
+        expect(filter.Properties?.MetricTransformations?.[0]?.MetricNamespace).toBe(
+          METRIC_NAMESPACE,
+        );
+      }
 
       const alarm = alarms.find(
         (candidate) => candidate.Properties?.AlarmName === alarmNameFor(signal),

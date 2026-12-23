@@ -154,6 +154,8 @@ function allTableNames(): string[] {
  * here, which is the only place it can fail — see the note above.
  */
 const UNSCOPED_REASONS: Record<string, string> = {
+  platform_signals:
+    "one row per platform signal: a status, a count and dates, about no shop or person",
   retention_prune_state:
     "global scheduler cursor holding only a table code, with no shop or person key",
   auth_verifications:

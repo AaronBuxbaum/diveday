@@ -381,7 +381,8 @@ export const ENV_GROUPS = /** @type {const} */ ([
       "Who reads the founder's Monday digest: last week's north star, demo entries",
       "and set-up requests by source, and shops stalled between activation steps",
       "(ADR 20261007-founder-metrics). A person's address, not a shared mailbox,",
-      "which is why it is configuration rather than a constant. Not a secret.",
+      "which is why it is configuration rather than a constant. Not a secret. The same",
+      "address, once confirmed on its own DiveDay login, is the only one that opens /platform.",
     ],
     keys: [
       {
@@ -391,7 +392,7 @@ export const ENV_GROUPS = /** @type {const} */ ([
         // no business mailing the founder a digest of its dev database.
         targets: VERCEL,
         absent:
-          "the nightly founder-metrics run still computes and logs the numbers, but no digest is sent",
+          "the nightly founder-metrics run still computes and logs the numbers, but no digest is sent and nobody can open /platform",
       },
     ],
   },
@@ -1047,6 +1048,47 @@ export const ENV_GROUPS = /** @type {const} */ ([
     ],
   },
   {
+    seam: "platform-health",
+    doc: [
+      "The platform health page, /platform (ADR 20261223-platform-health-page). GET",
+      "/api/cron/platform-health reads these services every Monday. Every credential here",
+      "is read-only. A signal whose credential is missing shows red and says it is not",
+      "connected; it never shows as fine.",
+      "",
+      "HEALTH_GITHUB_TOKEN is a fine-grained GitHub token for this repository alone, with",
+      "read access to Actions, Issues and Dependabot alerts. HEALTH_SENTRY_TOKEN is a",
+      "Sentry token with project:read and event:read. The HEALTH_AWS_* user reads CloudWatch",
+      "alarm states and metrics, and nothing else.",
+    ],
+    keys: [
+      {
+        key: "HEALTH_GITHUB_TOKEN",
+        from: "manual",
+        targets: VERCEL,
+        absent:
+          "critical advisories show as not connected, and the workflow rows are read without a token under GitHub's low anonymous limit",
+      },
+      {
+        key: "HEALTH_SENTRY_TOKEN",
+        from: "manual",
+        targets: VERCEL,
+        absent: "the unresolved Sentry issues row shows as not connected",
+      },
+      {
+        key: "HEALTH_AWS_ACCESS_KEY_ID",
+        from: "stack",
+        targets: VERCEL,
+        absent: "the database dump and CloudWatch alarm rows show as not connected",
+      },
+      {
+        key: "HEALTH_AWS_SECRET_ACCESS_KEY",
+        from: "stack",
+        targets: VERCEL,
+        absent: "as HEALTH_AWS_ACCESS_KEY_ID",
+      },
+    ],
+  },
+  {
     seam: "claude",
     doc: [
       "Claude assists (ADR 20261018-claude-assists). Unset, every assist is dark and",
@@ -1511,6 +1553,12 @@ export const ENV_GROUPS = /** @type {const} */ ([
       },
       {
         key: "SENTRY_PLATFORM_BACKUP_CRON_MONITOR_SLUG",
+        from: "override",
+        targets: NOWHERE,
+        absent: "the cron route checks in under its compiled-in `diveday-<id>` monitor",
+      },
+      {
+        key: "SENTRY_PLATFORM_HEALTH_CRON_MONITOR_SLUG",
         from: "override",
         targets: NOWHERE,
         absent: "the cron route checks in under its compiled-in `diveday-<id>` monitor",

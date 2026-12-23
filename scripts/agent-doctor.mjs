@@ -21,13 +21,9 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { redScheduledWorkflows } from "../config/scheduled-workflows.mjs";
 import { lastSessionRefusals, readLog, refusalLine } from "./hook-log.mjs";
-import {
-  readScheduledRuns,
-  redScheduledText,
-  redScheduledWorkflows,
-  SCHEDULED_RUNS_CACHE,
-} from "./scheduled-runs.mjs";
+import { readScheduledRuns, redScheduledText, SCHEDULED_RUNS_CACHE } from "./scheduled-runs.mjs";
 import { fetchHeadAgeMs, installNeed, pinnedNodeMajor } from "./session-context.mjs";
 import { gitReader, readStack, stackSummary } from "./stack-map.mjs";
 import { runBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
