@@ -360,7 +360,6 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
   });
   const crewed = new Set(crewedTripIds ?? []);
   const jobs = spineJobCount(spine);
-  const tomorrowDate = spine.tomorrow.stations[0]?.startsAt ?? null;
 
   const { liveTripIds, entries } = spineEntries(spine, evening?.close);
 
@@ -429,28 +428,7 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           booking is still: the fact holds all day, and a celebration replayed
           on every visit stops meaning anything. */}
       {factOfScaleLine && factOfScale ? (
-        <EarnedMomentLine tone="ink" animate={false}>
-          <span className="font-medium">
-            {factOfScale.kind === "first_boat"
-              ? t("shopHome.spine.factOfScale.firstBoat")
-              : // Always a multiple of a hundred, so the ordinal is always
-                // "th" — there is no 401st diver of the season to render.
-                t("shopHome.spine.factOfScale.divers", {
-                  name: factOfScale.diverName,
-                  time: formatTime(factOfScale.departureAt, locale, timeZone),
-                  count: factOfScale.count,
-                })}
-          </span>{" "}
-          <span className="text-muted">
-            {t("shopHome.spine.factOfScale.since", {
-              date: formatMonthDay(
-                factOfScale.seasonStart.month,
-                factOfScale.seasonStart.day,
-                locale,
-              ),
-            })}
-          </span>
-        </EarnedMomentLine>
+        <FactOfScaleLine fact={factOfScale} locale={locale} timeZone={timeZone} t={t} />
       ) : null}
 
       <CrewLines crew={crew} currency={currency} locale={locale} t={t} />
@@ -461,59 +439,13 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           booking, or the boat sailing, ends it (ADR 20260827-first-light,
           decision 6; the coral budget's once-ever row). */}
       {firstBookingMark && firstBooking ? (
-        <div>
-          {/* `animate={false}`: this moment is a *state* the owner arrives
-              holding, and it can hold for days — the seat is booked, the boat
-              is Saturday. Replaying the entrance on every visit until then is
-              exactly how a celebration stops meaning anything (the rule
-              `EarnedMomentLine` carries). The two lines above are today's and
-              reset with the day; this one does not. */}
-          <EarnedMomentLine tone="ink" animate={false} className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
-            {t("shopHome.spine.firstBooking")}
-          </EarnedMomentLine>
-          <ul className="mt-3">
-            <LedgerRow
-              size="lg"
-              href={`/shop/${shopSlug}/trips/${firstBooking.tripId}`}
-              linkLabel={firstBooking.tripTitle}
-            >
-              <div className="min-w-0">
-                <p className="text-base font-medium break-words">
-                  {firstBooking.diverName}{" "}
-                  <span className="font-normal text-muted">· {firstBooking.tripTitle}</span>
-                </p>
-                <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted tabular-nums">
-                  <span>
-                    {formatShortDate(firstBooking.startsAt, locale, timeZone)} ·{" "}
-                    {formatTime(firstBooking.startsAt, locale, timeZone)}
-                  </span>
-                  <span>
-                    {firstBooking.paymentStatus &&
-                    isCapturedPaymentStatus(firstBooking.paymentStatus)
-                      ? firstBooking.paymentAmountCents != null || firstBooking.priceCents != null
-                        ? t("shopHome.spine.firstBookingPaid", {
-                            amount: formatMoneyScanned(
-                              firstBooking.paymentAmountCents ?? firstBooking.priceCents ?? 0,
-                              firstBooking.paymentCurrency ?? firstBooking.currency,
-                              locale,
-                            ),
-                          })
-                        : t("shopHome.spine.firstBookingPaidNoAmount")
-                      : firstBooking.paymentStatus === "waived"
-                        ? t("shopHome.spine.firstBookingWaived")
-                        : t("shopHome.spine.firstBookingPaymentDue")}
-                  </span>
-                  <span>
-                    {firstBooking.waiverSigned
-                      ? t("shopHome.spine.firstBookingWaiverSigned")
-                      : t("shopHome.spine.firstBookingWaiverNeeded")}
-                  </span>
-                </p>
-              </div>
-            </LedgerRow>
-          </ul>
-        </div>
+        <FirstBookingRow
+          firstBooking={firstBooking}
+          shopSlug={shopSlug}
+          locale={locale}
+          timeZone={timeZone}
+          t={t}
+        />
       ) : null}
 
       {sessions}
@@ -596,69 +528,18 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
           app's one disclosure spelling (`LedgerGroup`'s `folded`); the week is
           a plain row pointing at the board, because a week is a board
           question. Neither links to a queue view — there is no longer one. */}
-      {/* Drawn as two tideline panels side by side from `sm` up (the board's
-          "Later, collapsed" row): sunken, no bed, at the panel radius, so the
-          two horizons read as one pair of doors rather than two more rows of
-          today's work. Tomorrow still expands in place — a `<details>` on the
-          `open:` variant takes both columns so its stations get the width —
-          and the week still points at the board, because a week is a board
-          question. A door that stands alone takes the whole row. */}
       {spine.tomorrow.stations.length > 0 || spine.week.jobs > 0 ? (
-        <div className="grid sm:grid-cols-2 sm:gap-5 sm:[&>:only-child]:col-span-2">
-          {spine.tomorrow.stations.length > 0 ? (
-            <LedgerGroup
-              as="h2"
-              folded
-              summaryVariant="row"
-              // On a phone the pair is ruled like any ledger list: Tomorrow's own top rule, the
-              // week row's top rule between them, and its `last:border-b` under the pair — or, with
-              // no week row, a closing rule of Tomorrow's own.
-              className={`${HORIZON_PANEL_CLASS} open:sm:col-span-2 sm:[&>summary]:border-0 sm:[&>summary]:rounded-panel ${
-                spine.week.jobs > 0 ? "" : "max-sm:[&>summary]:border-b"
-              }`}
-              label={t("shopHome.spine.tomorrow", {
-                date: tomorrowDate ? formatShortDate(tomorrowDate, locale, timeZone) : "",
-              })}
-              meta={`${t("shopHome.spine.departures", {
-                count: spine.tomorrow.stations.length,
-              })} · ${t("shopHome.spine.needsYouCount", { count: spine.tomorrow.jobs })}`}
-            >
-              <div className="mt-4">
-                <Stations
-                  stations={spine.tomorrow.stations}
-                  crewedTripIds={crewed}
-                  shopSlug={shopSlug}
-                  locale={locale}
-                  timeZone={timeZone}
-                  currency={currency}
-                  controls={controls}
-                />
-                {highWind ? (
-                  <Suspense fallback={<ForecastPending t={t} className="mt-4" />}>
-                    <HighWindRows
-                      rows={highWind}
-                      tripIds={new Set(spine.tomorrow.stations.map((station) => station.tripId))}
-                      controls={controls}
-                      className="mt-4"
-                      closed={false}
-                    />
-                  </Suspense>
-                ) : null}
-              </div>
-            </LedgerGroup>
-          ) : null}
-          {spine.week.jobs > 0 ? (
-            <WeekHorizon
-              panelClass={HORIZON_PANEL_CLASS}
-              jobs={spine.week.jobs}
-              crewAway={weekCrewAway(spine.week.rows)}
-              needCover={weekBoatsNeedingCover(spine.week.rows)}
-              t={t}
-            >
-              <StationRows rows={spine.week.rows} controls={controls} />
-            </WeekHorizon>
-          ) : null}
-        </div>
+        <Horizons
+          spine={spine}
+          crewed={crewed}
+          shopSlug={shopSlug}
+          currency={currency}
+          controls={controls}
+          highWind={highWind}
+          locale={locale}
+          timeZone={timeZone}
+          t={t}
+        />
       ) : null}
     </div>
   );
@@ -673,5 +554,192 @@ export function DaySpine({ context }: { context: DaySpineContext }) {
         {spineBody}
       </HelpRequestSection>
     </TodayAgencyCheck>
+  );
+}
+
+function FirstBookingRow({
+  firstBooking,
+  shopSlug,
+  locale,
+  timeZone,
+  t,
+}: {
+  firstBooking: NonNullable<DaySpineContext["firstBooking"]>;
+  shopSlug: string;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <div>
+      {/* `animate={false}`: this moment is a *state* the owner arrives
+              holding, and it can hold for days — the seat is booked, the boat
+              is Saturday. Replaying the entrance on every visit until then is
+              exactly how a celebration stops meaning anything (the rule
+              `EarnedMomentLine` carries). The two lines above are today's and
+              reset with the day; this one does not. */}
+      <EarnedMomentLine tone="ink" animate={false} className="flex items-center gap-2">
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+        {t("shopHome.spine.firstBooking")}
+      </EarnedMomentLine>
+      <ul className="mt-3">
+        <LedgerRow
+          size="lg"
+          href={`/shop/${shopSlug}/trips/${firstBooking.tripId}`}
+          linkLabel={firstBooking.tripTitle}
+        >
+          <div className="min-w-0">
+            <p className="text-base font-medium break-words">
+              {firstBooking.diverName}{" "}
+              <span className="font-normal text-muted">· {firstBooking.tripTitle}</span>
+            </p>
+            <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted tabular-nums">
+              <span>
+                {formatShortDate(firstBooking.startsAt, locale, timeZone)} ·{" "}
+                {formatTime(firstBooking.startsAt, locale, timeZone)}
+              </span>
+              <span>
+                {firstBooking.paymentStatus && isCapturedPaymentStatus(firstBooking.paymentStatus)
+                  ? firstBooking.paymentAmountCents != null || firstBooking.priceCents != null
+                    ? t("shopHome.spine.firstBookingPaid", {
+                        amount: formatMoneyScanned(
+                          firstBooking.paymentAmountCents ?? firstBooking.priceCents ?? 0,
+                          firstBooking.paymentCurrency ?? firstBooking.currency,
+                          locale,
+                        ),
+                      })
+                    : t("shopHome.spine.firstBookingPaidNoAmount")
+                  : firstBooking.paymentStatus === "waived"
+                    ? t("shopHome.spine.firstBookingWaived")
+                    : t("shopHome.spine.firstBookingPaymentDue")}
+              </span>
+              <span>
+                {firstBooking.waiverSigned
+                  ? t("shopHome.spine.firstBookingWaiverSigned")
+                  : t("shopHome.spine.firstBookingWaiverNeeded")}
+              </span>
+            </p>
+          </div>
+        </LedgerRow>
+      </ul>
+    </div>
+  );
+}
+
+function FactOfScaleLine({
+  fact,
+  locale,
+  timeZone,
+  t,
+}: {
+  fact: NonNullable<DaySpineContext["factOfScale"]>;
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <EarnedMomentLine tone="ink" animate={false}>
+      <span className="font-medium">
+        {fact.kind === "first_boat"
+          ? t("shopHome.spine.factOfScale.firstBoat")
+          : // Always a multiple of a hundred, so the ordinal is always
+            // "th" — there is no 401st diver of the season to render.
+            t("shopHome.spine.factOfScale.divers", {
+              name: fact.diverName,
+              time: formatTime(fact.departureAt, locale, timeZone),
+              count: fact.count,
+            })}
+      </span>{" "}
+      <span className="text-muted">
+        {t("shopHome.spine.factOfScale.since", {
+          date: formatMonthDay(fact.seasonStart.month, fact.seasonStart.day, locale),
+        })}
+      </span>
+    </EarnedMomentLine>
+  );
+}
+
+/**
+ * The two horizons as one pair of sunken panels from `sm` up. Tomorrow expands in place and takes
+ * both columns; the week points at the board. A door that stands alone takes the whole row.
+ */
+function Horizons({
+  spine,
+  crewed,
+  shopSlug,
+  currency,
+  controls,
+  highWind,
+  locale,
+  timeZone,
+  t,
+}: {
+  spine: DaySpineContext["spine"];
+  crewed: ReadonlySet<string>;
+  shopSlug: string;
+  currency: DaySpineContext["currency"];
+  controls: ReturnType<typeof rowControls>;
+  highWind: DaySpineContext["highWind"];
+  locale: string;
+  timeZone: string;
+  t: StaffTranslator;
+}) {
+  const tomorrowDate = spine.tomorrow.stations[0]?.startsAt ?? null;
+  return (
+    <div className="grid sm:grid-cols-2 sm:gap-5 sm:[&>:only-child]:col-span-2">
+      {spine.tomorrow.stations.length > 0 ? (
+        <LedgerGroup
+          as="h2"
+          folded
+          summaryVariant="row"
+          // On a phone the pair is ruled like any ledger list: Tomorrow's own top rule, the
+          // week row's top rule between them, and its `last:border-b` under the pair — or, with
+          // no week row, a closing rule of Tomorrow's own.
+          className={`${HORIZON_PANEL_CLASS} open:sm:col-span-2 sm:[&>summary]:border-0 sm:[&>summary]:rounded-panel ${
+            spine.week.jobs > 0 ? "" : "max-sm:[&>summary]:border-b"
+          }`}
+          label={t("shopHome.spine.tomorrow", {
+            date: tomorrowDate ? formatShortDate(tomorrowDate, locale, timeZone) : "",
+          })}
+          meta={`${t("shopHome.spine.departures", {
+            count: spine.tomorrow.stations.length,
+          })} · ${t("shopHome.spine.needsYouCount", { count: spine.tomorrow.jobs })}`}
+        >
+          <div className="mt-4">
+            <Stations
+              stations={spine.tomorrow.stations}
+              crewedTripIds={crewed}
+              shopSlug={shopSlug}
+              locale={locale}
+              timeZone={timeZone}
+              currency={currency}
+              controls={controls}
+            />
+            {highWind ? (
+              <Suspense fallback={<ForecastPending t={t} className="mt-4" />}>
+                <HighWindRows
+                  rows={highWind}
+                  tripIds={new Set(spine.tomorrow.stations.map((station) => station.tripId))}
+                  controls={controls}
+                  className="mt-4"
+                  closed={false}
+                />
+              </Suspense>
+            ) : null}
+          </div>
+        </LedgerGroup>
+      ) : null}
+      {spine.week.jobs > 0 ? (
+        <WeekHorizon
+          panelClass={HORIZON_PANEL_CLASS}
+          jobs={spine.week.jobs}
+          crewAway={weekCrewAway(spine.week.rows)}
+          needCover={weekBoatsNeedingCover(spine.week.rows)}
+          t={t}
+        >
+          <StationRows rows={spine.week.rows} controls={controls} />
+        </WeekHorizon>
+      ) : null}
+    </div>
   );
 }

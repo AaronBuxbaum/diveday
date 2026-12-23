@@ -1366,6 +1366,13 @@ export const ENV_GROUPS = /** @type {const} */ ([
         absent: "the /api/test/* routes are closed in a production runtime",
       },
       {
+        key: "DIVEDAY_E2E_DB_SNAPSHOT",
+        from: "harness",
+        targets: NOWHERE,
+        forbiddenInProduction: true,
+        absent: "each e2e server migrates and seeds its own in-memory database",
+      },
+      {
         key: "DIVEDAY_TEST_DURATIONS_OUT",
         from: "harness",
         targets: NOWHERE,

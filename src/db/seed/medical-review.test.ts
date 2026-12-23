@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
-import { seededShopContext } from "@/test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { createDemoShop } from ".";
 import { HELD_DIVER_WAIVER_IDS, seedMedicalReview } from "./medical-review";
 
@@ -12,9 +12,11 @@ const DEMO_MEDICAL_REVIEW_TRIP = "Afternoon Two-Tank — French Reef";
 
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 
+const ctx = fileScopedShopContext();
+
 describe("seeded medical-review training scenario", () => {
   it("blocks one synthetic, future-trip diver without storing medical answers", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const [fixture] = await db
       .select({
         personName: peopleWithRemoved.fullName,
@@ -46,7 +48,7 @@ describe("seeded medical-review training scenario", () => {
   });
 
   it("repairs a partial scenario without duplicating its person or booking", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const template = await getCurrentWaiverTemplate(db, shop.id);
     const tripRows = await db
       .select()
@@ -122,7 +124,7 @@ describe("seeded medical-review training scenario", () => {
  */
 describe("the held divers' waiver rows sort deterministically", () => {
   it("pins an id on every record that ties with another on signedAt", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const rows = await db
       .select({ id: waiverRecords.id, signedAt: waiverRecords.signedAt })
       .from(waiverRecords)
@@ -164,7 +166,7 @@ describe("the held divers' waiver rows sort deterministically", () => {
    * database-assigned.
    */
   it("does not reuse those ids on a second shop in the same database", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const second = await createDemoShop(db);
     expect(second.slug).not.toBe(shop.slug);
 
@@ -181,7 +183,7 @@ describe("the held divers' waiver rows sort deterministically", () => {
   });
 
   it("still seeds the two held divers at the same instant", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     const held = await db
       .select({ signedAt: waiverRecords.signedAt })
       .from(waiverRecords)

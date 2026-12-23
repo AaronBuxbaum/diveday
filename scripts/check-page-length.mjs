@@ -22,8 +22,8 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * ### A plain refusal
  *
  * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails, as do
- * any staff page that is not a `staffPage` declaration and any function over its limit. A half
- * marked `plain` reads no section of `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
+ * any staff page that is not a `staffPage` declaration. A half marked `plain` reads no section of
+ * `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
  *
  * The fix for a red count is never to compress a page's formatting. Move a section into a
  * sibling `_components/` file, a query into `src/db`, a rule into `src/lib`.
@@ -35,8 +35,8 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * this guard cannot see it — `PrepBody` was one 1,322-line render function, `RosterRow` 1,142,
  * `OfflineManifestView` 1,083, each a safety surface an agent could not read whole. So the same
  * guard also measures every top-level function under {@link FUNCTION_ROOTS} (tests excluded),
- * keyed `<file>#<name>`, and refuses one over {@link FUNCTION_LINE_LIMIT}
- * (`main(["functions"])` runs that half alone).
+ * keyed `<file>#<name>`, and refuses a new one over {@link FUNCTION_LINE_LIMIT}; one already over
+ * is banked and may only shrink (`main(["functions"])` runs that half alone).
  *
  * A function is measured off the formatter's layout rather than a parse: TypeScript 7 no longer
  * exports a parser to JavaScript (see `scripts/check-db-concurrency.mjs`'s header), and Biome
@@ -78,7 +78,7 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * A split that stops at the line leaves the next edit to break the ratchet, and the agent who
  * makes that edit pays for the split. Every half prints a warning (not a failure) for an
  * unbanked entry within {@link NEAR_LIMIT_BAND} of its limit, so a session knows before it
- * edits, and a split aims well under: 350 lines for a page, 250 code lines for a function.
+ * edits, and a split aims well under: 350 lines for a page, 120 code lines for a function.
  */
 
 const ROOT = process.cwd();
@@ -95,7 +95,7 @@ const DECLARATION_ADVICE = {
 
 const FUNCTION_GUARD = "function-length";
 /** Code lines: blank and comment lines are not counted ({@link countCodeLines}). */
-export const FUNCTION_LINE_LIMIT = 300;
+export const FUNCTION_LINE_LIMIT = 150;
 export const FUNCTION_ROOTS = ["src/app", "src/components", "src/features", "src/db", "src/lib"];
 const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const TEST_FILE = /\.test\.(?:ts|tsx|mjs|js)$/;
@@ -458,7 +458,8 @@ const HALVES = {
     limit: FUNCTION_LINE_LIMIT,
     measure: measureFunctionsInRoots,
     compare: compareFunctionLengths,
-    plain: true,
+    note: `Code lines of each function under ${FUNCTION_ROOTS.join(", ")} still over ${FUNCTION_LINE_LIMIT}. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
+    refusal: "A function only gets shorter: move a step into a function of its own",
     noun: "functions",
     unit: "code lines",
   },

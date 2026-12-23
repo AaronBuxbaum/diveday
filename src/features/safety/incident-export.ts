@@ -79,6 +79,133 @@ function standingCertificationCaptures(
   return boardingCards;
 }
 
+// A paper waiver and a certification review are accountable staff acts, not
+// anonymous completions. Resolve only the ids the governing evidence names,
+// and still tenant-scope the lookup: a malformed foreign id must never
+// become a name on this shop's owner-only incident document.
+function accountableStaffIdsIn(
+  readinessRows: Awaited<ReturnType<typeof listTripReadiness>>,
+): Set<string> {
+  const accountableStaffIds = new Set<string>();
+  for (const row of readinessRows) {
+    if (row.waiver?.signatureMethod === "in_person_attested" && row.waiver.recordedByPersonId) {
+      accountableStaffIds.add(row.waiver.recordedByPersonId);
+    }
+    // A physician clearance is a third accountable staff act, and the only one
+    // that lifts a hard readiness block — so the log names who.
+    if (row.waiver?.medicalClearedByPersonId) {
+      accountableStaffIds.add(row.waiver.medicalClearedByPersonId);
+    }
+    // And the same act with the opposite answer — a refusal is
+    // the more consequential of the two on a document an insurer reads, so it
+    // names its staff member exactly as a clearance does.
+    if (row.waiver?.medicalClearanceDeclinedByPersonId) {
+      accountableStaffIds.add(row.waiver.medicalClearanceDeclinedByPersonId);
+    }
+    for (const card of [
+      ...row.certifications,
+      ...row.specialtyCertifications,
+      ...row.nitroxCertifications,
+    ]) {
+      if (card.reviewedByPersonId) accountableStaffIds.add(card.reviewedByPersonId);
+    }
+  }
+  return accountableStaffIds;
+}
+
+type MarkRow<Event> = { event: Event; subject: PersonRow; recorder: PersonRow };
+type PersonRow = typeof peopleWithRemoved.$inferSelect;
+type RollCallRow = typeof rollCallEventsBothSubjects.$inferSelect;
+
+function timelineEvents(
+  diverEventRows: readonly (MarkRow<ReturnType<typeof asSeatMark<RollCallRow>>> & {
+    heldAt: Date | null;
+    bookedAs: string | null;
+  })[],
+  crewEventRows: readonly MarkRow<ReturnType<typeof asCrewMark<RollCallRow>>>[],
+  survivorNames: ReadonlyMap<string, string>,
+): IncidentTimelineEventInput[] {
+  return [
+    ...diverEventRows.map(({ event, subject, recorder, heldAt, bookedAs }) => ({
+      subjectKind: "diver" as const,
+      // A held seat is named as booked, the same as its roster row: the
+      // matched person's name is a fact about somebody else.
+      subjectName: heldAt
+        ? bookedAs?.trim() || subject.fullName
+        : (survivorNames.get(subject.id) ?? subject.fullName),
+      checkpoint: event.checkpoint,
+      status: event.statementStatus ?? event.status,
+      source: event.source,
+      recordedByName: recorder.fullName,
+      note: event.note,
+      occurredAt: event.occurredAt,
+      createdAt: event.createdAt,
+    })),
+    ...crewEventRows.map(({ event, subject, recorder }) => ({
+      subjectKind: "crew" as const,
+      subjectName: subject.fullName,
+      checkpoint: event.checkpoint,
+      status: event.statementStatus ?? event.status,
+      source: event.source,
+      recordedByName: recorder.fullName,
+      note: event.note,
+      occurredAt: event.occurredAt,
+      createdAt: event.createdAt,
+    })),
+  ];
+}
+
+function diverEvidenceOf(
+  readinessRows: Awaited<ReturnType<typeof listTripReadiness>>,
+  boardingCards: ReturnType<typeof standingCertificationCaptures>,
+  accountableStaffNameById: ReadonlyMap<string, string>,
+) {
+  const nameOf = (personId: string | null | undefined) =>
+    personId ? (accountableStaffNameById.get(personId) ?? null) : null;
+  const withReviewer = <Card extends { reviewedByPersonId: string | null }>(card: Card) => ({
+    ...card,
+    reviewedByName: nameOf(card.reviewedByPersonId),
+  });
+  return readinessRows.map((row) => ({
+    bookingId: row.booking.id,
+    // The stored name is the one on the evidence when it was captured. The
+    // internal person id is removed before producing the document.
+    certificationsStartedAt: boardingCards.get(row.booking.id)?.startedAt.toISOString() ?? null,
+    certificationsCapturedAt: boardingCards.get(row.booking.id)?.capturedAt.toISOString() ?? null,
+    certificationsAtCapture:
+      boardingCards
+        .get(row.booking.id)
+        ?.cards.map(({ reviewedByPersonId: _reviewedByPersonId, ...card }) => card) ?? null,
+    certifications: row.certifications.map(withReviewer),
+    specialtyCertifications: row.specialtyCertifications.map(withReviewer),
+    nitroxCertifications: row.nitroxCertifications.map(withReviewer),
+    // The governing record after the sign-once rule — the same resolution
+    // the boarding gate reads, so "signed" here always means what it meant
+    // at the dock.
+    waiver: row.waiver,
+    waiverRecordedByName: nameOf(row.waiver?.recordedByPersonId),
+    waiverMedicalClearedByName: nameOf(row.waiver?.medicalClearedByPersonId),
+    waiverMedicalClearanceDeclinedByName: nameOf(row.waiver?.medicalClearanceDeclinedByPersonId),
+  }));
+}
+
+function buddyTeamsAboard(
+  teamRows: Awaited<ReturnType<typeof listTripBuddyTeams>>,
+): IncidentBuddyTeamInput[] {
+  return teamRows.map((team) => ({
+    teamId: team.teamId,
+    members: team.members.flatMap((member): IncidentBuddyTeamInput["members"][number][] =>
+      member.kind === "crew"
+        ? [{ kind: "crew", personId: member.personId, fullName: member.fullName }]
+        : member.cancelled
+          ? []
+          : [{ kind: "diver", bookingId: member.bookingId, fullName: member.fullName }],
+    ),
+    recordedByName: team.recordedByName,
+    recordedAt: team.createdAt,
+  }));
+}
+
 /**
  * Assemble one departure's incident-ready export: the manifest roster, the
  * complete append-only roll-call history (corrections included — the document
@@ -188,34 +315,7 @@ async function assembleIncidentExport(
 
   const boardingCards = standingCertificationCaptures(diverEventRows);
 
-  // A paper waiver and a certification review are accountable staff acts, not
-  // anonymous completions. Resolve only the ids the governing evidence names,
-  // and still tenant-scope the lookup: a malformed foreign id must never
-  // become a name on this shop's owner-only incident document.
-  const accountableStaffIds = new Set<string>();
-  for (const row of readinessRows) {
-    if (row.waiver?.signatureMethod === "in_person_attested" && row.waiver.recordedByPersonId) {
-      accountableStaffIds.add(row.waiver.recordedByPersonId);
-    }
-    // A physician clearance is a third accountable staff act, and the only one
-    // that lifts a hard readiness block — so the log names who.
-    if (row.waiver?.medicalClearedByPersonId) {
-      accountableStaffIds.add(row.waiver.medicalClearedByPersonId);
-    }
-    // And the same act with the opposite answer — a refusal is
-    // the more consequential of the two on a document an insurer reads, so it
-    // names its staff member exactly as a clearance does.
-    if (row.waiver?.medicalClearanceDeclinedByPersonId) {
-      accountableStaffIds.add(row.waiver.medicalClearanceDeclinedByPersonId);
-    }
-    for (const card of [
-      ...row.certifications,
-      ...row.specialtyCertifications,
-      ...row.nitroxCertifications,
-    ]) {
-      if (card.reviewedByPersonId) accountableStaffIds.add(card.reviewedByPersonId);
-    }
-  }
+  const accountableStaffIds = accountableStaffIdsIn(readinessRows);
   const accountableStaff =
     accountableStaffIds.size === 0
       ? []
@@ -243,34 +343,7 @@ async function assembleIncidentExport(
       .filter(({ subject }) => subject.mergedIntoPersonId)
       .map(({ subject }) => subject.id),
   );
-  const events: IncidentTimelineEventInput[] = [
-    ...diverEventRows.map(({ event, subject, recorder, heldAt, bookedAs }) => ({
-      subjectKind: "diver" as const,
-      // A held seat is named as booked, the same as its roster row: the
-      // matched person's name is a fact about somebody else.
-      subjectName: heldAt
-        ? bookedAs?.trim() || subject.fullName
-        : (survivorNames.get(subject.id) ?? subject.fullName),
-      checkpoint: event.checkpoint,
-      status: event.statementStatus ?? event.status,
-      source: event.source,
-      recordedByName: recorder.fullName,
-      note: event.note,
-      occurredAt: event.occurredAt,
-      createdAt: event.createdAt,
-    })),
-    ...crewEventRows.map(({ event, subject, recorder }) => ({
-      subjectKind: "crew" as const,
-      subjectName: subject.fullName,
-      checkpoint: event.checkpoint,
-      status: event.statementStatus ?? event.status,
-      source: event.source,
-      recordedByName: recorder.fullName,
-      note: event.note,
-      occurredAt: event.occurredAt,
-      createdAt: event.createdAt,
-    })),
-  ];
+  const events = timelineEvents(diverEventRows, crewEventRows, survivorNames);
 
   // The teams standing on this departure, plus the append-only trail behind
   // them. Read here rather than off the manifest, whose carried team is
@@ -345,18 +418,6 @@ async function assembleIncidentExport(
     const change = rosterChangeFromActivity(row);
     return change ? [change] : [];
   });
-  const buddyTeams: IncidentBuddyTeamInput[] = teamRows.map((team) => ({
-    teamId: team.teamId,
-    members: team.members.flatMap((member): IncidentBuddyTeamInput["members"][number][] =>
-      member.kind === "crew"
-        ? [{ kind: "crew", personId: member.personId, fullName: member.fullName }]
-        : member.cancelled
-          ? []
-          : [{ kind: "diver", bookingId: member.bookingId, fullName: member.fullName }],
-    ),
-    recordedByName: team.recordedByName,
-    recordedAt: team.createdAt,
-  }));
   const buddyTeamEvents: IncidentBuddyTeamEventInput[] = teamEventRows.map((event) => ({
     teamId: event.teamId,
     action: event.action,
@@ -375,48 +436,7 @@ async function assembleIncidentExport(
       depthUnit: shop.depthUnit,
     },
     manifests,
-    diverEvidence: readinessRows.map((row) => ({
-      bookingId: row.booking.id,
-      // The stored name is the one on the evidence when it was captured. The
-      // internal person id is removed before producing the document.
-      certificationsStartedAt: boardingCards.get(row.booking.id)?.startedAt.toISOString() ?? null,
-      certificationsCapturedAt: boardingCards.get(row.booking.id)?.capturedAt.toISOString() ?? null,
-      certificationsAtCapture:
-        boardingCards
-          .get(row.booking.id)
-          ?.cards.map(({ reviewedByPersonId: _reviewedByPersonId, ...card }) => card) ?? null,
-      certifications: row.certifications.map((card) => ({
-        ...card,
-        reviewedByName: card.reviewedByPersonId
-          ? (accountableStaffNameById.get(card.reviewedByPersonId) ?? null)
-          : null,
-      })),
-      specialtyCertifications: row.specialtyCertifications.map((card) => ({
-        ...card,
-        reviewedByName: card.reviewedByPersonId
-          ? (accountableStaffNameById.get(card.reviewedByPersonId) ?? null)
-          : null,
-      })),
-      nitroxCertifications: row.nitroxCertifications.map((card) => ({
-        ...card,
-        reviewedByName: card.reviewedByPersonId
-          ? (accountableStaffNameById.get(card.reviewedByPersonId) ?? null)
-          : null,
-      })),
-      // The governing record after the sign-once rule — the same resolution
-      // the boarding gate reads, so "signed" here always means what it meant
-      // at the dock.
-      waiver: row.waiver,
-      waiverRecordedByName: row.waiver?.recordedByPersonId
-        ? (accountableStaffNameById.get(row.waiver.recordedByPersonId) ?? null)
-        : null,
-      waiverMedicalClearedByName: row.waiver?.medicalClearedByPersonId
-        ? (accountableStaffNameById.get(row.waiver.medicalClearedByPersonId) ?? null)
-        : null,
-      waiverMedicalClearanceDeclinedByName: row.waiver?.medicalClearanceDeclinedByPersonId
-        ? (accountableStaffNameById.get(row.waiver.medicalClearanceDeclinedByPersonId) ?? null)
-        : null,
-    })),
+    diverEvidence: diverEvidenceOf(readinessRows, boardingCards, accountableStaffNameById),
     events,
     executedDives: executedDiveRows.map(({ executed, actualSite, recorder }) => ({
       diveNumber: executed.diveNumber,
@@ -429,7 +449,7 @@ async function assembleIncidentExport(
       recordedByName: recorder?.name ?? null,
       surfaceIntervalMinutes: null,
     })),
-    buddyTeams,
+    buddyTeams: buddyTeamsAboard(teamRows),
     buddyTeamEvents,
     rosterChanges,
     // A list, never a report's contents.

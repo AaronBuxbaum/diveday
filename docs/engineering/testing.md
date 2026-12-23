@@ -827,6 +827,13 @@ suite uses it; seeding, money transitions, constraint failures and concurrency t
 fresh databases. The shared transaction opener rejects readiness immediately when BEGIN fails,
 retains the original cause, and waits for rollback before another case starts.
 
+Both take `committedBeforeTests`, which writes rows into the file's database once, before the first
+test: one minted demo shop or one issued preview that every case then reads or changes inside its
+own rolled-back transaction (`reap-demos-cascade.test.ts`, `demo.preview.test.ts`). A case about the
+mint itself still mints its own. A file whose cases need a demo to have been entered and are not
+about minting one fakes `mintDemoShop` to hand back the seeded shop
+(`demo.instrumentation.test.ts`).
+
 ### When a db-backed test suddenly takes twelve times as long
 
 `seededTestDb()` falls back to `initdb + migrate + seed` — about **8.5 seconds per test**, against a
@@ -1004,7 +1011,8 @@ failure seen with worker threads. Isolated projects retain a separate module reg
 Database test files with no directly detected process-wide state (no `vi.` call, no `process.env`, no
 `globalThis`) run in the `dbShared` project, which shares a fork and its module cache between files
 (`isolate: false`); each test still gets its own PGlite. `src/test/projects.ts` selects the files,
-so a file that later adds a mock or a stub moves back to `db` by itself. Locally the 669 files ran
+so a file that later adds a mock or a stub moves back to `db` by itself. The 174 qualifying files
+moved into `src/features/` share on the same terms since 2026-12-23. Locally the 669 files ran
 in 196 s shuffled against 403 s isolated, all passing (issue #4416). A one-week trial from
 2026-11-12. Revert the shared project on **any** shared-only or order-dependent failure, as the
 original issue requires; neither a repeated failure nor multiple failing files are prerequisites.
@@ -1058,9 +1066,12 @@ the acceptance evidence is reviewed and the trial lands (or is reverted for fail
   first-hit compile; the isolated per-worker databases let specs run `fullyParallel`. Every spec
   imports `test`/`expect` from `e2e/fixtures.ts`, not `@playwright/test` directly — the fixtures
   point each worker at its own server and reset the demo shop's schedule (`POST /api/test/reset`)
-  before each test. A server's first reset is a real `resetDemoSchedule` and copies what it wrote;
-  every later one runs the delete half and replays that copy (`src/features/demo/demo-reset-snapshot.ts`, ADR
-  20261024-e2e-reset-replays-a-snapshot); the demos earlier tests minted are deleted the same way,
+  before each test. A reset runs the delete half and replays a copy of what a real
+  `resetDemoSchedule` wrote (`src/features/demo/demo-reset-snapshot.ts`, ADR
+  20261024-e2e-reset-replays-a-snapshot). `pnpm e2e:build` takes that copy once, with the migrated
+  and seeded database, into `.next/e2e-db/` (`scripts/e2e-db-snapshot.ts`), and each server starts
+  from it; a server with no snapshot, or at another `DIVEDAY_CLOCK`, migrates, seeds and takes its
+  own copy on its first reset; the demos earlier tests minted are deleted the same way,
   foreign-key checks settled by set (ADR 20261120-e2e-purge-settles-by-set), and says in a
   `Server-Timing` header how it was served and what it cost. Iterating on a
   single spec, `playwright test <spec>` reuses the existing build; `next start`'s production runtime

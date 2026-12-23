@@ -134,6 +134,14 @@ for (const role of ["diver", "crew"] as const) {
         retractsEventId: aboard.eventId,
       }),
     ).toMatchObject({ ok: true });
+    const undone = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
+    const row =
+      role === "diver"
+        ? undone?.divers.find((item) => item.bookingId === booking.booking.id)
+        : undone?.crew.find((item) => item.id === crewId);
+    expect(row?.rollCallContext?.evidence).toMatchObject([
+      { status: "cleared", retracts: clientRollCallEvidenceId(b) },
+    ]);
     expect(
       await write({ status: "boarded", clientEventId: c, observedEvidenceIds: [u] }),
     ).toMatchObject({ ok: true });

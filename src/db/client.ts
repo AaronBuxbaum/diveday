@@ -1,3 +1,4 @@
+import { openAsBlob } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
@@ -14,9 +15,11 @@ import {
 } from "@/lib/platform/db-pool-config";
 import { readEnv } from "@/lib/platform/env";
 import { queryTimingLogger, withStatementTiming } from "@/lib/platform/observability/query-timing";
+import { nowMs } from "@/lib/time/clock";
 import { closePglite } from "./platform/close-pglite";
 import { withExplicitSslMode } from "./platform/connection-string";
 import { acquireDataDirLock } from "./platform/data-dir-lock";
+import { type E2eDbSnapshot, e2eDbSnapshotTakenAt } from "./platform/e2e-snapshot";
 
 // drizzle 1.0 moved relational config out of the driver `schema` option
 // (into `defineRelations`); we build queries through `.select()/.from()`, which
@@ -182,6 +185,11 @@ export async function openLocalDb(
     // — PGlite bundles each extension's wasm but only loads it when explicitly
     // requested here, unlike Neon/real Postgres where CREATE EXTENSION alone is
     // enough.
+    const snapshot = dataDir === "memory" ? e2eDbSnapshotTakenAt(nowMs()) : null;
+    if (snapshot) {
+      client = await hydrateFromSnapshot(snapshot);
+      return drizzle({ client: withStatementTiming(client), logger: queryTimingLogger });
+    }
     client =
       dataDir === "memory"
         ? new PGlite({ extensions: { pg_trgm, btree_gist, unaccent } })
@@ -207,6 +215,21 @@ export async function openLocalDb(
     if (client) await closePglite(client).catch(() => undefined);
     releaseDataDirLock?.();
     throw error;
+  }
+}
+
+async function hydrateFromSnapshot(snapshot: E2eDbSnapshot): Promise<PGlite> {
+  const client = new PGlite({
+    loadDataDir: await openAsBlob(snapshot.database),
+    extensions: { pg_trgm, btree_gist, unaccent },
+  });
+  try {
+    await client.waitReady;
+    await client.query("select 1 from shops limit 1");
+    return client;
+  } catch (cause) {
+    await closePglite(client).catch(() => undefined);
+    throw new Error(`The e2e database snapshot ${snapshot.database} did not load`, { cause });
   }
 }
 

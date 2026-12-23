@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
-import { getDb } from "@/db/client";
+import { type AppDb, getDb } from "@/db/client";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ import { listRollCallGaps } from "@/features/boarding/roll-call-gaps";
 import { assembleEveningClose, getDayCloseout } from "@/features/day/today";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
-import { seededShopContext } from "@/test/db";
+import { fileScopedShopContext } from "@/test/db";
 
 /**
  * **The one thing the `evening` fact's `heads: "closed"` exists for is a state nothing else can
@@ -32,7 +32,7 @@ import { seededShopContext } from "@/test/db";
 import { POST } from "./route";
 
 /** One of **today's** departures, a seat on it, and somebody to record against. */
-async function aSeatToday(db: Awaited<ReturnType<typeof seededShopContext>>["db"], shop: Shop) {
+async function aSeatToday(db: AppDb, shop: Shop) {
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("seeded shop has no staff");
   const bounds = shopDayBounds(nowDate(), shop.timezone);
@@ -57,10 +57,7 @@ async function aSeatToday(db: Awaited<ReturnType<typeof seededShopContext>>["db"
 }
 
 /** Every roll-call row the shop holds, divers and crew — the "did it write?" number. */
-async function shopRollCallCount(
-  db: Awaited<ReturnType<typeof seededShopContext>>["db"],
-  shopId: string,
-): Promise<number> {
+async function shopRollCallCount(db: AppDb, shopId: string): Promise<number> {
   const [divers, crew] = await Promise.all([
     db
       .select({ id: rollCallEventsBothSubjects.id })
@@ -76,7 +73,7 @@ async function shopRollCallCount(
 
 /** Make one recorded result the *whole* of a booking's roll-call history. */
 async function onlyResult(
-  db: Awaited<ReturnType<typeof seededShopContext>>["db"],
+  db: AppDb,
   bookingId: string,
   row: {
     trip: string;
@@ -138,9 +135,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+const ctx = fileScopedShopContext();
+const historyCtx = fileScopedShopContext({ history: true });
+
 describe("the evening fact", () => {
   it("brings the day home without closing a single count, which is the evening it always seeded", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest());
@@ -162,7 +162,7 @@ describe("the evening fact", () => {
   /** **The boat at sea comes home with the rest of the day**. */
   it("brings the boat at sea home counted, never back with people uncounted", async () => {
     // The boat at sea rides the history flag, as the e2e reset seeds it.
-    const { db, shop } = await seededShopContext({ history: true });
+    const { db, shop } = historyCtx;
     vi.mocked(getDb).mockResolvedValue(db);
     const [atSea] = await db
       .select({ id: tripsWithDeleted.id })
@@ -188,7 +188,7 @@ describe("the evening fact", () => {
   });
 
   it("closes every count on the boats it moved, which is the only way to the coral moment", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest({ heads: "closed" }));
@@ -210,7 +210,7 @@ describe("the evening fact", () => {
   it("leaves the evening's two quiet rows on the day, so the captures have them in frame", async () => {
     // Both are ordinary states of a finished day, so they are seeded here rather than into the demo
     // shop, whose day would otherwise permanently carry an unanswered question.
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const body = await eveningOf(await POST(seedRequest({ heads: "closed" })));
@@ -232,7 +232,7 @@ describe("the evening fact", () => {
 
   it("refuses any other value of the argument, and never closes the day on it", async () => {
     // The parameter is read for one exact word.
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     expect((await POST(seedRequest({ heads: "1" }))).status).toBe(400);
@@ -246,7 +246,7 @@ describe("the evening fact", () => {
    * a result.
    */
   it("counts the crew the boat was rostered, so the manifests agree with the home", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
 
     const body = await eveningOf(await POST(seedRequest({ heads: "closed" })));
@@ -277,7 +277,7 @@ describe("the evening fact", () => {
    * answered for, which is most of the roster — that is the whole point of it.
    */
   it("leaves a no-show exactly as the dock recorded them", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
     const { trip, seat, staffId } = await aSeatToday(db, shop);
     await onlyResult(db, seat, { trip, staffId, checkpoint: "departure", status: "not_boarded" });
@@ -301,7 +301,7 @@ describe("the evening fact", () => {
    * did not come back — the loudest row in the product.
    */
   it("refuses the whole day rather than resolve a missing diver", async () => {
-    const { db, shop } = await seededShopContext();
+    const { db, shop } = ctx;
     vi.mocked(getDb).mockResolvedValue(db);
     const { trip, seat, staffId } = await aSeatToday(db, shop);
     await onlyResult(db, seat, { trip, staffId, checkpoint: "departure", status: "boarded" });

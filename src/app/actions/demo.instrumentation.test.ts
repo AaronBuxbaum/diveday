@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { demoRoleEmail } from "@/db/people/people";
 import { demoEntries } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { QUIET_DEMO_COOKIE, quietDemoToken } from "@/features/demo/quiet-demo-device";
+import { mustExist } from "@/lib/platform/must-exist";
 import { ALERT_EMAIL } from "@/lib/platform/platform-mail";
 import { fileScopedShopContext } from "@/test/db";
 import { runAfterCallbacks } from "@/test/fake-next-server";
@@ -24,8 +26,10 @@ const ctx = fileScopedShopContext();
 vi.mock("@/db/messages/notifications", () => ({
   sendNotification: vi.fn(async () => ({ status: "sent" })),
 }));
+vi.mock("@/features/demo/demo-template", { spy: true });
 
 import { sendNotification } from "@/db/messages/notifications";
+import { mintDemoShop } from "@/features/demo/demo-template";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
 import { trackEvent } from "@/test/fake-analytics";
 import { enterDemoAction } from "./demo";
@@ -51,15 +55,16 @@ function demoForm(fields: Record<string, string>): FormData {
   return form;
 }
 
-/**
- * Hydrate a database for the tests that actually mint a demo, and only those: each hydration is an
- * embedded Postgres, and one per test is enough load to time this file out beside the other
- * database-heavy specs.
- */
-async function useDb(): Promise<void> {}
-
-beforeEach(() => {
+beforeEach(async () => {
   vi.mocked(getDb).mockReset();
+  vi.mocked(mintDemoShop).mockReset();
+  vi.mocked(mintDemoShop).mockResolvedValue({
+    slug: ctx.shop.slug,
+    ownerEmail: mustExist(
+      await demoRoleEmail(ctx.db, ctx.shop.id, "owner"),
+      "the seeded demo owner's email",
+    ),
+  });
   vi.mocked(checkRateLimit).mockResolvedValue({ allowed: true, retryAfterMs: 0 });
   // `mockReset`, not `mockClear`: several tests below install a rejecting
   // implementation, and clearing only drops the call log — the rejection would
@@ -72,7 +77,7 @@ beforeEach(() => {
 
 describe("enterDemoAction instrumentation", () => {
   it("seeds the visitor’s brand and keeps it through a demo reset", async () => {
-    await useDb();
+    vi.mocked(mintDemoShop).mockRestore();
     const landing = await enterDemo();
     const slug = landing.split("/")[2];
     if (!slug) throw new Error("Demo shop slug missing");
@@ -92,7 +97,6 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("fires demo_entered exactly once, with the role and the page that sent them", async () => {
-    await useDb();
     await enterDemo(demoForm({ role: "captain", source: "pricing" }));
 
     expect(trackEvent).toHaveBeenCalledTimes(1);
@@ -104,7 +108,6 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("records one demo entry for the founder digest, with nothing but the tag and role", async () => {
-    await useDb();
     await enterDemo(demoForm({ role: "captain", source: "pricing" }));
 
     const db = await getDb();
@@ -118,7 +121,6 @@ describe("enterDemoAction instrumentation", () => {
     // The primary CTA sends no picker option and no tag; clamping happens in the action, not the
     // caller, so an unregistered tag can never open its own bucket in the event stream
     // (src/lib/reports/funnel.ts).
-    await useDb();
     const landing = await enterDemo(
       demoForm({ source: "not-a-real-page", landing: "../../settings/team" }),
     );
@@ -134,7 +136,6 @@ describe("enterDemoAction instrumentation", () => {
   it("lands the visitor on the page the door was about", async () => {
     // A feature page's door names its own screen, so a reader who came to see
     // the gear register opens the demo on it rather than hunting for it.
-    await useDb();
     const landing = await enterDemo(demoForm({ role: "owner", landing: "gear", source: "nav" }));
 
     expect(landing).toMatch(/^\/shop\/[^/]+\/gear$/);
@@ -144,7 +145,6 @@ describe("enterDemoAction instrumentation", () => {
   it("lands a role on Today when its gate refuses the page the form named", async () => {
     // No door ships this pair; only an edited form asks for the release
     // settings as the captain, and Today greets it instead of a refusal.
-    await useDb();
     const landing = await enterDemo(
       demoForm({ role: "captain", landing: "waivers", source: "nav" }),
     );
@@ -153,7 +153,6 @@ describe("enterDemoAction instrumentation", () => {
   });
 
   it("alerts the founder once, and carries nothing about the visitor", async () => {
-    await useDb();
     const landing = await enterDemo(demoForm({ role: "diver", source: "home-hero" }));
 
     expect(sendNotification).toHaveBeenCalledTimes(1);
@@ -198,7 +197,6 @@ describe("enterDemoAction instrumentation", () => {
     // Aaron, 2026-10-06: alert on a new demo shop "unless it's me". His
     // browser carries the cookie /api/demo/quiet leaves behind; his demo still
     // mints and lands exactly as anyone's does, and neither observer hears it.
-    await useDb();
     requestWith({ cookies: { [QUIET_DEMO_COOKIE]: quietDemoToken() ?? "" } });
 
     const landing = await enterDemo(demoForm({ role: "owner", source: "nav" }));
@@ -210,7 +208,6 @@ describe("enterDemoAction instrumentation", () => {
 
   it("still alerts for a cookie this deployment never issued", async () => {
     // Anyone can set a cookie by that name; only the key-derived value counts.
-    await useDb();
     requestWith({ cookies: { [QUIET_DEMO_COOKIE]: "1" } });
 
     await enterDemo(demoForm({ role: "diver", source: "nav" }));
@@ -221,7 +218,6 @@ describe("enterDemoAction instrumentation", () => {
   it("still lands the visitor in their demo when the alert throws", async () => {
     // Fail-soft is the whole contract: telemetry and alerting observe this
     // flow, they are never part of it.
-    await useDb();
     vi.mocked(sendNotification).mockRejectedValue(new Error("SES exploded"));
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -237,7 +233,6 @@ describe("enterDemoAction instrumentation", () => {
     // `trackEvent` swallows its own provider failures in production, so this is the belt-and-braces
     // case — and it is the one that found the bug it now guards: with a single try block around
     // both observers, a throw escaping the analytics seam skipped the founder's mail silently.
-    await useDb();
     vi.mocked(trackEvent).mockRejectedValue(new Error("collector down"));
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -258,7 +253,6 @@ describe("announceDemoEntry failure paths", () => {
   it("sends no alert for a shop that is no longer there", async () => {
     // The minted shop is reaped after 7 days and can be deleted by the fleet-wide cap at any time;
     // a slug that no longer resolves is a missing alert, never a thrown one.
-    await useDb();
     const { announceDemoEntry } = await import("./demo-instrumentation");
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
