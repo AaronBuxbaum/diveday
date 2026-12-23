@@ -61,7 +61,9 @@ const tripCreditCoversSeat = sql`exists (select 1 from ${tripCreditEntries} wher
 
 const staffClearedSeatWithoutMoney = sql`coalesce((select ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'waived') and ${bookingPaymentEvents.manualHeldCents} = 0 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.operation} = 'manual_mark' order by ${bookingPaymentEvents.occurredAt} desc, ${bookingPaymentEvents.seq} desc limit 1), false)`;
 
-export const paidOnlyExtras = sql<boolean>`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 then ${extrasInvoiceHoldsMoney} and not ${fareInvoiceHoldsMoney} and not ${checkoutHoldsMoneyForSeat} and not ${packageDiveCoversSeat} and not ${tripCreditCoversSeat} and not ${staffClearedSeatWithoutMoney} else false end)`;
+const receiptsHoldOnlyExtras = sql<boolean>`(${extrasInvoiceHoldsMoney} and not ${fareInvoiceHoldsMoney} and not ${checkoutHoldsMoneyForSeat} and not ${packageDiveCoversSeat} and not ${tripCreditCoversSeat} and not ${staffClearedSeatWithoutMoney})`;
+
+export const paidOnlyExtras = sql<boolean>`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 then ${receiptsHoldOnlyExtras} else false end)`;
 
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "manualHeldCents">;
 
@@ -87,6 +89,7 @@ export async function seatFareCovered(
       course: courses,
       participantType: bookings.participantType,
       receiptsCents: fareFromReceiptsCents(input.landingSessionId),
+      receiptsHoldOnlyExtras,
     })
     .from(bookings)
     .innerJoin(
@@ -98,9 +101,9 @@ export async function seatFareCovered(
       and(eq(courses.id, tripsWithDeleted.courseId), eq(courses.shopId, bookings.shopId)),
     )
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
-  const listCents = row ? seatListPriceCents(row.trip, row.course, row.participantType) : null;
   if (!row) return null;
-  const heldCents = byHandCents + (row.receiptsCents ?? 0);
-  if (listCents === null) return heldCents > 0 ? null : false;
-  return heldCents >= listCents;
+  if (byHandCents === 0 && row.receiptsHoldOnlyExtras) return false;
+  const listCents = seatListPriceCents(row.trip, row.course, row.participantType);
+  if (listCents === null) return null;
+  return byHandCents + (row.receiptsCents ?? 0) >= listCents;
 }

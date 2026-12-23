@@ -48,7 +48,9 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
     diver's page.
   - **Money for extras alone does not clear a required payment** (Aaron, 2026-12-23, issue 5534). A
     seat whose receipts hold only rental, nitrox, e-learning or other extra lines (`paidOnlyExtras`)
-    still owes the payment to board and reads "Extras paid". E-learning still lowers the balance. Any
+    still owes the payment to board and reads "Extras paid". E-learning still lowers the balance,
+    but alone it never pays the seat, even where it is the only part priced. The desk can record the
+    fare by hand beside the extra, also after part of the extra was refunded. Any
     trip, course or deposit line, checkout, hand payment, package dive or trip credit clears it. A
     refund that could have been for either part of a mixed receipt leaves the seat clear.
   - **A paid invoice makes a seat `paid` only when that fare reaches the list price** (amended
