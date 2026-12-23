@@ -1,0 +1,76 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9600a281-1bea-4808-b85a-184c0f8ff5b1",
+  "prevIds": [
+    "75c553c4-64c4-4842-873b-70c063eb6f57"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_checkout_bookings",
+        "refunded_to_seat_cents"
+      ],
+      "writes": [
+        "s|col|public.booking_checkout_bookings.refunded_to_seat_cents",
+        "n|col|public.booking_checkout_bookings.refunded_to_seat_cents",
+        "e|col|public.booking_checkout_bookings.refunded_to_seat_cents"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkout_bookings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_checkout_bookings"
+      ],
+      "writes": [
+        "s|ck|public.booking_checkout_bookings.booking_checkout_bookings_refunded_to_seat_nonnegative",
+        "n|ck|public.booking_checkout_bookings.booking_checkout_bookings_refunded_to_seat_nonnegative",
+        "e|ck|public.booking_checkout_bookings.booking_checkout_bookings_refunded_to_seat_nonnegative",
+        "n|con|public.booking_checkout_bookings.booking_checkout_bookings_refunded_to_seat_nonnegative"
+      ],
+      "reads": [
+        "n|tbl|public.booking_checkout_bookings",
+        "n|sch|public",
+        "n|col|public.booking_checkout_bookings.refunded_to_seat_cents"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkout_bookings",
+        "name": "refunded_to_seat_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_checkout_bookings",
+        "name": "booking_checkout_bookings_refunded_to_seat_nonnegative",
+        "value": "\"refunded_to_seat_cents\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

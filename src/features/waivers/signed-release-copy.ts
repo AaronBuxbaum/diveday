@@ -1,23 +1,27 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, ne } from "drizzle-orm";
 import { withErasureCoordinatedPersonSend } from "@/db/boarding/erasure-coordinated-send";
 import { issueBookingCapability } from "@/db/bookings/booking-capabilities";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { sendAndRecordNotification } from "@/db/messages/notifications";
 import {
   bookings,
   includingRemoved,
   peopleWithRemoved,
   shops,
+  trips,
   waiverRecords,
 } from "@/db/schema/index";
+import { seatHeld } from "@/db/trips/trips";
 import { doctorPageOpen } from "@/db/waivers/waivers";
 import { doctorFormLinkPath, seatAddressIsLeadTyped } from "@/lib/bookings/booking-capabilities";
+import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import {
   type NotificationProvider,
   notificationProviderSignal,
   publicAppUrl,
   recipientLocale,
 } from "@/lib/messages/notifications";
+import { nowDate } from "@/lib/time/clock";
 import { isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
 
 export type SignedReleaseCopyOutcome =
@@ -26,6 +30,27 @@ export type SignedReleaseCopyOutcome =
       sent: false;
       reason: "not_found" | "co_signed" | "not_signed" | "no_email" | "address_unproven";
     };
+
+async function holdsUpcomingSeatHeldToMedical(
+  db: DbExecutor,
+  shopId: string,
+  personId: string,
+): Promise<boolean> {
+  const upcoming = await db
+    .select({ participantType: bookings.participantType })
+    .from(bookings)
+    .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        eq(bookings.personId, personId),
+        seatHeld,
+        ne(trips.status, "cancelled"),
+        gt(trips.endsAt, nowDate()),
+      ),
+    );
+  return upcoming.some((seat) => isHeldToMedical(seat.participantType));
+}
 
 export async function sendSignedReleaseCopy(
   db: AppDb,
@@ -55,6 +80,7 @@ export async function sendSignedReleaseCopy(
             identityUnconfirmedAt: bookings.identityUnconfirmedAt,
             contactTypedByLeadAt: bookings.contactTypedByLeadAt,
             claimedAt: bookings.claimedAt,
+            participantType: bookings.participantType,
           },
         })
         .from(waiverRecords)
@@ -86,7 +112,11 @@ export async function sendSignedReleaseCopy(
       if (seat && (seat.identityUnconfirmedAt || seatAddressIsLeadTyped(seat)))
         return { sent: false, reason: "address_unproven" };
 
-      const medicalReviewPending = isUnresolvedMedicalHold(record);
+      const medicalReviewPending =
+        isUnresolvedMedicalHold(record) &&
+        (!seat ||
+          isHeldToMedical(seat.participantType) ||
+          (await holdsUpcomingSeatHeldToMedical(tx, input.shopId, record.personId)));
       const origin = options.appOrigin === undefined ? publicAppUrl() : options.appOrigin;
       const capability =
         medicalReviewPending && origin && record.bookingId && (await doctorPageOpen(tx, record))

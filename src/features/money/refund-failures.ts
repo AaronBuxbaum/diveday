@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
+import { capRefundsToSeats, countRefundToSeat } from "@/db/money/checkouts";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
 import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
@@ -340,6 +341,15 @@ async function reverseOnCheckout(
     const bookingId = paidAfterClose
       ? null
       : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id);
+    // mutation-ok: a null booking matches no row, and the call inside is drilled
+    if (bookingId) {
+      await countRefundToSeat(
+        tx,
+        { shopId: current.shopId, bookingId, checkoutId: current.id },
+        -reversed,
+      );
+    }
+    await capRefundsToSeats(tx, current, current.refundedCents - reversed);
     if (!paidAfterClose && !bookingId && coveredIds.length === 1 && coveredIds[0]) {
       const seat = await getBookingPayment(tx, current.shopId, coveredIds[0]);
       const paidBy = await sourcesThatPaidSeat(tx, current.shopId, coveredIds[0]);

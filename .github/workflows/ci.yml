@@ -158,57 +158,6 @@ jobs:
       - name: Source-text guards
         if: ${{ !cancelled() }}
         run: pnpm exec vitest run --project guards --reporter=dot --reporter=./src/test/failed-files-reporter.ts
-      # The body names the reviews a diff needs, each launch with its receipt, and each confirmed
-      # finding's test failed before the fix (check-pr-body.mjs, review-proof.mjs). The body is read
-      # live, else the event's copy; passed through env and a file, never interpolated.
-      - name: Pull request body names its reviews
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_REF: ${{ github.base_ref }}
-          # A stacked top layer is checked against where its stack left the default branch,
-          # so the layers under it count (stack-gate); empty off a stack.
-          STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
-        run: |
-          gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/pr-body.md" 2>/dev/null || printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-          node scripts/check-pr-body.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "${STACK_BASE_SHA:-origin/$BASE_REF}" --pr "$PR_NUMBER"
-          node scripts/review-proof.mjs --pr "$PR_NUMBER"
-      # A pull request that loosens a rule (deletes or weakens a test, changes a test's expected
-      # answer, lowers a floor, raises a ratchet, edits a check or the CI workflow) says so in plain
-      # words under `## Rules changed` and names a `referee-reviewer` run
-      # (scripts/check-referee-edits.mjs; docs/engineering/guardrails.md). It also writes the JSON the
-      # risk card reads. Diffed against the stack's base, head named by sha: the checked-out merge
-      # commit would count what main merged since.
-      - name: Rules changed
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.base_ref }}
-          STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
-        run: |
-          gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/pr-body.md" 2>/dev/null || printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
-          # Judge with the base branch's copy of the script when it has one, so a pull request cannot
-          # edit the rule that reads it: the script runs from a worktree of the base, which reads
-          # this checkout's commits through the same object store. A stack that introduces the script
-          # has no base copy yet and runs its own; the first merge ends that.
-          BASE_SHA="${STACK_BASE_SHA:-$(git rev-parse "origin/$BASE_REF")}"
-          if git cat-file -e "$BASE_SHA:scripts/check-referee-edits.mjs" 2>/dev/null; then
-            git worktree add --detach "$RUNNER_TEMP/judge" "$BASE_SHA" > /dev/null
-            cd "$RUNNER_TEMP/judge"
-          fi
-          node scripts/check-referee-edits.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "$BASE_SHA" --head "$PR_HEAD_SHA" --out "$GITHUB_WORKSPACE/.agent-out/referee-edits.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && github.event_name == 'pull_request' }}
-        with:
-          name: referee-edits
-          path: .agent-out/referee-edits.json
-          if-no-files-found: ignore
-          retention-days: 30
       # A warning, never a failure: logic under src/lib, src/db or src/features changed and no
       # test file did (scripts/warn-untested-logic.mjs; docs/agents/repo-checks/untested-logic.md).
       - name: Logic changed with no test
@@ -217,6 +166,56 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
         run: node scripts/warn-untested-logic.mjs --base "${STACK_BASE_SHA:-origin/$BASE_REF}"
+
+  # The reviews a diff owes, and a plain sentence for each rule it loosens. Red means one is still
+  # owed: post it, then re-run this job alone, which reads the pull request live.
+  reviews:
+    name: Reviews
+    needs: [changes, stack-gate]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.stack-gate.outputs.run != 'false' }}
+    runs-on: ${{ fromJSON(needs.changes.outputs.runner || '"ubuntu-24.04"') }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_REF: ${{ github.base_ref }}
+      # Where a stack left the default branch, so the layers under its top count; empty off a stack.
+      STACK_BASE_SHA: ${{ needs.stack-gate.outputs.diff_base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # Live, else the event's copy; passed through env and a file, never interpolated.
+      - name: Read the pull request body
+        run: gh pr view "$PR_NUMBER" --json body --jq .body > "$RUNNER_TEMP/pr-body.md" 2>/dev/null || printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+      - name: Pull request body names its reviews
+        run: |
+          node scripts/check-pr-body.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "${STACK_BASE_SHA:-origin/$BASE_REF}" --pr "$PR_NUMBER"
+          node scripts/review-proof.mjs --pr "$PR_NUMBER"
+      # The head is named by sha: the checked-out merge commit would count what main merged since.
+      - name: Rules changed
+        if: ${{ !cancelled() }}
+        run: |
+          # Judged by the base branch's copy, from a worktree of the base, so a pull request cannot
+          # edit the rule that reads it.
+          BASE_SHA="${STACK_BASE_SHA:-$(git rev-parse "origin/$BASE_REF")}"
+          if git cat-file -e "$BASE_SHA:scripts/check-referee-edits.mjs" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/judge" "$BASE_SHA" > /dev/null
+            cd "$RUNNER_TEMP/judge"
+          fi
+          node scripts/check-referee-edits.mjs --body-file "$RUNNER_TEMP/pr-body.md" --base "$BASE_SHA" --head "$PR_HEAD_SHA" --out "$GITHUB_WORKSPACE/.agent-out/referee-edits.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: referee-edits
+          path: .agent-out/referee-edits.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   # Breakage drills on the changed lines of money and safety files (ADR
   # 20261122-diff-mutation-testing; docs/engineering/testing.md#breakage-drills): each changed
@@ -1278,6 +1277,7 @@ jobs:
     needs:
       - stack-gate
       - repo-safeguards
+      - reviews
       - unit-tests
       - unit-tests-docs
       - build

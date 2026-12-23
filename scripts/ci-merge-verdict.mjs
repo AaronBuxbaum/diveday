@@ -5,6 +5,7 @@ import { readBounded, SUBPROCESS_TIMEOUTS } from "./subprocess.mjs";
 
 export const CI_JOBS = [
   "repo-safeguards",
+  "reviews",
   "unit-tests",
   "unit-tests-docs",
   "build",
@@ -202,6 +203,8 @@ export function ciMergeVerdict(
   if (code === "true" && safety !== "false") required.add("coverage-floors");
   if (code === "true" && browser !== "false" && !fork) required.add("visual-publish");
   if (db === "true") required.add("real-postgres");
+  // The reviews a diff owes are read from its pull request; a push to main has none.
+  if (event === "pull_request") required.add("reviews");
   // The breakage drills run on pull requests only, and skip only when change detection says no
   // money or safety file moved (ci.yml's `mutation` output); a missing value fails closed.
   if (event === "pull_request" && mutation !== "false") required.add("mutation-diff");

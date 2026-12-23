@@ -12,6 +12,8 @@
 export { type DepositBalance, depositBalanceOf, startBalanceCheckout } from "./balance";
 export type { StartCheckoutOutcome } from "./open";
 export {
+  capRefundsToSeats,
+  countRefundToSeat,
   expirePendingCheckoutsForBooking,
   getLatestCheckoutForBooking,
   heldForSeatByCheckout,
@@ -19,6 +21,7 @@ export {
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,
   settledPartyPayment,
+  shareNotReturnedToSeat,
 } from "./reads";
 export { retirePendingCheckoutIfRepriced } from "./reprice";
 export {

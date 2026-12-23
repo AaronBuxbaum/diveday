@@ -10,6 +10,10 @@ import type { DiverMessageKey, DiverTranslator } from "./messages";
  * 20260731-per-person-notification-locale).
  */
 const REMINDER_ACTION_KEYS: Record<ReminderActionCode, DiverMessageKey> = {
+  waiver_not_sent: "notifications.reminderAction.waiverNotSent",
+  waiver_seal_failed: "notifications.reminderAction.waiverNotSent",
+  medical_not_cleared: "notifications.reminderAction.medicalNotCleared",
+  guardian_signature_missing: "notifications.reminderAction.guardianSignatureMissing",
   waiver_pending: "notifications.reminderAction.waiverPending",
   // Names the expiry rather than repeating "Sign your waiver": the diver is
   // holding a link they may already have found dead, and a reminder that
@@ -19,7 +23,7 @@ const REMINDER_ACTION_KEYS: Record<ReminderActionCode, DiverMessageKey> = {
   waiver_lapsed: "notifications.reminderAction.waiverLapsed",
   waiver_runs_out: "notifications.reminderAction.waiverRunsOut",
   course_form_unsigned: "notifications.reminderAction.courseFormUnsigned",
-  course_form_guardian_missing: "notifications.reminderAction.courseFormUnsigned",
+  course_form_guardian_missing: "notifications.reminderAction.courseFormGuardianMissing",
   certification_missing: "notifications.reminderAction.certificationMissing",
   certification_insufficient: "notifications.reminderAction.certificationInsufficient",
   certification_self_declared: "notifications.reminderAction.certificationSelfDeclared",
