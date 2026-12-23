@@ -1039,11 +1039,17 @@ export async function waitForHashLanding(page: Page) {
   );
 }
 
+type StyleHost = {
+  addStyleTag(options: { content: string }): Promise<{
+    evaluate(remove: (node: Element) => unknown): Promise<unknown>;
+  }>;
+};
+
 /**
  * Runs `shoot` with {@link CAPTURE_TRANSITIONS_OFF}, then takes it out: `useExitAnimation` waits on a
  * real `transitionend` to unmount, and the test keeps running after a capture.
  */
-export async function withTransitionsOff<T>(page: Page, shoot: () => Promise<T>): Promise<T> {
+export async function withTransitionsOff<T>(page: StyleHost, shoot: () => Promise<T>): Promise<T> {
   const style = await page.addStyleTag({ content: CAPTURE_TRANSITIONS_OFF });
   let captureCompleted = false;
   try {
