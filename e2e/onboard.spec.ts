@@ -266,7 +266,7 @@ test("a freshly onboarded shop finds a way forward on its empty Divers and Order
   const connect = page.getByRole("link", { name: "Connect payments" });
   await expect(connect).toHaveCount(1);
   await connect.click();
-  await expect(page).toHaveURL(new RegExp(`/shop/${unique}/settings#money$`));
+  await expect(page).toHaveURL(new RegExp(`/shop/${unique}/settings#stripe$`));
 });
 
 /**

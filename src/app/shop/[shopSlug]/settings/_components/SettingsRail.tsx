@@ -4,10 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { GroupLabel } from "@/components/ui/group-label";
 import { DoorChevron } from "@/components/ui/ledger";
 import { RAIL_ROW_CLASS, RAIL_ROW_CURRENT, RAIL_ROW_IDLE } from "@/components/ui/rail";
-import { currentSettingsRailRowId, type SettingsRailRow } from "../settings-groups";
+import {
+  BASICS_GROUP_ID,
+  currentSettingsRailRowId,
+  SETTINGS_GROUPS,
+  type SettingsRailRow,
+} from "../settings-groups";
 import { SETTINGS_SELECTION_EVENT } from "./SettingsSelection";
 import {
   SETTINGS_RAIL_COLUMN_CLASS,
@@ -34,6 +40,7 @@ export function SettingsRail({
   badges,
   shopBasePath,
   ariaLabel,
+  restLabel,
 }: {
   groups: readonly SettingsRailGroupView[];
   /** Row id → the word on the row. Resolved on the server; this is chrome. */
@@ -43,6 +50,7 @@ export function SettingsRail({
   /** `/shop/<slug>`, so a row composes its own destination. */
   shopBasePath: string;
   ariaLabel: string;
+  restLabel: string;
 }) {
   const pathname = usePathname();
   const sectionId = useSelectedSection(groups);
@@ -54,6 +62,15 @@ export function SettingsRail({
   });
   const hubPath = `${shopBasePath}/settings`;
   const onHub = pathname === hubPath;
+  const currentGroupId =
+    groups.find((group) => group.rows.some((row) => row.id === currentId))?.id ??
+    (onHub ? sectionId : null);
+  const place = `${pathname}#${sectionId ?? ""}`;
+  const [toggled, setToggled] = useState<{ place: string; open: boolean } | null>(null);
+  const restOpen =
+    toggled?.place === place
+      ? toggled.open
+      : currentGroupId !== null && currentGroupId !== BASICS_GROUP_ID;
   const scrollerRef = useRef<HTMLDivElement>(null);
   // Whether a reader has ever touched the box on this mount: a wheel, a tap, a key.
   const touchedRef = useRef(false);
@@ -103,6 +120,56 @@ export function SettingsRail({
   const moreBelow = useMoreBelow(scrollerRef);
   const sideways = useMoreSideways(scrollerRef);
 
+  const drawGroup = (group: SettingsRailGroupView) => {
+    const isCurrentGroup = group.id === currentGroupId;
+    return (
+      <div key={group.id} className="contents lg:block">
+        <GroupLabel
+          id={`settings-rail-${group.id}`}
+          tone={isCurrentGroup ? "primary" : "muted"}
+          className={`settings-rail-label sticky top-0 z-10 hidden ${SETTINGS_RAIL_LABEL_CLASS} lg:block`}
+        >
+          <span className={SETTINGS_RAIL_LABEL_WORDS_CLASS}>{group.label}</span>
+        </GroupLabel>
+        <ul
+          aria-labelledby={`settings-rail-${group.id}`}
+          className="flex w-max items-stretch gap-1 lg:block lg:w-auto"
+        >
+          {group.rows.map((row) => {
+            const selected = row.id === currentId;
+            const badge = badges?.[row.id];
+            const isDoor = row.target.kind === "route";
+            return (
+              <li key={row.id} className="shrink-0 lg:shrink">
+                <RailLink
+                  href={
+                    row.target.kind === "route"
+                      ? `${shopBasePath}${row.target.path}`
+                      : `${onHub ? "" : hubPath}#${row.target.id}`
+                  }
+                  sameDocument={row.target.kind !== "route" && onHub}
+                  selected={selected}
+                >
+                  <span className="min-w-0 text-pretty">{labels[row.id]}</span>
+                  {badge || isDoor ? (
+                    <span className="flex shrink-0 items-center gap-2">
+                      {badge ? (
+                        <Badge tone="warning" size="sm" toneMark={false}>
+                          {badge}
+                        </Badge>
+                      ) : null}
+                      {isDoor ? <DoorChevron /> : null}
+                    </span>
+                  ) : null}
+                </RailLink>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+
   return (
     <nav aria-label={ariaLabel} className={`relative ${SETTINGS_RAIL_COLUMN_CLASS}`}>
       <div
@@ -116,55 +183,17 @@ export function SettingsRail({
         className={`${SETTINGS_RAIL_FRAME_CLASS} overflow-y-hidden lg:overflow-x-hidden lg:overflow-y-auto`}
       >
         <div className={SETTINGS_RAIL_CONTENT_CLASS}>
-          {groups.map((group) => {
-            const isCurrentGroup = group.rows.some((row) => row.id === currentId);
-            return (
-              <div key={group.id} className="contents lg:block">
-                <GroupLabel
-                  id={`settings-rail-${group.id}`}
-                  tone={isCurrentGroup ? "primary" : "muted"}
-                  className={`settings-rail-label sticky top-0 z-10 hidden ${SETTINGS_RAIL_LABEL_CLASS} lg:block`}
-                >
-                  <span className={SETTINGS_RAIL_LABEL_WORDS_CLASS}>{group.label}</span>
-                </GroupLabel>
-                <ul
-                  aria-labelledby={`settings-rail-${group.id}`}
-                  className="flex w-max items-stretch gap-1 lg:block lg:w-auto"
-                >
-                  {group.rows.map((row) => {
-                    const selected = row.id === currentId;
-                    const badge = badges?.[row.id];
-                    const isDoor = row.target.kind === "route";
-                    return (
-                      <li key={row.id} className="shrink-0 lg:shrink">
-                        <RailLink
-                          href={
-                            row.target.kind === "route"
-                              ? `${shopBasePath}${row.target.path}`
-                              : `${onHub ? "" : hubPath}#${row.target.id}`
-                          }
-                          sameDocument={row.target.kind === "section" && onHub}
-                          selected={selected}
-                        >
-                          <span className="min-w-0 text-pretty">{labels[row.id]}</span>
-                          {badge || isDoor ? (
-                            <span className="flex shrink-0 items-center gap-2">
-                              {badge ? (
-                                <Badge tone="warning" size="sm" toneMark={false}>
-                                  {badge}
-                                </Badge>
-                              ) : null}
-                              {isDoor ? <DoorChevron /> : null}
-                            </span>
-                          ) : null}
-                        </RailLink>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
+          {groups.filter((group) => group.id === BASICS_GROUP_ID).map(drawGroup)}
+          <button
+            type="button"
+            aria-expanded={restOpen}
+            onClick={() => setToggled({ place, open: !restOpen })}
+            className={`${RAIL_ROW_CLASS} ${RAIL_ROW_IDLE} w-max shrink-0 justify-between gap-2 whitespace-nowrap text-base! lg:w-full lg:text-sm!`}
+          >
+            {restLabel}
+            <DisclosureCaret direction="down" className={restOpen ? "rotate-180" : undefined} />
+          </button>
+          {restOpen ? groups.filter((group) => group.id !== BASICS_GROUP_ID).map(drawGroup) : null}
         </div>
       </div>
     </nav>
@@ -331,14 +360,15 @@ function useSelectedSection(groups: readonly SettingsRailGroupView[]): string | 
       const saved = new URLSearchParams(window.location.search).get("saved");
       setSectionId(
         sections.find((id) => id === fragment) ??
+          SETTINGS_GROUPS.find((group) => group.id === fragment)?.id ??
           sections.find((id) => id === saved) ??
-          sections.find((id) => id === "timezone") ??
-          null,
+          BASICS_GROUP_ID,
       );
     };
     const selectionChanged = (event: Event) => {
-      const selected = (event as CustomEvent<unknown>).detail;
-      setSectionId(sections.find((id) => id === selected) ?? null);
+      const selected = String((event as CustomEvent<unknown>).detail);
+      const group = SETTINGS_GROUPS.find(({ id }) => `group:${id}` === selected);
+      setSectionId(sections.find((id) => id === selected) ?? group?.id ?? null);
     };
     sync();
     window.addEventListener("hashchange", sync);

@@ -1,4 +1,5 @@
 /** Every settings group component — one per group in `settings-groups.ts`. */
+export { BasicsGroup } from "./BasicsGroup";
 export { BookingsGroup } from "./BookingsGroup";
 export { DataGroup } from "./DataGroup";
 export { FeaturesGroup } from "./FeaturesGroup";

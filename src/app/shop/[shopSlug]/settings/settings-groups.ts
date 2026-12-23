@@ -3,8 +3,8 @@ import { can, type Role } from "@/lib/accounts/authz";
 import { FEATURE_ROWS, type FeatureRowGate } from "./features/feature-rows";
 
 /**
- * The settings hub's one list of groups, in render order: **eight**, split by
- * who the setting is about. It was twelve,
+ * The settings hub's one list of groups, in render order: **Basics**, the nine a shop
+ * sets in its first month, then eight split by who the setting is about. It was twelve,
  * with rows filed by where they were built (a staffer's own email under
  * Notifications, a login's password beside the shop's subscription, "Rarely
  * changed" for how often a row is opened). What is about the reader (security,
@@ -24,6 +24,7 @@ import { FEATURE_ROWS, type FeatureRowGate } from "./features/feature-rows";
  * 20260827-clearwater-surface-language, decision 6).
  */
 export const SETTINGS_GROUPS = [
+  { id: "basics", labelKey: "settings.main.groups.basics" },
   { id: "shop", labelKey: "settings.main.groups.shop" },
   { id: "team", labelKey: "settings.main.groups.team" },
   { id: "bookings", labelKey: "settings.main.groups.bookings" },
@@ -34,7 +35,9 @@ export const SETTINGS_GROUPS = [
   { id: "data", labelKey: "settings.main.groups.data" },
 ] as const satisfies readonly { id: string; labelKey: StaffMessageKey }[];
 
-type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
+export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]["id"];
+
+export const BASICS_GROUP_ID = "basics" satisfies SettingsGroupId;
 
 /** A permission (or shop-shape) condition a rail row shares with the hub row it points at. */
 export type SettingsRailGate =
@@ -62,6 +65,7 @@ type SettingsRailRowSpec = {
   // A section's id is its `#fragment` on the hub.
   target:
     | { kind: "section"; id: string }
+    | { kind: "group"; id: SettingsGroupId }
     | { kind: "route"; path: string; also?: readonly string[] };
   gate?: SettingsRailGate;
   badgeSource?: SettingsRailBadgeSource;
@@ -73,22 +77,75 @@ type SettingsRailRowSpec = {
  */
 const RAIL_ROWS = [
   {
-    id: "bookkeeper",
-    labelKey: "reports.bookkeeper.label",
-    group: "money",
-    target: { kind: "route", path: "/settings/bookkeeper" },
+    id: "overview",
+    labelKey: "settings.main.rail.overview",
+    group: "basics",
+    target: { kind: "group", id: "basics" },
+  },
+  {
+    id: "contact",
+    labelKey: "settings.main.contact.heading",
+    group: "basics",
+    target: { kind: "section", id: "contact" },
+  },
+  {
+    id: "profile",
+    labelKey: "settings.main.profile.heading",
+    group: "basics",
+    target: { kind: "route", path: "/settings/profile" },
   },
   {
     id: "timezone",
     labelKey: "settings.main.timezone.heading",
-    group: "shop",
+    group: "basics",
     target: { kind: "section", id: "timezone" },
   },
   {
     id: "units",
     labelKey: "settings.main.units.heading",
-    group: "shop",
+    group: "basics",
     target: { kind: "section", id: "units" },
+  },
+  {
+    id: "team",
+    labelKey: "settings.main.team.heading",
+    group: "basics",
+    target: { kind: "route", path: "/settings/team" },
+    gate: "team",
+  },
+  {
+    id: "waivers",
+    labelKey: "settings.main.waivers.heading",
+    group: "basics",
+    target: { kind: "route", path: "/settings/waivers" },
+    gate: "waivers",
+  },
+  {
+    id: "stripe",
+    labelKey: "settings.main.stripe.rowHeading",
+    group: "basics",
+    target: { kind: "section", id: "stripe" },
+    gate: "payments",
+    badgeSource: "payments",
+  },
+  {
+    id: "tripDefaults",
+    labelKey: "settings.tripDefaults.heading",
+    group: "basics",
+    target: { kind: "route", path: "/settings/trip-defaults" },
+  },
+  {
+    id: "boats",
+    labelKey: "boats.heading",
+    group: "basics",
+    target: { kind: "route", path: "/boats" },
+    gate: "boats",
+  },
+  {
+    id: "bookkeeper",
+    labelKey: "reports.bookkeeper.label",
+    group: "money",
+    target: { kind: "route", path: "/settings/bookkeeper" },
   },
   {
     id: "juniorBuddy",
@@ -121,13 +178,6 @@ const RAIL_ROWS = [
     target: { kind: "route", path: "/settings/emergency-reference" },
   },
   {
-    id: "boats",
-    labelKey: "boats.heading",
-    group: "shop",
-    target: { kind: "route", path: "/boats" },
-    gate: "boats",
-  },
-  {
     id: "tripTags",
     labelKey: "lenses.heading",
     group: "shop",
@@ -138,13 +188,6 @@ const RAIL_ROWS = [
     labelKey: "settings.main.safetyChecklist.heading",
     group: "shop",
     target: { kind: "route", path: "/safety-checklist" },
-  },
-  {
-    id: "team",
-    labelKey: "settings.main.team.heading",
-    group: "team",
-    target: { kind: "route", path: "/settings/team" },
-    gate: "team",
   },
   {
     id: "crewSchedule",
@@ -158,19 +201,6 @@ const RAIL_ROWS = [
     labelKey: "activity.log.title",
     group: "team",
     target: { kind: "route", path: "/settings/activity" },
-  },
-  {
-    id: "tripDefaults",
-    labelKey: "settings.tripDefaults.heading",
-    group: "bookings",
-    target: { kind: "route", path: "/settings/trip-defaults" },
-  },
-  {
-    id: "waivers",
-    labelKey: "settings.main.waivers.heading",
-    group: "bookings",
-    target: { kind: "route", path: "/settings/waivers" },
-    gate: "waivers",
   },
   {
     id: "counterCard",
@@ -226,25 +256,11 @@ const RAIL_ROWS = [
     gate: "payments",
   },
   {
-    id: "stripe",
-    labelKey: "settings.main.stripe.rowHeading",
-    group: "money",
-    target: { kind: "section", id: "stripe" },
-    gate: "payments",
-    badgeSource: "payments",
-  },
-  {
     id: "billing",
     labelKey: "billing.title",
     group: "money",
     target: { kind: "route", path: "/settings/billing" },
     gate: "billing",
-  },
-  {
-    id: "contact",
-    labelKey: "settings.main.contact.heading",
-    group: "messages",
-    target: { kind: "section", id: "contact" },
   },
   {
     id: "deskHours",
@@ -271,12 +287,6 @@ const RAIL_ROWS = [
     group: "messages",
     target: { kind: "route", path: "/settings/diver-messages" },
     gate: "messaging",
-  },
-  {
-    id: "profile",
-    labelKey: "settings.main.profile.heading",
-    group: "website",
-    target: { kind: "route", path: "/settings/profile" },
   },
   {
     id: "shopPhotos",
@@ -331,7 +341,7 @@ export type SectionId = SectionTarget["id"];
 export type SettingsRailRow = Omit<SettingsRailRowSpec, "target"> & {
   target:
     | { kind: "section"; id: SectionId }
-    | Extract<SettingsRailRowSpec["target"], { kind: "route" }>;
+    | Extract<SettingsRailRowSpec["target"], { kind: "group" | "route" }>;
 };
 
 export const SETTINGS_RAIL_ROWS: readonly SettingsRailRow[] = RAIL_ROWS;
@@ -363,6 +373,12 @@ export const SETTINGS_RAIL_ROWS: readonly SettingsRailRow[] = RAIL_ROWS;
 export const SECTION_IDS: readonly SectionId[] = SETTINGS_RAIL_ROWS.flatMap((row) =>
   row.target.kind === "section" ? [row.target.id] : [],
 );
+
+/** Where a group's door leads: its own list on the hub, or straight to the one page it holds. */
+export function settingsGroupHref(shopBasePath: string, groupId: SettingsGroupId): string {
+  const [only, second] = SETTINGS_RAIL_ROWS.filter((row) => row.group === groupId);
+  return only && !second ? settingsRailRowHref(shopBasePath, only) : `#${groupId}`;
+}
 
 /** The rows this reader may actually walk through, in rail order. */
 export function settingsRailRowsFor(
@@ -400,7 +416,6 @@ export function settingsRailGatesFor(reader: {
   return gates;
 }
 
-/** Where a rail row leads, from anywhere: a section row is the hub plus its id as the fragment. */
 function settingsRailRowHref(shopBasePath: string, row: SettingsRailRow): string {
   return row.target.kind === "route"
     ? `${shopBasePath}${row.target.path}`
@@ -438,12 +453,18 @@ export function settingsShortcutsFor(
   if (can(roles, "managePaymentSettings")) featureGates.add("payments");
   if (can(roles, "manageStaffAccounts")) featureGates.add("team");
   return [
-    ...rows.map((row) => ({
-      id: row.id,
-      label: t(row.labelKey),
-      group: groupLabels.get(row.group) ?? "",
-      href: settingsRailRowHref(`/shop/${shopSlug}`, row),
-    })),
+    ...rows.flatMap((row) =>
+      row.target.kind === "group"
+        ? []
+        : [
+            {
+              id: row.id,
+              label: t(row.labelKey),
+              group: groupLabels.get(row.group) ?? "",
+              href: settingsRailRowHref(`/shop/${shopSlug}`, row),
+            },
+          ],
+    ),
     // The switches are rows of the Features page, not of the rail, and ⌘K is
     // where "where do I turn off tips?" is typed: each is found by name.
     ...FEATURE_ROWS.filter((row) => featureGates.has(row.gate)).map((row) => ({
@@ -485,7 +506,7 @@ export function currentSettingsRailRowId(
   if (ancestor) return ancestor.row.id;
   if (where.pathname !== `${where.basePath}/settings` || !where.sectionId) return null;
   const section = rows.find(
-    (row) => row.target.kind === "section" && row.target.id === where.sectionId,
+    (row) => row.target.kind !== "route" && row.target.id === where.sectionId,
   );
   return section?.id ?? null;
 }

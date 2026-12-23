@@ -160,6 +160,7 @@ export async function FeaturesPageBody({
               <GroupLabel as="h2" id={`features-${group}`}>
                 {t(`settings.features.groups.${group}`)}
               </GroupLabel>
+              <p className="text-sm text-muted">{t(`settings.features.groupHints.${group}`)}</p>
               <ul className="divide-y divide-border border-y border-border">
                 {rows.map((row) => (
                   <Fragment key={row.id}>

@@ -9,6 +9,7 @@ import { findElements, hrefsIn } from "@/test/jsx-inspect";
 import { SETTINGS_GROUPS } from "../../settings-groups";
 import { SettingsRow } from "../SettingsRows";
 import {
+  BasicsGroup,
   BookingsGroup,
   DataGroup,
   FeaturesGroup,
@@ -52,29 +53,36 @@ function shape(element: ReactElement) {
   return { id: group?.props.group.id, rows };
 }
 
-const shopGroup = (view: SettingsView, hasBoatDiving = true) =>
-  ShopGroup({
+const basicsGroup = (
+  view: SettingsView,
+  { hasBoatDiving = true, all = true }: { hasBoatDiving?: boolean; all?: boolean } = {},
+) =>
+  BasicsGroup({
     view: { ...view, shop: { ...view.shop, hasBoatDiving } },
-    canPayments: true,
+    canPayments: all,
+    canManageTeam: all,
+    canManageWaivers: all,
     hasPricedRecords: false,
     currencyMismatch: null,
-    addressLookupEnabled: false,
     boatsWithoutRadioIdentity: 0,
+    account: null,
+    connectConfigured: false,
   });
+
+const shopGroup = (view: SettingsView) => ShopGroup({ view, addressLookupEnabled: false });
 
 describe("each settings group renders as its own component", () => {
   it("draws every group under its registered id, with its own rows", async () => {
     const { db, view, personId } = await viewFor();
     const rendered = [
+      basicsGroup(view),
       shopGroup(view),
       TeamGroup({ view, canManageTeam: true }),
-      BookingsGroup({ view, canManageWaivers: true, canPayments: true }),
+      BookingsGroup({ view, canPayments: true }),
       MoneyGroup({
         view,
         canPayments: true,
         canViewBilling: true,
-        account: null,
-        connectConfigured: false,
       }),
       MessagesGroup({ view, canManageMessaging: true }),
       WebsiteGroup({ view }),
@@ -82,27 +90,21 @@ describe("each settings group renders as its own component", () => {
       await DataGroup({ view, db, personId, canExport: true, canImport: true }),
     ].map(shape);
 
-    // Seven groups and Features, in the registry's order.
+    // Basics, seven groups and Features, in the registry's order.
     expect(rendered.map((group) => group.id)).toEqual(SETTINGS_GROUPS.map((group) => group.id));
-    expect(SETTINGS_GROUPS).toHaveLength(8);
+    expect(SETTINGS_GROUPS).toHaveLength(9);
     // The set-once rows (season, listing) live with the shop.
-    expect(rendered[0]?.rows).toEqual([
-      "timezone",
-      "units",
-      "juniorBuddy",
-      "address",
-      "season",
-      "searchListing",
-    ]);
-    expect(rendered[1]?.rows).toEqual(["crewSchedule"]);
+    expect(rendered[1]?.rows).toEqual(["juniorBuddy", "address", "season", "searchListing"]);
+    expect(rendered[0]?.rows).toEqual(["contact", "timezone", "units", "stripe"]);
+    expect(rendered[2]?.rows).toEqual(["crewSchedule"]);
     // No on/off switch is a row any more: they are all on the Features page.
-    expect(rendered[2]?.rows).toEqual(["certCheck", "packing"]);
-    expect(rendered[3]?.rows).toEqual(["passThrough", "buddyCredit", "stripe"]);
-    expect(rendered[4]?.rows).toEqual(["contact", "deskHours", "reviewLink"]);
-    expect(rendered[5]?.rows).toEqual(["shopPhotos"]);
-    expect(rendered[6]?.rows).toEqual([]);
-    expect(hrefsIn(FeaturesGroup({ view }))).toEqual([`/shop/${view.shopSlug}/settings/features`]);
+    expect(rendered[3]?.rows).toEqual(["certCheck", "packing"]);
+    expect(rendered[4]?.rows).toEqual(["passThrough", "buddyCredit"]);
+    expect(rendered[5]?.rows).toEqual(["deskHours", "reviewLink"]);
+    expect(rendered[6]?.rows).toEqual(["shopPhotos"]);
     expect(rendered[7]?.rows).toEqual([]);
+    expect(hrefsIn(FeaturesGroup({ view }))).toEqual([`/shop/${view.shopSlug}/settings/features`]);
+    expect(rendered[8]?.rows).toEqual([]);
   });
 
   it("keeps the registers beside the shop, and the shop's own mail out of Messages", async () => {
@@ -110,12 +112,12 @@ describe("each settings group renders as its own component", () => {
     const base = `/shop/${view.shopSlug}`;
     expect(hrefsIn(shopGroup(view))).toEqual([
       `${base}/settings/emergency-reference`,
-      `${base}/boats`,
       `${base}/trip-tags`,
       `${base}/safety-checklist`,
     ]);
     // A shop that does not dive from a boat has no fleet page, so no door.
-    expect(hrefsIn(shopGroup(view, false))).not.toContain(`${base}/boats`);
+    expect(hrefsIn(basicsGroup(view))).toContain(`${base}/boats`);
+    expect(hrefsIn(basicsGroup(view, { hasBoatDiving: false }))).not.toContain(`${base}/boats`);
     // `/me/email` is the reader's own (My account), not a shop setting.
     expect(hrefsIn(MessagesGroup({ view, canManageMessaging: true }))).toEqual([
       `${base}/settings/whatsapp`,
@@ -139,12 +141,14 @@ describe("each settings group renders as its own component", () => {
   it("hides what its gates hide", async () => {
     const { view } = await viewFor();
     const base = `/shop/${view.shopSlug}`;
+    const basics = basicsGroup(view, { all: false });
+    expect(shape(basics).rows).toEqual(["contact", "timezone", "units"]);
+    expect(hrefsIn(basics)).not.toContain(`${base}/settings/team`);
+    expect(hrefsIn(basics)).not.toContain(`${base}/settings/waivers`);
     const money = MoneyGroup({
       view,
       canPayments: false,
       canViewBilling: false,
-      account: null,
-      connectConfigured: false,
     });
     expect(shape(money).rows).toEqual([]);
     expect(hrefsIn(money)).not.toContain(`${base}/settings/billing`);
@@ -154,8 +158,6 @@ describe("each settings group renders as its own component", () => {
           view,
           canPayments: true,
           canViewBilling: true,
-          account: null,
-          connectConfigured: false,
         }),
       ),
     ).toContain(`${base}/settings/billing`);
@@ -167,7 +169,7 @@ describe("each settings group renders as its own component", () => {
     expect(hrefsIn(team)).toEqual([`${base}/settings/activity`]);
 
     // The Rentals door is payment-settings work.
-    const noPayments = BookingsGroup({ view, canManageWaivers: false, canPayments: false });
+    const noPayments = BookingsGroup({ view, canPayments: false });
     expect(hrefsIn(noPayments)).not.toContain(`${base}/settings/rentals`);
 
     // Card checks is one row with its try-it inside: no page to link to.

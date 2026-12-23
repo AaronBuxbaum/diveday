@@ -427,6 +427,7 @@
       "emailCta": "Email {email}"
     },
     "groups": {
+      "basics": "Basics",
       "shop": "Shop",
       "team": "Team",
       "bookings": "Bookings",
@@ -437,7 +438,8 @@
       "data": "Your data"
     },
     "rail": {
-      "ariaLabel": "Settings sections"
+      "ariaLabel": "Settings sections",
+      "overview": "Overview"
     },
     "whatsapp": {
       "heading": "WhatsApp"
@@ -783,7 +785,8 @@
         "disconnected": "Disconnected"
       },
       "lastSeen": "last worked {date}"
-    }
+    },
+    "everythingElse": "Everything else"
   },
   "dockDay": {
     "save": "Save",
@@ -1554,10 +1557,17 @@
     "buddyCredit": "Set the buddy credit",
     "groups": {
       "diving": "Diving",
-      "bookings": "Bookings and money",
-      "divers": "Divers",
-      "crew": "Crew and gear",
-      "claude": "AI"
+      "bookings": "Bookings",
+      "money": "Prices and tips",
+      "website": "Your public pages",
+      "crew": "Crew and desk"
+    },
+    "groupHints": {
+      "diving": "How you dive and what you record about it.",
+      "bookings": "The ways a diver gets a seat and hears about it.",
+      "money": "What changes the price a diver pays.",
+      "website": "What divers see before and after they dive with you.",
+      "crew": "What helps your team run the day."
     }
   },
   "tripDefaults": {

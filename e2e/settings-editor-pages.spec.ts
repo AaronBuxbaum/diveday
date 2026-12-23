@@ -43,6 +43,7 @@ test("the hub's list editors are doors, and each opens its own page", async ({
 
   const main = page.getByRole("main");
   const rail = await openSettingsRail(page);
+  await rail.getByRole("button", { name: "Everything else" }).click();
   for (const [name, href] of [
     ["Boats", `/shop/${SHOP}/boats`],
     ["Trip tags", `/shop/${SHOP}/trip-tags`],

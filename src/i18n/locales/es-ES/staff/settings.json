@@ -427,6 +427,7 @@
       "emailCta": "Escribir a {email}"
     },
     "groups": {
+      "basics": "Lo básico",
       "shop": "Centro",
       "team": "Equipo",
       "bookings": "Reservas",
@@ -437,7 +438,8 @@
       "data": "Tus datos"
     },
     "rail": {
-      "ariaLabel": "Secciones de configuración"
+      "ariaLabel": "Secciones de configuración",
+      "overview": "Resumen"
     },
     "whatsapp": {
       "heading": "WhatsApp"
@@ -783,7 +785,8 @@
         "disconnected": "Desconectado"
       },
       "lastSeen": "funcionó por última vez el {date}"
-    }
+    },
+    "everythingElse": "Todo lo demás"
   },
   "dockDay": {
     "save": "Guardar",
@@ -1554,10 +1557,17 @@
     "buddyCredit": "Fijar el crédito por amigo",
     "groups": {
       "diving": "Buceo",
-      "bookings": "Reservas y dinero",
-      "divers": "Buceadores",
-      "crew": "Tripulación y equipo",
-      "claude": "IA"
+      "bookings": "Reservas",
+      "money": "Precios y propinas",
+      "website": "Tus páginas públicas",
+      "crew": "Tripulación y mostrador"
+    },
+    "groupHints": {
+      "diving": "Cómo buceas y qué registras de cada inmersión.",
+      "bookings": "Cómo consigue plaza un buceador y cómo se entera.",
+      "money": "Lo que cambia el precio que paga un buceador.",
+      "website": "Lo que ven los buceadores antes y después de bucear contigo.",
+      "crew": "Lo que ayuda a tu equipo a llevar el día."
     }
   },
   "tripDefaults": {

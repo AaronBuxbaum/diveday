@@ -46,6 +46,7 @@ function rail(options: RailOptions = {}) {
       badges={options.badges}
       shopBasePath={BASE}
       ariaLabel="Settings sections"
+      restLabel="Everything else"
     />
   );
 }
@@ -59,8 +60,10 @@ describe("the map covers the whole hub", () => {
     // One registry: a section cannot exist without its row, nor a row point at a section the hub
     // does not know.
     expect([...SECTION_IDS]).toEqual([
+      "contact",
       "timezone",
       "units",
+      "stripe",
       "juniorBuddy",
       "address",
       "season",
@@ -71,8 +74,6 @@ describe("the map covers the whole hub", () => {
       "packing",
       "passThrough",
       "buddyCredit",
-      "stripe",
-      "contact",
       "deskHours",
       "reviewLink",
       "shopPhotos",
@@ -224,7 +225,7 @@ describe("the rail as it renders", () => {
       </>
     );
     const { rerender } = render(tree(null));
-    expect(screen.getByRole("link", { name: "timezone" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("link", { name: "overview" })).toHaveAttribute("aria-current", "true");
     rerender(tree("units"));
     expect(screen.getByRole("link", { name: "units" })).toHaveAttribute("aria-current", "true");
   });
@@ -287,6 +288,7 @@ describe("the rail as it renders", () => {
   it("draws every group, each under its own label", () => {
     // The whole reason the rail exists: the groups below the first are not a second page.
     renderRail();
+    fireEvent.click(screen.getByRole("button", { name: "Everything else" }));
     const nav = screen.getByRole("navigation", { name: "Settings sections" });
     for (const group of SETTINGS_GROUPS) {
       const label = nav.querySelector(`#settings-rail-${group.id}`);
@@ -296,6 +298,45 @@ describe("the rail as it renders", () => {
       expect(label).toHaveClass("sticky", "top-0", "settings-rail-label");
     }
     expect(nav.querySelectorAll("ul")).toHaveLength(SETTINGS_GROUPS.length);
+  });
+
+  it("opens on Basics alone, and folds the other groups under one control", () => {
+    renderRail();
+    const rest = screen.getByRole("button", { name: "Everything else" });
+    expect(rest).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "overview",
+      "contact",
+      "profile",
+      "timezone",
+      "units",
+      "team",
+      "waivers",
+      "stripe",
+      "tripDefaults",
+      "boats",
+    ]);
+    fireEvent.click(rest);
+    expect(screen.getByRole("link", { name: "embed" })).toBeVisible();
+    fireEvent.click(rest);
+    expect(screen.queryByRole("link", { name: "embed" })).toBeNull();
+  });
+
+  it("is already open for a reader standing on a page in one of the other groups", () => {
+    navigateTo(`${BASE}/settings/embed`);
+    renderRail();
+    expect(screen.getByRole("button", { name: "Everything else" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "embed" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("opens for a group fragment, which no row of its own answers to", () => {
+    window.history.replaceState(null, "", "#money");
+    renderRail();
+    expect(screen.getByRole("link", { name: "bookkeeper" })).toBeVisible();
+    window.history.replaceState(null, "", window.location.pathname);
   });
 
   it("renders no badge at all when nothing is wrong", () => {

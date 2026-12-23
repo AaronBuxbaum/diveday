@@ -13,8 +13,8 @@ import { SettingsDoorRow, SettingsRow } from "../SettingsRows";
 import { SectionNotice, SettingsGroup, type SettingsView, TEAM_GROUP } from "./kit";
 
 /**
- * The Team group: the door to the team page, whether the shop plans its crew
- * (both for whoever may manage staff), and who did what (every hub reader).
+ * The Team group: whether the shop plans its crew (for whoever may manage staff), and who did
+ * what (every hub reader).
  */
 export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canManageTeam: boolean }) {
   const { shop, shopSlug, t, banner, activeSection } = view;
@@ -33,12 +33,6 @@ export function TeamGroup({ view, canManageTeam }: { view: SettingsView; canMana
   return (
     <SettingsGroup group={TEAM_GROUP} label={t(TEAM_GROUP.labelKey)}>
       <InsetGroup>
-        {canManageTeam ? (
-          <SettingsDoorRow
-            href={`/shop/${shopSlug}/settings/team`}
-            heading={t("settings.main.team.heading")}
-          />
-        ) : null}
         {canManageTeam ? (
           /*
            * A shop setting (ADR 20261005-crew-schedule-is-a-setting, on for a new shop): a shop
