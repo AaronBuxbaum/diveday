@@ -183,6 +183,7 @@ async function reverseOnOrder(
       .where(eq(orders.id, current.id));
     await recordOrderCollection(tx, current.shopId, current.id, true);
     if (
+      // mutation-ok: a null booking matches no row, and the call inside is drilled
       current.bookingId &&
       !(await hasUndrawnSettlementHold(tx, current.shopId, { orderId: current.id }))
     ) {
