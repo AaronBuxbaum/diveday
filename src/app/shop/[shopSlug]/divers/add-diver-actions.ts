@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { seatNewDiverAction, seatPartyAction } from "@/app/actions/seat-diver";
-import { SEAT_SURFACES } from "@/app/actions/seat-diver-surfaces";
 import { addToWaitlistAction } from "@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions";
 import { createDiver, findSimilarDivers } from "@/features/people/divers";
 import { discardFormDraft } from "@/features/platform/form-drafts";
@@ -15,7 +14,6 @@ import {
   diverPhoneSchema,
 } from "@/lib/people/person-fields";
 import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
-import { keysOf } from "@/lib/platform/typed-record";
 
 const newDiverContextForm = z.object({
   surface: z.string().optional(),
@@ -51,7 +49,7 @@ export const createDiverFormAction = defineAction({
     // is no context, and the diver's own fields decide the rest.
     const opened = parseForm(newDiverContextForm, formData);
     const context = opened.ok ? opened.data : {};
-    const activeSurface = keysOf(SEAT_SURFACES).find((id) => id === context.surface) ?? null;
+    const activeSurface = context.surface ?? null;
     const activeTripId = context.tripId ? context.tripId : null;
     const activeWaitlist = context.waitlist === "true";
     const force = context.force === "true";
