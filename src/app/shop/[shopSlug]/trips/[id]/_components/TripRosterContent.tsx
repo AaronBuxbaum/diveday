@@ -41,6 +41,7 @@ import { MixedTrainingForTrip } from "./MixedTrainingAdvisory";
 import { moveSeatRefusalFor } from "./move-seat-refusal";
 import { OpenAddBand } from "./OpenAddBand";
 import { PasteListSection } from "./PasteListSection";
+import { PAYMENT_METHOD_WORDS, PAYMENT_STATUS_WORDS } from "./payment-words";
 import { type RosterArrival, RosterSection } from "./RosterSection";
 import type { PartyPreview, RosterActions, RosterRecord, SeatMove } from "./roster-model";
 import { TrainingPlanWithDepth } from "./TrainingPlanWithDepth";
@@ -58,26 +59,21 @@ const ROSTER_WORDS = [
   "words.dismiss.neverMind",
   "trips.roster.paymentPrefix",
   "trips.roster.paymentStatusLabel",
-  "trips.roster.paymentUnpaid",
-  "trips.roster.paymentDepositPaid",
-  "trips.roster.paymentPaid",
-  "trips.roster.paymentWaived",
-  "trips.roster.paymentPartlyRefunded",
-  "trips.roster.paymentRefunded",
+  ...Object.values(PAYMENT_STATUS_WORDS),
+  ...Object.values(PAYMENT_METHOD_WORDS),
   "trips.roster.paymentUpdate",
   "trips.roster.paymentUpdating",
   "trips.roster.paymentAmountLabel",
   "trips.roster.paymentRefundAmountLabel",
   "trips.roster.paymentRefundHint",
   "trips.roster.paymentMethodLabel",
-  "trips.roster.paymentMethodCash",
-  "trips.roster.paymentMethodCard",
-  "trips.roster.paymentMethodOther",
   "trips.roster.paymentOverPrice",
   "trips.roster.processWith",
   "trips.roster.processOpening",
-  "trips.roster.processOpened",
-  "trips.roster.processSignedOut",
+  "trips.roster.processOpened.padi",
+  "trips.roster.processOpened.ssi",
+  "trips.roster.processSignedOut.padi",
+  "trips.roster.processSignedOut.ssi",
   "trips.roster.processFailed",
   "divers.certifications.agencyCheck.noAccess",
   "divers.certifications.agencyCheck.extensionReloaded",

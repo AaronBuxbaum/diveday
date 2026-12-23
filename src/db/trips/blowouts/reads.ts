@@ -146,6 +146,7 @@ export type BlowoutDiverState = {
   /** When the call also went by text; null when it did not (notifications-01). */
   textedAt: Date | null;
   paymentStatus: PaymentStatus | null;
+  paidOnlyExtras: boolean;
   /** The alternatives this diver's message carried, resolved to display facts. */
   offeredTrips: { id: string; title: string; startsAt: Date }[];
   /** Explicitly linked recovery booking, still active on an upcoming departure. */
@@ -295,6 +296,7 @@ export async function getTripBlowout(
       notifiedAt: row.diver.notifiedAt,
       textedAt: row.diver.textedAt,
       paymentStatus: payments.get(row.diver.bookingId)?.status ?? null,
+      paidOnlyExtras: payments.get(row.diver.bookingId)?.paidOnlyExtras ?? false,
       offeredTrips: row.diver.offeredTripIds.flatMap((id) => {
         const trip = offeredById.get(id);
         return trip ? [trip] : [];

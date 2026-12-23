@@ -334,7 +334,7 @@
       }
     ],
     ".github/workflows/ci.yml": 1394,
-    "e2e/agency-check-extension.spec.ts": 940,
+    "e2e/agency-check-extension.spec.ts": 931,
     "e2e/dive-sites.spec.ts": 942,
     "e2e/helpers.ts": 1228,
     "e2e/marketing.spec.ts": 1827,
@@ -453,6 +453,20 @@
   },
   "type-casts": {
     "//": "Type casts per file. Written by `node scripts/check-type-casts.mjs --write`. Each number may only go down; see scripts/check-type-casts.mjs.",
+    "//absorbed": [
+      {
+        "why": "Casts that #5538 and #5540 brought in: both branches were cut before the guard",
+        "files": {
+          "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-outstanding.test.tsx": "11 -> 12",
+          "src/app/shop/[shopSlug]/trips/[id]/_components/RosterRow.test.tsx": "10 -> 11",
+          "src/db/money/payments.extras-only.test.ts": "0 -> 2",
+          "src/db/money/seat-fare.test.ts": "0 -> 1",
+          "src/lib/certifications/cert-check-extension-fill-student.test.ts": "0 -> 7",
+          "src/lib/certifications/cert-check-extension.test.ts": "22 -> 24",
+          "src/lib/certifications/cert-check-extension.ts": "4 -> 5"
+        }
+      }
+    ],
     "benchmarks/image-delivery.spec.ts": 2,
     "benchmarks/routes.spec.ts": 10,
     "e2e/agency-check-extension.spec.ts": 9,
@@ -1010,7 +1024,7 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-header.test.tsx": 7,
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-identity.test.tsx": 44,
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-notices.test.tsx": 2,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-outstanding.test.tsx": 11,
+    "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-outstanding.test.tsx": 12,
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-reason-list.test.tsx": 2,
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-reasons.test.tsx": 23,
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-row-reference.test.tsx": 3,
@@ -1018,7 +1032,7 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-seat.ts": 1,
     "src/app/shop/[shopSlug]/trips/[id]/_components/roster-test-fixtures.tsx": 15,
     "src/app/shop/[shopSlug]/trips/[id]/_components/RosterGroupBand.test.tsx": 1,
-    "src/app/shop/[shopSlug]/trips/[id]/_components/RosterRow.test.tsx": 10,
+    "src/app/shop/[shopSlug]/trips/[id]/_components/RosterRow.test.tsx": 11,
     "src/app/shop/[shopSlug]/trips/[id]/_components/RosterSection.test.tsx": 31,
     "src/app/shop/[shopSlug]/trips/[id]/_components/seat-agreement.test.ts": 2,
     "src/app/shop/[shopSlug]/trips/[id]/_components/seat-request-band.test.tsx": 1,
@@ -1272,6 +1286,7 @@
     "src/db/money/orders/create.ts": 1,
     "src/db/money/package-gifts.test.ts": 2,
     "src/db/money/payment-operations.ts": 6,
+    "src/db/money/payments.extras-only.test.ts": 2,
     "src/db/money/payments.seat-fare.test.ts": 2,
     "src/db/money/refunds.shop-cancellation.test.ts": 1,
     "src/db/money/refunds/external.shared-deposit.test.ts": 1,
@@ -1281,6 +1296,7 @@
     "src/db/money/refunds/seat-refund.test.ts": 1,
     "src/db/money/rehearsal-coverage.test.ts": 3,
     "src/db/money/seat-checkouts.own-share-refunded.test.ts": 2,
+    "src/db/money/seat-fare.test.ts": 1,
     "src/db/money/shop-promos.test.ts": 1,
     "src/db/money/shop-promos.ts": 2,
     "src/db/money/switched-off-sales.test.ts": 1,
@@ -1786,11 +1802,11 @@
     "src/lib/certifications/agency-check/listed.ts": 2,
     "src/lib/certifications/agency-check/query.ts": 3,
     "src/lib/certifications/cert-check-extension-excerpt.test.ts": 6,
-    "src/lib/certifications/cert-check-extension-fill-padi.test.ts": 7,
+    "src/lib/certifications/cert-check-extension-fill-student.test.ts": 7,
     "src/lib/certifications/cert-check-extension-fill.test.ts": 13,
     "src/lib/certifications/cert-check-extension-worker.test.ts": 5,
-    "src/lib/certifications/cert-check-extension.test.ts": 22,
-    "src/lib/certifications/cert-check-extension.ts": 4,
+    "src/lib/certifications/cert-check-extension.test.ts": 24,
+    "src/lib/certifications/cert-check-extension.ts": 5,
     "src/lib/certifications/certification-levels.test.ts": 1,
     "src/lib/certifications/certification-levels.ts": 1,
     "src/lib/certifications/depth-ceiling.test.ts": 2,

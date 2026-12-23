@@ -11,6 +11,21 @@
 // send the tab to the other, so both are PADI's Pros' Site.
 const PADI_ORIGINS = ["https://pro.padi.com", "https://pros.padi.com"];
 
+// What the boxes of an agency's student form call themselves, as pattern sources: the page-side
+// filler (fill-student.js) is handed them. No agency's real form has been seen, so every word here
+// is a guess, and correcting one is an edit to this block alone. A box no pattern names stays empty.
+const STUDENT_LABELS = {
+  first: "\\b(first|given)\\s*name\\b",
+  last: "\\b(last|family)\\s*name\\b|\\bsurname\\b",
+  birth: "\\b(birthday|birth\\s*date|date\\s*of\\s*birth|dob)\\b",
+  email: "\\be\\s?mail\\b",
+};
+const PADI_STUDENT_LABELS = {
+  ...STUDENT_LABELS,
+  certified:
+    "\\b(certification|completion)\\s*date\\b|\\bdate\\s*(certified|completed|of\\s*(certification|completion))\\b",
+};
+
 globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   AGENCIES: {
     // SSI is never searched or read: the staffer accepts SSI's terms and
@@ -65,9 +80,16 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   },
   // Where a course's cards are processed, by agency. PADI retired its Online
   // Processing Center for the Student Management Portal, at the address its own
-  // pros' blog links. The form's boxes are a best guess not tried on the live site.
+  // pros' blog links. MySSI's address is a page of its own site that a search engine lists; that
+  // the student form opens from it is a guess, since MySSI shows nothing without a sign-in.
   PROCESSING: {
-    padi: { url: "https://pro.padi.com/smp", origins: PADI_ORIGINS, signIn: true },
+    padi: {
+      url: "https://pro.padi.com/smp",
+      origins: PADI_ORIGINS,
+      signIn: true,
+      labels: PADI_STUDENT_LABELS,
+    },
+    ssi: { url: "https://my.divessi.com/mydivers", signIn: true, labels: STUDENT_LABELS },
   },
   // Where a course student's eLearning progress is read, by agency. PADI shows
   // it only to a professional signed in to the PADI Pros' Site, so this opens
