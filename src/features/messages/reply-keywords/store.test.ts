@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, createBookingParty } from "@/db/bookings/bookings";
+import { createBooking, createBookingParty, moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
@@ -104,6 +104,16 @@ async function inbound(
   return result.id;
 }
 
+async function departureOf(db: AppDb, bookingId: string) {
+  const [row] = await db
+    .select({ tripId: bookings.tripId, startsAt: tripsWithDeleted.startsAt })
+    .from(bookings)
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(eq(bookings.id, bookingId));
+  if (!row) throw new Error("booking has no departure");
+  return row;
+}
+
 async function statusOf(db: AppDb, bookingId: string) {
   const [row] = await db
     .select({ status: bookings.status })
@@ -171,6 +181,7 @@ describe("handleInboundReplyKeyword — what it refuses", () => {
         personId,
         channel: "email",
         toAddress: DIVER.email,
+        ...(await departureOf(db, bookingId)),
       },
       now.getTime(),
     );
@@ -423,6 +434,53 @@ describe("handleInboundReplyKeyword — what it does", () => {
     expect(row?.keywordIntent).toBe("cancel");
   });
 
+  it("cancels nothing on a code asked for one departure once the seat sits on another", async () => {
+    const { db, shop, trip, bookingId, personId, now } = await context();
+    const provider = acceptingProvider();
+    await handleInboundReplyKeyword(db, {
+      shopId: shop.id,
+      inboundMessageId: await inbound(db, shop.id, "C", { receivedAt: now }),
+      now,
+      provider,
+    });
+    expect(replyBodies(provider.sent)[0]).toContain(trip.title);
+    const code = confirmationCode(
+      {
+        shopId: shop.id,
+        bookingId,
+        personId,
+        channel: "email",
+        toAddress: DIVER.email,
+        tripId: trip.id,
+        startsAt: trip.startsAt,
+      },
+      now.getTime(),
+    );
+    const elsewhere = (await upcomingTripsWithCounts(db, shop.id)).find(
+      (other) => other.id !== trip.id && other.startsAt > trip.startsAt && !other.courseId,
+    );
+    if (!elsewhere) throw new Error("expected a second seeded trip");
+    expect(
+      await moveBooking(db, {
+        shopId: shop.id,
+        fromTripId: trip.id,
+        toTripId: elsewhere.id,
+        bookingId,
+      }),
+    ).toMatchObject({ ok: true });
+
+    const later = new Date(now.getTime() + 60_000);
+    expect(
+      await handleInboundReplyKeyword(db, {
+        shopId: shop.id,
+        inboundMessageId: await inbound(db, shop.id, code, { receivedAt: later }),
+        now: later,
+        provider,
+      }),
+    ).toBe("code_mismatch");
+    expect(await statusOf(db, bookingId)).toBe("booked");
+  });
+
   it("releases the seat on the code, and records the reply as DiveDay's own", async () => {
     const { db, shop, bookingId, personId, now } = await context();
     const provider = acceptingProvider();
@@ -433,7 +491,14 @@ describe("handleInboundReplyKeyword — what it does", () => {
       provider,
     });
     const code = confirmationCode(
-      { shopId: shop.id, bookingId, personId, channel: "email", toAddress: DIVER.email },
+      {
+        shopId: shop.id,
+        bookingId,
+        personId,
+        channel: "email",
+        toAddress: DIVER.email,
+        ...(await departureOf(db, bookingId)),
+      },
       now.getTime(),
     );
     const later = new Date(now.getTime() + 60_000);
@@ -496,7 +561,14 @@ describe("handleInboundReplyKeyword — what it does", () => {
     expect(provider.sent.some((sent) => sent.kind === "booking_cancelled")).toBe(false);
 
     const code = confirmationCode(
-      { shopId: shop.id, bookingId, personId, channel, toAddress: from },
+      {
+        shopId: shop.id,
+        bookingId,
+        personId,
+        channel,
+        toAddress: from,
+        ...(await departureOf(db, bookingId)),
+      },
       now.getTime(),
     );
     const later = new Date(now.getTime() + 60_000);
@@ -567,6 +639,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
         personId: leadRow?.personId ?? "",
         channel: "email",
         toAddress: DIVER.email,
+        ...(await departureOf(db, lead ?? "")),
       },
       now.getTime(),
     );
@@ -643,6 +716,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
           personId: leadRow?.personId ?? "",
           channel: "email",
           toAddress: DIVER.email,
+          ...(await departureOf(db, lead ?? "")),
         },
         now.getTime(),
       );
@@ -725,7 +799,14 @@ describe("handleInboundReplyKeyword — what it does", () => {
       provider,
     });
     const code = confirmationCode(
-      { shopId: shop.id, bookingId, personId, channel: "email", toAddress: DIVER.email },
+      {
+        shopId: shop.id,
+        bookingId,
+        personId,
+        channel: "email",
+        toAddress: DIVER.email,
+        ...(await departureOf(db, bookingId)),
+      },
       now.getTime(),
     );
     // The same `receivedAt`, not a later one.
@@ -752,7 +833,14 @@ describe("handleInboundReplyKeyword — what it does", () => {
       provider,
     });
     const code = confirmationCode(
-      { shopId: shop.id, bookingId, personId, channel: "email", toAddress: DIVER.email },
+      {
+        shopId: shop.id,
+        bookingId,
+        personId,
+        channel: "email",
+        toAddress: DIVER.email,
+        ...(await departureOf(db, bookingId)),
+      },
       now.getTime(),
     );
     // Two windows on: the pending `C` is still inside the lookup's own reach

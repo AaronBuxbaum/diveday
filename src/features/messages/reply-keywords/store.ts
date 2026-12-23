@@ -350,6 +350,8 @@ export async function handleInboundReplyKeyword(
         personId,
         channel: message.channel,
         toAddress: message.fromAddress,
+        tripId: booking.tripId,
+        startsAt: booking.startsAt,
       },
       now.getTime(),
     ),
@@ -504,6 +506,8 @@ async function handleCancelRequest(
       personId,
       channel: message.channel,
       toAddress: message.fromAddress,
+      tripId: subject.tripId,
+      startsAt: subject.startsAt,
     },
     now.getTime(),
   );
