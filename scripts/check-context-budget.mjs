@@ -344,7 +344,6 @@ async function main() {
     );
     const next = {};
     for (const [file, count] of Object.entries(measured)) {
-      // A ratchet only ever turns one way: bank the fall, never the growth.
       next[file] = Math.min(count, budgets[file] ?? count);
     }
     await writeRatchet(ROOT, "context-budget", { ...baseline, budgets: next, docLines });
