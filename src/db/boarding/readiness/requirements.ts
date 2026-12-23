@@ -149,6 +149,7 @@ export async function tripRequirementsFor(
   own: Map<string, typeof tripRequirements.$inferSelect>;
   site: Map<string, SiteCertRequirement>;
 }> {
+  // mutation-ok: no ids match no departure; this only saves the reads
   if (tripIds.length === 0) return { own: new Map(), site: new Map() };
   const [ownRows, siteRows] = await queryAll(db, [
     () =>

@@ -31,7 +31,8 @@ export async function depositBalanceOf(
   shopId: string,
   bookingId: string,
 ): Promise<DepositBalance | null> {
-  return (await depositBalancesFor(db, shopId, [bookingId])).get(bookingId) ?? null;
+  const balances = await depositBalancesFor(db, shopId, [bookingId]);
+  return balances.get(bookingId) ?? null; // mutation-ok: a balance is an object, so ?? and || agree
 }
 
 export async function depositBalancesFor(
@@ -39,7 +40,7 @@ export async function depositBalancesFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, DepositBalance>> {
-  if (bookingIds.length === 0) return new Map();
+  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
   const seats = await db
     .select({
       bookingId: bookings.id,

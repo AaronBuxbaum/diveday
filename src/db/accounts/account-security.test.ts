@@ -445,6 +445,21 @@ describe("account-security across a key rotation", () => {
     });
   });
 
+  it("asks for the recovery codes' key while one code is left, and not once all are spent", async () => {
+    const { db, account, recoveryCodes } = await enrolledUnderSuiteKey();
+    const [kept] = recoveryCodes;
+    if (!kept) throw new Error("no recovery code issued");
+    for (const code of recoveryCodes.slice(1)) {
+      expect(await verifyAccountSecondFactor(db, account.id, code)).toBe(true);
+    }
+    const codesKeyId = (await getAccountSecurity(db, account.id))?.recoveryCodesKeyId;
+    expect(codesKeyId).toBeTruthy();
+    expect(await storedSealings(db)).toEqual([expect.objectContaining({ codesKeyId })]);
+
+    expect(await verifyAccountSecondFactor(db, account.id, kept)).toBe(true);
+    expect(await storedSealings(db)).toEqual([expect.objectContaining({ codesKeyId: null })]);
+  });
+
   it("does not count an enrolment never confirmed", async () => {
     const { db, account } = await seededAccount();
     await db.delete(accountSecurity);

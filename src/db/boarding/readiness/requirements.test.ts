@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { shops, trips } from "@/db/schema/index";
+import { shops, tripRequirements, trips } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import {
   getTripRequirements,
   getTripSiteRequirement,
+  tripRequirementSummaries,
   tripRequirementsFor,
   upsertTripRequirements,
 } from "./requirements";
@@ -35,9 +36,9 @@ describe("tripRequirementsFor", () => {
       expect(together.own.get(tripId) ?? null).toEqual(
         await getTripRequirements(db, shop.id, tripId),
       );
-      expect(together.site.get(tripId) ?? null).toEqual(
-        await getTripSiteRequirement(db, shop.id, tripId),
-      );
+      const siteGate = await getTripSiteRequirement(db, shop.id, tripId);
+      expect(together.site.get(tripId) ?? null).toEqual(siteGate);
+      expect(together.site.has(tripId)).toBe(siteGate !== null);
     }
 
     const [other] = await db
@@ -47,5 +48,18 @@ describe("tripRequirementsFor", () => {
     if (!other) throw new Error("other shop insert failed");
     const theirs = await tripRequirementsFor(db, other.id, tripIds);
     expect([theirs.own.size, theirs.site.size]).toEqual([0, 0]);
+  });
+});
+
+describe("tripRequirementSummaries", () => {
+  it("shows a departure's site gate when the departure sets none of its own", async () => {
+    const { db, shop } = ctx;
+    const rows = await db.select({ id: trips.id }).from(trips).where(eq(trips.shopId, shop.id));
+    const tripIds = rows.map((row) => row.id);
+    const { site } = await tripRequirementsFor(db, shop.id, tripIds);
+    await db.delete(tripRequirements).where(eq(tripRequirements.shopId, shop.id));
+
+    expect(site.size).toBeGreaterThan(0);
+    expect(await tripRequirementSummaries(db, shop.id, tripIds)).toEqual(site);
   });
 });

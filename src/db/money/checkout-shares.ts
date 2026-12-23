@@ -125,9 +125,9 @@ async function seatSharesOfCheckouts(
     if (!seat) return null;
     const { checkout, refundedToSeatCents } = seat;
     const capturedCents = capturedTotalCents(checkout);
+    const allocated = allocateSettledTotal(seatAsks(checkout, seats), capturedCents);
     // mutation-ok: the seat is one of `seats`, so it always has an allocation
-    const share =
-      allocateSettledTotal(seatAsks(checkout, seats), capturedCents).get(bookingId) ?? 0;
+    const share = allocated.get(bookingId) ?? 0;
     return {
       notReturnedToSeatCents: Math.max(0, share - refundedToSeatCents),
       leftOnCheckoutCents: Math.max(0, capturedCents - checkout.refundedCents),
@@ -147,8 +147,8 @@ export async function shareNotReturnedToSeat(
   db: DbExecutor,
   { shopId, bookingId, checkoutId }: { shopId: string; bookingId: string; checkoutId: string },
 ): Promise<number> {
-  const [cents] = await sharesNotReturnedToSeats(db, shopId, [{ bookingId, checkoutId }]);
-  return cents ?? 0;
+  const [share] = await seatSharesOfCheckouts(db, shopId, [{ bookingId, checkoutId }]);
+  return share ? share.notReturnedToSeatCents : 0;
 }
 
 export async function sharesNotReturnedToSeats(
@@ -157,7 +157,7 @@ export async function sharesNotReturnedToSeats(
   pairs: readonly SeatOnCheckout[],
 ): Promise<number[]> {
   const shares = await seatSharesOfCheckouts(db, shopId, pairs);
-  return shares.map((share) => share?.notReturnedToSeatCents ?? 0);
+  return shares.map((share) => (share ? share.notReturnedToSeatCents : 0));
 }
 
 export async function capRefundsToSeats(

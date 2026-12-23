@@ -122,7 +122,8 @@ async function readSafetyPeriod(
           includingRemoved(peopleWithRemoved),
           eq(peopleWithRemoved.id, tripAssignments.personId),
         )
-        .where(and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId))),
+        .where(and(inArray(tripAssignments.tripId, tripIds), eq(peopleWithRemoved.shopId, shopId)))
+        .orderBy(tripAssignments.tripId, tripAssignments.personId),
     () =>
       db
         .select({
