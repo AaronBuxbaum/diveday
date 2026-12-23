@@ -37,13 +37,17 @@ describe("authoritative CI type gate", () => {
     expect(readFileSync("next.config.ts", "utf8")).toContain("useTypeScriptCli: true");
   });
 
-  it("holds product code to checked indexing in the app and the worker", () => {
+  it("holds product code to the strict compiler settings in the app and the worker", () => {
     const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
     expect(scripts.typecheck).toContain("pnpm typecheck:product");
     for (const config of ["tsconfig.product.json", "src/worker/tsconfig.product.json"]) {
       expect(scripts["typecheck:product"]).toContain(`tsc --noEmit -p ${config}`);
       expect(JSON.parse(readFileSync(config, "utf8")).compilerOptions).toEqual({
         noUncheckedIndexedAccess: true,
+        noImplicitReturns: true,
+        noImplicitOverride: true,
+        noUnusedLocals: true,
+        erasableSyntaxOnly: true,
       });
     }
   });
