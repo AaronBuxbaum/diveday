@@ -3,8 +3,8 @@ import { fieldOf } from "@/lib/platform/unknown-value";
 import { type OfflineBlobStore, offlineBlobStore } from "./blob-store";
 
 /**
- * IndexedDB may be evicted on a full device unless persistence was granted. Asked once after the first
- * saved copy, and kept so the Deck can say it was refused (ADR 20260804-ios-native-shell).
+ * IndexedDB may be evicted on a full device unless persistence was granted. Asked after a
+ * saved copy until it answers, and kept so the Deck can say it was refused (ADR 20260804-ios-native-shell).
  */
 export type OfflineStoragePersistence = "granted" | "refused";
 
