@@ -1,5 +1,4 @@
-import { keysOf } from "@/test/keys";
-import { codeRows, type LabelMapCase } from "./label-map-test-fixtures";
+import { codeRows, keysOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";
 import { CURATED_TIMEZONE_KEYS } from "./timezone-picker-labels";
 

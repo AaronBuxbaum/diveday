@@ -1,4 +1,3 @@
-import { keysOf } from "@/test/keys";
 import type { DiverLocale } from "./settings";
 
 /** Everything one map's rows need to say, with the map's own code type erased. */
@@ -41,4 +40,8 @@ export function codeRows<Code extends string>(
  */
 export function everyCodeOf<Code extends string>(present: Record<Code, true>): readonly Code[] {
   return keysOf(present);
+}
+
+export function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
+  return Object.keys(map).filter((key): key is Code => Object.hasOwn(map, key));
 }

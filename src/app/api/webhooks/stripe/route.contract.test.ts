@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
 import { callable } from "@/test/callable";
 import { record } from "@/test/narrow";
+import { FAKE_DB } from "@/test/webhook-db";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
@@ -85,7 +86,7 @@ import { anOrder } from "@/test/diver-money";
 import { after } from "@/test/fake-next-server";
 import { aStripePayout } from "@/test/stripe-money";
 import { POST } from "./route";
-import { CLOSED_CHECKOUT, FAKE_DB, PAID_CHECKOUT } from "./webhook-request.test-support";
+import { CLOSED_CHECKOUT, PAID_CHECKOUT } from "./webhook-request.test-support";
 
 const LIVE_SECRET = "whsec_live_fixture";
 const TEST_SECRET = "whsec_test_fixture";

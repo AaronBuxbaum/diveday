@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FAKE_DB } from "@/test/webhook-db";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -6,7 +7,6 @@ import { nowMs } from "@/lib/time/clock";
 import {
   CLOSED_CHECKOUT,
   eventPayload,
-  FAKE_DB,
   PAID_CHECKOUT,
   secret,
   signedHeader,
