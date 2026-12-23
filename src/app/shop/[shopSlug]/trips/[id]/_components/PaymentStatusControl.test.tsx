@@ -92,6 +92,30 @@ describe("recording external refunds", () => {
   });
 });
 
+describe("a seat that paid only for extras", () => {
+  it("says so, never that a deposit was paid, and still takes one", () => {
+    const { container } = renderStaff(
+      <PaymentStatusControl
+        bookingId="b1"
+        status="extras_paid"
+        action={vi.fn()}
+        sourceNote={null}
+        refundNote={null}
+        allowedStatuses={["unpaid", "deposit_paid", "paid"]}
+        mark={MARK}
+      />,
+    );
+    expect(container.querySelector("form > span")).toHaveTextContent("Payment: Extras paid");
+    const select = screen.getByRole("combobox");
+    expect(select).toHaveValue("extras_paid");
+    expect(select).not.toHaveAttribute("name");
+    expect(screen.queryByTestId("payment-mark")).toBeNull();
+    fireEvent.change(select, { target: { value: "deposit_paid" } });
+    expect(select).toHaveAttribute("name", "status");
+    expect(screen.getByTestId("payment-mark")).toBeInTheDocument();
+  });
+});
+
 describe("PaymentStatusControl Paid mark", () => {
   it("asks how much and how the moment Paid is picked, opening on the seat's balance", () => {
     renderStaff(

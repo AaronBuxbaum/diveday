@@ -2,6 +2,7 @@
 export type AgencyPages = {
   /** SSI's terms gate, or a redesigned page with no expected form. */
   ssiForm: "as-is" | "renamed";
+  mySsi: "signed-out" | "signed-in";
   /** Include additional cards in the PADI result. */
   padiListsMore: boolean;
   /**
@@ -51,6 +52,31 @@ export const PADI_STUDENTS = `<!doctype html><title>Students</title><h1>Student 
     <label>Email <input name="mail" id="mail" type="email"></label>
     <button>Save</button>
   </form></dialog>`;
+
+const MYSSI_SIGN_IN = html(
+  "my.DiveSSI.com",
+  `<h1>Login</h1><form action="/login/login"><label>Username <input name="username"></label>
+  <label>Password <input name="password" type="password"></label><button>Login</button></form>`,
+);
+
+const MYSSI_STUDENTS = html(
+  "my.DiveSSI.com",
+  `<h1>My divers</h1><label>Search <input id="search"></label>
+  <button type="button" onclick="document.querySelector('dialog').showModal()">Add Student</button>
+  <dialog><form action="/mydivers/added">
+    <label>First Name <input name="firstname" id="first"></label>
+    <label>Last Name <input name="lastname" id="last"></label>
+    <label>Birthday <input name="dob" id="dob" placeholder="YYYY-MM-DD"></label>
+    <label>Email <input name="email" id="mail" type="email"></label>
+    <label>Phone <input name="phone" id="phone"></label>
+    <button>Save</button>
+  </form></dialog>`,
+);
+
+export function mySsiPage(path: string, state: AgencyPages["mySsi"]): string | null {
+  if (path !== "/mydivers") return null;
+  return state === "signed-in" ? MYSSI_STUDENTS : MYSSI_SIGN_IN;
+}
 
 /** SSI's public lookup hides its form until the staffer accepts its terms. */
 export function ssiPage(form: AgencyPages["ssiForm"]): string {

@@ -306,6 +306,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Emergency reference
 - Emergency text
 - Export bundle
+- Extras paid
 - Feature coverage
 - Fill rate
 - Fix list

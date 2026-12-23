@@ -7,24 +7,37 @@ import { requestProcessing, useCertCheckExtension } from "@/components/useCertCh
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type {
   ExtensionFailureReason,
+  ProcessingAgency,
   ProcessingQuery,
 } from "@/lib/certifications/cert-check-extension";
 
+const AGENCY_OUTCOME_KEYS = {
+  padi: {
+    manual_opened: "trips.roster.processOpened.padi",
+    signed_out: "trips.roster.processSignedOut.padi",
+  },
+  ssi: {
+    manual_opened: "trips.roster.processOpened.ssi",
+    signed_out: "trips.roster.processSignedOut.ssi",
+  },
+} as const;
+
 const OUTCOME_KEYS = {
-  manual_opened: "trips.roster.processOpened",
-  signed_out: "trips.roster.processSignedOut",
   no_access: "divers.certifications.agencyCheck.noAccess",
   extension_reloaded: "divers.certifications.agencyCheck.extensionReloaded",
 } as const;
 
-function outcomeKey(reason: ExtensionFailureReason) {
+function outcomeKey(reason: ExtensionFailureReason, agency: ProcessingAgency) {
+  if (reason === "manual_opened" || reason === "signed_out") {
+    return AGENCY_OUTCOME_KEYS[agency][reason];
+  }
   return reason in OUTCOME_KEYS
     ? OUTCOME_KEYS[reason as keyof typeof OUTCOME_KEYS]
     : "trips.roster.processFailed";
 }
 
 /**
- * "Process with PADI", above the card's "Mark sent": drawn only with the browser extension here. It
+ * "Process with PADI" or SSI, above the card's "Mark sent": drawn only with the browser extension here. It
  * opens the agency's page and fills in the student; the staffer submits there, and marks it sent.
  */
 export function ProcessWithAgency({
@@ -63,7 +76,7 @@ export function ProcessWithAgency({
       {reason ? (
         <span className="mt-1 block">
           <FormStatus tone={reason === "manual_opened" ? "neutral" : "warning"}>
-            {t(outcomeKey(reason), { agency })}
+            {t(outcomeKey(reason, query.agency), { agency })}
           </FormStatus>
         </span>
       ) : null}

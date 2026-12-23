@@ -46,9 +46,16 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
     desk. Where that fare is not certain (no recorded amount, a mixed payment, a package dive), no
     button shows and the desk collects. A mixed payment still shows the desk's own figure on the
     diver's page.
+  - **Money for extras alone does not clear a required payment** (Aaron, 2026-12-23, issue 5534). A
+    seat whose receipts hold only rental, nitrox, e-learning or other extra lines (`paidOnlyExtras`)
+    still owes the payment to board and reads "Extras paid". E-learning still lowers the balance,
+    but alone it never pays the seat, even where it is the only part priced. The desk can record the
+    fare by hand beside the extra, also after part of the extra was refunded. Any
+    trip, course or deposit line, checkout, hand payment, package dive or trip credit clears it. A
+    refund that could have been for either part of a mixed receipt leaves the seat clear.
   - **A paid invoice makes a seat `paid` only when that fare reaches the list price** (amended
     2026-12-23). Otherwise the seat is `deposit_paid`, which still clears boarding. A seat already
-    `paid` stays paid, and a seat with no list price reads `paid`. An invoice settled at the counter
+    `paid` stays paid, and a seat with no list price reads `paid` once anything was paid toward the trip. An invoice settled at the counter
     shows the balance, but the desk collects it (`deskCollects`). A shop that invoices less than the
     price on purpose marks the seat Paid by hand, which adds to the counter money and never
     replaces it.
