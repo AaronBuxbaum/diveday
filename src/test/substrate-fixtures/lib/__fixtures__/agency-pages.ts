@@ -9,8 +9,8 @@ import type { AgencyCheckVerdict, judgeAgencyPage } from "@/lib/certifications/a
  * verify-diver-certification, SDI's cert-search, CMAS's certifications portal
  * and GUE's verifycard. Their results are drawn by script after a search, so
  * no result block has been seen: each one here is a stand-in in a plausible
- * shape, placed where the page's main content sits. NAUI's "No record was
- * found." is the page's own wording; the others' no-result lines are guesses.
+ * shape, placed where the page's main content sits. NAUI's and CMAS's no-result
+ * wording is the pages' own; the others' no-result lines are guesses.
  * SSI and PADI are not here: neither page is reachable without a person
  * (robots.txt, and PADI's member sign-in).
  *
@@ -358,7 +358,11 @@ export const AGENCY_PAGE_FIXTURES: readonly AgencyPageFixture[] = [
   {
     name: "CMAS, nothing found",
     query: { agency: "cmas", level: "open_water", ...lena, cardNumber: null },
-    pageText: cmas("No certification found."),
+    pageText: cmas(
+      "No Results Found",
+      "We couldn't find any records matching your search criteria.",
+      "Go Back to Search",
+    ),
     expected: "no_record",
   },
   // GUE: the number after the "#".
