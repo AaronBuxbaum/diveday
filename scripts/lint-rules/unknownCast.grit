@@ -1,0 +1,19 @@
+language js
+
+pattern unknown_cast() {
+  or {
+    TsAsExpression(ty=TsUnknownType()),
+    TsTypeAssertionExpression(ty=TsUnknownType())
+  }
+}
+
+or {
+  TsAsExpression(expression=$inner),
+  TsTypeAssertionExpression(expression=$inner)
+} as $cast where {
+  $inner <: or {
+    unknown_cast(),
+    JsParenthesizedExpression(expression=unknown_cast())
+  },
+  register_diagnostic(span=$cast, message="unknownCast: a cast through unknown switches the compiler off, so a renamed column or a changed payload still compiles and fails at runtime. Type the value at its source: $type<>() on a jsonb column, a zod parse for a payload from outside, DbExecutor for a reader that may run in a transaction.", severity="error")
+}

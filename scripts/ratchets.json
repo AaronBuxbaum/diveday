@@ -1155,7 +1155,6 @@
     "src/features/after-the-dive/logbook-connections/providers/suunto.test.ts": 1,
     "src/features/after-the-dive/recap-after-state.test.ts": 2,
     "src/features/after-the-dive/recap/recap-pulses.store.test.ts": 2,
-    "src/features/ai/assists/e2e-fixtures.ts": 2,
     "src/features/ai/assists/store.test.ts": 2,
     "src/features/ai/inbox-assists.test.ts": 1,
     "src/features/boarding/carried-preparation.test.ts": 1,

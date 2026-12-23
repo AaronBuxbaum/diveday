@@ -575,6 +575,18 @@
     },
     {
       "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.d.ts",
+        "!**/*.test.*",
+        "!**/*.test-support.*",
+        "!**/*-test-fixtures.*",
+        "!src/test/**"
+      ],
+      "plugins": ["./scripts/lint-rules/unknownCast.grit"]
+    },
+    {
+      "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",
         "src/components/**/*.ts",
