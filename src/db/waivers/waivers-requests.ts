@@ -266,7 +266,6 @@ async function openRelease(
   db: DbExecutor,
   input: OpenReleaseInput,
 ): Promise<OpenedRelease | IssueWaiverRefusal> {
-  if (!input.bookingId && !input.personId) return { ok: false, reason: "person_not_found" };
   const recordId = randomUUID();
 
   const issue = async (tx: DbExecutor): Promise<OpenedRelease | IssueWaiverRefusal> => {

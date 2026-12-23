@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const extensionManifest = z.object({
+export const extensionManifest = z.looseObject({
   version: z.string(),
   host_permissions: z.array(z.string()),
 });
@@ -11,7 +11,7 @@ export const stagedManifest = z.looseObject({
   optional_host_permissions: z.array(z.string()).optional(),
 });
 
-export const storedState = z.object({
+export const storedState = z.looseObject({
   cookies: z.array(
     z.looseObject({
       name: z.string(),
