@@ -97,23 +97,29 @@ describe("a diver in a drysuit with no drysuit card", () => {
  * reason lines; the form waits behind the row under its own "Add emergency contact".
  */
 describe("the missing emergency contact line", () => {
-  it("states the gap under the name and keeps the form behind the row", () => {
-    renderRoster({
-      ...fixtures,
-      roster: [
-        entry("e", "Noor Haddad", { emergencyContactName: null, emergencyContactPhone: null }),
-      ],
-      readiness: new Map([["e", aSeatReadiness()]]),
-    });
+  it.each([
+    { stored: "nothing", blank: null },
+    { stored: "blank text", blank: "" },
+  ])(
+    "states the gap under the name and keeps the form behind the row, with $stored on file",
+    ({ blank }) => {
+      renderRoster({
+        ...fixtures,
+        roster: [
+          entry("e", "Noor Haddad", { emergencyContactName: blank, emergencyContactPhone: blank }),
+        ],
+        readiness: new Map([["e", aSeatReadiness()]]),
+      });
 
-    expect(screen.getByText("Emergency contact · Not on file")).toBeVisible();
-    expect(screen.getAllByText("Emergency contact · Not on file")).toHaveLength(1);
-    const remedy = screen.getByRole("link", { name: "Add emergency contact" });
-    expect(remedy).toBeVisible();
-    // The fix points at the contact form among the opened guest's facts.
-    expect(remedy).toHaveAttribute("href", "#guest-contact-e");
-    expect(document.getElementById("guest-contact-e")).not.toBeNull();
-  });
+      expect(screen.getByText("Emergency contact · Not on file")).toBeVisible();
+      expect(screen.getAllByText("Emergency contact · Not on file")).toHaveLength(1);
+      const remedy = screen.getByRole("link", { name: "Add emergency contact" });
+      expect(remedy).toBeVisible();
+      // The fix points at the contact form among the opened guest's facts.
+      expect(remedy).toHaveAttribute("href", "#guest-contact-e");
+      expect(document.getElementById("guest-contact-e")).not.toBeNull();
+    },
+  );
 });
 
 /**

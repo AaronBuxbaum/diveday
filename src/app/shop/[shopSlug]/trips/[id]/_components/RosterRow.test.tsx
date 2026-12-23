@@ -146,7 +146,7 @@ describe("RosterRow", () => {
   });
 
   it("offers the whole fare on a seat whose only payment was a rental, since part refunded online", () => {
-    const context = contextFor(BLOCKED, {
+    const context = contextFor(["certification_missing", "payment_due"], {
       paymentStatus: "partly_refunded",
       paidOnlyExtras: true,
       paymentProvider: "stripe",

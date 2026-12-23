@@ -22,9 +22,11 @@ function facts(
 describe("rosterSeat", () => {
   it("has an emergency contact only with both a name and a phone", () => {
     expect(facts().hasEmergencyContact).toBe(true);
-    expect(
-      facts(entry("a", "Asha Osei", { emergencyContactPhone: null })).hasEmergencyContact,
-    ).toBe(false);
+    for (const emergencyContactPhone of [null, ""]) {
+      expect(facts(entry("a", "Asha Osei", { emergencyContactPhone })).hasEmergencyContact).toBe(
+        false,
+      );
+    }
   });
 
   it("holds a seat booked under a guess, from the booking's own flag", () => {
