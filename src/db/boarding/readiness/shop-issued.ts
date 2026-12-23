@@ -20,6 +20,7 @@ import {
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { asLevelCard, asNitroxCard, asSpecialtyCard } from "@/lib/certifications/card-ledger";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { activeCertificationReviewerId } from "./certifications";
@@ -38,8 +39,7 @@ function agencyFromCourseAgency(courseAgency: string | null): CertificationAgenc
   // A course with no stated agency yields "other", the same answer an
   // unrecognised one gets — never a throw, and never a guess at PADI.
   const normalized = (courseAgency ?? "").trim().toLowerCase();
-  return (certificationAgency.enumValues.find((value) => value === normalized) ??
-    "other") as CertificationAgency;
+  return isOneOf(certificationAgency.enumValues, normalized) ? normalized : "other";
 }
 
 export type NewShopIssuedCertification = {
