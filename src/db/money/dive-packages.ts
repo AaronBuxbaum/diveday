@@ -415,11 +415,12 @@ export async function countDivesSpentOnBooking(
  */
 export async function packageDivesForBooking(
   db: DbExecutor,
-  input: { shopId: string; personId: string; bookingId: string; timeZone: string },
+  input: { shopId: string; personId: string | null; bookingId: string; timeZone: string },
   now = nowDate(),
 ): Promise<{ left: number; usedHere: number; groups: PackageDiveGroup[] }> {
+  const { personId } = input;
   const [held, usedHere] = await queryAll(db, [
-    () => listSpendableEntitlements(db, input.shopId, input.personId),
+    async () => (personId ? listSpendableEntitlements(db, input.shopId, personId) : []),
     () => countDivesSpentOnBooking(db, input.shopId, input.bookingId),
   ]);
   const groups = packageDiveGroups(held, input.timeZone, now);

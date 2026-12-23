@@ -125,7 +125,9 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     // Only while the diver's "I'm not certified yet" stands.
     noCertificationStands(row) ? firstActiveIntroCourse(db, row.shopId) : null,
     // Asked only when this seat carries no materials mark of its own.
-    row.courseMaterialsDoneAt === null && row.tripCourseId !== null
+    row.courseMaterialsDoneAt === null &&
+    row.tripCourseId !== null &&
+    row.identityUnconfirmedAt === null
       ? courseMaterialsDoneByPerson(db, {
           shopId: row.shopId,
           courseId: row.tripCourseId,

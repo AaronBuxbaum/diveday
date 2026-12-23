@@ -93,10 +93,11 @@ export async function contextFor(token: string): Promise<ReadyContextResult> {
   const ownLocale = await requestFirstHandLocale();
   // Not on a held seat: the request's language is the link holder's, who may
   // not be the diver record the seat was matched to.
-  if (seatOwnerFacts(data)) {
+  const diver = seatOwnerFacts(data);
+  if (diver) {
     await recordDiverOwnLocale(db, {
       shopId: data.shop.id,
-      personId: data.person.id,
+      personId: diver.personId,
       locale: ownLocale,
     });
   }

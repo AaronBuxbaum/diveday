@@ -77,8 +77,8 @@ function pageData(overrides: LiveReadyPageOverrides = {}) {
       rentalItems: ["secret rental"],
     },
     trip: { id: "trip-uuid-secret", arrivalLandmark: "Blue awning", seatPriceCents: 987654 },
-    person: { id: "person-secret" },
     diver: {
+      personId: "person-secret",
       email: "diver@example.com",
       emergencyContact: { name: "Sam", phone: "555-0199" },
       rentalFit: toDiverRentalFit(aRentalFit({ note: "secret fit note" })),

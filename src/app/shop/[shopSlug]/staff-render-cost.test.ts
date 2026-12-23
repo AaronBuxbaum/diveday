@@ -285,7 +285,7 @@ async function readyPageReads(db: AppDb, token: string) {
     data.asksCourseForms ? getCourseFormsForBooking(db, data.shop.id, capability.bookingId) : null,
     packageDivesForBooking(db, {
       shopId: data.shop.id,
-      personId: data.person.id,
+      personId: data.diver.personId,
       bookingId: capability.bookingId,
       timeZone: data.detail.shop.timezone,
     }),

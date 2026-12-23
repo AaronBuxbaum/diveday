@@ -246,7 +246,6 @@ export async function getReadyPageData(
 
   const seat = {
     ...facts,
-    person: { id: row.personId },
     departureCancelled: trip.status !== "scheduled",
     participantType: row.participantType,
     lastDivedBand: row.lastDivedBand,
@@ -263,6 +262,7 @@ export async function getReadyPageData(
   };
   const identityHeld = row.identityUnconfirmedAt !== null;
   const owner = {
+    personId: row.personId,
     rentalFit: toDiverRentalFit(rentalFit),
     // `offerableWelcomeCue`: this page asks before consent; staff surfaces read the consented one.
     welcomeOffer: offerableWelcomeCue({

@@ -485,7 +485,7 @@ async function readFlySafeFollowUps(
     async ({ seat, entries }) => {
       const hours = await readReminderFlySafeHours(db, {
         shop: { id: input.shopId },
-        person: { id: seat.personId },
+        personId: seat.personId,
         participantType: seat.participantType,
         detail: {
           shop: { timezone: trip.shop.timezone },
@@ -831,7 +831,7 @@ export async function sendFlySafeCorrections(
     async (seat) => {
       const hours = await readReminderFlySafeHours(db, {
         shop: { id: shop.id },
-        person: { id: seat.personId },
+        personId: seat.personId,
         participantType: seat.participantType,
         detail: {
           shop: { timezone: shop.timezone },
