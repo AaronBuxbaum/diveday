@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
+import { callable } from "@/test/callable";
+import { record } from "@/test/narrow";
 import { AGENCY_CHECKS } from "./agency-check";
 import {
   dryRunPassed,
@@ -69,7 +71,7 @@ describe("the extension's service worker, asked about itself", () => {
         blocked: ["naui"],
       },
     ]);
-    expect(parseExtensionHello(answers[0] as Record<string, unknown>)?.blocked).toEqual(["naui"]);
+    expect(parseExtensionHello(record(answers[0]))?.blocked).toEqual(["naui"]);
   });
 
   it("refuses a hello that leaves out any of the three lists, but a missing blocked list is empty", () => {
@@ -122,7 +124,7 @@ describe("the extension's service worker, asked about itself", () => {
     };
     vm.createContext(worker);
     vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const padiSession = worker.padiSession as () => Promise<unknown>;
+    const padiSession = callable(worker.padiSession);
     expect(await padiSession()).toEqual({ ok: true, padi: "no_tab" });
     tabs = [{ id: 1, url: "https://pros.padi.com/sign-in?return=%2F" }];
     expect(await padiSession()).toEqual({ ok: true, padi: "signed_out" });
@@ -161,9 +163,9 @@ describe("the extension's service worker, asked about itself", () => {
         tabs: {
           create: async () => {
             // The sample page answers at once, as a filled form would.
-            (worker.answerDryRun as (tabId: number, result: unknown) => void)(
+            callable(worker.answerDryRun)(
               7,
-              (worker.dryRunResult as (result: unknown) => unknown)({
+              callable(worker.dryRunResult)({
                 filled: true,
                 typed: true,
                 submitted: true,
@@ -185,7 +187,7 @@ describe("the extension's service worker, asked about itself", () => {
     };
     vm.createContext(worker);
     vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const dryRun = worker.dryRun as (agency: string) => Promise<Record<string, unknown>>;
+    const dryRun = async (agency: string) => record(await callable(worker.dryRun)(agency));
     expect(await dryRun("ssi")).toMatchObject({ ok: true, filled: true, hostAccess: true });
     expect(await dryRun("naui")).toMatchObject({ ok: true, filled: true, hostAccess: false });
     expect(asked).toEqual([["https://my.divessi.com/*"], ["https://www.naui.org/*"]]);

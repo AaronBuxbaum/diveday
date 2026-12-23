@@ -66,7 +66,7 @@ function released(over: { turnedAway?: boolean }): TripManifest {
       overBoatCapacity: 0,
       notHere: 1,
     },
-  } as TripManifest;
+  };
 }
 
 /**

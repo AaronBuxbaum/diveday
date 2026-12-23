@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
+import { keysOf } from "@/test/keys";
 import {
   AGENCY_CHECKS,
   agencyCheckQuery,
@@ -99,9 +100,9 @@ describe("agencyCheckQuery", () => {
   });
 
   it("only checks agencies that publish a lookup page", () => {
-    for (const agency of Object.keys(AGENCY_CHECKS)) {
+    for (const agency of keysOf(AGENCY_CHECKS)) {
       expect(isCheckableAgency(agency)).toBe(true);
-      const page = AGENCY_VERIFICATION_PAGES[agency as keyof typeof AGENCY_VERIFICATION_PAGES];
+      const page = AGENCY_VERIFICATION_PAGES[agency];
       expect(page).toBeDefined();
     }
   });

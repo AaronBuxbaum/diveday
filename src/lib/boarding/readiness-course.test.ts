@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type {
-  Certification,
-  NitroxCertification,
-  SpecialtyCertification,
-  TripRequirement,
-  WaiverRecord,
-} from "@/db/schema";
+import type { Certification } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness } from "./readiness/calculate";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
@@ -15,47 +11,17 @@ const requirement = aTripRequirement({
   minimumCertificationLevel: "advanced_open_water",
   requiredSpecialties: [],
 });
-const signedWaiver = {
+const signedWaiver = aWaiverRecord({
   status: "completed",
-} as WaiverRecord;
+});
 
 function certification(overrides: Partial<Certification> = {}): Certification {
-  return {
+  return aCertification({
     status: "verified",
     level: "advanced_open_water",
     ...overrides,
-  } as Certification;
+  });
 }
-
-function _specialtyCard(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
-  return {
-    specialty: "deep",
-    status: "verified",
-    ...overrides,
-  } as SpecialtyCertification;
-}
-
-function _nitroxCard(overrides: Partial<NitroxCertification> = {}): NitroxCertification {
-  return { status: "verified", ...overrides } as NitroxCertification;
-}
-
-/** A trip requirement that also demands a Deep specialty card. */
-const _deepRequirement = aTripRequirement({
-  ...requirement,
-  requiredSpecialties: ["deep"],
-});
-
-/** A trip requirement that demands a verified nitrox card to board. */
-const _nitroxRequirement = aTripRequirement({
-  ...requirement,
-  requiresNitrox: true,
-});
-
-/** A trip requirement that demands payment to board. */
-const _paymentRequirement = aTripRequirement({
-  ...requirement,
-  requiresPayment: true,
-});
 
 describe("calculateReadiness — a course that gets them there", () => {
   const tomorrow = new Date("2026-07-19T16:00:00.000Z");
@@ -209,6 +175,7 @@ describe("calculateReadiness — a course that gets them there", () => {
           certification({
             status: "pending",
             level: "advanced_open_water",
+            identifier: null,
             selfDeclaredAt: new Date("2026-07-17T00:00:00Z"),
           }),
         ],
@@ -263,7 +230,7 @@ describe("calculateReadiness — a course that gets them there", () => {
       calculateReadiness({
         participantType: "diver",
         timezone: "UTC",
-        requirement: { ...requirement, minimumCertificationLevel: "rescue" } as TripRequirement,
+        requirement: aTripRequirement({ ...requirement, minimumCertificationLevel: "rescue" }),
         waiver: signedWaiver,
         certifications: [
           certification({ level: "open_water" }),

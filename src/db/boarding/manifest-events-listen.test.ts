@@ -1,5 +1,6 @@
-import { EventEmitter } from "node:events";
+import { Client } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 import {
   connectAndListen,
   LISTEN_IDLE_CLOSE_MS,
@@ -15,26 +16,31 @@ import {
  * `NotifyClient` docblock in manifest-events.ts for why this is the one thing
  * PGlite (this repo's dev/test database) can never exercise directly.
  */
-class FakeClient extends EventEmitter {
-  queries: string[] = [];
+class FakeClient {
+  readonly client = new Client();
+  queries: unknown[] = [];
   ended = false;
   connectError: Error | null = null;
 
-  async connect(): Promise<void> {
-    if (this.connectError) throw this.connectError;
+  constructor() {
+    vi.spyOn(this.client, "connect").mockImplementation(async () => {
+      if (this.connectError) throw this.connectError;
+    });
+    vi.spyOn(this.client, "query").mockImplementation(async (statement: unknown) => {
+      this.queries.push(statement);
+    });
+    vi.spyOn(this.client, "end").mockImplementation(async () => {
+      this.ended = true;
+    });
   }
 
-  async query(text: string): Promise<void> {
-    this.queries.push(text);
-  }
-
-  async end(): Promise<void> {
-    this.ended = true;
+  emit(event: string, payload: unknown): void {
+    this.client.emit(event, payload);
   }
 }
 
 function asNotifyClient(client: FakeClient): NotifyClient {
-  return client as unknown as NotifyClient;
+  return client.client;
 }
 
 /**
@@ -46,12 +52,8 @@ function asNotifyClient(client: FakeClient): NotifyClient {
  * *second* subscriber, which is exactly the state the idle close is about.
  */
 function resetInstanceState(): void {
-  const global = globalThis as unknown as {
-    divedayManifestListeners?: unknown;
-    divedayManifestListen?: unknown;
-  };
-  global.divedayManifestListeners = undefined;
-  global.divedayManifestListen = undefined;
+  globalThis.divedayManifestListeners = undefined;
+  globalThis.divedayManifestListen = undefined;
 }
 
 /**
@@ -71,9 +73,7 @@ function captureLogLines() {
       for (const spy of spies) spy.mockRestore();
     },
     events: () =>
-      spies
-        .flatMap((spy) => spy.mock.calls as unknown[][])
-        .map((call) => JSON.parse(String(call[0])) as Record<string, unknown>),
+      spies.flatMap((spy) => spy.mock.calls).map((call) => record(JSON.parse(String(call[0])))),
   };
 }
 
@@ -163,7 +163,7 @@ describe("connectAndListen", () => {
   it("reconnects with backoff when the connection errors after connecting", async () => {
     const clients = [new FakeClient(), new FakeClient()];
     let created = 0;
-    const createClient = () => asNotifyClient(clients[created++] as FakeClient);
+    const createClient = () => asNotifyClient(clients[created++]);
 
     await connectAndListen(2000, createClient);
     expect(clients[0]?.queries).toEqual(["LISTEN manifest_events"]);
@@ -179,7 +179,7 @@ describe("connectAndListen", () => {
   it("resets the backoff to the base delay after a successful LISTEN, not the escalated one it started at", async () => {
     const clients = [new FakeClient(), new FakeClient()];
     let created = 0;
-    const createClient = () => asNotifyClient(clients[created++] as FakeClient);
+    const createClient = () => asNotifyClient(clients[created++]);
 
     // Simulate arriving here after several escalations (e.g. 16s) rather
     // than fresh at the base delay.
@@ -200,7 +200,7 @@ describe("connectAndListen", () => {
     const succeeding = new FakeClient();
     const clients = [failing, succeeding];
     let created = 0;
-    const createClient = () => asNotifyClient(clients[created++] as FakeClient);
+    const createClient = () => asNotifyClient(clients[created++]);
 
     await connectAndListen(2000, createClient);
     expect(created).toBe(1);
@@ -221,7 +221,7 @@ describe("connectAndListen", () => {
     const clients = [refused, succeeding];
     let created = 0;
 
-    await connectAndListen(2000, () => asNotifyClient(clients[created++] as FakeClient));
+    await connectAndListen(2000, () => asNotifyClient(clients[created++]));
 
     expect(quiet.events()).toContainEqual(
       expect.objectContaining({
@@ -293,7 +293,7 @@ describe("the shared LISTEN connection's lifetime", () => {
   it("keeps the connection when a viewer reconnects inside the idle window", async () => {
     const clients = [new FakeClient(), new FakeClient()];
     let created = 0;
-    await connectAndListen(2000, () => asNotifyClient(clients[created++] as FakeClient));
+    await connectAndListen(2000, () => asNotifyClient(clients[created++]));
 
     const unsubscribe = subscribeManifestEvents("shop-a", "trip-1", () => {});
     unsubscribe();
@@ -369,7 +369,7 @@ describe("the shared LISTEN connection's lifetime", () => {
   it("re-opens on the next subscriber after an idle close", async () => {
     const clients = [new FakeClient(), new FakeClient()];
     let created = 0;
-    const createClient = () => asNotifyClient(clients[created++] as FakeClient);
+    const createClient = () => asNotifyClient(clients[created++]);
 
     await connectAndListen(2000, createClient);
     subscribeManifestEvents("shop-a", "trip-1", () => {})();

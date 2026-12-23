@@ -142,7 +142,7 @@ describe("the mixed-training depth check on the offline Deck", () => {
 
 describe("what the other phones know", () => {
   const { t } = controls();
-  const marked = (syncStatus: "pending" | "synced") => {
+  const marked = (syncStatus: "pending" | "applied") => {
     const copy = savedCopy();
     copy.events = [
       {
@@ -156,7 +156,7 @@ describe("what the other phones know", () => {
         occurredAt: copy.snapshot.savedAt,
         syncStatus,
       },
-    ] as typeof copy.events;
+    ];
     const view = offlineTripView(withSavedEnvelope(copy), "departure");
     if (!view) throw new Error("the fixture carries a manifest");
     return view;
@@ -179,7 +179,7 @@ describe("what the other phones know", () => {
   });
 
   it("says nothing once every mark has been sent", () => {
-    const { container } = render(<OtherPhonesLater view={marked("synced")} t={t} />);
+    const { container } = render(<OtherPhonesLater view={marked("applied")} t={t} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

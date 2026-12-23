@@ -13,6 +13,10 @@ import {
 } from "@/lib/boarding/readiness";
 import { decideCourseAdmission } from "@/lib/training/course-admission";
 import type { TrainingDiveCourse, TrainingDiveReach } from "@/lib/training/training-mark";
+import { aCertification } from "@/test/cards";
+import { keysOf } from "@/test/keys";
+import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { PARTICIPANT_TYPES, type ParticipantType } from "./participant-types";
 import { decideTripAdmission, type SelfDeclaration } from "./trip-admission";
 
@@ -21,39 +25,35 @@ const COURSE_DATE = "2031-08-02";
 const SIGNED_AT = new Date("2031-07-01T09:00:00.000Z");
 const FINISHES_BEFORE_THE_TRIP = new Date("2031-07-20T16:00:00.000Z");
 
-function* everyCell<T extends Record<string, readonly unknown[]>>(
-  axes: T,
-): Generator<{ [K in keyof T]: T[K][number] }> {
-  const names = Object.keys(axes) as (keyof T)[];
-  const at = names.map(() => 0);
-  if (names.some((name) => axes[name]?.length === 0)) return;
-  while (true) {
-    yield Object.fromEntries(names.map((name, index) => [name, axes[name]?.[at[index] ?? 0]])) as {
-      [K in keyof T]: T[K][number];
-    };
-    let carry = names.length - 1;
-    while (carry >= 0) {
-      const name = names[carry] as keyof T;
-      at[carry] = (at[carry] ?? 0) + 1;
-      if ((at[carry] ?? 0) < (axes[name]?.length ?? 0)) break;
-      at[carry] = 0;
-      carry -= 1;
-    }
-    if (carry < 0) return;
+class Grid<Cell extends object> {
+  constructor(private readonly cells: () => Iterable<Cell>) {}
+
+  by<Axis extends object>(axis: readonly Axis[]): Grid<Cell & Axis> {
+    const { cells } = this;
+    return new Grid(function* () {
+      for (const cell of cells()) for (const step of axis) yield { ...cell, ...step };
+    });
+  }
+
+  [Symbol.iterator](): Iterator<Cell> {
+    return this.cells()[Symbol.iterator]();
   }
 }
+
+const everyCell = new Grid(() => [{}]);
+const BOTH = [false, true];
 
 const levelCard = (
   level: CertificationLevel,
   status: "verified" | "pending",
   shape: { identifier?: string | null; selfDeclaredAt?: Date | null } = {},
 ): Certification =>
-  ({
+  aCertification({
     level,
     status,
     identifier: shape.identifier ?? null,
     selfDeclaredAt: shape.selfDeclaredAt ?? null,
-  }) as Certification;
+  });
 
 const LEVEL_CARDS: Record<string, readonly Certification[]> = {
   none: [],
@@ -72,14 +72,11 @@ const LEVEL_CARDS: Record<string, readonly Certification[]> = {
 };
 
 const deepCard = (shape: Partial<SpecialtyCertification>): SpecialtyCertification =>
-  ({
+  aSpecialtyCertification({
     specialty: "deep",
     status: "verified",
-    importedAt: null,
-    reviewedAt: null,
-    selfDeclaredAt: null,
     ...shape,
-  }) as SpecialtyCertification;
+  });
 
 const DEEP_CARDS: Record<string, readonly SpecialtyCertification[]> = {
   none: [],
@@ -90,8 +87,10 @@ const DEEP_CARDS: Record<string, readonly SpecialtyCertification[]> = {
 
 const NITROX_CARDS: Record<string, readonly NitroxCertification[]> = {
   none: [],
-  sighted: [{ status: "verified", selfDeclaredAt: null } as NitroxCertification],
-  "ticked on a form": [{ status: "pending", selfDeclaredAt: SIGNED_AT } as NitroxCertification],
+  sighted: [aNitroxCertification({ status: "verified", selfDeclaredAt: null })],
+  "ticked on a form": [
+    aNitroxCertification({ status: "pending", identifier: null, selfDeclaredAt: SIGNED_AT }),
+  ],
 };
 
 const DECLARED: Record<string, SelfDeclaration | undefined> = {
@@ -107,13 +106,18 @@ type Demand = {
   requiresNitrox: boolean;
 };
 
+const SPECIALTY_SETS: ("deep" | "wreck")[][] = [[], ["deep"]];
+
 const TRIP_DEMANDS: readonly (Demand & { minimumCertificationIsDefault: boolean })[] = [
-  ...everyCell({
-    minimumCertificationLevel: [null, "open_water", "advanced_open_water"] as const,
-    requiredSpecialties: [[], ["deep"]] as ("deep" | "wreck")[][],
-    requiresNitrox: [false, true],
-    minimumCertificationIsDefault: [false, true],
-  }),
+  ...everyCell
+    .by(
+      ([null, "open_water", "advanced_open_water"] as const).map((minimumCertificationLevel) => ({
+        minimumCertificationLevel,
+      })),
+    )
+    .by(SPECIALTY_SETS.map((requiredSpecialties) => ({ requiredSpecialties })))
+    .by(BOTH.map((requiresNitrox) => ({ requiresNitrox })))
+    .by(BOTH.map((minimumCertificationIsDefault) => ({ minimumCertificationIsDefault }))),
 ];
 
 const SITE_DEMANDS: readonly (SiteCertRequirement | null)[] = [
@@ -144,27 +148,27 @@ const SIGNED = { status: "completed", signedAt: SIGNED_AT, completedAt: SIGNED_A
 
 const WAIVERS: Record<string, WaiverRecord | null> = {
   none: null,
-  "sent, unsigned": { status: "pending" } as WaiverRecord,
-  "signed alone": { ...SIGNED, guardianSignedAt: null } as WaiverRecord,
-  "signed with a guardian": { ...SIGNED, guardianSignedAt: SIGNED_AT } as WaiverRecord,
-  "medical referral open": {
+  "sent, unsigned": aWaiverRecord({ status: "pending" }),
+  "signed alone": aWaiverRecord({ ...SIGNED, guardianSignedAt: null }),
+  "signed with a guardian": aWaiverRecord({ ...SIGNED, guardianSignedAt: SIGNED_AT }),
+  "medical referral open": aWaiverRecord({
     status: "medical_review",
     signedAt: SIGNED_AT,
     medicalClearedAt: null,
     medicalClearanceDeclinedAt: null,
-  } as WaiverRecord,
-  "physician said no": {
+  }),
+  "physician said no": aWaiverRecord({
     status: "medical_review",
     signedAt: SIGNED_AT,
     medicalClearedAt: null,
     medicalClearanceDeclinedAt: SIGNED_AT,
-  } as WaiverRecord,
-  "physician cleared": {
+  }),
+  "physician cleared": aWaiverRecord({
     status: "medical_review",
     signedAt: SIGNED_AT,
     medicalClearedAt: SIGNED_AT,
     medicalClearanceDeclinedAt: null,
-  } as WaiverRecord,
+  }),
 };
 
 const AGE_BANDS: Record<string, string | null> = {
@@ -207,17 +211,16 @@ function record(tally: Tally, cleared: boolean, admitted: boolean, cell: object)
 
 function walkTheCardGrid() {
   const tally = tallied();
-  for (const cell of everyCell({
-    participantType: PARTICIPANT_TYPES,
-    trip: [null, ...TRIP_DEMANDS],
-    site: SITE_DEMANDS,
-    levelCards: Object.keys(LEVEL_CARDS),
-    deepCards: Object.keys(DEEP_CARDS),
-    nitroxCards: Object.keys(NITROX_CARDS),
-    declared: Object.keys(DECLARED),
-    inTrainingToAdvanced: [false, true],
-    mark: TRAINING_MARKS,
-  })) {
+  for (const cell of everyCell
+    .by(PARTICIPANT_TYPES.map((participantType) => ({ participantType })))
+    .by([null, ...TRIP_DEMANDS].map((trip) => ({ trip })))
+    .by(SITE_DEMANDS.map((site) => ({ site })))
+    .by(Object.keys(LEVEL_CARDS).map((levelCards) => ({ levelCards })))
+    .by(Object.keys(DEEP_CARDS).map((deepCards) => ({ deepCards })))
+    .by(Object.keys(NITROX_CARDS).map((nitroxCards) => ({ nitroxCards })))
+    .by(Object.keys(DECLARED).map((declared) => ({ declared })))
+    .by(BOTH.map((inTrainingToAdvanced) => ({ inTrainingToAdvanced })))
+    .by(TRAINING_MARKS.map((mark) => ({ mark })))) {
     const certifications = LEVEL_CARDS[cell.levelCards] ?? [];
     const specialtyCertifications = DEEP_CARDS[cell.deepCards] ?? [];
     const nitroxCertifications = NITROX_CARDS[cell.nitroxCards] ?? [];
@@ -305,20 +308,23 @@ function admittedByTheSale(cell: {
 
 function walkThePersonGrid() {
   const tally = tallied();
-  for (const cell of everyCell({
-    participantType: PARTICIPANT_TYPES,
-    actor: ["public", "staff"] as const,
-    course: Object.keys(COURSES) as (keyof typeof COURSES)[],
-    tripLevel: [null, "open_water"] as const,
-    levelCards: ["none", "open water, sighted", "advanced, number awaiting the agency"],
-    ageBand: Object.keys(AGE_BANDS),
-    minorDeclared: [false, true],
-    waiver: Object.keys(WAIVERS),
-    requiresWaiver: [false, true],
-    payment: ["unpaid", "deposit_paid", "refunded"] as const,
-    requiresPayment: [false, true],
-    identityUnconfirmed: [false, true],
-  })) {
+  for (const cell of everyCell
+    .by(PARTICIPANT_TYPES.map((participantType) => ({ participantType })))
+    .by((["public", "staff"] as const).map((actor) => ({ actor })))
+    .by(keysOf(COURSES).map((course) => ({ course })))
+    .by(([null, "open_water"] as const).map((tripLevel) => ({ tripLevel })))
+    .by(
+      (["none", "open water, sighted", "advanced, number awaiting the agency"] as const).map(
+        (levelCards) => ({ levelCards }),
+      ),
+    )
+    .by(Object.keys(AGE_BANDS).map((ageBand) => ({ ageBand })))
+    .by(BOTH.map((minorDeclared) => ({ minorDeclared })))
+    .by(Object.keys(WAIVERS).map((waiver) => ({ waiver })))
+    .by(BOTH.map((requiresWaiver) => ({ requiresWaiver })))
+    .by((["unpaid", "deposit_paid", "refunded"] as const).map((payment) => ({ payment })))
+    .by(BOTH.map((requiresPayment) => ({ requiresPayment })))
+    .by(BOTH.map((identityUnconfirmed) => ({ identityUnconfirmed })))) {
     const course = COURSES[cell.course];
     const dateOfBirth = AGE_BANDS[cell.ageBand] ?? null;
     const readiness = calculateReadiness({

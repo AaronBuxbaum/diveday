@@ -9,7 +9,7 @@ import { serializeManifests } from "./offline-manifests";
 
 it("omits photos from both confirmed and held seats in the offline copy", () => {
   const photo = "/api/person-photos/private-asset";
-  const diver = {
+  const diver: TripManifest["divers"][number] = {
     ...SOLD_AS_DIVER,
     bookingId: "confirmed",
     fullName: "Diver",
@@ -23,8 +23,8 @@ it("omits photos from both confirmed and held seats in the offline copy", () => 
     checkedIn: false,
     rollCall: undefined,
     buddyAlert: null,
-  } as TripManifest["divers"][number];
-  const manifest = {
+  };
+  const manifest: TripManifest = {
     trip: {
       ...MANIFEST_TRIP_FACTS,
       id: "trip",
@@ -65,7 +65,7 @@ it("omits photos from both confirmed and held seats in the offline copy", () => 
       overBoatCapacity: 0,
       notHere: 0,
     },
-  } as TripManifest;
+  };
   const payload = serializeManifests({
     manifests: [manifest],
     shop: {

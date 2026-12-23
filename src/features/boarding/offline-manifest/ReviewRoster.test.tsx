@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
@@ -27,7 +28,7 @@ function roster(checkpoint: "departure" | "after_dive_1", crewPersonId?: string)
     occurredAt: "2026-08-01T13:00:00.000Z",
     recordedByName: "Sal",
   };
-  const event = {
+  const event: OfflineRollCallEvent = {
     clientEventId: "event-1",
     snapshotId: "snap-trip-1",
     snapshotSavedAt: "2026-08-01T12:00:00.000Z",
@@ -37,7 +38,7 @@ function roster(checkpoint: "departure" | "after_dive_1", crewPersonId?: string)
     occurredAt: "2026-08-01T13:00:00.000Z",
     syncStatus: "pending",
     ...(crewPersonId ? { crewPersonId } : { bookingId: "b-priya" }),
-  } as OfflineRollCallEvent;
+  };
   return render(
     <ReviewRoster current={current} manifest={manifest} event={event} controls={controls()} />,
   );

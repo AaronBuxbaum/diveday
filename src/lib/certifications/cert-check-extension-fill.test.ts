@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
+
 import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { callable } from "@/test/callable";
+import { loadExtensionScripts } from "@/test/extension-scripts";
+import { instance, record } from "@/test/narrow";
 
 /**
  * The extension's form filler (`extension/fill.js`), on stand-in forms. The
@@ -9,34 +13,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * what it can name, and when a box the lookup needs is missing it submits
  * nothing.
  */
-/** The extension's scripts are classic scripts, not modules: loading one sets its globals. */
-async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
-}
-await loadExtensionScript("protocol.js");
-await loadExtensionScript("fill-ssi.js");
-await loadExtensionScript("fill.js");
-await loadExtensionScript("agencies.js");
-const extension = (
-  globalThis as unknown as {
-    DiveDayCertCheck: {
-      fillAgencyForm: (
-        query: unknown,
-        spec: unknown,
-        signInPath?: string,
-      ) => { ok: true } | { ok: false; missing: string[] };
-      fillSsiManualForm: (query: unknown, sample?: boolean) => boolean;
-      pageAsksToSignIn: (signInPath?: string) => boolean;
-      AGENCIES: Record<string, unknown>;
-      ELEARNING: Record<string, unknown>;
-      SIGN_IN_PATH: string;
-    };
-  }
-).DiveDayCertCheck;
-const { AGENCIES, ELEARNING, SIGN_IN_PATH } = extension;
+const extension = await loadExtensionScripts(
+  "protocol.js",
+  "fill-ssi.js",
+  "fill.js",
+  "agencies.js",
+);
+const { SIGN_IN_PATH } = extension;
+const fillSsiManualForm = callable(extension.fillSsiManualForm);
+const AGENCIES = record(extension.AGENCIES);
+const ELEARNING = record(extension.ELEARNING);
 /** The filler as the service worker calls it, with the sign-in rule from protocol.js. */
 const fillAgencyForm = (query: unknown, spec: unknown) =>
-  extension.fillAgencyForm(query, spec, SIGN_IN_PATH);
+  record(callable(extension.fillAgencyForm)(query, spec, SIGN_IN_PATH));
 
 const lena = {
   firstName: "Lena",
@@ -54,7 +43,9 @@ function submitted() {
 }
 
 function value(selector: string) {
-  return (document.querySelector(selector) as HTMLInputElement | HTMLSelectElement).value;
+  const box = document.querySelector(selector);
+  if (box instanceof HTMLInputElement || box instanceof HTMLSelectElement) return box.value;
+  throw new Error(`no input or select at ${selector}`);
 }
 
 beforeEach(() => {
@@ -69,12 +60,12 @@ describe("fillAgencyForm", () => {
       <label for="last">Last Name</label><input id="last"><label for="dob">Birthday</label><input id="dob" type="date">
       <button type="submit">Submit Search</button></div></form>`;
     const onSubmit = submitted();
-    const terms = document.querySelector("#terms") as HTMLInputElement;
-    const details = document.querySelector("#details") as HTMLElement;
+    const terms = instance(document.querySelector("#terms"), HTMLInputElement);
+    const details = instance(document.querySelector("#details"), HTMLElement);
     terms.addEventListener("change", () => {
       details.style.display = terms.checked ? "block" : "none";
     });
-    expect(extension.fillSsiManualForm(lena, true)).toBe(true);
+    expect(fillSsiManualForm(lena, true)).toBe(true);
     expect(terms.checked).toBe(false);
     expect(value("#first")).toBe("");
     terms.click();
@@ -88,9 +79,9 @@ describe("fillAgencyForm", () => {
     document.body.innerHTML = `<form><div id="details" style="display:none">
       <label>First Name<input id="first"></label><label>Last Name<input id="last"></label>
       <label>Birthday<input id="dob" type="date"></label></div></form>`;
-    expect(extension.fillSsiManualForm(lena, true)).toBe(true);
-    (document.querySelector("#first") as HTMLInputElement).value = "Elena";
-    (document.querySelector("#details") as HTMLElement).style.display = "block";
+    expect(fillSsiManualForm(lena, true)).toBe(true);
+    instance(document.querySelector("#first"), HTMLInputElement).value = "Elena";
+    instance(document.querySelector("#details"), HTMLElement).style.display = "block";
     await Promise.resolve();
     expect(value("#first")).toBe("Elena");
     expect(value("#last")).toBe("");
@@ -101,12 +92,12 @@ describe("fillAgencyForm", () => {
     document.body.innerHTML = `<form>
       <label>First Name<input id="first"></label><label>Last Name<input id="last"></label>
       <div id="date" style="display:none"><label>Birthday<input id="dob" type="date"></label></div></form>`;
-    expect(extension.fillSsiManualForm(lena, true)).toBe(true);
+    expect(fillSsiManualForm(lena, true)).toBe(true);
     expect(value("#first")).toBe("");
-    const first = document.querySelector("#first") as HTMLInputElement;
+    const first = instance(document.querySelector("#first"), HTMLInputElement);
     first.value = "Elena";
     first.dispatchEvent(new Event("input", { bubbles: true }));
-    (document.querySelector("#date") as HTMLElement).style.display = "block";
+    instance(document.querySelector("#date"), HTMLElement).style.display = "block";
     await Promise.resolve();
     expect(value("#first")).toBe("Elena");
     expect(value("#last")).toBe("");
@@ -116,7 +107,7 @@ describe("fillAgencyForm", () => {
   it("does not mix names with an SSI Master ID already in the form", () => {
     document.body.innerHTML = `<form><label>First Name<input id="first"></label><label>Last Name<input id="last"></label>
       <input id="verify-mid" type="number" value="123456"><label>Birthday<input id="dob" type="date"></label></form>`;
-    expect(extension.fillSsiManualForm(lena, true)).toBe(true);
+    expect(fillSsiManualForm(lena, true)).toBe(true);
     expect(value("#first")).toBe("");
     expect(value("#last")).toBe("");
     expect(value("#dob")).toBe("");
@@ -127,9 +118,9 @@ describe("fillAgencyForm", () => {
     try {
       document.body.innerHTML = `<form><div id="details" style="display:none">
         <label>First Name<input id="first"></label><label>Last Name<input id="last"></label></div></form>`;
-      expect(extension.fillSsiManualForm(lena, true)).toBe(true);
+      expect(fillSsiManualForm(lena, true)).toBe(true);
       vi.advanceTimersByTime(120_000);
-      (document.querySelector("#details") as HTMLElement).style.display = "block";
+      instance(document.querySelector("#details"), HTMLElement).style.display = "block";
       await Promise.resolve();
       expect(value("#first")).toBe("");
       expect(value("#last")).toBe("");
@@ -145,18 +136,18 @@ describe("fillAgencyForm", () => {
         <label for="birthday">Birthday</label><input id="birthday" type="date">
         <button type="submit">Submit Search</button></form>`;
     const onSubmit = submitted();
-    expect(extension.fillSsiManualForm(lena, true)).toBe(true);
+    expect(fillSsiManualForm(lena, true)).toBe(true);
     expect(value("#first")).toBe("Lena");
     expect(value("#last")).toBe("Ortiz");
     expect(value("#birthday")).toBe("1990-04-12");
-    expect((document.querySelector("#terms") as HTMLInputElement).checked).toBe(false);
+    expect(instance(document.querySelector("#terms"), HTMLInputElement).checked).toBe(false);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("leaves SSI untouched when an expected field is ambiguous", () => {
     document.body.innerHTML = `<form><label>First Name<input></label><label>First Name<input></label>
       <label>Last Name<input></label><label>Birthday<input type="date"></label><button>Search</button></form>`;
-    expect(extension.fillSsiManualForm(lena, true)).toBe(true);
+    expect(fillSsiManualForm(lena, true)).toBe(true);
     expect(Array.from(document.querySelectorAll("input")).every((box) => box.value === "")).toBe(
       true,
     );
@@ -164,14 +155,14 @@ describe("fillAgencyForm", () => {
 
   it("never fills a page outside SSI's lookup, even if its form looks right", () => {
     document.body.innerHTML = `<form><label>First Name<input id="first"></label><label>Last Name<input id="last"></label><button>Search</button></form>`;
-    expect(extension.fillSsiManualForm(lena)).toBe(false);
+    expect(fillSsiManualForm(lena)).toBe(false);
     expect(value("#first")).toBe("");
     expect(value("#last")).toBe("");
   });
 
   it("fills names when no birthday is known", () => {
     document.body.innerHTML = `<form><label>First Name<input id="first"></label><label>Last Name<input id="last"></label><button>Search</button></form>`;
-    expect(extension.fillSsiManualForm({ ...lena, birthDate: null }, true)).toBe(true);
+    expect(fillSsiManualForm({ ...lena, birthDate: null }, true)).toBe(true);
     expect(value("#first")).toBe("Lena");
     expect(value("#last")).toBe("Ortiz");
   });
@@ -224,7 +215,7 @@ describe("fillAgencyForm", () => {
           <button type="submit">Search</button>
         </form>
         ${elsewhere.includes("newsletter") ? elsewhere : ""}`;
-      const form = document.getElementById("lookup") as HTMLFormElement;
+      const form = instance(document.getElementById("lookup"), HTMLFormElement);
       const onSubmit = vi.fn((event: Event) => event.preventDefault());
       form.addEventListener("submit", onSubmit);
       expect(
@@ -536,7 +527,7 @@ describe("fillAgencyForm on PADI DiveChek", () => {
     document.getElementById("go")?.addEventListener("click", go);
     const filled = fillAgencyForm(lena, divechek);
     expect(filled.ok).toBe(false);
-    expect((filled as { missing: string[] }).missing.length).toBeGreaterThan(0);
+    expect(filled.missing).toEqual(expect.arrayContaining([expect.any(String)]));
     for (const box of document.querySelectorAll("input")) expect(box.value).toBe("");
     expect(go).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -785,7 +776,7 @@ describe("fillAgencyForm on PADI DiveChek", () => {
         <input aria-label="First Name"><input aria-label="Last Name">
         <input aria-label="Date of Birth"><button>Search</button>
       </form>`;
-    expect(extension.fillAgencyForm(lena, divechek)).toEqual({
+    expect(callable(extension.fillAgencyForm)(lena, divechek)).toEqual({
       ok: false,
       missing: ["signedIn"],
     });
@@ -840,7 +831,7 @@ describe("fillAgencyForm on PADI eLearning", () => {
 });
 
 describe("pageAsksToSignIn", () => {
-  const { pageAsksToSignIn } = extension;
+  const pageAsksToSignIn = callable(extension.pageAsksToSignIn);
 
   it("reads a password box on the page as a sign-in", () => {
     document.body.innerHTML = `<form><input type="password" aria-label="Password"></form>`;

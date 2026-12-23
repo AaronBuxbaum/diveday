@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Certification, TripRequirement, WaiverRecord } from "@/db/schema";
+import type { Certification } from "@/db/schema";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
+import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness } from "./readiness/calculate";
 
 /** A marked training dive's level; the rest of readiness is in `readiness.test.ts`. */
@@ -15,12 +17,12 @@ const deepRequirement = aTripRequirement({
   ...requirement,
   requiredSpecialties: ["deep"],
 });
-const signedWaiver = {
+const signedWaiver = aWaiverRecord({
   status: "completed",
-} as WaiverRecord;
+});
 
 function certification(overrides: Partial<Certification> = {}): Certification {
-  return { status: "verified", level: "advanced_open_water", ...overrides } as Certification;
+  return aCertification({ status: "verified", level: "advanced_open_water", ...overrides });
 }
 
 const aow: TrainingDiveCourse = {
@@ -94,7 +96,7 @@ describe("calculateReadiness — a marked training dive's level (issue #2731)", 
     expect(
       codes({
         ...base,
-        requirement: { ...deepRequirement, requiresNitrox: true } as TripRequirement,
+        requirement: aTripRequirement({ ...deepRequirement, requiresNitrox: true }),
         trainingDive: aow,
       }),
     ).toEqual(["specialty_missing", "nitrox_missing"]);

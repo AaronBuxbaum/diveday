@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TodayActionKind } from "@/lib/day/today-kinds";
+import { keysOf } from "@/test/keys";
 import { ROLL_CALL_GAPS, type RollCallGapReason } from "./roll-call-gaps";
 
 const MATRIX: Record<
@@ -14,7 +15,7 @@ const MATRIX: Record<
   no_roll_call: { todayKind: "roll_call_not_started", personMayBeInWater: false },
 };
 
-const REASONS = Object.keys(MATRIX) as RollCallGapReason[];
+const REASONS = keysOf(MATRIX);
 
 describe("what every roll-call gap means", () => {
   it("has a row for every reason and a reason for every row", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { overriddenReferral, shopWaiverStanding } from "./waivers";
 
 type TestWaiver = NonNullable<Parameters<typeof overriddenReferral>[0]>;
@@ -12,7 +13,7 @@ const [heartId] = RSTC_QUESTIONNAIRE.questions
 
 function completedWaiver(overrides: Partial<TestWaiver> = {}): TestWaiver {
   const signedAt = new Date(SIGN_NOW.getTime() - 60_000);
-  return {
+  return aWaiverRecord({
     id: "record-1",
     bookingId: "booking-1",
     personId: "person-1",
@@ -22,10 +23,9 @@ function completedWaiver(overrides: Partial<TestWaiver> = {}): TestWaiver {
     signedAt,
     completedAt: signedAt,
     supersededAt: null,
-    expiresAt: new Date(SIGN_NOW.getTime() - 30_000),
     createdAt: new Date(SIGN_NOW.getTime() - 120_000),
     ...overrides,
-  } as TestWaiver;
+  });
 }
 
 describe("medical referral warnings use the shop-local calendar", () => {

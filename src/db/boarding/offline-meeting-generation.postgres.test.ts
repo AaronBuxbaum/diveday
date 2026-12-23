@@ -1,8 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import type { AppDb } from "@/db/client";
 import "@/test/harness";
 import { moveBooking } from "@/db/bookings/bookings";
-import type { AppDb } from "@/db/client";
 import {
   bookings,
   peopleWithRemoved,
@@ -130,7 +130,7 @@ describePostgres("offline meeting generation", () => {
         .from(tripsWithDeleted)
         .where(eq(tripsWithDeleted.id, trip.id));
       expect(row).toHaveProperty("offlineMeetingGeneration");
-      return (row as typeof row & { offlineMeetingGeneration: number }).offlineMeetingGeneration;
+      return row.offlineMeetingGeneration;
     };
     const initial = await generation();
     // A generation is a fingerprint: every material change draws a number never seen before, and
@@ -226,8 +226,7 @@ describePostgres("offline seat assignment generation", () => {
     const generation = async () => {
       const [row] = await pg.db.select().from(bookings).where(eq(bookings.id, subject.booking.id));
       expect(row).toHaveProperty("offlineAssignmentGeneration");
-      return (row as typeof row & { offlineAssignmentGeneration: number })
-        .offlineAssignmentGeneration;
+      return row.offlineAssignmentGeneration;
     };
     const initial = await generation();
     const seen = new Set([initial]);

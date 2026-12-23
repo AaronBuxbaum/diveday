@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { controls } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { RollCallRowState } from "@/lib/boarding/manifests";
 import type { OfflineRollCallResult } from "@/lib/boarding/offline-manifests";
+import { instance } from "@/test/narrow";
 import { RollCallException } from "./RollCallException";
 
 afterEach(cleanup);
@@ -214,7 +215,7 @@ describe("how a missing mark comes back off", () => {
 
   it("retracts this device's own missing mark on a re-tap", () => {
     const ctx = exception({ rowState: missing, state: mark(true), isDeparture: false });
-    fireEvent.click(markButton() as HTMLButtonElement);
+    fireEvent.click(instance(markButton(), HTMLButtonElement));
     expect(ctx.record).toHaveBeenCalledWith(
       { bookingId: "b-priya" },
       { status: "cleared", retractsClientEventId: "queued-mark" },
@@ -224,7 +225,7 @@ describe("how a missing mark comes back off", () => {
 
   it("sends a positive sighting, never a retraction, from the sighting control", () => {
     const ctx = exception({ rowState: missing, state: mark(true), isDeparture: false });
-    fireEvent.click(sighting() as HTMLButtonElement);
+    fireEvent.click(instance(sighting(), HTMLButtonElement));
     expect(ctx.record).toHaveBeenCalledWith(
       { bookingId: "b-priya" },
       { status: "boarded" },
@@ -237,10 +238,9 @@ describe("the sentence about a missing person", () => {
   it("is offered after a dive while nothing is recorded, and keeps the draft", () => {
     const ctx = exception({ isDeparture: false, drafts: { "b-priya": "Seen at the stern" } });
     expect(noteBox()).toHaveValue("Seen at the stern");
-    fireEvent.change(noteBox() as HTMLElement, { target: { value: "Seen at the bow" } });
-    const update = vi.mocked(ctx.setNoteDrafts).mock.calls[0][0] as (
-      drafts: Record<string, string>,
-    ) => Record<string, string>;
+    fireEvent.change(instance(noteBox(), HTMLElement), { target: { value: "Seen at the bow" } });
+    const update = vi.mocked(ctx.setNoteDrafts).mock.calls[0][0];
+    if (typeof update !== "function") throw new Error("the draft was not merged");
     expect(update({ other: "kept" })).toEqual({ other: "kept", "b-priya": "Seen at the bow" });
   });
 

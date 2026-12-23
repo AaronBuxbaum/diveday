@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -8,24 +9,24 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
-import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { anOfflineRollCallEvent } from "@/test/offline-manifest";
+import type { useCrossShopPurge } from "./use-cross-shop-purge";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures.test-support";
 
 beforeEach(() => navigateTo("/offline-manifest"));
-const tenant = vi.hoisted(() => ({
-  slug: "blue-mantis" as string | null,
-  setVerified: (_slug: string | null) => {},
-}));
-const purgeState = vi.hoisted(() => ({
-  latest: null as null | {
-    onTenantVerified: (slug: string) => void;
-    onTripPurged: () => void;
-    dispatchSaved: (action: { type: "gone"; tenant: string; removedForOtherShop?: true }) => void;
-  },
+const tenant = vi.hoisted(
+  (): { slug: string | null; setVerified: (slug: string | null) => void } => ({
+    slug: "blue-mantis",
+    setVerified: () => {},
+  }),
+);
+type PurgeOptions = Parameters<typeof useCrossShopPurge>[0];
+const purgeState = vi.hoisted((): { latest: PurgeOptions | null } => ({
+  latest: null,
 }));
 
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
@@ -40,8 +41,8 @@ vi.mock("@/features/boarding/offline", async (importOriginal) => {
   };
 });
 vi.mock("./use-cross-shop-purge", () => ({
-  useCrossShopPurge: (options: typeof purgeState.latest) => {
-    if (options) purgeState.latest = options;
+  useCrossShopPurge: (options: PurgeOptions) => {
+    purgeState.latest = options;
   },
 }));
 vi.mock("./use-offline-tenant", () => {
@@ -68,7 +69,7 @@ vi.mock("./use-offline-tenant", () => {
 const list = vi.mocked(listOfflineManifests);
 const load = vi.mocked(loadOfflineManifest);
 const readDiscarded = vi.mocked(readDiscardedOfflineRecords);
-const t = ((key: string) => key) as unknown as OfflineManifestTranslator;
+const t = offlineManifestTranslator("en-US");
 
 class TestBroadcastChannel {
   static channels: TestBroadcastChannel[] = [];
@@ -240,7 +241,7 @@ describe("selected-trip invalidation", () => {
       status: "checked",
       occurredAt: "2026-08-01T14:31:00.000Z",
     });
-    expect(result.current.message).toBe("shared.offlineManifest.reconcile.singleLoadError");
+    expect(result.current.message).toBe(t("shared.offlineManifest.reconcile.singleLoadError"));
   });
 
   it("settles a cold load when an invalidation supersedes it and the reload fails", async () => {
@@ -286,7 +287,7 @@ describe("selected-trip invalidation", () => {
     await act(async () => rejectReload(new Error("indexeddb unavailable")));
     await waitFor(() => expect(result.current.storeReadFailed).toBe(true));
     expect(result.current.storeRead).toBe(true);
-    expect(result.current.message).toBe("shared.offlineManifest.reconcile.singleLoadError");
+    expect(result.current.message).toBe(t("shared.offlineManifest.reconcile.singleLoadError"));
 
     // The superseded cold read completing late cannot replace the recovery
     // state or restore the note masked when the invalidation arrived.

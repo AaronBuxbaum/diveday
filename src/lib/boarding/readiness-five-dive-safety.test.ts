@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Certification, WaiverRecord } from "@/db/schema";
+import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness } from "./readiness/calculate";
 
-const waiver = {
+const waiver = aWaiverRecord({
   status: "completed",
-} as WaiverRecord;
-const openWater = { status: "verified", level: "open_water" } as Certification;
+});
+const openWater = aCertification({ status: "verified", level: "open_water" });
 const tripRequirement = aTripRequirement({
   requiresWaiver: true,
   minimumCertificationLevel: "advanced_open_water",

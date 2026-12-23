@@ -68,63 +68,63 @@ async function boat(divers = 3, plannedDives = 2) {
 describe("listUnaccountedForByTrip", () => {
   it("holds a seat recorded not back aboard at an after-dive checkpoint", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[1] as string, "after_dive_1", "boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[1], "after_dive_1", "boarded");
     expect(await unaccounted()).toEqual([0]);
   });
 
   it("keeps holding it when nobody has spoken for the seat at the next checkpoint", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
     // The rest of the boat is counted at dive 2; the missing diver is not named, so is not back.
-    await say(bookingIds[1] as string, "after_dive_2", "boarded");
+    await say(bookingIds[1], "after_dive_2", "boarded");
     expect(await unaccounted()).toEqual([0]);
   });
 
   it("lets a later count aboard clear it, and only a later one", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[0] as string, "after_dive_2", "boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_2", "boarded");
     expect(await unaccounted()).toEqual([]);
     // Missing at the later count, counted at the earlier one: the latest word is missing.
-    await say(bookingIds[1] as string, "after_dive_1", "boarded");
-    await say(bookingIds[1] as string, "after_dive_2", "not_boarded");
+    await say(bookingIds[1], "after_dive_1", "boarded");
+    await say(bookingIds[1], "after_dive_2", "not_boarded");
     expect(await unaccounted()).toEqual([1]);
   });
 
   it("is cleared by an observed correction at the same checkpoint", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[0] as string, "after_dive_1", "boarded", undefined, true);
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_1", "boarded", undefined, true);
     expect(await unaccounted()).toEqual([]);
     // And the other way round: a diver counted aboard then found not to be is missing.
-    await say(bookingIds[1] as string, "after_dive_1", "boarded");
-    await say(bookingIds[1] as string, "after_dive_1", "not_boarded", undefined, true);
+    await say(bookingIds[1], "after_dive_1", "boarded");
+    await say(bookingIds[1], "after_dive_1", "not_boarded", undefined, true);
     expect(await unaccounted()).toEqual([1]);
   });
 
   it("is cleared by a retraction of a mis-tapped not-back, and not by the retraction of an older word", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[0] as string, "after_dive_1", "cleared", undefined, true);
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_1", "cleared", undefined, true);
     expect(await unaccounted()).toEqual([]);
     // A retraction at dive 2 drops dive 2 out; the dive 1 word still stands.
-    await say(bookingIds[1] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[1] as string, "after_dive_2", "boarded");
-    await say(bookingIds[1] as string, "after_dive_2", "cleared", undefined, true);
+    await say(bookingIds[1], "after_dive_1", "not_boarded");
+    await say(bookingIds[1], "after_dive_2", "boarded");
+    await say(bookingIds[1], "after_dive_2", "cleared", undefined, true);
     expect(await unaccounted()).toEqual([1]);
   });
 
   it("retains an unobserved opposing report instead of treating its later audit clock as correction", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[0] as string, "after_dive_1", "boarded");
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[0], "after_dive_1", "boarded");
     expect(await unaccounted()).toEqual([0]);
   });
 
   it("never reads the dock: a diver who never left is not missing", async () => {
     const { bookingIds, say, unaccounted } = await boat();
-    await say(bookingIds[0] as string, "departure", "not_boarded");
+    await say(bookingIds[0], "departure", "not_boarded");
     expect(await unaccounted()).toEqual([]);
   });
 
@@ -137,13 +137,13 @@ describe("listUnaccountedForByTrip", () => {
       plannedDives: 1,
       title: "Another boat",
     });
-    await say(bookingIds[0] as string, "after_dive_1", "not_boarded");
-    await say(bookingIds[1] as string, "after_dive_1", "not_boarded");
-    await say(other.bookingIds[0] as string, "after_dive_1", "not_boarded", other.trip.id);
+    await say(bookingIds[0], "after_dive_1", "not_boarded");
+    await say(bookingIds[1], "after_dive_1", "not_boarded");
+    await say(other.bookingIds[0], "after_dive_1", "not_boarded", other.trip.id);
     await db
       .update(bookingsTable)
       .set({ status: "cancelled" })
-      .where(and(eq(bookingsTable.id, bookingIds[1] as string)));
+      .where(and(eq(bookingsTable.id, bookingIds[1])));
     expect(await unaccounted()).toEqual([0]);
 
     const both = await listUnaccountedForByTrip(db, shop.id, [trip.id, other.trip.id]);

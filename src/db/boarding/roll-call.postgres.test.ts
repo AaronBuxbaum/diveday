@@ -12,6 +12,7 @@ import { markBookingNoShow } from "@/features/boarding/no-show";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { nowMs } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
+import { record } from "@/test/narrow";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import {
   departureRollCallForBooking,
@@ -323,10 +324,8 @@ async function rowsCarrying(db: AppDb, clientEventId: string): Promise<number> {
   const result = await db.execute(
     sql`select count(*) as n from roll_call_events where client_event_id = ${clientEventId}`,
   );
-  const rows = Array.isArray(result)
-    ? result
-    : (result as unknown as { rows: Array<{ n: unknown }> }).rows;
-  return Number(rows[0]?.n);
+  const [row] = Array.isArray(result) ? result : result.rows;
+  return Number(record(row).n);
 }
 
 /** Runs `write` twice over: the first parked after its insert, the replay behind it. */

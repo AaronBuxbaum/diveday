@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import type { GuardianSigner } from "@/lib/people/guardian";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { RSTC_QUESTIONNAIRE } from "./medical";
 import { localTypedConsentProvider, namesakeAttestationProvider } from "./signatures";
 import {
@@ -71,10 +72,7 @@ describe("waiver domain rules", () => {
   });
 
   it("reads an unsigned release as awaiting its signature: it has no clock of its own", () => {
-    const record = {
-      status: "pending",
-    } as Parameters<typeof waiverStanding>[0];
-    expect(waiverStanding(record)).toBe("awaiting_signature");
+    expect(waiverStanding(aWaiverRecord({ status: "pending" }))).toBe("awaiting_signature");
   });
 });
 
@@ -142,7 +140,7 @@ describe("effective waiver (sign once per diver)", () => {
   const args = (over: Partial<Parameters<typeof effectiveWaiverForBooking>[0]>) => ({
     bookingWaiver: null,
     personSignedWaivers: [],
-    currentTemplateVersion: 1 as number | null,
+    currentTemplateVersion: 1,
     now: SIGN_NOW,
     ...over,
   });
@@ -178,9 +176,9 @@ describe("effective waiver (sign once per diver)", () => {
   });
 
   it("satisfies a booking whose own link is still pending once a valid release exists", () => {
-    const pending = {
+    const pending = aWaiverRecord({
       status: "pending",
-    } as WaiverRecord;
+    });
     const carried = completedWaiver({ bookingId: "other" });
     const effective = effectiveWaiverForBooking(
       args({ bookingWaiver: pending, personSignedWaivers: [carried] }),
@@ -355,14 +353,12 @@ describe("shop-level waiver standing", () => {
   });
 
   it("reads a clean, current signature as good, with the date it runs out", () => {
-    const record = completedWaiver();
-    const result = status([record]);
+    const signedAt = new Date(SIGN_NOW.getTime() - 60_000);
+    const result = status([completedWaiver({ signedAt, completedAt: signedAt })]);
     expect(result.state).toBe("signed");
     if (result.state !== "signed") throw new Error("unreachable");
-    expect(result.signedAt).toEqual(record.signedAt);
-    expect(result.expiresAt.getTime()).toBe(
-      (record.signedAt as Date).getTime() + WAIVER_SIGNATURE_VALIDITY_MS,
-    );
+    expect(result.signedAt).toEqual(signedAt);
+    expect(result.expiresAt.getTime()).toBe(signedAt.getTime() + WAIVER_SIGNATURE_VALIDITY_MS);
   });
 
   it("tells 'signed here before, needs signing again' apart from 'never signed'", () => {
@@ -548,7 +544,7 @@ describe("effectiveReleaseForRiderSeat", () => {
   const args = (over: Partial<Parameters<typeof effectiveReleaseForRiderSeat>[0]>) => ({
     bookingWaiver: null,
     personSignedWaivers: [],
-    currentTemplateVersion: 1 as number | null,
+    currentTemplateVersion: 1,
     now: SIGN_NOW,
     ...over,
   });
