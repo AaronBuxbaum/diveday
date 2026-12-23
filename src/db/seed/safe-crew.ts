@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, personRoles, staffCredentials } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
-import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
 /** Fictional, current evidence for the demo cast; real shops supply their own records. */
@@ -13,7 +13,7 @@ export async function seedSafeCrew(db: DbExecutor, shopId: string) {
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .where(and(eq(people.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const now = nowDate();
-  const day = now.toISOString().slice(0, 10) as CalendarDate;
+  const day = calendarDateInTimezone(now, "UTC");
   const issuedAt = shiftCalendarDate(day, -365);
   const renewsAt = shiftCalendarDate(day, 730);
   const reviewer = staff.find((row) => row.role === "owner")?.personId ?? staff[0]?.personId;

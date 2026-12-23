@@ -25,6 +25,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { openSecret, secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { STAFF_DESTINATION_LABEL_KEYS, staffDestination } from "@/lib/platform/staff-destinations";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatRelativeDay } from "@/lib/time/format";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
@@ -62,22 +63,21 @@ export async function SecurityPageBody({
   const returnTo = safeStepUpReturnPath(shopSlug, query.returnTo);
   if (!account) return null;
   const { accountId, security, sessions, secret, passkeys, factorManagementVerified } = account;
-  const recoveryCodes = await (async () => {
+  const recoveryCodes = await (async (): Promise<string[]> => {
     const value = (await cookies()).get("diveday_totp_recovery_codes")?.value;
     const key = secretKeyFromEnvironment();
-    if (!value || key.status !== "ok") return [] as string[];
+    if (!value || key.status !== "ok") return [];
     const opened = openSecret(value, key.key);
-    if (!opened) return [] as string[];
+    if (!opened) return [];
     try {
       const parsed: unknown = JSON.parse(opened);
-      if (!parsed || typeof parsed !== "object") return [] as string[];
-      const record = parsed as { accountId?: unknown; codes?: unknown };
-      if (record.accountId !== accountId || !Array.isArray(record.codes)) return [] as string[];
-      return record.codes.filter(
+      if (!isRecord(parsed)) return [];
+      if (parsed.accountId !== accountId || !Array.isArray(parsed.codes)) return [];
+      return parsed.codes.filter(
         (code): code is string => typeof code === "string" && /^[A-Z2-7]{10}$/.test(code),
       );
     } catch {
-      return [] as string[];
+      return [];
     }
   })();
   const notice = noticeFromParam<{ tone: NoticeTone; text: string }>(query.notice, {

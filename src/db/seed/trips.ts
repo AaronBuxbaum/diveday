@@ -2,7 +2,6 @@ import { and, eq, ne, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   type courses,
-  type DiveSpecialty,
   type diveSites,
   includingRemoved,
   peopleWithRemoved,
@@ -494,7 +493,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
         minimumCertificationLevel: course
           ? course.minimumCertificationLevel
           : ("open_water" as const),
-        requiredSpecialties: (isNight ? ["night"] : []) as DiveSpecialty[],
+        requiredSpecialties: isNight ? ["night" as const] : [],
         requiresNitrox: isWreck,
         // The premium wreck charter is paid up front; the reef trips are not.
         requiresPayment: isWreck,
@@ -572,17 +571,17 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
           {
             tripId: trip.id,
             personId: instructor.id,
-            tripRole: "instructor" as TripAssignmentRole,
+            tripRole: "instructor" as const,
           },
           ...(captainId && trip.courseId === discoverCourse.id
-            ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as TripAssignmentRole }]
+            ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as const }]
             : []),
           ...(divemasterId && openWaterCourse && trip.courseId === openWaterCourse.id
             ? [
                 {
                   tripId: trip.id,
                   personId: divemasterId,
-                  tripRole: "instructor" as TripAssignmentRole,
+                  tripRole: "instructor" as const,
                 },
               ]
             : []),
@@ -591,7 +590,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
                 {
                   tripId: trip.id,
                   personId: reliefInstructor.id,
-                  tripRole: "divemaster" as TripAssignmentRole,
+                  tripRole: "divemaster" as const,
                 },
               ]
             : []),
@@ -627,7 +626,7 @@ export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsCo
               {
                 tripId: trip.id,
                 personId: assistantId,
-                tripRole: nth === 1 ? null : ("divemaster" as TripAssignmentRole),
+                tripRole: nth === 1 ? null : ("divemaster" as const),
               } satisfies CrewRow,
             ]
           : []),

@@ -5,6 +5,7 @@
  * client writes the memory.
  */
 
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 
 const STORAGE_PREFIX = "diveday:returning-diver:v2:";
@@ -42,11 +43,40 @@ const volatileClearGenerations = new Map<string, ClearState>();
 
 function isReturningDiver(value: unknown): value is ReturningDiver {
   return (
-    typeof value === "object" &&
-    value !== null &&
-    typeof (value as { fullName?: unknown }).fullName === "string" &&
-    typeof (value as { email?: unknown }).email === "string"
+    typeof fieldOf(value, "fullName") === "string" && typeof fieldOf(value, "email") === "string"
   );
+}
+
+function slotTokenOf(value: unknown): string | undefined {
+  const token = fieldOf(value, "token");
+  return typeof token === "string" && RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(token)
+    ? token
+    : undefined;
+}
+
+function liveSlotTokenOf(value: unknown, now: Date): string | undefined {
+  const expiresAt = fieldOf(value, "expiresAt");
+  return typeof expiresAt === "number" && expiresAt > now.getTime()
+    ? slotTokenOf(value)
+    : undefined;
+}
+
+function storedReturningDiver(
+  diver: ReturningDiver,
+  expiresAt: number,
+): StoredReturningDiver | null {
+  const receiptId = fieldOf(diver, "receiptId");
+  const receiptOrder = fieldOf(diver, "receiptOrder");
+  const clearGeneration = fieldOf(diver, "clearGeneration");
+  const kept = {
+    fullName: diver.fullName,
+    email: diver.email,
+    expiresAt,
+    ...(typeof clearGeneration === "string" ? { clearGeneration } : {}),
+  };
+  if (receiptOrder === undefined) return receiptId === undefined ? kept : null;
+  if (typeof receiptOrder !== "string" || !/^\d+$/.test(receiptOrder)) return null;
+  return { ...kept, receiptOrder, ...(typeof receiptId === "string" ? { receiptId } : {}) };
 }
 
 function storageKey(shopSlug: string): string | null {
@@ -84,17 +114,8 @@ export function getOrCreateReturningDiverDeviceToken(
   try {
     const raw = sessionStorage.getItem(key);
     if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        typeof (parsed as { token?: unknown }).token === "string" &&
-        RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test((parsed as { token: string }).token) &&
-        typeof (parsed as { expiresAt?: unknown }).expiresAt === "number" &&
-        (parsed as { expiresAt: number }).expiresAt > now.getTime()
-      ) {
-        return (parsed as { token: string }).token;
-      }
+      const token = liveSlotTokenOf(JSON.parse(raw), now);
+      if (token) return token;
       sessionStorage.removeItem(key);
     }
     let slotCount = 0;
@@ -108,15 +129,7 @@ export function getOrCreateReturningDiverDeviceToken(
       const stored = sessionStorage.getItem(slotKey);
       if (!stored) continue;
       try {
-        const slot: unknown = JSON.parse(stored);
-        if (
-          typeof slot === "object" &&
-          slot !== null &&
-          typeof (slot as { token?: unknown }).token === "string" &&
-          RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test((slot as { token: string }).token) &&
-          typeof (slot as { expiresAt?: unknown }).expiresAt === "number" &&
-          (slot as { expiresAt: number }).expiresAt > now.getTime()
-        ) {
+        if (liveSlotTokenOf(JSON.parse(stored), now)) {
           slotCount += 1;
         } else {
           sessionStorage.removeItem(slotKey);
@@ -155,18 +168,8 @@ export function getReturningDiverDeviceSlots(shopScope?: string): Array<{
       if (shopScope && shopSlug !== shopScope) continue;
       const raw = sessionStorage.getItem(key);
       if (!raw) continue;
-      const parsed: unknown = JSON.parse(raw);
-      if (
-        typeof parsed !== "object" ||
-        parsed === null ||
-        typeof (parsed as { token?: unknown }).token !== "string" ||
-        !RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test((parsed as { token: string }).token) ||
-        typeof (parsed as { expiresAt?: unknown }).expiresAt !== "number"
-      ) {
-        sessionStorage.removeItem(key);
-        continue;
-      }
-      if ((parsed as { expiresAt: number }).expiresAt <= nowDate().getTime()) {
+      const token = liveSlotTokenOf(JSON.parse(raw), nowDate());
+      if (!token) {
         sessionStorage.removeItem(key);
         continue;
       }
@@ -177,7 +180,7 @@ export function getReturningDiverDeviceSlots(shopScope?: string): Array<{
         // A blocked clear marker fails closed for this shop slot.
         continue;
       }
-      slots.push({ token: (parsed as { token: string }).token, generation });
+      slots.push({ token, generation });
     }
     return slots.length <= MAX_RETURNING_DIVER_DEVICE_SLOTS ? slots : [];
   } catch {
@@ -192,21 +195,24 @@ function readClearState(shopSlug: string): ClearState | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
+    const generation = fieldOf(parsed, "generation");
+    const expiresAt = fieldOf(parsed, "expiresAt");
     if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      typeof (parsed as { generation?: unknown }).generation !== "string" ||
-      typeof (parsed as { expiresAt?: unknown }).expiresAt !== "number"
+      typeof generation !== "string" ||
+      typeof expiresAt !== "number" ||
+      expiresAt <= nowDate().getTime()
     ) {
       localStorage.removeItem(key);
       return null;
     }
-    const state = parsed as ClearState;
-    if (state.expiresAt <= nowDate().getTime()) {
-      localStorage.removeItem(key);
-      return null;
-    }
-    return state;
+    const previousGeneration = fieldOf(parsed, "previousGeneration");
+    const blockedReceiptId = fieldOf(parsed, "blockedReceiptId");
+    return {
+      generation,
+      expiresAt,
+      ...(typeof previousGeneration === "string" ? { previousGeneration } : {}),
+      ...(typeof blockedReceiptId === "string" ? { blockedReceiptId } : {}),
+    };
   } catch {
     throw new Error("device storage is unavailable");
   }
@@ -264,37 +270,31 @@ export function subscribeToReturningDiverClears(
 ): () => void {
   if (typeof window === "undefined") return () => {};
   const receive = (value: unknown) => {
-    if (typeof value !== "object" || value === null) return;
-    const message = value as {
-      shopSlug?: unknown;
-      generation?: unknown;
-      expiresAt?: unknown;
-      previousGeneration?: unknown;
-      receiptId?: unknown;
-      deviceToken?: unknown;
-    };
+    if (!isRecord(value)) return;
+    const message = value;
+    const { shopSlug, generation, expiresAt } = message;
     if (
-      typeof message.shopSlug !== "string" ||
-      !storageKey(message.shopSlug) ||
-      typeof message.generation !== "string" ||
-      typeof message.expiresAt !== "number" ||
+      typeof shopSlug !== "string" ||
+      !storageKey(shopSlug) ||
+      typeof generation !== "string" ||
+      typeof expiresAt !== "number" ||
       (message.previousGeneration !== undefined &&
         message.previousGeneration !== null &&
         (typeof message.previousGeneration !== "string" ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
             message.previousGeneration,
           ))) ||
-      message.expiresAt <= nowDate().getTime()
+      expiresAt <= nowDate().getTime()
     ) {
       return;
     }
     let currentClear: ClearState | null = null;
     try {
-      currentClear = readClearState(message.shopSlug);
+      currentClear = readClearState(shopSlug);
     } catch {
       // A volatile fence still orders clear events when localStorage is blocked.
     }
-    const volatileClear = volatileClearGenerations.get(message.shopSlug);
+    const volatileClear = volatileClearGenerations.get(shopSlug);
     if (!currentClear && volatileClear) currentClear = volatileClear;
     const previousGeneration =
       typeof message.previousGeneration === "string" ? message.previousGeneration : null;
@@ -303,7 +303,7 @@ export function subscribeToReturningDiverClears(
     // device timestamps to server-issued expiry values.
     if (
       currentClear &&
-      currentClear.generation !== message.generation &&
+      currentClear.generation !== generation &&
       previousGeneration !== currentClear.generation
     )
       return;
@@ -313,21 +313,10 @@ export function subscribeToReturningDiverClears(
       RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test(message.deviceToken)
         ? message.deviceToken
         : undefined;
-    const slotKey = deviceSlotKey(message.shopSlug);
+    const slotKey = deviceSlotKey(shopSlug);
     try {
       const raw = slotKey ? sessionStorage.getItem(slotKey) : null;
-      let currentSlotToken: string | undefined;
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (
-          typeof parsed === "object" &&
-          parsed !== null &&
-          typeof (parsed as { token?: unknown }).token === "string" &&
-          RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test((parsed as { token: string }).token)
-        ) {
-          currentSlotToken = (parsed as { token: string }).token;
-        }
-      }
+      const currentSlotToken = raw ? slotTokenOf(JSON.parse(raw)) : undefined;
       // A delayed event from a previous clear must not remove a later opt-in's
       // slot. Also never infer the revoked token from the current slot: the
       // event may have been cloned or delayed across a deliberate new opt-in.
@@ -336,22 +325,22 @@ export function subscribeToReturningDiverClears(
     } catch {
       // The persistent clear generation still fences the local response.
     }
-    volatileClearGenerations.set(message.shopSlug, {
-      generation: message.generation,
+    volatileClearGenerations.set(shopSlug, {
+      generation,
       previousGeneration,
-      expiresAt: message.expiresAt,
+      expiresAt,
       ...(receiptId ? { blockedReceiptId: receiptId } : {}),
     });
-    if (receiptId) clearOnlyThisReceipt(message.shopSlug, receiptId);
+    if (receiptId) clearOnlyThisReceipt(shopSlug, receiptId);
     onClear({
-      shopSlug: message.shopSlug,
-      generation: message.generation,
+      shopSlug,
+      generation,
       previousGeneration,
       ...(receiptId ? { receiptId } : {}),
       ...(deviceToken ? { deviceToken } : {}),
     });
   };
-  const onWindowEvent = (event: Event) => receive((event as CustomEvent<unknown>).detail);
+  const onWindowEvent = (event: Event) => receive(fieldOf(event, "detail"));
   const onStorage = (event: StorageEvent) => {
     if (!event.key?.startsWith(CLEAR_PREFIX) || !event.newValue) return;
     const shopSlug = event.key.slice(CLEAR_PREFIX.length);
@@ -407,11 +396,11 @@ function hasNewerSavedReceipt(shopSlug: string, incoming: { id: string; order: s
     const raw = localStorage.getItem(key);
     if (!raw) continue;
     try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed !== "object" || parsed === null) continue;
-      const stored = parsed as { receiptId?: unknown; receiptOrder?: unknown };
-      if (typeof stored.receiptId !== "string" || typeof stored.receiptOrder !== "string") continue;
-      const order = compareReceiptOrder(stored.receiptOrder, incoming.order);
+      const stored: unknown = JSON.parse(raw);
+      const storedOrder = fieldOf(stored, "receiptOrder");
+      if (typeof fieldOf(stored, "receiptId") !== "string" || typeof storedOrder !== "string")
+        continue;
+      const order = compareReceiptOrder(storedOrder, incoming.order);
       if (order !== null && order > 0) return true;
     } catch {
       // A malformed row cannot establish a newer authoritative receipt.
@@ -429,11 +418,7 @@ function pruneOlderSavedReceipts(shopSlug: string, order: string, keepKey: strin
       const raw = localStorage.getItem(key);
       if (!raw) continue;
       try {
-        const parsed: unknown = JSON.parse(raw);
-        const storedOrder =
-          typeof parsed === "object" && parsed !== null
-            ? (parsed as { receiptOrder?: unknown }).receiptOrder
-            : undefined;
+        const storedOrder = fieldOf(JSON.parse(raw), "receiptOrder");
         if (typeof storedOrder !== "string" || !/^\d+$/.test(storedOrder)) {
           localStorage.removeItem(key);
           continue;
@@ -463,26 +448,10 @@ function clearExpiredShopMemories(now: Date, preserveKey?: string): void {
       if (!raw) continue;
       try {
         const parsed: unknown = JSON.parse(raw);
-        if (
-          typeof parsed === "object" &&
-          parsed !== null &&
-          typeof (parsed as { expiresAt?: unknown }).expiresAt === "number" &&
-          (parsed as { expiresAt: number }).expiresAt <= now.getTime()
-        ) {
-          localStorage.removeItem(key);
-        } else if (
-          typeof parsed === "object" &&
-          parsed !== null &&
-          typeof (parsed as { expiresAt?: unknown }).expiresAt === "number"
-        ) {
-          live.push({
-            key,
-            expiresAt: (parsed as { expiresAt: number }).expiresAt,
-            order:
-              typeof (parsed as { receiptOrder?: unknown }).receiptOrder === "string"
-                ? (parsed as { receiptOrder: string }).receiptOrder
-                : "0",
-          });
+        const expiresAt = fieldOf(parsed, "expiresAt");
+        const order = fieldOf(parsed, "receiptOrder");
+        if (typeof expiresAt === "number" && expiresAt > now.getTime()) {
+          live.push({ key, expiresAt, order: typeof order === "string" ? order : "0" });
         } else {
           localStorage.removeItem(key);
         }
@@ -612,12 +581,8 @@ export function loadReturningDiverRecord(
         localStorage.removeItem(key);
         continue;
       }
-      const stored = parsed as StoredReturningDiver;
-      if (
-        (stored.receiptId !== undefined &&
-          (typeof stored.receiptOrder !== "string" || !/^\d+$/.test(stored.receiptOrder))) ||
-        (stored.receiptOrder !== undefined && !/^\d+$/.test(stored.receiptOrder))
-      ) {
+      const stored = storedReturningDiver(parsed, parsed.expiresAt);
+      if (!stored) {
         localStorage.removeItem(key);
         continue;
       }
@@ -676,8 +641,7 @@ export function forgetReturningDiver(shopSlug: string): "cleared" | "partial" | 
       if (!raw) return [];
       try {
         const parsed: unknown = JSON.parse(raw);
-        if (typeof parsed !== "object" || parsed === null) return [];
-        return [{ raw, parsed: parsed as { receiptId?: unknown; receiptOrder?: unknown } }];
+        return isRecord(parsed) ? [{ raw, parsed }] : [];
       } catch {
         return [];
       }
@@ -698,15 +662,7 @@ export function forgetReturningDiver(shopSlug: string): "cleared" | "partial" | 
   try {
     const slotRaw = sessionStorage.getItem(slotKey);
     if (slotRaw) {
-      const slot: unknown = JSON.parse(slotRaw);
-      if (
-        typeof slot === "object" &&
-        slot !== null &&
-        typeof (slot as { token?: unknown }).token === "string" &&
-        RETURNING_DIVER_DEVICE_TOKEN_PATTERN.test((slot as { token: string }).token)
-      ) {
-        deviceToken = (slot as { token: string }).token;
-      }
+      deviceToken = slotTokenOf(JSON.parse(slotRaw));
     }
   } catch {
     // The clear still attempts slot deletion below.

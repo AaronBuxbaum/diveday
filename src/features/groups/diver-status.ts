@@ -1,4 +1,5 @@
 import { DEFAULT_SHOP_RENTAL_ITEMS, type RentableItemKind } from "@/lib/gear/rentals";
+import { entriesOf } from "@/lib/platform/typed-record";
 import {
   type CalendarDate,
   shiftCalendarDate,
@@ -51,10 +52,10 @@ export const GROUP_RENTABLE_KINDS: readonly RentableItemKind[] = DEFAULT_SHOP_RE
  * preference the crew settles on the dock; a BCD or a wetsuit in the wrong
  * size is a dive missed.
  */
-const SIZE_NEEDED: Partial<Record<RentableItemKind, keyof GroupDiverAnswers>> = {
+const SIZE_NEEDED = {
   bcd: "bcdSize",
   wetsuit: "wetsuitSize",
-};
+} as const satisfies Partial<Record<RentableItemKind, keyof GroupDiverAnswers>>;
 
 const filled = (value: string | null | undefined) => Boolean(value?.trim());
 
@@ -70,10 +71,9 @@ export function groupDiverGaps(answers: GroupDiverAnswers): GroupDiverGap[] {
   if (!filled(answers.lastDiveMonth)) gaps.push("last_dive");
   if (answers.rents === null) gaps.push("gear");
   else if (
-    answers.rents.some((kind) => {
-      const column = SIZE_NEEDED[kind as RentableItemKind];
-      return column ? !filled(answers[column] as string | null) : false;
-    })
+    entriesOf(SIZE_NEEDED).some(
+      ([kind, column]) => answers.rents?.includes(kind) && !filled(answers[column]),
+    )
   ) {
     gaps.push("sizes");
   }

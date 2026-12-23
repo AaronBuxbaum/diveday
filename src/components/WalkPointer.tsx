@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 /** One press: the control it lands on (`data-walk-point` inside the page it is drawn in) and when, in ms into the beat. */
 export type WalkPress = { target: string; at: number };
@@ -43,13 +43,11 @@ export function WalkPointer({ presses }: { presses: readonly [WalkPress, WalkPre
       ref={ref}
       aria-hidden="true"
       data-walk-trail=""
-      style={
-        {
-          "--t0": `${first.at}ms`,
-          "--t1": `${second.at}ms`,
-          "--t2": `${third.at}ms`,
-        } as CSSProperties
-      }
+      style={{
+        "--t0": `${first.at}ms`,
+        "--t1": `${second.at}ms`,
+        "--t2": `${third.at}ms`,
+      }}
     />
   );
 }

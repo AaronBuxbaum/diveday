@@ -101,7 +101,7 @@ export function parseUddf(root: XmlNode): ParsedComputerDive[] {
       durationSeconds: after ? finite(value(after, "diveduration"), 0, 604800) : null,
       maxDepthMeters: after ? finite(value(after, "greatestdepth"), 0, 2000) : null,
       samples,
-      gases: [...used].map((id) => mixes.get(id) as ComputerGas),
+      gases: [...used].map((id) => mixes.get(id) ?? refuse("invalid_reference")),
       tanks,
       sourceUnits: { depth: "m", temperature: "K", pressure: "Pa" },
       warnings: time.offsetMinutes === null ? ["timezone_unknown"] : [],

@@ -7,6 +7,8 @@ import type {
   ComputerCsvMapping,
   ComputerLogbookProvider,
 } from "@/lib/after-the-dive/computer-import";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 
 type Copy = StaffMessages["computerDives"];
 const guides: Partial<Record<ComputerLogbookProvider, string>> = {
@@ -88,12 +90,13 @@ export function useImportSource(files: File[]) {
       mapped.every((value) => headers.includes(value)) &&
       new Set(mapped).size === mapped.length);
   const csvMapping: ComputerCsvMapping | undefined =
-    mappingEnabled && valid
+    mappingEnabled && valid && columns.date && dateFormat
       ? {
-          columns: Object.fromEntries(
-            Object.entries(columns).filter(([, value]) => value),
-          ) as ComputerCsvMapping["columns"],
-          dateFormat: dateFormat as ComputerCsvMapping["dateFormat"],
+          columns: {
+            ...Object.fromEntries(Object.entries(columns).filter(([, value]) => value)),
+            date: columns.date,
+          },
+          dateFormat,
           // Inactive units carry no mapped data; selected fields require an explicit choice above.
           durationUnit: durationUnit || "seconds",
           depthUnit: depthUnit || "m",
@@ -148,9 +151,12 @@ export function LogbookSource({
           value={source.provider}
           disabled={disabled}
           className={controlClass}
-          onChange={(event) => source.setProvider(event.target.value as ComputerLogbookProvider)}
+          onChange={(event) => {
+            const next = keysOf(copy.providers).find((known) => known === event.target.value);
+            if (next) source.setProvider(next);
+          }}
         >
-          {(Object.keys(copy.providers) as ComputerLogbookProvider[]).map((provider) => (
+          {keysOf(copy.providers).map((provider) => (
             <option key={provider} value={provider}>
               {copy.providers[provider].label}
               {provider === "generic" ? "" : ` · ${copy.beta}`}
@@ -240,9 +246,10 @@ export function CsvMapping({
                 value={source.dateFormat}
                 required
                 disabled={disabled}
-                onChange={(event) =>
-                  source.setDateFormat(event.target.value as Setup["dateFormat"])
-                }
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (isOneOf(["", "iso", "dmy", "mdy"] as const, next)) source.setDateFormat(next);
+                }}
               >
                 <option value="">{copy.mapping.chooseFormat}</option>
                 {(["iso", "dmy", "mdy"] as const).map((format) => (
@@ -260,9 +267,11 @@ export function CsvMapping({
                   value={source.durationUnit}
                   required
                   disabled={disabled}
-                  onChange={(event) =>
-                    source.setDurationUnit(event.target.value as Setup["durationUnit"])
-                  }
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (isOneOf(["", "seconds", "minutes"] as const, next))
+                      source.setDurationUnit(next);
+                  }}
                 >
                   <option value="">{copy.mapping.chooseUnit}</option>
                   <option value="seconds">{copy.mapping.seconds}</option>
@@ -278,9 +287,10 @@ export function CsvMapping({
                   value={source.depthUnit}
                   required
                   disabled={disabled}
-                  onChange={(event) =>
-                    source.setDepthUnit(event.target.value as Setup["depthUnit"])
-                  }
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (isOneOf(["", "m", "ft"] as const, next)) source.setDepthUnit(next);
+                  }}
                 >
                   <option value="">{copy.mapping.chooseUnit}</option>
                   <option value="m">{copy.mapping.m}</option>

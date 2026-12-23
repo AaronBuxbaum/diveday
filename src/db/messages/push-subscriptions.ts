@@ -171,7 +171,7 @@ export async function confirmPushDevice(
  * push about who is unaccounted for is not news for someone who has left.
  */
 function followersOf(db: AppDb, shopId: string, tripId: string) {
-  const holdsRole = (roles: readonly string[]) =>
+  const holdsRole = (roles: readonly (typeof STAFF_ROLES)[number][]) =>
     exists(
       db
         .select({ one: sql`1` })
@@ -179,7 +179,7 @@ function followersOf(db: AppDb, shopId: string, tripId: string) {
         .where(
           and(
             eq(personRoles.personId, pushSubscriptions.personId),
-            inArray(personRoles.role, roles as (typeof STAFF_ROLES)[number][]),
+            inArray(personRoles.role, [...roles]),
           ),
         ),
     );

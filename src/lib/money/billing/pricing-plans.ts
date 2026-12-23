@@ -1,4 +1,5 @@
 import { majorToMinor } from "@/lib/money/money";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { earlyAccessPriceAmount } from "@/lib/public-site/marketing";
 
 /** Configured monthly fee plus a share of money recorded received by any method. */
@@ -38,7 +39,7 @@ export type PlanTerms = {
 };
 
 export function isPricingPlan(value: unknown): value is PricingPlan {
-  return typeof value === "string" && (PRICING_PLANS as readonly string[]).includes(value);
+  return isOneOf(PRICING_PLANS, value);
 }
 
 /** The config's numbers for one plan. */

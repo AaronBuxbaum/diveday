@@ -41,7 +41,9 @@ export function parseMapArea(raw: string | undefined): MapArea | undefined {
   if (!raw) return undefined;
   const parts = raw.split(",").map((part) => Number.parseFloat(part));
   if (parts.length !== 4 || parts.some((part) => !Number.isFinite(part))) return undefined;
-  const [south, west, north, east] = parts as [number, number, number, number];
+  const [south, west, north, east] = parts;
+  if (south === undefined || west === undefined || north === undefined || east === undefined)
+    return undefined;
   if (south >= north || west >= east) return undefined;
   return {
     south: Math.max(-90, south),

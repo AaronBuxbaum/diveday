@@ -33,6 +33,7 @@ import {
   purposesNaming,
   reusablePurposes,
 } from "@/lib/accounts/capabilities";
+import { mustExist } from "@/lib/platform/must-exist";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { nowDate } from "@/lib/time/clock";
 
@@ -55,11 +56,9 @@ import { nowDate } from "@/lib/time/clock";
  * `platform` one (ADR 20261105-capabilities-shop-id-nullable). The table's
  * `capabilities_scope_by_purpose` check holds every row to it.
  */
-type CapabilityShop<P extends CapabilityPurpose> = P extends CapabilityPurpose
-  ? (typeof CAPABILITY_POLICY)[P]["scope"] extends "platform"
-    ? null
-    : string
-  : never;
+type ShopByScope = { shop: string; platform: null };
+type CapabilityShop<P extends CapabilityPurpose> =
+  ShopByScope[(typeof CAPABILITY_POLICY)[P]["scope"]];
 
 function subjectColumns(purpose: CapabilityPurpose, subjectId: string) {
   const none = {
@@ -163,11 +162,12 @@ function verified<P extends CapabilityPurpose>(
   // The table's checks make both unreachable; a null subject must still never
   // be handed on as an id, nor a shop purpose's row as one with no shop.
   if (!subjectId) return null;
-  const platform = CAPABILITY_POLICY[purpose].scope === "platform";
-  if (platform !== (row.shopId === null)) return null;
+  const scope: (typeof CAPABILITY_POLICY)[P]["scope"] = CAPABILITY_POLICY[purpose].scope;
+  if ((scope === "platform") !== (row.shopId === null)) return null;
+  const shopByScope: ShopByScope = { shop: row.shopId ?? "", platform: null };
   return {
     id: row.id,
-    shopId: row.shopId as CapabilityShop<P>,
+    shopId: shopByScope[scope],
     subjectId,
     usedAt: row.usedAt,
     expiresAt: row.expiresAt,
@@ -342,7 +342,7 @@ export async function mintCapability<P extends CapabilityPurpose>(
         and(
           eq(capabilities.purpose, input.purpose),
           policy.per === "shop"
-            ? eq(capabilities.shopId, shopId as string)
+            ? eq(capabilities.shopId, mustExist(shopId, "the shop of a per-shop purpose"))
             : eq(subjectColumn(input.purpose), input.subjectId),
           isNull(capabilities.usedAt),
           isNull(capabilities.revokedAt),
@@ -465,8 +465,8 @@ export async function openCapabilityAmong<P extends CapabilityPurpose>(
       ),
     )
     .limit(1);
-  if (!row) return null;
-  const purpose = row.purpose as P;
+  const purpose = input.purposes.find((candidate) => candidate === row?.purpose);
+  if (!row || !purpose) return null;
   const live = verified(purpose, row);
   return live ? { ...live, purpose } : null;
 }
@@ -516,7 +516,10 @@ export async function livePersonCapabilities<P extends CapabilityPurpose>(
         unrevokedAndUnexpired(input.now ?? nowDate()),
       ),
     );
-  return rows.map((row) => ({ ...row, purpose: row.purpose as P }));
+  return rows.flatMap((row) => {
+    const purpose = input.purposes.find((candidate) => candidate === row.purpose);
+    return purpose ? [{ ...row, purpose }] : [];
+  });
 }
 
 /**

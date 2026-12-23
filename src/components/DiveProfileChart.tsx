@@ -5,6 +5,7 @@ import {
   thinProfile,
 } from "@/lib/after-the-dive/dive-profile";
 import { FEET_PER_METER } from "@/lib/after-the-dive/dive-profile-sample";
+import { mustExist } from "@/lib/platform/must-exist";
 
 const WIDTH = 320;
 const HEIGHT = 164;
@@ -63,7 +64,7 @@ export function DiveProfileChart({
         `${index === 0 ? "M" : "L"}${x(sample.seconds).toFixed(1)} ${y(sample.meters).toFixed(1)}`,
     )
     .join(" ");
-  const last = samples[samples.length - 1] as ProfileSample;
+  const last = mustExist(samples.at(-1), "the last profile sample");
   const area = `${line} L${x(last.seconds).toFixed(1)} ${y(0).toFixed(1)} L${x(0).toFixed(1)} ${y(0).toFixed(1)} Z`;
   const depthTicks = Array.from({ length: axisMax / tick + 1 }, (_, i) => i * tick);
   const minuteTicks = Array.from(

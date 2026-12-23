@@ -20,7 +20,9 @@ import {
   resetDemoSchedule,
 } from "@/db/seed";
 import { log } from "@/lib/platform/log";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowMs } from "@/lib/time/clock";
+import { keyColumns } from "./key-columns";
 
 /**
  * The e2e fleet's demo reset, replayed from a copy instead of re-seeded
@@ -436,8 +438,8 @@ function named(key: ForeignKey, alias = "c"): string {
 }
 
 function matching(key: ForeignKey, alias = "c"): string {
-  return key.childColumns
-    .map((column, i) => `p.${q(key.parentColumns[i] as string)} = ${alias}.${q(column)}`)
+  return keyColumns(key)
+    .map(({ child, parent }) => `p.${q(parent)} = ${alias}.${q(child)}`)
     .join(" and ");
 }
 
@@ -473,7 +475,7 @@ async function capturePlan(db: AppDb, shopId: string): Promise<DemoResetPlan> {
     const updates: TablePlan[] = [];
     const inserts: TablePlan[] = [];
     for (const [index, table] of tables.entries()) {
-      const copy = seeded.get(table.name) as string;
+      const copy = mustExist(seeded.get(table.name), `the seeded copy of ${table.name}`);
       if (table.primaryKey.length === 0) {
         if (await differs(tx, copy, pub(table.name))) {
           throw new Error(`${table.name} has no primary key and a reset changes it`);
@@ -572,7 +574,8 @@ async function capturePlan(db: AppDb, shopId: string): Promise<DemoResetPlan> {
 
     // The proof: every table now holds exactly what the real reset left.
     for (const table of tables) {
-      if (await differs(tx, seeded.get(table.name) as string, pub(table.name))) {
+      const seededCopy = mustExist(seeded.get(table.name), `the seeded copy of ${table.name}`);
+      if (await differs(tx, seededCopy, pub(table.name))) {
         throw new Error(`a replay does not reproduce ${table.name}`);
       }
     }
@@ -640,8 +643,8 @@ async function buildAnchors(
       table: `${SHADOW_SCHEMA}.anchor_${anchors.size}`,
       key,
     };
-    const columns = key.childColumns
-      .map((column, i) => `c.${q(column)} as ${q(key.parentColumns[i] as string)}`)
+    const columns = keyColumns(key)
+      .map(({ child, parent }) => `c.${q(child)} as ${q(parent)}`)
       .join(", ");
     const parentShadow = shadowOf.get(key.parent);
     const internal = parentShadow

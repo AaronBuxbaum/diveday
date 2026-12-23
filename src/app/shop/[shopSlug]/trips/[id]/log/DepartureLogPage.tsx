@@ -15,6 +15,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { PACKET_PAPER } from "@/lib/platform/print-sheets";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import { formatEvidenceDateTimeTz } from "@/lib/time/format";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import { SheetDocument } from "../../../print/_components/SheetDocument";
@@ -70,8 +71,10 @@ export async function DepartureLogPage({
   const checkpointClass = rollCallCheckpointClass(doc.meta.checkpoints.length);
   // The trail's names join in the reader's own locale, never a hard-coded ", ".
   const memberList = cachedListFormat(locale, { type: "conjunction" });
-  const agencyText = (agency: string) =>
-    t(AGENCY_KEYS[agency as keyof typeof AGENCY_KEYS] ?? AGENCY_KEYS.other);
+  const agencyText = (agency: string) => {
+    const known = keysOf(AGENCY_KEYS).find((candidate) => candidate === agency);
+    return t(known ? AGENCY_KEYS[known] : AGENCY_KEYS.other);
+  };
 
   const summary = incidentSummaryRows(t, doc.departureSummary);
   const waiverHeader = sharedWaiverHeader(

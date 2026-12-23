@@ -60,7 +60,7 @@ async function hasPersonRow(
   shopId: string,
   personId: string,
 ): Promise<boolean> {
-  const result = await db.execute(
+  const result = await db.execute<Record<string, unknown>>(
     sql`${personRowArm(refused.table, refused.column, [personId], shopId)} limit 1`,
   );
   return result.rows.length > 0;

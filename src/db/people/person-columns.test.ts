@@ -9,7 +9,7 @@ const ctx = fileScopedShopContext();
 
 /** Every column in the schema that references `people`, as `table.column`. */
 async function referencesToPeople(): Promise<string[]> {
-  const byConstraint = await ctx.db.execute(sql`
+  const byConstraint = await ctx.db.execute<{ table_name: string; column_name: string }>(sql`
     select cl.relname as table_name, att.attname as column_name
     from pg_constraint con
     join pg_class cl on cl.oid = con.conrelid
@@ -20,7 +20,7 @@ async function referencesToPeople(): Promise<string[]> {
     join pg_attribute att on att.attrelid = con.conrelid and att.attnum = k.attnum
     where con.contype = 'f' and ref.relname = 'people' and target.attname = 'id' and ns.nspname = 'public'
   `);
-  const byName = await ctx.db.execute(sql`
+  const byName = await ctx.db.execute<{ table_name: string; column_name: string }>(sql`
     select table_name, column_name
     from information_schema.columns
     where table_schema = 'public' and column_name like '%person_id'
@@ -31,7 +31,7 @@ async function referencesToPeople(): Promise<string[]> {
   `);
   const pairs = new Set<string>();
   for (const row of [...byConstraint.rows, ...byName.rows]) {
-    const { table_name, column_name } = row as { table_name: string; column_name: string };
+    const { table_name, column_name } = row;
     pairs.add(`${table_name}.${column_name}`);
   }
   return [...pairs].sort();

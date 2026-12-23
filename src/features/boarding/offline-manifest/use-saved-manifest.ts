@@ -570,6 +570,10 @@ function useReconcileOnce({
   ]);
 }
 
+function namesCheckpoint(value: string): value is RollCallCheckpoint {
+  return /^(departure|after_dive_\d+)$/.test(value);
+}
+
 export function useSavedManifest(t: OfflineManifestTranslator) {
   const searchParams = useSearchParams();
   const tripId = useMemo(() => searchParams.get("trip") ?? "", [searchParams]);
@@ -594,9 +598,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   // against a checkpoint not on screen.
   const [checkpoint, setCheckpoint] = useState<RollCallCheckpoint>(() => {
     const requested = searchParams.get("checkpoint");
-    return requested && /^(departure|after_dive_\d+)$/.test(requested)
-      ? (requested as RollCallCheckpoint)
-      : "departure";
+    return requested && namesCheckpoint(requested) ? requested : "departure";
   });
   const [message, setMessage] = useState(t("shared.offlineManifest.loadingMessage"));
   // False until storage has been read: no branch may claim "nothing saved" before looking, and the server

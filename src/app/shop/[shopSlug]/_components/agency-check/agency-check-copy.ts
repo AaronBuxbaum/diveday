@@ -12,6 +12,8 @@ import {
   type CheckableAgency,
   isCheckableAgency,
 } from "@/lib/certifications/agency-check";
+import { mustExist } from "@/lib/platform/must-exist";
+import { keysOf, recordFrom } from "@/lib/platform/typed-record";
 
 /**
  * **The agency check's words, once** (H-20261008-cert-check-extension): the diver record's card, a
@@ -174,13 +176,12 @@ function agencyCheckCopy(
     drysuit: t("shared.readiness.specialties.drysuit"),
     cavern: t("shared.readiness.specialties.cavern"),
   };
-  const checkKind = {} as Record<AgencyListedKind, string>;
-  for (const kind of Object.keys(kindNames) as AgencyListedKind[]) {
-    checkKind[kind] = t("divers.certifications.agencyCheck.checkCard", {
+  const checkKind = recordFrom(keysOf(kindNames), (kind) =>
+    t("divers.certifications.agencyCheck.checkCard", {
       card: kindNames[kind],
       agency: name,
-    });
-  }
+    }),
+  );
   return {
     check: signIn ? t("divers.certifications.checkWithAgency", { agency: name }) : link,
     checkKind,
@@ -266,13 +267,9 @@ export function agencyCheckAgencyCopy(
 export function agencyCheckCopies(
   t: StaffTranslator,
 ): Record<CheckableAgency, AgencyCheckAgencyCopy> {
-  const copies = {} as Record<CheckableAgency, AgencyCheckAgencyCopy>;
-  for (const agency of Object.keys(AGENCY_CHECKS) as CheckableAgency[]) {
-    const copy = agencyCheckAgencyCopy(t, agency);
-    // Every checkable agency has a page; the guard is for the type.
-    if (copy) copies[agency] = copy;
-  }
-  return copies;
+  return recordFrom(keysOf(AGENCY_CHECKS), (agency) =>
+    mustExist(agencyCheckAgencyCopy(t, agency), `the ${agency} check page`),
+  );
 }
 
 /** The departure's "Check all" words: the counts now, the running numbers in the browser. */

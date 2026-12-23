@@ -50,11 +50,11 @@ export async function BlankReleasePageBody({
           questionnaire={questionnaireForJurisdiction(shop.jurisdiction)}
           shopQuestions={current.questions}
           copy={{
-            version: t.raw("waiversStaff.blank.version") as string,
+            version: String(t.raw("waiversStaff.blank.version")),
             medicalHeading: t("waiversStaff.blank.medicalHeading"),
             yes: t("waiversStaff.blank.yes"),
             no: t("waiversStaff.blank.no"),
-            followUp: t.raw("waiversStaff.blank.followUp") as string,
+            followUp: String(t.raw("waiversStaff.blank.followUp")),
             shopHeading: t("waiversStaff.blank.shopHeading", { shop: shop.name }),
             signatureHeading: t("waiversStaff.blank.signatureHeading"),
             printedName: t("waiversStaff.blank.printedName"),

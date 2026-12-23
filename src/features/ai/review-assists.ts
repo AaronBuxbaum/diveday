@@ -24,6 +24,7 @@ import {
 } from "@/features/ai/assist-results";
 import { type AssistOptions, runAssistOutcome } from "@/features/ai/assists";
 import { sourceDigest } from "@/lib/ai/assists/shop-translate";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
@@ -67,8 +68,19 @@ export async function readReviewFlags(
   return flags;
 }
 
+function storedThemes(value: unknown): ReviewTheme[] {
+  const themes = fieldOf(value, "themes");
+  if (!Array.isArray(themes)) return [];
+  return themes.flatMap((theme: unknown) => {
+    const title = fieldOf(theme, "title");
+    const reviewIds = fieldOf(theme, "reviewIds");
+    if (typeof title !== "string" || !Array.isArray(reviewIds)) return [];
+    return [{ title, reviewIds: reviewIds.filter((id) => typeof id === "string") }];
+  });
+}
+
 function storedFlags(value: unknown): ReviewFlag[] {
-  const flags = (value as { flags?: unknown } | null)?.flags;
+  const flags = fieldOf(value, "flags");
   return Array.isArray(flags) ? flags.filter(isReviewFlag) : [];
 }
 
@@ -164,9 +176,7 @@ export async function readReviewThemes(
   now: Date = nowDate(),
 ): Promise<ShownTheme[]> {
   const stored = await readAssistResult(db, shopId, REVIEW_THEMES_FEATURE, themesMonth(now));
-  const themes = ((stored?.value as { themes?: ReviewTheme[] } | null)?.themes ?? []).filter(
-    (theme) => typeof theme?.title === "string" && Array.isArray(theme.reviewIds),
-  );
+  const themes = storedThemes(stored?.value);
   const ids = [...new Set(themes.flatMap((theme) => theme.reviewIds))];
   if (ids.length === 0) return [];
   const rows = await db

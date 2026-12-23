@@ -149,7 +149,7 @@ export function MarketingSectionMotion() {
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          const section = entry.target as HTMLElement;
+          const section = entry.target;
           section.classList.remove("marketing-reveal-pending");
           section.classList.add("marketing-reveal-visible");
           observer.unobserve(section);

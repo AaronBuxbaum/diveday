@@ -92,6 +92,13 @@ export function s3ObjectUrl(input: {
   return url;
 }
 
+function requestBody(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  const { buffer, byteOffset, byteLength } = bytes;
+  return buffer instanceof ArrayBuffer
+    ? new Uint8Array(buffer, byteOffset, byteLength)
+    : new Uint8Array(bytes);
+}
+
 /** Never throws. A refused private address is `network_unreachable`. */
 export async function putS3Object(input: PutObjectInput): Promise<PutObjectResult> {
   const fetchImpl = input.fetchImpl ?? publicOnlyFetch();
@@ -113,7 +120,7 @@ export async function putS3Object(input: PutObjectInput): Promise<PutObjectResul
     const response = await fetchImpl(url, {
       method: "PUT",
       headers,
-      body: input.body as BodyInit,
+      body: requestBody(input.body),
       signal: controller.signal,
       // Never follow a redirect: it could bounce the signed PUT to an address the private-host check refused.
       redirect: "manual",

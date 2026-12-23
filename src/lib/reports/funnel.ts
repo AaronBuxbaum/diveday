@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { FEATURE_PAGE_SLUGS, type FeaturePageSlug } from "@/lib/public-site/feature-pages";
 import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
@@ -101,8 +102,6 @@ const GUIDE_POSITIONS: readonly (GuidePosition | undefined)[] = [
 /** A feature page's doors by position: the hero pair is the page's own tag, `close` the closing band's. */
 export type FeaturePosition = "close";
 
-const FIXED = new Set<string>(FIXED_SOURCES);
-
 /** The funnel tag for one switching guide, from the slug the route validated. */
 export function guideSource(slug: string, position?: GuidePosition): FunnelSource {
   return `switching-${slug}${position ? `-${position}` : ""}`;
@@ -113,15 +112,17 @@ export function featureSource(slug: FeaturePageSlug, position?: FeaturePosition)
   return position ? `feature-${slug}-${position}` : `feature-${slug}`;
 }
 
-const FEATURE_SOURCES = new Set<string>(
-  FEATURE_PAGE_SLUGS.flatMap((slug) => [featureSource(slug), featureSource(slug, "close")]),
-);
+const KNOWN_SOURCES: readonly FunnelSource[] = [
+  ...FIXED_SOURCES,
+  ...FEATURE_PAGE_SLUGS.flatMap((slug) => [featureSource(slug), featureSource(slug, "close")]),
+  ...MIGRATION_GUIDE_SLUGS.flatMap((slug) =>
+    GUIDE_POSITIONS.map((position) => guideSource(slug, position)),
+  ),
+];
 
 /** Clamp a tag that arrived off a request to a known one, else "unknown". */
 export function eventSource(value: unknown): FunnelSource | "unknown" {
-  if (typeof value !== "string") return "unknown";
-  const known = FIXED.has(value) || FEATURE_SOURCES.has(value) || guideOfSource(value) !== null;
-  return known ? (value as FunnelSource) : "unknown";
+  return isOneOf(KNOWN_SOURCES, value) ? value : "unknown";
 }
 
 /** The registered switching guide a tag came from, at any position, or null. */

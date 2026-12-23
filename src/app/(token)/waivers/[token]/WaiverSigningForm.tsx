@@ -12,6 +12,8 @@ import { getEmergencyContactForBearer, getEmergencyContactForPerson } from "@/db
 import type { DiverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE, type DiverLocale } from "@/i18n/settings";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { formatDateTimeTz, formatTimeTz } from "@/lib/time/format";
 import { medicalCourtesyCopy, releaseParagraphs } from "@/lib/waivers/courtesy-copy";
@@ -31,7 +33,7 @@ import { WaiverRelease } from "./WaiverRelease";
 import { WaiverSignBlock } from "./WaiverSignBlock";
 import { refusalRailAnchors } from "./WaiverStepRail";
 import { WaiverTripMeta } from "./WaiverTripMeta";
-import { WAIVER_FIELD_ERROR, type WaiverInvalidField } from "./waiver-fields";
+import { WAIVER_FIELD_ERROR } from "./waiver-fields";
 import { railLabels } from "./waiver-rail-copy";
 
 /** What the signing form reads off its page's URL: the refusal or save it was redirected back with. */
@@ -99,11 +101,9 @@ export async function waiverSigningForm({
 }) {
   const { saved, error, field, q, at } = search;
   const shopName = shop.name;
-  // `Object.hasOwn`, not `in` — `field` is attacker-supplied and `in` walks the prototype chain
-  // (`?field=toString` would mint a fieldError whose anchor is a built-in function).
   const fieldError =
-    error === "invalid" && field && Object.hasOwn(WAIVER_FIELD_ERROR, field)
-      ? WAIVER_FIELD_ERROR[field as WaiverInvalidField]
+    error === "invalid" && field && isOneOf(keysOf(WAIVER_FIELD_ERROR), field)
+      ? WAIVER_FIELD_ERROR[field]
       : undefined;
   // A refusal that names a control renders *beside that control* (Field
   // `error` / the line under the checkbox), never as a page banner — the rule

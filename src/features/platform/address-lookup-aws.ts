@@ -1,5 +1,6 @@
 import { GeoPlacesClient, SuggestCommand } from "@aws-sdk/client-geo-places";
 import { log } from "@/lib/platform/log";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import {
   ADDRESS_SUGGESTION_LIMIT,
   type AddressLookupConfig,
@@ -18,13 +19,34 @@ import {
  * Address suggestions from Amazon Location Service (ADR 20260804-aws-location-address-lookup, amended by ADR 20260811-address-is-one-search-box). Server-side, so the SigV4 credentials never reach the browser and only an authorized session spends the budget.
  * `Suggest`, not `Autocomplete`: only `Suggest` finds a business by name, which is how a shop owner searches for itself.
  */
-type GeoPlacesLike = { send: (command: SuggestCommand) => Promise<unknown> };
+type SuggestAnswer = {
+  ResultItems?: {
+    Title?: string;
+    SuggestResultItemType?: string;
+    Place?: {
+      PlaceId?: string;
+      Address?: {
+        Label?: string;
+        AddressNumber?: string;
+        Street?: string;
+        Locality?: string;
+        District?: string;
+        Region?: { Code?: string; Name?: string };
+        PostalCode?: string;
+        Country?: { Code2?: string };
+      };
+      Position?: number[];
+    };
+  }[];
+};
+
+type GeoPlacesLike = { send: (command: SuggestCommand) => Promise<SuggestAnswer> };
 
 /** Field names and the `Reason` enum only: AWS's per-field `Message` can echo the shop's typed address, which this log may not carry. */
 function validationDetail(reason: unknown, fieldList: unknown): string | null {
   const fields = Array.isArray(fieldList)
     ? fieldList
-        .map((field) => (field as { Name?: unknown })?.Name)
+        .map((field) => fieldOf(field, "Name"))
         .filter((fieldName): fieldName is string => typeof fieldName === "string")
     : [];
   const why = typeof reason === "string" ? reason : null;
@@ -52,7 +74,7 @@ export function awsAddressLookupProvider(
       // A property of the lookup, not of one caller: no billed request on two characters.
       if (!isLookupWorthy(query)) return { status: "too_short" };
       try {
-        const response = (await client.send(
+        const response = await client.send(
           new SuggestCommand({
             QueryText: query.trim(),
             // Exactly one anchor: `Suggest` refuses a request with none (despite "Required: No") and they are mutually exclusive. A known position only ranks; the world box is the fallback (`WORLD_BOUNDING_BOX`).
@@ -65,26 +87,7 @@ export function awsAddressLookupProvider(
             // Not optional: without `Core`, `Address` holds only a `Label`, and a pick replaces the whole address with empty fields.
             AdditionalFeatures: ["Core"],
           }),
-        )) as {
-          ResultItems?: {
-            Title?: string;
-            SuggestResultItemType?: string;
-            Place?: {
-              PlaceId?: string;
-              Address?: {
-                Label?: string;
-                AddressNumber?: string;
-                Street?: string;
-                Locality?: string;
-                District?: string;
-                Region?: { Code?: string; Name?: string };
-                PostalCode?: string;
-                Country?: { Code2?: string };
-              };
-              Position?: number[];
-            };
-          }[];
-        };
+        );
         const suggestions: PlaceSuggestion[] = (response.ResultItems ?? []).flatMap((item) => {
           const place = item.Place;
           // A row with no place (a refinement) is not pickable.
@@ -117,19 +120,12 @@ export function awsAddressLookupProvider(
         return { status: "ok", suggestions };
       } catch (error) {
         // A geocoder outage must not take the settings page with it. Only the error's shape is read (class, transport code, status), never its message: it can echo the query. The classification returns to the caller, the raw shape goes to the log.
-        const shape = error as {
-          name?: unknown;
-          code?: unknown;
-          Reason?: unknown;
-          FieldList?: unknown;
-          $metadata?: { httpStatusCode?: unknown };
-        };
-        const name = typeof shape?.name === "string" ? shape.name : null;
-        const code = typeof shape?.code === "string" ? shape.code : null;
-        const status =
-          typeof shape?.$metadata?.httpStatusCode === "number"
-            ? shape.$metadata.httpStatusCode
-            : null;
+        const errorName = fieldOf(error, "name");
+        const errorCode = fieldOf(error, "code");
+        const httpStatus = fieldOf(fieldOf(error, "$metadata"), "httpStatusCode");
+        const name = typeof errorName === "string" ? errorName : null;
+        const code = typeof errorCode === "string" ? errorCode : null;
+        const status = typeof httpStatus === "number" ? httpStatus : null;
         const outcome = classifyLookupError({ name, code, status });
         log("address_lookup.failed", "warn", {
           error: name ?? "unknown",
@@ -137,7 +133,7 @@ export function awsAddressLookupProvider(
           status,
           reason: outcome.status === "rate_limited" ? "throttled" : outcome.reason,
           // Field names and the `Reason` enum only, never `Message`, where AWS echoes a rejected `QueryText`. One field name turns a bare "rejected" into a one-line fix.
-          validation: validationDetail(shape.Reason, shape.FieldList),
+          validation: validationDetail(fieldOf(error, "Reason"), fieldOf(error, "FieldList")),
         });
         return outcome;
       }
