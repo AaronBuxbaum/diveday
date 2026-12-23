@@ -13,7 +13,14 @@ import { type Notification, notify } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { groupJoinToken, groupLinkUrl, mintGroupLink, openGroupLink } from "./links";
+import {
+  closeLesserDiverLinks,
+  groupJoinToken,
+  groupLinkUrl,
+  mintGroupLink,
+  mintJoinedDiverLinks,
+  openGroupLink,
+} from "./links";
 import {
   deleteGroupDiver,
   deleteGroupList,
@@ -265,11 +272,19 @@ export async function joinAsDiver(
     // Whoever holds a link minted before this claim is not this diver.
     await revokeSubjectCapabilities(db, { purpose: "group_diver", subjectId: joined.diverId });
   }
-  const diverToken = await mintGroupLink(db, {
-    purpose: "group_diver",
-    list,
-    subjectId: joined.diverId,
-  });
+  // An address with answers is opened from its inbox only; otherwise the page
+  // that typed it is handed a lesser link than the one mailed.
+  const links =
+    joined.outcome === "answered"
+      ? {
+          mailed: await mintGroupLink(db, {
+            purpose: "group_diver",
+            list,
+            subjectId: joined.diverId,
+          }),
+          handed: null,
+        }
+      : await mintJoinedDiverLinks(db, { list, diverId: joined.diverId, now: nowDate() });
   const found = await readGroupDiver(db, joined.diverId);
   const mail = {
     ...mailBase(list, input.locale),
@@ -278,11 +293,11 @@ export async function joinAsDiver(
     diverId: joined.diverId,
     diverName: found?.diver.fullName ?? input.fullName,
     sentOn: today(list, nowDate()),
-    url: groupLinkUrl("group_diver", diverToken),
+    url: groupLinkUrl("group_diver", links.mailed),
   };
   return {
     outcome: joined.outcome,
-    diverToken: joined.outcome === "answered" ? null : diverToken,
+    diverToken: links.handed,
     send: () => send(mail),
   };
 }
@@ -307,6 +322,7 @@ export async function recordDiverAnswers(
   const found = await diverOf(db, token);
   if (!found) return null;
   await editGroupDiverAnswers(db, found.diver.id, answers);
+  await closeLesserDiverLinks(db, token);
   const after = await readGroupDiver(db, found.diver.id);
   return { status: after ? groupDiverStatus(after.diver) : ("not_started" as const) };
 }

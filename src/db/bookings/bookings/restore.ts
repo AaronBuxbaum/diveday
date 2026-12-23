@@ -17,6 +17,11 @@ import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { courseSeatRefusal } from "./course-seats";
 import { settlePackageCoverage } from "./packages";
 
+const PAYMENT_HOLD_OF_ITS_EARLIER_LIFE_CLEARED = {
+  groupHoldUntil: null,
+  groupHoldExpiredAt: null,
+} satisfies Partial<typeof bookings.$inferInsert>;
+
 export type RestoreBookingOutcome =
   | "restored"
   /** The boat has room, but not a diver's seat (`trips.diver_capacity`). */
@@ -165,12 +170,12 @@ export async function restoreBooking(
         seatReopenedAt: nowDate(),
         turnedAwayReason: null,
         turnedAwayAt: null,
-        // Nor the payment hold it was booked under: staff put this seat back,
-        // and a deadline from its last life would take it off again unasked
-        // (a diver's own cancel keeps `group_hold_until`), or leave it reading
-        // "hold expired" on the organizer's list.
-        groupHoldUntil: null,
-        groupHoldExpiredAt: null,
+        ...PAYMENT_HOLD_OF_ITS_EARLIER_LIFE_CLEARED,
+        // Money owed after the cancel was owed for that cancel: a seat back on
+        // the boat owes none, and a later cancel decides again.
+        cancellationRefundOwedAt: null,
+        cancellationRefundOwedReason: null,
+        cancellationRefundOwedBy: null,
       })
       .where(and(eq(bookings.id, bookingId), eq(bookings.status, "cancelled")));
     await settlePackageCoverage(tx, {
