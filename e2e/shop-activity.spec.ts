@@ -1,5 +1,6 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
+import { openSettingsRail } from "./helpers";
 
 const demoCharterConfirmedMarcusCopy = staffTranslator("en-US")(
   "activity.line.demo_charter_confirmed",
@@ -24,7 +25,9 @@ test.describe("the shop's activity log", () => {
     tag: READ_ONLY,
   }, async ({ page }) => {
     await page.goto("/shop/blue-mantis/settings");
-    await page.getByRole("link", { name: "Activity" }).first().click();
+    const rail = await openSettingsRail(page);
+    await rail.getByRole("button", { name: "Everything else" }).click();
+    await rail.getByRole("link", { name: "Activity", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Activity" })).toBeVisible();
 
     await expect(page.getByText(/^\d+ entries$/)).toBeVisible();
