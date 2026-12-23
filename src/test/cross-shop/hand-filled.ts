@@ -88,6 +88,23 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  [
+    "bookings/held-party.ts:partFromEarlierParty",
+    (p) => [p.shop.id, [p.values.reopenedLeadBookingId]],
+  ],
+  [
+    "safety/fly-safe-plan.ts:readUnconfirmedFlySafe",
+    (p) => [
+      {
+        shop: p.shop,
+        participantType: "diver",
+        detail: {
+          shop: { timezone: p.values.timeZone },
+          trip: { id: p.values.tripId, startsAt: p.values.startsAt },
+        },
+      },
+    ],
+  ],
   ["training/course-forms.ts:recordPaperCourseForm", paperCourseForm],
   ["training/course-forms.ts:writePaperCourseForm", paperCourseForm],
   [
