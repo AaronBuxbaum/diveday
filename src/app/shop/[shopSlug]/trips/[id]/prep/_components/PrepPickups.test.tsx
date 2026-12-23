@@ -3,8 +3,9 @@
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
+import { instance } from "@/test/narrow";
 import { PrepPickups } from "./PrepPickups";
-import { everyPanelPrep, t, viewOf } from "./prep-test-fixtures";
+import { everyPanelPrep, t, viewOf } from "./prep.test-support";
 
 afterEach(cleanup);
 
@@ -25,7 +26,7 @@ describe("the packing list's geometry", () => {
     const hotel = within(container).getByRole("columnheader", {
       name: t("tripPrep.pickupHotelColumn"),
     });
-    const head = hotel.closest("thead") as HTMLElement;
+    const head = instance(hotel.closest("thead"), HTMLElement);
     expect(head.querySelectorAll("tr")).toHaveLength(1);
     expect(hotel.parentElement?.parentElement).toBe(head);
   });

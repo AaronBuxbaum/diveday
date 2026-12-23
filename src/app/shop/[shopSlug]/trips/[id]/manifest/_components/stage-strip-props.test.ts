@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripStageReading } from "@/lib/trips/trip-stages";
-import { tripManifest } from "./manifest-page-test-fixtures";
+import { tripManifest } from "./manifest-page.test-support";
 import { stageStripProps } from "./stage-strip-props";
 
 const t = staffTranslator("en-US");

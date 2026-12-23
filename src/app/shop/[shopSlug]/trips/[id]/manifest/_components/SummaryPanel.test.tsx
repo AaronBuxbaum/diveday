@@ -34,7 +34,7 @@ afterEach(cleanup);
 const t = staffTranslator("en-US");
 
 function summary(overrides: Partial<TripManifest["summary"]> = {}): TripManifest["summary"] {
-  return {
+  const counts = {
     totalDivers: 3,
     ready: 3,
     blocked: 0,
@@ -46,7 +46,8 @@ function summary(overrides: Partial<TripManifest["summary"]> = {}): TripManifest
     overBoatCapacity: 0,
     notHere: 0,
     ...overrides,
-  } as TripManifest["summary"];
+  };
+  return { unaccountedFor: counts.awaiting + counts.notBackAboard, ...counts };
 }
 
 function completeness(
@@ -60,7 +61,7 @@ function completeness(
     crewReason: null,
     crewCounts: { crewAssigned: 2, crewAwaiting: 0, crewNotBackAboard: 0, crewAshore: 0 },
     ...overrides,
-  } as TripManifest["completeness"];
+  };
 }
 
 function renderPanel(overrides: Partial<Parameters<typeof SummaryPanel>[0]> = {}) {
@@ -97,13 +98,18 @@ describe("the missing are named, not just counted", () => {
     // The finding that earned this test: crew reached the panel as a count
     // only, and `order-first` on the diver list can never surface them.
     renderPanel({
-      completeness: completeness({ reason: null, crewReason: "crew_not_back_aboard" }),
-      summary: summary({ notBoarded: 0, notBackAboard: 0, boarded: 3 }),
+      completeness: completeness({
+        reason: "divers_awaiting",
+        crewReason: "crew_not_back_aboard",
+        crewCounts: { crewAssigned: 2, crewAwaiting: 0, crewNotBackAboard: 1, crewAshore: 0 },
+      }),
+      summary: summary({ notBoarded: 0, notBackAboard: 0, boarded: 1, awaiting: 2 }),
       notBackAboardDivers: [],
       notBackAboardCrew: [{ id: "p-9", fullName: "Keiko Tanaka" }],
     });
     const list = screen.getByRole("list", { name: "Who is not back aboard" });
     expect(within(list).getByText("Keiko Tanaka (crew)")).toBeInTheDocument();
+    expect(screen.getByText(t("manifest.crewNotBackAboard", { count: 1 }))).toBeInTheDocument();
   });
 
   it("names both halves in one list, divers first", () => {

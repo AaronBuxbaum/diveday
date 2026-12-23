@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { aDiveSite, aTripDive } from "@/test/dive-briefing";
 import { anExecutedDive } from "@/test/executed-dive";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 import { executedDiveLabels, executedDiveLogView, executedDiveSummary } from "./executed-dive-copy";
 
 const recorded = {

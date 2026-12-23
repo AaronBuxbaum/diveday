@@ -8,19 +8,30 @@ import { CrewAtDeparture } from "./CrewAtDeparture";
 afterEach(cleanup);
 
 it("shows optional decorative crew portraits on screen and omits them when no paths are supplied", () => {
-  const doc = {
-    meta: { checkpoints: [] },
-    crew: [
-      { fullName: "Dana Reyes", roles: [], currentRatings: [], buddyTeamNumbers: [], rollCall: [] },
-      {
-        fullName: "Sal Moretti",
-        roles: [],
-        currentRatings: [],
-        buddyTeamNumbers: [],
-        rollCall: [],
-      },
-    ],
-  } as unknown as Pick<IncidentExportDocument, "crew" | "meta">;
+  const member = (fullName: string) => ({
+    fullName,
+    roles: [],
+    currentRatings: [],
+    buddyTeamNumbers: [],
+    rollCall: [],
+  });
+  const doc: Pick<IncidentExportDocument, "crew" | "meta"> = {
+    meta: {
+      shopName: "Blue Mantis Divers",
+      shopSlug: "blue-mantis",
+      timezone: "America/New_York",
+      depthUnit: "meters",
+      tripId: "trip-1",
+      tripTitle: "Two-Tank Reef",
+      tripStartsAt: "2026-07-20T12:00:00.000Z",
+      tripEndsAt: "2026-07-20T16:00:00.000Z",
+      plannedDives: 2,
+      checkpoints: [],
+      generatedAt: "2026-07-21T13:30:00.000Z",
+      generatedByName: "Dana Reyes",
+    },
+    crew: [member("Dana Reyes"), member("Sal Moretti")],
+  };
   const props = {
     doc,
     t: staffTranslator("en-US"),

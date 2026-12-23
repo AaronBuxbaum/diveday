@@ -3,29 +3,31 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
-import type { GearServiceState } from "@/lib/gear/gear";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
-import { prepFor, t, viewOf } from "./prep-test-fixtures";
+import { prepFor, t, viewOf } from "./prep.test-support";
 import { WantedPiece } from "./WantedPiece";
 
 /** One piece a renting diver still wants, drawn alone. */
 
 afterEach(cleanup);
 
+type FreeUnit = TripPrep["freeByKind"] extends Map<string, (infer Unit)[]> ? Unit : never;
+
 /** Opens a row with no proposal: its picker sits behind one Pick text button. */
 function openPicker() {
   fireEvent.click(screen.getByRole("button", { name: t("gear.prep.proposal.pick") }));
 }
 
-const unit = (id: string, label: string, size: string | null) => ({
+const unit = (id: string, label: string, size: string | null): FreeUnit => ({
   id,
-  kind: "bcd" as const,
+  kind: "bcd",
   label,
   size,
-  serviceState: { state: "no_clock" } as GearServiceState,
+  serviceState: { state: "no_clock" },
   serviceConcern: false,
-  nitroxDesignated: null as boolean | null,
-  thicknessMm: null as number | null,
+  nitroxDesignated: null,
+  thicknessMm: null,
   o2Clean: null,
 });
 
@@ -52,7 +54,7 @@ describe("WantedPiece", () => {
     expect(screen.getByText(t("gear.prep.proposal.none"))).toBeTruthy();
     expect(screen.queryByRole("combobox")).toBeNull();
     openPicker();
-    const picker = screen.getByRole("combobox") as HTMLSelectElement;
+    const picker = instance(screen.getByRole("combobox"), HTMLSelectElement);
     expect(picker.value).toBe("");
     expect(
       screen.getByRole("group", { name: t("gear.prep.groupExactSize", { size: "L" }) }),

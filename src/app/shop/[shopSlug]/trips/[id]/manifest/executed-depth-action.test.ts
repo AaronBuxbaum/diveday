@@ -3,6 +3,7 @@ import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { getShopById } from "@/db/shop-setup/shops";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import { saveExecutedDiveAction } from "./actions";
 import "@/test/harness";
 import { getDb } from "@/db/client";
@@ -35,11 +36,9 @@ beforeEach(() => {
     personId: "00000000-0000-4000-8000-000000000002",
     shop: { id: SHOP.id, slug: SHOP.slug },
   });
-  vi.mocked(getShopById).mockResolvedValue({
-    ...SHOP,
-    timezone: "UTC",
-    depthUnit: "meters",
-  } as Awaited<ReturnType<typeof getShopById>>);
+  vi.mocked(getShopById).mockResolvedValue(
+    aShop({ ...SHOP, timezone: "UTC", depthUnit: "meters" }),
+  );
   vi.mocked(upsertExecutedDive).mockClear();
 });
 describe("executed depth uses the submitted measurement unit", () => {
@@ -51,11 +50,9 @@ describe("executed depth uses the submitted measurement unit", () => {
   ] as const)(
     "keeps a %s form correct after preferences become %s",
     async (authored, current, value, meters) => {
-      vi.mocked(getShopById).mockResolvedValue({
-        ...SHOP,
-        timezone: "UTC",
-        depthUnit: current,
-      } as Awaited<ReturnType<typeof getShopById>>);
+      vi.mocked(getShopById).mockResolvedValue(
+        aShop({ ...SHOP, timezone: "UTC", depthUnit: current }),
+      );
       expect(await saveExecutedDiveAction(ctx, undefined, form(value, authored))).toEqual({
         status: "ok",
       });

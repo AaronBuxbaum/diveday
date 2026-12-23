@@ -5,11 +5,10 @@ import * as clock from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { readManifestPage } from "./manifest-reads";
 
-const latch = vi.hoisted(() => ({
-  reached: undefined as (() => void) | undefined,
-  wait: undefined as Promise<void> | undefined,
-  calls: 0,
-}));
+const latch = vi.hoisted(() => {
+  const held: { reached?: () => void; wait?: Promise<void>; calls: number } = { calls: 0 };
+  return held;
+});
 vi.mock("@/db/boarding/buddy-teams", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/boarding/buddy-teams")>();
   return {
