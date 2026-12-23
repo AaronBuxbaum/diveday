@@ -41,6 +41,7 @@ import {
   listUnattributedRefunds,
 } from "@/features/money/unattributed-refunds";
 import { minorToMajorText } from "@/lib/money/money";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import type { TestShop } from "@/test/db";
@@ -151,9 +152,10 @@ export async function openMoneyWorld(
     })),
   );
   if (!party.ok) throw new Error(party.reason);
-  const seatIds = Object.fromEntries(
-    options.seats.map((name, at) => [name, party.bookings[at]?.bookingId]),
-  ) as Record<SeatName, string>;
+  const seatIds = recordFrom(
+    SEATS,
+    (name) => party.bookings[options.seats.indexOf(name)]?.bookingId ?? "",
+  );
   const [payer] = await db.select().from(bookings).where(eq(bookings.id, seatIds.ana));
   if (!payer) throw new Error("seat missing");
   const invoiced = await createOrder(

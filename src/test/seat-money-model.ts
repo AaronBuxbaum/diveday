@@ -1,4 +1,5 @@
 import type { AppDb } from "@/db/client";
+import { entriesOf } from "@/lib/platform/typed-record";
 import type { TestShop } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
 import {
@@ -218,9 +219,9 @@ function wrongIn(before: State, step: MoneyStep, { tally, books }: State): strin
   const cash = total(Object.values(tally.cash));
   if (tally.returnedByHand === 0 && books.ledger.hand !== cash)
     wrong.push(`cash is ${cash}, ledger says ${books.ledger.hand}`);
-  for (const [name, was] of Object.entries(before.books.seats)) {
-    const now = books.seats[name as SeatName];
-    if (!now) continue;
+  for (const [name, was] of entriesOf(before.books.seats)) {
+    const now = books.seats[name];
+    if (!now || !was) continue;
     if ((now.provider === "dive_package") !== now.divesSpent > 0)
       wrong.push(`${name} spent ${now.divesSpent} dives and is paid by ${now.provider}`);
     if (MOVES_ONE_SEAT.includes(verb) && name !== seat && now.heldCents !== was.heldCents)
