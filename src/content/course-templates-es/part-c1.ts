@@ -194,7 +194,7 @@ export const COPY_ES_C1: Record<string, CourseTemplateCopyEs> = {
     durationText: "Dos a tres días · aguas confinadas y escenarios en aguas abiertas",
     groupSizeText: "Grupos pequeños — cada buceador hace todos los escenarios",
     prerequisiteNote:
-      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver o equivalente; o una certificación Open Water y 15 inmersiones registradas en aguas abiertas. También necesitas certificaciones vigentes de RCP y primeros auxilios para adultos y niños y, donde la ley local lo permita, de proveedor de oxígeno (SDI First Response o equivalente). Si las necesitas, podemos impartirlas junto con el curso. Completarás un cuestionario médico; algunas respuestas requieren la autorización de un médico antes de bucear. Impartimos Rescue Diver a partir de los 18 años. SDI permite buceadores desde los 10 con el consentimiento de un padre o tutor, pero este curso está pensado para rescates de talla adulta.",
+      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver o equivalente; o una certificación Open Water y una bitácora con 15 inmersiones en aguas abiertas. También necesitas certificaciones vigentes de RCP y primeros auxilios para adultos y niños y, donde la ley local lo permita, de proveedor de oxígeno (SDI First Response o equivalente). Podemos impartirlas junto con el curso. Completarás un cuestionario médico; algunas respuestas requieren la autorización de un médico antes de bucear. Impartimos Rescue Diver a partir de los 18 años. SDI permite buceadores desde los 10 con el consentimiento de un padre o tutor, pero este curso está pensado para rescates de talla adulta.",
     includes: [
       "Tarjeta de certificación digital de SDI",
       "Sesiones de habilidades de rescate en aguas confinadas",
@@ -227,7 +227,7 @@ export const COPY_ES_C1: Record<string, CourseTemplateCopyEs> = {
       {
         question: "¿Necesito capacitación en primeros auxilios antes?",
         answer:
-          "Necesitas certificaciones vigentes de RCP y primeros auxilios para adultos y niños, además de la de proveedor de oxígeno donde la ley local lo permita. Si no las tienes, avísanos al reservar y las impartimos junto con el curso.",
+          "Necesitas certificaciones vigentes de RCP y primeros auxilios para adultos y niños, además de la de proveedor de oxígeno donde la ley local lo permita. Si no las tienes, avísanos al reservar y podemos organizarlas junto con el curso.",
       },
     ],
   },

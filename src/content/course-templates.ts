@@ -2759,10 +2759,10 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
    * owns Solo Diver, which neither of the others teaches at all.
    *
    * Every gate below is SDI's own floor on the levels DiveDay can record
-   * (`CertificationLevel`). Rescue, Deep and Wreck ask for Open Water Scuba
-   * Diver, which the ladder records exactly, so they gate at `open_water`
-   * and say SDI's words: Advanced Adventure Diver is built *from* those
-   * dives, never a prerequisite for them. Solo Diver is the one that asks
+   * (`CertificationLevel`). Deep and Wreck ask for Open Water Scuba Diver.
+   * Rescue asks for Advanced Adventure Diver, or Open Water and 15 logged
+   * dives. All three gate at `open_water`, the lowest card SDI accepts, and
+   * the Rescue note says the rest. Solo Diver is the one that asks
    * for Advanced Adventure Diver, and gates there. Unlike PADI's Adventure
    * Diver, no SDI floor falls between two rungs, so nothing here is rounded.
    *
@@ -3002,7 +3002,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
       groupSizeText: "Small groups — every scenario is run by every diver",
       minimumAge: 18,
       prerequisiteNote:
-        "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and 15 logged open-water dives. You also need current adult and child CPR and first aid and, where local law permits, oxygen provider certification (SDI First Response or equivalent). We can run them alongside if you need them. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive. We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is built for adult-sized rescues.",
+        "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and a logbook showing 15 open-water dives. You also need current adult and child CPR and first aid and, where local law permits, oxygen provider certification (SDI First Response or equivalent). We can run them alongside. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive. We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is built for adult-sized rescues.",
       includes: [
         "SDI digital certification card",
         "Confined-water rescue skills sessions",
@@ -3039,7 +3039,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
         {
           question: "Do I need first-aid training first?",
           answer:
-            "You need current adult and child CPR and first aid, plus oxygen provider certification where local law permits. If you do not hold them, tell us when you book and we will run them alongside the course.",
+            "You need current adult and child CPR and first aid, plus oxygen provider certification where local law permits. If you do not hold them, tell us when you book and we can arrange them alongside the course.",
         },
       ],
     },

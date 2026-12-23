@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { COURSE_CONTENT_LIMITS } from "@/lib/training/courses";
 import { CourseSection, type CourseSectionRef } from "./CourseSection";
 import { CourseSwitches } from "./CourseSwitches";
 import type { EditableCourse } from "./course-types";
@@ -28,7 +29,7 @@ export function CourseGlanceSection({
           <input
             id="durationText"
             name="durationText"
-            maxLength={120}
+            maxLength={COURSE_CONTENT_LIMITS.durationText}
             defaultValue={course.durationText ?? ""}
             placeholder={t("courses.edit.durationPlaceholder")}
             className={controlClass}
@@ -38,7 +39,7 @@ export function CourseGlanceSection({
           <input
             id="groupSizeText"
             name="groupSizeText"
-            maxLength={120}
+            maxLength={COURSE_CONTENT_LIMITS.groupSizeText}
             defaultValue={course.groupSizeText ?? ""}
             placeholder={t("courses.edit.groupSizePlaceholder")}
             className={controlClass}
@@ -56,7 +57,7 @@ export function CourseEnrollSection({
   levelAge,
   t,
 }: {
-  course: EditableCourse;
+  course: Pick<EditableCourse, "prerequisiteNote">;
   enroll: CourseSectionRef;
   levelAge: string;
   t: StaffTranslator;
@@ -89,7 +90,7 @@ export function CourseEnrollSection({
             id="prerequisiteNote"
             name="prerequisiteNote"
             rows={4}
-            maxLength={400}
+            maxLength={COURSE_CONTENT_LIMITS.prerequisiteNote}
             defaultValue={course.prerequisiteNote ?? ""}
             placeholder={t("courses.edit.prerequisitePlaceholder")}
             className={textareaClassFor(4)}
@@ -121,7 +122,7 @@ export function CourseFeeCoversSection({
             id="includes"
             name="includes"
             rows={6}
-            maxLength={2000}
+            maxLength={COURSE_CONTENT_LIMITS.includes}
             defaultValue={course.includes.join("\n")}
             placeholder={t("courses.edit.includedPlaceholder")}
             className={textareaClassFor(6)}
@@ -136,7 +137,7 @@ export function CourseFeeCoversSection({
             id="excludes"
             name="excludes"
             rows={6}
-            maxLength={2000}
+            maxLength={COURSE_CONTENT_LIMITS.excludes}
             defaultValue={course.excludes.join("\n")}
             placeholder={t("courses.edit.notIncludedPlaceholder")}
             className={textareaClassFor(6)}

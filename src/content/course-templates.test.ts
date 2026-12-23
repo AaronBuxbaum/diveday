@@ -168,7 +168,7 @@ describe("SDI templates", () => {
     const rescue = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver");
     expect(rescue?.minimumCertificationLevel).toBe("open_water");
     expect(rescue?.content.prerequisiteNote).toContain(
-      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and 15 logged open-water dives",
+      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and a logbook showing 15 open-water dives",
     );
     expect(rescue?.content.prerequisiteNote).toContain(
       "current adult and child CPR and first aid and, where local law permits, oxygen provider certification",
@@ -181,6 +181,12 @@ describe("SDI templates", () => {
     const wreck = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-wreck-diver");
     expect(wreck?.minimumCertificationLevel).toBe("open_water");
     expect(wreck?.content.prerequisiteNote).toContain("SDI Open Water Scuba Diver or equivalent");
+    // Neither asks for an Advanced card: saying so sent an Open Water diver to the phone.
+    for (const template of [deep, wreck]) {
+      expect(template?.content.prerequisiteNote, template?.slug).not.toMatch(
+        /Advanced Adventure|between Open Water and Advanced/,
+      );
+    }
   });
 
   it("name a minimum age, and say the parental consent under 18 that SDI asks for", () => {
