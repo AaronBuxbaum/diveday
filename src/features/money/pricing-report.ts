@@ -1,5 +1,6 @@
 import { and, count, eq, gt, isNotNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asInteger, asOneOf, countWhere } from "@/db/platform/sql-values";
 import { pricingVolumeStatements, setupRequests, shopSubscriptions, shops } from "@/db/schema";
 import { realShop } from "@/features/reports/founder-metrics";
 import { PRICING_PLANS, type PricingPlan } from "@/lib/money/billing/pricing-plans";
@@ -20,7 +21,7 @@ export type PricingPlanRow = {
 };
 
 export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
-  const plan = sql<PricingPlan>`${shopSubscriptions.pricingPlan}`;
+  const plan = sql`${shopSubscriptions.pricingPlan}`.mapWith(asOneOf(PRICING_PLANS));
   const requests = await db
     .select({ plan: setupRequests.pricingPlan, count: count() })
     .from(setupRequests)
@@ -30,32 +31,34 @@ export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
     .select({
       plan,
       shops: count(),
-      cardsAdded: sql<number>`count(*) filter (where ${shopSubscriptions.stripeSubscriptionId} is not null)`,
-      firstPaid: sql<number>`count(*) filter (where ${shopSubscriptions.firstPaidAt} is not null)`,
-      activeNow: sql<number>`count(*) filter (where ${shopSubscriptions.stripeStatus} in ('active', 'trialing', 'past_due'))`,
-      canceled: sql<number>`count(*) filter (where ${shopSubscriptions.stripeStatus} = 'canceled')`,
+      cardsAdded: countWhere(isNotNull(shopSubscriptions.stripeSubscriptionId)),
+      firstPaid: countWhere(isNotNull(shopSubscriptions.firstPaidAt)),
+      activeNow: countWhere(
+        sql`${shopSubscriptions.stripeStatus} in ('active', 'trialing', 'past_due')`,
+      ),
+      canceled: countWhere(eq(shopSubscriptions.stripeStatus, "canceled")),
     })
     .from(shopSubscriptions)
     .innerJoin(shops, eq(shops.id, shopSubscriptions.shopId))
-    .where(and(realShop(), sql`${plan} is not null`))
+    .where(and(realShop(), isNotNull(plan)))
     .groupBy(plan);
   const revenueRows = await db
     .select({
       plan,
       currency: shopSubscriptions.subscriptionCurrency,
-      cents: sql<string>`sum(${shopSubscriptions.paidTotalCents})`,
+      cents: sql`sum(${shopSubscriptions.paidTotalCents})`.mapWith(asInteger),
       payingShops: count(),
     })
     .from(shopSubscriptions)
     .innerJoin(shops, eq(shops.id, shopSubscriptions.shopId))
-    .where(and(realShop(), sql`${plan} is not null`, gt(shopSubscriptions.paidTotalCents, 0)))
+    .where(and(realShop(), isNotNull(plan), gt(shopSubscriptions.paidTotalCents, 0)))
     .groupBy(plan, shopSubscriptions.subscriptionCurrency)
     .orderBy(shopSubscriptions.subscriptionCurrency);
   const volumeRows = await db
     .select({
       plan,
       currency: pricingVolumeStatements.currency,
-      cents: sql<string>`sum(${pricingVolumeStatements.volumeCents})`,
+      cents: sql`sum(${pricingVolumeStatements.volumeCents})`.mapWith(asInteger),
     })
     .from(pricingVolumeStatements)
     .innerJoin(shopSubscriptions, eq(shopSubscriptions.shopId, pricingVolumeStatements.shopId))
@@ -68,22 +71,22 @@ export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
     const shopRow = shopRows.find((row) => row.plan === pricingPlan);
     return {
       plan: pricingPlan,
-      setupRequests: Number(requests.find((row) => row.plan === pricingPlan)?.count ?? 0),
-      shops: Number(shopRow?.shops ?? 0),
-      cardsAdded: Number(shopRow?.cardsAdded ?? 0),
-      firstPaid: Number(shopRow?.firstPaid ?? 0),
-      activeNow: Number(shopRow?.activeNow ?? 0),
-      canceled: Number(shopRow?.canceled ?? 0),
+      setupRequests: requests.find((row) => row.plan === pricingPlan)?.count ?? 0,
+      shops: shopRow?.shops ?? 0,
+      cardsAdded: shopRow?.cardsAdded ?? 0,
+      firstPaid: shopRow?.firstPaid ?? 0,
+      activeNow: shopRow?.activeNow ?? 0,
+      canceled: shopRow?.canceled ?? 0,
       revenue: revenueRows
         .filter((row) => row.plan === pricingPlan)
         .map((row) => ({
           currency: row.currency,
-          cents: Number(row.cents),
-          payingShops: Number(row.payingShops),
+          cents: row.cents,
+          payingShops: row.payingShops,
         })),
       volume: volumeRows
         .filter((row) => row.plan === pricingPlan)
-        .map((row) => ({ currency: row.currency, cents: Number(row.cents) })),
+        .map((row) => ({ currency: row.currency, cents: row.cents })),
     };
   });
 }

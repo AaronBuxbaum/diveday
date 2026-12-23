@@ -21,6 +21,7 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
+import { asText } from "@/db/platform/sql-values";
 import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
@@ -387,7 +388,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
 
   // Before the waiver sweep nulls `guardian_email`.
   const guardianRows = await tx
-    .selectDistinct({ address: sql<string>`lower(${waiverRecords.guardianEmail})` })
+    .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
     .from(waiverRecords)
     .where(
       and(
@@ -403,7 +404,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
       ? []
       : [
           ...(await tx
-            .selectDistinct({ address: sql<string>`lower(${waiverRecords.guardianEmail})` })
+            .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
             .from(waiverRecords)
             .where(
               and(
@@ -413,7 +414,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
               ),
             )),
           ...(await tx
-            .selectDistinct({ address: sql<string>`lower(${people.email})` })
+            .selectDistinct({ address: sql`lower(${people.email})`.mapWith(asText) })
             .from(people)
             .where(
               and(

@@ -19,6 +19,7 @@ import {
 } from "@/content/course-templates";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { asText } from "@/db/platform/sql-values";
 import type { Course } from "@/db/schema/index";
 import { courses, shops, trips } from "@/db/schema/index";
 import {
@@ -96,7 +97,7 @@ export type CourseContentPatch = Omit<CourseContent, "minimumAge" | "isIntroCour
  * TypeScript twin the roster groups by is `canonicalAgency`
  * (`src/lib/training/courses.ts`) — the two spell the same rule and must not drift.
  */
-const canonicalAgencyExpression = sql<string>`lower(trim(${courses.agency}))`;
+const canonicalAgencyExpression = sql`lower(trim(${courses.agency}))`.mapWith(asText);
 
 /**
  * Progression order: the sequence a shop teaches its catalog in, read off the

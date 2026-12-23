@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
   includingRemoved,
@@ -184,7 +184,7 @@ export async function countCrewDeparturesNotHome(
   now: Date = nowDate(),
 ): Promise<number> {
   const [row] = await db
-    .select({ count: sql<number>`count(distinct ${trips.id})::int` })
+    .select({ count: countDistinct(trips.id) })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     .where(

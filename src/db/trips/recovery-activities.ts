@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   people,
@@ -47,7 +48,10 @@ async function withRoster(
   const participants = await db
     .select({
       participant: recoveryActivityParticipants,
-      available: sql<boolean>`${peopleWithRemoved.deletedAt} is null and ${peopleWithRemoved.anonymizedAt} is null`,
+      available:
+        sql`${peopleWithRemoved.deletedAt} is null and ${peopleWithRemoved.anonymizedAt} is null`.mapWith(
+          asBoolean,
+        ),
     })
     .from(recoveryActivityParticipants)
     .innerJoin(

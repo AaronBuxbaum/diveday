@@ -37,7 +37,7 @@ export async function readMorningReport(
     input.timeZone,
   );
   const at =
-    sql<Date>`coalesce(${executedDives.exitedAt}, ${executedDives.enteredAt}, ${trips.startsAt})`.mapWith(
+    sql`coalesce(${executedDives.exitedAt}, ${executedDives.enteredAt}, ${trips.startsAt})`.mapWith(
       trips.startsAt,
     );
   const [rows, upcoming] = await Promise.all([

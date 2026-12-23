@@ -1,5 +1,7 @@
 import { type AnyColumn, and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
+import { asInteger, asJson, jsonInstant } from "@/db/platform/sql-values";
 import { type TripRows, tripScheduleDays } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import type { MeetingWindow } from "@/lib/trips/trip-phase";
@@ -57,6 +59,10 @@ export function meetsOnShopDaySql(trip: TripRows, day: { from: Date; to: Date })
   ) as SQL;
 }
 
+export const asDayWindows = asJson(
+  z.array(z.object({ startsAt: jsonInstant, endsAt: jsonInstant })),
+);
+
 type DayMarks = { tripId: AnyColumn; meetingDay: AnyColumn };
 
 /**
@@ -104,15 +110,15 @@ function dayBoundaries(marks: DayMarks): SQL {
  * remains -1; capture timestamps never assign it. One-day departures use 0.
  */
 export function rollCallDayIndex(marks: DayMarks): SQL<number> {
-  return sql<number>`coalesce(${marks.meetingDay}, case when
+  return sql`coalesce(${marks.meetingDay}, case when
     (select count(*) from ${tripScheduleDays} d where d.trip_id = ${marks.tripId}) > 1
-    then -1 else 0 end)`;
+    then -1 else 0 end)`.mapWith(asInteger);
 }
 
 /** The meeting day being counted at `now` for the row's departure (0-based). */
 export function rollCallCurrentDayIndex(marks: DayMarks, now: Date = nowDate()): SQL<number> {
-  return sql<number>`(
+  return sql`(
     select count(*)::int from ${dayBoundaries(marks)} b
     where b.boundary <= ${now.toISOString()}::timestamptz
-  )`;
+  )`.mapWith(asInteger);
 }

@@ -19,6 +19,7 @@ import {
 import type { DbExecutor } from "@/db/client";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts, tipCheckouts } from "@/db/schema";
 import {
   boats,
@@ -315,7 +316,7 @@ async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: SQL 
     )
     .groupBy(bookings.participantType);
   const seatsByType = emptyParticipantCounts();
-  for (const row of rows) seatsByType[row.participantType] += Number(row.seats);
+  for (const row of rows) seatsByType[row.participantType] += row.seats;
   return seatsByType;
 }
 
@@ -327,13 +328,15 @@ async function monthlySeatsByType(db: DbExecutor, shopId: string, inWindow: SQL 
  */
 async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
   // The biggest percent off any completed checkout gave this seat.
-  const percentOff = sql<number | null>`(
+  const percentOff = sql`(
     select max(${fareCheckouts.appliedDiscountPercent})
     from ${checkoutBookingsOfEitherPurpose}
     join ${fareCheckouts} on ${fareCheckouts.id} = ${checkoutBookingsOfEitherPurpose.checkoutId}
     where ${checkoutBookingsOfEitherPurpose.bookingId} = ${bookings.id}
       and ${fareCheckouts.status} = 'completed'
-  )`.mapWith(Number);
+  )`
+    .mapWith(asInteger)
+    .nullable();
   const rows = await db
     .select({
       participantType: bookings.participantType,
@@ -370,7 +373,7 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
   return rows.reduce(
     (running, row) =>
       running +
-      Number(row.seats) *
+      row.seats *
         (1 - (row.percentOff ?? 0) / 100) *
         (seatListPriceCents(
           row,
@@ -595,7 +598,9 @@ export async function getMonthlyReport(
   const readStandaloneOrderRevenue = async () =>
     db
       .select({
-        total: sql<string>`sum(${orders.amountPaidCents} - ${orders.tipCents})`,
+        total: sql`sum(${orders.amountPaidCents} - ${orders.tipCents})`
+          .mapWith(asInteger)
+          .nullable(),
         tax: sum(orders.taxCents),
         passThrough: sum(orders.passThroughCents),
       })
@@ -623,8 +628,14 @@ export async function getMonthlyReport(
   const readImportedFinancialTotals = async () =>
     db
       .select({
-        payments: sql<string>`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else 0 end), 0)`,
-        refunds: sql<string>`coalesce(sum(case when ${importedPaymentHistory.direction} = 'refund' then ${importedPaymentHistory.amountCents} else 0 end), 0)`,
+        payments:
+          sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else 0 end), 0)`.mapWith(
+            asInteger,
+          ),
+        refunds:
+          sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'refund' then ${importedPaymentHistory.amountCents} else 0 end), 0)`.mapWith(
+            asInteger,
+          ),
         count: count(importedPaymentHistory.id),
       })
       .from(importedPaymentHistory)
@@ -706,7 +717,7 @@ export async function getMonthlyReport(
     () => monthlyBilledCents(db, shopId, inWindow),
   ]);
 
-  const waiverByTrip = new Map(waiverRows.map((row) => [row.tripId, Number(row.waiverComplete)]));
+  const waiverByTrip = new Map(waiverRows.map((row) => [row.tripId, row.waiverComplete]));
 
   // **Each departure's own net**: the six booking-borne reads
   // above by departure, so a row's net and the month are one sum (`tallyByDeparture`).
@@ -727,7 +738,7 @@ export async function getMonthlyReport(
       title: row.title,
       startsAt: row.startsAt,
       capacity: row.capacity,
-      activeBookings: Number(row.activeBookings),
+      activeBookings: row.activeBookings,
       waiverComplete: waiverByTrip.get(row.tripId) ?? 0,
       netCents: money ? money.gross - money.tax - money.passThrough : 0,
       boatName: row.boatName ?? null,
@@ -737,8 +748,8 @@ export async function getMonthlyReport(
   });
 
   const { gross: currentRevenueCents, tax: taxCents, passThrough: passThroughCents } = monthMoney;
-  const importedPaymentCents = Number(importedFinancialTotals?.payments ?? 0);
-  const importedRefundCents = Number(importedFinancialTotals?.refunds ?? 0);
+  const importedPaymentCents = importedFinancialTotals?.payments ?? 0;
+  const importedRefundCents = importedFinancialTotals?.refunds ?? 0;
 
   return {
     trips: reportTrips,
@@ -755,10 +766,10 @@ export async function getMonthlyReport(
     collectedCents: monthMoney.gross - monthMoney.tax - monthMoney.passThrough - counterCents,
     importedPaymentCents,
     importedRefundCents,
-    importedFinancialRecordCount: Number(importedFinancialTotals?.count ?? 0),
+    importedFinancialRecordCount: importedFinancialTotals?.count ?? 0,
     tipsCents: Number(tipTotals?.total ?? 0),
-    tipCount: Number(tipTotals?.tipCount ?? 0),
-    partnerReferredSeats: Number(referredTotals?.seats ?? 0),
+    tipCount: tipTotals?.tipCount ?? 0,
+    partnerReferredSeats: referredTotals?.seats ?? 0,
     buddyReferredSeats,
     seatsByType,
   };
@@ -784,11 +795,11 @@ export async function getMonthlyReport(
 // where the payment ledger cannot, and `nullif` keeps a zero-total checkout
 // (nothing to recover) out of the sum instead of dividing by zero.
 function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | undefined) {
-  const recoveredDepositCents = sql<string>`coalesce(sum(round(
+  const recoveredDepositCents = sql`coalesce(sum(round(
   (coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})
     * coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents})::numeric
     / nullif(${fareCheckouts.totalCents}, 0)
-)), 0)`;
+)), 0)`.mapWith(asInteger);
   // **Like against like.** The recovered *deposit* above is scaled by a
   // tax-inclusive settled total over a pre-tax ask on purpose: that figure
   // feeds `currentRevenueCents`, from which `taxCents` is subtracted once at
@@ -800,14 +811,14 @@ function readRecoveredDeposits(db: DbExecutor, shopId: string, inWindow: SQL | u
   // on the same session, which is the pre-tax basis `totalCents` is already on.
   // `null - x` is null, so a row with no settled figure still falls through to
   // the asked total rather than silently subtracting a tax it never collected.
-  const recoveredPassThroughCents = sql<string>`coalesce(sum(round(
+  const recoveredPassThroughCents = sql`coalesce(sum(round(
   ${checkoutBookingsOfEitherPurpose.passThroughCents}
     * greatest(coalesce(
         ${fareCheckouts.settledTotalCents} - coalesce(${fareCheckouts.taxCents}, 0),
         ${fareCheckouts.totalCents}
       ), 0)::numeric
     / nullif(${fareCheckouts.totalCents}, 0)
-)), 0)`;
+)), 0)`.mapWith(asInteger);
   return db
     .select({
       tripId: tripsWithDeleted.id,

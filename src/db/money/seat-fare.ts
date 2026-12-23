@@ -2,6 +2,7 @@ import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { fareTakenByCheckouts } from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
+import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema";
 import {
   bookingPayments,
@@ -21,7 +22,10 @@ const FARE_OR_DEPOSIT_LINE_KINDS: SQL = sql.raw(
   "('trip_fee', 'course_fee', 'e_learning_fee', 'deposit')",
 );
 
-export const fareInvoiceOpen = sql<boolean>`exists (select 1 from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} = 'open' and exists (select 1 from ${orderLineItems} where ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${FARE_LINE_KINDS}))`;
+export const fareInvoiceOpen =
+  sql`exists (select 1 from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} = 'open' and exists (select 1 from ${orderLineItems} where ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${FARE_LINE_KINDS}))`.mapWith(
+    asBoolean,
+  );
 
 const fareLinesOfOrder = sql`(select coalesce(sum(${orderLineItems.quantity} * ${orderLineItems.unitAmountCents}), 0) from ${orderLineItems} where ${orderLineItems.shopId} = ${orders.shopId} and ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${FARE_OR_DEPOSIT_LINE_KINDS})`;
 
@@ -29,18 +33,19 @@ const fareFromInvoices = sql`(select sum(greatest(0, ${fareLinesOfOrder} - ${ord
 
 const fareFromReceiptsCents = (landingSessionId?: string | null) => {
   const checkouts = fareTakenByCheckouts(landingSessionId);
-  return sql<
-    number | null
-  >`(case when ${checkouts} is null and ${fareFromInvoices} is null then null else coalesce(${checkouts}, 0) + coalesce(${fareFromInvoices}, 0) end)::int`;
+  return sql`(case when ${checkouts} is null and ${fareFromInvoices} is null then null else coalesce(${checkouts}, 0) + coalesce(${fareFromInvoices}, 0) end)::int`
+    .mapWith(asInteger)
+    .nullable();
 };
 
-export const fareHeldCents = sql<
-  number | null
->`(case when ${bookingPayments.provider} is null then ${bookingPayments.amountCents} + coalesce(${fareFromReceiptsCents()}, 0) else ${bookingPayments.manualHeldCents} + ${fareFromReceiptsCents()} end)`;
+export const fareHeldCents =
+  sql`(case when ${bookingPayments.provider} is null then ${bookingPayments.amountCents} + coalesce(${fareFromReceiptsCents()}, 0) else ${bookingPayments.manualHeldCents} + ${fareFromReceiptsCents()} end)`
+    .mapWith(asInteger)
+    .nullable();
 
-export const paidTowardFareCents = sql<
-  number | null
->`coalesce(${fareHeldCents}, ${bookingPayments.amountCents})`;
+export const paidTowardFareCents = sql`coalesce(${fareHeldCents}, ${bookingPayments.amountCents})`
+  .mapWith(asInteger)
+  .nullable();
 
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "manualHeldCents">;
 

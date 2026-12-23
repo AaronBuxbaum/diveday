@@ -1,0 +1,15 @@
+language js
+
+or {
+  JsTemplateExpression(tag=$tag, type_arguments=$type) where {
+    $tag <: or {
+      `sql`,
+      `$_.sql`
+    },
+    $type <: TsTypeArguments()
+  },
+  JsCallExpression(callee=`$_.as`, type_arguments=TsTypeArguments()),
+  `$_.mapWith($coerce)` where { $coerce <: r"(?:Number|String|Boolean|Date)" }
+} as $claim where {
+  register_diagnostic(span=$claim, message="rawSqlType: a type argument on raw SQL is a cast, because the driver returns what it returns (a count, a sum or a min(timestamp) can arrive as text), and a bare constructor turns rubbish into NaN or 0. Give the expression a decoder from @/db/platform/sql-values with .mapWith(asInteger), asDecimal, asBoolean, asText, asInstant, asCalendarDate, asOneOf(list) or asJson(schema), and .nullable() when it can be null. A predicate or an order needs no type at all.", severity="error")
+}

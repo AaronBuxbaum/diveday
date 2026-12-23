@@ -17,10 +17,12 @@
  * exchange rates, and one figure cannot honestly add two currencies. Such an
  * order still shows on the ledger under its own currency.
  */
-import { and, count, eq, sql } from "drizzle-orm";
+
+import { and, count, eq, min, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { owedSeatsAfterSailing } from "@/db/money/seat-payments";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import { orders } from "@/db/schema/index";
 import type { ShopCurrency } from "@/lib/money/money";
 
@@ -41,8 +43,10 @@ export async function readOwed(
       db
         .select({
           count: count(),
-          cents: sql<string>`coalesce(sum(${orders.totalCents} - ${orders.amountPaidCents}), 0)`,
-          oldestAt: sql<Date | string | null>`min(${orders.createdAt})`,
+          cents: sql`coalesce(sum(${orders.totalCents} - ${orders.amountPaidCents}), 0)`.mapWith(
+            asInteger,
+          ),
+          oldestAt: min(orders.createdAt),
         })
         .from(orders)
         .where(
@@ -50,14 +54,13 @@ export async function readOwed(
         ),
     () => owedSeatsAfterSailing(db, shop.id, now),
   ]);
-  const oldest = openOrders?.oldestAt ?? null;
+
   return {
     currency,
     orders: {
       count: openOrders?.count ?? 0,
-      cents: Number(openOrders?.cents ?? 0),
-      // An aggregate comes back as text from one driver and a Date from another.
-      oldestAt: oldest === null ? null : new Date(oldest),
+      cents: openOrders?.cents ?? 0,
+      oldestAt: openOrders?.oldestAt ?? null,
     },
     seats,
   };

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { readActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb, DbExecutor } from "@/db/client";
 import {
@@ -308,7 +308,7 @@ export async function commitComputerFiles(
 /** How many live dives this diver's computers have given the shop, for the file's row. */
 export async function countComputerDives(db: AppDb, scope: ComputerScope) {
   const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: count() })
     .from(computerDives)
     .where(and(scopeWhere(scope), sql`${computerDives.deletedAt} is null`));
   return row?.count ?? 0;

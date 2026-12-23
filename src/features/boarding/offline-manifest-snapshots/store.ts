@@ -4,6 +4,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { getTripManifests } from "@/db/boarding/manifests";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   bookings,
   includingDeleted,
@@ -14,11 +15,13 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
+import { asDayWindows } from "@/db/trips/trip-meeting-windows";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
+import type { DayWindow } from "@/lib/trips/trip-days";
 
 /** Validate and lock the tenant's trip before its counter, so a foreign id causes no write. */
 async function lockOwnedTrip(db: DbExecutor, shopId: string, tripId: string): Promise<boolean> {
@@ -49,6 +52,12 @@ export async function nextOfflineManifestSnapshotRevision(
   return (await nextOfflineManifestSnapshotWithWindows(db, shopId, tripId))?.revision ?? null;
 }
 
+const meetingWindowsJson = (tripId: string) =>
+  sql`coalesce((
+    select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.starts_at)
+    from ${tripScheduleDays} d where d.trip_id = ${tripId}
+  ), '[]'::json)`.mapWith(asDayWindows);
+
 /** Issue a revision and read its meeting windows after the owned-trip lock. */
 export async function nextOfflineManifestSnapshotWithWindows(
   db: DbExecutor,
@@ -57,7 +66,7 @@ export async function nextOfflineManifestSnapshotWithWindows(
 ): Promise<{
   revision: number;
   meetingGeneration: number;
-  meetingWindows: { startsAt: string; endsAt: string }[];
+  meetingWindows: DayWindow[];
 } | null> {
   if (!(await lockOwnedTrip(db, shopId, tripId))) return null;
   const revisions = offlineManifestSnapshotRevisions;
@@ -71,11 +80,11 @@ export async function nextOfflineManifestSnapshotWithWindows(
     })
     .returning({
       revision: revisions.revision,
-      meetingGeneration: sql<number>`(select ${tripsWithDeleted.offlineMeetingGeneration} from ${includingDeleted(tripsWithDeleted)} where ${tripsWithDeleted.id} = ${tripId})`,
-      meetingWindows: sql<{ startsAt: string; endsAt: string }[]>`coalesce((
-        select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.starts_at)
-        from ${tripScheduleDays} d where d.trip_id = ${tripId}
-      ), '[]'::json)`,
+      meetingGeneration:
+        sql`(select ${tripsWithDeleted.offlineMeetingGeneration} from ${includingDeleted(tripsWithDeleted)} where ${tripsWithDeleted.id} = ${tripId})`.mapWith(
+          asInteger,
+        ),
+      meetingWindows: meetingWindowsJson(tripId),
     });
   if (!row) throw new Error("offline manifest snapshot revision was not returned");
   return row;
@@ -179,10 +188,7 @@ export async function readOfflineManifestRosterWithWindows(
         .select({
           revision: revisions.revision,
           meetingGeneration: trips.offlineMeetingGeneration,
-          windows: sql<{ startsAt: string; endsAt: string }[]>`coalesce((
-        select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.starts_at)
-        from ${tripScheduleDays} d where d.trip_id = ${tripId}
-      ), '[]'::json)`,
+          windows: meetingWindowsJson(tripId),
         })
         .from(trips)
         .leftJoin(
@@ -272,15 +278,12 @@ export async function readOfflineManifestRosterWithWindows(
             };
           }
       }
-      const windows = state.windows.map((day) => ({
-        startsAt: new Date(day.startsAt),
-        endsAt: new Date(day.endsAt),
-      }));
+
       return {
         manifests,
         erasureEpoch,
         snapshotRevision: state.revision ?? 0,
-        windows: windows.length ? windows : undefined,
+        windows: state.windows.length ? state.windows : undefined,
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
@@ -343,15 +346,12 @@ async function issueOfflineManifestSnapshotInternal(
         .select({
           startsAt: trips.startsAt,
           endsAt: trips.endsAt,
-          windows: sql<{ startsAt: string; endsAt: string }[]>`coalesce((
-          select json_agg(json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.starts_at)
-          from ${tripScheduleDays} d where d.trip_id = ${tripId}
-        ), '[]'::json)`,
+          windows: meetingWindowsJson(tripId),
         })
         .from(trips)
         .where(and(eq(trips.shopId, shopId), eq(trips.id, tripId)))
         .limit(1);
-      const normalized = (windows: { startsAt: string; endsAt: string }[]) =>
+      const normalized = (windows: { startsAt: Date | string; endsAt: Date | string }[]) =>
         windows
           .map((day) => ({
             startsAt: new Date(day.startsAt).toISOString(),

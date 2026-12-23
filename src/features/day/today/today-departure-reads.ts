@@ -42,10 +42,10 @@ export async function todaysDepartures(
     .select({
       id: trips.id,
       title: trips.title,
-      startsAt: sql<Date>`coalesce(${tripScheduleDays.startsAt}, ${trips.startsAt})`.mapWith(
+      startsAt: sql`coalesce(${tripScheduleDays.startsAt}, ${trips.startsAt})`.mapWith(
         tripScheduleDays.startsAt,
       ),
-      endsAt: sql<Date>`coalesce(${tripScheduleDays.endsAt}, ${trips.endsAt})`.mapWith(
+      endsAt: sql`coalesce(${tripScheduleDays.endsAt}, ${trips.endsAt})`.mapWith(
         tripScheduleDays.endsAt,
       ),
     })

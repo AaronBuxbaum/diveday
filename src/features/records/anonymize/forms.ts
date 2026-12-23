@@ -173,7 +173,7 @@ export async function scrubCertificationEvidence(
     await tx
       .update(cards)
       .set({
-        identifier: sql<string>`'redacted-' || gen_random_uuid()::text`,
+        identifier: sql`'redacted-' || gen_random_uuid()::text`,
         // The diver's own claimed number, which a staffer never overwrote.
         declaredIdentifier: null,
         reviewNote: null,

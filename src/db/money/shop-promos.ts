@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { asInteger } from "@/db/platform/sql-values";
 import { checkoutsOfEitherPurpose, type Deal, deals, shops } from "@/db/schema";
 import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import {
@@ -319,7 +320,7 @@ export async function listShopPromoCodes(
           promo: deals,
           // count(checkout id), not count(*) — the left join produces one row
           // for a code nobody has redeemed, and count(*) would report that as 1.
-          timesRedeemed: sql<number>`count(${checkoutsOfEitherPurpose.id})::int`,
+          timesRedeemed: count(checkoutsOfEitherPurpose.id),
         })
         .from(deals)
         .leftJoin(checkoutsOfEitherPurpose, redeemedBy(deals))
@@ -523,8 +524,8 @@ export async function shopPromoOutcomes(
   const rows = await db
     .select({
       codeId: checkoutsOfEitherPurpose.dealId,
-      of: sql<string>`coalesce(sum(${checkoutsOfEitherPurpose.totalCents}), 0)`,
-      off: sql<string>`coalesce(sum(${checkoutsOfEitherPurpose.discountOffCents}), 0)`,
+      of: sql`coalesce(sum(${checkoutsOfEitherPurpose.totalCents}), 0)`.mapWith(asInteger),
+      off: sql`coalesce(sum(${checkoutsOfEitherPurpose.discountOffCents}), 0)`.mapWith(asInteger),
     })
     .from(checkoutsOfEitherPurpose)
     .where(
@@ -535,7 +536,5 @@ export async function shopPromoOutcomes(
       ),
     )
     .groupBy(checkoutsOfEitherPurpose.dealId);
-  return new Map(
-    rows.map((row) => [row.codeId ?? "", { offCents: Number(row.off), ofCents: Number(row.of) }]),
-  );
+  return new Map(rows.map((row) => [row.codeId ?? "", { offCents: row.off, ofCents: row.of }]));
 }

@@ -29,6 +29,7 @@ import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
 import { isUniqueConstraintViolation, unshownOrder } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   bookingPayments,
   bookings,
@@ -541,12 +542,14 @@ export async function issuePartySeatClaims(
       },
       waiver: WAIVER_STATE_COLUMNS,
       // In the same statement: no extra round trip on a page the render-cost ratchet counts.
-      generation: sql<number | null>`(${db
+      generation: sql`(${db
         .select({ materialGeneration: waiverTemplates.materialGeneration })
         .from(waiverTemplates)
         .where(and(eq(waiverTemplates.shopId, input.shopId), isNull(waiverTemplates.deletedAt)))
         .orderBy(...unshownOrder(desc(waiverTemplates.createdAt), desc(waiverTemplates.id)))
-        .limit(1)})`,
+        .limit(1)})`
+        .mapWith(asInteger)
+        .nullable(),
       leadTripId: partyLead.tripId,
       course: courses,
       paymentStatus: bookingPayments.status,
@@ -629,7 +632,7 @@ export async function issuePartySeatClaims(
       waiverSigned: row.waiver
         ? isCompletedWaiverCurrent(
             row.waiver,
-            row.generation === null ? null : Number(row.generation),
+            row.generation,
             waiverClockInstant({ now, startsAt: row.trip.startsAt, endsAt: row.trip.endsAt }),
           )
         : false,

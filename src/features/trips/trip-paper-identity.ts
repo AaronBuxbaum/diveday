@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { boats, shops, tripsWithDeleted } from "@/db/schema/index";
 
 /** Row versions detect edits even when an identity changes A → B → A. */
@@ -14,9 +15,9 @@ export async function readTripPaperIdentity(db: DbExecutor, shopId: string, trip
       vesselName: boats.name,
       shopName: shops.name,
       timezone: shops.timezone,
-      tripVersion: sql<string>`${tripsWithDeleted}.xmin::text`,
-      boatVersion: sql<string | null>`${boats}.xmin::text`,
-      shopVersion: sql<string>`${shops}.xmin::text`,
+      tripVersion: sql`${tripsWithDeleted}.xmin::text`.mapWith(asText),
+      boatVersion: sql`${boats}.xmin::text`.mapWith(asText).nullable(),
+      shopVersion: sql`${shops}.xmin::text`.mapWith(asText),
     })
     .from(tripsWithDeleted)
     .innerJoin(shops, eq(shops.id, tripsWithDeleted.shopId))
