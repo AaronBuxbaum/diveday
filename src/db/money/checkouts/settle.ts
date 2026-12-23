@@ -5,7 +5,7 @@ import { capturedTotalCents, seatAsks } from "@/db/money/checkout-shares";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import { setBookingPaymentIfNotFinal } from "@/db/money/payments";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
-import { unshownOrder } from "@/db/platform/query-helpers";
+import { freshEachTurn, unshownOrder } from "@/db/platform/query-helpers";
 import type { BookingCheckout } from "@/db/schema";
 import {
   checkoutBookingsOfEitherPurpose,
@@ -510,10 +510,12 @@ export async function recheckCollectionReview(
         settledTaxCents: result.session.taxAmountCents,
       });
       // Read back: a paid-after-close checkout's completion answers null either way.
-      const [after] = await db
-        .select({ held: fareCheckouts.collectionNeedsReview })
-        .from(fareCheckouts)
-        .where(eq(fareCheckouts.id, row.id));
+      const [after] = await freshEachTurn(
+        db
+          .select({ held: fareCheckouts.collectionNeedsReview })
+          .from(fareCheckouts)
+          .where(eq(fareCheckouts.id, row.id)),
+      );
       if (after && !after.held) continue;
     }
     stillHeld += 1;

@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import {
   includingRemoved,
   type MediaDeletionAttempt,
@@ -66,17 +67,18 @@ export async function queueMediaDeletion(
         if (seen.has(personId) || seen.size === 256)
           throw new Error("media_deletion_subject_chain_invalid");
         seen.add(personId);
-        const [subject] = await tx
-          .select({
-            anonymizedAt: peopleWithRemoved.anonymizedAt,
-            mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
-          })
-          .from(includingRemoved(peopleWithRemoved))
-          .where(
-            and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)),
-          )
-          // diveday:allow-update-lock: the shared merge fence precedes the subject lock, matching erasure.
-          .for("update");
+        const at: string = personId;
+        const [subject] = await freshEachTurn(
+          tx
+            .select({
+              anonymizedAt: peopleWithRemoved.anonymizedAt,
+              mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
+            })
+            .from(includingRemoved(peopleWithRemoved))
+            .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, input.shopId)))
+            // diveday:allow-update-lock: the shared merge fence precedes the subject lock, matching erasure.
+            .for("update"),
+        );
         if (!subject) throw new Error("media_deletion_subject_not_found");
         if (subject.mergedIntoPersonId) {
           personId = subject.mergedIntoPersonId;

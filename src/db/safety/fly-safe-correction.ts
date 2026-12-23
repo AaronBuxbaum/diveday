@@ -16,7 +16,7 @@ import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordin
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationProviderForDb, sendNotification } from "@/db/messages/notifications";
-import { isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
+import { freshEachTurn, isTransactionExecutor, queryAll } from "@/db/platform/query-helpers";
 import {
   bookings,
   notificationSendQueue,
@@ -908,9 +908,7 @@ export async function sendFlySafeCorrections(
     );
   const personById = new Map(recipients.map((person) => [person.id, person]));
   const provider = notificationProviderForDb(input.emailProvider);
-  // Every claimed seat starts unsent. A seat leaves this set only once its
-  // correction went or was queued; whatever is left when the loop ends, by
-  // any exit including a throw, has its claim put back for the next save.
+  // A seat leaves this set only once its correction went or was queued; what is left at any exit, a throw too, has its claim put back.
   const unsent = new Set(claimed.map((seat) => seat.id));
   const unreached = (personId: string) => {
     outcome.failed += 1;
@@ -927,10 +925,12 @@ export async function sendFlySafeCorrections(
         unreached(seat.personId);
         continue;
       }
-      const [current] = await db
-        .select({ unknown: bookings.flySafeRecipientUnknown })
-        .from(bookings)
-        .where(and(eq(bookings.id, seat.id), eq(bookings.shopId, shop.id)));
+      const [current] = await freshEachTurn(
+        db
+          .select({ unknown: bookings.flySafeRecipientUnknown })
+          .from(bookings)
+          .where(and(eq(bookings.id, seat.id), eq(bookings.shopId, shop.id))),
+      );
       if (current?.unknown) unreached(seat.personId);
       for (const exposure of entries) {
         if (exposure.corrected || exposure.hours === plan) continue;

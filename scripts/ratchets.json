@@ -24,7 +24,7 @@
     "src": 426,
     "src/app": 29509,
     "src/components": 8283,
-    "src/db": 29095,
+    "src/db": 29091,
     "src/features": 21413,
     "src/i18n": 2368,
     "src/lib": 21195,
@@ -356,12 +356,12 @@
     "src/db/export/index.ts": 1417,
     "src/db/people/diver-merge.ts": 1029,
     "src/db/people/person-columns.ts": 1648,
-    "src/db/platform/operations.ts": 984,
+    "src/db/platform/operations.ts": 983,
     "src/db/safety/fly-safe-correction.ts": 1049,
     "src/db/safety/incident-reports.ts": 1398,
     "src/db/schema/payments.ts": 1093,
-    "src/db/sites/dive-sites.ts": 1417,
-    "src/db/training/course-forms.ts": 1825,
+    "src/db/sites/dive-sites.ts": 1411,
+    "src/db/training/course-forms.ts": 1823,
     "src/db/trips/trip-rescheduled.ts": 906,
     "src/db/trips/trips-series.ts": 1483,
     "src/db/waivers/waiver-issue.ts": 1202,
@@ -444,7 +444,7 @@
       }
     ],
     "src/app/(token)": 21383,
-    "src/app/s": 19302
+    "src/app/s": 19300
   },
   "type-casts": {
     "//": "Type casts per file. Written by `node scripts/check-type-casts.mjs --write`. Each number may only go down; see scripts/check-type-casts.mjs.",

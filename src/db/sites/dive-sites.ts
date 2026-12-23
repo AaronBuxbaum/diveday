@@ -1291,40 +1291,34 @@ export async function convertImportedSiteProseToUnit(
   // Inside the caller's transaction this nests as a savepoint.
   return db.transaction(async (tx) => {
     const sites = await tx
-      .select()
+      .select({ site: diveSites, sourceBriefing: globalDiveSiteVersions.briefing })
       .from(diveSites)
+      .leftJoin(
+        globalDiveSiteVersions,
+        and(
+          eq(globalDiveSiteVersions.globalDiveSiteId, diveSites.sourceTemplateId),
+          eq(globalDiveSiteVersions.version, diveSites.sourceTemplateVersion),
+        ),
+      )
       .where(and(eq(diveSites.shopId, shopId), isNull(diveSites.deletedAt)))
       .orderBy(diveSites.name)
-      .for("update");
+      .for("update", { of: diveSites });
     let converted = 0;
     const leftAloneNames: string[] = [];
     // A site the conversion cannot vouch for (hand-written, or its source
     // version is gone) is left whole; it is named when it says a measure.
-    const namesMeasure = (site: (typeof sites)[number]) =>
+    const namesMeasure = (site: (typeof sites)[number]["site"]) =>
       [
         ...SITE_PROSE_FIELDS.map((field) => site[field]),
         ...parseDiveSiteLandmarks(site.landmarks).map((l) => l.note),
       ].some((text) => typeof text === "string" && siteProseInUnit(text, to) !== text);
-    for (const site of sites) {
-      const [source] =
-        site.sourceTemplateId && site.sourceTemplateVersion != null
-          ? await tx
-              .select({ briefing: globalDiveSiteVersions.briefing })
-              .from(globalDiveSiteVersions)
-              .where(
-                and(
-                  eq(globalDiveSiteVersions.globalDiveSiteId, site.sourceTemplateId),
-                  eq(globalDiveSiteVersions.version, site.sourceTemplateVersion),
-                ),
-              )
-              .limit(1)
-          : [];
-      if (!source) {
+    for (const { site, sourceBriefing } of sites) {
+      if (!sourceBriefing) {
         if (namesMeasure(site)) leftAloneNames.push(site.name);
         continue;
       }
-      const before = briefingInUnit(source.briefing, from);
-      const after = briefingInUnit(source.briefing, to);
+      const before = briefingInUnit(sourceBriefing, from);
+      const after = briefingInUnit(sourceBriefing, to);
       const proseOf = (briefing: typeof before) => ({
         fields: SITE_PROSE_FIELDS.map((field) => briefing[field] ?? null),
         notes: (briefing.landmarks ?? []).map((landmark) => landmark.note),

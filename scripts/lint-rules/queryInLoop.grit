@@ -1,0 +1,38 @@
+// A database read awaited in a loop is one round trip per row. A read whose turns depend on each
+// other goes through freshEachTurn (src/db/platform/query-helpers.ts), and a transaction opened per
+// turn is its own unit of work, so neither is refused.
+language js
+
+pattern loop_body($body) {
+  or {
+    JsForOfStatement(body=$body),
+    JsForInStatement(body=$body),
+    JsForStatement(body=$body),
+    JsWhileStatement(body=$body),
+    JsDoWhileStatement(body=$body),
+    `$_.$each(async ($_) => $body)` where { $each <: r"map|flatMap|forEach" }
+  }
+}
+
+pattern row_read() {
+  `$_.$read($...)` where { $read <: r"select|selectDistinct|selectDistinctOn|\$count" }
+}
+
+pattern own_unit() {
+  or {
+    `freshEachTurn($_)`,
+    `$_.transaction($...)`
+  }
+}
+
+loop_body(body=$body) where {
+  $body <: contains bubble JsAwaitExpression(argument=$awaited) as $wait where {
+    // A write may carry a subquery: that is one statement, and it is a write.
+    not $awaited <: r"(?s)\S+?\s*\.\s*(?:insert|update|delete)\(.*",
+    $awaited <: contains row_read() until own_unit(),
+    register_diagnostic(span=$wait, message="queryInLoop: this asks the database once per turn of the loop. Read every row before the loop with one query (inArray, inLongList for a list that can be long, a join or a lateral) and look each one up in memory, keeping the query's own shop condition. When a turn must see what the last one wrote, locked, claimed or sent, or follows a cursor or a pointer, say so with freshEachTurn(...) from @/db/platform/query-helpers.", severity="error")
+  } until or {
+    own_unit(),
+    loop_body(body=$_)
+  }
+}

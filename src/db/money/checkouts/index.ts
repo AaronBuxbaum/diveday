@@ -9,7 +9,12 @@
  * | `settle.ts` | the session's outcome from Stripe: paid, failed, expired, refreshed |
  */
 
-export { type DepositBalance, depositBalanceOf, startBalanceCheckout } from "./balance";
+export {
+  type DepositBalance,
+  depositBalanceOf,
+  depositBalancesFor,
+  startBalanceCheckout,
+} from "./balance";
 export type { StartCheckoutOutcome } from "./open";
 export {
   expirePendingCheckoutsForBooking,

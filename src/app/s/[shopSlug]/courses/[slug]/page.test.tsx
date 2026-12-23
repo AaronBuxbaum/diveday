@@ -31,7 +31,7 @@ vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
 vi.mock("@/db/trips/trips", () => ({ listUpcomingSessionsForCourse: vi.fn() }));
 vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
-  diverCrewWithAway: vi.fn(async () => []),
+  diverCrewsWithAway: vi.fn(async () => new Map()),
 }));
 vi.mock("@/features/public-site/public-staff-profiles", () => ({
   assignedPublicStaffProfiles: vi.fn(async () => []),
