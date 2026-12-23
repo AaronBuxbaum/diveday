@@ -15,6 +15,7 @@ import {
   e2eWalletEnvironment,
   e2eWorkerIndexes,
 } from "./e2e/servers";
+import { E2E_DB_SNAPSHOT_DIR } from "./scripts/e2e-build-env.mjs";
 
 // The worker servers and this runner process must agree on the signing secret:
 // e2e/visual-recap.spec.ts mints a signed recap token in this process (signRecapToken)
@@ -49,6 +50,7 @@ const serverEnv = {
   DATABASE_URL_UNPOOLED: "",
   PGLITE_DATA_DIR: "memory",
   DIVEDAY_E2E: "1",
+  DIVEDAY_E2E_DB_SNAPSHOT: E2E_DB_SNAPSHOT_DIR,
   // The default offer: free, with 1% of money recorded as received (see pricing-flags.ts).
   PRICING_MONTHLY_CENTS: "0",
   PRICING_BASIS_POINTS: "100",

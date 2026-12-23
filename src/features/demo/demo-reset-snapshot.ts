@@ -1,4 +1,5 @@
 import { getTableName, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { DemoSightingCleanupBlocked } from "@/db/demo/demo-sighting-guard";
 import { DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED } from "@/db/demo/private-photo-demo-guard";
@@ -13,6 +14,7 @@ import {
   rows,
   type Table,
 } from "@/db/platform/catalog";
+import { e2eDbSnapshot } from "@/db/platform/e2e-snapshot";
 import {
   clearDemoSchedule,
   deleteDemoShopCascade,
@@ -30,10 +32,10 @@ import { keyColumns } from "./key-columns";
  *
  * `resetDemoSchedule` is two halves: {@link clearDemoSchedule} deletes every
  * reset-owned row, and the re-seed writes about 4,400 of them back through
- * hundreds of statements. The second half is the same every time on a server
- * whose clock is frozen, so the first reset on a server runs it for real,
- * copies what it wrote into the `e2e_shadow` schema, and every later reset runs
- * the clear half and then one `INSERT … SELECT` per table from that copy.
+ * hundreds of statements. The second half is the same every time at one frozen
+ * instant, so a database's first reset (the build's, `scripts/e2e-db-snapshot.ts`)
+ * runs it for real and copies what it wrote into the `e2e_shadow` schema; every later
+ * reset runs the clear half and then one `INSERT … SELECT` per table from that copy.
  *
  * **Nothing here names a table.** What a reset owns is found by difference:
  * the capture copies every table, runs the clear half, and the rows that went
@@ -111,7 +113,7 @@ const captures = new WeakMap<object, Capture>();
  * in the `history` shape would, modulo the ids of the rows it writes.
  */
 export async function resetDemoFromSnapshot(db: AppDb, shopId: string): Promise<DemoReset> {
-  const capture = captures.get(db);
+  const capture = captures.get(db) ?? adoptBuiltPlan(db);
   if (capture && "plan" in capture && planFits(capture.plan, shopId)) {
     try {
       await db.transaction((tx) => clearAndReplay(tx, shopId, capture.plan));
@@ -145,6 +147,50 @@ export async function resetDemoFromSnapshot(db: AppDb, shopId: string): Promise<
 export function capturedDemoResetPlan(db: AppDb): DemoResetPlan | null {
   const capture = captures.get(db);
   return capture && "plan" in capture ? capture.plan : null;
+}
+
+const tablePlan = z.object({
+  table: z.string(),
+  shadow: z.string(),
+  sql: z.string(),
+  rows: z.number(),
+});
+const savedPlan = z.object({
+  shopId: z.string(),
+  clockMs: z.number(),
+  foreignKeys: z.array(
+    z.object({
+      name: z.string(),
+      child: z.string(),
+      parent: z.string(),
+      onDelete: z.string(),
+      childColumns: z.array(z.string()),
+      parentColumns: z.array(z.string()),
+    }),
+  ),
+  updates: z.array(tablePlan),
+  inserts: z.array(tablePlan),
+  replay: z.string(),
+  settles: z.array(z.tuple([z.string(), z.string()])),
+});
+
+export function serializeDemoResetPlan(plan: DemoResetPlan): string {
+  return JSON.stringify({ ...plan, settles: [...plan.settles] });
+}
+
+export function parseDemoResetPlan(saved: unknown): DemoResetPlan {
+  const plan = savedPlan.parse(saved);
+  return { ...plan, settles: new Map(plan.settles) };
+}
+
+export function adoptDemoResetPlan(db: AppDb, saved: unknown): void {
+  captures.set(db, { plan: parseDemoResetPlan(saved) });
+}
+
+function adoptBuiltPlan(db: AppDb): Capture | undefined {
+  const snapshot = e2eDbSnapshot();
+  if (snapshot) adoptDemoResetPlan(db, snapshot.plan);
+  return captures.get(db);
 }
 
 const PURGE_SCHEMA = "e2e_purge";
