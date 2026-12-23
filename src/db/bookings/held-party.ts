@@ -5,7 +5,6 @@ import { bookings } from "@/db/schema";
 
 export const partyLead = alias(bookings, "party_lead");
 
-/** The party a seat leads is withheld while its identity is unconfirmed: the friends may be another diver's. */
 export function leadMayActForParty(
   shopId: string,
   leadBookingId: string,
