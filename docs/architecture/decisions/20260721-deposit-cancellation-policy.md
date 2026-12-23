@@ -44,12 +44,14 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
     `src/db/money/seat-fare.ts`): checkouts, and the trip, course, e-learning and deposit lines of
     paid invoices. Gear, extras, tax and the shop's fee never reduce it, on the diver's page or at the
     desk. Where that fare is not certain (no recorded amount, a mixed payment, a package dive), no
-    button shows and the desk collects.
+    button shows and the desk collects. A mixed payment still shows the desk's own figure on the
+    diver's page.
   - **A paid invoice makes a seat `paid` only when that fare reaches the list price** (amended
     2026-12-23). Otherwise the seat is `deposit_paid`, which still clears boarding. A seat already
     `paid` stays paid, and a seat with no list price reads `paid`. An invoice settled at the counter
     shows the balance, but the desk collects it (`deskCollects`). A shop that invoices less than the
-    price on purpose marks the seat Paid by hand.
+    price on purpose marks the seat Paid by hand, which adds to the counter money and never
+    replaces it.
   - No button shows either while an open invoice bills the seat's fare: the amount still shows, and
     the desk collects it. An open invoice for anything else leaves the button.
   - **Two charges are refunded as two.** Stripe refuses a refund larger than its own charge, so

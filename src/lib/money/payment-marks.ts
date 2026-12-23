@@ -1,3 +1,4 @@
+import type { OrderCollection } from "@/db/schema";
 import { readTypedMoney } from "@/lib/people/forgiving-fields";
 import { uuidParam } from "@/lib/platform/uuid";
 import { majorToMinor } from "./money";
@@ -318,6 +319,16 @@ export function owedBeforeHandMark(
     : (facts?.balanceOwedCents ?? null);
 }
 
+const COUNTER_INVOICE_PROVIDERS: ReadonlySet<string> = new Set<
+  Exclude<OrderCollection, "stripe_invoice" | "local_invoice">
+>(["cash", "card_machine", "bank_transfer", "other", "room_charge"]);
+
+function heldByReceipt(provider: string | null): provider is string {
+  return (
+    provider === "stripe" || provider === "mixed" || COUNTER_INVOICE_PROVIDERS.has(provider ?? "")
+  );
+}
+
 /** Whether a new manual receipt must add to money already held. */
 export function addsToHeldMoney(previous: {
   status: string;
@@ -326,9 +337,7 @@ export function addsToHeldMoney(previous: {
   provider: string | null;
 }): boolean {
   if (previous.status === "deposit_paid")
-    return (
-      previous.provider === null || previous.provider === "stripe" || previous.provider === "mixed"
-    );
+    return previous.provider === null || heldByReceipt(previous.provider);
   return (
     previous.status === "partly_refunded" &&
     (previous.provider === null ||
@@ -336,7 +345,7 @@ export function addsToHeldMoney(previous: {
   );
 }
 
-/** An additional receipt keeps online money and manually received money separate. */
+/** An additional receipt keeps money a receipt already records and manually received money separate. */
 export function heldAfterDepositReceipt(
   previous: {
     status: string;
@@ -348,23 +357,26 @@ export function heldAfterDepositReceipt(
   },
   reading: Extract<ManualPaymentMarkReading, { kind: "money" | "no_money" }>,
 ) {
-  const online = previous.provider === "stripe" || previous.provider === "mixed";
+  const onReceipt = heldByReceipt(previous.provider);
   const manualBefore =
     previous.provider === "mixed"
       ? (previous.manualHeldCents ?? 0)
-      : online
+      : onReceipt
         ? 0
         : (previous.amountCents ?? 0);
-  const stripeHeldCents = online ? Math.max(0, (previous.amountCents ?? 0) - manualBefore) : 0;
+  const receiptHeldCents = onReceipt ? Math.max(0, (previous.amountCents ?? 0) - manualBefore) : 0;
   const manualHeldCents = manualBefore + (reading.kind === "money" ? reading.amountCents : 0);
+  const settledAtCounter = COUNTER_INVOICE_PROVIDERS.has(previous.provider ?? "");
   return {
-    amountCents: stripeHeldCents + manualHeldCents,
+    amountCents: receiptHeldCents + manualHeldCents,
     manualHeldCents,
     provider:
-      stripeHeldCents > 0 || (previous.provider === "mixed" && previous.providerRef)
-        ? "mixed"
-        : null,
-    providerRef: online ? (previous.providerRef ?? null) : null,
+      settledAtCounter && manualHeldCents === 0
+        ? previous.provider
+        : receiptHeldCents > 0 || (previous.provider === "mixed" && previous.providerRef)
+          ? "mixed"
+          : null,
+    providerRef: onReceipt ? (previous.providerRef ?? null) : null,
     method: reading.kind === "money" ? reading.method : previous.method,
   };
 }
