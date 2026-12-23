@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PostcardImage } from "@/lib/after-the-dive/postcard-image";
+import { instance } from "@/test/narrow";
 import { SavePostcard } from "./SavePostcard";
 
 vi.mock("@/lib/after-the-dive/postcard-image", async (importOriginal) => {
@@ -46,9 +48,8 @@ beforeEach(() => {
   vi.mocked(drawPostcard).mockClear();
   // jsdom has no canvas and no font loading; both are stubbed so the save path
   // runs end to end and the assertions are about what it *did*, not what it drew.
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    scale: () => {},
-  } as unknown as CanvasRenderingContext2D);
+  const canvas: { getContext(kind: string): object | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas, "getContext").mockReturnValue({ scale: () => {} });
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,QUJD");
   // jsdom implements neither, so both are installed explicitly. The default is
   // a browser with no share API at all, which is the anchor path every case
@@ -61,8 +62,8 @@ beforeEach(() => {
       done(new Blob(["png"], { type: "image/png" }));
     },
   });
-  delete (navigator as Partial<Navigator>).share;
-  delete (navigator as Partial<Navigator>).canShare;
+  Reflect.deleteProperty(navigator, "share");
+  Reflect.deleteProperty(navigator, "canShare");
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
     this: HTMLAnchorElement,
   ) {
@@ -79,7 +80,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const line = () => screen.getByLabelText(COPY.lineLabel) as HTMLTextAreaElement;
+const line = () => instance(screen.getByLabelText(COPY.lineLabel), HTMLTextAreaElement);
 
 describe("the private line", () => {
   it("carries no name, so it cannot enter any FormData", () => {

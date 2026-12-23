@@ -1,5 +1,5 @@
 import type { AppDb } from "@/db/client";
-import { findSimilarDivers } from "@/features/people/divers";
+import { findSimilarDiversFor } from "@/features/people/divers";
 import { readFormDraft } from "@/features/platform/form-drafts";
 
 /**
@@ -18,16 +18,19 @@ export async function getNewDiverPage(
     onFile: readonly { row: number; typedName: string }[];
   },
 ) {
-  const [draft, potentialMatches, onFile] = await Promise.all([
+  const confirming = input.confirmName ? [input.confirmName] : [];
+  const [draft, matches] = await Promise.all([
     readFormDraft(db, shopId, personId, "new_diver"),
-    input.confirmName ? findSimilarDivers(db, shopId, input.confirmName) : [],
-    Promise.all(
-      input.onFile.map(async (entry) => ({
-        ...entry,
-        matches: await findSimilarDivers(db, shopId, entry.typedName),
-      })),
-    ),
+    findSimilarDiversFor(db, shopId, [
+      ...confirming,
+      ...input.onFile.map((entry) => entry.typedName),
+    ]),
   ]);
+  const onFile = input.onFile.map((entry, index) => ({
+    ...entry,
+    matches: matches[confirming.length + index] ?? [],
+  }));
+  const potentialMatches = confirming.length > 0 ? (matches[0] ?? []) : [];
   return {
     draft,
     potentialMatches,

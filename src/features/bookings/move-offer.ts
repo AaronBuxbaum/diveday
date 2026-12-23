@@ -1,7 +1,6 @@
 import { and, asc, eq, getTableColumns, gt, isNull, lte, ne, notExists, sql } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { tripRequirementsFor } from "@/db/boarding/readiness";
-import { tripAdmissionFor, tripCourseCrewCountsFor } from "@/db/bookings/bookings";
+import { tripAdmissionsFor, tripCourseCrewCountsFor } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk } from "@/db/messages/inbound-messages";
 import { bookings, courses, trips, tripsWithDeleted } from "@/db/schema/index";
@@ -108,43 +107,36 @@ export async function strandedMoveOffer(
   const candidateIds = candidates.map((target) => target.id);
   const divesCourse = seat.courseId !== null && isDiver(seat.participantType);
   const divesCharter = seat.courseId === null && isDiver(seat.participantType);
-  const [heldByTrip, crewByTrip, requirements] = await Promise.all([
+  const [heldByTrip, crewByTrip] = await Promise.all([
     heldSeatCountsFor(db, shopId, candidateIds),
     tripCourseCrewCountsFor(db, shopId, divesCourse ? candidateIds : []),
-    tripRequirementsFor(db, shopId, divesCharter ? candidateIds : []),
   ]);
-  for (const target of candidates) {
+  const roomFor = candidates.filter((target) => {
     const id = target.id;
     const price = seatListPriceCents(target, course, seat.participantType);
-    if (price === null || price > paid) continue;
+    if (price === null || price > paid) return false;
     const held = heldByTrip.get(id) ?? { aboard: 0, divers: 0 };
     const capacity = target.sellableCapacity;
-    if (seatRefusal(seat.participantType, { ...target, capacity }, held)) continue;
+    if (seatRefusal(seat.participantType, { ...target, capacity }, held)) return false;
     if (target.courseId && isDiver(seat.participantType)) {
       const crew = crewByTrip.get(id);
-      if (!crew || crew.instructorCount === 0) continue;
+      if (!crew || crew.instructorCount === 0) return false;
       const seatCap = courseSeatCapacity(
         courseSession(course, target.diveMode),
         crew.instructorCount,
         crew.assistantCount,
       );
-      if (seatCap !== null && held.divers >= seatCap) continue;
+      if (seatCap !== null && held.divers >= seatCap) return false;
     }
-    const admission = await tripAdmissionFor(db, {
-      shopId,
-      trip: { id, courseId: target.courseId },
-      person: { id: seat.personId },
-      identityUnconfirmed: false,
-      participantType: seat.participantType,
-      tripRequirements: async () => [
-        requirements.own.get(id) ?? null,
-        requirements.site.get(id) ?? null,
-      ],
-    });
-    if (!admission.admitted) continue;
-    return { tripId: id, title: target.title, startsAt: target.startsAt };
-  }
-  return null;
+    return true;
+  });
+  const admissions = await tripAdmissionsFor(
+    db,
+    shopId,
+    divesCharter ? roomFor.map((trip) => ({ personId: seat.personId, trip })) : [],
+  );
+  const offered = roomFor.find((_, index) => !divesCharter || admissions[index]?.admitted);
+  return offered ? { tripId: offered.id, title: offered.title, startsAt: offered.startsAt } : null;
 }
 
 /** The asked line once an ask stands, otherwise the boat to ask for. Null leaves the card as it was. */

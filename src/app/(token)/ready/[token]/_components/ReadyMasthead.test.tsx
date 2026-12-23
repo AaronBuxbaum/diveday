@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { diverTranslator } from "@/i18n/messages";
+import { aLiveReadyPage } from "@/test/ready-page";
 import {
   MastheadDays,
   type MastheadFacts,
@@ -388,15 +390,13 @@ describe("the native Wallet convenience", () => {
   it("is still offered when the diver comes back to their ready page", () => {
     const t = diverTranslator("en-US");
     const data = {
+      ...aLiveReadyPage({
+        detail: { shop: FACTS.shop, trip: FACTS.trip },
+        shop: FACTS.shop,
+        trip: { course: null },
+      }),
       walletUrl: "/ready/test-capability/wallet",
-      detail: { shop: FACTS.shop, trip: FACTS.trip },
-      shop: FACTS.shop,
-      trip: { course: null },
-      meetingDays: [],
-      courseSession: null,
-      pickupTime: null,
-      hotelPickupLocation: null,
-    } as unknown as Parameters<typeof ReadyThreadPage>[0]["data"];
+    };
     render(
       <ReadyThreadPage data={data} locale="en-US" t={t} dateActions={null}>
         {null}

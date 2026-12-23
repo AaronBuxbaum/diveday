@@ -25,6 +25,7 @@ export {
   type AvailableGearUnit,
   gearItemKindsById,
   listAvailableGearUnits,
+  listGearAssignmentsOnTrips,
   listTripGearAssignments,
   openServiceConcerns,
   type TripGearAssignment,

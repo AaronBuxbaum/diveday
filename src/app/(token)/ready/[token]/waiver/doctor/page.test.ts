@@ -58,7 +58,7 @@ afterEach(() => {
 describe("the doctor's page", () => {
   async function signedLink(
     medicalAnswers: typeof clearAnswers,
-    { dateOfBirth = "1984-03-09" as string | null } = {},
+    { dateOfBirth = "1984-03-09" }: { dateOfBirth?: string | null } = {},
   ) {
     const { db, shop, booking, person } = await waiverContext();
     await db

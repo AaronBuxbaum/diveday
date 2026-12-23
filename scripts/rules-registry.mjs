@@ -205,7 +205,6 @@ export const RULE_FILES = {
     "stripeDoor",
     "cronGate",
     "forgivingNeverList",
-    "unknownCast",
     "rawSqlType",
     "queryInLoop",
     "architecture",

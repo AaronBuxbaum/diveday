@@ -115,7 +115,7 @@ describe("readyStepLine", () => {
   const payItem = facts.items.find((item) => item.category === "payment");
 
   function step(overrides: Partial<ThreadStep>): ThreadStep {
-    return { id: "gear", state: "your_turn", ...overrides } as ThreadStep;
+    return { id: "gear", state: "your_turn", ...overrides };
   }
 
   it("names the minimum level on the certification step", () => {
@@ -169,7 +169,8 @@ describe("boatStageLine", () => {
         stage: "underway",
         siteName: null,
         recordedAt: new Date("2026-07-21T13:00:00Z"),
-      } as Parameters<typeof boatStageLine>[0],
+        recordedByName: null,
+      },
       trip,
       "America/New_York",
       ENGLISH,

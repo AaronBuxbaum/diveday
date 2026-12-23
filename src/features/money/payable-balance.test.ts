@@ -25,8 +25,10 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
 import { text } from "@/test/narrow";
+import { otherShop } from "@/test/other-shop";
 import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { payableBalancesFor } from "./payable-balance";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 const PRICE = 18_000;
@@ -178,5 +180,26 @@ describe("paying the rest of the fare before the trip", () => {
     expect(await facts()).toBe(false);
     await payTheRest();
     expect(await facts()).toBe(true);
+  });
+
+  it("answers every seat asked about, and only this shop's", async () => {
+    const [mine = "", other = ""] = ctx.bookingIds;
+    const seatOf = (id: string, email: string | null = "pat@example.com") => ({
+      id,
+      email,
+      identityUnconfirmedAt: null,
+    });
+    const asked = [seatOf(mine), seatOf(other)];
+    const answer = (seats: typeof asked, shopId = ctx.shop.id) =>
+      payableBalancesFor(ctx.db, shopId, seats).then((balances) => [...balances]);
+    expect(await answer(asked)).toEqual([
+      [mine, BALANCE],
+      [other, BALANCE],
+    ]);
+    expect(await answer([seatOf(mine, null), seatOf(other)])).toEqual([[other, BALANCE]]);
+    await payTheRest();
+    expect(await answer(asked)).toEqual([[other, BALANCE]]);
+    expect(await answer([])).toEqual([]);
+    expect(await answer(asked, (await otherShop(ctx.db)).shop.id)).toEqual([]);
   });
 });

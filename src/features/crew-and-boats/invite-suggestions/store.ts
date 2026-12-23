@@ -14,8 +14,8 @@ import {
   sql,
 } from "drizzle-orm";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
-import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import { ensureDepartureInterest } from "@/db/bookings/interests";
+import { departureOpenToDiver } from "@/db/bookings/open-departures";
 import { readCertificationEvidenceFor } from "@/db/certifications/certification-evidence";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";

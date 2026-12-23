@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { executedDives, shops, tripsWithDeleted } from "@/db/schema";
 import { LISTED_SHOP_SLUGS } from "@/db/seed/listed-shops";
 import { getShopBySlug } from "@/db/shop-setup/shops";
+import { openPublicFunDives, pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { waterArea } from "@/features/public-site/water-areas";
 import { fixtureMarineForecast } from "@/lib/sites/marine-forecast";
 import { HOUR_MS as HOUR, nowDate, nowMs } from "@/lib/time/clock";
@@ -98,5 +99,35 @@ describe("readWaterToday", () => {
     expect(page.reports).toEqual([]);
     expect(page.boats.list.map((boat) => boat.shopSlug)).not.toContain(shop.slug);
     expect(page.boats.list.length).toBeGreaterThan(0);
+  });
+
+  it("offers each shop's soonest open boats, as the shop's own schedule reads them", async () => {
+    const [first, second] = await Promise.all(LISTED_SHOP_SLUGS.map(listedShop));
+    const window = { from: nowDate(), to: new Date(nowMs() + 10 * 24 * HOUR) };
+    const shopIds = [second.id, ctx.shop.id, first.id];
+    const open = await openPublicFunDives(ctx.db, shopIds, window);
+    for (const shopId of shopIds) {
+      const { trips } = await pagedUpcomingTripsWithCounts(ctx.db, shopId, {
+        limit: 100,
+        hasSpace: true,
+        publicOnly: true,
+        tripType: "fun_dive",
+        notHeld: true,
+        from: window.from,
+        monthEnd: window.to,
+        now: window.from,
+      });
+      expect(trips.length).toBeGreaterThan(0);
+      expect(open.filter((trip) => trip.shopId === shopId)).toEqual(
+        trips.map((trip) => ({
+          id: trip.id,
+          shopId,
+          title: trip.title,
+          startsAt: trip.startsAt,
+          seatsLeft: Math.max(0, trip.sellableCapacity - trip.booked),
+        })),
+      );
+    }
+    expect(await openPublicFunDives(ctx.db, [], window)).toEqual([]);
   });
 });

@@ -457,21 +457,38 @@ export async function trainingDiveReachOn(
   shopId: string,
   tripId: string,
 ): Promise<TrainingDiveReach | null> {
-  const [[planned], [visited]] = await queryAll(db, [
+  return (await trainingDiveReachesOn(db, shopId, [tripId])).get(tripId) ?? null;
+}
+
+export async function trainingDiveReachesOn(
+  db: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<Map<string, TrainingDiveReach>> {
+  const ids = [...new Set(tripIds)];
+  if (ids.length === 0) return new Map();
+  const [planned, visited] = await queryAll(db, [
     () =>
       db
-        .select({ plannedDives: trips.plannedDives })
+        .select({ id: trips.id, plannedDives: trips.plannedDives })
         .from(trips)
-        .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId)))
-        .limit(1),
+        .where(and(inArray(trips.id, ids), eq(trips.shopId, shopId))),
     () =>
       db
-        .select({ sites: countDistinct(tripDives.diveSiteId) })
+        .select({ tripId: tripDives.tripId, sites: countDistinct(tripDives.diveSiteId) })
         .from(tripDives)
         .innerJoin(diveSites, eq(diveSites.id, tripDives.diveSiteId))
-        .where(and(eq(tripDives.tripId, tripId), eq(diveSites.shopId, shopId))),
+        .where(and(inArray(tripDives.tripId, ids), eq(diveSites.shopId, shopId)))
+        .groupBy(tripDives.tripId),
   ]);
-  return trainingDiveReach(planned?.plannedDives, Number(visited?.sites ?? 0));
+  const plannedOn = new Map(planned.map((row) => [row.id, row.plannedDives]));
+  const sitesOn = new Map(visited.map((row) => [row.tripId, Number(row.sites)]));
+  return new Map(
+    ids.flatMap((id) => {
+      const reach = trainingDiveReach(plannedOn.get(id), sitesOn.get(id) ?? 0);
+      return reach === null ? [] : [[id, reach] as const];
+    }),
+  );
 }
 
 /**
@@ -491,10 +508,25 @@ export async function markableTrainingDives(
   personId: string,
   departure: { id: string; startsAt: Date },
 ): Promise<TrainingDiveCourse[]> {
+  const [markable] = await markableTrainingDivesFor(db, shopId, [{ personId, departure }]);
+  return markable ?? [];
+}
+
+export async function markableTrainingDivesFor(
+  db: DbExecutor,
+  shopId: string,
+  candidates: readonly { personId: string; departure: { id: string; startsAt: Date } }[],
+): Promise<TrainingDiveCourse[][]> {
   // Readiness lowers nothing where a mark has no reach (`trainingDiveReach`),
   // so the sale counts on a mark only where it has one.
   // How far it lowers there, the sale reads from the same function.
-  if ((await trainingDiveReachOn(db, shopId, departure.id)) === null) return [];
+  const reaches = await trainingDiveReachesOn(
+    db,
+    shopId,
+    candidates.map(({ departure }) => departure.id),
+  );
+  const reached = candidates.filter(({ departure }) => reaches.has(departure.id));
+  if (reached.length === 0) return candidates.map(() => []);
   const seats = await db
     .select({ id: bookings.id })
     .from(bookings)
@@ -502,51 +534,60 @@ export async function markableTrainingDives(
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(bookings.personId, personId),
+        inArray(bookings.personId, [...new Set(reached.map(({ personId }) => personId))]),
         seatNotCancelled,
         eq(trips.shopId, shopId),
         isNotNull(trips.courseId),
-        ne(trips.id, departure.id),
       ),
     );
-  if (seats.length === 0) return [];
+  if (seats.length === 0) return candidates.map(() => []);
   const enrollments = await readTrainingEnrollments(
     db,
     shopId,
     seats.map((seat) => seat.id),
   );
-  const markable = [...enrollments.values()].filter(
-    (enrollment) =>
-      enrollment.course !== undefined &&
-      trainingMarkProblem(
-        {
-          personId,
-          participantType: "diver",
-          onCourseSession: false,
-          departureStartsAt: departure.startsAt,
-        },
-        enrollment,
-      ) === null,
+  const enrollmentsOf = Map.groupBy(enrollments.values(), (enrollment) => enrollment.personId);
+  const markable = candidates.map(({ personId, departure }) =>
+    reaches.has(departure.id)
+      ? (enrollmentsOf.get(personId) ?? []).filter(
+          (enrollment) =>
+            enrollment.course !== undefined &&
+            enrollment.tripId !== departure.id &&
+            trainingMarkProblem(
+              {
+                personId,
+                participantType: "diver",
+                onCourseSession: false,
+                departureStartsAt: departure.startsAt,
+              },
+              enrollment,
+            ) === null,
+        )
+      : [],
   );
   const room = await trainingDiveRoom(
     db,
     shopId,
-    markable.map((enrollment) => ({
-      departureTripId: departure.id,
-      sessionTripId: enrollment.tripId,
-      course: enrollment.course,
-    })),
+    candidates.flatMap(({ departure }, index) =>
+      (markable[index] ?? []).map((enrollment) => ({
+        departureTripId: departure.id,
+        sessionTripId: enrollment.tripId,
+        course: enrollment.course,
+      })),
+    ),
   );
-  return markable.flatMap((enrollment) => {
-    const fits = room.get(aboardKey(departure.id, enrollment.tripId))?.spare === true;
-    return fits && enrollment.course
-      ? [
-          {
-            minimumLevel: enrollment.course.minimumLevel,
-            certifiesLevel: enrollment.course.certifiesLevel,
-            intro: enrollment.course.intro,
-          },
-        ]
-      : [];
-  });
+  return candidates.map(({ departure }, index) =>
+    (markable[index] ?? []).flatMap((enrollment) => {
+      const fits = room.get(aboardKey(departure.id, enrollment.tripId))?.spare === true;
+      return fits && enrollment.course
+        ? [
+            {
+              minimumLevel: enrollment.course.minimumLevel,
+              certifiesLevel: enrollment.course.certifiesLevel,
+              intro: enrollment.course.intro,
+            },
+          ]
+        : [];
+    }),
+  );
 }

@@ -163,7 +163,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
   },
   {
     reason:
-      "Public and platform-wide: listed shops, the sitemap, DiveDay's own dive-site catalog, and the platform links no shop holds (a trip leader's group list)",
+      "Public and platform-wide: listed shops and their open boats, the sitemap, DiveDay's own dive-site catalog, and the platform links no shop holds (a trip leader's group list)",
     functions: [
       "accounts/capabilities.ts:revokeSubjectCapabilities",
       "sites/dive-sites.ts:listGlobalDiveSiteMapRows",
@@ -176,6 +176,7 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "shop-setup/shops.ts:listShopsForDiverPicker",
       "shop-setup/shops.ts:listedShopScope",
       "shop-setup/shops.ts:getShopById",
+      "trips/trips-upcoming.ts:openPublicFunDives",
     ],
   },
   {
@@ -195,7 +196,6 @@ const GROUPS: { reason: string; functions: string[] }[] = [
       "platform/query-helpers.ts:isTransactionExecutor",
       "messages/latest-delivery.ts:latestDeliveryOnly",
       "platform/lock-bounds.ts:boundLockWaits",
-      "safety/fly-safe-correction.ts:mapFlySafeConcurrent",
       "boarding/roll-call-causal-store.ts:effectiveCausalRowsForDb",
       "boarding/roll-call-causal-store.ts:rollCallProjectionForDb",
       "messages/sms-opt-outs.ts:stopListedSmsProvider",

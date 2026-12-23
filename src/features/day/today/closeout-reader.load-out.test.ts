@@ -26,10 +26,10 @@ describe("readDayLoadOut (in-memory PGlite)", () => {
     for (const departure of departures) {
       total += (await getTripPrep(db, shop, departure.id, now))?.checklist.tanks.total ?? 0;
     }
-    const loadOut = await readDayLoadOut(db, shop, first.startsAt, now);
+    const loadOut = await readDayLoadOut(db, shop, first.startsAt);
     expect(loadOut?.departures).toBe(departures.length);
     expect(loadOut?.tanks.total).toBe(total);
-    expect(await readDayLoadOut(db, shop, new Date("2001-01-01T12:00:00Z"), now)).toBeNull();
+    expect(await readDayLoadOut(db, shop, new Date("2001-01-01T12:00:00Z"))).toBeNull();
   });
 
   it("is not read while a boat today is still out", async () => {

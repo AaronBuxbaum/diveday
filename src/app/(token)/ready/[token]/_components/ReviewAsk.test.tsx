@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { noop, t } from "./after-state-test-fixtures";
 import { ReviewAsk } from "./ReviewAsk";
 
@@ -55,7 +57,7 @@ describe("ReviewAsk", () => {
     );
     expect(screen.getByText("reviews.savedPublished")).toBeTruthy();
     expect(screen.getByText("reviews.yourRating(4)")).toBeTruthy();
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Great crew");
+    expect(instance(screen.getByRole("textbox"), HTMLTextAreaElement).value).toBe("Great crew");
     expect(screen.getByRole("textbox")).toHaveAccessibleDescription("reviews.usageHint");
   });
 
@@ -94,7 +96,9 @@ describe("ReviewAsk", () => {
         action={noop}
       />,
     );
-    expect((screen.getByRole("radio", { name: "Sam" }) as HTMLInputElement).checked).toBe(true);
+    expect(instance(screen.getByRole("radio", { name: "Sam" }), HTMLInputElement).checked).toBe(
+      true,
+    );
     expect(screen.getByRole("radio", { name: "reviews.thanksNobody" })).toBeTruthy();
   });
 });

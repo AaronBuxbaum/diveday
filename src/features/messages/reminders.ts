@@ -20,8 +20,8 @@ import {
 import { notRehearsal, seatHeld } from "@/db/trips/trips";
 import { shopClock } from "@/features/day/shop-clock";
 import type { ReminderLinks } from "@/features/messages/reminder-links";
-import { payableBalanceCents } from "@/features/money/payable-balance";
-import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
+import { payableBalancesFor } from "@/features/money/payable-balance";
+import { courseMaterialsDoneBySeat } from "@/features/training/course-materials";
 import type { ReadinessResult } from "@/lib/boarding/readiness";
 import { buildDiverChecklist, reminderReadiness } from "@/lib/boarding/readiness-summary";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
@@ -120,39 +120,79 @@ function checklistFor(
   });
 }
 
-/**
- * The night before a diver's last boat with the shop, the email says the
- * fly-safe rule in hours under the dock time (H-20261022-reminder-fly-safe-in); every other reminder,
- * and a seat the plan is silent on, carries nothing.
- */
-async function nightBeforeFlySafe(
-  db: AppDb,
-  seat: {
-    booking: { participantType: ParticipantType };
-    person: { id: string };
-    trip: { id: string; startsAt: Date };
-    shop: { id: string; timezone: string };
-  },
-): Promise<{
+type ReminderSeat = {
+  booking: typeof bookings.$inferSelect;
+  person: { id: string; email: string | null };
+  trip: { id: string; startsAt: Date };
+  shop: Pick<typeof shops.$inferSelect, "id" | "timezone" | "currency">;
+};
+
+type NightBeforeFacts = {
   flySafeHours?: number;
   tripId?: string;
   personId?: string;
   flySafeExposureId?: string;
+};
+
+type WeekOutFacts = { balance?: { cents: number; currency: typeof shops.$inferSelect.currency } };
+
+/**
+ * The night before a diver's last boat with the shop, the email says the
+ * fly-safe rule in hours under the dock time (H-20261022-reminder-fly-safe-in); the week-out one
+ * says the balance the diver can pay online. A seat with neither carries nothing.
+ */
+async function emailFacts(
+  db: AppDb,
+  sending: readonly { row: ReminderSeat; cadence: { kind: ReminderKind } }[],
+): Promise<{
+  nightBefore: Map<string, NightBeforeFacts>;
+  weekOut: Map<string, WeekOutFacts>;
 }> {
-  const flySafeHours = await readReminderFlySafeHours(db, {
-    shop: { id: seat.shop.id },
-    person: { id: seat.person.id },
-    participantType: seat.booking.participantType,
-    detail: { shop: { timezone: seat.shop.timezone }, trip: seat.trip },
-  });
-  return flySafeHours === null
-    ? {}
-    : {
-        flySafeHours,
-        tripId: seat.trip.id,
-        personId: seat.person.id,
-        flySafeExposureId: crypto.randomUUID(),
-      };
+  const nightBefore = new Map<string, NightBeforeFacts>();
+  const weekOut = new Map<string, WeekOutFacts>();
+  const emailed = sending.filter(({ row }) => row.person.email);
+  await Promise.all(
+    [...Map.groupBy(emailed, ({ row }) => row.shop.id).values()].map(async (reminders) => {
+      const [first] = reminders;
+      if (!first) return;
+      const { shop } = first.row;
+      const seatsOn = (kind: ReminderKind) =>
+        reminders.filter(({ cadence }) => cadence.kind === kind).map(({ row }) => row);
+      const dayBefore = seatsOn("trip_reminder_24h");
+      const hours = await readReminderFlySafeHours(
+        db,
+        shop,
+        dayBefore.map(({ booking, person, trip }) => ({
+          personId: person.id,
+          participantType: booking.participantType,
+          trip,
+        })),
+      );
+      for (const [index, { booking, person, trip }] of dayBefore.entries()) {
+        const flySafeHours = hours[index] ?? null;
+        if (flySafeHours === null) continue;
+        nightBefore.set(booking.id, {
+          flySafeHours,
+          tripId: trip.id,
+          personId: person.id,
+          flySafeExposureId: crypto.randomUUID(),
+        });
+      }
+      const balances = await payableBalancesFor(
+        db,
+        shop.id,
+        seatsOn("trip_reminder_7d").map(({ booking, person }) => ({
+          id: booking.id,
+          identityUnconfirmedAt: booking.identityUnconfirmedAt,
+          email: person.email,
+        })),
+      );
+      for (const [bookingId, cents] of balances) {
+        weekOut.set(bookingId, { balance: { cents, currency: shop.currency } });
+      }
+    }),
+  );
+  return { nightBefore, weekOut };
 }
 
 /**
@@ -177,16 +217,6 @@ async function reminderClockAndCorrections(db: AppDb, options: SendDueRemindersO
   const emailProvider = notificationProviderForDb(options.emailProvider);
   await retryOwedFlySafeCorrections(db, { now, emailProvider });
   return { now, emailProvider };
-}
-
-async function balanceToPay(
-  db: AppDb,
-  shop: Pick<typeof shops.$inferSelect, "id" | "currency">,
-  booking: Parameters<typeof payableBalanceCents>[2],
-  email: string,
-) {
-  const cents = await payableBalanceCents(db, shop.id, booking, email);
-  return cents === null ? {} : { balance: { cents, currency: shop.currency } };
 }
 
 /**
@@ -320,19 +350,14 @@ export async function sendDueReminders(
   // A snorkeler or rider on a course session is a passenger, sent neither the
   // course's words nor its materials.
   const materialsByBooking = new Map<string, ReturnType<typeof readLearningMaterials>>();
-  const materialSeats = new Map<
-    string,
-    {
-      shopId: string;
-      courseId: string;
-      around: Date;
-      seats: Array<{
-        bookingId: string;
-        personId: string;
-        list: ReturnType<typeof readLearningMaterials>;
-      }>;
-    }
-  >();
+  const materialSeats: Array<{
+    shopId: string;
+    bookingId: string;
+    personId: string;
+    courseId: string;
+    around: Date;
+    list: ReturnType<typeof readLearningMaterials>;
+  }> = [];
   for (const {
     row: { booking, person, trip, shop, courseMaterials },
     cadence,
@@ -341,26 +366,20 @@ export async function sendDueReminders(
     if (!isDiver(booking.participantType) || booking.courseMaterialsDoneAt) continue;
     const list = readLearningMaterials(courseMaterials);
     if (list.length === 0) continue;
-    const key = `${shop.id}|${trip.courseId}|${trip.startsAt.getTime()}`;
-    const group = materialSeats.get(key) ?? {
+    materialSeats.push({
       shopId: shop.id,
+      bookingId: booking.id,
+      personId: person.id,
       courseId: trip.courseId,
       around: trip.startsAt,
-      seats: [],
-    };
-    group.seats.push({ bookingId: booking.id, personId: person.id, list });
-    materialSeats.set(key, group);
+      list,
+    });
   }
   await Promise.all(
-    [...materialSeats.values()].map(async (group) => {
-      const done = await courseMaterialsDoneByPerson(db, {
-        shopId: group.shopId,
-        courseId: group.courseId,
-        personIds: group.seats.map((seat) => seat.personId),
-        around: group.around,
-      });
-      for (const seat of group.seats) {
-        if (!done.has(seat.personId)) materialsByBooking.set(seat.bookingId, seat.list);
+    [...Map.groupBy(materialSeats, (seat) => seat.shopId)].map(async ([shopId, seats]) => {
+      const done = await courseMaterialsDoneBySeat(db, shopId, seats);
+      for (const [index, seat] of seats.entries()) {
+        if (!done[index]) materialsByBooking.set(seat.bookingId, seat.list);
       }
     }),
   );
@@ -388,6 +407,7 @@ export async function sendDueReminders(
 
   const links = await mintReminderLinks(db, origin, sending, now, whatsAppProviders);
   const sendable = remindersWithIssuedLinks(sending, links, summary);
+  const facts = await emailFacts(db, sendable);
   for (const {
     row: { booking, person, trip, shop },
     cadence,
@@ -462,12 +482,12 @@ export async function sendDueReminders(
                 outstanding,
                 meetingPoint,
                 ...(forecast ? { forecast } : {}),
-                ...(await nightBeforeFlySafe(db, { booking, person, trip, shop })),
+                ...facts.nightBefore.get(booking.id),
               }
             : {
                 kind: "trip_reminder_7d",
                 open: outstanding.length + (materialsDue.length > 0 ? 1 : 0),
-                ...(await balanceToPay(db, shop, booking, person.email)),
+                ...facts.weekOut.get(booking.id),
               }),
           bookingId: booking.id,
           shopId: shop.id,

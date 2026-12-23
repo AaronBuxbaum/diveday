@@ -1,5 +1,5 @@
-import type { ReactElement } from "react";
 import { getDb } from "@/db/client";
+import { anElement, elementOf } from "@/test/element-of";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
@@ -76,20 +76,25 @@ describe("the booked opening with optional date actions", () => {
           timezone: "UTC",
           defaultLocale: "en-US",
           dockCallMinutes: 30,
+          walletPassesEnabled: true,
         },
         pickup: { time: null, location: null },
         greetingName: "Sam",
         bookingCancelled: false,
         departureCancelled: false,
-      } as Awaited<ReturnType<typeof getBookedCard>>);
+        milestone: null,
+        ticket: { photoUrl: null, sighting: null },
+      });
       // If the route awaits the full loader above its booked card, this cannot
       // resolve and the normal test timeout exposes the first-paint regression.
-      const result = (await ReadyTokenPage({
-        params: Promise.resolve({ token: "synthetic" }),
-        searchParams: Promise.resolve({ booked: "1" }),
-      })) as ReactElement<{ dateActions: ReactElement<{ fallback: unknown }> }>;
-      expect(result.type).toBe(ReadyBookedShell);
-      expect(result.props.dateActions.props.fallback).toBeNull();
+      const result = elementOf(
+        await ReadyTokenPage({
+          params: Promise.resolve({ token: "synthetic" }),
+          searchParams: Promise.resolve({ booked: "1" }),
+        }),
+        ReadyBookedShell,
+      );
+      expect(anElement(result.props.dateActions).props.fallback).toBeNull();
       expect(getReadyPageData).toHaveBeenCalledTimes(1);
       expect(issuePartySeatClaims).not.toHaveBeenCalled();
       pending.resolve(loaded);

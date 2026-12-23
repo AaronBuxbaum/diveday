@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import { diverTranslator } from "@/i18n/messages";
 import { aDiveSite, aTripDive } from "@/test/dive-briefing";
+import { record, text } from "@/test/narrow";
 import {
   aHeldReadyPage,
   aLiveReadyPage,
@@ -15,11 +17,12 @@ import { aTrip } from "@/test/trip";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { type ReadyThreadSectionsContext, ThreadSections } from "./ThreadSections";
 
-const seen = vi.hoisted(() => ({
-  arrival: null as Record<string, unknown> | null,
-  packing: null as Record<string, unknown> | null,
-  party: null as Record<string, unknown> | null,
-  sheet: null as Record<string, unknown> | null,
+type Seen = Record<string, unknown> | null;
+const seen = vi.hoisted((): { arrival: Seen; packing: Seen; party: Seen; sheet: Seen } => ({
+  arrival: null,
+  packing: null,
+  party: null,
+  sheet: null,
 }));
 
 vi.mock("../booking-actions", () => ({
@@ -300,8 +303,9 @@ describe("ThreadSections", () => {
     );
     expect(screen.getByText("party")).toBeTruthy();
     expect(screen.getByText(t("thread.partyAllSet"))).toBeTruthy();
-    const seats = seen.party?.seats as Array<{ claimUrl: string }>;
-    expect(seats[0].claimUrl).toContain("claim-token");
+    const seats = seen.party?.seats;
+    if (!Array.isArray(seats)) throw new Error("the party section was handed no seats");
+    expect(text(record(seats[0]).claimUrl)).toContain("claim-token");
   });
 
   it("lists which party seats go with the lead and which stay, inside the confirm (batch 6 item 10)", async () => {

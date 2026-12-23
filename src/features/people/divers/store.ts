@@ -484,28 +484,39 @@ export async function getBookableDiver(
 
 /**
  * Finds divers in a shop whose names match exactly (case-insensitive) or are similar
- * (similarity score > 0.4 using pg_trgm similarity), each with the last dive day
+ * (similarity score > 0.4 using pg_trgm similarity), closest first, each with the last dive day
  * this shop can put behind the name.
- *
- * **Two queries, never one per candidate.** The dive days are one grouped read
- * over the five ids the name search just returned; a per-row lookup here would
- * put five round trips in front of a staffer with a queue at the desk.
  */
 export async function findSimilarDivers(
   db: AppDb,
   shopId: string,
   fullName: string,
 ): Promise<SimilarDiver[]> {
-  const trimmed = fullName.trim();
-  const lowerName = trimmed.toLowerCase();
+  const [matches] = await findSimilarDiversFor(db, shopId, [fullName]);
+  return matches ?? [];
+}
 
-  const candidates = await db
+/** `findSimilarDivers` for a list of names, answered in the order asked: two queries, however many names. */
+export async function findSimilarDiversFor(
+  db: AppDb,
+  shopId: string,
+  fullNames: readonly string[],
+): Promise<SimilarDiver[][]> {
+  if (fullNames.length === 0) return [];
+  const lowerNames = fullNames.map((name) => name.trim().toLowerCase());
+  const typed = db
+    .select({ name: sql`typed_name.name`.mapWith(people.fullName).as("name") })
+    .from(sql`unnest(${sql.param([...new Set(lowerNames)])}::text[]) as typed_name(name)`)
+    .as("typed");
+  const closeness = sql`similarity(lower(${people.fullName}), ${typed.name})`;
+  const closest = db
     .select({
       id: people.id,
       fullName: people.fullName,
       email: people.email,
       phone: people.phone,
       dateOfBirth: people.dateOfBirth,
+      closeness: closeness.as("closeness"),
     })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
@@ -513,25 +524,37 @@ export async function findSimilarDivers(
       and(
         eq(people.shopId, shopId),
         eq(personRoles.role, "diver"),
-        or(
-          eq(sql`lower(${people.fullName})`, lowerName),
-          sql`similarity(lower(${people.fullName}), ${lowerName}) > 0.4`,
-        ),
+        or(eq(sql`lower(${people.fullName})`, typed.name), sql`${closeness} > 0.4`),
       ),
     )
-    .orderBy(desc(sql`similarity(lower(${people.fullName}), ${lowerName})`))
-    .limit(5);
-  if (candidates.length === 0) return [];
+    .orderBy(desc(closeness), asc(people.fullName), asc(people.id))
+    .limit(5)
+    .as("closest");
+  const found = await db
+    .select({
+      name: typed.name,
+      diver: {
+        id: closest.id,
+        fullName: closest.fullName,
+        email: closest.email,
+        phone: closest.phone,
+        dateOfBirth: closest.dateOfBirth,
+      },
+    })
+    .from(typed)
+    .crossJoinLateral(closest)
+    .orderBy(desc(closest.closeness), asc(closest.fullName), asc(closest.id));
 
-  const lastDiveDay = await lastDiveDaysHere(
-    db,
-    shopId,
-    candidates.map((candidate) => candidate.id),
+  const lastDiveDay = await lastDiveDaysHere(db, shopId, [
+    ...new Set(found.map(({ diver }) => diver.id)),
+  ]);
+  const byName = Map.groupBy(found, (row) => row.name);
+  return lowerNames.map((name) =>
+    (byName.get(name) ?? []).map(({ diver }) => ({
+      ...diver,
+      lastDiveDayAt: lastDiveDay.get(diver.id) ?? null,
+    })),
   );
-  return candidates.map((candidate) => ({
-    ...candidate,
-    lastDiveDayAt: lastDiveDay.get(candidate.id) ?? null,
-  }));
 }
 
 /**

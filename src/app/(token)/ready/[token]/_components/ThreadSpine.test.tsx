@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SETTLED_CHECK_TEXT_INSET } from "@/components/ui/settled-mark";
 import { diverTranslator } from "@/i18n/messages";
+import type { DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { buildThreadSteps } from "@/lib/boarding/thread-steps";
 import {
   THREAD_STATUS_TEST_ID,
@@ -297,8 +299,16 @@ describe("ThreadSpine", () => {
  */
 describe("threadSpineSteps' state word", () => {
   const t = diverTranslator("en-US");
-  const item = (category: string, state: "action" | "waiting" | "done") =>
-    ({ category, state, code: `${category}_code` }) as never;
+  const item = (
+    category: DiverChecklistItem["category"],
+    state: DiverChecklistItem["state"],
+  ): DiverChecklistItem => ({
+    category,
+    state,
+    detailCode: "setup_generic",
+    actionable: [],
+    blockers: [],
+  });
 
   function words(spine: ReturnType<typeof buildThreadSteps>) {
     return threadSpineSteps(

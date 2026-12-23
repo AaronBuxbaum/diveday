@@ -63,12 +63,12 @@ async function partyOfThree(
   lead?: Parameters<typeof unpaidSeatAt120>[3],
 ) {
   const leadBookingId = await unpaidSeatAt120(db, shopId, tripId, lead);
-  const friends: string[] = [];
-  for (const seatName of ["Ada Calloway", "Milo Calloway"]) {
+  const seat = async (seatName: string) => {
     const added = await addPartySeat(db, { shopId, leadBookingId, seatName });
     if (!added.ok) throw new Error(`seat ${seatName} refused`);
-    friends.push(added.bookingId);
-  }
+    return added.bookingId;
+  };
+  const friends: [string, string] = [await seat("Ada Calloway"), await seat("Milo Calloway")];
   return { leadBookingId, friends };
 }
 
@@ -118,11 +118,11 @@ describe("marking a party paid", () => {
           amountCents: 12_000,
         });
         // Ada takes the last $30 as a deposit; Milo is untouched.
-        expect(await getBookingPayment(db, shop.id, friends[0] as string)).toMatchObject({
+        expect(await getBookingPayment(db, shop.id, friends[0])).toMatchObject({
           status: "deposit_paid",
           amountCents: 3_000,
         });
-        expect(await getBookingPayment(db, shop.id, friends[1] as string)).toBeNull();
+        expect(await getBookingPayment(db, shop.id, friends[1])).toBeNull();
         // Nobody was written off, whoever took the money.
         for (const id of [leadBookingId, ...friends]) {
           expect(await activityLines(db, id, "payment_balance_written_off")).toEqual([]);
@@ -183,7 +183,7 @@ describe("marking a party paid", () => {
     const { leadBookingId, friends } = await partyOfThree(db, shop.id, tripId);
     await setBookingPayment(db, {
       shopId: shop.id,
-      bookingId: friends[1] as string,
+      bookingId: friends[1],
       status: "deposit_paid",
       currency: "usd" as const,
       amountCents: 2_000,
@@ -196,7 +196,7 @@ describe("marking a party paid", () => {
     );
     expect(to).toContain("notice=party-changed");
     expect(await getBookingPayment(db, shop.id, leadBookingId)).toBeNull();
-    expect(await getBookingPayment(db, shop.id, friends[1] as string)).toMatchObject({
+    expect(await getBookingPayment(db, shop.id, friends[1])).toMatchObject({
       provider: "stripe",
       providerRef: "pi_party_online",
     });
