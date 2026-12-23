@@ -339,7 +339,7 @@
     "e2e/helpers.ts": 1227,
     "e2e/marketing.spec.ts": 1823,
     "e2e/visual-front-door.spec.ts": 990,
-    "e2e/visual-harness.ts": 1647,
+    "e2e/visual-harness.ts": 1597,
     "scripts/check-voice.mjs": 1386,
     "scripts/migrate-region.test.mjs": 1072,
     "scripts/pixel-probe/analyze.mjs": 2042,

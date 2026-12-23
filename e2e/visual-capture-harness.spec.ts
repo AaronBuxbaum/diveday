@@ -11,6 +11,7 @@ import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { holdClientChunk } from "./hold-client-chunk";
 import { seedFacts } from "./shop-facts";
+import { withTransitionsOff } from "./transitions-off";
 import {
   CATALOG_MAP_SITE_COUNT,
   capture,
@@ -30,7 +31,6 @@ import {
   waitForSiteLibrary,
   waitForSiteMap,
   withRendererBound,
-  withTransitionsOff,
 } from "./visual-harness";
 
 declare global {
