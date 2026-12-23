@@ -18,10 +18,10 @@ import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { REHEARSAL_HELD_DELIVERY } from "./rehearsal-holds";
 import {
   clearFinishedRehearsals,
   isRehearsalTrip,
-  REHEARSAL_HELD_DELIVERY,
   rehearsalsWithEvidence,
   shopRehearsalIds,
 } from "./rehearsals";

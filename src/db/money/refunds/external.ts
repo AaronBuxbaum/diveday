@@ -28,7 +28,8 @@ import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { PAYMENT_CLAIM_STALE_AFTER_MS } from "@/lib/platform/attempts";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
-import { enqueueCheckoutRefundEvent, parkStripeReversal } from "./cancellation";
+import { parkStripeReversal } from "./cancellation";
+import { enqueueCheckoutRefundEvent } from "./refund-claim";
 
 /**
  * What a refund made **outside DiveDay** did here — a code, never a sentence.

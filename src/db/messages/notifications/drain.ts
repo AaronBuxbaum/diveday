@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
-import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-correction";
+import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-queued";
 import { notificationSendQueue } from "@/db/schema";
 import type { NotificationProvider, NotificationSender } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -13,7 +13,6 @@ import {
 } from "./dispatch";
 import {
   courtesyRecipientOptedOut,
-  drainableStatus,
   dueNotificationRetries,
   type NotificationRetrySummary,
   rearmLostFlySafePayload,
@@ -22,6 +21,7 @@ import {
   switchedOffSinceQueued,
   terminalizeStaleRetry,
 } from "./drain-checks";
+import { drainableStatus } from "./drainable";
 import {
   LOCK_MS,
   logSendAbandoned,

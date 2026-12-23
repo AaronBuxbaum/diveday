@@ -5,7 +5,12 @@ export { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "./private-
 
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { processImage } from "./process-image";
-import { deleteS3Image, type S3Fetch, s3ImageStorageProvider, s3StorageConfigSchema } from "./s3";
+import {
+  deleteS3Image,
+  mediaStorageConfigFromEnvironment,
+  type S3Fetch,
+  s3ImageStorageProvider,
+} from "./s3";
 import { purgeS3Versions } from "./s3-versions";
 
 /**
@@ -66,6 +71,7 @@ export {
 } from "../blob-host";
 export {
   deleteS3Image,
+  mediaStorageConfigFromEnvironment,
   readS3Object,
 } from "./s3";
 
@@ -92,17 +98,6 @@ const disabledImageStorageProvider: ImageStorageProvider = {
     return { status: "not_configured" };
   },
 };
-
-/** The one reading of the media storage environment, so no caller invents its own variable names. */
-export function mediaStorageConfigFromEnvironment(env: Environment = liveEnvironment()) {
-  return s3StorageConfigSchema.safeParse({
-    bucket: env.MEDIA_BUCKET_NAME,
-    region: env.MEDIA_AWS_REGION,
-    accessKeyId: env.MEDIA_AWS_ACCESS_KEY_ID,
-    secretAccessKey: env.MEDIA_AWS_SECRET_ACCESS_KEY,
-    publicUrlBase: env.MEDIA_PUBLIC_URL_BASE,
-  });
-}
 
 export function imageStorageProviderFromEnvironment(
   env: Environment = liveEnvironment(),

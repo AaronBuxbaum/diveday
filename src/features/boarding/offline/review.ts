@@ -1,8 +1,8 @@
 "use client";
-import {
-  heldOfflineRollCallIds,
-  type OfflineManifestEnvelope,
-  type OfflineRollCallEvent,
+import { heldOfflineRollCallIds } from "@/lib/boarding/offline-manifest-events";
+import type {
+  OfflineManifestEnvelope,
+  OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
 import {
   loadOfflineManifest,

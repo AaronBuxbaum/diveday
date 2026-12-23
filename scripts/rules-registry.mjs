@@ -178,7 +178,6 @@ export const RULE_FILES = {
     "db-mocks",
     "migrations",
     "migration-graph",
-    "import-cycles",
     "search-expressions",
   ],
   domain: [
@@ -200,6 +199,7 @@ export const RULE_FILES = {
     "forgivingNeverList",
     "unknownCast",
     "architecture",
+    "import-cycles",
     "assist-prompts",
   ],
   i18n: [

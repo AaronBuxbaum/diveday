@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { EYEBROW_CLASS, EyebrowBackLink } from "@/components/ShopPageHeader";
+import { EYEBROW_CLASS, EyebrowBackLink } from "@/components/EyebrowBackLink";
 import { wayUpHref } from "@/lib/platform/staff-routes";
 
 /**

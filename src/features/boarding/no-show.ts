@@ -5,11 +5,11 @@ import {
   type RecordObservationOutcome,
   recordBoardingObservation,
   settleBoardingObservations,
-  spendOpenSightingsOfSeat,
 } from "@/db/boarding/boarding-observations";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import { departureOpenToDiver } from "@/db/bookings/interest-offers";
 import { listDepartureInterests } from "@/db/bookings/interests";
 import { lockSeat } from "@/db/bookings/seat-locks";

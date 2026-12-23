@@ -11,8 +11,11 @@ import { bookings, includingRemoved, peopleWithRemoved, seatMarks } from "@/db/s
 import { rollCallCurrentDayIndex, rollCallDayIndex } from "@/db/trips/trip-meeting-windows";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { type RollCallCheckpoint, standingResultMeansSailed } from "@/lib/boarding/manifests";
-import { manifestRollCallView } from "@/lib/boarding/roll-call-days";
-import { foldUnaccountedByTrip } from "./aboard-reads";
+import {
+  type DayMark,
+  manifestRollCallView,
+  unaccountedSubjects,
+} from "@/lib/boarding/roll-call-days";
 
 /**
  * The latest per-booking roll-call result at each of a departure's checkpoints,
@@ -415,11 +418,33 @@ function foldAfterDiveByTrip(rows: readonly AfterDiveRow[]) {
   return byTrip;
 }
 
+export function foldUnaccountedByTrip(rows: readonly AfterDiveRow[]): Map<string, Set<string>> {
+  // Per trip and meeting day, oldest first: a later `boarded` settles an earlier "not back".
+  const marksByTrip = new Map<string, DayMark[]>();
+  for (const row of [...rows].reverse()) {
+    const marks = marksByTrip.get(row.tripId) ?? [];
+    marks.push({
+      subject: row.bookingId,
+      checkpoint: row.checkpoint,
+      status: row.status,
+      day: row.day,
+      id: row.id,
+      retracts: row.retracts,
+    });
+    marksByTrip.set(row.tripId, marks);
+  }
+  const byTrip = new Map<string, Set<string>>();
+  for (const [tripId, marks] of marksByTrip) {
+    const unaccounted = unaccountedSubjects(marks);
+    if (unaccounted.size > 0) byTrip.set(tripId, unaccounted);
+  }
+  return byTrip;
+}
+
 /**
- * **The after-dive results and the seats not back aboard, off one read**
- *. A finished departure's record files a seat by both; read
- * apart, a "not back aboard" tap landing between the two reads could file a
- * missing diver under Sailed for one render. One query, two folds.
+ * **The after-dive results and the seats not back aboard, off one read**. A finished departure's
+ * record files a seat by both; read apart, a "not back aboard" tap landing between the two reads
+ * could file a missing diver under Sailed for one render.
  */
 export async function readAfterDiveRollCallByTrip(
   db: DbExecutor,

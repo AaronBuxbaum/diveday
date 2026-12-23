@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BOOTSTRAP_MODULES,
   CLIENT,
+  cycleGroups,
   findCycleThrough,
   importCycleProblems,
   runtimeSpecifiers,
@@ -45,7 +46,63 @@ describe("findCycleThrough", () => {
   });
 });
 
+describe("cycleGroups", () => {
+  it("finds each group once, a self-import included, and no module that only leads into one", () => {
+    const graph = new Map([
+      ["page", ["a"]],
+      ["a", ["b", "leaf"]],
+      ["b", ["c"]],
+      ["c", ["a"]],
+      ["x", ["y"]],
+      ["y", ["x", "a"]],
+      ["self", ["self"]],
+      ["leaf", []],
+    ]);
+    expect(cycleGroups(graph)).toEqual([["a", "b", "c"], ["x", "y"], ["self"]]);
+  });
+});
+
 describe("importCycleProblems", () => {
+  it("refuses a cycle anywhere under src, naming the shortest path with its lines", () => {
+    const problems = importCycleProblems({
+      ...bootstrapStubs,
+      [CLIENT]: "",
+      "src/components/a.tsx": `import { b } from "./b";\n`,
+      "src/components/b.tsx": `\nimport { c } from "@/components/c";\nimport { d } from "./d";\n`,
+      "src/components/c.tsx": `import { d } from "./d";\n`,
+      "src/components/d.tsx": `import { a } from "./a";\n`,
+    });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(
+      "src/components/a.tsx is in an import cycle (4 modules reach each other): src/components/a.tsx:1 -> src/components/b.tsx:3 -> src/components/d.tsx:1 -> src/components/a.tsx.",
+    );
+  });
+
+  it("refuses a folder's sibling that reaches back through its own index", () => {
+    const problems = importCycleProblems({
+      ...bootstrapStubs,
+      [CLIENT]: "",
+      "src/lib/store/index.ts": `export { put } from "./put";\n`,
+      "src/lib/store/put.ts": `import { config } from "@/lib/store";\n`,
+    });
+    expect(problems).toEqual([
+      expect.stringContaining(
+        "src/lib/store/index.ts:1 -> src/lib/store/put.ts:1 -> src/lib/store/index.ts",
+      ),
+    ]);
+  });
+
+  it("leaves two modules that import only each other's types alone", () => {
+    expect(
+      importCycleProblems({
+        ...bootstrapStubs,
+        [CLIENT]: "",
+        "src/lib/a.ts": `import type { B } from "./b";\n`,
+        "src/lib/b.ts": `import { a } from "./a";\n`,
+      }),
+    ).toEqual([]);
+  });
+
   it("refuses a cycle back into client.ts through a folder outside src/db, naming each file and line", () => {
     const [problem, ...rest] = importCycleProblems({
       ...bootstrapStubs,
@@ -57,7 +114,7 @@ describe("importCycleProblems", () => {
     expect(problem).toContain(
       "src/db/client.ts is in an import cycle: src/db/client.ts:2 -> src/db/query-helpers.ts:1 -> src/lib/money/payments/index.ts:1 -> src/db/client.ts",
     );
-    expect(problem).toContain("dynamic `import()`");
+    expect(problem).toContain("A dynamic `import()` hides the cycle and is not a fix.");
   });
 
   it("refuses a cycle through a side-effect import and a .tsx module", () => {

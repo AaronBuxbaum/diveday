@@ -31,16 +31,11 @@ import { seatsWithinCertificate } from "@/lib/safety/boat-safety";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { nowDate } from "@/lib/time/clock";
-import {
-  shiftInstantByCalendarDays,
-  shiftInstantByWallTimeDelta,
-  utcToWallTime,
-  wallTimeDeltaMs,
-  wallTimeToUtc,
-} from "@/lib/time/zoned";
+import { shiftInstantByCalendarDays, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { tripHasFinalHome } from "./trip-editability";
 import { rememberUnnotifiedTripStart } from "./trip-reschedule-marker";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
+import { tripShiftPlan } from "./trip-shift";
 import { copiedRequirement, insertTripInstance, resolveCourse, validateBoat } from "./trips-create";
 import { boatCertifiedPassengers, firstYardDayOn } from "./trips-queries";
 import { recordSeriesSkip } from "./trips-series";
@@ -49,15 +44,6 @@ import { recordSeriesSkip } from "./trips-series";
  * The schedule builder's mutations (move, copy, remove), driven by `src/app/shop/[shopSlug]/schedule/board/actions.ts`.
  * A trip with any roll-call evidence (`countRollCallEvidence`, divers and crew) has sailed and is not editable here.
  */
-
-/** Shift every instant by the same wall-clock delta in the shop's zone (DST-safe); exported so the move preview cannot drift. */
-export function tripShiftPlan(existingStartsAt: Date, newStartsAt: Date, timeZone: string) {
-  const deltaMs = wallTimeDeltaMs(
-    utcToWallTime(existingStartsAt, timeZone),
-    utcToWallTime(newStartsAt, timeZone),
-  );
-  return (date: Date) => shiftInstantByWallTimeDelta(date, deltaMs, timeZone);
-}
 
 /** The legs a shifted departure holds its hull on, for `hullHeldSpans`. */
 function movedLegs(

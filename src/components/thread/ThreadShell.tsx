@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { bindTitleDash } from "@/lib/time/format";
 
