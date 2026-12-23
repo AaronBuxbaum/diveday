@@ -37,7 +37,7 @@ import {
 
 /**
  * **A write under a stale tenant round never lands, and says so.** Every
- * store write that carries a round is refused as `shop_changed` once a newer
+ * store write that carries a round is refused as `round_superseded` once a newer
  * round has begun, and lands while its round is the newest. The purge's last
  * check reads only the record's plaintext metadata, so these tests change that
  * metadata on the stored record to reach it. Run on the memory adapter, which
@@ -273,7 +273,7 @@ describe("saving", () => {
     const older = payload("blue-mantis", `4.1.${"A".repeat(43)}`);
     await expect(
       saveOfflineManifest(older, { keepMedicalAlertWords: false, tenantRound: stale }),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
     await expect(
       saveOfflineManifest(older, { keepMedicalAlertWords: false, tenantRound: current }),
     ).resolves.toMatchObject({ snapshot: { erasureEpochToken: `4.2.${"A".repeat(43)}` } });
@@ -283,7 +283,7 @@ describe("saving", () => {
     await saveOfflineManifest(payload());
     const { stale, current } = await staleAndCurrent();
     await expect(saveOfflineMedicalAlerts(tripId, {}, savedBy, stale)).rejects.toMatchObject({
-      code: "shop_changed",
+      code: "round_superseded",
     });
     await expect(saveOfflineMedicalAlerts(tripId, {}, savedBy, current)).resolves.toBeTruthy();
   });
@@ -309,7 +309,7 @@ describe("a sync whose shop changed while it was in flight", () => {
         });
       }),
     );
-    await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "shop_changed" });
+    await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "round_superseded" });
     expect((await loadOfflineManifest(tripId))?.events[0]).toMatchObject({
       clientEventId: id,
       syncStatus: "pending",
@@ -349,7 +349,7 @@ describe("a sync whose shop changed while it was in flight", () => {
         );
       }),
     );
-    await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "shop_changed" });
+    await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "round_superseded" });
     expect((await loadOfflineManifest(tripId))?.events[0]).toMatchObject({
       clientEventId: id,
       syncStatus: "pending",
@@ -373,7 +373,7 @@ describe("a review under a stale round", () => {
   it("reserves no confirmation, and reserves one under the newest round", async () => {
     const id = await observationAwaitingReview();
     const { stale, current } = await staleAndCurrent();
-    await expect(prepare(id, stale)).rejects.toMatchObject({ code: "shop_changed" });
+    await expect(prepare(id, stale)).rejects.toMatchObject({ code: "round_superseded" });
     expect((await stored())?.reviewConfirmation).toBeUndefined();
     const prepared = await prepare(id, current);
     expect((await stored())?.reviewConfirmation?.clientEventId).toBe(prepared.confirmationId);
@@ -391,7 +391,7 @@ describe("a review under a stale round", () => {
         shopSlug: "blue-mantis",
         tenantRound: stale,
       }),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
     expect((await stored())?.reviewResolution).toBeUndefined();
     await completeOfflineRollCallConfirmation({
       tripId,
@@ -415,7 +415,7 @@ describe("a review under a stale round", () => {
         shopSlug: "blue-mantis",
         tenantRound: stale,
       }),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
     expect((await stored())?.reviewConfirmation?.clientEventId).toBe(confirmationId);
     await releaseOfflineRollCallConfirmation({
       tripId,
@@ -432,7 +432,7 @@ describe("a review under a stale round", () => {
     const { stale, current } = await staleAndCurrent();
     await expect(
       discardOfflineRollCallReview(tripId, id, "blue-mantis", stale),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
     expect((await stored())?.clientEventId).toBe(id);
     await discardOfflineRollCallReview(tripId, id, "blue-mantis", current);
     expect(await stored()).toBeUndefined();

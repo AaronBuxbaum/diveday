@@ -6,16 +6,26 @@ import {
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import type { OfflineArrivalEvent, OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from "vitest";
+import type {
+  OfflineArrivalEvent,
+  OfflineManifestPayload,
+  OfflineRollCallEvent,
+} from "@/lib/boarding/offline-manifests";
+import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
+import { setOfflineBlobStore } from "./blob-store";
 import {
   appendOfflineArrival,
   appendOfflineRollCall,
   settleOfflineRollCall,
   syncOfflineManifest,
 } from "./queue";
-import { loadOfflineManifest, saveOfflineManifest } from "./storage";
+import {
+  beginOfflineTenantVerificationRound,
+  loadOfflineManifest,
+  saveOfflineManifest,
+} from "./storage";
 
 const tripId = "11111111-1111-1111-1111-111111111111";
 const bookingId = "22222222-2222-2222-2222-222222222222";
@@ -111,6 +121,38 @@ it("sends a check-in the counter has not heard yet, and never one it already has
   await syncOfflineManifest(tripId, undefined, undefined, { refreshWhenQuiet: true });
 
   expect(sent).toEqual([[arrived.clientEventId], []]);
+});
+
+it("says a newer round took the write when one began as the sync settled, and keeps the tap", async () => {
+  const store = memoryBlobStore();
+  let writesUntilNewerRound = Number.POSITIVE_INFINITY;
+  setOfflineBlobStore({
+    ...store,
+    writeRecord: async (record, options) => {
+      const written = await store.writeRecord(record, options);
+      writesUntilNewerRound -= 1;
+      if (writesUntilNewerRound === 0) await beginOfflineTenantVerificationRound();
+      return written;
+    },
+  });
+  onTestFinished(() => setOfflineBlobStore(undefined));
+  await saveOfflineManifest(payload);
+  await appendOfflineRollCall(tripId, { bookingId, checkpoint: "departure", status: "boarded" });
+  server.use(
+    http.post("/api/offline-manifests/sync", async ({ request }) => {
+      const { events } = (await request.json()) as { events: OfflineRollCallEvent[] };
+      writesUntilNewerRound = 1;
+      return HttpResponse.json(
+        withRefreshedSyncFrame(
+          payload,
+          { results: events.map(({ clientEventId }) => ({ clientEventId, status: "applied" })) },
+          { events },
+        ),
+      );
+    }),
+  );
+  await expect(syncOfflineManifest(tripId)).rejects.toMatchObject({ code: "round_superseded" });
+  expect((await loadOfflineManifest(tripId))?.events[0]?.syncStatus).toBe("pending");
 });
 
 describe("settling one tap with the answer DiveDay gave it", () => {

@@ -7,10 +7,8 @@ import {
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { pendingOfflineEventCount } from "@/lib/boarding/offline-manifests";
 
-function isShopChanged(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && "code" in error && error.code === "shop_changed"
-  );
+function errorCode(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "code" in error ? error.code : null;
 }
 
 export function hasForeignPendingManifestChanges(
@@ -115,6 +113,8 @@ export function useSavedManifestList({
   setList,
   setMessage,
   handleTenantChanged,
+  onRoundSuperseded,
+  onRoundLanded,
 }: {
   tenantSlugRef: { current: string | null };
   getTenantRound: () => number | null;
@@ -124,6 +124,8 @@ export function useSavedManifestList({
   setList: (saved: OfflineManifestEnvelope[]) => void;
   setMessage: (message: string) => void;
   handleTenantChanged: () => void;
+  onRoundSuperseded: (shopSlug: string, syncRound: number | null) => "verifying" | "waiting";
+  onRoundLanded: () => void;
 }) {
   return useCallback(
     async (saved: OfflineManifestEnvelope[], currentShopSlug: string | null) => {
@@ -143,33 +145,33 @@ export function useSavedManifestList({
 
       let shopChanged = false;
       let syncPaused = false;
+      let superseded = false;
+      const syncRound = getTenantRound();
       const results = await Promise.all(
         reconcilable.map((envelope) => {
           const id = envelope.snapshot.manifests[0]?.trip.id;
           return id
-            ? syncOfflineManifest(id, currentShopSlug, getTenantRound() ?? undefined).catch(
-                (error) => {
-                  if (
-                    typeof error === "object" &&
-                    error !== null &&
-                    "code" in error &&
-                    error.code === "sync_paused"
-                  ) {
-                    syncPaused = true;
-                  }
-                  if (isShopChanged(error) && !shopChanged) {
-                    shopChanged = true;
-                    // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
-                    handleTenantChanged();
-                  }
-                  return null;
-                },
-              )
+            ? syncOfflineManifest(id, currentShopSlug, syncRound ?? undefined).catch((error) => {
+                const code = errorCode(error);
+                if (code === "sync_paused") syncPaused = true;
+                if (code === "round_superseded") superseded = true;
+                if (code === "shop_changed" && !shopChanged) {
+                  shopChanged = true;
+                  // Quarantine on the first mismatch: waiting for every sync would keep the roster actionable.
+                  handleTenantChanged();
+                }
+                return null;
+              })
             : Promise.resolve(null);
         }),
       );
       if (shopChanged) return;
       if (tenantSlugRef.current !== currentShopSlug) return;
+      if (superseded) {
+        if (onRoundSuperseded(currentShopSlug, syncRound) === "verifying") return;
+      } else if (results.some(Boolean)) {
+        onRoundLanded();
+      }
       const byId = new Map(
         results
           .filter((envelope): envelope is OfflineManifestEnvelope => envelope !== null)
@@ -191,6 +193,8 @@ export function useSavedManifestList({
       setList,
       setMessage,
       handleTenantChanged,
+      onRoundSuperseded,
+      onRoundLanded,
     ],
   );
 }

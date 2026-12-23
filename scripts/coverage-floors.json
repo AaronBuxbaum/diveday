@@ -276,6 +276,7 @@
   "src/features/boarding/offline-manifest/use-saved-manifest.ts": 93.08,
   "src/features/boarding/offline-manifest/use-selected-trip-storage.ts": 83.78,
   "src/features/boarding/offline-manifest/use-serialized-reconcile.ts": 100,
+  "src/features/boarding/offline-manifest/use-superseded-round.ts": 100,
   "src/features/boarding/offline/changes.ts": 81.57,
   "src/features/boarding/offline/queue.ts": 92.92,
   "src/features/boarding/offline/review.ts": 81.53,

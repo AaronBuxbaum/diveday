@@ -124,7 +124,7 @@ describe("saveMissingMedicalAlertWords", () => {
       await forgetThisDevice();
       return answer(bookingId);
     });
-    await expect(saveWords(copy)).rejects.toMatchObject({ code: "shop_changed" });
+    await expect(saveWords(copy)).rejects.toMatchObject({ code: "round_superseded" });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect((await alertOn(tripId))?.text).toBeUndefined();
   });

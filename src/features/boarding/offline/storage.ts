@@ -70,6 +70,7 @@ export type OfflineManifestErrorCode =
   | "expired"
   | "not_allowed"
   | "shop_changed"
+  | "round_superseded"
   | "sync_paused"
   | "sign_in_required"
   | "sync_unreachable";
@@ -531,7 +532,7 @@ export async function saveOfflineManifest(
       };
       const persisted = await persistEnvelope(revoked, options.tenantRound, "snapshot");
       if (!persisted && options.tenantRound !== undefined)
-        throw new OfflineManifestError("shop_changed");
+        throw new OfflineManifestError("round_superseded");
       return revoked;
     }
     // Medical alert words (H-20261023-medical-alert-for-the) never come in a server payload: a recorded
@@ -561,7 +562,7 @@ export async function saveOfflineManifest(
     };
     const persisted = await persistEnvelope(envelope, options.tenantRound, "snapshot");
     if (!persisted && options.tenantRound !== undefined)
-      throw new OfflineManifestError("shop_changed");
+      throw new OfflineManifestError("round_superseded");
     if (persisted && lostPendingEvents > 0) {
       await noteDiscardedRecord({ snapshot: payload }, lostPendingEvents);
     }
@@ -596,7 +597,7 @@ export async function saveOfflineMedicalAlerts(
       ...(carriesWords ? { medicalAlertsSavedBy: savedBy } : {}),
     };
     const persisted = await persistEnvelope(envelope, tenantRound, "medical-alerts");
-    if (!persisted && tenantRound !== undefined) throw new OfflineManifestError("shop_changed");
+    if (!persisted && tenantRound !== undefined) throw new OfflineManifestError("round_superseded");
     return envelope;
   });
 }
