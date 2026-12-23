@@ -3,7 +3,10 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { capRefundsToSeats, countRefundToSeat } from "@/db/money/checkouts";
 import { recordCheckoutCollection, recordOrderCollection } from "@/db/money/collection-ledger";
-import { REFUND_FAILURE_ATTRIBUTION } from "@/db/money/payment-operations";
+import {
+  hasUndrawnSettlementHold,
+  REFUND_FAILURE_ATTRIBUTION,
+} from "@/db/money/payment-operations";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import {
   heldOnOtherSources,
@@ -357,7 +360,8 @@ async function reverseOnCheckout(
       if (
         seat &&
         (seat.provider === "mixed" || seat.provider === "stripe") &&
-        (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything)
+        (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything) &&
+        !(await hasUndrawnSettlementHold(tx, current.shopId, current.id))
       ) {
         await setBookingPayment(tx, {
           shopId: current.shopId,

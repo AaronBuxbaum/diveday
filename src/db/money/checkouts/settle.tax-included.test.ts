@@ -11,7 +11,7 @@ import {
   startInput,
 } from "@/db/money/checkouts.test-support";
 import { getBookingPayment } from "@/db/money/payments";
-import { fareCheckouts, shops } from "@/db/schema";
+import { checkoutBookingsOfEitherPurpose, fareCheckouts, shops } from "@/db/schema";
 import { setShopSwitches } from "@/db/shop-setup/shop-switches";
 import { getShopById } from "@/db/shop-setup/shops";
 import { shopPricesIncludeTax } from "@/lib/money/tax";
@@ -146,4 +146,14 @@ it("saves an answer that matches the country as no answer, so a later address st
   const shop = await getShopById(ctx.db, ctx.shop.id);
   expect(shop?.pricesIncludeTax).toBe(false);
   expect(shop && shopPricesIncludeTax(shop)).toBe(false);
+});
+
+it("records no tax on any seat when Stripe reports none", async () => {
+  const { checkout } = await opened();
+  await markCheckoutPaidBySessionId(ctx.db, checkout.stripeSessionId, undefined, ASKED);
+  const rows = await ctx.db
+    .select({ taxCents: checkoutBookingsOfEitherPurpose.taxCents })
+    .from(checkoutBookingsOfEitherPurpose)
+    .where(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id));
+  expect(rows.map((row) => row.taxCents)).toEqual([0, 0]);
 });
