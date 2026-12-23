@@ -7,12 +7,11 @@ import { CourseEnrollSection } from "./CourseDetailSections";
 
 afterEach(cleanup);
 
-// A box shorter than the note it opens with refuses to save once one word changes.
 it.each(
   COURSE_TEMPLATES.flatMap(({ slug, content }) =>
     content.prerequisiteNote ? [{ slug, note: content.prerequisiteNote }] : [],
   ),
-)("has room for $slug's prerequisite note", ({ note }) => {
+)("lets a shop edit and save the whole prerequisite note of $slug", ({ note }) => {
   render(
     <CourseEnrollSection
       course={{ prerequisiteNote: note }}
