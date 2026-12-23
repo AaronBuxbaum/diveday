@@ -466,7 +466,7 @@ describe("owed shop-cancellation refunds", () => {
     await db
       .update(bookingPaymentEvents)
       .set({ occurredAt: new Date(nowMs()) })
-      .where(eq(bookingPaymentEvents.bookingId, bookingIds[0] as string));
+      .where(eq(bookingPaymentEvents.bookingId, bookingIds[0]));
     await db
       .update(tripsWithDeleted)
       .set({ cancelledAt: new Date(nowMs() - 2 * DAY_MS) })

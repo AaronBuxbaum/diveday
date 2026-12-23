@@ -233,6 +233,14 @@ describe("ThreadSections", () => {
     );
   });
 
+  it("names hours and no clock time on a seat whose diver is not confirmed", () => {
+    const data = aHeldReadyPage(PAGE);
+    render(<ThreadSections context={context({ data, flySafePlan: { hours: 24 } })} />);
+    expect(screen.getByTestId("ready-fly-safe-plan").textContent).toBe(
+      "Plan to fly no earlier than 24 hours after your last dive, and longer if you make decompression stops.",
+    );
+  });
+
   // Loop 5, row 9: a planning aid once a verified card backs the request,
   // never a fill authorization, and nothing at all otherwise.
   it("says the nitrox depths to plan with only behind a verified card on a nitrox seat", () => {

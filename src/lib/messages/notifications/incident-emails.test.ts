@@ -15,7 +15,7 @@ const input = {
   emergencyUrl: "https://dive.day/shop/blue-mantis/settings/emergency-reference",
 };
 
-const notification = {
+const notification: Notification = {
   kind: "incident_missing_diver",
   shopId: "00000000-0000-4000-8000-000000000010",
   personId: "00000000-0000-4000-8000-000000000011",
@@ -23,7 +23,7 @@ const notification = {
   incidentReportId: "00000000-0000-4000-8000-000000000013",
   to: "owner@dive.day",
   ...input,
-} as Notification;
+};
 
 /** H-20261016-missing-diver-report-alerts: the owners' missing-diver alert says that, when, and where to look. Nothing else. */
 describe("incidentMissingDiverEmail", () => {

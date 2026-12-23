@@ -11,6 +11,7 @@ import type { DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
+import { retireCourseCode } from "@/db/training/course-codes";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { rowCanBeReactivated } from "@/lib/boarding/no-show";
 import {
@@ -300,6 +301,24 @@ export async function createBookingRecord(
   return outcome.ok ? { ...outcome, dateRequestPartyComplete } : outcome;
 }
 
+const PRIOR_DIVERS_ANSWERS_CLEARED = {
+  pickupTime: null,
+  hotelPickupLocation: null,
+  dietaryNote: null,
+  lastDivedBand: null,
+  courseNextStep: null,
+  courseNextStepAt: null,
+  courseNextStepByPersonId: null,
+  courseMaterialsDoneAt: null,
+  courseMaterialsDoneByPersonId: null,
+  referredInAt: null,
+  referredInByPersonId: null,
+  referralFormAt: null,
+  referralFormByPersonId: null,
+  referralRecordAt: null,
+  referralRecordByPersonId: null,
+} satisfies Partial<typeof bookings.$inferInsert>;
+
 /** Write the seat once every gate passed: reactivate a cancelled one, refuse `already_booked`, or insert; spend a prepaid dive. */
 async function writeSeat(
   tx: DbExecutor,
@@ -393,8 +412,12 @@ async function writeSeat(
         referralSource: partnerReferralSlug(req.referralSource),
         minorDeclaredAt: req.minorDeclared ? nowDate() : null,
         declaredAge: req.minorDeclared ? (req.declaredAge ?? null) : null,
+        ...(identityUnconfirmed ? PRIOR_DIVERS_ANSWERS_CLEARED : {}),
       })
       .where(eq(bookings.id, existing.id));
+    if (identityUnconfirmed) {
+      await retireCourseCode(tx, { shopId: req.shopId, bookingId: existing.id });
+    }
     await settlePackageCoverage(tx, {
       shopId: req.shopId,
       personId: person.id,

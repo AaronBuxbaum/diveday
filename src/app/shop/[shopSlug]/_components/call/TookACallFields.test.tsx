@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyFormFields } from "@/components/apply-form-fields";
+import { instance } from "@/test/narrow";
 import { type CallDeparture, TookACallFields } from "./TookACallFields";
 
 afterEach(cleanup);
@@ -104,9 +105,9 @@ describe("TookACallFields", () => {
     renderInForm(
       <TookACallFields copy={copy} departures={departures} defaultOutcome="date-request" />,
     );
-    expect((screen.getByLabelText(copy.outcome["date-request"]) as HTMLInputElement).checked).toBe(
-      true,
-    );
+    expect(
+      instance(screen.getByLabelText(copy.outcome["date-request"]), HTMLInputElement).checked,
+    ).toBe(true);
     expect(screen.getByLabelText(copy.interestLabel)).toBeTruthy();
   });
 });

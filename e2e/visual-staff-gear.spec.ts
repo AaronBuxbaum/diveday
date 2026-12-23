@@ -7,6 +7,7 @@
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
 import { calendarDateInTimezone, formatCalendarDate } from "../src/lib/time/calendar-date";
 import { DAY_MS } from "../src/lib/time/clock";
+import { factValue } from "./fact-values";
 import { expect, settleAddPanel, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -194,10 +195,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "gearConcern"]);
-        const { gearConcern } = seeded as {
-          gearConcern?: { gearItemId: string; label: string };
-        };
-        if (!gearConcern) throw new Error("the fact could not return Reg #4 with a concern");
+        const gearConcern = factValue(seeded, "gearConcern");
         await page.goto(`/shop/blue-mantis/gear/${gearConcern.gearItemId}`);
         await page.getByRole("heading", { level: 1, name: gearConcern.label }).waitFor();
         await page.getByText(/^Returned .+ with a concern: /).waitFor();

@@ -12,9 +12,11 @@ import {
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { keysOf } from "@/lib/platform/typed-record";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import type { TrainingDiveCourse } from "@/lib/training/training-mark";
 import type { Requirement } from "@/lib/waivers/requirement";
+import { aCertification, aNitroxCard, aSpecialtyCard } from "./cards";
 import { TEST_FROZEN_CLOCK } from "./frozen-clock";
 
 /**
@@ -153,7 +155,7 @@ export const arbLevel: fc.Arbitrary<CertificationLevel> = fc.constantFrom(...CER
 
 /** Every specialty a requirement can demand (exhaustive by the `Record` above). */
 export const arbSpecialty: fc.Arbitrary<DiveSpecialty> = fc.constantFrom(
-  ...(Object.keys(SPECIALTY_CODES) as DiveSpecialty[]),
+  ...keysOf(SPECIALTY_CODES),
 );
 
 const arbStatus = fc.constantFrom<"pending" | "verified">("pending", "verified");
@@ -170,7 +172,7 @@ export const arbCertification: fc.Arbitrary<Certification> = fc
     identifier: fc.option(fc.constant("CARD-1"), { nil: null }),
     selfDeclaredAt: arbStamp,
   })
-  .map((card) => card as Certification);
+  .map((card) => aCertification(card));
 
 /** A specialty card in any state: pending, verified, imported and reviewed or not. */
 export const arbSpecialtyCertification: fc.Arbitrary<SpecialtyCertification> = fc
@@ -181,12 +183,14 @@ export const arbSpecialtyCertification: fc.Arbitrary<SpecialtyCertification> = f
     reviewedAt: arbStamp,
     selfDeclaredAt: arbStamp,
   })
-  .map((card) => card as SpecialtyCertification);
+  .map((card) =>
+    aSpecialtyCard({ ...card, reviewedByPersonId: card.reviewedAt ? "staff-1" : null }),
+  );
 
 /** A nitrox card in any state, including a bare self-declared tick. */
 export const arbNitroxCertification: fc.Arbitrary<NitroxCertification> = fc
   .record({ status: arbStatus, selfDeclaredAt: arbStamp })
-  .map((card) => card as NitroxCertification);
+  .map((card) => aNitroxCard({ ...card, identifier: null }));
 
 /** What a trip or a site can demand, including nothing at all. */
 export const arbRequirement: fc.Arbitrary<Requirement> = fc.record({

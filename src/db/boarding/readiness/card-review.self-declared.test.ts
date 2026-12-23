@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { instance } from "@/test/narrow";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 import { reverseCertificationReview, reviewCertification } from "./card-review";
@@ -102,7 +103,7 @@ describe("a diver's own claim", () => {
     const undone = await reverseCertificationReview(ctx.db, {
       shopId: ctx.shop.id,
       certificationId: id,
-      reviewedAt: checked.reviewedAt as Date,
+      reviewedAt: instance(checked.reviewedAt, Date),
       reversingAgencyCheck: true,
     });
     expect(undone).toEqual({ ok: true, personId });
@@ -137,7 +138,7 @@ it("a card staff captured keeps its own facts through a review and its Undo", as
   await reverseCertificationReview(ctx.db, {
     shopId: ctx.shop.id,
     certificationId: card.id,
-    reviewedAt: reviewed.reviewedAt as Date,
+    reviewedAt: instance(reviewed.reviewedAt, Date),
     reversingAgencyCheck: true,
   });
   expect(await level()).toMatchObject({ ...kept, status: "pending" });

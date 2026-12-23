@@ -55,7 +55,7 @@ async function shopContext() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!staff) throw new Error("seeded owner missing");
-  return { db, shop, diver: diver as { id: string; email: string; phone: string }, staff };
+  return { db, shop, diver: { ...diver, email: diver.email, phone: diver.phone }, staff };
 }
 
 async function inboundEmail(

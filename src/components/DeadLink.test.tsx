@@ -42,7 +42,7 @@ describe("DeadLink", () => {
 
   it("takes no token, so none can reach the markup", () => {
     const token = "tok_9f3c2a7e5b1d";
-    const handed = { token, linkToken: token, shopToken: token } as object;
+    const handed: object = { token, linkToken: token, shopToken: token };
     const { container } = render(<DeadLink t={t} shop={SHOP} {...handed} />);
     expect(container.innerHTML).not.toContain(token);
     for (const link of screen.queryAllByRole("link")) {

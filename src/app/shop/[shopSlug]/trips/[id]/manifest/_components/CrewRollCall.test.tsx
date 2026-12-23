@@ -1,37 +1,38 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TONE_PANEL_CLASS } from "@/components/ui/card";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint, RollCallRecord } from "@/lib/boarding/manifests";
+import { aManifestCrewMember } from "@/test/manifest";
+import { instance } from "@/test/narrow";
+import { aRollCallRecord } from "@/test/roll-call-record";
 import { CrewRollCall } from "./CrewRollCall";
-import { renderOnDeck } from "./diver-roll-call-test-fixtures";
+import { renderOnDeck } from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
 
 function crew(overrides: Partial<TripManifest["crew"][number]> = {}): TripManifest["crew"][number] {
-  return {
+  return aManifestCrewMember({
     id: "00000000-0000-4000-8000-0000000000c1",
     fullName: "Keiko Tanaka",
-    roles: ["divemaster"],
-    standingRatings: [],
     emergencyContactName: "Haru Tanaka",
     emergencyContactPhone: "+81-3-555-0103",
     buddyTeams: [],
-    buddyAlert: null,
     ...overrides,
-  } as TripManifest["crew"][number];
+  });
 }
 
 function notBackAt(): RollCallRecord {
-  return {
+  return aRollCallRecord({
     state: "not_boarded",
     occurredAt: new Date("2026-09-11T12:29:00.000Z"),
     recordedByName: "Sal Moretti",
-  } as RollCallRecord;
+  });
 }
 
 function renderCrew({
@@ -81,7 +82,7 @@ describe("a departure with no crew", () => {
   it("says so on the card's own geometry", () => {
     renderCrew({ members: [] });
     const note = screen.getByText(t("manifest.noCrew"));
-    const panel = note.parentElement as HTMLElement;
+    const panel = instance(note.parentElement, HTMLElement);
     expect(panel).toHaveClass(...TONE_PANEL_CLASS.split(" "), "border-warning/50", "bg-warning/10");
     expect(screen.queryByRole("list")).toBeNull();
   });
@@ -169,11 +170,7 @@ describe("a crew member rostered on another boat", () => {
   it("names the other boat at the dock, until somebody has tapped them", () => {
     const counted = {
       ...sal,
-      rollCall: {
-        state: "boarded",
-        occurredAt: new Date("2026-09-11T11:00:00.000Z"),
-        recordedByName: "Keiko Tanaka",
-      } as RollCallRecord,
+      rollCall: aRollCallRecord({ occurredAt: new Date("2026-09-11T11:00:00.000Z") }),
     };
     for (const draw of [
       (members: TripManifest["crew"]) => renderCrew({ members, checkpoint: "departure" }),

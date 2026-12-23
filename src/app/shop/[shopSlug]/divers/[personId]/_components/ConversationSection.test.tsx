@@ -6,6 +6,7 @@ import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DiverNotice } from "@/lib/people/diver-notices";
 import { HOUR_MS } from "@/lib/time/clock";
+import { anInboundMessage, aStaffReply } from "@/test/thread-entry";
 import { ConversationSection } from "./ConversationSection";
 
 vi.mock("../details-actions", () => ({
@@ -18,10 +19,12 @@ afterEach(cleanup);
 const t = staffTranslator("en-US");
 const NOW = new Date("2026-07-21T13:30:00.000Z");
 
-function inbound(overrides: Partial<ThreadEntry & { direction: "inbound" }> = {}): ThreadEntry {
+type InboundEntry = Extract<ThreadEntry, { direction: "inbound" }>;
+
+function inbound(overrides: { message?: Partial<InboundEntry["message"]> } = {}): ThreadEntry {
   return {
     direction: "inbound",
-    message: {
+    message: anInboundMessage({
       id: "8f000000-1111-4222-8333-444444444444",
       shopId: "9f000000-1111-4222-8333-444444444444",
       personId: "af000000-1111-4222-8333-444444444444",
@@ -37,16 +40,16 @@ function inbound(overrides: Partial<ThreadEntry & { direction: "inbound" }> = {}
       inReplyToDeliveryId: null,
       deletedAt: null,
       createdAt: new Date(NOW.getTime() - HOUR_MS),
-      ...("message" in overrides ? overrides.message : {}),
-    },
-  } as ThreadEntry;
+      ...overrides.message,
+    }),
+  };
 }
 
 function outbound(status: "sent" | "failed" = "sent"): ThreadEntry {
   return {
     direction: "outbound",
     sentByName: "Marisol Vega",
-    reply: {
+    reply: aStaffReply({
       id: "bf000000-1111-4222-8333-444444444444",
       shopId: "9f000000-1111-4222-8333-444444444444",
       personId: "af000000-1111-4222-8333-444444444444",
@@ -63,8 +66,8 @@ function outbound(status: "sent" | "failed" = "sent"): ThreadEntry {
       sentAt: NOW,
       deletedAt: null,
       createdAt: NOW,
-    },
-  } as ThreadEntry;
+    }),
+  };
 }
 
 function renderSection(entries: ThreadEntry[], removed = false, status?: DiverNotice) {
@@ -116,7 +119,7 @@ describe("a conversation", () => {
     renderSection([
       inbound({
         message: { fromAddress: "p.sharma@bigcorp.example" },
-      } as Partial<ThreadEntry & { direction: "inbound" }>),
+      }),
     ]);
     expect(screen.getByLabelText("Reply by email to p.sharma@bigcorp.example")).toBeInTheDocument();
   });
@@ -126,7 +129,7 @@ describe("a conversation", () => {
     renderSection([
       inbound({
         message: { channel: "sms", fromAddress: "13055550110", subject: null },
-      } as Partial<ThreadEntry & { direction: "inbound" }>),
+      }),
     ]);
     expect(screen.queryByLabelText(/^Reply by/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
@@ -149,7 +152,7 @@ describe("an Ask to move from the booking page", () => {
         keywordIntent: "move",
         receivedAt: new Date(NOW.getTime() - HOUR_MS / 2),
       },
-    } as Partial<ThreadEntry & { direction: "inbound" }>);
+    });
 
   it("says the diver asked to move, and carries a note only when there is one", () => {
     renderSection([ask()]);
@@ -202,7 +205,7 @@ describe("a removed diver", () => {
             fromAddress: "13055550110",
             receivedAt: new Date(NOW.getTime() - 30 * HOUR_MS),
           },
-        } as Partial<ThreadEntry & { direction: "inbound" }>),
+        }),
       ],
       true,
     );
@@ -224,7 +227,7 @@ describe("Meta's 24-hour window", () => {
         body: "Running 15 min late",
         receivedAt: new Date(NOW.getTime() - agoMs),
       },
-    } as Partial<ThreadEntry & { direction: "inbound" }>);
+    });
 
   it("takes a typed reply while it is open", () => {
     renderSection([whatsApp(2 * HOUR_MS)]);

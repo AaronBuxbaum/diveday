@@ -18,6 +18,7 @@ const ctx = fileScopedShopContext();
 // outside Next's request scope, so the three things that only exist inside one
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
 
+import { callable } from "@/test/callable";
 import { signInAsPerson } from "@/test/harness";
 import { AddCredentialDisclosure } from "./_components/AddCredentialDisclosure";
 import TeamSettingsPage from "./page";
@@ -32,10 +33,8 @@ function staffRows(node: unknown, found: ReactElement<StaffRowProps>[] = []) {
     for (const child of node) staffRows(child, found);
     return found;
   }
-  if (isValidElement<{ children?: unknown }>(node)) {
-    if (typeof node.type === "function" && node.type.name === "StaffRow") {
-      found.push(node as ReactElement<StaffRowProps>);
-    }
+  if (isValidElement<StaffRowProps>(node)) {
+    if (typeof node.type === "function" && node.type.name === "StaffRow") found.push(node);
     staffRows(node.props.children, found);
   }
   return found;
@@ -73,8 +72,7 @@ function submitButtons(node: unknown, found: ReactElement<HostProps>[] = []) {
 
 /** A staff row's own tree, rendered one level: `StaffRow` is a plain function of its props. */
 function rowTree(row: ReactElement<StaffRowProps>, member: StaffMember = row.props.member) {
-  const render = row.type as (props: StaffRowProps) => ReactNode;
-  return render({ ...row.props, member });
+  return callable(row.type)({ ...row.props, member });
 }
 
 async function renderTeam(searchParams: Record<string, string> = {}) {

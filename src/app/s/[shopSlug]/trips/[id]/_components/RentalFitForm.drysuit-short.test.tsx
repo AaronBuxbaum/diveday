@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
+import { instance } from "@/test/narrow";
 import { RentalFitForm } from "./RentalFitForm";
 
 const drysuitFit: DiverRentalFit = {
@@ -43,11 +44,11 @@ describe("RentalFitForm approved short cuts (issue #4221)", () => {
   }
 
   function drysuitSelect(container: HTMLElement) {
-    return container.querySelector('select[name="drysuitSize"]') as HTMLSelectElement;
+    return instance(container.querySelector('select[name="drysuitSize"]'), HTMLSelectElement);
   }
 
   function submitted(container: HTMLElement, field: string) {
-    const form = container.querySelector("form") as HTMLFormElement;
+    const form = instance(container.querySelector("form"), HTMLFormElement);
     return new FormData(form).get(field);
   }
 

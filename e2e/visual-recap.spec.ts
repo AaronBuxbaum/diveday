@@ -4,11 +4,13 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
 import type { Page } from "@playwright/test";
 import { AFTER_STATE_TEST_IDS } from "../src/app/(token)/ready/[token]/_components/after-state-test-ids";
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { openSettingsRow } from "./helpers";
 import { stabilizeRecapPhoto } from "./recap-photo-fixture";
@@ -29,7 +31,8 @@ async function expectProfileLabelsInsideChart(page: Page, stopLabel: string) {
   await expect(chart.locator("text").filter({ hasText: stopLabel })).toHaveCount(1);
   const labels = await chart.locator("text").evaluateAll((elements) =>
     elements.map((element) => {
-      const text = element as SVGTextElement;
+      if (!(element instanceof SVGTextElement)) throw new Error("not a chart label");
+      const text = element;
       const bounds = text.getBBox();
       const viewport = text.ownerSVGElement?.viewBox.baseVal;
       if (!viewport) throw new Error("Profile label has no chart viewport");
@@ -291,8 +294,8 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
-        const { secondarySharedPhoto } = await seedFacts(request, ["secondarySharedPhoto"]);
-        const { bookingId } = secondarySharedPhoto as { bookingId: string };
+        const values = await seedFacts(request, ["secondarySharedPhoto"]);
+        const { bookingId } = factValue(values, "secondarySharedPhoto");
         expect(bookingId).not.toBe(DEMO_RECAP_BOOKING_ID);
         await page.goto(`/recap/${signRecapToken(bookingId, 0)}`);
         await expect(page.getByRole("heading", { name: "Dive log entry" })).toBeVisible();

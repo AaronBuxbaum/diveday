@@ -396,11 +396,11 @@ describe("OfflineManifestAutoSave", () => {
     function captureInterval() {
       const ticks: Array<() => void> = [];
       const original = globalThis.setInterval;
-      vi.spyOn(globalThis, "setInterval").mockImplementation(((fn: () => void, ms?: number) => {
+      vi.spyOn(globalThis, "setInterval").mockImplementation((fn, ms) => {
         if (ms !== 5 * 60 * 1000) return original(fn, ms);
         ticks.push(fn);
-        return 0;
-      }) as unknown as typeof setInterval);
+        return original(() => {}, ms);
+      });
       return ticks;
     }
 

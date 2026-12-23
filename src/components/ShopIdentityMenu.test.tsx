@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MENU_PANEL, MENU_TICK, MENU_TICK_GUTTER } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { forgetThisDevice } from "./forget-device";
 import { ShopIdentityMenu, shopInitials } from "./ShopIdentityMenu";
 
@@ -136,7 +137,7 @@ describe("ShopIdentityMenu — the open panel", () => {
     );
     const trigger = screen.getByRole("button", { name: /Blue Mantis Divers/ });
     await userEvent.click(trigger);
-    return trigger.nextElementSibling as HTMLElement;
+    return instance(trigger.nextElementSibling, HTMLElement);
   }
 
   const horizontalPadding = (element: Element) =>
@@ -191,7 +192,7 @@ describe("ShopIdentityMenu — the open panel", () => {
     expect(current).toHaveAttribute("aria-current", "true");
     const ticks = panel.querySelectorAll("svg");
     expect(ticks).toHaveLength(1);
-    const tick = ticks[0].parentElement as HTMLElement;
+    const tick = instance(ticks[0].parentElement, HTMLElement);
     expect(current).toContainElement(tick);
     expect(tick).toHaveAttribute("aria-hidden", "true");
     for (const token of MENU_TICK.split(" ")) expect(tick).toHaveClass(token);
@@ -274,7 +275,7 @@ describe("the identity trigger", () => {
         copy={COPY}
       />,
     );
-    return container.querySelector("[data-identity-menu]") as HTMLElement;
+    return instance(container.querySelector("[data-identity-menu]"), HTMLElement);
   }
 
   it("rounds its ring and its hover fill like the bar's other controls", () => {

@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { PullToRefresh } from "./PullToRefresh";
 
 afterEach(() => {
@@ -27,7 +28,7 @@ describe("PullToRefresh", () => {
       </PullToRefresh>,
     );
 
-    const root = container.firstElementChild as HTMLElement;
+    const root = instance(container.firstElementChild, HTMLElement);
     fireEvent.pointerDown(root, { button: 0, clientY: 10 });
     fireEvent.pointerMove(root, { clientY: 30 });
     fireEvent.pointerUp(root);
@@ -48,7 +49,7 @@ describe("PullToRefresh", () => {
       </PullToRefresh>,
     );
 
-    const root = container.firstElementChild as HTMLElement;
+    const root = instance(container.firstElementChild, HTMLElement);
     fireEvent.pointerDown(root, { button: 0, clientY: 10 });
     // Pull down by 150px (damped value will exceed threshold 60px)
     fireEvent.pointerMove(root, { clientY: 160 });
@@ -75,7 +76,7 @@ describe("PullToRefresh", () => {
       </PullToRefresh>,
     );
 
-    const root = container.firstElementChild as HTMLElement;
+    const root = instance(container.firstElementChild, HTMLElement);
     fireEvent.pointerDown(root, { button: -1, pointerType: "touch", clientY: 10 });
     fireEvent.pointerMove(root, { pointerType: "touch", clientY: 160 });
     await act(async () => {

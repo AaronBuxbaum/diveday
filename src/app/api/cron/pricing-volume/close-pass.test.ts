@@ -185,7 +185,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * longer, and a summary sums what was recorded.
  */
 function fakeStripe() {
-  const state = { now: NOW, lose: 0, summary: "ok" as "ok" | "failed" };
+  const state: { now: Date; lose: number; summary: "ok" | "failed" } = {
+    now: NOW,
+    lose: 0,
+    summary: "ok",
+  };
   const events: { identifier: string; at: Date; value: number }[] = [];
   const provider = {
     reportMeterEvent: vi.fn(

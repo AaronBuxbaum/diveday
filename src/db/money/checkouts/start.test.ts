@@ -62,7 +62,7 @@ it("puts an attempt refused for a used-up code on record as failed", async () =>
       },
       fakeCheckout(),
     );
-  const [first, second] = bookingIds as [string, string];
+  const [first, second] = bookingIds;
   const used = await start([first]);
   if (!used.ok) throw new Error(used.reason);
   await markCheckoutPaidBySessionId(db, { stripeSessionId: used.checkout.stripeSessionId });

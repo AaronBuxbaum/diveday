@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { GearReturnPane } from "./GearReturnPane";
 
@@ -41,8 +43,8 @@ describe("GearReturnPane's bench offer", () => {
     renderPane(BENCH);
     fireEvent.click(screen.getByRole("button", { name: "Service concern" }));
     expect(screen.getByRole("group", { name: "Pull for service" })).toBeTruthy();
-    const reg = screen.getByRole("checkbox", { name: "Reg #4" }) as HTMLInputElement;
-    const bcd = screen.getByRole("checkbox", { name: "BCD #9" }) as HTMLInputElement;
+    const reg = instance(screen.getByRole("checkbox", { name: "Reg #4" }), HTMLInputElement);
+    const bcd = instance(screen.getByRole("checkbox", { name: "BCD #9" }), HTMLInputElement);
     expect(reg.checked).toBe(false);
     expect(bcd.checked).toBe(false);
     expect(reg.name).toBe("pull");
@@ -79,7 +81,7 @@ describe("GearReturnPane's open concern", () => {
     // The only submit left is the concern itself.
     const submits = screen
       .getAllByRole("button")
-      .filter((button) => (button as HTMLButtonElement).type === "submit");
+      .filter((button) => instance(button, HTMLButtonElement).type === "submit");
     expect(submits.map((button) => button.textContent)).toEqual(["Service concern"]);
   });
 

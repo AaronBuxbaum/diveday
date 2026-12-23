@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 
@@ -30,9 +31,10 @@ test("a shop confirms its contact email through the real page and action", async
   await page.getByRole("button", { name: "Save contact details" }).click();
   await expect(page.getByText("Awaiting confirmation")).toBeVisible();
 
-  const {
-    contactEmailConfirmation: { token },
-  } = await seedFacts(request, ["contactEmailConfirmation"], { slug: privateShop.slug });
+  const { token } = factValue(
+    await seedFacts(request, ["contactEmailConfirmation"], { slug: privateShop.slug }),
+    "contactEmailConfirmation",
+  );
 
   await page.goto(`/confirm-contact/${token}`);
   await expect(page.getByRole("heading", { name: /Confirm this address for/ })).toBeVisible();

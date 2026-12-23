@@ -26,7 +26,7 @@ export async function payableBalancesFor(
     shopId,
     seats.map((seat) => seat.id),
   );
-  if (balances.size === 0) return new Map();
+  if (balances.size === 0) return new Map(); // mutation-ok: only saves the account read, an empty map answers the same
   const account = await getShopStripeAccount(db, shopId);
   return new Map(
     seats.flatMap((seat) => {

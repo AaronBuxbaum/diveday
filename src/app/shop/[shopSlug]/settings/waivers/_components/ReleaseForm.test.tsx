@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { ShopQuestion } from "@/lib/waivers/waiver-questions";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import type { ReleaseFormState } from "../release-form-state";
 import type { PublishReleaseCopy } from "./PublishRelease";
 import { ReleaseForm } from "./ReleaseForm";
@@ -67,7 +68,7 @@ describe("ReleaseForm", () => {
     expect(screen.getByText(PUBLISH.correction)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: t("waiversStaff.questions.add") }));
     fireEvent.change(
-      screen.getAllByLabelText(t("waiversStaff.questions.promptLabel"))[1] as Element,
+      instance(screen.getAllByLabelText(t("waiversStaff.questions.promptLabel"))[1], Element),
       {
         target: { value: "How did you hear about us?" },
       },
@@ -106,17 +107,17 @@ describe("ReleaseForm", () => {
     await waitFor(() =>
       expect(screen.getByText("That didn’t publish. Question 2 needs a fix.")).toBeTruthy(),
     );
-    expect((screen.getByLabelText("Release text") as HTMLTextAreaElement).value).toBe(
+    expect(instance(screen.getByLabelText("Release text"), HTMLTextAreaElement).value).toBe(
       `${BODY} Edited.`,
     );
     const prompts = screen.getAllByLabelText(t("waiversStaff.questions.promptLabel"));
-    expect((prompts[1] as HTMLInputElement).value).toBe("Heard of us?");
+    expect(instance(prompts[1], HTMLInputElement).value).toBe("Heard of us?");
     expect(screen.getByRole("listitem", { name: "Question 2" }).textContent).toContain(
       t("waiversStaff.questions.problem.optionsCount"),
     );
     // The text changed too, so the wording pair, with the choice made.
     expect(
-      (screen.getByRole("radio", { name: /A correction: wording only/ }) as HTMLInputElement)
+      instance(screen.getByRole("radio", { name: /A correction: wording only/ }), HTMLInputElement)
         .checked,
     ).toBe(true);
   });

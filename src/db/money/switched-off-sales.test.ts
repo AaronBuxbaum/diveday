@@ -26,11 +26,17 @@ async function connected() {
 }
 
 /** A provider that fails the test if anything reaches Stripe. */
-const noInvoicing = new Proxy({} as InvoicingProvider, {
-  get() {
-    throw new Error("a switched-off sale must not reach Stripe");
-  },
-});
+const refuse = (): never => {
+  throw new Error("a switched-off sale must not reach Stripe");
+};
+const noInvoicing: InvoicingProvider = {
+  createInvoice: refuse,
+  voidInvoice: refuse,
+  markInvoicePaidOutOfBand: refuse,
+  resendInvoice: refuse,
+  refundInvoice: refuse,
+  retrieveInvoice: refuse,
+};
 
 /**
  * **A hand-built post sells nothing a shop switched off** (the Features page).

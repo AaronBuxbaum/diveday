@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
   daysFromNow,
@@ -762,10 +763,7 @@ test.describe("a site whose station is nowhere near it", () => {
     // Two saves, each its own navigation and settled result.
     test.setTimeout(30_000);
     const seeded = await seedFacts(request, ["troublePanels", "farStation"]);
-    const { farStation } = seeded as {
-      farStation?: { siteId: string; name: string; slug: string };
-    };
-    if (!farStation) throw new Error("the fact seeded no far-station site");
+    const farStation = factValue(seeded, "farStation");
     const siteUrl = `/shop/blue-mantis/dive-sites/${farStation.siteId}`;
     const edit = page
       .locator("form")

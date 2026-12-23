@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { QUIET_DAY_TIP_COUNT, quietDayTipIndex } from "./quiet-day-tip";
 
-const day = (value: string) => value as CalendarDate;
+const day = (value: string): CalendarDate => value;
 
 describe("quietDayTipIndex", () => {
   it("holds still within a day and moves on to the next tip tomorrow", () => {

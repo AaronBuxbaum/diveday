@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { CheckpointSwitch } from "./CheckpointSwitch";
-import { t } from "./diver-roll-call-test-fixtures";
-import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
+import { crewMember, tripManifest } from "./manifest-page.test-support";
 
 /** One manifest per checkpoint; `open` names how many each has not accounted for. */
 function manifests(

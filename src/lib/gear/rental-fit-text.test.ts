@@ -35,7 +35,7 @@ describe("rental-fit text", () => {
 
   it("refuses an unbounded string at the writer's door, mixed or not", () => {
     const unbounded = z.object({ finSize: z.string() }).parse({ finSize: "M" });
-    const typed = "M" as string;
+    const typed: string = "M";
     const fit: FitText[] = [
       // @ts-expect-error an unbounded zod field cannot reach recordRentalFit
       { finSize: unbounded.finSize },

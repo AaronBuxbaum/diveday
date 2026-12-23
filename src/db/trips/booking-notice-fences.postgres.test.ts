@@ -15,6 +15,7 @@ import {
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff/store";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { advanceClock } from "@/test/clock";
+import { text } from "@/test/narrow";
 import {
   describePostgres,
   type PostgresTestDatabase,
@@ -229,7 +230,7 @@ describePostgres("reschedule and handoff notice fences", () => {
         {
           shopId: shop.id,
           tripId: handoffTrip.id,
-          email: person.email as string,
+          email: text(person.email),
           origin: "https://diveday.example",
           requestLocale: "en-US",
           now,
@@ -283,7 +284,7 @@ describePostgres("reschedule and handoff notice fences", () => {
         {
           shopId: shop.id,
           tripId: handoffTrip.id,
-          email: person.email as string,
+          email: text(person.email),
           origin: "https://diveday.example",
           requestLocale: "en-US",
           now,
@@ -520,7 +521,7 @@ describePostgres("reschedule and handoff notice fences", () => {
         {
           shopId: shop.id,
           tripId: handoffTrip.id,
-          email: person.email as string,
+          email: text(person.email),
           origin: "https://diveday.example",
           requestLocale: "en-US",
           now,

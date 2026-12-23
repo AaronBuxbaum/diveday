@@ -255,7 +255,7 @@ describe("undoBookingNoShow on a course session", () => {
           eq(activityEvents.code, "booking_no_show_undo_refused"),
         ),
       );
-    return rows.map((row) => (row.params as { reason?: string }).reason);
+    return rows.map((row) => row.params?.reason);
   }
 
   it("refuses onto a session with no instructor, and the trail names it", async () => {

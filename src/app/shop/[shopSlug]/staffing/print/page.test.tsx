@@ -6,6 +6,7 @@ import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
+import { instance } from "@/test/narrow";
 import StaffingPrintPage from "./page";
 
 const staffingView = vi.hoisted(() => vi.fn());
@@ -99,7 +100,7 @@ describe("the crew rota page", () => {
     const { container } = await renderRota();
     const sheets = container.querySelectorAll(".paper-sheet");
     expect(sheets).toHaveLength(1);
-    const sheet = sheets[0] as HTMLElement;
+    const sheet = instance(sheets[0], HTMLElement);
     expect(sheet.querySelectorAll("button, select, textarea, input, a")).toHaveLength(0);
     expect(sheet.querySelector(".paper-sheet-band")).toHaveTextContent("Blue Mantis Divers");
     expect(sheet.querySelector(".paper-sheet-band")).toHaveTextContent("Crew");

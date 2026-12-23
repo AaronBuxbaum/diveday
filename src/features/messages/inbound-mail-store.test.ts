@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 import { MAX_INBOUND_MESSAGE_BYTES } from "./inbound-email";
 import { inboundMailStore, inboundMailStoreFromEnvironment } from "./inbound-mail-store";
 
@@ -25,8 +26,10 @@ describe("inboundMailStore", () => {
       status: "ok",
       message: new TextEncoder().encode("From: a@example.com\r\n\r\nhi"),
     });
-    const command = s3.send.mock.calls[0]?.[0] as { input: { Bucket: string; Key: string } };
-    expect(command.input).toEqual({ Bucket: "diveday-inbound-mail", Key: "mail/abc" });
+    expect(record(s3.send.mock.calls[0]?.[0]).input).toEqual({
+      Bucket: "diveday-inbound-mail",
+      Key: "mail/abc",
+    });
   });
 
   it("refuses an oversized message by declared length and by measured length", async () => {

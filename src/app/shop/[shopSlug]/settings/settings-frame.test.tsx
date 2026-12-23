@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { keysOf } from "@/lib/platform/typed-record";
 import { fileScopedShopContext } from "@/test/db";
 import { hrefsIn } from "@/test/jsx-inspect";
 import { MoneyGroup } from "./_components/groups/groups";
@@ -15,13 +16,10 @@ const LAYOUTS = {
 };
 
 describe("Settings destinations keep their navigation", () => {
-  it.each(Object.keys(LAYOUTS) as (keyof typeof LAYOUTS)[])(
-    "wraps %s in the shared settings layout",
-    async (destination) => {
-      const { default: layout } = await LAYOUTS[destination]();
-      expect(layout).toBe(SettingsLayout);
-    },
-  );
+  it.each(keysOf(LAYOUTS))("wraps %s in the shared settings layout", async (destination) => {
+    const { default: layout } = await LAYOUTS[destination]();
+    expect(layout).toBe(SettingsLayout);
+  });
 
   it("keeps the protected dive-site destination outside the settings rail", async () => {
     expect(existsSync(new URL("../dive-sites/layout.tsx", import.meta.url))).toBe(false);

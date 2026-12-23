@@ -1,5 +1,6 @@
 /** Filled statements and the external balance form on a Stripe deposit. */
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { openRosterDetails, rosterRow } from "./helpers";
 import {
@@ -34,7 +35,7 @@ for (const scheme of ["light", "dark"] as const) {
     test.describe("external partial refund", () => {
       test.use({ privateShopFacts: ["mixedCashReceipt"] });
       test(`record an external partial return (${scheme})`, async ({ page, privateShop }) => {
-        const fact = privateShop.values.mixedCashReceipt as { tripId: string; name: string };
+        const fact = factValue(privateShop.values, "mixedCashReceipt");
         await page.goto(`/shop/${privateShop.slug}/trips/${fact.tripId}`);
         const row = await rosterRow(page, fact.name);
         await openRosterDetails(row);
@@ -51,7 +52,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
         privateShop,
       }) => {
-        const fact = privateShop.values.cashReceipt as { tripId: string; name: string };
+        const fact = factValue(privateShop.values, "cashReceipt");
         await page.goto(`/shop/${privateShop.slug}/trips/${fact.tripId}`);
         const row = await rosterRow(page, fact.name);
         await openRosterDetails(row);
@@ -78,7 +79,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
         privateShop,
       }) => {
-        const fact = privateShop.values.mixedDeposit as { tripId: string; name: string };
+        const fact = factValue(privateShop.values, "mixedDeposit");
         await page.goto(`/shop/${privateShop.slug}/trips/${fact.tripId}`);
         const row = await rosterRow(page, fact.name);
         await openRosterDetails(row);

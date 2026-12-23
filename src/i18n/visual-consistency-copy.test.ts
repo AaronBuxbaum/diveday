@@ -41,12 +41,13 @@ describe("the punctuation belongs to the copy's role", () => {
     (locale) => {
       const t = staffTranslator(locale);
       for (const count of [1, 3]) {
-        for (const code of [
+        const codes: BoatWorkCode[] = [
           "missing_sizes",
           "open_orders",
           "missing_contact",
           "ungated_nitrox",
-        ] as BoatWorkCode[]) {
+        ];
+        for (const code of codes) {
           const item = { code, count, tone: "work" as const };
           const text = boatWorkSentence(t, item);
           expect(text).toBe(boatWorkText(t, item));

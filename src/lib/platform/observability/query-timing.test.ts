@@ -1,10 +1,10 @@
-import type { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tripsWithDeleted } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { setLogSink } from "@/lib/platform/log";
+import { pgliteOf } from "@/test/app-db";
 import { seededShopContext } from "@/test/db";
 import {
   QUERY_TIMING_EVENT,
@@ -20,7 +20,7 @@ import {
 async function timedShopContext() {
   const { db, shop } = await seededShopContext();
   const timed = drizzle({
-    client: withStatementTiming(db.$client as PGlite),
+    client: withStatementTiming(pgliteOf(db)),
     logger: queryTimingLogger,
   });
   return { db: timed, shop };

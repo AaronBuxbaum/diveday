@@ -45,7 +45,7 @@ const redirected = async (run: Promise<unknown>) => {
   try {
     await run;
   } catch (error) {
-    return (error as Error).message;
+    return error instanceof Error ? error.message : String(error);
   }
   return "";
 };

@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard } from "./visual-harness";
 
@@ -11,7 +12,7 @@ test("populated promotional trip credit on phone and desktop (light)", async ({
   page,
   privateShop,
 }) => {
-  const fact = privateShop.values.operationsVisual as { personId: string };
+  const fact = factValue(privateShop.values, "operationsVisual");
   await page.goto(`/shop/${privateShop.slug}/divers/${fact.personId}`);
   await page
     .locator("summary")

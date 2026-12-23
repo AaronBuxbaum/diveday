@@ -18,7 +18,7 @@ describe("the demo crew’s safety credentials", () => {
         and(eq(peopleWithRemoved.shopId, shop.id), inArray(personRoles.role, [...STAFF_ROLES])),
       );
     const rows = await listStaffCredentials(db, shop.id);
-    const expected = {
+    const expected: Record<string, string> = {
       instructor: "instructor_rating",
       assistant_instructor: "assistant_instructor_rating",
       divemaster: "divemaster_rating",
@@ -29,8 +29,7 @@ describe("the demo crew’s safety credentials", () => {
       expect(
         rows.some(
           ({ credential }) =>
-            credential.personId === personId &&
-            credential.kind === expected[role as keyof typeof expected],
+            credential.personId === personId && credential.kind === expected[role],
         ),
         role,
       ).toBe(true);

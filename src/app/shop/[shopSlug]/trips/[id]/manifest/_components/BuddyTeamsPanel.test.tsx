@@ -1,19 +1,15 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripBuddyTeam } from "@/db/boarding/buddy-teams";
-import type { StaffTranslator } from "@/i18n/staff-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { BuddyTeamsPanel } from "./BuddyTeamsPanel";
 
 afterEach(cleanup);
 
-/** Keys back, with the one name the remove button's label carries. */
-const t = ((key: string, values?: { name?: string; number?: number }) =>
-  values?.name
-    ? `${key}:${values.name}`
-    : values?.number
-      ? `${key}:${values.number}`
-      : key) as unknown as StaffTranslator;
+const t = staffTranslator("en-US");
 
 const noop = async () => {};
 
@@ -80,7 +76,7 @@ describe("a buddy team's member chips", () => {
   it("rings a member's remove button inside its 44px circle", () => {
     renderPanel([team(["Marie Tharp", "Sylvia Earle", "Eugenie Clark"])]);
     const remove = screen.getByRole("button", {
-      name: "manifest.buddyRemoveMember:Sylvia Earle",
+      name: t("manifest.buddyRemoveMember", { name: "Sylvia Earle" }),
     });
     expect(remove).toHaveClass("size-11", "rounded-full", "focus-visible:focus-ring-inset");
   });
@@ -94,7 +90,7 @@ describe("a buddy team's member chips", () => {
   it("draws its remove mark, named by the sentence rather than the glyph", () => {
     renderPanel([team(["Marie Tharp", "Sylvia Earle", "Eugenie Clark"])]);
     const remove = screen.getByRole("button", {
-      name: "manifest.buddyRemoveMember:Sylvia Earle",
+      name: t("manifest.buddyRemoveMember", { name: "Sylvia Earle" }),
     });
     const mark = remove.querySelector("svg");
     expect(mark).not.toBeNull();
@@ -105,7 +101,7 @@ describe("a buddy team's member chips", () => {
 
   it("offers no remove button on a team of two, where the act is a dissolve", () => {
     renderPanel([team(["Marie Tharp", "Sylvia Earle"])]);
-    expect(screen.queryByRole("button", { name: /manifest\.buddyRemoveMember/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   });
 });
 
@@ -117,7 +113,7 @@ describe("a buddy team's row", () => {
     const caution = screen.getByText("Check pairing: a diver under 12.");
     expect(caution.closest("li")).toHaveTextContent("Ana Ruiz, Ben Okafor");
     expect(screen.getByText("Teamed with a diver not cleared to board")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "manifest.buddyDissolve" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: t("manifest.buddyDissolve") })).toBeEnabled();
   });
 
   it("marks canceled divers and crew in the at-rest caution context", () => {
@@ -138,9 +134,13 @@ describe("a buddy team's row", () => {
       { defaultOpen: false },
     );
     const caution = screen.getByText("Check pairing: a diver under 12.");
-    expect(caution.closest("li")).toHaveTextContent("manifest.buddyCancelledName:Ana Ruiz");
+    expect(caution.closest("li")).toHaveTextContent(
+      t("manifest.buddyCancelledName", { name: "Ana Ruiz" }),
+    );
     expect(caution.closest("li")).toHaveTextContent("Ben Okafor");
-    expect(caution.closest("li")).toHaveTextContent("manifest.buddyCrewName:Riley Chen");
+    expect(caution.closest("li")).toHaveTextContent(
+      t("manifest.buddyCrewName", { name: "Riley Chen" }),
+    );
   });
 
   /**
@@ -173,7 +173,7 @@ describe("a buddy team's row", () => {
    */
   it("sets Dissolve team as the chip row's last item, at the chips' size", () => {
     renderPanel([team(["Marie Tharp", "Sylvia Earle"])]);
-    const dissolve = screen.getByRole("button", { name: "manifest.buddyDissolve" });
+    const dissolve = screen.getByRole("button", { name: t("manifest.buddyDissolve") });
     const chips = document.querySelector("li[data-buddy-member]")?.parentElement;
     const item = dissolve.closest("li");
     expect(chips).toHaveClass("items-center");
@@ -213,7 +213,7 @@ describe("the panel's disclosure line", () => {
     const details = document.querySelector("details");
     expect(details?.open).toBe(false);
     const caution = screen.getByText("Check pairing: a diver under 12.");
-    expect(caution.closest("li")).toHaveTextContent("manifest.buddyTeamLabel:1");
+    expect(caution.closest("li")).toHaveTextContent(t("manifest.buddyTeamLabel", { number: 1 }));
     expect(caution.closest("li")).toHaveTextContent("Ana Ruiz, Ben Okafor");
     expect(screen.getByText("Teamed with a diver not cleared to board")).toBeInTheDocument();
   });
@@ -225,9 +225,9 @@ describe("the panel's disclosure line", () => {
       { "team-2": ["Check pairing: a diver under 12."] },
       { defaultOpen: false },
     );
-    const heading = screen.getByRole("heading", { name: "manifest.buddyHeading" });
+    const heading = screen.getByRole("heading", { name: t("manifest.buddyHeading") });
     const caution = screen.getByText("Check pairing: a diver under 12.");
-    const summary = document.querySelector("summary") as HTMLElement;
+    const summary = instance(document.querySelector("summary"), HTMLElement);
     expect(summary).not.toContainElement(heading);
     expect(
       heading.compareDocumentPosition(caution) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -264,7 +264,9 @@ describe("who came together (item 50)", () => {
     });
     expect(screen.getByText("Came together: Ana and Ben")).toBeInTheDocument();
     expect(screen.getByText("Came alone: Cleo")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "manifest.buddyTeamUpParties" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("manifest.buddyTeamUpParties") }),
+    ).toBeInTheDocument();
   });
 
   it("offers no tap when every party is too big to team whole", () => {
@@ -275,7 +277,7 @@ describe("who came together (item 50)", () => {
       teamable: 0,
       confirmAdults: [],
     });
-    expect(screen.queryByRole("button", { name: "manifest.buddyTeamUpParties" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("manifest.buddyTeamUpParties") })).toBeNull();
     expect(
       screen.getByText("Left for you: a family of four (more than three)"),
     ).toBeInTheDocument();
@@ -302,16 +304,18 @@ describe("the one-tap party teams", () => {
     expect(box).not.toBeChecked();
     expect(box).toHaveAttribute("name", "adultParty");
     expect(box).toHaveAttribute("value", "b1,b2");
-    expect(screen.getByText("manifest.buddyPartyConfirmHint")).toBeInTheDocument();
+    expect(screen.getByText(t("manifest.buddyPartyConfirmHint"))).toBeInTheDocument();
     expect(box.closest("form")).toBe(
-      screen.getByRole("button", { name: "manifest.buddyTeamUpParties" }).closest("form"),
+      screen.getByRole("button", { name: t("manifest.buddyTeamUpParties") }).closest("form"),
     );
   });
 
   it("asks nothing when every party's ages are on file", () => {
     renderPanel([], { ...lines, teamable: 1, confirmAdults: [] });
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByText("manifest.buddyPartyConfirmHint")).toBeNull();
-    expect(screen.getByRole("button", { name: "manifest.buddyTeamUpParties" })).toBeInTheDocument();
+    expect(screen.queryByText(t("manifest.buddyPartyConfirmHint"))).toBeNull();
+    expect(
+      screen.getByRole("button", { name: t("manifest.buddyTeamUpParties") }),
+    ).toBeInTheDocument();
   });
 });

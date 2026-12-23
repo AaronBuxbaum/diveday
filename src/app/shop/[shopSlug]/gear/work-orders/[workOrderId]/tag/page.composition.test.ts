@@ -6,6 +6,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { anElement } from "@/test/element-of";
 import { NotFound } from "@/test/harness";
 import { otherShop } from "@/test/other-shop";
 import {
@@ -31,7 +32,7 @@ function everyElement(node: unknown, found: Element[] = []): Element[] {
     return found;
   }
   if ("type" in node && "props" in node) {
-    const element = node as Element;
+    const element = anElement(node);
     found.push(element);
     for (const value of Object.values(element.props ?? {})) everyElement(value, found);
   }
@@ -70,7 +71,7 @@ async function tagFor(workOrderId: string, shopId = ctx.shop.id) {
 describe("the claim tag page", () => {
   it("is a sheet of the shop's paper with the way back to its ticket, and no fork", async () => {
     const workOrderId = await liveWorkOrder();
-    const document = (await tagFor(workOrderId)) as Element;
+    const document = anElement(await tagFor(workOrderId));
     expect(document.type).toBe(SheetDocument);
     expect(document.props.backHref).toBe(`/shop/${ctx.shop.slug}/gear/work-orders/${workOrderId}`);
     expect(everyElement(document).map((element) => element.type)).toEqual([

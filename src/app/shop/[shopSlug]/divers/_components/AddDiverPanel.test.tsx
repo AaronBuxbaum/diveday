@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { findSimilarDivers } from "@/features/people/divers/store";
+import { findSimilarDiversFor } from "@/features/people/divers/store";
 import { AddDiverPanel, addDiverCloseHref } from "./AddDiverPanel";
 import "@/test/harness";
+import { createTranslator } from "next-intl";
+import { shopClock } from "@/features/day/shop-clock";
+import { type StaffTranslator, staffMessagesFor } from "@/i18n/staff-messages";
 import type { SimilarDiver } from "@/lib/people/diver-choice-types";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import { aSimilarDiver } from "@/test/similar-diver";
+import { staffSession } from "@/test/staff-session";
 
 vi.mock("@/components/FormDraft", () => ({ FormDraft: () => null }));
 vi.mock("@/app/actions/form-drafts", () => ({
@@ -21,17 +27,23 @@ vi.mock("@/app/shop/[shopSlug]/trips/[id]/roster-seating-actions", () => ({
 }));
 vi.mock("@/features/people/divers/store", () => ({
   createDiver: vi.fn(),
-  findSimilarDivers: vi.fn(),
+  findSimilarDiversFor: vi.fn(),
 }));
 vi.mock("@/features/platform/form-drafts", () => ({
   discardFormDraft: vi.fn(),
   readFormDraft: vi.fn(async () => null),
 }));
 
-const t = Object.assign((key: string) => key, {
-  raw: (key: string) => key,
-  rich: (key: string) => key,
-}) as never;
+function echoKeys(messages: object, path = "") {
+  for (const [key, value] of Object.entries(messages)) {
+    if (typeof value === "string") Reflect.set(messages, key, `${path}${key}`);
+    else echoKeys(value, `${path}${key}.`);
+  }
+}
+
+const messages = structuredClone(staffMessagesFor("en-US"));
+echoKeys(messages);
+const t: StaffTranslator = createTranslator({ locale: "en-US", messages });
 
 const SHOP_ID = "22222222-2222-4222-8222-222222222222";
 const TRIP_ID = "33333333-3333-4333-8333-333333333333";
@@ -47,17 +59,15 @@ const MATCH = {
 
 afterEach(cleanup);
 
+const shop = aShop({ id: SHOP_ID, slug: "blue-mantis", timezone: "America/Cancun" });
+
 function surfaceFor(personId: string) {
   return {
-    session: { user: { shopId: SHOP_ID, shopSlug: "blue-mantis", personId } },
-    db: {},
-    shop: {
-      id: SHOP_ID,
-      slug: "blue-mantis",
-      defaultLocale: "en-US",
-      timezone: "America/Cancun",
-    },
-  } as never;
+    session: staffSession({ shopId: SHOP_ID, shopSlug: "blue-mantis", personId }),
+    db: EMPTY_DB,
+    shop,
+    clock: shopClock(shop),
+  };
 }
 
 function panel(search: Record<string, string>, personId = "staff") {
@@ -71,7 +81,9 @@ function panel(search: Record<string, string>, personId = "staff") {
 }
 
 async function renderPage(search: Record<string, string>, matches: SimilarDiver[] = [MATCH]) {
-  vi.mocked(findSimilarDivers).mockResolvedValue(matches);
+  vi.mocked(findSimilarDiversFor).mockImplementation(async (_db, _shop, names) =>
+    names.map(() => matches),
+  );
   return render(await panel(search));
 }
 

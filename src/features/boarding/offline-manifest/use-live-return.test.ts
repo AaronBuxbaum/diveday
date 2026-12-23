@@ -118,10 +118,10 @@ describe("useLiveAnswering", () => {
 
   it("asks nothing for a copy the captain opened, and stops when the page goes", async () => {
     fetchMock.mockImplementation(hung);
-    const { result, rerender, unmount } = renderHook(
-      ({ href }: { href: string | null }) => useLiveAnswering(href),
-      { initialProps: { href: null as string | null } },
-    );
+    const initialProps: { href: string | null } = { href: null };
+    const { result, rerender, unmount } = renderHook(({ href }) => useLiveAnswering(href), {
+      initialProps,
+    });
     await advance(LIVE_RETRY_MS * 2);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result.current).toBe(false);

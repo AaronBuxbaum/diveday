@@ -158,7 +158,7 @@ describe("age on the crew's boarding list (H-20260730-minimum-age-gate-data)", (
     expect(minors.length).toBeGreaterThan(0);
     for (const minor of minors) {
       expect(minor.age).not.toBeNull();
-      expect(minor.age as number).toBeLessThan(18);
+      expect(minor.age).toBeLessThan(18);
     }
 
     const celebrating = manifest.divers.filter((diver) => diver.birthday);

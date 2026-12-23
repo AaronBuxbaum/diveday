@@ -636,7 +636,7 @@ describe("merging a diver's signed releases (issue #2080)", () => {
         templateBody: template.body,
         status: "completed",
         signedName: "Maya Rivera",
-        signatureMethod: "typed",
+        signatureMethod: "typed_consent",
         consentedAt: signedAt,
         signedAt,
         completedAt: signedAt,

@@ -51,8 +51,7 @@ async function submit(form: FormData, courseSlug: string | null = null): Promise
   return state;
 }
 
-const sentKinds = () =>
-  vi.mocked(sendNotification).mock.calls.map(([, message]) => (message as { kind: string }).kind);
+const sentKinds = () => vi.mocked(sendNotification).mock.calls.map(([, message]) => message.kind);
 
 beforeEach(async () => {
   db = ctx.db;
@@ -297,9 +296,9 @@ describe("the flexible-dates flag", () => {
     await storedFlexible("flexible-mail@example.com", "on");
     const shopNote = vi
       .mocked(sendNotification)
-      .mock.calls.map(([, message]) => message as { kind: string; dateFlexible?: boolean })
+      .mock.calls.map(([, message]) => message)
       .find((message) => message.kind === "interest_received");
-    expect(shopNote?.dateFlexible).toBe(true);
+    expect(shopNote).toMatchObject({ dateFlexible: true });
   });
 });
 

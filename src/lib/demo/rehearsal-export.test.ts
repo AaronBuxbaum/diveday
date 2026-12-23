@@ -7,8 +7,8 @@ const REAL_TRIP = "22222222-2222-4222-8222-222222222222";
 const SEAT = "33333333-3333-4333-8333-333333333333";
 const REAL_SEAT = "44444444-4444-4444-8444-444444444444";
 
-function table(file: string, header: string[], rows: unknown[][]): ExportTable {
-  return { file, header, rows: rows as ExportTable["rows"], note: "" };
+function table(file: string, header: string[], rows: ExportTable["rows"]): ExportTable {
+  return { file, header, rows, note: "" };
 }
 
 const ids = { tripIds: new Set([TRIP]), bookingIds: new Set([SEAT]) };

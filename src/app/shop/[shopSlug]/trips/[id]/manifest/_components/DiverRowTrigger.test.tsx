@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
+import type { RiderMedicalHold } from "@/lib/waivers/waivers";
+import { instance } from "@/test/narrow";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowTrigger } from "./DiverRowTrigger";
 import {
@@ -13,7 +16,7 @@ import {
   renderOnDeck,
   type TestLocale,
   t,
-} from "./diver-roll-call-test-fixtures";
+} from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 
@@ -27,15 +30,15 @@ afterEach(cleanup);
 describe("the rider's riding-only capsule", () => {
   const NOT_CLEARED = "Riding only: MD said no";
   const REFERRAL = "Riding only: referred";
-  const notCleared = {
+  const notCleared: RiderMedicalHold = {
     kind: "not_cleared",
     at: new Date("2026-08-20T12:00:00.000Z"),
     evaluatedOn: "2026-08-19",
-  } as TripManifest["divers"][number]["riderMedicalHold"];
-  const referral = {
+  };
+  const referral: RiderMedicalHold = {
     kind: "referral",
     at: new Date("2026-08-20T12:00:00.000Z"),
-  } as TripManifest["divers"][number]["riderMedicalHold"];
+  };
   const rider = (overrides: Partial<TripManifest["divers"][number]> = {}) =>
     diver({
       participantType: "rider",
@@ -221,7 +224,10 @@ describe("the counter's write-off is on the row", () => {
         checkpoint: "departure",
         divers: [diver({ notHere: true, checkedIn: true })],
       });
-      const flags = container.querySelector<HTMLElement>("[data-deck-flags]") as HTMLElement;
+      const flags = instance(
+        container.querySelector<HTMLElement>("[data-deck-flags]"),
+        HTMLElement,
+      );
       expect(within(flags).getByText(NOT_HERE[locale])).toBeVisible();
       // Quiet, not an alarm: it is why a crew member should stop looking.
       expect(dangerToned(flags)).toEqual([]);
@@ -280,7 +286,10 @@ describe("the desk's check-in is on the dock row", () => {
         checkpoint: "departure",
         divers: [diver({ checkedIn: true })],
       });
-      const flags = container.querySelector<HTMLElement>("[data-deck-flags]") as HTMLElement;
+      const flags = instance(
+        container.querySelector<HTMLElement>("[data-deck-flags]"),
+        HTMLElement,
+      );
       const line = within(flags).getByText(CHECKED_IN[locale]);
       expect(line.className).toContain("text-muted");
       expect(line.className).not.toMatch(/rounded-full|bg-\w+-tint|border/);

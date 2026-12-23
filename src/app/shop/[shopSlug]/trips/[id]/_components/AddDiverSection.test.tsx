@@ -162,7 +162,7 @@ describe("AddDiverSection", () => {
           timeZone: "America/Cancun",
           waitlistOn: false,
           confirmName: "Ana",
-          confirmMatches: [{ id: "p-1", fullName: "Ana Reyes" } as SimilarDiver],
+          confirmMatches: [aSimilarDiver({ id: "p-1", fullName: "Ana Reyes" })],
         }}
       />,
     );

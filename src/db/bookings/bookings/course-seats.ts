@@ -292,8 +292,8 @@ export async function tripAdmissionsFor(
     ...new Set(seats.filter(({ trip }) => !trip.courseId).map(({ trip }) => trip.id)),
   ]);
   const gateOf = ({ id }: { id: string }) => ({
-    requirement: requirements.own.get(id) ?? null,
-    siteRequirement: requirements.site.get(id) ?? null,
+    requirement: requirements.own.get(id) ?? null, // mutation-ok: a requirement is a row, never falsy
+    siteRequirement: requirements.site.get(id) ?? null, // mutation-ok: a requirement is a row, never falsy
   });
   const gated = seats.filter(({ trip }) => {
     const { requirement, siteRequirement } = gateOf(trip);
@@ -324,12 +324,12 @@ export async function tripAdmissionsFor(
     return decideTripAdmission({
       ...gateOf(trip),
       evidence: {
-        ...(cardsOf.get(personId) ?? NO_EVIDENCE),
+        ...(cardsOf.get(personId) ?? NO_EVIDENCE), // mutation-ok: evidence is an object, never falsy
         levelsInTraining: inTrainingBefore(trainingOf.get(personId) ?? [], trip, now).map(
           (course) => course.level,
         ),
         trainingDives: divesOf.get(seat) ?? [],
-        trainingDiveReach: reaches.get(trip.id) ?? "site",
+        trainingDiveReach: reaches.get(trip.id) ?? "site", // mutation-ok: a reach is a named word, never empty
       },
       courseSession: trip.courseId !== null,
       participantType: "diver",

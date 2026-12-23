@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowPrint } from "./DiverRowPrint";
-import { boardedAt, diver, diverContext, t } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, diverContext, t } from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
 
 afterEach(cleanup);
@@ -19,7 +21,7 @@ describe("the roll call on paper", () => {
     const { container } = render(<DiverRollCall context={diverContext({ divers: [diver()] })} />);
     expect(container.querySelector("button")).toBeNull();
     const name = within(container).getByText("Meera Iyer");
-    const line = name.closest("li > div > div") as HTMLElement;
+    const line = instance(name.closest("li > div > div"), HTMLElement);
     expect(line).toHaveClass("py-1");
     expect(line.className).not.toMatch(/min-h-/);
   });
@@ -41,7 +43,7 @@ describe("DiverRowPrint, drawn on its own", () => {
         t={t}
       />,
     );
-    const block = container.firstElementChild as HTMLElement;
+    const block = instance(container.firstElementChild, HTMLElement);
     expect(block.className).not.toContain("hidden");
     expect(block).toHaveTextContent("Keiko Tanaka");
     expect(block.textContent).toMatch(/EDT/);

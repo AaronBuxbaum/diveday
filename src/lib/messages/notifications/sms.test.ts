@@ -1,5 +1,6 @@
-import type { PublishCommand } from "@aws-sdk/client-sns";
+import { PublishCommand } from "@aws-sdk/client-sns";
 import { describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { reminderTexts } from "./render";
 import {
   smsPlainText,
@@ -101,7 +102,7 @@ describe("snsSmsProvider (ADR 20260802-sns-sms-adapter)", () => {
       providerMessageId: "sns-message-id",
     });
     expect(client.send).toHaveBeenCalledTimes(1);
-    const command = client.send.mock.calls[0]?.[0] as PublishCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], PublishCommand);
     expect(command.input).toMatchObject({
       PhoneNumber: "+13055551234",
       Message: "See you Saturday",
@@ -124,7 +125,7 @@ describe("snsSmsProvider (ADR 20260802-sns-sms-adapter)", () => {
       to: "+13055551234",
       body: "Sails Tue, Jul\u00A021, 7:05\u202FAM\u00A0EDT",
     });
-    const command = client.send.mock.calls[0]?.[0] as PublishCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], PublishCommand);
     expect(command.input.Message).toBe("Sails Tue, Jul 21, 7:05 AM EDT");
   });
 
@@ -133,7 +134,7 @@ describe("snsSmsProvider (ADR 20260802-sns-sms-adapter)", () => {
     const provider = snsSmsProvider({ ...snsConfig, senderId: "DiveDay" }, { client });
 
     await provider.send(message);
-    const command = client.send.mock.calls[0]?.[0] as PublishCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], PublishCommand);
     expect(command.input.MessageAttributes?.["AWS.SNS.SMS.SenderID"]).toEqual({
       DataType: "String",
       StringValue: "DiveDay",

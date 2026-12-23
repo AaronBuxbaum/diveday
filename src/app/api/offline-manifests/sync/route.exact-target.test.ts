@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { syncReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
@@ -99,9 +100,7 @@ describe("sync exact undo preserves independent evidence", () => {
       }),
     );
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      results: Array<{ clientEventId: string; status: string; reason?: string }>;
-    };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results).toEqual([{ clientEventId: retraction, status: "applied" }]);
     // The exact target was withdrawn; the independent same-result statement
     // survives. An arbitrary nonexistent target is still refused visibly.

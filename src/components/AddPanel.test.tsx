@@ -95,7 +95,7 @@ describe("AddPanel", () => {
     const host = document.createElement("div");
     panel.append(heading, host);
     document.body.append(panel);
-    panel.getBoundingClientRect = () => ({ top: -100 }) as DOMRect;
+    panel.getBoundingClientRect = () => new DOMRect(0, -100, 0, 0);
     const scroll = vi.fn(() => {
       expect(heading).toHaveFocus();
       expect(panel).not.toHaveAttribute("data-add-panel-settled");

@@ -13,6 +13,7 @@ import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support"
 import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { renderDiver } from "@/test/intl";
+import { instance } from "@/test/narrow";
 import { BookingPartyFields } from "./BookingPartyFields";
 
 const getTrustedServerTime = vi.fn(async () => nowDate().getTime());
@@ -74,7 +75,7 @@ describe("BookingPartyFields", () => {
     expect(boxes.map((box) => box.getAttribute("name"))).toEqual(["minor-0", "minor-1"]);
     expect(screen.queryByText("A parent or guardian signs the waiver too.")).toBeNull();
 
-    fireEvent.click(boxes[1] as HTMLElement);
+    fireEvent.click(instance(boxes[1], HTMLElement));
     expect(boxes[1]).toBeChecked();
     expect(boxes[0]).not.toBeChecked();
     expect(screen.getByText("A parent or guardian signs the waiver too.")).toBeInTheDocument();
@@ -83,7 +84,10 @@ describe("BookingPartyFields", () => {
   it("asks 'Under 18' last in each diver's block, after the email box", () => {
     renderDiver(<BookingPartyFields maxPartySize={2} />);
     fireEvent.click(screen.getByRole("radio", { name: "2 people" }));
-    const under18 = screen.getAllByRole("checkbox", { name: /^Under 18/ })[1] as HTMLElement;
+    const under18 = instance(
+      screen.getAllByRole("checkbox", { name: /^Under 18/ })[1],
+      HTMLElement,
+    );
     const leadEmail = screen.getByRole("checkbox", { name: /use the main contact’s email/i });
     expect(
       leadEmail.compareDocumentPosition(under18) & Node.DOCUMENT_POSITION_FOLLOWING,

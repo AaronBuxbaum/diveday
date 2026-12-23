@@ -184,17 +184,18 @@ describe("noticeCode", () => {
    * from the function would demand map keys no URL ever carries, which is the
    * same silent banner with extra steps.
    *
-   * Asserted by assigning the function's output to the type: `tsc` refuses the
-   * line if they diverge, and the runtime `expect` keeps the case honest if the
-   * annotation is ever loosened to `string`.
+   * Asserted by spelling each code under the type, where `tsc` refuses any other,
+   * and matching the function's output to it.
    */
   it("matches NoticeCodeOf, the type-level spelling of the same rule", () => {
-    const single: NoticeCodeOf<"saved"> = noticeCode("saved") as NoticeCodeOf<"saved">;
-    const many: NoticeCodeOf<"already_checked_in"> = noticeCode(
-      "already_checked_in",
-    ) as NoticeCodeOf<"already_checked_in">;
-    const shouted: NoticeCodeOf<"NOT_FOUND"> = noticeCode("NOT_FOUND") as NoticeCodeOf<"NOT_FOUND">;
-    expect([single, many, shouted]).toEqual(["saved", "already-checked-in", "not-found"]);
+    const single: NoticeCodeOf<"saved"> = "saved";
+    const many: NoticeCodeOf<"already_checked_in"> = "already-checked-in";
+    const shouted: NoticeCodeOf<"NOT_FOUND"> = "not-found";
+    expect([
+      noticeCode("saved"),
+      noticeCode("already_checked_in"),
+      noticeCode("NOT_FOUND"),
+    ]).toEqual([single, many, shouted]);
   });
 
   /**

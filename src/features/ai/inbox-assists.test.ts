@@ -12,7 +12,7 @@ import {
 import { setShopFeature, setShopReplyNotes } from "@/db/shop-setup/shops.test-support";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { ClaudeProvider, ClaudeRequest } from "@/lib/ai/claude/provider";
+import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatShortDate } from "@/lib/time/format";
 import { fileScopedShopContext } from "@/test/db";
@@ -117,7 +117,7 @@ describe("triageInboundMessage", () => {
     const { messageId } = await diverWithMessage("Gibt es Platz am Samstag?");
     const provider = answering(triage);
     await triageInboundMessage(ctx.db, ctx.shop.id, messageId, { provider, env: keyed });
-    const sent = JSON.stringify(provider.requests[0] as ClaudeRequest);
+    const sent = JSON.stringify(provider.requests[0]);
     expect(sent).toContain("Gibt es Platz am Samstag?");
     expect(sent).not.toContain("lena.vogel@example.org");
     expect(sent).not.toContain("Lena Vogel");

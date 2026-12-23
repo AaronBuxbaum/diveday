@@ -18,6 +18,7 @@ import { RentalTicketPayment } from "./_components/RentalTicketPayment";
 import { TankGasCorrections } from "./_components/TankGas";
 import { CounterRentalTicketPageBody } from "./page-body";
 import "@/test/harness";
+import { anElement } from "@/test/element-of";
 
 const ctx = fileScopedShopContext();
 
@@ -42,7 +43,7 @@ function everyElement(node: unknown, found: Element[] = []): Element[] {
     return found;
   }
   if ("type" in node && "props" in node) {
-    const element = node as Element;
+    const element = anElement(node);
     found.push(element);
     for (const value of Object.values(element.props ?? {})) everyElement(value, found);
   }
@@ -57,7 +58,7 @@ function without(node: unknown, type: unknown): unknown {
   if (node === null || typeof node !== "object") return node;
   if (Array.isArray(node)) return node.map((child) => without(child, type));
   if (!("type" in node && "props" in node)) return node;
-  const element = node as Element;
+  const element = anElement(node);
   if (element.type === type) return null;
   const props = Object.fromEntries(
     Object.entries(element.props ?? {}).map(([key, value]) => [key, without(value, type)]),
@@ -69,7 +70,7 @@ function translatorsNamed(node: unknown): unknown {
   if (node === null || typeof node !== "object") return node;
   if (Array.isArray(node)) return node.map(translatorsNamed);
   if (!("type" in node && "props" in node)) return node;
-  const element = node as Element;
+  const element = anElement(node);
   const props = Object.fromEntries(
     Object.entries(element.props ?? {}).map(([key, value]) => [
       key,

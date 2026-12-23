@@ -4,20 +4,20 @@ import { applyStripeRefundedTotalToOrder, recordPaymentOnOpenOrder } from "@/db/
 import { orders, peopleWithRemoved } from "@/db/schema/index";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
-import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { fakeInvoicing } from "@/test/fake-invoicing";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { roomChargesByHotel } from "./room-charges";
 
 const ctx = fileScopedShopContext();
 
 /** Stripe agrees the invoice was paid at the counter; nothing else is reached. */
-const invoicing = {
+const invoicing = fakeInvoicing({
   async markInvoicePaidOutOfBand() {
-    return { status: "paid" as const };
+    return { status: "paid" };
   },
-} as unknown as InvoicingProvider;
+});
 
 describe("room charges (fifth-loop ideas, item 57)", () => {
   it("a room charge names its room, and the month's room charges add up per hotel", async () => {

@@ -591,15 +591,12 @@ describe("the guardian co-signature (ADR 20260907-guardian-co-signature)", () =>
         signerName: ctx.person.fullName,
         agreed: true,
         medicalAnswers: clearAnswers,
-        // Spread through `unknown`: `namesakeAttested` is not part of
-        // `GuardianInput` and the compiler is right to say so — a hand-built
-        // request is not type-checked, which is exactly what this is standing
-        // in for.
         guardian: {
           ...guardian,
           name: ctx.person.fullName,
+          // @ts-expect-error a hand-built request can name a field the input does not have
           namesakeAttested: true,
-        } as unknown as typeof guardian,
+        },
         now,
       }),
     ).toEqual({ ok: false, reason: "guardian_invalid" });

@@ -3,15 +3,10 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { aRentalFit } from "@/test/diver-profile";
-import {
-  chooseGuestAction,
-  entry,
-  openGuestMenu,
-  readinessRow,
-  renderRoster,
-  signedWaiver,
-} from "./roster-test-fixtures";
-import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooking } from "./types";
+import { instance } from "@/test/narrow";
+import { aSeatReadiness } from "@/test/seat-readiness";
+import { chooseGuestAction, entry, openGuestMenu, renderRoster } from "./roster.test-support";
+import type { RentalFitByBooking } from "./types";
 
 /** A fit stated and renting nothing: no gear to fit. */
 const ownGear = (ids: string[]): RentalFitByBooking =>
@@ -22,13 +17,9 @@ afterEach(cleanup);
 const blocked = entry("a", "Priya Sharma");
 const ready = entry("b", "Lena Fischer");
 const blockers = new Map([
-  ["a", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-  ["b", readinessRow("ready")],
-]) as ReadinessByBooking;
-const waivers = new Map([
-  ["a", signedWaiver],
-  ["b", signedWaiver],
-]) as WaiverByBooking;
+  ["a", aSeatReadiness(["certification_missing"])],
+  ["b", aSeatReadiness()],
+]);
 
 /** The desk's taps, as `buildArrivalDesk` hands them to the list. */
 function desk(ids: string[], below = new Map()) {
@@ -52,14 +43,15 @@ function desk(ids: string[], below = new Map()) {
   };
 }
 
-const group = (key: string) => document.querySelector(`[data-fix-group="${key}"]`) as HTMLElement;
+const drawnGroup = (key: string) => document.querySelector(`[data-fix-group="${key}"]`);
+const group = (key: string) => instance(drawnGroup(key), HTMLElement);
 
 describe("a row says the name, one phrase, and one button", () => {
   it("says a waiver nobody could be sent was not sent, and hands over the counter code", () => {
     const pending = new Map([
-      ["n", readinessRow("blocked", [{ code: "waiver_pending", params: undefined }])],
-      ["m", readinessRow("blocked", [{ code: "waiver_pending", params: undefined }])],
-    ]) as ReadinessByBooking;
+      ["n", aSeatReadiness(["waiver_pending"])],
+      ["m", aSeatReadiness(["waiver_pending"])],
+    ]);
     const nameOnly = entry("n", "Nadia Nocontact");
     renderRoster({
       roster: [
@@ -67,7 +59,6 @@ describe("a row says the name, one phrase, and one button", () => {
         entry("m", "Mateo Mailed"),
       ],
       readiness: pending,
-      waivers: new Map() as WaiverByBooking,
       selectedBookingId: null,
       phase: "ready",
     });
@@ -95,10 +86,7 @@ describe("a row says the name, one phrase, and one button", () => {
           person: { ...leo.person, email: null, phone: null },
         },
       ],
-      readiness: new Map([
-        ["l", readinessRow("blocked", [{ code: "waiver_pending", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map([["l", aSeatReadiness(["waiver_pending"])]]),
       selectedBookingId: null,
       phase: "ready",
     });
@@ -113,7 +101,6 @@ describe("a row says the name, one phrase, and one button", () => {
     renderRoster({
       roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       selectedBookingId: null,
       phase: "ready",
     });
@@ -134,12 +121,11 @@ describe("a row says the name, one phrase, and one button", () => {
     const rusty = entry("r", "Olga Rust");
     renderRoster({
       roster: [{ ...rusty, booking: { ...rusty.booking, lastDivedBand: "over_five_years" } }],
-      readiness: new Map([["r", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", aSeatReadiness()]]),
       selectedBookingId: null,
       phase: "ready",
     });
-    expect(group("cantBoard")).toBeNull();
+    expect(drawnGroup("cantBoard")).toBeNull();
     const worth = group("worth");
     expect(within(worth).getByRole("button", { name: "Olga Rust" })).toHaveAccessibleDescription(
       "Hasn’t dived in a while · Fit gear at check-in",
@@ -154,16 +140,15 @@ describe("a row says the name, one phrase, and one button", () => {
         blocked,
       ],
       readiness: new Map([
-        ["r", readinessRow("ready")],
-        ["a", readinessRow("blocked", [{ code: "waiver_not_sent", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers,
+        ["r", aSeatReadiness()],
+        ["a", aSeatReadiness(["waiver_not_sent"])],
+      ]),
       arrival: desk(["r", "a"]),
       selectedBookingId: null,
       phase: "listed",
     });
-    expect(group("worth")).toBeNull();
-    expect(group("cantBoard")).toBeNull();
+    expect(drawnGroup("worth")).toBeNull();
+    expect(drawnGroup("cantBoard")).toBeNull();
     expect(group("booked")).toHaveTextContent("Booked · Olga Rust and Priya Sharma");
     // No desk tap and no fix: the boat has left.
     expect(screen.queryByRole("button", { name: "Check in" })).toBeNull();
@@ -176,8 +161,7 @@ describe("a row says the name, one phrase, and one button", () => {
     arrival.controls.set("h", <button type="button">Undo Hana’s check-in</button>);
     renderRoster({
       roster: [arrived],
-      readiness: new Map([["h", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["h", aSeatReadiness()]]),
       arrival,
       phase: "listed",
       selectedBookingId: null,
@@ -193,13 +177,9 @@ describe("a row says the name, one phrase, and one button", () => {
     renderRoster({
       roster: [deep("r", "Olga Rust"), deep("s", "Sam Whitfield")],
       readiness: new Map([
-        ["r", readinessRow("ready")],
-        ["s", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["r", signedWaiver],
-        ["s", signedWaiver],
-      ]) as WaiverByBooking,
+        ["r", aSeatReadiness()],
+        ["s", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["s"]),
       selectedBookingId: null,
       phase: "ready",
@@ -224,8 +204,7 @@ describe("a row says the name, one phrase, and one button", () => {
         blocked,
         { ...rusty, booking: { ...rusty.booking, lastDivedBand: "over_five_years" } },
       ],
-      readiness: new Map([...blockers, ["r", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([...waivers, ["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([...blockers, ["r", aSeatReadiness()]]),
       selectedBookingId: null,
       phase: "ready",
     });
@@ -239,17 +218,13 @@ describe("a row says the name, one phrase, and one button", () => {
   it("says a snorkeler and the party they come with in the one phrase", () => {
     const mara = entry("m", "Mara Quint", { participantType: "snorkeler" });
     const owen = entry("o", "Owen Quint");
-    (owen.booking as { partyLeadBookingId: string | null }).partyLeadBookingId = "m";
+    owen.booking.partyLeadBookingId = "m";
     renderRoster({
       roster: [mara, owen],
       readiness: new Map([
-        ["m", readinessRow("ready")],
-        ["o", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["m", signedWaiver],
-        ["o", signedWaiver],
-      ]) as WaiverByBooking,
+        ["m", aSeatReadiness()],
+        ["o", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["m", "o"]),
       arrival: desk(["m", "o"]),
       selectedBookingId: null,
@@ -276,8 +251,7 @@ describe("at Check-in", () => {
           person: { ...arrived.person, emergencyContactName: null, emergencyContactPhone: null },
         },
       ],
-      readiness: new Map([["h", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["h", aSeatReadiness()]]),
       rentalFit: ownGear(["h"]),
       arrival,
       selectedBookingId: null,
@@ -294,13 +268,9 @@ describe("at Check-in", () => {
     renderRoster({
       roster: [ready, june],
       readiness: new Map([
-        ["b", readinessRow("ready")],
-        ["j", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["b", signedWaiver],
-        ["j", signedWaiver],
-      ]) as WaiverByBooking,
+        ["b", aSeatReadiness()],
+        ["j", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["b", "j"]),
       arrival: desk(["b", "j"]),
       addGuestHref: "#add-a-booking",
@@ -324,11 +294,10 @@ describe("a guest opened in place", () => {
     renderRoster({
       roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       arrival: desk(["a", "b"]),
       selectedBookingId: "a",
     });
-    const opened = document.querySelector("li#booking-a") as HTMLElement;
+    const opened = instance(document.querySelector("li#booking-a"), HTMLElement);
     expect(within(opened).getByText("No certification is on file for this trip.")).toBeVisible();
     // The rare actions are one More menu, beside Close.
     expect(within(opened).queryByRole("button", { name: "Not here" })).toBeNull();
@@ -336,7 +305,7 @@ describe("a guest opened in place", () => {
     expect(opened).toContainElement(menu);
     expect(within(menu).getByRole("link", { name: "Open guest profile" })).toBeVisible();
     // "Not here" asks its question in a sheet; the menu row posts nothing.
-    const sheet = opened.querySelector('[data-guest-sheet="not-here"]') as HTMLElement;
+    const sheet = instance(opened.querySelector('[data-guest-sheet="not-here"]'), HTMLElement);
     expect(sheet).not.toBeVisible();
     chooseGuestAction("Not here");
     expect(sheet).toBeVisible();
@@ -351,7 +320,6 @@ describe("a guest opened in place", () => {
     renderRoster({
       roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       selectedBookingId: "a",
       phase: "ready",
     });
@@ -366,12 +334,11 @@ describe("an opened guest's facts", () => {
     const mia = entry("m", "Mia Young", { dateOfBirth: "2014-03-01" });
     renderRoster({
       roster: [mia],
-      readiness: new Map([["m", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["m", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["m", aSeatReadiness()]]),
       selectedBookingId: "m",
       phase: "ready",
     });
-    const opened = document.querySelector('[data-opened-guest="m"]') as HTMLElement;
+    const opened = instance(document.querySelector('[data-opened-guest="m"]'), HTMLElement);
     expect(within(opened).getByText("m@example.com")).toBeVisible();
     expect(within(opened).getByText("Age")).toBeVisible();
   });
@@ -380,12 +347,11 @@ describe("an opened guest's facts", () => {
     const ada = entry("d", "Ada Grown", { dateOfBirth: "1980-03-01" });
     renderRoster({
       roster: [ada],
-      readiness: new Map([["d", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["d", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["d", aSeatReadiness()]]),
       selectedBookingId: "d",
       phase: "ready",
     });
-    const opened = document.querySelector('[data-opened-guest="d"]') as HTMLElement;
+    const opened = instance(document.querySelector('[data-opened-guest="d"]'), HTMLElement);
     expect(within(opened).getByText("d@example.com")).toBeVisible();
     expect(within(opened).queryByText("Age")).toBeNull();
   });
@@ -394,9 +360,8 @@ describe("an opened guest's facts", () => {
 describe("a cancelled trip", () => {
   it("lists every guest with no Check in and no way to add one", () => {
     renderRoster({
-      roster: [blocked, ready] as RosterEntry[],
+      roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       rentalFit: ownGear(["a", "b"]),
       selectedBookingId: null,
       phase: "listed",
@@ -404,7 +369,7 @@ describe("a cancelled trip", () => {
     expect(screen.queryByRole("button", { name: "Check in" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Add a guest" })).toBeNull();
     // Nothing to make ready on a trip that will not sail.
-    expect(group("cantBoard")).toBeNull();
+    expect(drawnGroup("cantBoard")).toBeNull();
     expect(group("booked")).toHaveTextContent("Booked · Priya Sharma and Lena Fischer");
   });
 });
@@ -413,15 +378,14 @@ describe("a cancelled trip", () => {
 describe("a wrapped trip with no roll call", () => {
   it("lists every guest by name, with no fix and no Worth a minute", () => {
     renderRoster({
-      roster: [blocked, ready] as RosterEntry[],
+      roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       rentalFit: ownGear(["a", "b"]),
       selectedBookingId: null,
       phase: "listed",
     });
-    expect(group("cantBoard")).toBeNull();
-    expect(group("worth")).toBeNull();
+    expect(drawnGroup("cantBoard")).toBeNull();
+    expect(drawnGroup("worth")).toBeNull();
     const booked = group("booked");
     fireEvent.click(within(booked).getByRole("button", { expanded: false }));
     expect(within(booked).getByRole("button", { name: "Lena Fischer" })).toBeVisible();
@@ -434,8 +398,7 @@ describe("a guest easing back in, at Check-in", () => {
     const ivo = entry("i", "Ivo Marsh");
     renderRoster({
       roster: [{ ...ivo, booking: { ...ivo.booking, reEntryAsk: "easy_first_dive" } }],
-      readiness: new Map([["i", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["i", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["i", aSeatReadiness()]]),
       rentalFit: ownGear(["i"]),
       arrival: desk(["i"]),
       selectedBookingId: null,
@@ -444,7 +407,7 @@ describe("a guest easing back in, at Check-in", () => {
       within(group("toCome")).getByRole("button", { name: "Ivo Marsh" }),
     ).toHaveAccessibleDescription("Wants an easy first dive");
     fireEvent.click(screen.getByRole("button", { name: "Ivo Marsh" }));
-    const opened = document.querySelector('[data-opened-guest="i"]') as HTMLElement;
+    const opened = instance(document.querySelector('[data-opened-guest="i"]'), HTMLElement);
     expect(within(opened).getByText("Asked for an easy first dive.")).toBeVisible();
   });
 });
@@ -455,10 +418,7 @@ describe("a blocked guest who is already here", () => {
     const arrived = entry("h", "Hana Ito", { checkedIn: true });
     renderRoster({
       roster: [arrived],
-      readiness: new Map([
-        ["h", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["h", aSeatReadiness(["certification_missing"])]]),
       rentalFit: ownGear(["h"]),
       arrival: desk(["h"]),
       selectedBookingId: null,
@@ -474,10 +434,7 @@ describe("a blocked guest who is already here", () => {
     arrival.controls.set("h", <button type="button">Undo Hana’s check-in</button>);
     renderRoster({
       roster: [arrived],
-      readiness: new Map([
-        ["h", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["h", aSeatReadiness(["certification_missing"])]]),
       rentalFit: ownGear(["h"]),
       arrival,
       selectedBookingId: null,
@@ -500,19 +457,15 @@ describe("the day before", () => {
     renderRoster({
       roster: [ready, entry("c", "Cleo Stone")],
       readiness: new Map([
-        ["b", readinessRow("ready")],
-        ["c", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["b", signedWaiver],
-        ["c", signedWaiver],
-      ]) as WaiverByBooking,
+        ["b", aSeatReadiness()],
+        ["c", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["b", "c"]),
       phase: "ready",
       afterReady: <p>Crew and plan are set · Sal · Blue Hole</p>,
       selectedBookingId: null,
     });
-    expect(group("cantBoard")).toBeNull();
+    expect(drawnGroup("cantBoard")).toBeNull();
     expect(screen.getByText("2 guests are ready")).toBeVisible();
     expect(screen.getByText("Crew and plan are set · Sal · Blue Hole")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Check in" })).toBeNull();
@@ -521,8 +474,7 @@ describe("the day before", () => {
   it("puts a trip with no crew on the list, with the door to set it", () => {
     renderRoster({
       roster: [ready],
-      readiness: new Map([["b", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["b", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["b", aSeatReadiness()]]),
       rentalFit: ownGear(["b"]),
       phase: "ready",
       tripFixes: [
@@ -550,7 +502,6 @@ describe("while the trip fills", () => {
     renderRoster({
       roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       rentalFit: ownGear(["a", "b"]),
       phase: "filling",
       selectedBookingId: null,
@@ -571,15 +522,14 @@ describe("while the trip fills", () => {
         ["c", at],
       ]),
       readiness: new Map([
-        ["a", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-        ["c", readinessRow("blocked", [{ code: "waiver_not_sent", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+        ["a", aSeatReadiness(["certification_missing"])],
+        ["c", aSeatReadiness(["waiver_not_sent"])],
+      ]),
       rentalFit: ownGear(["a", "c"]),
       phase: "filling",
       selectedBookingId: null,
     });
-    const booked = group("booked") as HTMLElement;
+    const booked = group("booked");
     expect(within(booked).getAllByText(/Reminder goes out/)).toHaveLength(1);
     expect(document.getElementById("guest-phrase-a")).not.toHaveTextContent("Reminder");
   });
@@ -588,7 +538,6 @@ describe("while the trip fills", () => {
     renderRoster({
       roster: [blocked, ready],
       readiness: blockers,
-      waivers,
       rentalFit: ownGear(["a", "b"]),
       phase: "filling",
       selectedBookingId: null,
@@ -600,14 +549,11 @@ describe("while the trip fills", () => {
 
   // Fails closed, as the sentence does (`tripFrame`): a seat the read missed is never "fine".
   it("lists a seat with no readiness reading as needing a look, as the sentence counts it", () => {
-    const readiness = new Map([
-      ["a", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-    ]) as ReadinessByBooking;
+    const readiness = new Map([["a", aSeatReadiness(["certification_missing"])]]);
     const roster = [blocked, ready];
     renderRoster({
       roster,
       readiness,
-      waivers,
       rentalFit: ownGear(["a", "b"]),
       phase: "filling",
       selectedBookingId: null,
@@ -616,7 +562,7 @@ describe("while the trip fills", () => {
     const notReady = roster.filter(
       ({ booking }) => readiness.get(booking.id)?.readiness?.status !== "ready",
     ).length;
-    const booked = group("booked") as HTMLElement;
+    const booked = group("booked");
     const warned = [...booked.querySelectorAll("[id^='guest-phrase-']")].filter((line) =>
       line.classList.contains("text-danger"),
     );
@@ -634,10 +580,9 @@ describe("while the trip fills", () => {
         { ...rusty, booking: { ...rusty.booking, lastDivedBand: "over_five_years" } },
       ],
       readiness: new Map([
-        ["a", readinessRow("blocked", [{ code: "waiver_not_sent", params: undefined }])],
-        ["r", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+        ["a", aSeatReadiness(["waiver_not_sent"])],
+        ["r", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["a", "r"]),
       phase: "filling",
       selectedBookingId: null,
@@ -657,18 +602,14 @@ describe("while the trip fills", () => {
     renderRoster({
       roster: [rusty("r", "Olga Rust"), rusty("s", "Sam Rust")],
       readiness: new Map([
-        ["r", readinessRow("ready")],
-        ["s", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["r", signedWaiver],
-        ["s", signedWaiver],
-      ]) as WaiverByBooking,
+        ["r", aSeatReadiness()],
+        ["s", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["r", "s"]),
       phase: "filling",
       selectedBookingId: null,
     });
-    const booked = group("booked") as HTMLElement;
+    const booked = group("booked");
     const said = within(booked).getAllByText(/^Everyone: /);
     expect(said).toHaveLength(1);
     const line = (said[0]?.textContent ?? "").replace(/^Everyone: /, "");
@@ -685,10 +626,9 @@ describe("while the trip fills", () => {
     renderRoster({
       roster: [rusty("a", "Priya Sharma"), rusty("r", "Olga Rust")],
       readiness: new Map([
-        ["a", readinessRow("blocked", [{ code: "waiver_not_sent", params: undefined }])],
-        ["r", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+        ["a", aSeatReadiness(["waiver_not_sent"])],
+        ["r", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["a", "r"]),
       phase: "filling",
       selectedBookingId: null,
@@ -706,13 +646,9 @@ describe("while the trip fills", () => {
     renderRoster({
       roster: [rusty("r", "Olga Rust"), ready],
       readiness: new Map([
-        ["r", readinessRow("ready")],
-        ["b", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["r", signedWaiver],
-        ["b", signedWaiver],
-      ]) as WaiverByBooking,
+        ["r", aSeatReadiness()],
+        ["b", aSeatReadiness()],
+      ]),
       rentalFit: ownGear(["r", "b"]),
       phase: "filling",
       selectedBookingId: null,

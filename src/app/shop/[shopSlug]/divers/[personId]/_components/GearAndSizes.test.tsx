@@ -4,9 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { RentalFit } from "@/lib/trips/dive-prep";
-import { aDiverProfile } from "@/test/diver-profile";
+import { aDiverProfile, aRentalFit } from "@/test/diver-profile";
 import { GearAndSizes } from "./GearAndSizes";
-import type { DiverProfile } from "./shared";
 
 vi.mock("../fit-actions", () => ({ saveProfileAction: vi.fn(), setNeedsStaffFitAction: vi.fn() }));
 
@@ -46,7 +45,7 @@ function makeRentalFit(overrides: Partial<RentalFit & { note: string | null }> =
 function renderGear(rentalFit: RentalFit | null, rentalItems: string[] = []) {
   return render(
     <GearAndSizes
-      diver={{ rentalFit } as DiverProfile}
+      diver={aDiverProfile({ rentalFit: rentalFit && aRentalFit(rentalFit) })}
       shopSlug="blue-mantis"
       personId="person-1"
       rentalItems={rentalItems}

@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,10 +66,9 @@ describe("the todayCatchUp fact", () => {
 
     const response = await POST(seedRequest(minted.slug));
     expect(response.status).toBe(200);
-    const fixture = (await response.json()).values.todayCatchUp as {
-      personName: string;
-      tripTitle: string;
-    };
+    const fixture = z
+      .looseObject({ personName: z.string(), tripTitle: z.string() })
+      .parse((await response.json()).values.todayCatchUp);
     expect(fixture.personName).toBeTruthy();
     expect(fixture.tripTitle).toBeTruthy();
 

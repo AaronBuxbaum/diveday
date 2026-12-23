@@ -136,9 +136,8 @@ it("refuses anonymous receipts from nonstaff, another shop, and missing rather t
   ).toBe(false);
   expect(await db.select().from(divePackageEntitlements)).toEqual(entitlementsBefore);
   // Runtime input need not have passed through TypeScript or the form parser.
-  expect((await recordPurchase(db, { ...input, personId: undefined as unknown as null })).ok).toBe(
-    false,
-  );
+  // @ts-expect-error a buyer nobody named, as an unparsed caller might send
+  expect((await recordPurchase(db, { ...input, personId: undefined })).ok).toBe(false);
 });
 
 it("keeps the database's anonymous allowance restricted to completed counter receipts", async () => {

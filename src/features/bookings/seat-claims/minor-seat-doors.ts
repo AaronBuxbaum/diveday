@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, ne, notExists, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getBookingsReadiness } from "@/db/boarding/readiness";
+import { leadMayActForParty } from "@/db/bookings/held-party";
 import type { AppDb } from "@/db/client";
 import { bookings, people, type peopleWithRemoved, shops, waiverRecords } from "@/db/schema/index";
 import { guardianSignatureRequired, signingDate } from "@/lib/people/guardian";
@@ -47,7 +48,7 @@ export async function leadSigningContext(
     .from(bookings)
     .innerJoin(people, and(eq(people.id, bookings.personId), isNull(people.anonymizedAt)))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .where(and(eq(bookings.id, leadBookingId), eq(bookings.shopId, shopId)))
+    .where(leadMayActForParty(shopId, leadBookingId))
     .limit(1);
   return row ? { leadEmail: row.email, timezone: row.timezone } : null;
 }

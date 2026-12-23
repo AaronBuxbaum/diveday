@@ -153,9 +153,10 @@ describe("the signing doors", () => {
   it("refuse anything but a string posted as the link (security review of issue 2743, F1)", async () => {
     const { db, shop, recordId } = await openLink();
     const forged = { kind: "thread", shopId: shop.id, bookingId: crypto.randomUUID(), recordId };
-    const posted = forged as unknown as string;
-    expect(await redirectedTo(() => completeWaiverAction(posted, signedForm(shop, {})))).toBe("/");
-    expect(await redirectedTo(() => saveWaiverDraftAction(posted, signedForm(shop, {})))).toBe("/");
+    // @ts-expect-error a server action can be posted anything, so this posts an object as the link
+    expect(await redirectedTo(() => completeWaiverAction(forged, signedForm(shop, {})))).toBe("/");
+    // @ts-expect-error the same forged object, posted to the save door
+    expect(await redirectedTo(() => saveWaiverDraftAction(forged, signedForm(shop, {})))).toBe("/");
     const [record] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, recordId));
     expect(record?.status).toBe("pending");
   });

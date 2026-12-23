@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { BuddyDragGroups } from "./BuddyDragGroups";
 
 /**
@@ -46,7 +47,7 @@ function chip(label: string): HTMLElement {
 function checkbox(label: string): HTMLInputElement {
   const input = chip(label).querySelector("input");
   if (!input) throw new Error(`no checkbox for ${label}`);
-  return input as HTMLInputElement;
+  return instance(input, HTMLInputElement);
 }
 
 /** Whatever the next `elementFromPoint` should answer with. */
@@ -80,7 +81,7 @@ function renderInForm(onSubmit = vi.fn()) {
     event.preventDefault();
     onSubmit(
       Array.from(
-        (event.target as HTMLFormElement).querySelectorAll<HTMLInputElement>(
+        instance(event.target, HTMLFormElement).querySelectorAll<HTMLInputElement>(
           'input[name="members"]:checked',
         ),
         (input) => input.value,

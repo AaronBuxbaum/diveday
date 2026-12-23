@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { auth } from "@/db/accounts/auth";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { createChecklistItem } from "@/db/boarding/pre-departure-check";
@@ -42,7 +41,7 @@ describe("offline sync returns committed instants without inferring chronology",
         email: SEEDED_OWNER_EMAIL,
         roles: ["owner"],
       },
-    } as DiveDaySession);
+    });
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.booking.id });
     if (!issued.ok) throw new Error("waiver setup failed");
     await completeWaiver(db, issued.key, {
@@ -133,7 +132,7 @@ describe("offline sync returns committed instants without inferring chronology",
             email: SEEDED_OWNER_EMAIL,
             roles: ["owner"],
           },
-        } as DiveDaySession);
+        });
         const crewId = (await getTripManifest(db, shop.id, reef.id, "after_dive_1"))?.crew[0]?.id;
         if (!crewId) throw new Error("seeded crew missing");
         const start = nowMs();

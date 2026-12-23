@@ -7,7 +7,11 @@ import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/db/client";
 import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/money/dive-packages";
-import { canAcceptPayments, shopStripeAccountForRender } from "@/db/money/stripe-accounts";
+import {
+  canAcceptPayments,
+  checkoutMode,
+  shopStripeAccountForRender,
+} from "@/db/money/stripe-accounts";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { DiverIntlProvider } from "@/i18n/DiverIntlProvider";
 import { requestTranslator } from "@/i18n/request";
@@ -145,6 +149,11 @@ export default async function PublicPackagesPage({
             offers={offers}
             scopeDescriptionId={sharedScope ? "package-introduction" : undefined}
             today={calendarDateInTimezone(nowDate(), shop.timezone)}
+            testModeHint={
+              checkoutMode(stripeAccount) === "test-mode"
+                ? t("booking.stripeTestModeHint")
+                : undefined
+            }
           />
         </DiverIntlProvider>
       ) : (

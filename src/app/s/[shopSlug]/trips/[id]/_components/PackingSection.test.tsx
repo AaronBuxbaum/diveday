@@ -10,7 +10,6 @@ import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
 import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
 import { PackingSection } from "./PackingSection";
-import type { Trip } from "./types";
 
 /** The Ready page has no conditions card, so suit advice belongs here when temperature is recorded. */
 
@@ -29,12 +28,12 @@ const shop = aShop({
 });
 
 function renderPacking(overrides: { waterTemperatureC: number | null }) {
-  const trip = {
+  const trip = aTrip({
     startsAt: new Date("2026-08-12T12:00:00Z"),
     endsAt: new Date("2026-08-12T16:00:00Z"),
     plannedDives: 2,
     waterTemperatureC: overrides.waterTemperatureC,
-  } as Trip;
+  });
   return render(
     <PackingSection
       shop={shop}

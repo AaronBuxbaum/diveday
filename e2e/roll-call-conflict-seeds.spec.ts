@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { offlineCopySaved } from "./helpers";
 
@@ -17,11 +18,7 @@ for (const role of ["diver", "crew"] as const) {
         page,
         privateShop,
       }) => {
-        const fact = privateShop.values.causalRollCallConflict as {
-          tripId: string;
-          fullName: string;
-          evidenceIds: string[];
-        };
+        const fact = factValue(privateShop.values, "causalRollCallConflict");
         expect(new Set(fact.evidenceIds).size).toBe(2);
         const expected = [staff("manifest.conflicts.missing"), staff("manifest.conflicts.aboard")];
         const checkAtBothWidths = async () => {

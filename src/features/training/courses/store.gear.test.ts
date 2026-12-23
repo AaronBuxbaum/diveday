@@ -45,7 +45,8 @@ describe("a course's included rental kinds", () => {
     const included = await editCourse(db, shop.id, course.id, {
       priceCents: 49500,
       eLearningPriceCents: null,
-      includedRentalKinds: ["bcd", "nitrox", "boots"] as never,
+      // @ts-expect-error kinds a course cannot include
+      includedRentalKinds: ["bcd", "nitrox", "boots"],
     });
     expect(included?.includedRentalKinds).toEqual(["bcd"]);
   });

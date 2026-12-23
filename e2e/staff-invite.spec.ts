@@ -1,6 +1,7 @@
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAs, test } from "./fixtures";
 import { signInAsOwner, signOut } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -47,9 +48,10 @@ test.describe("as owner", () => {
     const row = page.locator("li").filter({ hasText: "Priya Nair" }).filter({ visible: true });
     await expect(row.getByText("Invited")).toBeVisible();
 
-    const { accountToken } = await seedFacts(request, [
-      { name: "accountToken", email, purpose: "invite" },
-    ]);
+    const accountToken = factValue(
+      await seedFacts(request, [{ name: "accountToken", email, purpose: "invite" }]),
+      "accountToken",
+    );
     const { token } = accountToken;
 
     await page.goto(`/invite/${token}`);
@@ -114,9 +116,10 @@ test.describe("as owner", () => {
     await inviteSection.getByRole("button", { name: "Send invite" }).click();
     await expect(page.getByText("Invite sent")).toBeVisible();
 
-    const { accountToken } = await seedFacts(request, [
-      { name: "accountToken", email, purpose: "invite" },
-    ]);
+    const accountToken = factValue(
+      await seedFacts(request, [{ name: "accountToken", email, purpose: "invite" }]),
+      "accountToken",
+    );
     const { token } = accountToken;
     await page.goto(`/invite/${token}`);
     await page.getByLabel("Password", { exact: true }).fill("a-brand-new-password-123");

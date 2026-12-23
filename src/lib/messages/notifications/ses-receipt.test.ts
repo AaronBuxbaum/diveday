@@ -43,15 +43,13 @@ describe("receipt-only SES transport", () => {
   });
 
   it("ignores sender overrides for a receipt and strips arbitrary request fields before rendering", async () => {
-    await notify(
-      {
-        ...receipt,
-        shopName: "PRIVATE SHOP",
-        setupUrl: "https://dive.day/onboard?setup=TOKEN",
-        sender: { replyTo: "private@operator.mail", demoShop: true },
-      } as typeof receipt,
-      sesNotificationProvider(config, { maxAttempts: 1 }),
-    );
+    const crafted = {
+      ...receipt,
+      shopName: "PRIVATE SHOP",
+      setupUrl: "https://dive.day/onboard?setup=TOKEN",
+      sender: { replyTo: "private@operator.mail", demoShop: true as const },
+    };
+    await notify(crafted, sesNotificationProvider(config, { maxAttempts: 1 }));
     const command = sdk.send.mock.calls[0]?.[0];
     expect(command.input).toMatchObject({
       FromEmailAddress: "DiveDay <notifications@ses.dive.day>",

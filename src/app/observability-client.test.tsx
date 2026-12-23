@@ -8,7 +8,10 @@ vi.mock("next/dynamic", () => ({
 }));
 vi.mock("./web-vitals-client", () => ({ WebVitals: () => null }));
 
-const idle = vi.hoisted(() => ({ run: null as null | (() => void), cancelled: false }));
+const idle = vi.hoisted((): { run: null | (() => void); cancelled: boolean } => ({
+  run: null,
+  cancelled: false,
+}));
 
 beforeEach(() => {
   vi.useFakeTimers();

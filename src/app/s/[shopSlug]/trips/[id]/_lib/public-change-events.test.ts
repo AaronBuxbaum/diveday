@@ -14,7 +14,7 @@ function event(id: string, occurredAt: string): TripChangeEvent {
     afterValue: { meetingPoint: "Dock B" },
     occurredAt: new Date(occurredAt),
     seq: 1,
-  } as TripChangeEvent;
+  };
 }
 
 const weekBefore = event("week", "2026-11-13T12:00:00Z");

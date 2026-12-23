@@ -357,18 +357,7 @@ describe("the rail keeps the current row in view", () => {
 
   /** Measures read from `boxes` at call time, so a test can move a row. */
   function stubBoxes(boxes: Boxes) {
-    const rect = ({ top, height }: Box) =>
-      ({
-        x: 88,
-        y: top,
-        top,
-        left: 88,
-        width: 256,
-        height,
-        bottom: top + height,
-        right: 344,
-        toJSON: () => ({}),
-      }) as DOMRect;
+    const rect = ({ top, height }: Box) => new DOMRect(88, top, 256, height);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -412,18 +401,23 @@ describe("the rail keeps the current row in view", () => {
 
   it("resettles when chrome shrinks the scroll box without resizing its content", () => {
     navigateTo(`${BASE}/settings/team`);
-    const callbacks: { callback: ResizeObserverCallback; elements: Set<Element> }[] = [];
+    const observers: {
+      callback: ResizeObserverCallback;
+      observer: ResizeObserver;
+      elements: Set<Element>;
+    }[] = [];
     const disconnect = vi.fn();
     vi.stubGlobal(
       "ResizeObserver",
       class {
         elements = new Set<Element>();
         constructor(callback: ResizeObserverCallback) {
-          callbacks.push({ callback, elements: this.elements });
+          observers.push({ callback, observer: this, elements: this.elements });
         }
         observe(element: Element) {
           this.elements.add(element);
         }
+        unobserve() {}
         disconnect = disconnect;
       },
     );
@@ -444,8 +438,8 @@ describe("the rail keeps the current row in view", () => {
     boxes.row = { top: 719, height: 56 };
     const resizeBox = () =>
       act(() => {
-        for (const { callback, elements } of callbacks) {
-          if (elements.has(scroller)) callback([], {} as ResizeObserver);
+        for (const { callback, observer, elements } of observers) {
+          if (elements.has(scroller)) callback([], observer);
         }
       });
     // The row now moves with the box's scroll, as a real one does.
@@ -489,7 +483,7 @@ describe("the rail keeps the current row in view", () => {
       const isRow = this.getAttribute("aria-current") === "true";
       const left = phone && isRow ? 1200 : 0;
       const width = phone && !isRow ? 390 : 200;
-      return { left, right: left + width, top: 100, bottom: 144, width, height: 44 } as DOMRect;
+      return new DOMRect(left, 100, width, 44);
     });
     renderRail();
     const scroller = railScroller();
@@ -564,7 +558,7 @@ describe("the rail keeps the current row in view", () => {
       const isRow = this.getAttribute("aria-current") === "true";
       const left = isRow ? 250 : 0;
       const width = isRow ? 100 : 390;
-      return { left, right: left + width, top: 100, bottom: 144, width, height: 44 } as DOMRect;
+      return new DOMRect(left, 100, width, 44);
     });
     renderRail();
 
@@ -625,18 +619,7 @@ describe("the rail keeps the current row in view", () => {
     const FIRST_ROW = 60; // the first row's top in the box's content, under its label
     const ROW_H = 44;
     const scroller = () => railScroller();
-    const rect = (top: number, height: number) =>
-      ({
-        x: 88,
-        y: top,
-        top,
-        left: 88,
-        width: 256,
-        height,
-        bottom: top + height,
-        right: 344,
-        toJSON: () => ({}),
-      }) as DOMRect;
+    const rect = (top: number, height: number) => new DOMRect(88, top, 256, height);
     // One group's worth of layout, read at call time so it follows scrollTop: rows 44px apart, and
     // the group's label stuck at the box's top once the box has scrolled past where it rests.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (

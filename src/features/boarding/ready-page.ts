@@ -59,7 +59,6 @@ type ReadyPageFacts = {
 };
 
 type SeatFacts = ReadyPageFacts & {
-  person: { id: string };
   /**
    * `trips.status`, not the booking's: a blow-out leaves every seat `booked`, so the seat's `kind` alone
    * would tell a stranded diver to pack.
@@ -84,6 +83,7 @@ type SeatFacts = ReadyPageFacts & {
 };
 
 type SeatOwnerFacts = {
+  personId: string;
   /** Projected: staff-only fit columns never reach the diver's browser. */
   rentalFit: DiverRentalFit | null;
   /** A first trip with the shop or a long-gap return, whether or not they said yes; null asks nothing. */

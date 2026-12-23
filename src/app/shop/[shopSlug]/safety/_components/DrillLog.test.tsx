@@ -13,7 +13,7 @@ const view: DrillLogView = {
   since: [
     { kind: "oxygen", never: false, text: "Emergency oxygen: last drill 94 days ago" },
     { kind: "fire", never: true, text: "Fire: no drill on record" },
-  ] as DrillLogView["since"],
+  ],
   tiles: [
     {
       kind: "oxygen",
@@ -22,7 +22,7 @@ const view: DrillLogView = {
       caption: "days since the last drill",
     },
     { kind: "fire", label: "Fire", days: null, caption: "No drill on record" },
-  ] as DrillLogView["tiles"],
+  ],
   heldTitle: "Drills held",
   heldSummary: "1 in the last year",
   held: [

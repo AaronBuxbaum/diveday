@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
+import { instance } from "@/test/narrow";
 import { ElearningCheck } from "./ElearningCheck";
 import { elearningCheckCopy } from "./elearning-check-copy";
 
@@ -34,7 +35,10 @@ afterEach(() => {
 });
 
 function renderCheck(props: Partial<Parameters<typeof ElearningCheck>[0]> = {}) {
-  const action = vi.fn(async () => ({ ok: true, verdict: "no_record" }) as const);
+  const action = vi.fn<Parameters<typeof ElearningCheck>[0]["action"]>(async () => ({
+    ok: true,
+    verdict: "no_record",
+  }));
   render(
     <ElearningCheck
       query={query}
@@ -76,7 +80,7 @@ describe("ElearningCheck", () => {
     });
     expect(requestElearningPage).toHaveBeenCalledWith(query);
     expect(await screen.findByText(copy.noRecord)).toBeInTheDocument();
-    const formData = (action.mock.calls[0] as unknown[] | undefined)?.[1] as FormData;
+    const formData = instance(action.mock.calls[0]?.[1], FormData);
     expect(formData.get("bookingId")).toBe("b-1");
     expect(formData.get("pageText")).toBe("No results found");
   });

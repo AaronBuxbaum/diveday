@@ -385,7 +385,7 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         ...release,
         status: "completed" as const,
         signedName: "Nora Quinn",
-        signatureMethod: "typed",
+        signatureMethod: "typed_consent",
         consentedAt: signedAt,
         signedAt,
         completedAt: signedAt,

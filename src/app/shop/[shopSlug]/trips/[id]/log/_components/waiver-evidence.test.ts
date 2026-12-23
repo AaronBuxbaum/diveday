@@ -12,8 +12,13 @@ function signed(overrides: Partial<IncidentWaiverStatus> = {}): IncidentWaiverSt
     recordedByName: "Marcus Webb",
     medicalClearedAt: null,
     medicalClearedByName: null,
+    medicalClearanceDeclinedAt: null,
+    medicalClearanceDeclinedByName: null,
+    medicalClearanceEvaluatedOn: null,
+    medicalClearancePhysicianName: null,
+    medicalClearanceDocumentOnFile: false,
     ...overrides,
-  } as IncidentWaiverStatus;
+  };
 }
 
 describe("sharedWaiverHeader", () => {

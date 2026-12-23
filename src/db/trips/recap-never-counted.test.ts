@@ -40,8 +40,8 @@ async function counted() {
       actor: "staff" as const,
       shopId: shop.id,
       tripId: reef.id,
-      fullName: fullName as string,
-      email: email as string,
+      fullName: fullName,
+      email: email,
     })),
   );
   if (!party.ok) throw new Error(`booking failed: ${party.reason}`);

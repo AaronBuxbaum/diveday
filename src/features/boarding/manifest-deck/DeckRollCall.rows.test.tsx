@@ -16,7 +16,7 @@ import type {
   OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
-import type { CopyCaveat, OfflineRecordReceipt, OfflineTripControls } from "./controls";
+import type { OfflineRecordReceipt, OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
@@ -256,7 +256,7 @@ describe("a receipt that the saved copy catches up with", () => {
         unknownMeetingDay: false,
         evidence: [],
       },
-    } as OfflineRollCallResult;
+    };
     return synced;
   }
 
@@ -382,7 +382,7 @@ describe("a diver blocked at the dock", () => {
       diver.readiness = {
         status: "blocked",
         blockers: [{ code: "waiver_not_sent", text: "Waiver not sent" }],
-      } as typeof diver.readiness;
+      };
       change(diver);
     });
   }
@@ -433,7 +433,7 @@ describe("a diver blocked at the dock", () => {
       diver.readiness = {
         status: "blocked",
         blockers: [{ code: "waiver_not_sent", text: "Waiver not sent" }],
-      } as typeof diver.readiness;
+      };
       diver.rollCall = { ...boarded(), state: "not_boarded" };
     });
     deck({ ...missing, isDeparture: true });
@@ -450,7 +450,7 @@ describe("a diver blocked at the dock", () => {
       diver.readiness = {
         status: "blocked",
         blockers: [{ code: "waiver_not_sent", text: "Waiver not sent" }],
-      } as typeof diver.readiness;
+      };
     });
     deck(later);
     open("Priya Shah");
@@ -679,18 +679,17 @@ describe("the home screen and More", () => {
       envelope: {
         ...current.envelope,
         events: statuses.map(
-          (syncStatus, index) =>
-            ({
-              clientEventId: `event-${index}`,
-              tripId: "another-trip",
-              bookingId: "b-elsewhere",
-              checkpoint: "departure",
-              status: "boarded",
-              occurredAt: OBSERVED,
-              snapshotId: "snap-trip-1",
-              snapshotSavedAt: OBSERVED,
-              syncStatus,
-            }) as OfflineRollCallEvent,
+          (syncStatus, index): OfflineRollCallEvent => ({
+            clientEventId: `event-${index}`,
+            tripId: "another-trip",
+            bookingId: "b-elsewhere",
+            checkpoint: "departure",
+            status: "boarded",
+            occurredAt: OBSERVED,
+            snapshotId: "snap-trip-1",
+            snapshotSavedAt: OBSERVED,
+            syncStatus,
+          }),
         ),
       },
     };
@@ -716,7 +715,7 @@ describe("the home screen and More", () => {
     ["online", "shared.offlineManifest.single.copyCaveatOnline"],
   ] as const)("asks for the %s head count in More", (caveat, key) => {
     const current = view();
-    const ctx = { ...controls(), copyCaveat: caveat as CopyCaveat };
+    const ctx = { ...controls(), copyCaveat: caveat };
     deck(current, ctx);
     fireEvent.click(screen.getByText("More", { selector: "summary" }));
     expect(

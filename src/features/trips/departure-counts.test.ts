@@ -8,10 +8,16 @@ import type { ReadinessResult } from "@/lib/boarding/readiness";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import { HOUR, returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import { departureCounts } from "./departure-counts";
 
 const ctx = fileScopedShopContext();
+const CLEAR: ReadinessResult = { status: "ready", blockers: [] };
+const NO_RELEASE: ReadinessResult = {
+  status: "blocked",
+  blockers: [{ code: "waiver_not_sent" }],
+};
 
 /**
  * **One departure's head count**. A safety read, so the cases are
@@ -42,7 +48,7 @@ async function boat(divers: number, plannedDives = 2) {
       {
         shopId: shop.id,
         tripId,
-        bookingId: made.bookingIds[seat] as string,
+        bookingId: text(made.bookingIds[seat]),
         recordedByPersonId: made.staffId,
         status,
         checkpoint,
@@ -56,14 +62,11 @@ async function boat(divers: number, plannedDives = 2) {
     db
       .update(bookingsTable)
       .set({ status })
-      .where(eq(bookingsTable.id, made.bookingIds[seat] as string));
+      .where(eq(bookingsTable.id, text(made.bookingIds[seat])));
   /** Every seat reads clear unless named here, so `blocked` is the test's own choice. */
   const readinessFor = (blockedSeats: readonly number[] = []) =>
     new Map(
-      made.bookingIds.map((id, seat) => [
-        id,
-        { status: blockedSeats.includes(seat) ? "blocked" : "ready" } as ReadinessResult,
-      ]),
+      made.bookingIds.map((id, seat) => [id, blockedSeats.includes(seat) ? NO_RELEASE : CLEAR]),
     );
   const count = async (blockedSeats: readonly number[] = []) => {
     const counts = await departureCounts(db, shop.id, [made.trip.id], {
@@ -211,7 +214,7 @@ describe("departureCounts", () => {
     const rows = await listTripsReadiness(db, shop.id, [trip.id]);
     const truth = rows.filter((row) => row.readiness.status === "blocked").length;
     // Hand in only the first seat, read as clear; the second must come from the pipeline.
-    const partial = new Map([[bookingIds[0] as string, { status: "ready" } as ReadinessResult]]);
+    const partial = new Map([[text(bookingIds[0]), CLEAR]]);
     const firstBlocked = rows.some(
       (row) => row.booking.id === bookingIds[0] && row.readiness.status === "blocked",
     );

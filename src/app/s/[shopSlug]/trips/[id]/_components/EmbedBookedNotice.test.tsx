@@ -55,10 +55,10 @@ function renderNotice(
       confirmed={
         overrides.fullName === undefined
           ? confirmed
-          : ({
+          : {
               ...confirmed,
               person: { ...confirmed.person, fullName: overrides.fullName },
-            } as Confirmed)
+            }
       }
       readinessLink={overrides.readinessLink === undefined ? readyRoute : overrides.readinessLink}
       mailState={overrides.mailState ?? "none"}

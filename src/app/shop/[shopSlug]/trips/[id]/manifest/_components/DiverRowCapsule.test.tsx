@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readinessStatusText } from "@/i18n/readiness-labels";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { buddyAlertFor } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
+import { instance } from "@/test/narrow";
 import { diverCapsule, diverTypeBadge } from "./DiverRowCapsule";
 import {
   boardedAt,
@@ -14,7 +16,7 @@ import {
   renderList,
   renderOnDeck,
   t,
-} from "./diver-roll-call-test-fixtures";
+} from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
 
 afterEach(cleanup);
@@ -48,7 +50,7 @@ describe("the earlier-refusal capsule", () => {
     const { container } = renderList({ divers: [diver({ medicalWaiver: refusedBefore })] });
     const capsule = capsuleOf(container);
     expect(capsule).toHaveTextContent(CAPSULE);
-    expect(within(capsule as HTMLElement).getByText(CAPSULE).className).toContain(
+    expect(within(instance(capsule, HTMLElement)).getByText(CAPSULE).className).toContain(
       "text-warning-strong",
     );
   });
@@ -188,10 +190,11 @@ describe("the earlier-refusal capsule", () => {
       ...refusedBefore,
       overriddenRefusal: {
         recordId: "w-refused",
+        personId: "p-refused",
         at: new Date("2026-08-20T12:00:00.000Z"),
         evaluatedOn: "2026-08-03",
       },
-    } as TripManifest["divers"][number]["medicalWaiver"];
+    };
     const { container } = renderList({
       divers: [diver({ medicalWaiver: evaluated })],
     });
@@ -334,8 +337,12 @@ describe("the unresolved-referral capsule", () => {
   it("yields to an earlier refusal, which keeps the capsule", () => {
     const both = {
       ...referred,
-      overriddenRefusal: { recordId: "w", at: new Date("2026-05-02T16:00:00.000Z") },
-    } as TripManifest["divers"][number]["medicalWaiver"];
+      overriddenRefusal: {
+        recordId: "w",
+        personId: "p-refused",
+        at: new Date("2026-05-02T16:00:00.000Z"),
+      },
+    };
     const { container } = renderList({ divers: [diver({ medicalWaiver: both })] });
     expect(container.querySelector("[data-person-row-flags]")).toHaveTextContent(
       "Physician said no before",
@@ -386,7 +393,7 @@ describe("the riding-only capsules", () => {
         const capsule = container.querySelector<HTMLElement>("[data-person-row-flags]");
         const words = locale === "en-US" ? hold.en : hold.es;
         // The capsule line also carries the rider's type badge; the cap is the chip's.
-        const chip = within(capsule as HTMLElement).getByText(words);
+        const chip = within(instance(capsule, HTMLElement)).getByText(words);
         expect(chip.textContent?.length).toBeLessThanOrEqual(24);
       });
     }
@@ -449,12 +456,12 @@ describe("the medical-hold capsule after a dive", () => {
       });
       const capsule = capsuleOf(container);
       expect(capsule).toHaveTextContent(NOT_CLEARED);
-      expect(within(capsule as HTMLElement).getByText(NOT_CLEARED).className).toContain(
+      expect(within(instance(capsule, HTMLElement)).getByText(NOT_CLEARED).className).toContain(
         "text-warning-strong",
       );
       // Not the danger "Blocked": decision 4 keeps the red for the alarm.
       expect(capsule).not.toHaveTextContent(readinessStatusText(t, "blocked"));
-      expect(dangerToned(capsule as HTMLElement)).toHaveLength(0);
+      expect(dangerToned(instance(capsule, HTMLElement))).toHaveLength(0);
     });
   }
 

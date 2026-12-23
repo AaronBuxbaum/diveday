@@ -411,7 +411,7 @@ describe("answering a diver from their record", () => {
       .orderBy(people.fullName)
       .limit(1);
     if (!diver?.email) throw new Error("seeded shop has no diver with an email");
-    return diver as { id: string; email: string };
+    return { id: diver.id, email: diver.email };
   }
 
   async function waitingMessage(db: AppDb, shopId: string, fromAddress: string) {

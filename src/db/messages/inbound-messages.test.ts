@@ -47,7 +47,7 @@ async function firstDiver(db: Awaited<ReturnType<typeof seededShopContext>>["db"
     )
     .limit(1);
   if (!row?.email || !row.phone) throw new Error("seeded diver missing contact details");
-  return row as { id: string; email: string; phone: string; fullName: string };
+  return { ...row, email: row.email, phone: row.phone };
 }
 
 async function shopWithCountry(

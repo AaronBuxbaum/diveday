@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { CardToProcess } from "@/features/certifications/agency-processing";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { DAY_MS } from "@/lib/time/clock";
+import { instance } from "@/test/narrow";
 import { CardsToProcess } from "./CardsToProcess";
 
 afterEach(cleanup);
@@ -52,11 +53,11 @@ describe("CardsToProcess", () => {
     expect(
       padiLine.compareDocumentPosition(ssiLine) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    const padiNames = within(padiLine.parentElement as HTMLElement)
+    const padiNames = within(instance(padiLine.parentElement, HTMLElement))
       .getAllByRole("listitem")
       .map((item) => item.querySelector(".font-medium")?.textContent);
     expect(padiNames).toEqual(["Ana PADI", "Cora PADI"]);
-    expect(within(ssiLine.parentElement as HTMLElement).getByText("Ben SSI")).toBeTruthy();
+    expect(within(instance(ssiLine.parentElement, HTMLElement)).getByText("Ben SSI")).toBeTruthy();
   });
 
   it("calls out only a card waiting past 30 days", () => {

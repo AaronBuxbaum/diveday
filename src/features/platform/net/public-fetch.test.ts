@@ -1,7 +1,8 @@
 import type { LookupAddress } from "node:dns";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { AddressInfo, LookupFunction } from "node:net";
+import type { LookupFunction } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { portOf } from "@/test/server-port";
 import { isPrivateAddressError, type ResolvedAddress } from "./public-address";
 import { fetchOverNode, publicOnlyFetch } from "./public-fetch";
 
@@ -39,7 +40,7 @@ beforeEach(async () => {
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  port = (server.address() as AddressInfo).port;
+  port = portOf(server);
 });
 
 afterEach(async () => {

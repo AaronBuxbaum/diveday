@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Notification } from "./kinds";
 import { encodeDisplayName, fromAddressFor, shopVoiceOf } from "./shop-voice";
 
-const confirmation = {
+const confirmation: Notification = {
   kind: "booking_confirmation",
   bookingId: "00000000-0000-4000-8000-000000000001",
   shopId: "00000000-0000-4000-8000-000000000010",
@@ -14,7 +14,7 @@ const confirmation = {
   startsAt: new Date("2026-08-01T12:00:00.000Z"),
   endsAt: new Date("2026-08-01T15:00:00.000Z"),
   timezone: "America/New_York",
-} as Notification;
+};
 
 const reset = {
   kind: "password_reset_request",
@@ -42,7 +42,7 @@ describe("fromAddressFor", () => {
   });
 
   it("sends a shop whose name is under review as plain DiveDay (issue #2450)", () => {
-    const held = { ...confirmation, sender: { nameUnderReview: true } } as Notification;
+    const held: Notification = { ...confirmation, sender: { nameUnderReview: true } };
     expect(fromAddressFor("DiveDay <notifications@ses.dive.day>", held)).toBe(
       "DiveDay <notifications@ses.dive.day>",
     );
@@ -61,7 +61,7 @@ describe("fromAddressFor", () => {
   });
 
   it("never changes the domain, whatever the shop is called", () => {
-    const sneaky = { ...confirmation, shopName: "Evil <attacker@evil.example>" } as Notification;
+    const sneaky: Notification = { ...confirmation, shopName: "Evil <attacker@evil.example>" };
     const from = fromAddressFor("DiveDay <notifications@ses.dive.day>", sneaky);
     expect(from.endsWith(" <notifications@ses.dive.day>")).toBe(true);
     // No second mailbox for a lenient parser to read as the sender.

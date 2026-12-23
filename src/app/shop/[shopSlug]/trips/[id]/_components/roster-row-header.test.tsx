@@ -2,9 +2,9 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aSeatReadiness } from "@/test/seat-readiness";
+import { entry, seatFacts } from "./roster.test-support";
 import { rowHeader } from "./roster-row-header";
-import { entry, readinessRow, seatFacts, signedWaiver } from "./roster-test-fixtures";
-import type { ReadinessByBooking, WaiverByBooking } from "./types";
 
 afterEach(cleanup);
 
@@ -12,8 +12,7 @@ afterEach(cleanup);
 describe("rowHeader, from the seat's facts alone", () => {
   it("links the name at the diver's record", () => {
     const seat = seatFacts(entry("h", "Rene Marsh"), {
-      readiness: new Map([["h", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["h", aSeatReadiness()]]),
     });
     render(rowHeader(seat).headerLeft);
     expect(screen.getByRole("link", { name: "Rene Marsh" })).toHaveAttribute(
@@ -26,11 +25,9 @@ describe("rowHeader, from the seat's facts alone", () => {
     const withPhoto = (held: boolean) => {
       const row = entry("h", "Rene Marsh");
       row.person = { ...row.person, staffPhotoPath: "/demo-staff/dana-reyes.webp" };
-      if (held)
-        row.booking = { ...row.booking, identityUnconfirmedAt: new Date() } as typeof row.booking;
+      if (held) row.booking = { ...row.booking, identityUnconfirmedAt: new Date() };
       return seatFacts(row, {
-        readiness: new Map([["h", readinessRow("ready")]]) as ReadinessByBooking,
-        waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+        readiness: new Map([["h", aSeatReadiness(held ? ["identity_unconfirmed"] : [])]]),
       });
     };
     const open = render(rowHeader(withPhoto(false)).headerLeft);
@@ -45,10 +42,7 @@ describe("rowHeader, from the seat's facts alone", () => {
     const row = entry("h", "Rene Marsh");
     row.person = { ...row.person, staffPhotoPath: "/demo-staff/dana-reyes.webp" };
     const seat = seatFacts(row, {
-      readiness: new Map([
-        ["h", readinessRow("blocked", [{ code: "identity_unconfirmed" }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["h", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["h", aSeatReadiness(["identity_unconfirmed"])]]),
     });
     expect(seat.identityUnconfirmed).toBe(true);
     expect(render(rowHeader(seat).headerLeft).container.querySelector("img")).toBeNull();

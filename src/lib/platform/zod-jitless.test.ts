@@ -4,7 +4,7 @@ import { makeZodJitless } from "./zod-jitless";
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetModules();
-  delete (globalThis as { __zod_globalConfig?: unknown }).__zod_globalConfig;
+  Reflect.deleteProperty(globalThis, "__zod_globalConfig");
 });
 
 describe("makeZodJitless", () => {

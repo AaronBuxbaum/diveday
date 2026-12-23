@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { text } from "@/test/narrow";
 import {
   checkStationAgainstSite,
   fetchTideStation,
@@ -83,7 +84,7 @@ describe("fetchTideStation", () => {
   it("asks NOAA's station record for the id it was given", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify(NOAA_PAYLOAD)));
     expect(await fetchTideStation("8723583", fetcher)).toEqual(CARYSFORT);
-    const url = new URL(fetcher.mock.calls[0]?.[0] as string);
+    const url = new URL(text(fetcher.mock.calls[0]?.[0]));
     expect(url.hostname).toBe("api.tidesandcurrents.noaa.gov");
     expect(url.pathname).toBe("/mdapi/prod/webapi/stations/8723583.json");
   });

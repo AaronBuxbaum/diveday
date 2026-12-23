@@ -49,7 +49,13 @@ describe("selected trip envelope status", () => {
 });
 
 describe("selected trip envelope handler", () => {
-  function handlerWith({ purged = false, checkpoint = "after_dive_1" as RollCallCheckpoint } = {}) {
+  function handlerWith({
+    purged = false,
+    checkpoint = "after_dive_1",
+  }: {
+    purged?: boolean;
+    checkpoint?: RollCallCheckpoint;
+  } = {}) {
     const dispatchSaved = vi.fn();
     const hook = renderHook(() => {
       const [current, setCheckpoint] = useState<RollCallCheckpoint>(checkpoint);

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { SettingsDoorRow, SettingsRow } from "./SettingsRows";
 
 /** The two row kinds as geometry. */
@@ -13,7 +14,7 @@ const DOOR = "/shop/blue-mantis/settings/team";
 
 function doorRow() {
   const { container } = render(<SettingsDoorRow href={DOOR} heading="Team" />);
-  return container.firstElementChild as HTMLElement;
+  return instance(container.firstElementChild, HTMLElement);
 }
 
 function settingRow(props: Partial<Parameters<typeof SettingsRow>[0]> = {}) {
@@ -22,7 +23,7 @@ function settingRow(props: Partial<Parameters<typeof SettingsRow>[0]> = {}) {
       <span>form</span>
     </SettingsRow>,
   );
-  return container.firstElementChild as HTMLElement;
+  return instance(container.firstElementChild, HTMLElement);
 }
 
 describe("one row height, whichever kind of row", () => {
@@ -70,7 +71,7 @@ describe("where a row states its value", () => {
       name: t("settings.main.stripe.rowHeading"),
     });
     const pill = within(row).getByText(t("settings.main.stripe.notReadyBadge"));
-    const valueBox = pill.parentElement as HTMLElement;
+    const valueBox = instance(pill.parentElement, HTMLElement);
     expect(valueBox).toHaveClass("shrink-0", "whitespace-nowrap");
     // The heading and the pill are the two items of one wrapping line, so the
     // pill moves under the heading whole rather than squeezing beside it.

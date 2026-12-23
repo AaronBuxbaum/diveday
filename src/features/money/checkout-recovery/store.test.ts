@@ -17,6 +17,7 @@ import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
+import { record } from "@/test/narrow";
 import { sendDueCheckoutRecoveries } from "./store";
 import {
   alreadyPaid,
@@ -54,11 +55,9 @@ describe("sendDueCheckoutRecoveries", () => {
     expect(summary.sent).toBe(1);
     expect(email.sent).toHaveLength(1);
     expect(email.sent[0].kind).toBe("checkout_recovery");
-    expect((email.sent[0] as { to: string }).to).toBe("casey-cart@example.com");
+    expect(record(email.sent[0]).to).toBe("casey-cart@example.com");
     // Commercial, so it carries a way out (ADR 20260814-checkout-recovery-is-commercial).
-    expect((email.sent[0] as { unsubscribeUrl: string }).unsubscribeUrl).toMatch(
-      /\/unsubscribe\/[A-Za-z0-9_-]+$/,
-    );
+    expect(record(email.sent[0]).unsubscribeUrl).toMatch(/\/unsubscribe\/[A-Za-z0-9_-]+$/);
 
     const [row] = await db
       .select()

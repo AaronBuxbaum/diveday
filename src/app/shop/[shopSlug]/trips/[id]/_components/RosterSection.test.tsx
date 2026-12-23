@@ -3,18 +3,12 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
-import { aReadinessRow } from "@/test/readiness-row";
-import { aWaiverRecord } from "@/test/waiver-record";
-import {
-  blocked,
-  entry,
-  fixtures,
-  readinessRow,
-  ready,
-  renderRoster,
-  signedWaiver,
-} from "./roster-test-fixtures";
-import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
+import { firstRow } from "@/lib/platform/must-exist";
+import { instance } from "@/test/narrow";
+import { aBooking } from "@/test/roster";
+import { aSeatReadiness } from "@/test/seat-readiness";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { blocked, entry, fixtures, ready, renderRoster } from "./roster.test-support";
 
 afterEach(cleanup);
 
@@ -29,8 +23,7 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
   const words = "decompression card";
   const rowsFor = (type: "diver" | "snorkeler" | "rider") => ({
     roster: [entry("b1", "Meera Iyer", { participantType: type })],
-    readiness: new Map([["b1", readinessRow("ready")]]),
-    waivers: new Map(),
+    readiness: new Map([["b1", aSeatReadiness()]]),
   });
 
   it("shows once on a decompression departure with a diver aboard", () => {
@@ -55,7 +48,7 @@ describe("the decompression reminder on the roster (H-20261017-decompression-dep
 
   it("is silent once the last diver is released as a no-show", () => {
     const released = rowsFor("diver");
-    (released.roster[0].booking as { status: string }).status = "no_show";
+    firstRow(released.roster, "the diver").booking.status = "no_show";
     renderRoster({ ...released, exceedsNoDecoLimits: true });
     expect(screen.queryByText(new RegExp(words))).toBeNull();
   });
@@ -95,8 +88,7 @@ describe("the guests ledger (slice 5d)", () => {
     // it (ADR 20260904-reef-all-the-way-down, D18).
     renderRoster({
       roster: [entry("c", "Yara Halabi", { reEntryAsk: "deck_word" })],
-      readiness: new Map([["c", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["c", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["c", aSeatReadiness()]]),
     });
 
     const note = screen.getByText("Asked for a word with the divemaster.");
@@ -238,15 +230,11 @@ describe("the roster's row geometry", () => {
       roster: [
         blocked,
         { ...rusty, booking: { ...rusty.booking, lastDivedBand: "over_five_years" } },
-      ] as RosterEntry[],
+      ],
       readiness: new Map([
-        ["a", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-        ["r", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["a", signedWaiver],
-        ["r", signedWaiver],
-      ]) as WaiverByBooking,
+        ["a", aSeatReadiness(["certification_missing"])],
+        ["r", aSeatReadiness()],
+      ]),
       phase: "ready",
     });
 
@@ -274,17 +262,12 @@ describe("the roster's row geometry", () => {
 
   it("draws the waiver's send as the app's own sm button, as the diver record does", () => {
     const unsent = entry("n", "Nadia Petrov");
-    const lapsed = entry("x", "Xavier Lind");
-    const blocker = [{ code: "certification_missing", params: undefined }];
-    const unsignedRelease = aWaiverRecord({ id: "w-x", status: "pending" });
+    const unsigned = entry("x", "Xavier Lind");
     renderRoster({
-      roster: [unsent, lapsed],
+      roster: [unsent, unsigned],
       readiness: new Map([
-        ["n", readinessRow("blocked", blocker)],
-        ["x", readinessRow("blocked", blocker)],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["x", aReadinessRow({ waiver: unsignedRelease, bookingWaiver: unsignedRelease })],
+        ["n", aSeatReadiness(["waiver_not_sent", "certification_missing"])],
+        ["x", aSeatReadiness(["waiver_pending", "certification_missing"])],
       ]),
     });
 
@@ -306,8 +289,7 @@ describe("the roster's place on the departure page", () => {
   it("carries no top margin of its own", () => {
     const { container } = renderRoster({
       roster: [],
-      readiness: new Map() as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map(),
     });
     const roster = container.querySelector("#roster");
     expect(roster).not.toBeNull();
@@ -321,15 +303,8 @@ describe("the one-line row", () => {
     renderRoster({
       roster: [entry("g", "Gus Lin", { dateOfBirth: "2013-01-01" })],
       readiness: new Map([
-        [
-          "g",
-          readinessRow("blocked", [
-            { code: "guardian_signature_missing", params: undefined },
-            { code: "certification_missing", params: undefined },
-          ]),
-        ],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["g", signedWaiver]]) as WaiverByBooking,
+        ["g", aSeatReadiness(["guardian_signature_missing", "certification_missing"])],
+      ]),
     });
 
     const cert = screen.getByText("No certification is on file for this trip.");
@@ -344,11 +319,19 @@ describe("the one-line row", () => {
 
   it("names the unsent waiver and the unpaid seat when no blocker does", () => {
     renderRoster({
-      roster: [entry("w", "Wen Ito")],
+      roster: [entry("w", "Wen Ito", { participantType: "rider" })],
       readiness: new Map([
-        ["w", { ...readinessRow("ready"), paymentStatus: "unpaid" }],
-      ]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+        [
+          "w",
+          aSeatReadiness([], {
+            booking: aBooking({ participantType: "rider" }),
+            requirement: aTripRequirement({ requiresWaiver: false, requiresPayment: true }),
+            statedFree: true,
+            waiver: null,
+            paymentStatus: "unpaid",
+          }),
+        ],
+      ]),
       requiresPayment: true,
     });
 
@@ -362,13 +345,10 @@ describe("the one-line row", () => {
 
   it("states no waiver reason for a held seat: that waiver is the matched diver's", () => {
     const held = entry("w", "Wen Ito");
-    (held.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-      "2026-10-01T12:00:00Z",
-    );
+    held.booking.identityUnconfirmedAt = new Date("2026-10-01T12:00:00Z");
     renderRoster({
       roster: [held],
-      readiness: new Map([["w", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map(),
     });
     expect(screen.queryByText("Waiver not signed yet")).toBeNull();
   });
@@ -380,10 +360,6 @@ describe("the one-line row", () => {
  */
 describe("a snorkeler held on a medical", () => {
   const hint = /change this seat to Rider/i;
-  const medicalBlockers = {
-    medical_review: [{ code: "medical_review", params: undefined }],
-    medical_not_cleared: [{ code: "medical_not_cleared", params: undefined }],
-  };
 
   it.each(["medical_review", "medical_not_cleared"] as const)(
     "points a snorkeler's %s hold at the switch to rider",
@@ -391,10 +367,7 @@ describe("a snorkeler held on a medical", () => {
       const snorkeler = entry("s", "Sky Lund", { participantType: "snorkeler" });
       renderRoster({
         roster: [snorkeler],
-        readiness: new Map([
-          ["s", readinessRow("blocked", medicalBlockers[code])],
-        ]) as ReadinessByBooking,
-        waivers: new Map([["s", signedWaiver]]) as WaiverByBooking,
+        readiness: new Map([["s", aSeatReadiness([code])]]),
       });
       expect(screen.getAllByText(hint)).toHaveLength(1);
     },
@@ -403,10 +376,7 @@ describe("a snorkeler held on a medical", () => {
   it("says nothing of the kind to a diver on the same hold", () => {
     renderRoster({
       roster: [entry("d", "Dee Park", { participantType: "diver" })],
-      readiness: new Map([
-        ["d", readinessRow("blocked", medicalBlockers.medical_review)],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["d", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["d", aSeatReadiness(["medical_review"])]]),
     });
     expect(screen.queryByText(hint)).toBeNull();
   });
@@ -414,10 +384,7 @@ describe("a snorkeler held on a medical", () => {
   it("says nothing on a snorkeler blocked for something else", () => {
     renderRoster({
       roster: [entry("s", "Sky Lund", { participantType: "snorkeler" })],
-      readiness: new Map([
-        ["s", readinessRow("blocked", [{ code: "waiver_not_sent", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map([["s", aSeatReadiness(["waiver_not_sent"])]]),
     });
     expect(screen.queryByText(hint)).toBeNull();
   });
@@ -464,15 +431,15 @@ describe("the guest folio workflow", () => {
     confirmed.person = { ...confirmed.person, staffPhotoPath: "/priya.webp" };
     const held = entry("held-photo", "June Park");
     held.person = { ...held.person, staffPhotoPath: "/june.webp" };
-    held.booking = { ...held.booking, identityUnconfirmedAt: new Date() } as typeof held.booking;
+    held.booking = { ...held.booking, identityUnconfirmedAt: new Date() };
     const { container } = renderRoster({
       ...fixtures,
       roster: [confirmed, held],
       // Readiness holds a held seat (`calculateReadiness`), so it is a fix.
       readiness: new Map([
         ...fixtures.readiness,
-        [held.booking.id, readinessRow("blocked", [{ code: "identity_unconfirmed" }])],
-      ]) as ReadinessByBooking,
+        [held.booking.id, aSeatReadiness(["identity_unconfirmed"])],
+      ]),
       selectedBookingId: null,
       phase: "ready",
     });
@@ -491,13 +458,16 @@ describe("the guest folio workflow", () => {
     expect(screen.getByRole("button", { name: blocked.person.fullName })).toBeVisible();
     expect(container.querySelector("[data-opened-guest]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: blocked.person.fullName }));
-    const folio = container.querySelector("li#booking-a") as HTMLElement;
+    const folio = instance(container.querySelector("li#booking-a"), HTMLElement);
     expect(within(folio).getByText("No certification is on file for this trip.")).toBeVisible();
     expect(within(folio).getByRole("link", { name: /Review certifications/ })).toHaveAttribute(
       "href",
       `/shop/blue-mantis/divers/${blocked.person.id}#cards`,
     );
-    const gear = within(folio).getByText("Gear").closest("[data-guest-fact]") as HTMLElement;
+    const gear = instance(
+      within(folio).getByText("Gear").closest("[data-guest-fact]"),
+      HTMLElement,
+    );
     expect(within(gear).getByRole("link", { name: "Edit" })).toHaveAttribute(
       "href",
       `/shop/blue-mantis/divers/${blocked.person.id}#gear`,
@@ -520,13 +490,13 @@ describe("paper passes in Getting ready", () => {
   it("offers a cleared guest's pass, and not a blocked guest's", () => {
     const { container } = renderRoster({ ...fixtures, selectedBookingId: null, phase: "ready" });
     open(ready.person.fullName);
-    const folio = container.querySelector(`li#booking-${ready.booking.id}`) as HTMLElement;
+    const folio = instance(container.querySelector(`li#booking-${ready.booking.id}`), HTMLElement);
     expect(within(folio).getByRole("link", { name: "Print a pass" })).toHaveAttribute(
       "href",
       expect.stringContaining(`?pass=${ready.booking.id}`),
     );
     open(blocked.person.fullName);
-    const held = container.querySelector(`li#booking-${blocked.booking.id}`) as HTMLElement;
+    const held = instance(container.querySelector(`li#booking-${blocked.booking.id}`), HTMLElement);
     expect(within(held).queryByRole("link", { name: "Print a pass" })).toBeNull();
   });
 
@@ -546,15 +516,14 @@ describe("a cancelled trip's guests", () => {
       phase: "listed",
       roster: [entry("g", "Gus Lin"), entry("m", "Meera Iyer")],
       readiness: new Map([
-        ["g", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-        ["m", readinessRow("ready")],
-      ]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+        ["g", aSeatReadiness(["certification_missing"])],
+        ["m", aSeatReadiness()],
+      ]),
       selectedBookingId: null,
     });
     expect(screen.queryByText("Can’t board yet")).toBeNull();
     expect(screen.queryByText("No certification is on file for this trip.")).toBeNull();
-    const booked = screen.getByText("Booked").closest("section") as HTMLElement;
+    const booked = instance(screen.getByText("Booked").closest("section"), HTMLElement);
     fireEvent.click(within(booked).getByRole("button", { expanded: false }));
     expect(screen.getByRole("button", { name: "Gus Lin" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Meera Iyer" })).toBeVisible();

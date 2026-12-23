@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -24,11 +25,12 @@ test.describe("light mode", () => {
     request,
     privateShop,
   }) => {
-    const { flySafeFollowUp } = (await seedFacts(request, ["flySafeFollowUp"], {
-      slug: privateShop.slug,
-    })) as {
-      flySafeFollowUp: { tripId: string; otherTripId: string };
-    };
+    const flySafeFollowUp = factValue(
+      await seedFacts(request, ["flySafeFollowUp"], {
+        slug: privateShop.slug,
+      }),
+      "flySafeFollowUp",
+    );
     // Shop-wide, on Today (layer E): every follow-up names its departure.
     await page.goto(`/shop/${privateShop.slug}`);
     const panel = page.getByRole("region", { name: t("trips.flySafeFollowUp.heading") });

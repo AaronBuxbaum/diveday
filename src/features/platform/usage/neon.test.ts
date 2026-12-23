@@ -59,7 +59,7 @@ describe("fetchNeonUsage — the request", () => {
     expect(url).toContain("from=2026-08-01T00%3A00%3A00.000Z");
     expect(url).toContain("to=2026-09-01T00%3A00%3A00.000Z");
     expect(url).toContain("compute_unit_seconds");
-    expect((init.headers as Record<string, string>).authorization).toBe("Bearer key");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer key");
   });
 });
 

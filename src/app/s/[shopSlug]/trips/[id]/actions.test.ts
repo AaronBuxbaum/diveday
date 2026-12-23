@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
-import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { requestWith } from "@/test/harness";
 import "@/test/fake-i18n-request";
 import "@/test/fake-analytics";
 import { getBookingReadiness } from "@/db/boarding/readiness";
@@ -14,9 +14,11 @@ import { fileScopedShopContext } from "@/test/db";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
-const capabilityIssueHook = vi.hoisted(() => ({
-  beforeIssue: null as ((input: { bookingId: string; purpose: string }) => Promise<void>) | null,
-}));
+const capabilityIssueHook = vi.hoisted(
+  (): {
+    beforeIssue: ((input: { bookingId: string; purpose: string }) => Promise<void>) | null;
+  } => ({ beforeIssue: null }),
+);
 
 /**
  * **The public booking form asks nothing about anybody's diving, and this action reads nothing
@@ -65,7 +67,6 @@ vi.mock("./_lib/issue-returning-diver-receipt", async (importOriginal) => {
 
 // The locale is read off the request's cookies, which do not exist here.
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
@@ -499,14 +500,11 @@ describe("the partner-link credit", () => {
     const { db, shop } = ctx;
     await db.update(shops).set({ partnerLinksEnabled: on }).where(eq(shops.id, shop.id));
     const tripId = await freeDeparture(db, shop.id);
-    const jar = { get: () => ({ name: "diveday_ref", value: `${shop.slug}:harbor-hotel` }) };
-    vi.mocked(cookies).mockImplementation((async () => jar) as unknown as typeof cookies);
+    requestWith({ cookies: { diveday_ref: `${shop.slug}:harbor-hotel` } });
     try {
       await post(shop.slug, tripId, submission([{ email: "partner-guest@example.com" }]));
     } finally {
-      vi.mocked(cookies).mockImplementation((async () => ({
-        get: () => undefined,
-      })) as unknown as typeof cookies);
+      requestWith({});
     }
     const [row] = await db
       .select({ referralSource: bookings.referralSource })

@@ -39,12 +39,13 @@ vi.mock("@/db/money/dive-packages", () => ({
 vi.mock("@/db/money/stripe-accounts", () => ({
   shopStripeAccountForRender: vi.fn(async () => ({ id: "acct" })),
   canAcceptPayments: vi.fn((account: unknown) => account !== null),
+  checkoutMode: vi.fn(() => true),
 }));
 
 vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
 import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/money/dive-packages";
-import { shopStripeAccountForRender } from "@/db/money/stripe-accounts";
+import { checkoutMode, shopStripeAccountForRender } from "@/db/money/stripe-accounts";
 import { default as PublicPackagesPage } from "./page";
 
 type PackageOnSale = Awaited<ReturnType<typeof listPackagesOnSale>>[number];
@@ -204,6 +205,17 @@ describe("the public packages page when the shop cannot take a card online", () 
       "href",
       "mailto:hello@bluemantis.example",
     );
+  });
+
+  it("names the test card on the demo's test-mode account, and nowhere else", async () => {
+    vi.mocked(listPackagesOnSale).mockResolvedValueOnce([card]).mockResolvedValueOnce([card]);
+    const page = () => PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) });
+    const { unmount } = render(await page());
+    expect(screen.queryByText(/4242/)).toBeNull();
+    unmount();
+    vi.mocked(checkoutMode).mockReturnValueOnce("test-mode");
+    render(await page());
+    expect(screen.getByText(/4242 4242 4242 4242/)).toBeInTheDocument();
   });
 
   it("offers the Buy form when the shop can take a card", async () => {

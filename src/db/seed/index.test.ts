@@ -762,14 +762,14 @@ describe("seeded addresses", () => {
     );
     const divers = (
       await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.shopId, shop.id))
-    ).filter((person) => person.email && !staffIds.has(person.id));
+    ).flatMap(({ id, email }) => (email && !staffIds.has(id) ? [email] : []));
     expect(staffIds.size).toBeGreaterThan(0);
     expect(divers.length).toBeGreaterThan(20);
     const shopDesks = (await db.select({ email: shops.contactEmail }).from(shops))
       .map((row) => row.email)
       .filter((email): email is string => Boolean(email));
 
-    for (const email of [...divers.map((person) => person.email as string), ...shopDesks]) {
+    for (const email of [...divers, ...shopDesks]) {
       // What staff read; never deliverable.
       expect(email.endsWith(`@${DEMO_MAIL_DOMAIN}`), email).toBe(true);
       expect(reservedTestRecipientDelivery(email), email).not.toBeNull();
@@ -777,7 +777,6 @@ describe("seeded addresses", () => {
     // The demo shop's sends say so, and the provider holds them (`NotificationSender.demoShop`).
     expect((await shopSenderFor(db, shop.id))?.demoShop).toBe(true);
     // Unique per diver, which the simulator's `+label` then carries.
-    const addresses = divers.map((person) => person.email);
-    expect(new Set(addresses).size).toBe(addresses.length);
+    expect(new Set(divers).size).toBe(divers.length);
   });
 });

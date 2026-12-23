@@ -4,8 +4,10 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+
 import { readdirSync, readFileSync } from "node:fs";
 import { errors, type Page } from "@playwright/test";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { holdClientChunk } from "./hold-client-chunk";
 import { seedFacts } from "./shop-facts";
@@ -30,6 +32,13 @@ import {
   withRendererBound,
   withTransitionsOff,
 } from "./visual-harness";
+
+declare global {
+  interface Window {
+    heard: string[];
+    __neverSettles?: (value: number) => void;
+  }
+}
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -75,7 +84,7 @@ test.describe("capture harness", () => {
         const values = await seedFacts(request, ["stripeAccount", "groupHoldLedger"], {
           slug: privateShop.slug,
         });
-        await page.goto(`/ready/${values.groupHoldLedger.token}`);
+        await page.goto(`/ready/${factValue(values, "groupHoldLedger").token}`);
         const paid = page.getByText(diverCopy("seatClaim.paidSummary", { paid: 1, total: 3 }));
         await expect(paid).toBeVisible();
         await expect.poll(() => workerRequested).toBe(true);
@@ -313,7 +322,7 @@ test.describe("capture harness", () => {
     await page.goto("/shutter-fixture");
     await page.evaluate(() => {
       const heard: string[] = [];
-      Object.assign(window, { heard });
+      window.heard = heard;
       const main = document.querySelector("main");
       if (!main) throw new Error("fixture is missing");
       const hear = (name: string) => () => heard.push(`${name} at ${window.innerWidth}`);
@@ -322,7 +331,7 @@ test.describe("capture harness", () => {
       new ResizeObserver(hear("box")).observe(main);
       new IntersectionObserver(hear("view")).observe(main);
     });
-    const heard = () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+    const heard = () => page.evaluate(() => window.heard);
     const nextFrames = () =>
       page.evaluate(
         () =>
@@ -371,7 +380,7 @@ test.describe("capture harness", () => {
         page.evaluate(
           () =>
             new Promise<number>((resolve) => {
-              (globalThis as { __neverSettles?: (value: number) => void }).__neverSettles = resolve;
+              window.__neverSettles = resolve;
             }),
         ),
         -1,
@@ -468,7 +477,7 @@ test.describe("capture harness", () => {
         close: async () => {
           closed = true;
         },
-      } as unknown as Page;
+      };
       await expect(
         withRendererBound(
           unresponsivePage,
@@ -548,10 +557,10 @@ test.describe("capture harness", () => {
           .getAnimations()
           .filter((animation) => animation.constructor.name === "CSSTransition")
           .map((animation) => {
-            const effect = animation.effect as KeyframeEffect | null;
+            const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null;
             const target = effect?.target;
             return {
-              property: (animation as CSSTransition).transitionProperty,
+              property: animation instanceof CSSTransition ? animation.transitionProperty : null,
               target: target instanceof Element ? target.outerHTML.slice(0, 500) : null,
               pseudoElement: effect?.pseudoElement ?? null,
             };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChecklistItem, PreDepartureCheckState } from "@/db/boarding/pre-departure-check";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 import { preDepartureCheckView } from "./pre-departure-check-view";
 
 const RADIO: ChecklistItem = { id: "radio", label: "Radio check", sortOrder: 0 };

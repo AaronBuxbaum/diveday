@@ -3,8 +3,9 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
+import { blocked, fixtures, noop, renderRoster } from "./roster.test-support";
 import type { RosterPrivateNote } from "./roster-model";
-import { blocked, fixtures, noop, renderRoster } from "./roster-test-fixtures";
 import { SeatNotes } from "./SeatNotes";
 
 afterEach(cleanup);
@@ -13,10 +14,21 @@ const t = staffTranslator("en-US");
 
 function note(id: string, body: string, deletable?: boolean): RosterPrivateNote {
   return {
-    note: { id, body, createdAt: new Date("2026-08-20T15:00:00Z") },
+    note: {
+      id,
+      shopId: "shop-1",
+      personId: "person-1",
+      bookingId: "a",
+      body,
+      createdByPersonId: "staff-1",
+      createdAt: new Date("2026-08-20T15:00:00Z"),
+      seq: 1,
+      deletedAt: null,
+      deletedByPersonId: null,
+    },
     authorName: "Dana Lead",
     ...(deletable === undefined ? {} : { deletable }),
-  } as RosterPrivateNote;
+  };
 }
 
 function renderNotes(notes: RosterPrivateNote[]) {
@@ -37,9 +49,12 @@ describe("the roster's row geometry", () => {
   it("draws the notes as the last row of the opened guest's facts, changed like every other", () => {
     const { container } = renderRoster(fixtures);
 
-    const row = container.querySelector(`#booking-${blocked.booking.id}`) as HTMLElement;
-    const facts = row.querySelector("[data-guest-facts]") as HTMLElement;
-    const notes = within(facts).getByText("Private notes").closest("details") as HTMLElement;
+    const row = instance(container.querySelector(`#booking-${blocked.booking.id}`), HTMLElement);
+    const facts = instance(row.querySelector("[data-guest-facts]"), HTMLElement);
+    const notes = instance(
+      within(facts).getByText("Private notes").closest("details"),
+      HTMLElement,
+    );
     expect(facts.lastElementChild).toBe(notes);
     expect(within(notes).getByText("None")).toBeVisible();
     // Nothing on file, so the row's one word is "Add"; it opens the form under it.

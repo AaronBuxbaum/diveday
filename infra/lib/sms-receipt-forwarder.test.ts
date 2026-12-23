@@ -1,7 +1,9 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { InfraStack } from "./infra-stack";
+import { resourcesOf } from "./template.test-support";
 
 /**
  * The SMS receipt forwarder's log group (S10).
@@ -25,10 +27,18 @@ function template() {
 describe("the SMS receipt forwarder's log group", () => {
   it("is declared under a name Lambda would not create on its own, and the function logs there", () => {
     const built = template();
-    const functions = built.findResources("AWS::Lambda::Function") as Record<
-      string,
-      { Properties?: { FunctionName?: string; LoggingConfig?: { LogGroup?: { Ref?: string } } } }
-    >;
+    const functions = resourcesOf(
+      built,
+      "AWS::Lambda::Function",
+      z
+        .looseObject({
+          FunctionName: z.string().optional(),
+          LoggingConfig: z
+            .looseObject({ LogGroup: z.looseObject({ Ref: z.string().optional() }).optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const forwarder = Object.values(functions).find(
       (fn) => fn.Properties?.FunctionName === "diveday-sms-receipt-forwarder",
     );
@@ -36,10 +46,16 @@ describe("the SMS receipt forwarder's log group", () => {
     const groupLogicalId = forwarder?.Properties?.LoggingConfig?.LogGroup?.Ref;
     expect(groupLogicalId).toBeDefined();
 
-    const groups = built.findResources("AWS::Logs::LogGroup") as Record<
-      string,
-      { Properties?: { LogGroupName?: string; RetentionInDays?: number } }
-    >;
+    const groups = resourcesOf(
+      built,
+      "AWS::Logs::LogGroup",
+      z
+        .looseObject({
+          LogGroupName: z.string().optional(),
+          RetentionInDays: z.number().optional(),
+        })
+        .optional(),
+    );
     const group = groups[String(groupLogicalId)];
     expect(group?.Properties?.LogGroupName).toBe("/diveday/lambda/sms-receipt-forwarder");
     expect(group?.Properties?.LogGroupName?.startsWith("/aws/lambda/")).toBe(false);

@@ -30,7 +30,7 @@ vi.mock("@/features/accounts/step-up", () => ({
 vi.mock("@/features/accounts/security-step-up", () => ({
   stepUpChallengeUrl: vi.fn(() => "/step-up"),
 }));
-const sent = vi.hoisted(() => ({ list: [] as Notification[] }));
+const sent = vi.hoisted((): { list: Notification[] } => ({ list: [] }));
 vi.mock("@/db/messages/notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/messages/notifications")>();
   return {

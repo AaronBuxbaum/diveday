@@ -42,8 +42,7 @@ const arbEvidence: fc.Arbitrary<RollCallEvidence[]> = fc
         }),
       ),
     ),
-  )
-  .map((items) => items as RollCallEvidence[]);
+  );
 
 /** The evidence in some delivery order, with some statements delivered more than once. */
 const arbDelivery = arbEvidence.chain((evidence) =>
@@ -150,7 +149,7 @@ describe("offlineRollCallReplayOrder", () => {
         .chain((observedByIndex) =>
           fc.shuffledSubarray(
             observedByIndex.map((observed, index) => ({
-              clientEventId: IDS[index] as string,
+              clientEventId: IDS[index],
               observedEvidenceIds: observed.map(clientRollCallEvidenceId),
             })),
             { minLength: observedByIndex.length },

@@ -50,14 +50,14 @@ function observation(
 
 function roster(
   change: (current: OfflineManifestPayload) => void = () => {},
-  checkpoint = "departure",
+  checkpoint: OfflineRollCallEvent["checkpoint"] = "departure",
 ) {
   const current: OfflineManifestPayload = {
     ...savedCopy().snapshot,
     rollCallMeetingDay: 0,
     rollCallWitnesses: { [`seat:b-priya:${checkpoint}`]: "proof" },
   };
-  current.manifests[0].checkpoint = checkpoint as never;
+  current.manifests[0].checkpoint = checkpoint;
   change(current);
   return current;
 }
@@ -96,13 +96,13 @@ function review(
   event = observation(),
   tenant: () => Promise<typeof TENANT | null> = async () => TENANT,
 ) {
-  const ctx: OfflineTripControls = {
+  const ctx = {
     ...controls(),
     reviewTenant: vi.fn(tenant),
-    onReviewEnvelope: vi.fn(),
+    onReviewEnvelope: vi.fn<NonNullable<OfflineTripControls["onReviewEnvelope"]>>(),
   };
   render(<ReviewObservation event={event} controls={ctx} />);
-  return ctx as OfflineTripControls & { onReviewEnvelope: ReturnType<typeof vi.fn> };
+  return ctx;
 }
 
 const load = () => fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
@@ -188,7 +188,7 @@ describe("reading the current roster", () => {
       {
         current: {
           status: 200,
-          body: { current: roster((c) => (c.snapshotId = undefined as never)) },
+          body: { current: roster((c) => (c.snapshotId = undefined)) },
         },
       },
     ],

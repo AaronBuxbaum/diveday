@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
+import { anOfflineChecklistEvent } from "@/test/offline-manifest";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineArrivalEvent,
-  type OfflineChecklistEvent,
 } from "@/lib/boarding/offline-manifests";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import { offlineBlobStore } from "./blob-store";
@@ -174,10 +174,19 @@ describe("saveOfflineManifest over a copy it can read", () => {
 describe("saveOfflineManifest over a copy of another record version", () => {
   it("carries every unsynced queue onto the refreshed copy", async () => {
     const envelope = await savedWithPendingRollCall();
-    const checklistEvents = [
-      { clientEventId: "checklist-1" },
-    ] as unknown as OfflineChecklistEvent[];
-    const arrivalEvents = [{ clientEventId: "arrival-1" }] as unknown as OfflineArrivalEvent[];
+    const checklistEvents = [anOfflineChecklistEvent({ clientEventId: "checklist-1", tripId })];
+    const arrivalEvents: OfflineArrivalEvent[] = [
+      {
+        clientEventId: "arrival-1",
+        snapshotId: "snapshot-1",
+        snapshotSavedAt: "2026-07-20T11:00:00.000Z",
+        tripId,
+        bookingId: "ready",
+        status: "arrived",
+        occurredAt: "2026-07-20T11:30:00.000Z",
+        syncStatus: "pending",
+      },
+    ];
     await resealUnder(PREVIOUS_VERSION, { ...envelope, checklistEvents, arrivalEvents });
 
     const refreshed = await saveOfflineManifest(freshPayload());

@@ -20,6 +20,7 @@ import { ShopSheet } from "../../../print/_components/ShopSheet";
 import { BlankRelease } from "./BlankRelease";
 import { BlankReleasePageBody } from "./page-body";
 import "@/test/harness";
+import { anElement } from "@/test/element-of";
 
 const ctx = fileScopedShopContext();
 
@@ -53,7 +54,7 @@ function everyElement(node: unknown, found: Element[] = []): Element[] {
     return found;
   }
   if ("type" in node && "props" in node) {
-    const element = node as Element;
+    const element = anElement(node);
     found.push(element);
     for (const value of Object.values(element.props ?? {})) everyElement(value, found);
   }
@@ -77,11 +78,11 @@ describe("the blank release page", () => {
   it("is a sheet of the shop's paper around the release, and no fork", async () => {
     const current = await getCurrentWaiverTemplate(ctx.db, ctx.shop.id);
     if (!current) throw new Error("the seed has no release");
-    const document = (await blankRelease()) as Element;
+    const document = anElement(await blankRelease());
     expect(document.type).toBe(SheetDocument);
-    const sheet = document.props.children as Element;
+    const sheet = anElement(document.props.children);
     expect(sheet.type).toBe(ShopSheet);
-    const release = sheet.props.children as Element;
+    const release = anElement(sheet.props.children);
     expect(release.type).toBe(BlankRelease);
     expect(release.props).toMatchObject({
       version: current.version,

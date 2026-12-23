@@ -7,6 +7,7 @@ vi.mock("@/features/records/retention/store", () => ({ pruneExpiredRecords: vi.f
 
 import * as Sentry from "@sentry/nextjs";
 import { type PruneSummary, pruneExpiredRecords } from "@/features/records/retention/store";
+import { text } from "@/test/narrow";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 import { GET } from "./route";
 
@@ -48,7 +49,7 @@ function cleanSummary(): PruneSummary {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 beforeEach(() => {

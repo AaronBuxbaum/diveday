@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   checkoutProviderFromEnvironment,
   customerProviderFromEnvironment,
@@ -8,6 +9,7 @@ import {
 } from "@/db/money/stripe-providers";
 import { verifyStripeWebhook } from "@/features/money/payments/webhook";
 import { nowMs } from "@/lib/time/clock";
+import { record, text } from "@/test/narrow";
 import {
   STRIPE_EVENT_FIXTURES,
   stripeEventFixture,
@@ -17,6 +19,15 @@ import {
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 import { connectProviderFromEnvironment } from "./connect";
 import { allocateSettledTotal, netOfPercentDiscount } from "./settlement";
+
+function cents(value: unknown): number {
+  if (typeof value !== "number") throw new Error("expected an amount in cents");
+  return value;
+}
+
+const invoicePayments = z.object({
+  data: z.array(z.object({ payment: z.object({ payment_intent: z.string() }) })),
+});
 
 /**
  * The contract half of the payments tests (TEST-M2).
@@ -198,8 +209,7 @@ describe("checkout provider against real Checkout Session payloads", () => {
       ),
     ).toEqual({ status: "refunded", refundId: "re_3QsAVgLkdIwHu7ix1KpQrStU" });
 
-    const refundCall = vi.mocked(fetchImpl).mock.calls[1]?.[1] as { body: string };
-    const form = new URLSearchParams(refundCall.body);
+    const form = new URLSearchParams(text(vi.mocked(fetchImpl).mock.calls[1]?.[1]?.body));
     expect(form.get("payment_intent")).toBe("pi_3QsAVgLkdIwHu7ix1YtNqW9K");
     expect(form.get("amount")).toBe("12000");
   });
@@ -211,11 +221,9 @@ describe("checkout provider against real Checkout Session payloads", () => {
     // object one was covered. This drives the string one with the exact session
     // Stripe puts inside `checkout.session.completed`, so code that ever
     // assumed the object shape refunds nothing here instead of in a shop.
-    const webhookSession = (
-      stripeEventFixture("checkout.session.completed").data as {
-        object: Record<string, unknown>;
-      }
-    ).object;
+    const webhookSession = record(
+      record(stripeEventFixture("checkout.session.completed").data).object,
+    );
     expect(webhookSession.payment_intent).toBeTypeOf("string");
 
     const fetchImpl = fetchReturning(
@@ -228,8 +236,7 @@ describe("checkout provider against real Checkout Session payloads", () => {
       await provider.refundCheckoutSession("acct_1Nv0FGQ9RKHgCVdK", "cs_test_a1H7", "intent-r2"),
     ).toEqual({ status: "refunded", refundId: "re_3QsAVgLkdIwHu7ix1KpQrStU" });
 
-    const refundCall = vi.mocked(fetchImpl).mock.calls[1]?.[1] as { body: string };
-    const form = new URLSearchParams(refundCall.body);
+    const form = new URLSearchParams(text(vi.mocked(fetchImpl).mock.calls[1]?.[1]?.body));
     expect(form.get("payment_intent")).toBe("pi_3QsAVgLkdIwHu7ix1YtNqW9K");
     // No `amount` — an omitted amountCents must refund in full, not zero.
     expect(form.get("amount")).toBeNull();
@@ -262,10 +269,12 @@ describe("the settled total Stripe reports is what the per-booking ledger splits
    * the fixture rather than typing it here is what makes this a contract test:
    * if the field ever moves, this stops agreeing with the payload.
    */
-  const settledTotal = stripeObjectFixture("checkout-session.paid-expanded-payment-intent")
-    .amount_total as number;
-  const askedSubtotal = stripeObjectFixture("checkout-session.paid-expanded-payment-intent")
-    .amount_subtotal as number;
+  const settledTotal = cents(
+    stripeObjectFixture("checkout-session.paid-expanded-payment-intent").amount_total,
+  );
+  const askedSubtotal = cents(
+    stripeObjectFixture("checkout-session.paid-expanded-payment-intent").amount_subtotal,
+  );
 
   it("splits a real discounted party total to exactly the cents Stripe collected", () => {
     // Two divers, each asked 18000 of the 36000 subtotal; Stripe collected
@@ -306,11 +315,10 @@ describe("the settled total Stripe reports is what the per-booking ledger splits
     // works the settled figure out from the asked subtotal and the percent.
     // The fixture's own discount (3600 of 36000) is exactly 10%, which is what
     // makes it checkable against the real numbers rather than invented ones.
-    const discount = (
-      stripeObjectFixture("checkout-session.paid-expanded-payment-intent").total_details as {
-        amount_discount: number;
-      }
-    ).amount_discount;
+    const discount = cents(
+      record(stripeObjectFixture("checkout-session.paid-expanded-payment-intent").total_details)
+        .amount_discount,
+    );
     expect(discount).toBe(askedSubtotal - settledTotal);
     expect(netOfPercentDiscount(askedSubtotal, 10)).toBe(settledTotal);
   });
@@ -408,10 +416,9 @@ describe("invoicing provider against real Invoice payloads", () => {
       const invoice = stripeObjectFixture("invoice.paid");
       // The money is in the payments list; the flat field is simply gone.
       expect(invoice.payment_intent).toBeUndefined();
-      expect(
-        (invoice.payments as { data: { payment: { payment_intent: string } }[] }).data[0]?.payment
-          .payment_intent,
-      ).toBe("pi_3QsAVfLkdIwHu7ix0PqRsT1U");
+      expect(invoicePayments.parse(invoice.payments).data[0]?.payment.payment_intent).toBe(
+        "pi_3QsAVfLkdIwHu7ix0PqRsT1U",
+      );
 
       const fetchImpl = fetchReturning(
         { body: invoice },
@@ -448,8 +455,7 @@ describe("invoicing provider against real Invoice payloads", () => {
           5_000,
         ),
       ).toEqual({ status: "refunded", refundId: refund.id, amountCents: 5_000 });
-      const partialCall = vi.mocked(partial).mock.calls[1]?.[1] as { body: string };
-      const partialForm = new URLSearchParams(partialCall.body);
+      const partialForm = new URLSearchParams(text(vi.mocked(partial).mock.calls[1]?.[1]?.body));
       expect(partialForm.get("amount")).toBe("5000");
 
       const full = fetchReturning({ body: invoice }, { body: refund });
@@ -458,8 +464,7 @@ describe("invoicing provider against real Invoice payloads", () => {
         "in_1QsAVe",
         "intent-refund-full",
       );
-      const fullCall = vi.mocked(full).mock.calls[1]?.[1] as { body: string };
-      const fullForm = new URLSearchParams(fullCall.body);
+      const fullForm = new URLSearchParams(text(vi.mocked(full).mock.calls[1]?.[1]?.body));
       expect(fullForm.get("amount")).toBeNull();
     });
 

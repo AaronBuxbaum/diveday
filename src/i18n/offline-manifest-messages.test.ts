@@ -44,6 +44,7 @@ describe("the offline manifest's message bundle", () => {
   it("cannot resolve a namespace it does not ship", () => {
     const t = offlineManifestTranslator("en-US");
     expect(t("shared.readiness.status.ready")).toBeTruthy();
-    expect(() => t("gear.title" as never)).toThrow(/MISSING_MESSAGE/);
+    // @ts-expect-error the key names a namespace this bundle does not ship
+    expect(() => t("gear.title")).toThrow(/MISSING_MESSAGE/);
   });
 });

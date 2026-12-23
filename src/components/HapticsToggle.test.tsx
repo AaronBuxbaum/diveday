@@ -9,7 +9,7 @@ const COPY = { label: "Buzz on each tap" };
 const withVibrate = (present: boolean) => {
   if (present)
     Object.defineProperty(navigator, "vibrate", { value: () => true, configurable: true });
-  else Reflect.deleteProperty(navigator as unknown as Record<string, unknown>, "vibrate");
+  else Reflect.deleteProperty(navigator, "vibrate");
 };
 
 beforeEach(() => window.localStorage.clear());

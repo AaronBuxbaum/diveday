@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { describe, expect, it } from "vitest";
 import { withTransitionsOff } from "../../e2e/visual-harness";
 
@@ -15,7 +14,7 @@ describe("withTransitionsOff", () => {
     const captureError = new Error("font renderer-stalled");
 
     await expect(
-      withTransitionsOff(page as unknown as Page, async () => {
+      withTransitionsOff(page, async () => {
         throw captureError;
       }),
     ).rejects.toBe(captureError);
@@ -32,9 +31,7 @@ describe("withTransitionsOff", () => {
       }),
     };
 
-    await expect(withTransitionsOff(page as unknown as Page, async () => "captured")).resolves.toBe(
-      "captured",
-    );
+    await expect(withTransitionsOff(page, async () => "captured")).resolves.toBe("captured");
     expect(cleanupCalls).toBe(1);
   });
 });

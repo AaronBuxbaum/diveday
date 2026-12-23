@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ReviewModerationLineCode, TripChangeLineCode } from "@/lib/shop-setup/shop-activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { shopActivityLineText } from "./activity-labels";
-import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
+import { codeRows, everyCodeOf, keysOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { BOARDING_LABEL_MAP_CASES } from "./label-maps-boarding-test-fixtures";
 import { BUDDY_LABEL_MAP_CASES } from "./label-maps-buddy-test-fixtures";
 import { GEAR_LABEL_MAP_CASES } from "./label-maps-gear-test-fixtures";
@@ -193,11 +193,6 @@ const CASES: readonly LabelMapCase[] = [
   ...BOARDING_LABEL_MAP_CASES,
   ...GEAR_LABEL_MAP_CASES,
 ];
-
-/** `Object.keys` that keeps the key type, for a map the domain layer proved exhaustive. */
-function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
-  return Object.keys(map) as Code[];
-}
 
 /**
  * **`MAP.code` for every label that is the same string in both locales, and

@@ -34,7 +34,8 @@ describe("toShopCurrency", () => {
   });
 
   it("rejects non-strings without throwing", () => {
-    expect(toShopCurrency(42 as unknown as string)).toBe(DEFAULT_SHOP_CURRENCY);
+    // @ts-expect-error a number where a currency code belongs
+    expect(toShopCurrency(42)).toBe(DEFAULT_SHOP_CURRENCY);
   });
 });
 

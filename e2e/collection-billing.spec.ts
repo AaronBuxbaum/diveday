@@ -1,5 +1,6 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { formatMoneyCents } from "../src/lib/time/format";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { openRosterDetails, rosterRow } from "./helpers";
 
@@ -12,11 +13,7 @@ test.describe("recorded collection statements", () => {
     page,
     privateShop,
   }) => {
-    const fact = privateShop.values.collectionBilling as {
-      currency: string;
-      currentCents: number;
-      priorCreditCents: number;
-    };
+    const fact = factValue(privateShop.values, "collectionBilling");
     const money = (cents: number) => formatMoneyCents(cents, fact.currency, "en-US");
     await page.goto(`/shop/${privateShop.slug}/settings/billing`);
     await expect(page.getByRole("heading", { name: t("billing.plan.heading") })).toBeVisible();
@@ -40,7 +37,7 @@ test.describe("Stripe deposit with external balance", () => {
     page,
     privateShop,
   }) => {
-    const fact = privateShop.values.mixedDeposit as { tripId: string; name: string };
+    const fact = factValue(privateShop.values, "mixedDeposit");
     await page.goto(`/shop/${privateShop.slug}/trips/${fact.tripId}`);
     const row = await rosterRow(page, fact.name);
     await openRosterDetails(row);
@@ -89,7 +86,7 @@ test.describe("external partial returns", () => {
     page,
     privateShop,
   }) => {
-    const fact = privateShop.values.mixedCashReceipt as { tripId: string; name: string };
+    const fact = factValue(privateShop.values, "mixedCashReceipt");
     await page.goto(`/shop/${privateShop.slug}/trips/${fact.tripId}`);
     const row = await rosterRow(page, fact.name);
     await openRosterDetails(row);
@@ -112,7 +109,7 @@ test.describe("external partial returns", () => {
 test.describe("cash receipt after a partial return", () => {
   test.use({ privateShopFacts: ["cashReceipt"] });
   test("adds only new cash without erasing money still held", async ({ page, privateShop }) => {
-    const fact = privateShop.values.cashReceipt as { tripId: string; name: string };
+    const fact = factValue(privateShop.values, "cashReceipt");
     await page.goto(`/shop/${privateShop.slug}/trips/${fact.tripId}`);
     const row = await rosterRow(page, fact.name);
     await openRosterDetails(row);

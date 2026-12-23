@@ -396,11 +396,11 @@ describe("MarketingScreenFallbacks", () => {
      * visual capture to see it. The upside of the fix is that the grouping is
      * the reader's now rather than hard-coded English.
      */
-    it.each([
+    it.each<["en-US" | "es-ES", string, string]>([
       ["en-US", "1,204 rows", "128 rows"],
       ["es-ES", "1204 filas", "128 filas"],
     ])("formats the row counts for %s", (locale, biggest, smallest) => {
-      render(<ExportBundleFallback locale={locale as "en-US" | "es-ES"} />);
+      render(<ExportBundleFallback locale={locale} />);
       expect(screen.getByText(biggest)).toBeInTheDocument();
       expect(screen.getByText(smallest)).toBeInTheDocument();
       expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();

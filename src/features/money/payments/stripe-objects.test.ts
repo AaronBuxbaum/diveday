@@ -24,12 +24,10 @@ describe("checkoutSessionObjectSchema", () => {
     ["customer", { id: "c" }],
     ["payment_intent", "p"],
     ["payment_intent", { id: "p" }],
-  ])("takes a one-character %s reference, string or expanded", (field, ref) => {
+  ] as const)("takes a one-character %s reference, string or expanded", (field, ref) => {
     const parsed = checkoutSessionObjectSchema.safeParse({ id: "cs_1", [field]: ref });
     expect(parsed.success).toBe(true);
-    expect(idOf(parsed.data?.[field as "customer" | "payment_intent"])).toBe(
-      typeof ref === "string" ? ref : ref.id,
-    );
+    expect(idOf(parsed.data?.[field])).toBe(typeof ref === "string" ? ref : ref.id);
   });
 
   it.each([

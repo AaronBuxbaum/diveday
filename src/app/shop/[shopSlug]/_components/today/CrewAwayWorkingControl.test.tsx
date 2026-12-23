@@ -22,6 +22,8 @@ vi.mock("@/app/shop/[shopSlug]/actions", () => ({
 import { CrewAwayWorkingControl } from "./CrewAwayWorkingControl";
 import { action, boat, hoursFromNow, renderSpine } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { mustExist } from "@/lib/platform/must-exist";
+import { instance } from "@/test/narrow";
 
 afterEach(cleanup);
 
@@ -67,13 +69,13 @@ describe("CrewAwayWorkingControl", () => {
           subject: "Scuba Refresher",
           detail: "Marcus Webb is away Sat, Aug 29.",
           departure: boat("t9"),
-          crewAway: { people: [people[0] as (typeof people)[number]] },
+          crewAway: { people: [mustExist(people[0], "a crew member away")] },
           href: "/shop/blue-mantis/trips/t9?view=edit#crew",
           dueAt: hoursFromNow(48),
         }),
       ],
     });
-    const week = document.querySelector("details") as HTMLElement;
+    const week = instance(document.querySelector("details"), HTMLElement);
     expect(within(week).getByRole("button", { name: "Marcus Webb is working it" })).toBeTruthy();
     expect(
       within(week)
@@ -92,7 +94,7 @@ describe("CrewAwayWorkingControl", () => {
           subject: "Scuba Refresher",
           detail: "Marcus Webb is away Sat, Aug 29.",
           departure: boat("t9"),
-          crewAway: { people: [people[0] as (typeof people)[number]] },
+          crewAway: { people: [mustExist(people[0], "a crew member away")] },
           staffPersonId: "marcus",
           href: "/shop/blue-mantis/trips/t9?view=edit#crew",
           dueAt: hoursFromNow(48),

@@ -284,6 +284,8 @@ export type PlannedFlySafeReason = Exclude<FlySafeReason, "dives_recorded">;
 
 export type PlannedFlySafe = { from: Date; reason: PlannedFlySafeReason; hours: number };
 
+export type UndatedFlySafe = Pick<PlannedFlySafe, "hours">;
+
 export function plannedFlySafeFrom(input: PlannedFlySafeInput): PlannedFlySafe | null {
   if (input.exceedsNoDecoLimits || input.decompressionRecently) return null;
   if (!input.endsAt) return null;

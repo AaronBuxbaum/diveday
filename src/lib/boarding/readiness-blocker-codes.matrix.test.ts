@@ -12,6 +12,7 @@ import {
   waiverBatchLabelText,
 } from "@/i18n/today-labels";
 import { resolveCopy } from "@/lib/platform/copy";
+import { keysOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { blockerDestination, isWaiverCode } from "./blockers";
 import { aboardBlockerKind, type ReadinessBlockerParams } from "./readiness";
@@ -436,7 +437,7 @@ const MATRIX: Record<ReadinessBlockerCode, ReadinessBlockerRow> = {
   },
 };
 
-const CODES = Object.keys(MATRIX) as ReadinessBlockerCode[];
+const CODES = keysOf(MATRIX);
 
 const PARAMS: Partial<Record<ReadinessBlockerCode, ReadinessBlockerParams>> = {
   course_form_unsigned: { formTitle: "Dive form" },

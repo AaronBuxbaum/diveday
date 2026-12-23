@@ -194,7 +194,7 @@ describe("physician clearance", () => {
       // evaluation itself is stored against it. The URL is
       // deliberately absent: this mark travels to the boat manifest, and
       // opening the file is a permission-gated route.
-      clearance: { recordId: cleared().id, documentOnFile: false },
+      clearance: { recordId: cleared().id, documentOnFile: false, fromDiver: false },
       guardian: null,
     });
     // The date is the clearance, not the signature: that is the day the

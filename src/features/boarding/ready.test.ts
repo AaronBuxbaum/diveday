@@ -141,6 +141,7 @@ describe("getReadyPageData", () => {
     expect(released).not.toHaveProperty("canPay");
     expect(released.detail).not.toHaveProperty("readiness");
     expect(seatOwnerFacts(released)).toEqual({
+      personId: expect.any(String),
       rentalFit: null,
       welcomeOffer: { kind: "first_trip" },
       welcomeShared: false,

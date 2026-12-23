@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { SpecialtyCertification, WaiverRecord } from "@/db/schema";
+import type { SpecialtyCertification } from "@/db/schema";
 import { calculateReadiness } from "@/lib/boarding/readiness";
+import { aSpecialtyCertification } from "@/test/reviewed-cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { checkDrysuitCard } from "./drysuit-card";
 
 function specialty(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
-  return {
-    specialty: "drysuit",
-    status: "verified",
-    importedAt: null,
-    reviewedAt: null,
-    ...overrides,
-  } as SpecialtyCertification;
+  return aSpecialtyCertification({ specialty: "drysuit", status: "verified", ...overrides });
 }
 
 describe("checkDrysuitCard", () => {
@@ -64,9 +60,7 @@ describe("checkDrysuitCard", () => {
         minimumCertificationLevel: null,
         requiredSpecialties: [],
       }),
-      waiver: {
-        status: "completed",
-      } as WaiverRecord,
+      waiver: aWaiverRecord({ status: "completed" }),
       certifications: [],
       specialtyCertifications: [],
       paymentStatus: "paid",

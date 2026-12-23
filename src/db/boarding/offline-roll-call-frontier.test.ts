@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { offlineFrontierMatches } from "./offline-roll-call-frontier";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
@@ -15,9 +16,10 @@ const input = {
   captured: [root],
 };
 function executor(rows: unknown[]): DbExecutor {
-  return {
-    select: () => ({ from: () => ({ where: () => ({ limit: async () => rows }) }) }),
-  } as unknown as DbExecutor;
+  const select = () => ({ from: () => ({ where: () => ({ limit: async () => rows }) }) });
+  return new Proxy(EMPTY_DB, {
+    get: (target, property) => (property === "select" ? select : Reflect.get(target, property)),
+  });
 }
 function row(n: number, observed: string[]) {
   return {

@@ -1,6 +1,7 @@
 import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
+import { instance, text } from "@/test/narrow";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
 
@@ -21,19 +22,19 @@ import type { HandFill, Perspective } from "./plan";
 /** A booking confirmation from the caller's shop about shop A's booking, to shop A's diver. */
 function confirmation(perspective: Perspective): Notification {
   const { values } = perspective;
-  const now = values.now as Date;
+  const now = instance(values.now, Date);
   return {
     kind: "booking_confirmation",
-    bookingId: values.bookingId as string,
+    bookingId: text(values.bookingId),
     shopId: perspective.shop.id,
-    to: values.email as string,
+    to: text(values.email),
     locale: "en-US",
     diverName: "Swept",
     shopName: "Swept",
     tripTitle: "Swept",
     startsAt: now,
     endsAt: now,
-    timezone: values.timeZone as string,
+    timezone: text(values.timeZone),
   };
 }
 
@@ -46,15 +47,15 @@ const textDelivered: DepartureCallTexter = async () => ({
 /** The caller's shop texting shop A's blow-out seat. */
 function blowoutSeat(perspective: Perspective): unknown[] {
   const { values } = perspective;
-  const now = values.now as Date;
+  const now = instance(values.now, Date);
   const summary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
   return [
     textDelivered,
     summary,
     {
       shopId: perspective.shop.id,
-      blowoutDiverId: values.blowoutDiverId as string,
-      phone: values.phone as string,
+      blowoutDiverId: text(values.blowoutDiverId),
+      phone: text(values.phone),
       locale: "en-US",
       trip: { title: "Swept", startsAt: now },
       url: "https://example.com/swept",
@@ -131,6 +132,45 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
         tripId: p.values.tripId,
         personId: p.values.targetOwnerId,
         now: new Date(0),
+      },
+    ],
+  ],
+  [
+    "trips/trip-definition-edit.ts:hullRefusal",
+    (p) => [
+      p.shop.id,
+      { boatId: p.values.boatId, diveMode: "boat", startsAt: p.values.startsAt },
+      { capacity: 10_000 },
+    ],
+  ],
+  [
+    "trips/trip-definition-edit.ts:recordBoatSwap",
+    (p) => [
+      {
+        shopId: p.shop.id,
+        tripId: p.values.tripId,
+        before: { boatId: p.values.boatId, diveMode: "boat", startsAt: p.values.startsAt },
+        toBoatId: null,
+        toBoatName: null,
+        actorPersonId: p.values.actorPersonId,
+        changedAt: p.values.now,
+      },
+    ],
+  ],
+  [
+    "bookings/held-party.ts:partFromEarlierParty",
+    (p) => [p.shop.id, [p.values.reopenedLeadBookingId]],
+  ],
+  [
+    "safety/fly-safe-plan.ts:readUnconfirmedFlySafe",
+    (p) => [
+      {
+        shop: p.shop,
+        participantType: "diver",
+        detail: {
+          shop: { timezone: p.values.timeZone },
+          trip: { id: p.values.tripId, startsAt: p.values.startsAt },
+        },
       },
     ],
   ],

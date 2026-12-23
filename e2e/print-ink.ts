@@ -117,21 +117,18 @@ export async function printInkViolations(page: Page): Promise<InkViolation[]> {
         }
 
         const widths = (["Top", "Right", "Bottom", "Left"] as const).map((side) =>
-          style[`border${side}Style` as "borderTopStyle"] === "none"
+          style[`border${side}Style`] === "none"
             ? 0
-            : Number.parseFloat(style[`border${side}Width` as "borderTopWidth"]) || 0,
+            : Number.parseFloat(style[`border${side}Width`]) || 0,
         );
         // A hollow box (a checkbox, a marker ring) is the same line on all four sides.
         const outlined = widths.every((width) => width > 0 && width === widths[0]);
         for (const [index, side] of (["Top", "Right", "Bottom", "Left"] as const).entries()) {
           const width = widths[index] ?? 0;
           if (!(width > 0)) continue;
-          const color = parse(style[`border${side}Color` as "borderTopColor"]);
+          const color = parse(style[`border${side}Color`]);
           if (color && color[3] > 0 && !grey(color))
-            add(
-              element,
-              `coloured ${side.toLowerCase()} border ${style[`border${side}Color` as "borderTopColor"]}`,
-            );
+            add(element, `coloured ${side.toLowerCase()} border ${style[`border${side}Color`]}`);
           const allowed = own || critical ? outlineMax : outlined ? outlineMax : hairline;
           if (width > allowed)
             add(element, `${width}px ${side.toLowerCase()} border (a bar is a block of ink)`);

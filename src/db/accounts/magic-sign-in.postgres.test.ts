@@ -1,5 +1,6 @@
 import { Client } from "pg";
 import { expect, it } from "vitest";
+import { z } from "zod";
 import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -76,7 +77,9 @@ describePostgres("operator demo handoff integration", () => {
       const mint = async () => {
         const response = await fetch(endpoint, { method: "POST", headers });
         expect(response.status).toBe(200);
-        const result = (await response.json()) as { url: string; expiresAt: string };
+        const result = z
+          .object({ url: z.string(), expiresAt: z.string() })
+          .parse(await response.json());
         return new URL(result.url).pathname.split("/").pop() ?? "";
       };
       const first = await mint();

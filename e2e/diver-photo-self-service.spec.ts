@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 
 const t = diverTranslator("en-US");
@@ -8,7 +9,7 @@ test("a delivered readiness link offers a photo while the booking redirect does 
   page,
   privateShop,
 }) => {
-  const links = privateShop.values.diverPhotoReadiness as { delivered: string; redirect: string };
+  const links = factValue(privateShop.values, "diverPhotoReadiness");
   const heading = page.getByRole("heading", { name: t("ready.ownPhoto.heading") });
   await page.goto(`/ready/${links.delivered}`);
   await expect(heading).toBeVisible();

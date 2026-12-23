@@ -96,8 +96,8 @@ const deep = {
 function rowsFor(roster: RosterEntry[], readinessById: Record<string, ReadinessRow>) {
   return {
     roster,
-    readinessByBooking: new Map(Object.entries(readinessById)) as ReadinessByBooking,
-    waiverByBooking: new Map(roster.map(({ booking }) => [booking.id, signed])) as WaiverByBooking,
+    readinessByBooking: new Map(Object.entries(readinessById)),
+    waiverByBooking: new Map(roster.map(({ booking }) => [booking.id, signed])),
   };
 }
 
@@ -445,7 +445,7 @@ describe("groupRoster", () => {
   });
 
   it("holds an unpaid seat open only when the departure takes payment", () => {
-    const unpaid = { ...readiness("ready"), paymentStatus: "unpaid" } as ReadinessRow;
+    const unpaid: ReadinessRow = { ...readiness("ready"), paymentStatus: "unpaid" };
     const rows = rowsFor([seat("a")], { a: unpaid });
     const free = groupRoster({
       t,

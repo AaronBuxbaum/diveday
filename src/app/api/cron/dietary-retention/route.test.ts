@@ -16,6 +16,7 @@ import {
   drainExpiredClaudeCallContent,
   drainExpiredDietaryNotes,
 } from "@/features/records/retention/store";
+import { instance } from "@/test/narrow";
 import { GET, maxDuration } from "./route";
 
 const secret = "dietary-cron-test-secret";
@@ -167,7 +168,7 @@ describe("daily dietary retention outcomes", () => {
       expect.objectContaining({ event: "cron_dietary_retention.scan_failed" }),
     ]);
     // Sentry still learns the error class, as a fresh error that cannot carry the text.
-    const reported = vi.mocked(Sentry.captureException).mock.calls[0]?.[0] as Error;
+    const reported = instance(vi.mocked(Sentry.captureException).mock.calls[0]?.[0], Error);
     expect(reported.message).toBe("dietary_retention_Error");
     expect(Sentry.captureCheckIn).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "error" }),

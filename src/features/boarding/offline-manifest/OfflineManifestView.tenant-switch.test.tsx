@@ -768,7 +768,7 @@ it("quarantines a selected roster through failed verification, then scopes it af
           occurredAt: new Date(FROZEN_MS).toISOString(),
           note: null,
           syncStatus: "pending",
-        } as OfflineManifestEnvelope["events"][number],
+        },
       ],
     },
   );

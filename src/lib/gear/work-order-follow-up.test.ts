@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { CalendarDate } from "@/lib/time/calendar-date";
 import {
   billLinesForWorkOrder,
   customerGearDueDates,
@@ -12,7 +11,7 @@ import {
   workOrderIsUncollected,
 } from "./work-order-follow-up";
 
-const today = "2026-10-08" as CalendarDate;
+const today = "2026-10-08";
 
 const NO_DATES = { serviceDueOn: null, inspectionDueOn: null, hydroDueOn: null };
 
@@ -57,16 +56,16 @@ describe("customerGearDueDates", () => {
 describe("serviceReminderIsDue", () => {
   it("is due from a month ahead through the due date itself", () => {
     expect(SERVICE_REMINDER_LEAD_DAYS).toBe(30);
-    expect(serviceReminderIsDue("2026-11-07" as CalendarDate, today)).toBe(true);
-    expect(serviceReminderIsDue("2026-10-08" as CalendarDate, today)).toBe(true);
+    expect(serviceReminderIsDue("2026-11-07", today)).toBe(true);
+    expect(serviceReminderIsDue("2026-10-08", today)).toBe(true);
   });
 
   it("waits while the date is more than a month out", () => {
-    expect(serviceReminderIsDue("2026-11-08" as CalendarDate, today)).toBe(false);
+    expect(serviceReminderIsDue("2026-11-08", today)).toBe(false);
   });
 
   it("never reminds about a date already gone", () => {
-    expect(serviceReminderIsDue("2026-10-07" as CalendarDate, today)).toBe(false);
+    expect(serviceReminderIsDue("2026-10-07", today)).toBe(false);
   });
 });
 

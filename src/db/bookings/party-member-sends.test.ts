@@ -23,7 +23,9 @@ import { createBookingParty } from "./bookings";
  * signs the release on their own link, or the desk does with a guardian there.
  */
 
-const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
+const { sesSend } = vi.hoisted(() => ({
+  sesSend: vi.fn<(command: SendEmailCommand) => Promise<{ MessageId: string }>>(),
+}));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-sesv2")>();
   return {
@@ -56,7 +58,7 @@ function configureMail() {
 /** Every mail to `to` so far, as text. */
 function mailTo(to: string): string[] {
   return sesSend.mock.calls.flatMap(([command]) => {
-    const input = (command as SendEmailCommand).input;
+    const input = command.input;
     if (input.Destination?.ToAddresses?.[0] !== to) return [];
     const content = input.Content?.Simple?.Body;
     return [`${content?.Text?.Data ?? ""}${content?.Html?.Data ?? ""}`];

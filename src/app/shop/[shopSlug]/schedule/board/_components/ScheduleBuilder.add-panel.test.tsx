@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
 import { navigateTo, router } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { ScheduleBuilder, type ScheduleBuilderContext } from "./ScheduleBuilder";
 import {
@@ -112,11 +113,14 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
     });
     const { container } = renderBuilder();
 
-    const courseSelect = (await vi.waitFor(() => {
-      const select = container.querySelector('select[name="courseId"]');
-      if (!select) throw new Error("course selector is not mounted yet");
-      return select;
-    })) as HTMLSelectElement;
+    const courseSelect = instance(
+      await vi.waitFor(() => {
+        const select = container.querySelector('select[name="courseId"]');
+        if (!select) throw new Error("course selector is not mounted yet");
+        return select;
+      }),
+      HTMLSelectElement,
+    );
 
     // The box lives in the disclosed half of the panel, beside the course picker it now depends on.
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));
@@ -124,7 +128,7 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
     const selfGuided = () => container.querySelector('input[name="selfGuided"]');
     // Offered on a fun dive, which is what the panel opens as.
     expect(selfGuided()).not.toBeNull();
-    expect((selfGuided() as HTMLInputElement).disabled).toBe(false);
+    expect(instance(selfGuided(), HTMLInputElement).disabled).toBe(false);
     expect(selfGuided()?.closest(".hidden")).toBeNull();
 
     await userEvent.selectOptions(courseSelect, "padi-ow");
@@ -132,13 +136,13 @@ describe("ScheduleBuilder add panel: price, and options fetched on open", () => 
     // submits the checkbox it contains, so hiding without disabling would
     // leave the value posted and only the explanation missing.
     expect(selfGuided()?.closest(".hidden")).not.toBeNull();
-    expect((selfGuided() as HTMLInputElement).disabled).toBe(true);
+    expect(instance(selfGuided(), HTMLInputElement).disabled).toBe(true);
 
     // And back, because clearing the course makes the departure a fun dive
     // again — the rule is about course sessions, not about the mark.
     await userEvent.selectOptions(courseSelect, "");
     expect(selfGuided()?.closest(".hidden")).toBeNull();
-    expect((selfGuided() as HTMLInputElement).disabled).toBe(false);
+    expect(instance(selfGuided(), HTMLInputElement).disabled).toBe(false);
   });
 });
 
@@ -196,7 +200,7 @@ describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
   it("describes the site select with the tide, and dive one's once the form is expanded", async () => {
     const { container } = renderBuilder();
     await screen.findByRole("option", { name: "Molasses Reef" });
-    const site = container.querySelector('select[name="diveSiteId"]') as HTMLSelectElement;
+    const site = instance(container.querySelector('select[name="diveSiteId"]'), HTMLSelectElement);
     // Nothing picked, nothing to say: no description, and nothing asked.
     expect(site.getAttribute("aria-describedby")).toBeNull();
     expect(loadTideWindow).not.toHaveBeenCalled();
@@ -209,7 +213,7 @@ describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
     // The select is also how the effect reaches its form: any change there
     // (the "when" is uncontrolled boxes) asks again.
     const asked = loadTideWindow.mock.calls.length;
-    fireEvent.change(site.form as HTMLFormElement);
+    fireEvent.change(instance(site.form, HTMLFormElement));
     expect(loadTideWindow).toHaveBeenCalledTimes(asked + 1);
 
     // Expanded, the day's site is dive one's select, so the line goes with it.

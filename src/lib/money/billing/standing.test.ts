@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   type BillingStandingInput,
   type BillingStatus,
@@ -166,8 +167,8 @@ describe("isInGoodStanding", () => {
     past_due: false,
     canceled: false,
   };
-  it.each(Object.entries(expected))("%s → %s", (status, good) => {
-    expect(isInGoodStanding(status as BillingStatus)).toBe(good);
+  it.each(keysOf(expected))("%s", (status) => {
+    expect(isInGoodStanding(status)).toBe(expected[status]);
   });
 });
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
 import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
-import { record, text } from "@/test/narrow";
-import { AGENCY_CHECKS, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
+import { callable } from "@/test/callable";
+import { extensionAgencyPages, loadExtensionScripts } from "@/test/extension-scripts";
+import { record } from "@/test/narrow";
+import { AGENCY_CHECKS, isCheckableAgency, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
 import {
   CHECK_REQUEST_TYPE,
   CHECK_RESULT_TYPE,
@@ -28,15 +31,11 @@ import {
  * so it keeps its own copy of the wire format and the agency addresses. These
  * hold the two copies together.
  */
-/** The extension's scripts are classic scripts, not modules: loading one sets its globals. */
-async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
-}
-await loadExtensionScript("protocol.js");
-await loadExtensionScript("agencies.js");
-const extension = (globalThis as unknown as { DiveDayCertCheck: Record<string, unknown> })
-  .DiveDayCertCheck;
+const extension = await loadExtensionScripts("protocol.js", "agencies.js");
+const elearning = extensionAgencyPages(extension.ELEARNING);
 const manifest = (await import("../../../extension/manifest.json")).default;
+
+const phaseLog = z.array(z.tuple([z.number(), z.string()]));
 
 describe("the extension's copy of the protocol", () => {
   it("names every message and marker the way the app does", () => {
@@ -60,7 +59,7 @@ describe("the extension's copy of the protocol", () => {
 
   it("names an icon at each size the stores ask for, each a PNG of that size", async () => {
     const { readFileSync } = await import("node:fs");
-    const icons = (manifest as { icons?: Record<string, string> }).icons ?? {};
+    const { icons } = manifest;
     expect(Object.keys(icons).sort()).toEqual(["128", "16", "48"]);
     for (const [size, file] of Object.entries(icons)) {
       const png = readFileSync(new URL(`../../../extension/${file}`, import.meta.url));
@@ -145,11 +144,8 @@ describe("the extension's copy of the protocol", () => {
     };
     vm.createContext(worker);
     vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const landedOnSignIn = worker.landedOnSignIn as (
-      tabId: number,
-      spec: unknown,
-    ) => Promise<boolean>;
-    const padi = (worker.DiveDayCertCheck as { AGENCIES: Record<string, unknown> }).AGENCIES.padi;
+    const landedOnSignIn = callable(worker.landedOnSignIn);
+    const { padi } = extensionAgencyPages(record(worker.DiveDayCertCheck).AGENCIES);
     const cases: [string, boolean][] = [
       ["https://pro.padi.com/divechek", false],
       ["https://pros.padi.com/divechek", false],
@@ -324,16 +320,10 @@ describe("the extension's copy of the protocol", () => {
     };
     vm.createContext(worker);
     vm.runInContext(source("background.js"), worker, { filename: "background.js" });
-    const pages = (
-      worker.DiveDayCertCheck as {
-        AGENCIES: Record<string, unknown>;
-        ELEARNING: Record<string, unknown>;
-      }
-    )[options.elearning ? "ELEARNING" : "AGENCIES"];
-    const check = worker.check as (
-      query: unknown,
-      pages: unknown,
-    ) => Promise<{ ok: boolean; reason?: string; pageText?: string }>;
+    const pages = record(
+      record(worker.DiveDayCertCheck)[options.elearning ? "ELEARNING" : "AGENCIES"],
+    );
+    const check = callable(worker.check);
     const query = {
       agency: options.agency,
       firstName: "Lena",
@@ -341,18 +331,15 @@ describe("the extension's copy of the protocol", () => {
       birthDate: "1990-04-12",
       cardNumber: "123",
     };
-    const openSsiManual = worker.openSsiManual as (
-      query: unknown,
-      from: unknown,
-    ) => Promise<{ ok: boolean; reason?: string }>;
-    const openProcessing = worker.openProcessing as typeof openSsiManual;
+    const openSsiManual = callable(worker.openSsiManual);
+    const openProcessing = callable(worker.openProcessing);
     const reply = options.processing
       ? await openProcessing(query, options.from ?? null)
       : options.manual
         ? await openSsiManual(query, options.from ?? null)
         : await check(query, pages);
     return {
-      reply,
+      reply: record(reply),
       createdIn: () => createdIn,
       windowsOpened,
       chromeCalls,
@@ -367,8 +354,8 @@ describe("the extension's copy of the protocol", () => {
       active: () => active,
       fills: () => fills,
       elapsed: () => clock - 1_000_000,
-      phases: () => worker.DiveDayCheckPhases as [number, string][],
-      record: worker.phase as (name: string) => void,
+      phases: () => phaseLog.parse(worker.DiveDayCheckPhases),
+      recordPhase: callable(worker.phase),
     };
   }
 
@@ -436,10 +423,10 @@ describe("the extension's copy of the protocol", () => {
   });
 
   it("processes with the agencies the app offers, each on a site the manifest names", () => {
-    const processing = record(extension.PROCESSING);
-    expect(Object.keys(processing).sort()).toEqual([...PROCESSING_AGENCIES].sort());
-    for (const site of Object.values(processing)) {
-      expect(manifest.host_permissions).toContain(`${new URL(text(record(site).url)).origin}/*`);
+    const PROCESSING = extensionAgencyPages(extension.PROCESSING);
+    expect(Object.keys(PROCESSING).sort()).toEqual([...PROCESSING_AGENCIES].sort());
+    for (const { url } of Object.values(PROCESSING)) {
+      expect(manifest.host_permissions).toContain(`${new URL(url).origin}/*`);
     }
   });
 
@@ -541,7 +528,7 @@ describe("the extension's copy of the protocol", () => {
 
   /** Where a stalled lookup stopped, by fixed phase names and times, and nothing of the diver. */
   it("records each lookup's phases by name and time only, and keeps a bounded number", async () => {
-    const { phases, record } = await workerCheck({
+    const { phases, recordPhase } = await workerCheck({
       agency: "naui",
       before: "https://www.naui.org/services/verify-diver-certification/",
       after: "https://www.naui.org/services/verify-diver-certification/?diver_name=Lena",
@@ -565,7 +552,7 @@ describe("the extension's copy of the protocol", () => {
       expect(name).not.toMatch(/Lena|Ortiz|123|1990|naui/);
     }
     // A worker that lives through many lookups keeps only the latest phases.
-    for (let index = 0; index < 500; index += 1) record(`run:readAgencyPage`);
+    for (let index = 0; index < 500; index += 1) recordPhase(`run:readAgencyPage`);
     expect(phases()).toHaveLength(200);
   });
 
@@ -747,7 +734,9 @@ describe("the extension's copy of the protocol", () => {
 });
 
 describe("the extension's agencies", () => {
-  const agencies = extension.AGENCIES as Record<string, { url: string; signIn?: boolean }>;
+  const agencies = extensionAgencyPages(extension.AGENCIES);
+  const publishedPage = (agency: string) =>
+    isCheckableAgency(agency) ? AGENCY_VERIFICATION_PAGES[agency] : undefined;
 
   it("checks exactly the agencies the app offers a check for", () => {
     expect(Object.keys(agencies).sort()).toEqual(Object.keys(AGENCY_CHECKS).sort());
@@ -755,7 +744,7 @@ describe("the extension's agencies", () => {
 
   it("opens the same page the app links to, and may read nothing else", () => {
     for (const [agency, spec] of Object.entries(agencies)) {
-      const page = AGENCY_VERIFICATION_PAGES[agency as keyof typeof AGENCY_VERIFICATION_PAGES];
+      const page = publishedPage(agency);
       expect(spec.url).toBe(page?.checkUrl ?? page?.url);
       expect(new URL(spec.url).protocol).toBe("https:");
       expect(new URL(spec.url).search).toBe("");
@@ -765,10 +754,7 @@ describe("the extension's agencies", () => {
   });
 
   it("asks for no host it does not open or may be sent to", () => {
-    const pages = [
-      ...Object.values(agencies),
-      ...Object.values(extension.ELEARNING as Record<string, { url: string; origins?: string[] }>),
-    ] as { url: string; origins?: string[] }[];
+    const pages = [...Object.values(agencies), ...Object.values(elearning)];
     const origins = new Set(pages.flatMap((a) => [new URL(a.url).origin, ...(a.origins ?? [])]));
     expect(manifest.host_permissions.slice().sort()).toEqual(
       [...origins].map((origin) => `${origin}/*`).sort(),
@@ -776,17 +762,13 @@ describe("the extension's agencies", () => {
   });
 
   it("opens PADI on pro.padi.com, the host PADI's own pages send pros to", () => {
-    const elearning = extension.ELEARNING as Record<string, { url: string }>;
     expect(new URL(agencies.padi?.url ?? "").origin).toBe("https://pro.padi.com");
     expect(new URL(elearning.padi?.url ?? "").origin).toBe("https://pro.padi.com");
     expect(new URL(AGENCY_VERIFICATION_PAGES.padi?.url ?? "").origin).toBe("https://pro.padi.com");
   });
 
   it("reads PADI on both its hosts, so a staffer sent from one to the other is still signed in", () => {
-    const padi = [agencies.padi, (extension.ELEARNING as Record<string, { url: string }>).padi] as (
-      | { url: string; origins?: string[] }
-      | undefined
-    )[];
+    const padi = [agencies.padi, elearning.padi];
     for (const spec of padi) {
       expect(spec?.origins).toEqual(["https://pro.padi.com", "https://pros.padi.com"]);
     }
@@ -795,7 +777,6 @@ describe("the extension's agencies", () => {
   });
 
   it("reads eLearning only for the agencies the app checks it for", () => {
-    const elearning = extension.ELEARNING as Record<string, { url: string }>;
     expect(Object.keys(elearning).sort()).toEqual([...ELEARNING_AGENCIES].sort());
     for (const spec of Object.values(elearning)) {
       expect(manifest.host_permissions).toContain(`${new URL(spec.url).origin}/*`);
@@ -804,16 +785,15 @@ describe("the extension's agencies", () => {
 
   it("holds every lookup behind a member sign-in to the signed-in rules, and only those", () => {
     for (const [agency, spec] of Object.entries(agencies)) {
-      const page = AGENCY_VERIFICATION_PAGES[agency as keyof typeof AGENCY_VERIFICATION_PAGES];
+      const page = publishedPage(agency);
       expect(spec.signIn === true, agency).toBe(page?.kind === "member_sign_in");
     }
-    for (const spec of Object.values(extension.ELEARNING as Record<string, { signIn?: boolean }>)) {
+    for (const spec of Object.values(elearning)) {
       expect(spec.signIn).toBe(true);
     }
   });
 
   it("checks PADI's DiveChek on the Pros' Site the eLearning check reads", () => {
-    const elearning = extension.ELEARNING as Record<string, { url: string }>;
     expect(new URL(agencies.padi?.url ?? "").origin).toBe(
       new URL(elearning.padi?.url ?? "").origin,
     );

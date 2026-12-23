@@ -27,7 +27,7 @@ function tempDataDir() {
 }
 
 afterEach(() => {
-  while (dirs.length) rmSync(dirs.pop() as string, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 describe("openLocalDb", () => {

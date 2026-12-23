@@ -2,22 +2,25 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDiverProfile } from "@/test/diver-profile";
+import { aShop } from "@/test/shop";
+import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { BookActivity } from "./BookActivity";
-import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
+import type { UpcomingTrip } from "./shared";
 
 vi.mock("@/app/actions/seat-diver", () => ({ seatExistingDiverAction: vi.fn() }));
 afterEach(cleanup);
 
 const personId = "00000000-0000-4000-8000-000000000001";
-const diver = { person: { email: "diver@example.test" } } as DiverProfile;
-const shop = { timezone: "America/New_York" } as Shop;
+const diver = aDiverProfile({ person: { email: "diver@example.test" } });
+const shop = aShop({ timezone: "America/New_York" });
 const t = staffTranslator("en-US");
-const trip = {
+const trip = anUpcomingTrip({
   id: "00000000-0000-4000-8000-000000000002",
   startsAt: new Date("2031-01-01T23:00:00Z"),
   title: "Later reef",
   course: null,
-} as UpcomingTrip;
+});
 
 function picker(page = 1, upcoming: UpcomingTrip[] = [trip], pageCount = 2) {
   return render(
