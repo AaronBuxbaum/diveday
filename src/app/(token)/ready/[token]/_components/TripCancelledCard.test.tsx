@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
 import { aLiveReadyPage } from "@/test/ready-page";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { TripCancelledCard } from "./TripCancelledCard";
 
 vi.mock("./CarriedPreparation", () => ({ CarriedPreparation: () => <p>carried</p> }));
@@ -15,7 +16,7 @@ vi.mock("@/components/SubmitButton", () => ({
 }));
 
 const t = diverTranslator("en-US");
-const DB = {} as Awaited<ReturnType<typeof getDb>>;
+const DB = EMPTY_DB;
 const DATA = aLiveReadyPage({
   detail: { shop: { name: "Blue Mantis Divers", timezone: "America/New_York" } },
   shop: { slug: "blue-mantis", contactEmail: "hi@example.com", contactPhone: null },

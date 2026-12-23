@@ -1,4 +1,5 @@
 import { and, eq, gt, isNull, ne } from "drizzle-orm";
+import { instance } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -82,7 +83,7 @@ async function declare(token: string): Promise<string> {
   try {
     await declareNoCertificationFromReady(token);
   } catch (error) {
-    return (error as Error).message.replace("REDIRECT:", "");
+    return instance(error, Error).message.replace("REDIRECT:", "");
   }
   throw new Error("expected a redirect");
 }
@@ -162,7 +163,7 @@ describe("showCertificationAtCheckInFromReady", () => {
     try {
       await showCertificationAtCheckInFromReady(token, form);
     } catch (error) {
-      return (error as Error).message.replace("REDIRECT:", "");
+      return instance(error, Error).message.replace("REDIRECT:", "");
     }
     throw new Error("expected a redirect");
   }

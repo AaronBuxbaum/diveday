@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { EMPTY_DB as db } from "@/test/sentinel-db";
+import { elementsOf } from "@/test/server-tree";
 
 vi.mock("@/features/trips/series-next", () => ({
   nextPublicTripInSeries: vi.fn(async () => null),
@@ -30,16 +32,7 @@ describe("cancelledNotice", () => {
   /** Issue #2979: the card a cancel lands on takes the phone's saved copy with it. */
   it("carries the step that forgets the phone's saved copy", async () => {
     const notice = await cancelledNotice(db, input(null));
-    const found: unknown[] = [];
-    const walk = (node: unknown) => {
-      if (!node || typeof node !== "object") return;
-      const element = node as { type?: unknown; props?: { children?: unknown } };
-      if (element.type === ForgetReadyCopy) found.push(element);
-      const children = element.props?.children;
-      for (const child of Array.isArray(children) ? children : [children]) walk(child);
-    };
-    walk(notice);
-    expect(found).toHaveLength(1);
+    expect(elementsOf(notice, ForgetReadyCopy)).toHaveLength(1);
   });
 
   it("says the seat was released when nothing was paid", async () => {

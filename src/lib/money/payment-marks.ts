@@ -1,5 +1,6 @@
 import type { OrderCollection } from "@/db/schema";
 import { readTypedMoney } from "@/lib/people/forgiving-fields";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { uuidParam } from "@/lib/platform/uuid";
 import { majorToMinor } from "./money";
 
@@ -22,7 +23,7 @@ export const HAND_MARK_STATUSES = ["unpaid", "deposit_paid", "paid", "waived", "
 export type HandMarkStatus = (typeof HAND_MARK_STATUSES)[number];
 
 export function isHandMarkStatus(status: string): status is HandMarkStatus {
-  return (HAND_MARK_STATUSES as readonly string[]).includes(status);
+  return isOneOf(HAND_MARK_STATUSES, status);
 }
 
 /** The statuses a hand mark can attach money to. */
@@ -39,7 +40,7 @@ export type ManualPaymentMarkReading =
   | { kind: "invalid"; field: "amount" | "method" };
 
 function isManualPaymentMethod(value: unknown): value is ManualPaymentMethodCode {
-  return (MANUAL_PAYMENT_METHODS as readonly unknown[]).includes(value);
+  return isOneOf(MANUAL_PAYMENT_METHODS, value);
 }
 
 /**

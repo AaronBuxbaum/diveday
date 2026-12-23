@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { aLiveReadyPage } from "@/test/ready-page";
 import { ReadyFitForm } from "./ReadyFitForm";
 
-const seen = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
+const seen = vi.hoisted((): { props: Record<string, unknown> | null } => ({ props: null }));
 
 vi.mock("../gear-actions", () => ({ saveFitFromReady: async () => {} }));
 vi.mock("@/app/s/[shopSlug]/trips/[id]/_components/RentalFitForm", () => ({

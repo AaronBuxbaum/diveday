@@ -261,7 +261,6 @@
   "scripts/lint-rules/typedCross.test.mjs": 2811,
   "scripts/lint-rules/uiPrimitives.test.mjs": 5164,
   "scripts/lint-rules/unfilteredTable.test.mjs": 1483,
-  "scripts/lint-rules/unknownCast.test.mjs": 3671,
   "scripts/lint-rules/visualFilter.test.mjs": 1072,
   "scripts/lint-rules/waiverWrite.test.mjs": 3371,
   "scripts/locale-placeholders.test.mjs": 73,
