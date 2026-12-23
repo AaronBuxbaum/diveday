@@ -7,6 +7,7 @@ describe("drillOrigin", () => {
     "https://www.dive.day",
     "https://WWW.DIVE.DAY",
     "https://www.dive.day.",
+    "https://dive.day..",
     "https://shop.dive.day/",
   ])("refuses the live host %s", (url) => {
     expect(() => drillOrigin(url)).toThrow("live DiveDay host");

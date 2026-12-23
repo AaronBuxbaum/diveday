@@ -27,7 +27,7 @@ A pass does not lift the production stop in `docs/engineering/backup-and-restore
 3. Run 02. Deploy the scheduler with `drillState=ENABLED`. After a firing, run 02 again: `newest_check` must have advanced, with a matching `drill_schedule_fired` and a `cron_dispatch` status 200 in the Lambda log. Nobody may invoke the Lambda or route by hand.
 4. Record G0 and the restore point. Edit the end time on A in the staff form, save the offline copy, go offline and queue the mark. Run 02.
 5. Create the restored branch from that point. Confirm its endpoint ID in the Neon console, connect to that endpoint, and run `update drill.marker set branch = 'B';`. Run 02 on both: the original must still say A.
-6. In-flight test: open 05 on the original branch, wait for a waiting writer, then run 03 with `expect_branch=A` within 60 seconds. Type `ROLLBACK;` in the 05 window. `newest_check` must not have moved.
+6. In-flight test: open 05 on the original branch and, once it says "Holding", run 02 for a fresh `newest_check`. Wait for a waiting writer, then run 03 with `expect_branch=A` within 60 seconds. Type `ROLLBACK;` in the 05 window. `newest_check` must still match that reading.
 7. Run 03 on the restored branch with `expect_branch=B`.
 8. Redeploy the scheduler with `drillState=DISABLED` and `drillStopLambda=true`. Wait at least 465 seconds (120 queued + 345 running) and check the log is quiet.
 9. Probe A's immutable URL, pooled and direct logins as A, and a rollback to A. Each must fail **at the database login** (a Vercel 401 is not evidence). Run 02 on both branches: no change.

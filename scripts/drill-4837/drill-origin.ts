@@ -9,7 +9,7 @@ export function drillOrigin(raw: string): string {
   if (url.pathname !== "/" || url.search || url.hash) {
     throw new Error("drill: drillOrigin must have no path, query or fragment.");
   }
-  const host = url.hostname.replace(/\.$/, "");
+  const host = url.hostname.replace(/\.+$/, "");
   if (host === LIVE_DOMAIN || host.endsWith(`.${LIVE_DOMAIN}`)) {
     throw new Error("drill: drillOrigin is a live DiveDay host. Refusing.");
   }
