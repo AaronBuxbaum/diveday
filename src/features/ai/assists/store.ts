@@ -1,7 +1,8 @@
-import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, gte, lt, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
+import { asInteger } from "@/db/platform/sql-values";
 import { claudeDemoSpend, claudeUsage, shops } from "@/db/schema/index";
 import {
   type AssistDarkReason,
@@ -118,7 +119,7 @@ export async function shopClaudeSpendMicroUsd(
 ): Promise<number> {
   const { start, end } = allowanceMonth(now, timeZone);
   const [row] = await db
-    .select({ total: sql<string | null>`sum(${claudeUsage.costMicroUsd})` })
+    .select({ total: sql`sum(${claudeUsage.costMicroUsd})`.mapWith(asInteger).nullable() })
     .from(claudeUsage)
     .where(
       and(
@@ -127,7 +128,7 @@ export async function shopClaudeSpendMicroUsd(
         lt(claudeUsage.createdAt, end),
       ),
     );
-  return Number(row?.total ?? 0);
+  return row?.total ?? 0;
 }
 
 /**
@@ -137,10 +138,10 @@ export async function shopClaudeSpendMicroUsd(
  */
 export async function claudeSpendUsdBetween(db: AppDb, start: Date, end: Date): Promise<number> {
   const [row] = await db
-    .select({ total: sql<string | null>`sum(${claudeUsage.costMicroUsd})` })
+    .select({ total: sql`sum(${claudeUsage.costMicroUsd})`.mapWith(asInteger).nullable() })
     .from(claudeUsage)
     .where(and(gte(claudeUsage.createdAt, start), lt(claudeUsage.createdAt, end)));
-  return Number(row?.total ?? 0) / 1_000_000;
+  return (row?.total ?? 0) / 1_000_000;
 }
 
 /** The demo ledger's key for the UTC month holding `now`: `YYYY-MM-01`. */
@@ -417,7 +418,7 @@ async function reserveClaudeCall(
         }
       }
       const [month] = await tx
-        .select({ total: sql<string | null>`sum(${claudeUsage.costMicroUsd})` })
+        .select({ total: sql`sum(${claudeUsage.costMicroUsd})`.mapWith(asInteger).nullable() })
         .from(claudeUsage)
         .where(
           and(
@@ -427,7 +428,7 @@ async function reserveClaudeCall(
           ),
         );
       const [flying] = await tx
-        .select({ count: sql<number>`count(*)::int` })
+        .select({ count: count() })
         .from(claudeUsage)
         .where(
           and(
@@ -436,8 +437,8 @@ async function reserveClaudeCall(
             gt(claudeUsage.createdAt, new Date(input.now.getTime() - IN_FLIGHT_WINDOW_MS)),
           ),
         );
-      const spent = Number(month?.total ?? 0);
-      if (!Number.isFinite(spent) || spent + input.reserve > capMicroUsd) return null;
+      const spent = month?.total ?? 0;
+      if (spent + input.reserve > capMicroUsd) return null;
       if ((flying?.count ?? 0) >= MAX_CALLS_IN_FLIGHT) return null;
       const [row] = await tx
         .insert(claudeUsage)

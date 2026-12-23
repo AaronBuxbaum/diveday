@@ -586,6 +586,10 @@
       "plugins": ["./scripts/lint-rules/unknownCast.grit"]
     },
     {
+      "includes": ["src/**/*.ts", "src/**/*.tsx"],
+      "plugins": ["./scripts/lint-rules/rawSqlType.grit"]
+    },
+    {
       "includes": [
         "src/app/**/*.ts",
         "src/app/**/*.tsx",

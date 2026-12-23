@@ -1,5 +1,6 @@
-import { and, eq, gte, like, lt, sql } from "drizzle-orm";
+import { and, count, eq, gte, like, lt, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { assistResults } from "@/db/schema/index";
 import { recordAssistResult } from "./assist-results";
 
@@ -68,7 +69,7 @@ export async function countDraftUses(
   range: { startsAt: Date; endsAt: Date },
 ): Promise<DraftUseCounts> {
   const rows = await db
-    .select({ use: sql<string>`${assistResults.value}->>'use'`, count: sql<number>`count(*)::int` })
+    .select({ use: sql`${assistResults.value}->>'use'`.mapWith(asText).nullable(), count: count() })
     .from(assistResults)
     .where(
       and(

@@ -1,5 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asInteger } from "@/db/platform/sql-values";
 import { bookings, tripRequirements, trips, waiverRecords, waiverTemplates } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
@@ -40,11 +41,13 @@ export async function joinWaiverOwed(
       endsAt: trips.endsAt,
       requiresWaiver: tripRequirements.requiresWaiver,
       own: WAIVER_STATE_COLUMNS,
-      currentGeneration: sql<number | null>`(
+      currentGeneration: sql`(
         select ${waiverTemplates.materialGeneration} from ${waiverTemplates}
         where ${and(eq(waiverTemplates.shopId, shopId), isNull(waiverTemplates.deletedAt))}
         order by ${desc(waiverTemplates.version)} limit 1
-      )`,
+      )`
+        .mapWith(asInteger)
+        .nullable(),
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))

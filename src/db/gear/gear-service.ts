@@ -2,9 +2,11 @@
  * Gear: service events and the clocks they set. Imported through the `./gear`
  * barrel.
  */
+
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import { asCalendarDate, asInteger } from "@/db/platform/sql-values";
 import {
   bookings,
   gearItems,
@@ -221,7 +223,9 @@ async function completedDivesByUnit(
   const rows = await db
     .select({
       gearItemId: gearReservations.gearItemId,
-      tripDate: sql<CalendarDate>`(${trips.startsAt} at time zone ${shops.timezone})::date::text`,
+      tripDate: sql`(${trips.startsAt} at time zone ${shops.timezone})::date::text`.mapWith(
+        asCalendarDate,
+      ),
       plannedDives: trips.plannedDives,
     })
     .from(gearReservations)
@@ -240,7 +244,7 @@ async function completedDivesByUnit(
     .select({
       gearItemId: gearReservations.gearItemId,
       tripDate: gearReservations.reservedFrom,
-      plannedDives: sql<number>`${gearReservations.divesLogged}`,
+      plannedDives: sql`${gearReservations.divesLogged}`.mapWith(asInteger),
     })
     .from(gearReservations)
     .where(

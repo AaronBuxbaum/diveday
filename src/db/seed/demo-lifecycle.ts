@@ -10,6 +10,7 @@ import {
   DEMO_PRIVATE_PHOTO_CLEANUP_REQUIRED,
 } from "@/db/demo/private-photo-demo-guard";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
+import { asInstant } from "@/db/platform/sql-values";
 import {
   accountSessions,
   authVerifications,
@@ -77,7 +78,9 @@ export async function deleteDemoShopCascade(db: DbExecutor, shopId: string): Pro
  * shop used inside the window always still has the row that says so.
  */
 function demoLastActiveAt() {
-  return sql<Date>`greatest(${shops.createdAt}, coalesce((select max(${accountSessions.lastHumanActivityAt}) from ${accountSessions} where ${accountSessions.shopId} = ${shops.id}), ${shops.createdAt}))`;
+  return sql`greatest(${shops.createdAt}, coalesce((select max(${accountSessions.lastHumanActivityAt}) from ${accountSessions} where ${accountSessions.shopId} = ${shops.id}), ${shops.createdAt}))`.mapWith(
+    asInstant,
+  );
 }
 
 /**

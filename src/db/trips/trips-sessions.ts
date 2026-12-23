@@ -1,5 +1,6 @@
 import { and, asc, count, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { asInstant, asInteger } from "@/db/platform/sql-values";
 import { bookings, diveSites, tripsWithDeleted } from "@/db/schema";
 import { sellableSeats } from "@/lib/safety/boat-safety";
 import { nowDate } from "@/lib/time/clock";
@@ -111,7 +112,7 @@ export async function nextSessionStartByCourse(
   const rows = await db
     .select({
       courseId: tripsWithDeleted.courseId,
-      startsAt: sql<Date>`min(${tripsWithDeleted.startsAt})`,
+      startsAt: sql`min(${tripsWithDeleted.startsAt})`.mapWith(asInstant),
     })
     .from(tripsWithDeleted)
     .where(
@@ -127,7 +128,7 @@ export async function nextSessionStartByCourse(
     )
     .groupBy(tripsWithDeleted.courseId);
   return new Map(
-    rows.flatMap((row) => (row.courseId ? [[row.courseId, new Date(row.startsAt)] as const] : [])),
+    rows.flatMap((row) => (row.courseId ? [[row.courseId, row.startsAt] as const] : [])),
   );
 }
 
@@ -184,10 +185,9 @@ export async function upcomingSessionsByCourse(
       id: tripsWithDeleted.id,
       courseId: tripsWithDeleted.courseId,
       startsAt: tripsWithDeleted.startsAt,
-      seatsLeft:
-        sql<number>`${tripSellableSeatsSql(tripsWithDeleted)} - count(${bookings.id})`.mapWith(
-          Number,
-        ),
+      seatsLeft: sql`${tripSellableSeatsSql(tripsWithDeleted)} - count(${bookings.id})`.mapWith(
+        asInteger,
+      ),
     })
     .from(tripsWithDeleted)
     .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))

@@ -1,5 +1,6 @@
 import { and, eq, getViewSelectedFields, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asBoolean, asText } from "@/db/platform/sql-values";
 import {
   bookings,
   crewMarks,
@@ -153,12 +154,13 @@ async function tripsTheCrewTookOut(
     .select({
       id: trips.id,
       afterDive:
-        sql<boolean>`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.shopId} = ${shopId} and ${rollCallEventsBothSubjects.tripId} = ${trips.id} and ${rollCallEventsBothSubjects.checkpoint} <> 'departure')`.mapWith(
-          Boolean,
+        sql`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.shopId} = ${shopId} and ${rollCallEventsBothSubjects.tripId} = ${trips.id} and ${rollCallEventsBothSubjects.checkpoint} <> 'departure')`.mapWith(
+          asBoolean,
         ),
-      stage: sql<
-        string | null
-      >`(select ${tripStageEvents.stage} from ${tripStageEvents} where ${tripStageEvents.shopId} = ${shopId} and ${tripStageEvents.tripId} = ${trips.id} order by ${tripStageEvents.recordedAt} desc, ${tripStageEvents.seq} desc limit 1)`,
+      stage:
+        sql`(select ${tripStageEvents.stage} from ${tripStageEvents} where ${tripStageEvents.shopId} = ${shopId} and ${tripStageEvents.tripId} = ${trips.id} order by ${tripStageEvents.recordedAt} desc, ${tripStageEvents.seq} desc limit 1)`
+          .mapWith(asText)
+          .nullable(),
     })
     .from(trips)
     .where(inArray(trips.id, [...tripIds]));

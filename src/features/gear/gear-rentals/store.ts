@@ -3,6 +3,7 @@ import type { AppDb } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import { asInteger, asText } from "@/db/platform/sql-values";
 import {
   bookingPayments,
   bookings,
@@ -130,7 +131,10 @@ export async function listGearRentals(
 export async function countGearRentalHolders(db: AppDb, shopId: string): Promise<number> {
   const [row] = await db
     .select({
-      value: sql<number>`count(distinct coalesce(${gearReservations.personId}, ${bookings.personId}))::int`,
+      value:
+        sql`count(distinct coalesce(${gearReservations.personId}, ${bookings.personId}))::int`.mapWith(
+          asInteger,
+        ),
     })
     .from(gearReservations)
     .innerJoin(
@@ -174,9 +178,10 @@ async function listOpenRentalUnits(db: AppDb, shopId: string): Promise<GearRenta
       bookingId: bookings.id,
       // Full precision, as `gear-counter-rentals.ts` groups: two rentals a
       // microsecond apart are two rentals, which a millisecond `Date` cannot tell.
-      counterRentalStamp: sql<
-        string | null
-      >`case when ${gearReservations.bookingId} is null then ${gearReservations.createdAt}::text end`,
+      counterRentalStamp:
+        sql`case when ${gearReservations.bookingId} is null then ${gearReservations.createdAt}::text end`
+          .mapWith(asText)
+          .nullable(),
       counterOrderId: gearReservations.orderId,
       tripId: trips.id,
       tripTitle: trips.title,

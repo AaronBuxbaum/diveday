@@ -29,7 +29,7 @@ export async function scrubImportedHistory(
       amountLabel: null,
       sourceLabel: null,
       sourceReference: null,
-      dedupeKey: sql<string>`'redacted-' || gen_random_uuid()::text`,
+      dedupeKey: sql`'redacted-' || gen_random_uuid()::text`,
     })
     .where(and(eq(priorVisits.shopId, shopId), eq(priorVisits.personId, personId)));
 
@@ -59,7 +59,7 @@ export async function scrubImportedHistory(
         sourceLabel: null,
         sourceReference: null,
         stripeReference: null,
-        dedupeKey: sql<string>`'redacted-' || gen_random_uuid()::text`,
+        dedupeKey: sql`'redacted-' || gen_random_uuid()::text`,
       })
       .where(
         inArray(
@@ -75,7 +75,7 @@ export async function scrubImportedHistory(
       statusLabel: null,
       sourceReference: null,
       note: null,
-      dedupeKey: sql<string>`'redacted-' || gen_random_uuid()::text`,
+      dedupeKey: sql`'redacted-' || gen_random_uuid()::text`,
     })
     .where(
       and(eq(priorGearAssignments.shopId, shopId), eq(priorGearAssignments.personId, personId)),

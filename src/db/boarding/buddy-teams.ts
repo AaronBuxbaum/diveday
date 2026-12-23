@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { requireActiveStaffId } from "@/db/accounts/authz";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
+import { verifiedLevelCardsOfSeat } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
@@ -513,10 +514,7 @@ export async function planPartyTeams(
           declaredMinorAt: bookings.minorDeclaredAt,
           fullName: peopleWithRemoved.fullName,
           dateOfBirth: peopleWithRemoved.dateOfBirth,
-          verifiedCard: sql<boolean>`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.kind} = 'level' and ${cards.status} = 'verified' and ${cards.deletedAt} is null)`,
-          certifications: sql<
-            NonNullable<PartyMember["certifications"]>
-          >`coalesce((select json_agg(json_build_object('agency', ${cards.agency}, 'juniorStatus', ${cards.juniorStatus})) from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.kind} = 'level' and ${cards.status} = 'verified' and ${cards.deletedAt} is null), '[]'::json)`,
+          certifications: verifiedLevelCardsOfSeat,
         })
         .from(bookings)
         .innerJoin(
@@ -550,7 +548,7 @@ export async function planPartyTeams(
     const member: PartyMember = {
       age: seat.dateOfBirth ? ageOnDate(seat.dateOfBirth, tripDay) : null,
       declaredMinor: seat.declaredMinorAt !== null,
-      verifiedCard: Boolean(seat.verifiedCard),
+      verifiedCard: seat.certifications.length > 0,
       certifications: seat.certifications,
     };
     plan.members.set(seat.bookingId, member);
