@@ -398,12 +398,11 @@ async function statusTheFareAllows(
   }
   const addsToAPartPaidSeat = current?.status === "deposit_paid" && current.provider === "stripe";
   if (input.status === "deposit_paid" && input.provider === "stripe" && addsToAPartPaidSeat) {
-    const landingSessionId = input.providerRef ?? undefined;
     const covered = await seatFareCovered(tx, {
       shopId,
       bookingId,
       seat: current,
-      landingSessionId,
+      landingSessionId: input.providerRef,
     });
     return covered ? "paid" : "deposit_paid";
   }
@@ -486,9 +485,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
       }
       // A first paid webhook can arrive after staff have already taken cash.
       // Reconcile only the online portion, retaining the independent receipt.
-      const joinsHandMoney =
-        input.provider === "stripe" ||
-        (input.operation === "order_settled" && status === "deposit_paid");
+      const joinsHandMoney = input.provider === "stripe" || input.operation === "order_settled";
       if (
         joinsHandMoney &&
         current &&

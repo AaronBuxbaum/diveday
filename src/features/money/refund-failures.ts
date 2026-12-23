@@ -281,8 +281,7 @@ async function seatWasPaid(tx: AppTransaction, shopId: string, bookingId: string
         eq(bookingPaymentEvents.bookingId, bookingId),
         eq(bookingPaymentEvents.status, "paid"),
       ),
-    )
-    .limit(1);
+    );
   return paid !== undefined;
 }
 

@@ -27,7 +27,7 @@ const fareLinesOfOrder = sql`(select coalesce(sum(${orderLineItems.quantity} * $
 
 const fareFromInvoices = sql`(select sum(greatest(0, ${fareLinesOfOrder} - ${orders.refundedCents})) from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} in ('paid', 'partly_refunded') and not exists (select 1 from ${paymentOperationIntents} where ${paymentOperationIntents.shopId} = ${orders.shopId} and ${paymentOperationIntents.orderId} = ${orders.id} and ${undrawnSettlementHold()}))`;
 
-const fareFromReceiptsCents = (landingSessionId?: string) => {
+const fareFromReceiptsCents = (landingSessionId?: string | null) => {
   const checkouts = fareTakenByCheckouts(landingSessionId);
   return sql<
     number | null
@@ -55,7 +55,7 @@ export async function seatFareCovered(
     shopId: string;
     bookingId: string;
     seat: SeatMoney | null;
-    landingSessionId?: string;
+    landingSessionId?: string | null;
   },
 ): Promise<boolean | null> {
   const byHandCents = handHeldCents(input.seat);

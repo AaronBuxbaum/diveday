@@ -307,6 +307,31 @@ describe("invoices beside other kinds of money", () => {
     expect(await deskOwed()).toBe(COURSE - DEPOSIT);
   });
 
+  it("adds an extra paid online to a seat the desk marked paid below its price", async () => {
+    advanceClock();
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "paid",
+      amountCents: 20_000,
+      currency: "usd",
+      method: "cash",
+    });
+    await payOnline(await invoice({ rental: 4_000 }));
+    expect(await payment()).toMatchObject({
+      status: "paid",
+      provider: "mixed",
+      amountCents: 24_000,
+      manualHeldCents: 20_000,
+    });
+  });
+
+  it("keeps a cash deposit when the counter takes the rest by invoice", async () => {
+    await handDeposit(DEPOSIT);
+    await payAtCounter(await invoice({ course_fee: COURSE - DEPOSIT }));
+    expect(await payment()).toMatchObject({ status: "paid", amountCents: COURSE });
+  });
+
   it("asks nothing more after a hand-marked deposit of no recorded amount", async () => {
     await handDeposit(null);
     await payOnline(await invoice({ course_fee: 20_000 }));
