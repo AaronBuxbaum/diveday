@@ -25,7 +25,7 @@ import {
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowMs } from "@/lib/time/clock";
-import { cacheOfflineShell as cacheShell } from "./offline-shell-cache";
+import { cacheOfflineShell as cacheShell, cacheVisitedShell } from "./offline-shell-cache";
 import {
   beginReadyPageRequest,
   forgetReadyPage,
@@ -187,14 +187,12 @@ async function offlineShellRedirect(
   return Response.redirect(redirectTarget.href, 302);
 }
 
+function shellCacheEnv() {
+  return { caches, cacheName: CACHE_NAME, shellPath: OFFLINE_SHELL, build: SHELL_BUILD };
+}
+
 function cacheOfflineShell(): Promise<void> {
-  return cacheShell({
-    fetch: (input, init) => fetch(input, init),
-    caches,
-    cacheName: CACHE_NAME,
-    shellPath: OFFLINE_SHELL,
-    build: SHELL_BUILD,
-  });
+  return cacheShell({ ...shellCacheEnv(), fetch: (input, init) => fetch(input, init) });
 }
 
 /**
@@ -750,12 +748,8 @@ self.addEventListener("fetch", (event) => {
         (signal) =>
           fetch(event.request, { signal }).then((response) => {
             if (response.ok) {
-              const copy = response.clone();
               event.waitUntil(
-                caches
-                  .open(CACHE_NAME)
-                  .then((cache) => cache.put(OFFLINE_SHELL, copy))
-                  .catch(() => undefined),
+                cacheVisitedShell(shellCacheEnv(), response.clone()).catch(() => undefined),
               );
             }
             return response;
