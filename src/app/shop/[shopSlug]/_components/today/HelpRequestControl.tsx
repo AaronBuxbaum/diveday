@@ -127,7 +127,7 @@ export function HelpRequestControl({
   const trigger = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLSelectElement>(null);
   const editorId = useId();
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (open) picker.current?.focus({ preventScroll: true });
   }, [open]);
@@ -142,7 +142,7 @@ export function HelpRequestControl({
       ? (helperPersonId ?? "")
       : "";
   const ownResult = result?.requestId === requestId ? result : null;
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (ownResult?.ok && ownResult.effect === "assigned") {
       setOpen(false);

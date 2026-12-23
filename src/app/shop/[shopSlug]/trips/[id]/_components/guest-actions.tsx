@@ -30,7 +30,7 @@ export function GuestActionsProvider({
   children: ReactNode;
 }) {
   const [active, setActive] = useState<string | null>(initial);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const landed = openOnHash[window.location.hash.slice(1)];
     if (landed) setActive(landed);
@@ -54,7 +54,7 @@ export function GuestMoreMenu({
 }) {
   // Undefined until looked for; null where the row leaves no slot, and the menu stands in the panel.
   const [slot, setSlot] = useState<Element | null | undefined>(undefined);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     setSlot(document.querySelector(`[data-guest-menu-slot="${bookingId}"]`));
   }, [bookingId]);
@@ -108,7 +108,7 @@ export function GuestActionSheet({
   const { active } = useContext(GuestActionsContext);
   const sheet = useRef<HTMLDivElement>(null);
   const open = active === action;
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!open) return;
     sheet.current?.scrollIntoView({ block: "nearest" });

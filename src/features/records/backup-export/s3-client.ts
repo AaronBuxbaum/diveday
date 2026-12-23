@@ -115,7 +115,7 @@ export async function putS3Object(input: PutObjectInput): Promise<PutObjectResul
   });
 
   const controller = new AbortController();
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? UPLOAD_TIMEOUT_MS);
   try {
     const response = await fetchImpl(url, {

@@ -79,7 +79,7 @@ export function OfflineManifestManager({
   // Which copy's expiry has passed while this card was open: setting it redraws the card.
   const [, setExpiredCopy] = useState<string | null>(null);
   const expiresAt = saved?.snapshot.expiresAt;
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // mutation-ok: with no copy the unreadable-expiry return below stops it the same
     if (!expiresAt) return;
@@ -88,7 +88,7 @@ export function OfflineManifestManager({
       const remaining = new Date(expiresAt).getTime() - nowMs();
       if (!Number.isFinite(remaining)) return;
       if (remaining <= 0) setExpiredCopy(expiresAt);
-      // allow-effects: over the limit when the rule was set
+      // effect-ok: over the limit when the rule was set
       else timer = setTimeout(schedule, Math.min(remaining, 2_147_483_647));
     };
     schedule();
@@ -174,7 +174,7 @@ export function OfflineManifestManager({
       .filter(Boolean)
       .join(" · ") || null;
   const setDeviceNotice = deck?.setDeviceNotice;
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     setDeviceNotice?.(compactNotice);
     return () => setDeviceNotice?.(null);

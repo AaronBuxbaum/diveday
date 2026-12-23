@@ -27,7 +27,7 @@ export function OverflowActions({
   const close = useCallback(() => setOpen(false), []);
   useMenuDismissal({ open, close, inside: [root], returnFocus: trigger });
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     const measure = () => {
       if (!root.current || !first.current || !rest.current) return;
@@ -48,12 +48,12 @@ export function OverflowActions({
     return () => observer.disconnect();
   }, [open]);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     if (!overflow) setOpen(false);
   }, [overflow]);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useLayoutEffect(() => {
     if (open) rest.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
   }, [open]);

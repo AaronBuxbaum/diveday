@@ -24,7 +24,7 @@ import { LOGO_MARK_CIRCLES, LOGO_MARK_VIEWBOX } from "@/components/Logo";
 export function TicketMark({ tripId, className = "" }: { tripId: string; className?: string }) {
   const [phase, setPhase] = useState<"waiting" | "rise" | "still">("waiting");
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const key = `diveday.ticket-risen.${tripId}`;
     let risen = false;

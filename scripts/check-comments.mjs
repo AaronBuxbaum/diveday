@@ -13,7 +13,7 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * trunk: a file's counted comment lines may not rise, and neither may the total across the
  * diff, so a split or a move carries its comments along but nothing new is written. A line is
  * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`, a reasoned
- * `allow-<guard>:` or `mutation-ok:`) or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
+ * `<tag>-ok:`) or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
  * The issue numbers, dates, review citations and names inside the comments of a changed file
  * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit. Nor may the
  * `biome-ignore` lines under `src` and `e2e`: an exemption is a name the rule reads, not a note.
@@ -28,7 +28,7 @@ const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const SKIPPED = [/^src\/content\//];
 
 const DIRECTIVE =
-  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|allow-[a-z][a-z-]*:\s*\S)/;
+  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|(?:effect|length|file-length|state|copy-type|source-read|harness-mock|db-client-mock|db-mock|english|voice)-ok:\s*\S)/;
 const SLASH_COMMENT_DRILL_EXCUSE = /^\s*mutation-ok:\s*\S.{6,}\S\s*$/;
 const LINT_IGNORE = /^\s*\*?\s*biome-ignore(?!-end)\b/;
 const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;

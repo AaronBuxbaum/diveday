@@ -1,6 +1,6 @@
 /**
  * A place that breaks a fixed limit says so in its own file: a comment opening
- * `allow-<guard>: <why>`, trailing the line or in the comments directly above it. A guard
+ * `<tag>-ok: <why>`, trailing the line or in the comments directly above it. A guard
  * refuses an untagged breach, a tag with no reason and a tag whose breach is gone.
  */
 
@@ -13,7 +13,7 @@ const outsideStrings = (before) =>
   QUOTES.every((quote) => (before.split(quote).length - 1) % 2 === 0);
 
 /**
- * Every `allow-<guard>` tag in a source file: the line it is written on, the line it covers
+ * Every `<tag>-ok` tag in a source file: the line it is written on, the line it covers
  * (both 1-based) and its reason, `""` when it gave none.
  *
  * @param {string} source
@@ -23,7 +23,7 @@ const outsideStrings = (before) =>
 export function exceptionTags(source, guard, { hash = false } = {}) {
   const comment = hash ? HASH_COMMENT_LINE : COMMENT_LINE;
   const opener = hash ? "#" : String.raw`\/\/|\{\/\*|\/\*|^\s*\*`;
-  const tag = new RegExp(String.raw`(${opener})\s*allow-${guard}(?![\w-])(?::(.*))?`);
+  const tag = new RegExp(String.raw`(${opener})\s*${guard}-ok(?![\w-])(?::(.*))?`);
   const lines = source.split("\n");
   return lines.flatMap((text, index) => {
     const found = tag.exec(text);
@@ -41,7 +41,7 @@ export function exceptionTags(source, guard, { hash = false } = {}) {
 }
 
 const noReason = (file, guard, tag) =>
-  `${file}:${tag.line}: allow-${guard} gives no reason. Write \`allow-${guard}: <why>\`.`;
+  `${file}:${tag.line}: ${guard}-ok gives no reason. Write \`${guard}-ok: <why>\`.`;
 
 /**
  * Holds one file's breaches against its tags.
@@ -63,7 +63,7 @@ export function judgeTags({ file, source, guard, breaches, hash }) {
       .filter((tag) => !breached.has(tag.covers))
       .map(
         (tag) =>
-          `${file}:${tag.line}: allow-${guard} tag with nothing to allow here — delete it.`,
+          `${file}:${tag.line}: ${guard}-ok with nothing to excuse here — delete it.`,
       ),
   ];
 }
@@ -83,7 +83,7 @@ export function judgeFileTag({ file, source, guard, breach, hash }) {
       ? []
       : tags.map(
           (tag) =>
-            `${file}:${tag.line}: allow-${guard} tag with nothing to allow here — delete it.`,
+            `${file}:${tag.line}: ${guard}-ok with nothing to excuse here — delete it.`,
         )),
   ];
 }

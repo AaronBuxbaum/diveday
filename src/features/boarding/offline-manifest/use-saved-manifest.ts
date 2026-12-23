@@ -678,7 +678,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
   const { initialMessageForList, initialMessageForShop, reconciledMessageForShop } =
     useManifestStatusMessages(t, verifiedTenantSlugRef);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const status = selectedTripInitialStatus(
       tripId,
@@ -796,7 +796,7 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     refreshDiscarded,
   });
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (tripId) return;
     if (verifiedTenantRevision > 0) setStoreReadFailed(false);

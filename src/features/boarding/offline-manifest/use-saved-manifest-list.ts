@@ -56,7 +56,7 @@ export function useTripPendingManifestInventory({
   onInventoryReady: (saved: OfflineManifestEnvelope[]) => void;
   allCaughtUpMessage: string;
 }) {
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     // mutation-ok: only a change of request number is read, never its value

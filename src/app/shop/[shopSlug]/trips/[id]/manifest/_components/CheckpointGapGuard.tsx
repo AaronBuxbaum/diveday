@@ -44,7 +44,7 @@ export function CheckpointGapGuard({
 }) {
   const [armed, setArmed] = useState<string | null>(null);
   const lineRef = useRef<HTMLParagraphElement>(null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (armed) lineRef.current?.focus({ preventScroll: true });
   }, [armed]);

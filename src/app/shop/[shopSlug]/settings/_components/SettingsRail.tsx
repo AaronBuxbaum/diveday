@@ -77,7 +77,7 @@ export function SettingsRail({
 
   // The rail scrolls in a box of its own.
   const [settledFor, setSettledFor] = useState<string | null | undefined>(undefined);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // Until a reader touches the box, every reveal recentres from scratch rather
     // than leaving an in-sight row where an earlier reveal put it. That makes the
@@ -207,7 +207,7 @@ export function SettingsRail({
  */
 function useMoreBelow(scrollerRef: React.RefObject<HTMLDivElement | null>): boolean {
   const [moreBelow, setMoreBelow] = useState(false);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
@@ -232,7 +232,7 @@ function useMoreSideways(scrollerRef: React.RefObject<HTMLDivElement | null>): {
   end: boolean;
 } {
   const [edges, setEdges] = useState({ start: false, end: false });
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
@@ -356,7 +356,7 @@ function useSelectedSection(groups: readonly SettingsRailGroupView[]): string | 
     .flatMap((row) => (row.target.kind === "section" ? [row.target.id] : []))
     .join(",");
   const [sectionId, setSectionId] = useState<string | null>(null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const sections = key.split(",").filter(Boolean);
     const sync = () => {

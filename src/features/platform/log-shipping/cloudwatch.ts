@@ -30,7 +30,7 @@ export type FlushDeferrer = (task: () => Promise<void>) => void;
 const FALLBACK_FLUSH_DELAY_MS = 250;
 
 const timerDeferrer: FlushDeferrer = (task) => {
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   const timer = setTimeout(() => {
     // `flushLogs` never rejects, but an unhandled rejection would kill the process.
     void task().catch(() => {});

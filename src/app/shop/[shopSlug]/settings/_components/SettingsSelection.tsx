@@ -36,7 +36,7 @@ export function SettingsSelection({
   const [hydrated, setHydrated] = useState(false);
   const [selectionPending, setSelectionPending] = useState(false);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let pendingFrame: number | null = null;
     let pendingSelection: string | null = null;
@@ -54,7 +54,7 @@ export function SettingsSelection({
     };
     const applyAfterRelease = () => {
       cancelPendingFrame();
-      // allow-effects: over the limit when the rule was set
+      // effect-ok: over the limit when the rule was set
       pendingFrame = window.requestAnimationFrame(() => {
         pendingFrame = null;
         // A second pointer may still be holding a control.
@@ -103,7 +103,7 @@ export function SettingsSelection({
     };
   }, [initialSection]);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!selected) return;
     window.dispatchEvent(new CustomEvent(SETTINGS_SELECTION_EVENT, { detail: selected }));

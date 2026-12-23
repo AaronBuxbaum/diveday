@@ -213,7 +213,7 @@ export function WaiverDeliveryActions({
     state.links.some((link) => link.reason === "guardian_check");
 
   const [toast, setToast] = useState<{ attempt: number; message: string } | null>(null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (state.status !== "done") return;
     const message = outcomeToast(state, sendCopy);

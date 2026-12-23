@@ -40,10 +40,10 @@ describe("which comment lines count", () => {
   });
 
   it("leaves an exception tag with its reason uncounted, and counts one without", () => {
-    expect(countComments("// allow-effects: over the limit when the rule was set", DECISIONS)).toBe(
+    expect(countComments("// effect-ok: over the limit when the rule was set", DECISIONS)).toBe(
       0,
     );
-    expect(countComments("// allow-effects", DECISIONS)).toBe(1);
+    expect(countComments("// effect-ok", DECISIONS)).toBe(1);
   });
 
   it("leaves a mutation-ok line with its reason uncounted, and counts one without", () => {

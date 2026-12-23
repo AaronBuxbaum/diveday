@@ -30,16 +30,16 @@ export function BoardAwake({
 }) {
   const router = useRouter();
   const [behind, setBehind] = useState(false);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // Read so a new render restarts the wait.
     void renderedAt;
     setBehind(false);
-    // allow-effects: over the limit when the rule was set
+    // effect-ok: over the limit when the rule was set
     const timer = window.setTimeout(() => setBehind(true), STALE_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, [renderedAt]);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let lock: WakeLockSentinelLike | null = null;
     const wakeLock: WakeLockLike | undefined =

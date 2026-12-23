@@ -276,7 +276,7 @@ function useComputerDives(personId: string) {
   const fileInput = useRef<HTMLInputElement>(null);
   const returnToFiles = useRef(false);
   const previewHeading = useRef<HTMLHeadingElement>(null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (reviewing) previewHeading.current?.focus();
     else if (returnToFiles.current) {

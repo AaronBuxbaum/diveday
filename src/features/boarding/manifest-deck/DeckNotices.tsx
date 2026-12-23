@@ -214,7 +214,7 @@ export function OfflineDeckDelivery({
 /** Said only when the device refused to keep the saved boats; unreadable storage says nothing. */
 export function OfflineStorageNotice({ t }: { t: OfflineTripControls["t"] }) {
   const [refused, setRefused] = useState(false);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     void offlineStoragePersistence()
       .then((answer) => setRefused(answer === "refused"))

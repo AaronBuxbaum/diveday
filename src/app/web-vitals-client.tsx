@@ -34,7 +34,7 @@ export function WebVitals() {
     }
   });
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const send = () => {
       if (values.current.size === 0 || route.current === null) return;

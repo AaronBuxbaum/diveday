@@ -40,7 +40,7 @@ export function useCrossShopPurge({
   const latestTenantChangeRevision = useRef(tenantChangeRevision);
   const latestPurgeRound = useRef(0);
   latestTenantChangeRevision.current = tenantChangeRevision;
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let cancelled = false;
     const verificationRevision = tenantChangeRevision;

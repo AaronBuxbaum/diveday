@@ -18,7 +18,7 @@ export function PanelHeight({
 }) {
   const ref = useRef<HTMLElement>(null);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const card = ref.current;
     if (!card || typeof ResizeObserver === "undefined") return;

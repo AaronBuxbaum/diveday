@@ -40,7 +40,7 @@ export function DoctorAnswers({
 }) {
   const [state, formAction] = useActionState(action, LOCKED);
   const reveal = useRevealAnswers();
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (state.status === "open" || state.status === "whole") reveal(state);
   }, [state, reveal]);

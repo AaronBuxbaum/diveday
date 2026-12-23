@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { effectLines, isProductCode, judgeEffects } from "./check-effects.mjs";
 
 const judge = (...lines) => judgeEffects("src/app/a/page.tsx", lines.join("\n"));
-const tag = "// allow-effects: over the limit when the rule was set";
+const tag = "// effect-ok: over the limit when the rule was set";
 
 describe("what counts as an effect or a timer", () => {
   it("counts effect hooks and timers", () => {
@@ -48,6 +48,6 @@ describe("what a change may do", () => {
   });
 
   it("refuses a tag whose call is gone", () => {
-    expect(judge(tag, "const a = 1;").join()).toMatch(/nothing to allow/);
+    expect(judge(tag, "const a = 1;").join()).toMatch(/nothing to excuse/);
   });
 });

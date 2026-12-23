@@ -187,7 +187,7 @@ export function MedicalQuestionnaireFields({
     return result;
   }, [questionnaire.questions]);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // A diver may answer before hydration: re-read the checked radios so that answer survives.
     const root = rootRef.current;

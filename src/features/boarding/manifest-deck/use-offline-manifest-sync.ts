@@ -366,7 +366,7 @@ export function useOfflineManifestSync(
   // reads it via `payloadRef`) but is listed deliberately — it's the signal
   // a fresh save is worth doing.
   // biome-ignore lint/correctness/useExhaustiveDependencies: payload is an intentional re-run signal, see above
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let cancelled = false;
@@ -425,7 +425,7 @@ export function useOfflineManifestSync(
     [router, reconcile, copy, tripId],
   );
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     const onOnline = () => {
@@ -437,7 +437,7 @@ export function useOfflineManifestSync(
     const onVisible = () => {
       if (document.visibilityState === "visible" && navigator.onLine) refresh({ manual: false });
     };
-    // allow-effects: over the limit when the rule was set
+    // effect-ok: over the limit when the rule was set
     const interval = setInterval(() => {
       if (navigator.onLine) refresh({ manual: false });
     }, AUTO_REFRESH_MS);
@@ -452,7 +452,7 @@ export function useOfflineManifestSync(
 
   // Primary trigger (ADR 20260726-manifest-push-refresh). `EventSource` reconnects on its own with the
   // route's `retry` hint.
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId || typeof EventSource === "undefined") return;
     const source = new EventSource(`/api/trips/${tripId}/manifest-events`);
@@ -467,7 +467,7 @@ export function useOfflineManifestSync(
   }, [tripId, refresh]);
 
   // Third trigger (ADR 20260804-manifest-web-push): the worker forwards a Web Push here and never writes the snapshot itself.
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {

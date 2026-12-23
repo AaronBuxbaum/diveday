@@ -76,7 +76,7 @@ function OfflineManifestScreen() {
     onReviewEnvelope,
   } = useSavedManifest(t);
   // A marker for `scripts/screenshot.mjs`: set once the store has been read.
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!storeRead) return;
     document.documentElement.dataset.offlineSettled = "";

@@ -110,7 +110,7 @@ export function OfferSeat({
   async function copyMessage(fallback: Fallback) {
     const ok = await copyToClipboard(fallback.message);
     setCopied((now) => ({ ...now, [fallback.interest.interestId]: ok ? "copied" : "failed" }));
-    // allow-effects: over the limit when the rule was set
+    // effect-ok: over the limit when the rule was set
     setTimeout(
       () =>
         setCopied((now) => {
@@ -135,7 +135,7 @@ export function OfferSeat({
     setFallbacks(next);
     if (!once && failed.length < results.length) {
       setEmailed(true);
-      // allow-effects: over the limit when the rule was set
+      // effect-ok: over the limit when the rule was set
       setTimeout(() => setEmailed(false), 4000);
     }
     if (once) setSpent(true);

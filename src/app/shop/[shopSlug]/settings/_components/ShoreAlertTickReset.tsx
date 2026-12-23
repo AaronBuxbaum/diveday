@@ -17,7 +17,7 @@ import { useEffect, useRef } from "react";
  */
 export function ShoreAlertTickReset() {
   const anchor = useRef<HTMLSpanElement>(null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const form = anchor.current?.closest("form");
     const email = form?.querySelector<HTMLInputElement>('input[name="shoreAlertEmail"]');

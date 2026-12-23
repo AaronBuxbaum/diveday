@@ -94,7 +94,7 @@ export function BookingGearFields({
     plannedDives,
   });
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     onSubtotalChange?.(index, quote.subtotalCents);
   }, [index, quote.subtotalCents, onSubtotalChange]);

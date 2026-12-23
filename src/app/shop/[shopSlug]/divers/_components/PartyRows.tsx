@@ -35,7 +35,7 @@ export function PartyRows({
   const pending = useRef<Record<string, string> | null>(null);
 
   // Rebuild the rows a refused submit carried, then fill them once they exist.
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!restore) return;
     const kept = readKeptTyped(PARTY_FORM, keptScope);
@@ -52,7 +52,7 @@ export function PartyRows({
     setRows(numbers);
   }, [restore, keptScope]);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const form = anchor.current?.closest("form");
     if (!form || !pending.current || rows.length === 0) return;

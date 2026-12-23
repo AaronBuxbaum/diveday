@@ -11,11 +11,11 @@ import { filesUnder } from "./files-under.mjs";
  * place of fixed, and each one left standing is copied by the next agent. Shared hooks under
  * `src/components` and `src/lib` are where one may live, named for what it does. A call to
  * `useEffect`, `useLayoutEffect`, `setTimeout`, `setInterval`, `requestAnimationFrame` or
- * `requestIdleCallback` anywhere else carries `allow-effects: <why>` on or above its line.
+ * `requestIdleCallback` anywhere else carries `effect-ok: <why>` on or above its line.
  */
 
 const ROOT = process.cwd();
-const GUARD = "effects";
+const GUARD = "effect";
 const ROOTS = ["src/app", "src/features"];
 const CALL =
   /\b(?:useEffect|useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)\s*\(/g;
@@ -23,7 +23,7 @@ const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|\{\/\*)/;
 const PRODUCT = /^src\/(?:app|features)\/.+\.tsx?$/;
 const TEST = /\.test\.tsx?$|\.test-support\.ts$/;
 const FIX =
-  "Derive the value during render, do the work in the event handler that causes it, or read an outside store with useSyncExternalStore. Behavior that truly needs an effect or a timer is a named hook under src/components or src/lib that the page calls, or a call tagged `allow-effects: <why>`";
+  "Derive the value during render, do the work in the event handler that causes it, or read an outside store with useSyncExternalStore. Behavior that truly needs an effect or a timer is a named hook under src/components or src/lib that the page calls, or a call tagged `effect-ok: <why>`";
 
 /** The 1-based line of each effect or timer call, comments left out. */
 export function effectLines(source) {

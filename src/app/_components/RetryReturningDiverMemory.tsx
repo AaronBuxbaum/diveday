@@ -34,7 +34,7 @@ function scopeForPublicPath(pathname: string | null): ReturningDiverMemoryScope 
 export function RetryReturningDiverMemory() {
   const pathname = usePathname();
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(
     () =>
       subscribeToReturningDiverClears(
@@ -51,7 +51,7 @@ export function RetryReturningDiverMemory() {
     [],
   );
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     // This receipt belongs to a diver's public flow.
     const scope = scopeForPublicPath(pathname);

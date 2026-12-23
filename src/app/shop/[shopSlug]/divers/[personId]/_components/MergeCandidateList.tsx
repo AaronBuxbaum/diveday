@@ -31,7 +31,7 @@ export function MergeCandidateList({
   const firstNewComparison = useRef<HTMLAnchorElement>(null);
 
   // Only a deliberate reveal changes this index. Parent rerenders leave focus alone.
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (focusIndex !== null) firstNewComparison.current?.focus();
   }, [focusIndex]);

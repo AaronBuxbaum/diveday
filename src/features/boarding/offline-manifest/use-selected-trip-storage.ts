@@ -95,7 +95,7 @@ export function useSelectedTripStorage({
     [tripId],
   );
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let active = true;
@@ -202,7 +202,7 @@ export function useSelectedTripStorage({
     setStoreReadFailed,
   ]);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!tripId) return;
     let active = true;

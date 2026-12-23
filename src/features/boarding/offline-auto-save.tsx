@@ -137,7 +137,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
     return task;
   }, []);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (navigator.onLine && installedNeedsFirstSave()) setSavingToApp(true);
     void run();
@@ -154,7 +154,7 @@ export function OfflineManifestAutoSave({ copy }: { copy?: { savingToApp: string
         void run();
     };
     // A hidden tab waits: becoming visible again starts a run of its own.
-    // allow-effects: over the limit when the rule was set
+    // effect-ok: over the limit when the rule was set
     const interval = setInterval(() => {
       if (navigator.onLine && document.visibilityState !== "hidden") void run();
     }, AUTO_SAVE_INTERVAL_MS);

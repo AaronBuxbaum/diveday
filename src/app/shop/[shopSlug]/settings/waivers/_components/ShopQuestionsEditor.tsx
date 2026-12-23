@@ -132,7 +132,7 @@ function questionHealthWord(row: DraftQuestion, words: readonly string[]): strin
  */
 function useValidity<T extends HTMLInputElement | HTMLTextAreaElement>(message: string) {
   const ref = useRef<T>(null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     ref.current?.setCustomValidity(message);
   }, [message]);
@@ -190,7 +190,7 @@ export function ShopQuestionsEditor({
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `serialised` is the list's identity; the callback is read through a ref.
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     onChangeRef.current?.(questions);
   }, [serialised]);

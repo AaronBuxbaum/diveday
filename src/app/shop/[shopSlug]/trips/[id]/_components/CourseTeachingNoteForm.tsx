@@ -38,14 +38,14 @@ export function CourseTeachingNoteForm({
   );
   const [draft, setDraft] = useState(note ?? "");
   const [expected, setExpected] = useState(note);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (result?.ok) {
       setExpected(result.note);
       setDraft(result.note ?? "");
     }
   }, [result]);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (undoing && note) {
       setDraft(note);

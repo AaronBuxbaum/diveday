@@ -36,7 +36,7 @@ export function ConservationForm({
   const [quantity, setQuantity] = useState(row ? String(row.quantity) : "");
   const [location, setLocation] = useState(row?.location ?? "");
   const [note, setNote] = useState(row?.note ?? "");
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (state?.ok && !row) {
       setQuantity("");

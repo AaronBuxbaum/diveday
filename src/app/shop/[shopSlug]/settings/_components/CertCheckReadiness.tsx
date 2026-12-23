@@ -49,7 +49,7 @@ export function CertCheckReadinessProvider({
   const [hello, setHello] = useState<ExtensionHello | null | undefined>(undefined);
   const [padi, setPadi] = useState<PadiSession | null | undefined>(undefined);
   const current = presence.state === "current";
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!current) return;
     let live = true;

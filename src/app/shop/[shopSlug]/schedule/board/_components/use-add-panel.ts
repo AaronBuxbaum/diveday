@@ -146,7 +146,7 @@ function useSiteTide({
   const askTide = useEffectEvent((input: BuilderTideWindowInput) =>
     loadTideWindow ? loadTideWindow(input) : Promise.resolve(null),
   );
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!canAskTide || !diveSiteId) {
       setTideLine(null);
@@ -216,7 +216,7 @@ function useWeekdayPattern({
     patternEdited.current = true;
   };
   const canAskPattern = loadPattern !== undefined;
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!plain || !canAskPattern) return;
     let live = true;
@@ -227,7 +227,7 @@ function useWeekdayPattern({
       live = false;
     };
   }, [plain, canAskPattern, dateIso]);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     const element = patternAnchor.current?.closest("form");
     if (fill.at !== "found" || !options || !element || patternEdited.current) return;

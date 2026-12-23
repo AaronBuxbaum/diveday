@@ -24,9 +24,9 @@ export function useMapFollow({ scoped, baseHref }: { scoped: boolean; baseHref: 
   const latestArea = useRef<MapArea | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => setFollowing(scoped), [scoped]);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -45,7 +45,7 @@ export function useMapFollow({ scoped, baseHref }: { scoped: boolean; baseHref: 
 
   // The map reports every settle; the list only listens while the switch is on.
   const followingRef = useRef(following);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     followingRef.current = following;
   }, [following]);
@@ -54,7 +54,7 @@ export function useMapFollow({ scoped, baseHref }: { scoped: boolean; baseHref: 
       latestArea.current = area;
       if (!followingRef.current) return;
       if (timer.current) clearTimeout(timer.current);
-      // allow-effects: over the limit when the rule was set
+      // effect-ok: over the limit when the rule was set
       timer.current = setTimeout(() => go(area), FOLLOW_DELAY_MS);
     },
     [go],

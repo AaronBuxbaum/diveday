@@ -134,7 +134,7 @@ function MoveImpact({
   const ask = useEffectEvent((id: string, to: { date: string; startTime: string } | null) =>
     loadPreflight(id, to),
   );
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     let live = true;
     void ask(
@@ -571,7 +571,7 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   // the visit — the catalogue does not change while a staff member schedules a week.
   const [options, setOptions] = useState<BuilderOptions | null>(initialOptions);
   const optionsRequested = useRef(initialOptions !== null);
-  // allow-effects: over the limit when the rule was set
+  // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!isAddKey(open) || optionsRequested.current) return;
     optionsRequested.current = true;
