@@ -448,6 +448,40 @@ describe("today's work queue (in-memory PGlite)", () => {
     expect(boardedDeparture.blockedAboard).toBe(stillBlocked ? 1 : 0);
   });
 
+  it("never counts a blocked diver marked not boarded as one who is aboard", async () => {
+    const { db, shop } = ctx;
+    const trips = await upcomingTripsWithCounts(db, shop.id);
+    const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
+    if (!reef) throw new Error("demo reef trip missing");
+    const roster = await listTripReadiness(db, shop.id, reef.id);
+    const [staff] = await listStaff(db, shop.id);
+    const blockedEntry = roster.find((row) => row.readiness.status === "blocked");
+    if (!blockedEntry || !staff) throw new Error("demo fixture missing a blocked diver");
+
+    const before = await getTodayWork(db, unfilteredToday(shop));
+    const wasDeparture = before.departures.find((row) => row.tripId === reef.id);
+    if (!wasDeparture) throw new Error("reef departure missing from today’s board");
+    expect(wasDeparture.blocked).toBeGreaterThan(0);
+
+    await recordRollCall(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      bookingId: blockedEntry.booking.id,
+      recordedByPersonId: staff.person.id,
+      status: "not_boarded",
+    });
+
+    const atDock = await getTodayWork(db, unfilteredToday(shop));
+    const stillHere = atDock.departures.find((row) => row.tripId === reef.id);
+    if (!stillHere) throw new Error("reef departure missing after roll call");
+    expect(stillHere.blockedAboard).toBe(0);
+    expect(stillHere.blocked).toBe(wasDeparture.blocked);
+
+    const sailed = new Date(reef.startsAt.getTime() + 61 * 60 * 1000);
+    const after = await getTodayWork(db, unfilteredToday(shop, sailed));
+    expect(after.departures.find((row) => row.tripId === reef.id)).toBeUndefined();
+  });
+
   it("drops a canceled booking from the boarded count, not just the booked count", async () => {
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
