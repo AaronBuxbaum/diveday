@@ -25,6 +25,7 @@ export const EXTENSION_MESSAGE_SOURCE = "diveday-cert-check";
 /** Look this diver's card up with this agency. */
 export const CHECK_REQUEST_TYPE = "agency-check";
 export const SSI_MANUAL_REQUEST_TYPE = "ssi-manual-fill";
+export const PROCESSING_REQUEST_TYPE = "processing-fill";
 /** Look a course student up on the agency's eLearning page (H-20261008-padi-elearning-check). */
 export const ELEARNING_REQUEST_TYPE = "elearning-check";
 /** Which copy is here: its version and the agencies it checks. Answered with `CHECK_RESULT_TYPE`. */
@@ -34,8 +35,8 @@ export const DRY_RUN_REQUEST_TYPE = "dry-run";
 /** the Card checks Details: whether a PADI Pros' Site tab in this browser is signed in. */
 export const PADI_SESSION_REQUEST_TYPE = "padi-session";
 export const CHECK_RESULT_TYPE = "agency-check-result";
-/** The SSI tab a manual check opened was closed, and this page brought back to the front. */
-export const SSI_RETURNED_TYPE = "ssi-returned";
+/** The agency tab a manual step opened was closed, and this page brought back to the front. */
+export const MANUAL_RETURNED_TYPE = "manual-returned";
 /** Longer than a slow agency page, shorter than a staffer's patience. */
 export const CHECK_TIMEOUT_MS = 45_000;
 
@@ -53,7 +54,7 @@ export const EXTENSION_STORE_URL: string | null = null;
  * treated as absent: the agency's link, never its button, and Settings says to
  * update it. Raise it with the manifest when the wire format changes.
  */
-export const MIN_EXTENSION_VERSION = "1.8.0";
+export const MIN_EXTENSION_VERSION = "1.9.0";
 
 /** Whether `version` ("1.12.0") is at or above `minimum`, part by part; false for anything that is not one. */
 export function versionAtLeast(version: string | null, minimum: string): boolean {
@@ -84,6 +85,15 @@ export function extensionPresence(version: string | null): ExtensionPresence {
     ? { state: "current", version }
     : { state: "outdated", version };
 }
+
+export type ProcessingQuery = {
+  agency: "padi";
+  firstName: string;
+  lastName: string;
+  birthDate: string | null;
+  email: string | null;
+  certifiedOn: string;
+};
 
 /**
  * Why the extension came back without a page. `signed_out` is a lookup behind

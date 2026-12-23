@@ -623,6 +623,11 @@
       "startDays": "{count, plural, one {Check # pending card for the next 3 days} other {Check # pending cards for the next 3 days}}"
     },
     "certifyConfirm": "Confirm certification",
+    "processWith": "Process with {agency}",
+    "processOpening": "Opening {agency}…",
+    "processOpened": "If this student isn’t on {agency}’s roster yet, choose Add Student there and the form fills in. Check it, submit it, then mark the card sent here.",
+    "processSignedOut": "Sign in to the PADI Pros’ Site first, then try again.",
+    "processFailed": "Couldn’t open {agency}’s page.",
     "processedMark": "Mark sent to {agency}",
     "processedLine": "Processed with {agency} · {date}",
     "processedUndo": "Undo",

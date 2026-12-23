@@ -13,21 +13,24 @@ import {
   EXTENSION_READY_EVENT,
   type ExtensionCheckReply,
   type ExtensionDryRun,
+  type ExtensionFailureReason,
   type ExtensionHello,
   type ExtensionPresence,
   extensionFailure,
   extensionPresence,
   extensionVersion,
   HELLO_REQUEST_TYPE,
+  MANUAL_RETURNED_TYPE,
   MIN_EXTENSION_VERSION,
   PADI_SESSION_REQUEST_TYPE,
   PAGE_MESSAGE_SOURCE,
   type PadiSession,
+  PROCESSING_REQUEST_TYPE,
+  type ProcessingQuery,
   parseExtensionDryRun,
   parseExtensionHello,
   parsePadiSession,
   SSI_MANUAL_REQUEST_TYPE,
-  SSI_RETURNED_TYPE,
   versionAtLeast,
 } from "@/lib/certifications/cert-check-extension";
 import type { ElearningQuery } from "@/lib/training/elearning-check";
@@ -66,33 +69,33 @@ let nextRequest = 0;
 
 /**
  * Ask the extension to look one diver's card up, and wait for the page it read.
- * SSI is opened for the staffer instead (`manual_opened`); `onSsiReturn` runs
+ * SSI is opened for the staffer instead (`manual_opened`); `onReturn` runs
  * when they close SSI's tab and the extension brings this page back.
  */
 export function requestAgencyPage(
   query: AgencyCheckQuery,
-  onSsiReturn?: () => void,
+  onReturn?: () => void,
 ): Promise<ExtensionCheckReply> {
   if (query.agency === "ssi") {
-    return requestPage(SSI_MANUAL_REQUEST_TYPE, { ...query, cardNumber: null }, onSsiReturn);
+    return requestPage(SSI_MANUAL_REQUEST_TYPE, { ...query, cardNumber: null }, onReturn);
   }
   return requestPage(CHECK_REQUEST_TYPE, query);
 }
 
-/** What to do when the staffer comes back from each SSI tab this page opened, by request. */
-const ssiReturns = new Map<string, () => void>();
-let listeningForSsiReturns = false;
+/** What to do when the staffer comes back from each agency tab this page opened, by request. */
+const manualReturns = new Map<string, () => void>();
+let listeningForReturns = false;
 
-function listenForSsiReturns() {
-  if (listeningForSsiReturns) return;
-  listeningForSsiReturns = true;
+function listenForReturns() {
+  if (listeningForReturns) return;
+  listeningForReturns = true;
   window.addEventListener("message", (event: MessageEvent) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data as Record<string, unknown> | null;
-    if (data?.source !== EXTENSION_MESSAGE_SOURCE || data.type !== SSI_RETURNED_TYPE) return;
+    if (data?.source !== EXTENSION_MESSAGE_SOURCE || data.type !== MANUAL_RETURNED_TYPE) return;
     if (typeof data.requestId !== "string") return;
-    const onReturn = ssiReturns.get(data.requestId);
-    ssiReturns.delete(data.requestId);
+    const onReturn = manualReturns.get(data.requestId);
+    manualReturns.delete(data.requestId);
     onReturn?.();
   });
 }
@@ -111,6 +114,14 @@ export function focusCardAfterSsi(certificationId: string) {
   (place.querySelector<HTMLElement>("button, a[href]") ?? place).focus({ preventScroll: true });
 }
 
+export async function requestProcessing(
+  query: ProcessingQuery,
+  onReturn: () => void,
+): Promise<ExtensionFailureReason> {
+  const reply = await requestPage(PROCESSING_REQUEST_TYPE, query, onReturn);
+  return reply.ok ? "fill_failed" : reply.reason;
+}
+
 /** Ask the extension to look one course student's eLearning up (H-20261008-padi-elearning-check). */
 export function requestElearningPage(query: ElearningQuery): Promise<ExtensionCheckReply> {
   return requestPage(ELEARNING_REQUEST_TYPE, query);
@@ -119,7 +130,7 @@ export function requestElearningPage(query: ElearningQuery): Promise<ExtensionCh
 async function requestPage(
   type: string,
   query: object,
-  onSsiReturn?: () => void,
+  onReturn?: () => void,
 ): Promise<ExtensionCheckReply> {
   // A page outlives the copy it was loaded with: Chrome may have updated or
   // removed it since. Asking first turns a silent 45-second wait into the
@@ -129,9 +140,9 @@ async function requestPage(
     return { ok: false, reason: "extension_reloaded" };
   }
   const data = await requestExtension(type, query, CHECK_TIMEOUT_MS, (requestId) => {
-    if (!onSsiReturn) return;
-    listenForSsiReturns();
-    ssiReturns.set(requestId, onSsiReturn);
+    if (!onReturn) return;
+    listenForReturns();
+    manualReturns.set(requestId, onReturn);
   });
   if (!data) return { ok: false, reason: "timeout" };
   if (data.ok === true && typeof data.pageText === "string") {

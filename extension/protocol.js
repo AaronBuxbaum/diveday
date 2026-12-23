@@ -2,8 +2,9 @@
 // is src/lib/certifications/cert-check-extension.ts; src/lib/certifications/cert-check-extension.test.ts
 // fails if the two drift.
 globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
-  VERSION: "1.8.0",
+  VERSION: "1.9.0",
   SSI_MANUAL_REQUEST_TYPE: "ssi-manual-fill",
+  PROCESSING_REQUEST_TYPE: "processing-fill",
   MARKER_ATTRIBUTE: "data-diveday-cert-check",
   READY_EVENT: "diveday-cert-check-ready",
   PAGE_SOURCE: "diveday-page",
@@ -17,9 +18,9 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
   DRY_RUN_REQUEST_TYPE: "dry-run",
   PADI_SESSION_REQUEST_TYPE: "padi-session",
   RESULT_TYPE: "agency-check-result",
-  // The SSI tab a manual check opened was closed: the page that asked is
+  // The agency tab a manual step opened was closed: the page that asked is
   // brought back to the front and told which request it was.
-  SSI_RETURNED_TYPE: "ssi-returned",
+  MANUAL_RETURNED_TYPE: "manual-returned",
   PAGE_TEXT_MAX_LENGTH: 50000,
   // An address that signs in, signs up or manages an account, never a lookup:
   // the one rule the service worker and the form filler both read (the filler

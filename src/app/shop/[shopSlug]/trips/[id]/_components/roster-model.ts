@@ -8,7 +8,7 @@ import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import type { listBookingNotes } from "@/db/platform/operations";
 import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { rosterRowIsBlocked } from "@/features/boarding/roster-filters";
-import type { IssuedCard } from "@/features/certifications/agency-processing";
+import type { RosterIssuedCard } from "@/features/certifications/agency-processing";
 import type { TodayHelpRequest } from "@/features/messages/help-requests";
 import type { PaymentMarkFacts } from "@/features/money/payment-marks";
 import type { SameNamePerson } from "@/features/people/identity-repoint";
@@ -159,7 +159,7 @@ export type RosterRows = {
   /** Per diver, the cards the browser extension could check with their agencies (H-20261008-cert-check-extension). */
   agencyCheckCardsByPerson?: ReadonlyMap<string, readonly AgencyCheckableCard[]>;
   /** Per student, the card this session issued and whether the agency has it yet. */
-  issuedCardByPerson?: ReadonlyMap<string, IssuedCard>;
+  issuedCardByPerson?: ReadonlyMap<string, RosterIssuedCard>;
   /**
    * Who finished the course's materials, by person, across every departure of
    * the course (`courseMaterialsDoneByPerson`): the roster's "done" reads here.

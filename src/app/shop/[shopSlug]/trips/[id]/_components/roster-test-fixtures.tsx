@@ -250,7 +250,13 @@ export function renderRoster(options: RosterFixtureOptions) {
     <StaffIntlProvider
       locale={DIVER_LOCALES[0]}
       timeZone="America/New_York"
-      namespaces={["trips.roster", "words.dismiss", "shared.forgiving"]}
+      namespaces={[
+        "trips.roster",
+        "words.dismiss",
+        "shared.forgiving",
+        "divers.certifications.agencyCheck.noAccess",
+        "divers.certifications.agencyCheck.extensionReloaded",
+      ]}
     >
       <RosterSection {...rosterProps(options)} />
     </StaffIntlProvider>,

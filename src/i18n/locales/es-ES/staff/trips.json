@@ -623,6 +623,11 @@
       "startDays": "{count, plural, one {Verificar # certificación pendiente de los próximos 3 días} other {Verificar # certificaciones pendientes de los próximos 3 días}}"
     },
     "certifyConfirm": "Confirmar certificación",
+    "processWith": "Tramitar con {agency}",
+    "processOpening": "Abriendo {agency}…",
+    "processOpened": "Si este alumno aún no está en la lista de {agency}, elige allí Add Student y el formulario se rellena. Revísalo, envíalo y marca aquí la certificación como enviada.",
+    "processSignedOut": "Inicia sesión en el PADI Pros’ Site primero e inténtalo de nuevo.",
+    "processFailed": "No se pudo abrir la página de {agency}.",
     "processedMark": "Marcar como enviada a {agency}",
     "processedLine": "Tramitado con {agency} · {date}",
     "processedUndo": "Deshacer",

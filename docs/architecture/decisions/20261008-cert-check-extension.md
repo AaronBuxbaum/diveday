@@ -90,3 +90,6 @@ How each of these works, and the rules the filler and the judge follow, are in t
   typed is never looked up and is kept only if the page shows it, so a certified claim may have no
   number. The check's Undo makes it a claim again. No agency, GUE (searched by number) and SSI keep
   the card sighting.
+- **2026-12-23** (Aaron Buxbaum, #5062). "Process with PADI" on a course roster opens PADI's student
+  portal and fills in the student for a card this shop issued. The staffer submits; the extension
+  presses nothing, reads nothing back and marks nothing sent. PADI first, MySSI after.

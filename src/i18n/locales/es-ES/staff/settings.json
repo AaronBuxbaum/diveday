@@ -485,7 +485,7 @@
       "padiChecks": {
         "heading": "Verificación con PADI (beta)",
         "label": "Verificar certificaciones y eLearning de PADI",
-        "description": "Verifica la tarjeta PADI y el eLearning de un buceador con un clic, con la extensión de DiveDay."
+        "description": "Verifica la tarjeta PADI y el eLearning de un buceador con un clic, y rellena el formulario de alumnos de PADI para una certificación que emitiste, con la extensión de DiveDay."
       },
       "claudeSuggestions": {
         "heading": "Sugerencias de IA",

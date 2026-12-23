@@ -5,10 +5,22 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { type BrowserContext, chromium, type Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import {
+  type AgencyPages,
+  divechekPage,
+  html,
+  LOOKUPS,
+  lookupPage,
+  PADI_SIGN_IN,
+  PADI_STUDENTS,
+  padiStudentsPage,
+  ssiPage,
+} from "./agency-pages";
 import { chromiumExecutableOverride, DETERMINISTIC_RENDERING_ARGS } from "./browser";
 import { test as base, expect, makeActivitySafe } from "./fixtures";
 import {
   addReturningGuest,
+  e2eNow,
   findTripOnBoard,
   openDiverFileGroup,
   openNewGuestForm,
@@ -17,10 +29,10 @@ import {
 } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
-const ssiPageChangedCopy = staffTranslator("en-US")(
-  "divers.certifications.agencyCheck.pageChanged",
-  { agency: "SSI" },
-);
+const staff = staffTranslator("en-US");
+const ssiPageChangedCopy = staff("divers.certifications.agencyCheck.pageChanged", {
+  agency: "SSI",
+});
 
 /**
  * **How long the staff page waits for the browser extension to answer.** A check is a round trip
@@ -31,9 +43,8 @@ const ssiPageChangedCopy = staffTranslator("en-US")(
  * when the 8 seconds ran out (#4920).
  */
 const EXTENSION_REPLY_MS = 20_000;
-const staffCopy = staffTranslator("en-US");
-const signedOutCopy = staffCopy("divers.certifications.agencyCheck.signedOut");
-const matchedPADICopy = staffCopy("divers.certifications.agencyCheck.matched", { agency: "PADI" });
+const signedOutCopy = staff("divers.certifications.agencyCheck.signedOut");
+const matchedPADICopy = staff("divers.certifications.agencyCheck.matched", { agency: "PADI" });
 
 /**
  * **The cert-check extension itself, installed in a real Chromium** (H-20261008-cert-check-extension, ADR
@@ -74,38 +85,6 @@ const PADI_CERTIFIED = "PADI shows this certification. Marked certified.";
 const LISTED_LEAD =
   "PADI also shows these certifications. Add them? Each waits for Mark certified.";
 
-/** What the fake agency pages answer, and what reached them. */
-type AgencyPages = {
-  /** SSI's terms gate, or a redesigned page with no expected form. */
-  ssiForm: "as-is" | "renamed";
-  /** Include additional cards in the PADI result. */
-  padiListsMore: boolean;
-  /**
-   * DiveChek, on pro.padi.com. Signed out: it shows its sign-in form, or sends
-   * the tab to PADI's sign-in host. Signed in: it sends the tab on to the same
-   * page on pros.padi.com, PADI's other Pros' Site host, which answers with
-   * DiveChek's form and its "Run Report" button. Expiring on search: the form
-   * shows, and the search is answered with the sign-in form.
-   */
-  padi: "sign-in-form" | "sign-in-redirect" | "signed-in-on-pros" | "expires-on-search";
-  /** The card number DiveChek's result row shows. */
-  padiCardNumber: string;
-  /**
-   * The lines NAUI's, SDI's, GUE's and CMAS's stand-in result pages show
-   * after a search, whatever was typed: the record the test expects found.
-   */
-  record: string[];
-  /** Every request a fake agency page received, as `METHOD url`. */
-  requests: string[];
-  /** Anything typed into the PADI sign-in form, by box name. */
-  typedIntoSignIn: string[];
-  /**
-   * When each agency request and agency tab event happened, redacted: host, path and the
-   * query's keys, never a value (#2878). Attached with the worker's phases when a test fails.
-   */
-  ledger: [number, string][];
-};
-
 /** An agency address with its query's values left out: `GET my.divessi.com/online_diver_check?diver_name&card_number`. */
 function redactedAddress(href: string): string {
   try {
@@ -115,144 +94,6 @@ function redactedAddress(href: string): string {
   } catch {
     return "(unreadable address)";
   }
-}
-
-function html(title: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? "",
-  );
-}
-
-/** SSI's public lookup hides its form until the staffer accepts its terms. */
-function ssiPage(form: AgencyPages["ssiForm"]): string {
-  if (form === "renamed") return html("Online Diver Check", "<h1>Lookup changed</h1>");
-  return html(
-    "Online Diver Check",
-    `<style>#show_diver_check.out { display: none }</style>
-    <h1>Online Diver Check</h1>
-    <form method="get" action="/online_diver_check">
-      <label>Accept terms <input type="checkbox" name="accept_tou"></label>
-      <div id="show_diver_check" class="collapse out">
-        <label>First Name <input name="firstname" id="firstname"></label>
-        <label>Last Name <input name="lastname" id="lastname"></label>
-        <label>SSI Master ID <input type="number" id="verify-mid"></label>
-        <label>Birthday <input name="dob" id="dob" placeholder="YYYY-MM-DD"></label>
-        <button type="submit">Submit Search</button>
-      </div>
-    </form>
-    <script>document.querySelector('[name=accept_tou]').addEventListener('change', () => document.querySelector('#show_diver_check').classList.remove('out'));</script>`,
-  );
-}
-
-/**
- * The PADI Pros' Site's sign-in, where DiveChek sends a signed-out staffer.
- * Any box typed into reports itself, so the spec can say nothing was.
- */
-const PADI_SIGN_IN = html(
-  "Sign in | PADI Pros",
-  `<h1>Sign in to the PADI Pros’ Site</h1>
-  <form method="post" action="/divechek">
-    <label>Email <input type="email" name="email"></label>
-    <label>Password <input type="password" name="password"></label>
-    <button type="submit">Sign in</button>
-  </form>
-  <script>
-    for (const box of document.querySelectorAll("input")) {
-      box.addEventListener("input", () =>
-        fetch("/__typed?box=" + encodeURIComponent(box.name), { method: "POST" }),
-      );
-    }
-  </script>`,
-);
-
-/**
- * DiveChek signed in: its form, then the one diver's record. PADI's own
- * instructions name the button "Run Report".
- */
-function divechekPage(url: URL, cardNumber: string, listsMore: boolean): string {
-  const first = url.searchParams.get("first_name");
-  const last = url.searchParams.get("last_name");
-  const born = url.searchParams.get("dob");
-  if (first === null || last === null || born === null) {
-    return html(
-      "DiveChek | PADI Pros",
-      `<h1>DiveChek</h1>
-      <form method="get" action="/divechek">
-        <label>First Name <input name="first_name"></label>
-        <label>Last Name <input name="last_name"></label>
-        <label>Date of Birth <input name="dob"></label>
-        <button type="submit">Run Report</button>
-      </form>`,
-    );
-  }
-  return html(
-    "DiveChek | PADI Pros",
-    `<h1>DiveChek</h1>
-    <p>1 diver found</p>
-    <p>${escapeHtml(first)} ${escapeHtml(last)}</p>
-    <p>Date of Birth: ${escapeHtml(born)}</p>
-    <p>Open Water Diver 06/15/2015 ${escapeHtml(cardNumber)}</p>
-    ${listsMore ? "<p>Enriched Air Diver · Deep Diver</p>" : ""}`,
-  );
-}
-
-/** Where each automatic agency's lookup lives (`extension/agencies.js`), and the boxes its form asks for. */
-const LOOKUPS: Record<string, { path: string; boxes: "name" | "number" | "either" }> = {
-  "www.naui.org": { path: "/services/verify-diver-certification/", boxes: "name" },
-  "www.tdisdi.com": { path: "/cert-search/", boxes: "name" },
-  "www.gue.com": { path: "/verifycard", boxes: "number" },
-  "portal.cmas.org": { path: "/certifications", boxes: "either" },
-};
-
-/**
- * An automatic agency's lookup: its form, then, once searched, a result page
- * with the record the test set. CMAS's one page holds two searches, each with
- * its own button, as its portal does.
- */
-function lookupPage(url: URL, boxes: "name" | "number" | "either", record: string[]): string {
-  if (url.search !== "") {
-    const lines = record.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
-    return html("Certification search", `<h1>Certification search</h1><p>1 result</p>${lines}`);
-  }
-  const box = (name: string, label: string) => `<label>${label} <input name="${name}"></label>`;
-  const names = `${box("first_name", "First name")}${box("last_name", "Last name")}${box("birth_date", "Date of birth")}`;
-  const fields =
-    boxes === "either"
-      ? `<div>${box("card_number", "CMAS code")}<button type="submit">Search by code</button></div>
-         <div>${names}<button type="submit">Manual Search</button></div>`
-      : `${boxes === "number" ? box("card_number", "Card number") : names}<button type="submit">Search</button>`;
-  return html(
-    "Certification search",
-    `<h1>Certification search</h1><form method="get" action="${url.pathname}">${fields}</form>`,
-  );
-}
-
-/**
- * The PADI Pros' Site's home, signed in: its student search, then one table
- * row of the cells the test set. The eLearning check reads it in the
- * staffer's own browser.
- */
-function padiStudentsPage(url: URL, record: string[]): string {
-  if (url.search === "") {
-    return html(
-      "PADI Pros",
-      `<h1>Students</h1>
-      <form method="get" action="/">
-        <label>Student email <input name="student_email"></label>
-        <button type="submit">Search</button>
-      </form>`,
-    );
-  }
-  return html(
-    "PADI Pros",
-    `<h1>Students</h1><table><tr><th>Student</th><th>Email</th><th>Course</th><th>Status</th></tr>
-    <tr>${record.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr></table>`,
-  );
 }
 
 /** The published manifest, read once: what the extension may open is what these pages answer for. */
@@ -321,6 +162,9 @@ async function serveAgencyPages(pages: AgencyPages, dir: string): Promise<https.
       if (PADI_HOSTS.includes(url.hostname) && url.pathname === "/__typed") {
         pages.typedIntoSignIn.push(url.searchParams.get("box") ?? "?");
         return send(204);
+      }
+      if (url.hostname === "pro.padi.com" && url.pathname === "/smp") {
+        return send(200, pages.padi === "signed-in-on-pros" ? PADI_STUDENTS : PADI_SIGN_IN);
       }
       if (url.hostname === "pro.padi.com" && url.pathname === "/divechek") {
         if (pages.padi === "signed-in-on-pros" || pages.padi === "expires-on-search") {
@@ -758,6 +602,57 @@ test("signed out of PADI between the form and its answer, the check says to sign
   expect(agencyPages.typedIntoSignIn).toEqual([]);
   await expect(page.getByText(matchedPADICopy)).toHaveCount(0);
   await expect(cards.getByText(/^Checked with PADI by /)).toHaveCount(0);
+});
+
+test("Process with PADI fills the student in on PADI's form, sends nothing, and comes back to Mark sent", async ({
+  page,
+  context,
+  extensionId,
+  agencyPages,
+}) => {
+  test.setTimeout(90_000);
+  void extensionId;
+  const trip = await findTripOnBoard(page, SHOP, /Open Water Diver — three-day course/);
+  await trip.click();
+  await openTripTab(page, "Trip");
+  const stamp = e2eNow().getTime();
+  const student = `Lena Ortiz${stamp}`;
+  await openNewGuestForm(page);
+  await page.getByLabel("Full name").fill(student);
+  await page.getByLabel("Email").fill(`lena-${stamp}@example.com`);
+  await page.getByRole("button", { name: "Add to trip" }).click();
+  await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
+  const row = await rosterRow(page, student);
+  await row.getByText(staff("trips.roster.certifyDiver"), { exact: true }).click();
+  await row.getByRole("button", { name: staff("trips.roster.certifyConfirm") }).click();
+  const markSent = row.getByRole("button", { name: "Mark sent to PADI" });
+  await expect(markSent).toBeVisible();
+
+  const start = row.getByRole("button", { name: "Process with PADI" });
+  await start.click();
+  await expect(row.getByText(staff("trips.roster.processSignedOut"))).toBeVisible({
+    timeout: EXTENSION_REPLY_MS,
+  });
+  expect(agencyPages.typedIntoSignIn).toEqual([]);
+
+  agencyPages.padi = "signed-in-on-pros";
+  const opened = context.waitForEvent("page");
+  await start.click();
+  const portal = await opened;
+  await expect(row.getByText(staff("trips.roster.processOpened", { agency: "PADI" }))).toBeVisible({
+    timeout: EXTENSION_REPLY_MS,
+  });
+  await portal.getByRole("button", { name: "Add Student" }).click();
+  await expect(portal.locator("#first")).toHaveValue("Lena");
+  await expect(portal.locator("#last")).toHaveValue(`Ortiz${stamp}`);
+  await expect(portal.locator("#mail")).toHaveValue(`lena-${stamp}@example.com`);
+  await expect(portal.locator("#dob")).toHaveValue("");
+  await expect(portal.locator("#search")).toHaveValue("");
+  expect(agencyPages.requests.filter((request) => request.includes("/smp/"))).toEqual([]);
+
+  await portal.close();
+  await expect(markSent).toBeFocused();
+  await expect(row.getByText(/^Processed with PADI ·/)).toHaveCount(0);
 });
 
 test("SSI cards are excluded from Check all", async ({ page, extensionId }) => {

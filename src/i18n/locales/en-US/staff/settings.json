@@ -485,7 +485,7 @@
       "padiChecks": {
         "heading": "PADI checks (beta)",
         "label": "Check PADI certifications and eLearning with the extension",
-        "description": "Check a diver’s PADI card and eLearning in one click, with the DiveDay extension."
+        "description": "Check a diver’s PADI card and eLearning in one click, and fill in PADI’s student form for a card you issued, with the DiveDay extension."
       },
       "claudeSuggestions": {
         "heading": "AI suggestions",

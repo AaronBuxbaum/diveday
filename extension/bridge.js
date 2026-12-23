@@ -10,16 +10,18 @@
     EXTENSION_SOURCE,
     REQUEST_TYPE,
     SSI_MANUAL_REQUEST_TYPE,
+    PROCESSING_REQUEST_TYPE,
     ELEARNING_REQUEST_TYPE,
     HELLO_REQUEST_TYPE,
     DRY_RUN_REQUEST_TYPE,
     PADI_SESSION_REQUEST_TYPE,
     RESULT_TYPE,
-    SSI_RETURNED_TYPE,
+    MANUAL_RETURNED_TYPE,
   } = globalThis.DiveDayCertCheck;
   const REQUESTS = [
     REQUEST_TYPE,
     SSI_MANUAL_REQUEST_TYPE,
+    PROCESSING_REQUEST_TYPE,
     ELEARNING_REQUEST_TYPE,
     HELLO_REQUEST_TYPE,
     DRY_RUN_REQUEST_TYPE,
@@ -61,14 +63,14 @@
       );
   });
 
-  // The SSI tab this page's manual check opened was closed: tell the page,
-  // which brings that card's Mark certified into view.
+  // The agency tab this page's manual step opened was closed: tell the page,
+  // which brings that card's next step into view.
   try {
     chrome.runtime.onMessage.addListener((message, sender) => {
-      if (sender.id !== chrome.runtime.id || message?.type !== SSI_RETURNED_TYPE) return;
+      if (sender.id !== chrome.runtime.id || message?.type !== MANUAL_RETURNED_TYPE) return;
       if (typeof message.requestId !== "string" || message.requestId.length > 100) return;
       window.postMessage(
-        { source: EXTENSION_SOURCE, type: SSI_RETURNED_TYPE, requestId: message.requestId },
+        { source: EXTENSION_SOURCE, type: MANUAL_RETURNED_TYPE, requestId: message.requestId },
         window.location.origin,
       );
     });

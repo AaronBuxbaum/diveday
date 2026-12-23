@@ -63,6 +63,12 @@ globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
       signIn: true,
     },
   },
+  // Where a course's cards are processed, by agency. PADI retired its Online
+  // Processing Center for the Student Management Portal, at the address its own
+  // pros' blog links. The form's boxes are a best guess not tried on the live site.
+  PROCESSING: {
+    padi: { url: "https://pro.padi.com/smp", origins: PADI_ORIGINS, signIn: true },
+  },
   // Where a course student's eLearning progress is read, by agency. PADI shows
   // it only to a professional signed in to the PADI Pros' Site, so this opens
   // the page in the staffer's own browser, where they already are; DiveDay
