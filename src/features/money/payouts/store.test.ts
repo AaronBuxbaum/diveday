@@ -292,6 +292,15 @@ describe("recordStripePayout", () => {
     expect(row?.status).toBe("failed");
   });
 
+  it("answers a late paid event as stale even when its amount cannot be stored", async () => {
+    const { db } = ctx;
+    await connected(db);
+    await recordStripePayout(db, payoutEvent({ status: "failed", at: "2026-10-04T09:00:00Z" }));
+    expect(
+      await recordStripePayout(db, payoutEvent({ amountCents: 0.5, at: "2026-10-05T01:00:00Z" })),
+    ).toEqual({ status: "stale" });
+  });
+
   it("a cancelled payout reads as cancelled, and a late paid never undoes it", async () => {
     const { db } = ctx;
     await connected(db);
