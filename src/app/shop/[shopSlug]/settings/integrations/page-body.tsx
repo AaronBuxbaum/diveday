@@ -90,9 +90,9 @@ export async function IntegrationsSettingsPageBody({
   );
   const zapierConfigured = secretKeyFromEnvironment().status === "ok";
   const syncBanner =
-    notice === "sync-complete" && count
+    banner && notice === "sync-complete" && count
       ? {
-          ...notices["sync-complete"],
+          ...banner,
           text: t("integrations.notice.sync-complete", { count: Number(count) }),
         }
       : banner;

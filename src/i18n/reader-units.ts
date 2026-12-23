@@ -30,8 +30,8 @@ const NONE: ReaderUnits = { depth: null, temperature: null };
 export function readerUnitsFrom(acceptLanguage: string | null, locale: string): ReaderUnits {
   const first = acceptLanguage?.split(",")[0]?.split(";")[0]?.trim() ?? "";
   const match = /^([a-z]{2,3})(?:-[a-z]{4})?(?:-([a-z]{2}))?(?:-|$)/i.exec(first);
-  if (match) {
-    const language = match[1].toLowerCase();
+  const language = match?.[1]?.toLowerCase();
+  if (match && language) {
     const region = match[2]?.toUpperCase();
     if (region) {
       return {

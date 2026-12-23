@@ -1,3 +1,4 @@
+import { calendarDateParts } from "./calendar-date-parts";
 import { keepUnitsWhole } from "./date-parts";
 import { cachedFormatter } from "./intl-cache";
 import { toDateInputValue, utcToWallTime } from "./zoned";
@@ -61,7 +62,7 @@ export function calendarDateInTimezone(date: Date, timeZone: string): CalendarDa
  * so the server's own local timezone can never shift the displayed day.
  */
 export function formatCalendarDate(date: CalendarDate, locale = "en-US"): string {
-  const [year, month, day] = date.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(date);
   // "Jul 18, 2026" with the month bound to its day (src/lib/time/date-parts.ts).
   return keepUnitsWhole(
     cachedFormatter("dt", Intl.DateTimeFormat, locale, {
@@ -79,7 +80,7 @@ export function formatCalendarDate(date: CalendarDate, locale = "en-US"): string
  * the same reason as {@link formatCalendarDate}.
  */
 export function formatCalendarMonth(date: CalendarDate, locale = "en-US"): string {
-  const [year, month] = date.split("-").map(Number);
+  const { year, month } = calendarDateParts(date);
   return cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     year: "numeric",
     month: "short",
@@ -89,7 +90,7 @@ export function formatCalendarMonth(date: CalendarDate, locale = "en-US"): strin
 
 /** A calendar date as a UTC-midnight instant — for a timestamp column that needs one. */
 export function calendarDateToUtcMidnight(date: CalendarDate): Date {
-  const [year, month, day] = date.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(date);
   return new Date(utcMs(year, month - 1, day));
 }
 
@@ -100,7 +101,7 @@ export function calendarDateToUtcMidnight(date: CalendarDate): Date {
  * integer calendar and never a timezone conversion.
  */
 export function shiftCalendarDate(date: CalendarDate, days: number): CalendarDate {
-  const [year, month, day] = date.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(date);
   return toDateInputValue(utcToWallTimeParts(utcMs(year, month - 1, day + days)));
 }
 
@@ -111,7 +112,7 @@ export function shiftCalendarDate(date: CalendarDate, days: number): CalendarDat
  * Used for service-clock suggestions (annual service, five-year hydro).
  */
 export function shiftCalendarDateMonths(date: CalendarDate, months: number): CalendarDate {
-  const [year, month, day] = date.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(date);
   const targetMonthIndex = month - 1 + months;
   const lastDayOfTarget = new Date(utcMs(year, targetMonthIndex + 1, 0)).getUTCDate();
   return toDateInputValue(

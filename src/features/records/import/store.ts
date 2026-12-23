@@ -67,11 +67,10 @@ async function mapWithConcurrency<T, R>(
   worker: (item: T) => Promise<R>,
 ): Promise<R[]> {
   const results: R[] = new Array(items.length);
-  let next = 0;
+  const itemsToWork = items.entries();
   async function run() {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await worker(items[index]);
+    for (const [index, item] of itemsToWork) {
+      results[index] = await worker(item);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => run()));

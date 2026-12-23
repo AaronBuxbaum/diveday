@@ -1,4 +1,5 @@
 import { divemastersNeeded } from "@/features/crew-and-boats/divemaster-ratio";
+import { mustExist } from "@/lib/platform/must-exist";
 import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 
 /** A planning hint, not a safety or booking decision: only volunteered facts, never which boat is free. */
@@ -89,7 +90,7 @@ export const transparentHeadcountAdvisor: RequestAdvisor = (requests, shape) => 
       suggestedDepartureCount = 1;
     } else {
       exceedsKnownBoats = true;
-      const largestBoat = sortedBoats[sortedBoats.length - 1];
+      const largestBoat = mustExist(sortedBoats.at(-1), "the largest boat");
       const passengerPlaces = Math.max(1, largestBoat.capacity - suggestedDivemasters);
       suggestedCapacity = Math.min(suggestedCapacity, passengerPlaces);
       suggestedDepartureCount = Math.max(1, Math.ceil(estimatedDivers / passengerPlaces));

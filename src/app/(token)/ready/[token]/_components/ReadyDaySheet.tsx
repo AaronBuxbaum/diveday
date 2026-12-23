@@ -72,7 +72,7 @@ export function ReadyDaySheet({
   const zone = shop.timezone;
   const where = arrivalCardFacts(arrival.shop, arrival.trip);
   // A run's own window spans every day; day one's hours are the ones to state.
-  const window = facts.days && facts.days.length > 1 ? facts.days[0] : trip;
+  const window = (facts.days && facts.days.length > 1 ? facts.days[0] : undefined) ?? trip;
   const support = [arrival.shop.contactPhone, arrival.shop.contactEmail]
     .filter(Boolean)
     .join(" · ");

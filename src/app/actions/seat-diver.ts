@@ -302,7 +302,7 @@ async function seatNewDiver(
         search.set(key, value);
       }
 
-      const [path, query] = back.split("?");
+      const [path = back, query] = back.split("?");
       const existingParams = new URLSearchParams(query);
       for (const [k, v] of search.entries()) {
         existingParams.set(k, v);

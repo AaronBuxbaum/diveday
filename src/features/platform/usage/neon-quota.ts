@@ -51,12 +51,12 @@ export function evaluateNeonProjectQuotas(
   return [...ids].map((projectId) => {
     if (!projectId) return unknown(null, "project_identity_absent");
     const accounts = evidence.filter((e) => e.projectId === projectId);
-    if (accounts.length !== 1)
+    const [account] = accounts;
+    if (!account || accounts.length !== 1)
       return unknown(
         projectId,
         accounts.length ? "ambiguous_account_evidence" : "plan_quota_unknown",
       );
-    const account = accounts[0];
     const age = now.getTime() - Date.parse(account.verifiedAt);
     if (age < 0 || age > DAY_MS) return unknown(projectId, "account_evidence_stale_or_future");
     if (
@@ -66,12 +66,12 @@ export function evaluateNeonProjectQuotas(
       return unknown(projectId, "usage_quota_period_mismatch");
     }
     const readings = projects.filter((p) => p.projectId === projectId);
-    if (readings.length !== 1)
+    const [observation] = readings;
+    if (!observation || readings.length !== 1)
       return unknown(
         projectId,
         readings.length ? "ambiguous_project_usage" : "project_usage_unavailable",
       );
-    const observation = readings[0];
     if (
       !observation.periodStart ||
       !observation.periodEnd ||
@@ -83,7 +83,7 @@ export function evaluateNeonProjectQuotas(
     const observedAge = now.getTime() - Date.parse(observation.observedAt);
     if (!Number.isFinite(observedAge) || observedAge < 0 || observedAge > DAY_MS)
       return unknown(projectId, "usage_stale_or_future");
-    const sample = readings[0].compute;
+    const sample = observation.compute;
     if (sample.status !== "measured" || !Number.isFinite(sample.value) || sample.value < 0)
       return unknown(projectId, "compute_usage_unavailable");
     const fraction = sample.value / account.computeLimitHours;

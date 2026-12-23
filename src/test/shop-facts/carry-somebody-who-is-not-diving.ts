@@ -28,9 +28,9 @@ import { REEF_TRIP_TITLE } from "./reef-trip-title";
  * they take, as the demo seed's does, so "3 spots left" still reads the same.
  */
 const NOT_DIVING = [
-  { fullName: "Mara Quint", participantType: "snorkeler" as const },
-  { fullName: "Owen Quint", participantType: "rider" as const },
-];
+  { fullName: "Mara Quint", participantType: "snorkeler" },
+  { fullName: "Owen Quint", participantType: "rider" },
+] as const;
 
 export async function carrySomebodyWhoIsNotDiving(
   db: AppDb,

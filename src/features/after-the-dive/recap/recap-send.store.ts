@@ -314,7 +314,7 @@ async function sendRecaps(
 
   // Group unsent, send-window-eligible work once. Delivered and held rows
   // still reach the outcome loop below, preserving scanned/skipped/held counts.
-  const pendingByTrip = new Map<string, typeof rows>();
+  const pendingByTrip = new Map<string, [(typeof rows)[number], ...typeof rows]>();
   for (const row of rows) {
     if (alreadySent.has(row.booking.id) || !shopClock(row.shop, now).maySend("trip_recap"))
       continue;
@@ -338,7 +338,7 @@ async function sendRecaps(
   await queryBatches(
     db,
     [...pendingByTrip.values()].map((tripRows) => async () => {
-      const first = tripRows[0];
+      const [first] = tripRows;
       const tripId = first.trip.id;
       const shopId = first.shop.id;
       const [lived, divedRecentlyIds] = await queryAll(db, [
@@ -475,8 +475,7 @@ async function sendRecaps(
     emailWork.map((work) => work.notification),
     emailProvider,
   );
-  for (let index = 0; index < emailWork.length; index += 1) {
-    const work = emailWork[index];
+  for (const [index, work] of emailWork.entries()) {
     const delivery = emailDeliveries[index] ?? { status: "failed" as const, retryable: true };
     await recordNotificationDelivery(db, {
       shopId: work.shopId,

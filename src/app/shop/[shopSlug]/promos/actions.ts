@@ -53,9 +53,9 @@ async function requirePromoManager() {
 function parseInstant(raw: FormDataEntryValue | null, timeZone: string): Date | null | undefined {
   const value = String(raw ?? "").trim();
   if (!value) return null;
-  const wall = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/.exec(value);
-  if (wall) {
-    const parsed = parseWallTime(wall[1], wall[2]);
+  const [, date, time] = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/.exec(value) ?? [];
+  if (date && time) {
+    const parsed = parseWallTime(date, time);
     return parsed ? wallTimeToUtc(parsed, timeZone) : undefined;
   }
   if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) return undefined;

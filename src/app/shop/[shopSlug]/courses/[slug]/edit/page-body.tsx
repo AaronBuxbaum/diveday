@@ -52,6 +52,7 @@ import {
 import {
   COURSE_EDITOR_CLOSED_SECTIONS,
   COURSE_EDITOR_OPEN_SECTIONS,
+  type CourseEditorSectionDefinition,
 } from "./course-editor-sections";
 
 const EDITOR_WORDS = [
@@ -143,18 +144,18 @@ export async function EditCoursePageBody({
   const unsavedTag = t("shared.formDraft.unsavedSection");
   // A closed section a refusal names opens, so the box to fix is in view.
   const refusedSection = refusedSectionId(error, field);
-  const closedRef = (section: EditorSectionRef) => ({
-    ...section,
+  const openRef = ({ id, labelKey }: CourseEditorSectionDefinition) => ({
+    id,
+    label: t(labelKey),
     unsavedTag,
+  });
+  const closedRef = (section: CourseEditorSectionDefinition) => ({
+    ...openRef(section),
     closed: true,
     open: refusedSection === section.id,
   });
-  const [pitch, pricing, glance, dayByDay] = sections
-    .slice(0, COURSE_EDITOR_OPEN_SECTIONS.length)
-    .map((section) => ({ ...section, unsavedTag }));
-  const [photos, enroll, feeCovers, materials, codes, faq] = sections
-    .slice(COURSE_EDITOR_OPEN_SECTIONS.length)
-    .map(closedRef);
+  const [pitch, pricing, glance, dayByDay] = COURSE_EDITOR_OPEN_SECTIONS;
+  const [photos, enroll, feeCovers, materials, codes, faq] = COURSE_EDITOR_CLOSED_SECTIONS;
   const formsSection = {
     id: "forms",
     label: t("courses.edit.forms.legend"),
@@ -264,8 +265,8 @@ export async function EditCoursePageBody({
               <div className="flex flex-col gap-6">
                 <CoursePitchPricingSections
                   course={course}
-                  pitch={pitch}
-                  pricing={pricing}
+                  pitch={openRef(pitch)}
+                  pricing={openRef(pricing)}
                   currency={currency}
                   locale={locale}
                   t={t}
@@ -294,24 +295,33 @@ export async function EditCoursePageBody({
                 />
                 <CourseGlanceSection
                   course={course}
-                  glance={glance}
+                  glance={openRef(glance)}
                   rentalItems={shop.rentalItems}
                   t={t}
                 />
-                <CourseDayByDaySection course={course} dayByDay={dayByDay} />
+                <CourseDayByDaySection course={course} dayByDay={openRef(dayByDay)} />
 
                 <DisclosureRowList>
-                  <CoursePhotosSection course={course} photos={photos} t={t} />
-                  <CourseEnrollSection course={course} enroll={enroll} levelAge={levelAge} t={t} />
-                  <CourseFeeCoversSection course={course} feeCovers={feeCovers} t={t} />
+                  <CoursePhotosSection course={course} photos={closedRef(photos)} t={t} />
+                  <CourseEnrollSection
+                    course={course}
+                    enroll={closedRef(enroll)}
+                    levelAge={levelAge}
+                    t={t}
+                  />
+                  <CourseFeeCoversSection course={course} feeCovers={closedRef(feeCovers)} t={t} />
                   <LearningMaterialsSection
-                    section={materials}
+                    section={closedRef(materials)}
                     stored={course.learningMaterials}
                     storageKey={`course-draft:${course.id}`}
                     t={t}
                   />
-                  <ElearningCodesSection section={codes} counts={page.elearningCodes} t={t} />
-                  <CourseFaqSection course={course} faq={faq} />
+                  <ElearningCodesSection
+                    section={closedRef(codes)}
+                    counts={page.elearningCodes}
+                    t={t}
+                  />
+                  <CourseFaqSection course={course} faq={closedRef(faq)} />
                   <CourseFormsRequirement
                     {...formsPanel}
                     {...formsSection}

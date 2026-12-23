@@ -579,9 +579,9 @@ export function prepareContactImport(
     return { ...empty, fatal: { code: "file_too_large", params: { limitMb } } };
   }
   const grid = parseCsv(text).filter((row) => row.some((cell) => cell.trim() !== ""));
-  if (grid.length === 0) return { ...empty, fatal: { code: "file_empty" } };
+  const [headers] = grid;
+  if (!headers) return { ...empty, fatal: { code: "file_empty" } };
 
-  const headers = grid[0];
   const bodyRows = grid.slice(1);
   if (widestRow(grid) > MAX_IMPORT_COLUMNS) {
     return {

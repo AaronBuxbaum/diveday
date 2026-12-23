@@ -1,5 +1,6 @@
 import { isoDate, type MonthRef, monthLabel } from "@/lib/time/calendar";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /** One square of the month grid: a day of the month, or a blank before the 1st. */
@@ -82,12 +83,12 @@ export function currentWeekWindow(
   weekStartsOn: 0 | 1,
   weeks: number = WINDOW_WEEKS,
 ): MonthWindow {
-  const [year, month, day] = today.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(today);
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const start = shiftCalendarDate(today, -((weekday - weekStartsOn + 7) % 7));
   const monthOf = (date: CalendarDate): MonthRef => {
-    const [y, m] = date.split("-").map(Number);
-    return { year: y, month: m };
+    const { year, month } = calendarDateParts(date);
+    return { year, month };
   };
   return {
     start,

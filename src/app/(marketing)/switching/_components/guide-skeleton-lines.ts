@@ -1,3 +1,4 @@
+import type { MigrationGuideSlug } from "@/lib/public-site/migration-guides";
 import type { GuideSkeletonLines } from "./guide-skeleton";
 
 /*
@@ -6,7 +7,7 @@ import type { GuideSkeletonLines } from "./guide-skeleton";
  */
 
 /** Keyed by `MigrationGuide.slug`; `guide-skeleton-lines.test.ts` holds every registered guide to an entry. */
-export const GUIDE_SKELETON_LINES: Record<string, GuideSkeletonLines> = {
+export const GUIDE_SKELETON_LINES: Record<MigrationGuideSlug, GuideSkeletonLines> = {
   peek: {
     title: { base: 4, sm: 2 },
     lede: { base: 7, sm: 3 },

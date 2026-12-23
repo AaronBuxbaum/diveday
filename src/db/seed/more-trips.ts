@@ -29,6 +29,7 @@ import { withDemoCrewEvidence } from "@/db/seed/crew-evidence";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { type RollCallCheckpoint, rollCallCheckpoints } from "@/lib/boarding/roll-call";
+import { mustExist } from "@/lib/platform/must-exist";
 import { seedArrivals } from "./arrivals";
 import { seedDepartureBoatSafetySnapshot } from "./boat-safety-snapshot";
 import { at, nextCreatedAt } from "./clock";
@@ -218,9 +219,12 @@ export async function seedMoreTrips(
 
   await seedExtraTripDives(db, insertedTrips, tripDefs, siteByName);
 
+  const tripsWithDefs = insertedTrips.map((trip, i) => ({
+    trip,
+    def: mustExist(tripDefs[i], `the definition of ${trip.title}`),
+  }));
   await db.insert(tripRequirements).values(
-    insertedTrips.map((trip, i) => {
-      const def = tripDefs[i];
+    tripsWithDefs.map(({ trip, def }) => {
       return {
         tripId: trip.id,
         shopId,
@@ -259,8 +263,7 @@ export async function seedMoreTrips(
     .limit(1);
   let scenarioCharterIndex = 0;
   await shopCrew(db, shopId).values(
-    insertedTrips.flatMap((trip, i): ScenarioCrewRow[] => {
-      const def = tripDefs[i];
+    tripsWithDefs.flatMap(({ trip, def }): ScenarioCrewRow[] => {
       if (def.courseTitle) {
         return [
           { tripId: trip.id, personId: instructorId, tripRole: "instructor" as TripAssignmentRole },
@@ -305,8 +308,8 @@ export async function seedMoreTrips(
   const insertedBookings = await db
     .insert(bookings)
     .values(
-      insertedTrips.flatMap((trip, i) =>
-        tripDefs[i].roster
+      tripsWithDefs.flatMap(({ trip, def }) =>
+        def.roster
           .map((index) => customers[index])
           .filter((person): person is { id: string } => person !== undefined)
           .map((person) => ({

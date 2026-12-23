@@ -73,7 +73,7 @@ export function TipDoor({
   currency: ShopCurrency;
   canTip: boolean;
   tip: RecapPageData["tip"];
-  tipPresets: number[];
+  tipPresets: AfterStateProps["tipPresets"];
   tipParam?: string;
   notice: { tone: "success" | "danger"; key: DiverMessageKey } | undefined;
   action: (formData: FormData) => void | Promise<void>;

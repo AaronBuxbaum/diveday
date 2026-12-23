@@ -11,8 +11,8 @@ export function bindSignInToken(token: string, email: string, verifiedAt: Date):
 }
 
 export function openSignInToken(value: string, email: string, verifiedAt: Date): string | null {
-  if (!/^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(value)) return null;
-  const token = value.split(".")[0];
+  const token = /^([A-Za-z0-9_-]{43})\.[A-Za-z0-9_-]{43}$/.exec(value)?.[1];
+  if (!token) return null;
   return timingSafeEqual(Buffer.from(value), Buffer.from(bindSignInToken(token, email, verifiedAt)))
     ? token
     : null;

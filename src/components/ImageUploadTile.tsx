@@ -64,7 +64,8 @@ export function ImageUploadTile({
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const files = Array.from(input.files ?? []);
-    if (files.length === 0) return;
+    const [file] = files;
+    if (!file) return;
     const problem = describeImageProblem(files, undefined, copy);
     if (problem) {
       input.value = "";
@@ -72,7 +73,7 @@ export function ImageUploadTile({
       return;
     }
     setError(null);
-    setPreview(URL.createObjectURL(files[0]));
+    setPreview(URL.createObjectURL(file));
     input.form?.requestSubmit();
   }
 

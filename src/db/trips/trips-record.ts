@@ -31,6 +31,7 @@ import {
 } from "@/db/schema";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { tripArrivalSnapshot, tripChangeSnapshotsEqual } from "@/lib/trips/trip-change-events";
@@ -222,16 +223,7 @@ async function replaceScheduleDays(
       );
     });
   // Keep the existing normalization of any non-consecutive stored day numbers.
-  if (
-    after.length > 0 &&
-    !changed &&
-    before.every(
-      (day, index) =>
-        day.dayNumber === index + 1 &&
-        day.startsAtMicros === String(BigInt(after[index].startsAt.getTime()) * 1000n) &&
-        day.endsAtMicros === String(BigInt(after[index].endsAt.getTime()) * 1000n),
-    )
-  ) {
+  if (after.length > 0 && !changed && before.every((day, index) => day.dayNumber === index + 1)) {
     return false;
   }
   await tx.delete(tripScheduleDays).where(eq(tripScheduleDays.tripId, tripId));
@@ -537,10 +529,13 @@ async function updateTripRecord(
     // it: the trip read "3 booked", capacity 3 was refused as "below the 4
     // divers already booked", and the fourth was a seat the desk had already
     // released — one nothing on screen showed and nobody could cancel
-    const [{ bookedCount }] = await tx
-      .select({ bookedCount: count() })
-      .from(bookings)
-      .where(and(eq(bookings.tripId, tripId), seatHeld));
+    const { bookedCount } = firstRow(
+      await tx
+        .select({ bookedCount: count() })
+        .from(bookings)
+        .where(and(eq(bookings.tripId, tripId), seatHeld)),
+      "the count of held seats",
+    );
     if (patch.capacity < bookedCount) {
       return { ok: false, reason: "capacity_below_booked", detail: { bookedCount } };
     }

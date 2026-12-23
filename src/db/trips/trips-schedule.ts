@@ -26,8 +26,10 @@ import {
 import { forgetTranslationsOf } from "@/db/shop-setup/shop-text-translations";
 import { shiftWeek } from "@/lib/crew-and-boats/week-board";
 import { tripReservationWindow } from "@/lib/gear/gear";
+import { firstRow } from "@/lib/platform/must-exist";
 import { seatsWithinCertificate } from "@/lib/safety/boat-safety";
 import type { CalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { nowDate } from "@/lib/time/clock";
 import {
   shiftInstantByCalendarDays,
@@ -295,22 +297,25 @@ export async function deleteTrip(
 
     // Any booking at all, cancelled ones included: a cancelled booking is a
     // diver who was once on this manifest, and that is history to keep.
-    const [{ roster }] = await tx
-      .select({ roster: count() })
-      .from(bookings)
-      .where(eq(bookings.tripId, tripId));
+    const { roster } = firstRow(
+      await tx.select({ roster: count() }).from(bookings).where(eq(bookings.tripId, tripId)),
+      "the count of bookings",
+    );
     if (roster > 0) return { ok: false, reason: "has_roster" };
 
-    const [{ waiting }] = await tx
-      .select({ waiting: count() })
-      .from(interests)
-      .where(
-        and(
-          eq(interests.scope, "departure"),
-          eq(interests.askedBy, "diver"),
-          eq(interests.tripId, tripId),
+    const { waiting } = firstRow(
+      await tx
+        .select({ waiting: count() })
+        .from(interests)
+        .where(
+          and(
+            eq(interests.scope, "departure"),
+            eq(interests.askedBy, "diver"),
+            eq(interests.tripId, tripId),
+          ),
         ),
-      );
+      "the count of waiting divers",
+    );
     if (waiting > 0) return { ok: false, reason: "has_roster" };
 
     if (
@@ -471,8 +476,7 @@ const YEAR_OF_WEEKS = 52;
 /** The instants a shop-local week runs between, Monday 00:00 to the next. */
 function weekWindow(weekStart: CalendarDate, timeZone: string): { from: Date; to: Date } {
   const midnight = (iso: CalendarDate) => {
-    const [year, month, day] = iso.split("-").map(Number);
-    return wallTimeToUtc({ year, month, day, hour: 0, minute: 0 }, timeZone);
+    return wallTimeToUtc({ ...calendarDateParts(iso), hour: 0, minute: 0 }, timeZone);
   };
   return { from: midnight(weekStart), to: midnight(shiftWeek(weekStart, 1)) };
 }

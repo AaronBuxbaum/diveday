@@ -169,8 +169,8 @@ function codeForWindow(subject: ConfirmationCodeSubject, windowIndex: number): s
   ].join(":");
   const digest = createHmac("sha256", codeSecret()).update(payload).digest();
   let code = "";
-  for (let index = 0; index < CONFIRMATION_CODE_LENGTH; index += 1) {
-    code += CODE_ALPHABET[digest[index] % CODE_ALPHABET.length];
+  for (const byte of digest.subarray(0, CONFIRMATION_CODE_LENGTH)) {
+    code += CODE_ALPHABET.charAt(byte % CODE_ALPHABET.length);
   }
   return code;
 }
