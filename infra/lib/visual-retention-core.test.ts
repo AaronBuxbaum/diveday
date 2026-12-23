@@ -154,10 +154,12 @@ describe("blob keep set", () => {
       keepShas: [sha(1)],
       readManifest: async () => report("a"),
       listBlobs: async () => [blob("a", 90 * DAYMS), blob("c", 90 * DAYMS)],
-      deleteBlobs: vi.fn(async (rows: { key: string }[]) => ({
-        deleted: rows.map((r) => r.key),
-        errors: [] as string[],
-      })),
+      deleteBlobs: vi.fn(
+        async (rows: { key: string }[]): Promise<{ deleted: string[]; errors: string[] }> => ({
+          deleted: rows.map((r) => r.key),
+          errors: [],
+        }),
+      ),
       now: NOW,
     });
 

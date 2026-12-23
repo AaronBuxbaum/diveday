@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TripAdmissionRefusal } from "@/lib/bookings/trip-admission";
 import { NO_NITROX } from "@/test/admission-refusals";
 
 const SECRET = "known-answer-secret";
@@ -22,7 +23,7 @@ const MINTED = {
   quiet: "tbEOdFPi5zoL2KF_HRX3TJjYQHefTb6_39rTjD7dGy8",
 };
 const QUIET_ENV = { DEMO_QUIET_KEY: "quiet-key-quiet-key-quiet-key-1" };
-const GATE_REFUSAL = [NO_NITROX] as never;
+const GATE_REFUSAL: TripAdmissionRefusal = [NO_NITROX];
 const GATE_SCOPE = {
   scope: { kind: "trip" as const, id: BOOKING },
   notice: "diver-trip-prerequisite",

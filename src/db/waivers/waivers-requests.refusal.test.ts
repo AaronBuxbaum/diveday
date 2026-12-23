@@ -1,4 +1,4 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
@@ -57,6 +57,16 @@ async function secondSeat({ db, shop, person }: Shop) {
     })
     .returning();
   if (!seat) throw new Error("booking insert failed");
+  return seat.id;
+}
+
+async function otherDiversSeat({ db, shop, person }: Shop) {
+  const [seat] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.shopId, shop.id), ne(bookings.personId, person.id)))
+    .limit(1);
+  if (!seat) throw new Error("no other diver's seat");
   return seat.id;
 }
 
@@ -122,6 +132,26 @@ describe("refusalHoldsSend", () => {
     });
   });
 
+  it("holds a send to several seats while any one of them has no release opened after the refusal", async () => {
+    const ctx = await shopWithStaff();
+    await physicianSaysNo(ctx);
+    const seat = await secondSeat(ctx);
+    const clearSeat = await otherDiversSeat(ctx);
+    const opened = await issueWaiverRequest(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      actorPersonId: ctx.owner.id,
+      now: new Date(answeredAt.getTime() + minute),
+    });
+    if (!opened.ok) throw new Error(`owner's release refused: ${opened.reason}`);
+    const held = (bookingIds: string[], shopId = ctx.shop.id) =>
+      refusalHoldsSend(ctx.db, { shopId, actorPersonId: null, at: later, bookingIds });
+
+    expect(await held([clearSeat, seat])).toBe(false);
+    expect(await held([clearSeat, seat, ctx.booking.id])).toBe(true);
+    expect(await held([ctx.booking.id], "00000000-0000-4000-8000-000000000000")).toBe(false);
+  });
+
   it("lets anyone hand over the release the owner opened after the refusal, and only that one", async () => {
     const ctx = await shopWithStaff();
     await physicianSaysNo(ctx);
@@ -179,7 +209,7 @@ describe("opening a release while a physician's no stands", () => {
     expect(await open()).toEqual({ ok: false, reason: "not_authorized" });
     expect(await open(null)).toEqual({ ok: false, reason: "not_authorized" });
     expect(await open(ctx.captain.id)).toEqual({ ok: false, reason: "not_authorized" });
-    expect(await open(ctx.owner.id)).toMatchObject({ ok: true, reused: false });
+    expect(await open(ctx.owner.id)).toMatchObject({ ok: true });
   });
 
   const openAs = (ctx: Shop, seat: string, actorPersonId: string | null, at: Date) =>
@@ -199,7 +229,6 @@ describe("opening a release while a physician's no stands", () => {
     expect(await openAs(ctx, seat, null, later)).toMatchObject({
       ok: true,
       recordId: after.recordId,
-      reused: true,
     });
   });
 

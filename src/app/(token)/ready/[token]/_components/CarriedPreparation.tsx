@@ -18,13 +18,11 @@ export async function CarriedPreparation({
   data: ReadySeatData;
   t: DiverTranslator;
 }) {
-  // What the shop holds belongs to the matched diver record, and a held seat's
-  // link may be someone else's.
   const diver = seatOwnerFacts(data);
   if (!diver) return null;
   const carried = await carriedPreparationForDiver(db, {
     shopId: data.shop.id,
-    personId: data.person.id,
+    personId: diver.personId,
     hasRentalFit: diver.rentalFit !== null,
   });
   if (carried.length === 0) return null;

@@ -10,7 +10,7 @@ const sources = readFileSync(join(badges, "SOURCES.md"), "utf8");
 describe("badge logos", () => {
   it("names only codes the badge wall knows", () => {
     for (const code of Object.keys(BADGE_LOGOS)) {
-      expect(BRAND_BADGE_CODES as readonly string[]).toContain(code);
+      expect(BRAND_BADGE_CODES).toContain(code);
     }
   });
 

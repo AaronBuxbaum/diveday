@@ -700,7 +700,7 @@ export async function issueAndDeliverPersonWaiver(
             ? { expiresAt: endOfLocalDay(options.now ?? nowDate(), ctx.shop.timezone) }
             : {}),
         });
-      const urlFor = (token: string) => new URL(`/waivers/${token}`, `${origin}/`).toString();
+      const urlFor = (raw: string) => new URL(`/waivers/${raw}`, `${origin}/`).toString();
       let token: string | null = null;
       let delivery: WaiverDelivery;
       let providerMessageId: string | undefined;

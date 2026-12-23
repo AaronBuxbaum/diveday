@@ -134,9 +134,9 @@ async function staleAndCurrent() {
 async function changeStoredRecord(change: (record: Record<string, unknown>) => void) {
   const record = await store.readRecord(tripId);
   if (!record) throw new Error("no stored record");
-  const changed = { ...record } as Record<string, unknown>;
+  const changed = { ...record };
   change(changed);
-  await store.writeRecord(changed as unknown as typeof record);
+  await store.writeRecord(changed);
 }
 
 /** A queued observation the server left unanswered, so it waits for review. */

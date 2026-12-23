@@ -30,12 +30,16 @@ describe("dive site page titles", () => {
     expect(
       await catalogPageMetadata("blue-mantis", { view: "catalog", template: "molasses-reef" }),
     ).toEqual({ title: "Molasses Reef — DiveDay" });
-    expect(getTemplate).toHaveBeenCalledWith(SENTINEL_DB, "molasses-reef", {
-      ...MADE_UP_SHOP,
-      id: "shop-id",
-      slug: "blue-mantis",
-      depthUnit: "meters",
-    });
+    expect(getTemplate).toHaveBeenCalledWith(
+      SENTINEL_DB,
+      "molasses-reef",
+      expect.objectContaining({
+        ...MADE_UP_SHOP,
+        id: "shop-id",
+        slug: "blue-mantis",
+        depthUnit: "meters",
+      }),
+    );
   });
   it("keeps the destination’s title on the list", async () => {
     expect(await catalogPageMetadata("blue-mantis", {})).toEqual({ title: "Dive sites — DiveDay" });

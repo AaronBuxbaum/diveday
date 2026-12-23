@@ -34,8 +34,6 @@ export type ComparedSystem = (typeof COMPARED_SYSTEMS)[number];
 
 export type SystemCost = {
   system: ComparedSystem;
-  /** The monthly subscription: nothing for FareHarbor, the offer's monthly fee for DiveDay. */
-  subscriptionCents: number;
   /** The system's percent of the month's money. */
   bookingFeeCents: number;
   /** FareHarbor's OTA booking fee on the marketplace share of the month; 0 for DiveDay. */
@@ -63,7 +61,6 @@ export function compareMonth(receivedCents: number, diveDay: DiveDayTerms): read
     otaFeeCents: number,
   ): SystemCost => ({
     system,
-    subscriptionCents,
     bookingFeeCents,
     otaFeeCents,
     processingCents,

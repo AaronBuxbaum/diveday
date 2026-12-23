@@ -54,7 +54,7 @@ export function weekdaySetFrom(weekdays: Iterable<number>): WeekdaySet {
 
 /** The days in a set, ascending from Sunday — for rendering and for tests. */
 export function weekdaysIn(set: WeekdaySet): number[] {
-  const days = [];
+  const days: number[] = [];
   for (let day = 0; day <= 6; day += 1) if (set & weekdayBit(day)) days.push(day);
   return days;
 }

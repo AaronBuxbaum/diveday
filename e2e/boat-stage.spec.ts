@@ -2,6 +2,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, openTripFromBoard, openTripTab } from "./helpers";
 import { seedFacts } from "./shop-facts";
+import { eveningAnswer } from "./wire-shapes";
 
 signedInAsOwner();
 
@@ -67,7 +68,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     const t = staffTranslator("en-US");
     const { evening } = await seedFacts(request, [{ name: "evening", heads: "closed" }]);
-    const id = (evening as { departures: { id: string }[] }).departures[0]?.id;
+    const id = eveningAnswer.parse(evening).departures[0]?.id;
     if (!id) throw new Error("the evening fixture moved no departures");
     const tripPath = `/shop/blue-mantis/trips/${id}`;
     const station = page

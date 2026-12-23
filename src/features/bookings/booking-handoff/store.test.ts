@@ -8,6 +8,7 @@ import { bookings, cards, shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { record, text } from "@/test/narrow";
 import { HANDOFF_TTL_MS } from "./rules";
 import {
   consumeBookingHandoff,
@@ -46,8 +47,8 @@ vi.mock("@/db/messages/notifications", () => ({
     const { notificationDeliveries } = await import("@/db/schema/index");
     const { nowDate: clock } = await import("@/lib/time/clock");
     await db.insert(notificationDeliveries).values({
-      shopId: notification.shopId as string,
-      bookingId: notification.bookingId as string,
+      shopId: text(notification.shopId),
+      bookingId: text(notification.bookingId),
       kind: "booking_handoff",
       status: "sent",
       attemptedAt: clock(),
@@ -146,7 +147,7 @@ describe("booking handoff", () => {
     };
     expect(await offerBookingHandoffByEmail(db, input)).toBe("sent");
     expect(sent).toHaveBeenCalledTimes(1);
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(notification.kind).toBe("booking_handoff");
     expect(notification.to).toBe("yara@example.com");
     expect(notification.bookingId).toBe(bookingId);

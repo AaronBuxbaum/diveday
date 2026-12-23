@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionCard } from "@/components/ui/card";
 import { shopSubscriptions, shops } from "@/db/schema";
@@ -14,6 +13,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
 
+import { mustExist } from "@/lib/platform/must-exist";
 import { signInAsPerson } from "@/test/harness";
 import BillingSettingsPage from "./page";
 
@@ -46,7 +46,7 @@ async function rendered() {
   return {
     shop,
     personId,
-    description: (card as ReactElement<{ description?: unknown }>).props.description,
+    description: mustExist(card, "the billing card").props.description,
     lines: findElements<{ children?: unknown }>(tree, "p").map((p) => String(p.props.children)),
   };
 }

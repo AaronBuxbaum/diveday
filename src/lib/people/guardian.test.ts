@@ -16,15 +16,7 @@ const TZ = "America/New_York";
 const signedAt = new Date("2026-07-19T03:30:00.000Z");
 
 function record(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
-  return {
-    status: "completed",
-    signedAt,
-    completedAt: signedAt,
-    guardianSignedAt: null,
-    guardianName: null,
-    guardianRelationship: null,
-    ...overrides,
-  } as WaiverRecord;
+  return aWaiverRecord({ signedAt, completedAt: signedAt, ...overrides });
 }
 
 describe("guardianSignatureRequired (ADR 20260907-guardian-co-signature)", () => {

@@ -58,7 +58,6 @@ describe("measuring a departure against the shop's target", () => {
       divers: 14,
       divemasterCount: 1,
       needed: 3,
-      shortBy: 2,
     });
   });
 
@@ -82,7 +81,7 @@ describe("measuring a departure against the shop's target", () => {
   it("is short the moment one diver has nobody at all", () => {
     expect(
       divemasterRatioGap({ divers: 1, divemasterCount: 0, diversPerDivemaster: 6 }),
-    ).toMatchObject({ code: "under_target", needed: 1, shortBy: 1 });
+    ).toMatchObject({ code: "under_target", needed: 1 });
   });
 });
 
@@ -122,7 +121,7 @@ describe("the target and the agency caps are different things", () => {
     });
     expect(
       divemasterRatioGap({ divers: 8, divemasterCount: 1, diversPerDivemaster: 4 }),
-    ).toMatchObject({ code: "under_target", shortBy: 1 });
+    ).toMatchObject({ code: "under_target", needed: 2 });
   });
 });
 
@@ -159,7 +158,7 @@ describe("a self-guided departure", () => {
     const departure = { divers: 12, divemasterCount: 0, diversPerDivemaster: 4 };
     expect(divemasterRatioGap({ ...departure, selfGuided: false })).toMatchObject({
       code: "under_target",
-      shortBy: 3,
+      needed: 3,
     });
     expect(divemasterRatioGap(departure)).toMatchObject({ code: "under_target" });
   });

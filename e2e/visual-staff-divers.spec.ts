@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 /** Visual captures: the diver roster and a diver's record. */
 
 import type { Page } from "@playwright/test";
@@ -421,9 +422,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "mergeCandidates"]);
-        const { mergeCandidates } = seeded as {
-          mergeCandidates: { sourceId: string; candidateIds: string[] };
-        };
+        const mergeCandidates = factValue(seeded, "mergeCandidates");
         await page.goto(`/shop/blue-mantis/divers/${mergeCandidates.sourceId}`);
         const panel = page.locator("#merge");
         await expect(panel.getByRole("link", { name: /Compare with/ })).toHaveCount(5);

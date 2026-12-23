@@ -1,7 +1,7 @@
-import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type AppDb, createTestDb } from "@/db/client";
 import { closePglite } from "@/db/platform/close-pglite";
+import { pgliteOf } from "@/test/app-db";
 import { claimUsageAlert, releaseUsageAlert } from "./usage-alert-ledger";
 
 /**
@@ -26,7 +26,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
-  await closePglite(db.$client as PGlite);
+  await closePglite(pgliteOf(db));
 });
 
 const periodEnd = new Date("2026-09-01T00:00:00.000Z");

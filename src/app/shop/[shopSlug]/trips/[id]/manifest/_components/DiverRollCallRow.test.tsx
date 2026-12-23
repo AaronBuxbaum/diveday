@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { instance } from "@/test/narrow";
 import { DiverRollCallRow } from "./DiverRollCallRow";
 import {
   boardedAt,
@@ -12,7 +14,7 @@ import {
   renderList,
   renderOnDeck,
   t,
-} from "./diver-roll-call-test-fixtures";
+} from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 
@@ -27,7 +29,7 @@ describe("a blocked diver at the dock", () => {
         }),
       ],
     });
-    const row = container.querySelector("li[id^='diver-row-']") as HTMLElement;
+    const row = instance(container.querySelector("li[id^='diver-row-']"), HTMLElement);
     expect(row.className).toContain("border-danger");
     expect(row.className).not.toContain("bg-success-tint");
     expect(row).toHaveAttribute("data-print-critical");
@@ -101,7 +103,7 @@ describe("DiverRollCallRow, drawn on its own", () => {
         <DiverRollCallRow context={diverContext({ divers: [missing] })} diver={missing} index={0} />
       </ul>,
     );
-    const row = container.querySelector("li") as HTMLElement;
+    const row = instance(container.querySelector("li"), HTMLElement);
     expect(row.id).toBe(`diver-row-${missing.bookingId}`);
   });
 });

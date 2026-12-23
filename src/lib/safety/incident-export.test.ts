@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { NitroxCertification } from "@/db/schema";
 import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
+import { aNitroxCertification } from "@/test/reviewed-cards";
 import {
   baseInput,
   completedWaiver,
@@ -359,15 +359,7 @@ describe("buildIncidentExport", () => {
             bookingId: "b1",
             certifications: [verifiedCard({ importedAt: new Date("2026-07-01T00:00:00.000Z") })],
             specialtyCertifications: [],
-            nitroxCertifications: [
-              {
-                agency: "padi",
-                identifier: "NX-9",
-                status: "pending",
-                reviewedAt: null,
-                importedAt: null,
-              } as NitroxCertification,
-            ],
+            nitroxCertifications: [aNitroxCertification({ identifier: "NX-9", status: "pending" })],
             waiver: null,
           },
         ],

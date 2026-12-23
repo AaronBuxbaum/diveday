@@ -11,6 +11,6 @@ import { type SQL, sql } from "drizzle-orm";
  * stays for review. Equality is the only comparison made on it;
  * order means nothing. The step stays inside `integer`.
  */
-export function nextOfflineGeneration(current: SQL | SQL.Aliased | object): SQL<number> {
-  return sql<number>`((${current}::bigint + 1 + floor(random() * 2147483646)::bigint) % 2147483647)::integer`;
+export function nextOfflineGeneration(current: SQL | SQL.Aliased | object): SQL {
+  return sql`((${current}::bigint + 1 + floor(random() * 2147483646)::bigint) % 2147483647)::integer`;
 }

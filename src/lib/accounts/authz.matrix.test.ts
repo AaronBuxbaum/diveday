@@ -81,9 +81,13 @@ const MATRIX: Record<string, readonly Role[]> = {
 
 const NOBODY_PASSES_WITHOUT_ROLES: readonly string[] = [];
 
+function isPermission(value: string): value is Permission {
+  return Object.hasOwn(PERMISSIONS, value);
+}
+
 function answer(permission: string, roles: readonly Role[] | undefined): boolean {
-  if (!(permission in PERMISSIONS)) throw new Error(`no row for ${permission}`);
-  return can(roles, permission as Permission);
+  if (!isPermission(permission)) throw new Error(`no row for ${permission}`);
+  return can(roles, permission);
 }
 
 describe("who may do what", () => {

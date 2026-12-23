@@ -5,8 +5,8 @@ import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
-const fakeStorage = vi.hoisted(() => ({
-  uploads: [] as Array<{ contentType: string; bytes: number }>,
+const fakeStorage = vi.hoisted((): { uploads: { contentType: string; bytes: number }[] } => ({
+  uploads: [],
 }));
 
 vi.mock("../register-block", () => ({ registerBlock: vi.fn() }));

@@ -24,6 +24,7 @@ import {
 import { issueAndDeliverWaiver } from "@/db/waivers/waiver-issue";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
+import { text } from "@/test/narrow";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { issueBookingCapability, verifyBookingCapability } from "./booking-capabilities";
 
@@ -220,7 +221,7 @@ describePostgres("capability issuance and erasure serialization", () => {
             kind: "readiness_link",
             bookingId: booking.id,
             shopId: shop.id,
-            to: person.email as string,
+            to: text(person.email),
             locale: "en-US",
             diverName: person.fullName,
             shopName: shop.name,
@@ -353,7 +354,7 @@ describePostgres("capability issuance and erasure serialization", () => {
       kind: "booking_confirmation" as const,
       bookingId: booking.id,
       shopId: shop.id,
-      to: person.email as string,
+      to: text(person.email),
       locale: "en-US" as const,
       diverName: person.fullName,
       shopName: shop.name,
@@ -482,7 +483,7 @@ describePostgres("capability issuance and erasure serialization", () => {
         kind: "booking_confirmation",
         bookingId: booking.id,
         shopId: shop.id,
-        to: person.email as string,
+        to: text(person.email),
         locale: "en-US",
         diverName: person.fullName,
         shopName: shop.name,
@@ -591,7 +592,7 @@ describePostgres("capability issuance and erasure serialization", () => {
         kind: "booking_confirmation",
         bookingId: booking.id,
         shopId: shop.id,
-        to: oldPerson.email as string,
+        to: text(oldPerson.email),
         locale: "en-US" as const,
         diverName: oldPerson.fullName,
         shopName: shop.name,

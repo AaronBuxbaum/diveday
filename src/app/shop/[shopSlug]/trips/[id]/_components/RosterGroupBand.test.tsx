@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { RosterGroupBand } from "./RosterGroupBand";
 
 afterEach(cleanup);
@@ -15,7 +16,9 @@ describe("RosterGroupBand", () => {
     );
     const band = container.querySelector("#g");
     expect(band).toHaveClass("border-t", "first:border-t-0", "scroll-mt-24");
-    expect(within(band as HTMLElement).getByRole("heading", { name: "Ready · 2" })).toBeTruthy();
+    expect(
+      within(instance(band, HTMLElement)).getByRole("heading", { name: "Ready · 2" }),
+    ).toBeTruthy();
     expect(screen.getByText("2 aboard")).toBeTruthy();
   });
 });

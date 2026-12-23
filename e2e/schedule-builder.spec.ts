@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { text } from "../src/test/narrow";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { daysFromNow, e2eNow, openTripAbout, openTripAboutRow } from "./helpers";
 
@@ -168,12 +169,12 @@ test.describe("schedule builder", () => {
     expect(host).toBeTruthy();
 
     // Where the other boat sits, in the fields' own values.
-    await chooseRowAction(page, "Move", host as string);
+    await chooseRowAction(page, "Move", text(host));
     const landingDate = await page.getByLabel("New date").inputValue();
     const landingTime = await page.getByLabel(/^New departure time/).inputValue();
     await page.getByRole("button", { name: "Cancel" }).click();
 
-    await chooseRowAction(page, "Move", mover as string);
+    await chooseRowAction(page, "Move", text(mover));
     // Nothing is claimed about the crew until the fields move.
     await expect(page.getByText(/is already scheduled on .+ at that time\./)).toHaveCount(0);
 

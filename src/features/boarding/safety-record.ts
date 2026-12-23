@@ -1,6 +1,7 @@
-import { and, asc, eq, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, eq, exists, lte, ne } from "drizzle-orm";
 import { listStandingDepartureMarksByTrip } from "@/db/boarding/manifests";
 import type { AppDb } from "@/db/client";
+import { inLongList } from "@/db/platform/query-helpers";
 import { bookings, trips } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
@@ -42,50 +43,50 @@ export async function readSafetyRecord(
         notRehearsal(trips),
         eq(trips.status, "scheduled"),
         lte(trips.startsAt, now),
+        exists(
+          db
+            .select({ id: bookings.id })
+            .from(bookings)
+            .where(
+              and(
+                eq(bookings.shopId, shopId),
+                eq(bookings.tripId, trips.id),
+                eq(bookings.status, "booked"),
+              ),
+            ),
+        ),
       ),
     )
     .orderBy(asc(trips.startsAt), asc(trips.title), asc(trips.id));
   const home = candidates.filter((trip) => hasReturned(trip.endsAt, now));
   if (home.length === 0) return null;
 
-  const withDivers = new Set<string>();
-  for (const ids of chunks(home.map((trip) => trip.id))) {
-    const rows = await db
-      .selectDistinct({ tripId: bookings.tripId })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.shopId, shopId),
-          inArray(bookings.tripId, ids),
-          eq(bookings.status, "booked"),
+  const riders = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        inLongList(
+          bookings.tripId,
+          home.map((trip) => trip.id),
         ),
-      );
-    for (const row of rows) withDivers.add(row.tripId);
-  }
+        // Snorkelers and riders are counted aboard too, but are not divers boarded.
+        ne(bookings.participantType, "diver"),
+      ),
+    );
+  const notDivers = new Set(riders.map((row) => row.id));
   let boardings = 0;
   let rollCallsCompleted = 0;
   let readinessCompleted = 0;
   const ran: typeof home = [];
-  const booked = home.filter((trip) => withDivers.has(trip.id));
-  for (const chunk of chunks(booked)) {
+  for (const chunk of chunks(home)) {
     const ids = chunk.map((trip) => trip.id);
-    const [marks, gaps, others] = await Promise.all([
+    const [marks, gaps] = await Promise.all([
       listStandingDepartureMarksByTrip(db, shopId, ids),
       listRollCallGaps(db, shopId, now, ids, { historical: true }),
-      // Snorkelers and riders are counted aboard too, but are not divers boarded.
-      db
-        .select({ id: bookings.id })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.shopId, shopId),
-            inArray(bookings.tripId, ids),
-            ne(bookings.participantType, "diver"),
-          ),
-        ),
     ]);
     const open = new Set(gaps.map((gap) => gap.tripId));
-    const notDivers = new Set(others.map((row) => row.id));
     for (const trip of chunk) {
       const standing = [...(marks.get(trip.id) ?? [])]
         .filter(([bookingId]) => !notDivers.has(bookingId))

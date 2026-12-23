@@ -92,11 +92,11 @@ describe("carriedPreparation", () => {
    * not a thing kept. Neither is reassuring to read on the day a trip was
    * called off, and neither is true.
    */
-  it.each([
+  it.each<ShopWaiverStanding>([
     { state: "none" },
     { state: "lapsed", signedAt: new Date("2024-01-01T00:00:00Z") },
     { state: "medical_review", at: new Date("2026-08-02T00:00:00Z") },
-  ] as ShopWaiverStanding[])("keeps no release in the $state state", (waiver) => {
+  ])("keeps no release in the $state state", (waiver) => {
     expect(
       carriedPreparation({ waiver, certifications: [card("verified")], hasRentalFit: true }),
     ).toEqual(["certification", "fit"]);

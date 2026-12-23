@@ -190,7 +190,7 @@ export const bookSpot = defineTokenAnswer({
         shopId: shopNow.id,
         tripId,
         party: validParty,
-        failedIndex: outcome.failedIndex ?? 0,
+        failedIndex: outcome.failedIndex,
         leadLocale: (await requestFirstHandLocale()) ?? locale,
       });
       return leave(go(`${tripPagePath({ shopSlug, tripId, embed })}?sent=1`));

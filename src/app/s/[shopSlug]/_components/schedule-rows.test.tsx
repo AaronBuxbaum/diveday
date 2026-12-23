@@ -63,7 +63,16 @@ function rows(
 ) {
   return weekLedgerRows({
     listedTrips: overrides.listedTrips ?? listed,
-    lenses: [{ id: "l1", name: "Reef day", slug: "reef" }] as never,
+    lenses: [
+      {
+        id: "l1",
+        shopId: "shop-1",
+        name: "Reef day",
+        slug: "reef",
+        createdAt: new Date("2026-06-01T12:00:00Z"),
+        deletedAt: null,
+      },
+    ],
     diveSitesByTrip: new Map([
       [
         "t1",

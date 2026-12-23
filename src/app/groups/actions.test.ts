@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import type { GroupList } from "@/db/schema";
 import { startGroupList } from "@/features/groups/group-list";
 import { after } from "@/test/fake-next-server";
 import { refuseRateLimit } from "@/test/fake-rate-limit";
@@ -27,13 +28,27 @@ function form(overrides: Partial<typeof TYPED> = {}) {
   return data;
 }
 
+const LIST: GroupList = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Reef week",
+  leaderName: "Priya Sharma",
+  leaderEmail: "priya@example.com",
+  locale: "en-US",
+  tripDate: "2027-03-01",
+  timeZone: "America/New_York",
+  place: "Key Largo",
+  boatName: null,
+  boatEmail: null,
+  sentToBoatAt: null,
+  createdAt: new Date("2026-12-01T12:00:00Z"),
+  deletedAt: null,
+};
+
 const sendLeaderMail = vi.fn(async () => {});
 
 beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
-  vi.mocked(startGroupList)
-    .mockReset()
-    .mockResolvedValue({ sendLeaderMail } as unknown as Awaited<ReturnType<typeof startGroupList>>);
+  vi.mocked(startGroupList).mockReset().mockResolvedValue({ list: LIST, sendLeaderMail });
 });
 
 describe("startGroupListAction", () => {

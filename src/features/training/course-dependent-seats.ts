@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { tripRequirementSummaries } from "@/db/boarding/readiness";
-import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
+import { readCertificationEvidenceFor } from "@/db/certifications/certification-evidence";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
 import { bookings, trips } from "@/db/schema/index";
@@ -80,10 +80,15 @@ export async function chartersRelyingOnCourseSeats(
   const requirements = await tripRequirementSummaries(db, shopId, [
     ...new Set(candidates.map((charter) => charter.tripId)),
   ]);
+  const evidenceOf = await readCertificationEvidenceFor(
+    db,
+    shopId,
+    candidates.map((charter) => charter.personId),
+  );
   for (const seat of students) {
     const mine = candidates.filter((charter) => charter.personId === seat.personId);
-    if (mine.length === 0) continue;
-    const evidence = await readCertificationEvidence(db, shopId, seat.personId);
+    const evidence = evidenceOf.get(seat.personId);
+    if (mine.length === 0 || !evidence) continue;
     const own = courseSeats.filter((course) => course.personId === seat.personId);
     const others = own.filter((course) => course.tripId !== courseTripId);
     const reliant = mine.filter((charter) => {

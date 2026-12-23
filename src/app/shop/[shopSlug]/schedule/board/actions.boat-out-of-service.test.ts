@@ -18,6 +18,7 @@ const ctx = fileScopedShopContext();
  * later week lands in the window.
  */
 
+import { mustExist } from "@/lib/platform/must-exist";
 import { signInAsPerson } from "@/test/harness";
 import { addDepartureAction, duplicateDepartureAction, moveDepartureAction } from "./actions";
 
@@ -40,11 +41,7 @@ async function ownerWithHullInTheYard() {
       outOfServiceReason: "Bottom paint",
     })
     .where(eq(boats.id, boat.id));
-  const [year, month, day] = dayFromNow(shop.timezone, 10).split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
+  const [year, month, day] = dayParts(dayFromNow(shop.timezone, 10));
   const startsAt = wallTimeToUtc({ year, month, day, hour: 8, minute: 0 }, shop.timezone);
   const trip = await createTrip(db, {
     shopId: shop.id,
@@ -72,6 +69,11 @@ async function departuresOn(db: typeof ctx.db, boatId: string) {
     .select({ id: trips.id, startsAt: trips.startsAt })
     .from(trips)
     .where(eq(trips.boatId, boatId));
+}
+
+function dayParts(iso: string): [number, number, number] {
+  const [year, month, day] = iso.split("-").map(Number);
+  return [mustExist(year, "a year"), mustExist(month, "a month"), mustExist(day, "a day")];
 }
 
 describe("a hull in the yard, at every builder door", () => {
@@ -136,7 +138,7 @@ describe("a hull in the yard, at every builder door", () => {
   it("refuses a weekly series whose second week lands in the window, and adds no week", async () => {
     const { db, shop, boat } = await ownerWithHullInTheYard();
     const anchor = dayFromNow(shop.timezone, 11);
-    const [year, month, day] = anchor.split("-").map(Number) as [number, number, number];
+    const [year, month, day] = dayParts(anchor);
     // The anchor's own weekday, read off the calendar date alone.
     const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     const to = await redirectedTo(() =>

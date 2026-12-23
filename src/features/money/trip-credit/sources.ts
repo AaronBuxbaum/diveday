@@ -10,7 +10,7 @@ import {
 
 /** Past and pending sources also count: a late provider receipt must not collide with credit. */
 export function unsupportedTripCreditSource(shopId: string, bookingId: string | AnyPgColumn) {
-  return sql<boolean>`(
+  return sql`(
     exists(select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${shopId} and ${bookingPaymentEvents.bookingId} = ${bookingId}
       and (${bookingPaymentEvents.amountCents} > 0 or ${bookingPaymentEvents.manualHeldCents} > 0
         or (${bookingPaymentEvents.provider} is not null and ${bookingPaymentEvents.provider} not in ('trip_credit', 'trip_credit_returned'))

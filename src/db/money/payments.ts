@@ -564,6 +564,21 @@ export async function getBookingPayment(db: DbExecutor, shopId: string, bookingI
   return currentPayment(db, shopId, bookingId);
 }
 
+export async function bookingPaymentsFor(
+  db: DbExecutor,
+  shopId: string,
+  bookingIds: readonly string[],
+): Promise<Map<string, BookingPayment>> {
+  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
+  const rows = await db
+    .select()
+    .from(bookingPayments)
+    .where(
+      and(eq(bookingPayments.shopId, shopId), inArray(bookingPayments.bookingId, [...bookingIds])),
+    );
+  return new Map(rows.map((row) => [row.bookingId, row]));
+}
+
 /**
  * Current payment status and source for a set of bookings, keyed by bookingId.
  * `provider` is "stripe" when a card was taken online, null for a manual mark —

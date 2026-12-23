@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { capturePrintPdfs } from "./print-pdf";
 
@@ -8,7 +9,7 @@ test("five-dive departure log keeps the final head count on screen and paper", a
   page,
   privateShop,
 }, testInfo) => {
-  const { tripId } = privateShop.values.fiveDivePrint as { tripId: string };
+  const { tripId } = factValue(privateShop.values, "fiveDivePrint");
   const sessionCheck = page.waitForResponse(
     (response) =>
       response.url().includes("/api/staff-activity") && response.request().method() === "GET",

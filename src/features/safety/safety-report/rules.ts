@@ -78,7 +78,6 @@ export type SafetyCredential = {
   credentialId?: string;
   recordedAt?: Date;
   event?: "created" | "baseline" | "renewed" | "corrected" | "deleted";
-  historyUnavailable?: boolean;
 };
 
 export type SafetyMonthInput = {

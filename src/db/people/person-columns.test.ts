@@ -3,6 +3,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { schemaTablesByName } from "@/test/schema-tables";
 import { PERSON_COLUMNS, personColumnKey } from "./person-columns";
 
 const ctx = fileScopedShopContext();
@@ -72,15 +73,7 @@ describe("the person-column registry", () => {
   });
 
   it("names tables that exist", () => {
-    const tables = new Set(
-      Object.values(schema).flatMap((value) => {
-        try {
-          return [getTableConfig(value as Parameters<typeof getTableConfig>[0]).name];
-        } catch {
-          return [];
-        }
-      }),
-    );
+    const tables = schemaTablesByName();
     expect(PERSON_COLUMNS.filter((row) => !tables.has(row.table)).map(personColumnKey)).toEqual([]);
   });
 

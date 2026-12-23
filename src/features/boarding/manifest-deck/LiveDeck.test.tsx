@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+
+import { instance } from "@/test/narrow";
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +13,6 @@ import {
 } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import "@/test/client-navigation";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
@@ -172,7 +174,7 @@ describe("the live Deck", () => {
 
   it("sends a crew member's tap to the crew's own record", async () => {
     const settled = vi.fn();
-    const hear = (event: Event) => settled((event as CustomEvent).detail);
+    const hear = (event: Event) => settled(instance(event, CustomEvent).detail);
     window.addEventListener("diveday:mutation-settled", hear);
     const rollCall = refused("error");
     const crewRollCall = refused("error");
@@ -278,7 +280,7 @@ describe("the live Deck", () => {
 
   it("tells the page how long the tap took", async () => {
     const settled = vi.fn();
-    const hear = (event: Event) => settled((event as CustomEvent).detail);
+    const hear = (event: Event) => settled(instance(event, CustomEvent).detail);
     window.addEventListener("diveday:mutation-settled", hear);
     try {
       render(live(refused("error")));
@@ -428,7 +430,7 @@ describe("the live Deck", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, init: RequestInit) => {
-        const { events } = JSON.parse(String(init.body)) as { events: OfflineRollCallEvent[] };
+        const { events } = offlineSyncRequest(JSON.parse(String(init.body)));
         return Response.json(
           withRefreshedSyncFrame(
             payload,

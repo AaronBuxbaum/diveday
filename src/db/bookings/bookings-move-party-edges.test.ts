@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
 import { createTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
@@ -71,7 +70,7 @@ describe("moveParty edges", () => {
         if (key === "transaction") return () => Promise.reject(new Error("connection lost"));
         return Reflect.get(target, key, receiver);
       },
-    }) as AppDb;
+    });
     await expect(
       moveParty(broken, {
         shopId: shop.id,

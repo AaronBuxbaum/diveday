@@ -7,6 +7,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
+import { asText } from "@/db/platform/sql-values";
 import {
   bookingCapabilities,
   bookings,
@@ -422,7 +423,10 @@ export async function readTripCredit(
   const totals = await db
     .select({
       currency: tripCreditEntries.currency,
-      total: sql<string>`sum(case when ${tripCreditEntries.kind} = 'redeem' then -${tripCreditEntries.amountCents} else ${tripCreditEntries.amountCents} end)::text`,
+      total:
+        sql`sum(case when ${tripCreditEntries.kind} = 'redeem' then -${tripCreditEntries.amountCents} else ${tripCreditEntries.amountCents} end)::text`.mapWith(
+          asText,
+        ),
     })
     .from(tripCreditEntries)
     .where(and(eq(tripCreditEntries.shopId, shopId), eq(tripCreditEntries.personId, personId)))

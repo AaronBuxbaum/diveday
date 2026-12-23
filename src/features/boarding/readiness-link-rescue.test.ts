@@ -20,6 +20,7 @@ import { setTripStatus } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { record } from "@/test/narrow";
 import {
   planReadinessLinkRescue,
   RESCUE_RESEND_COOLDOWN_MS,
@@ -43,7 +44,7 @@ vi.mock("@/lib/messages/notifications/app-url", () => ({
 }));
 
 const sent = vi.fn();
-const delivery = vi.hoisted(() => ({ status: "sent" as "sent" | "failed" }));
+const delivery = vi.hoisted((): { status: "sent" | "failed" } => ({ status: "sent" }));
 vi.mock("@/db/messages/notifications", () => ({
   // No staff session sends from here: the coordinated send reads no actor.
   scopedSendActor: () => null,
@@ -109,7 +110,7 @@ describe("emailFreshReadinessLink", () => {
     expect(await emailFreshReadinessLink(db, token)).toBe("sent");
 
     expect(sent).toHaveBeenCalledTimes(1);
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(notification.kind).toBe("readiness_link");
     expect(notification.to).toBe("nora@example.com");
     expect(notification.bookingId).toBe(bookingId);
@@ -159,7 +160,7 @@ describe("emailFreshReadinessLink", () => {
     });
 
     expect(await emailFreshReadinessLink(db, token)).toBe("sent");
-    const notification = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const notification = record(sent.mock.calls[0]?.[0]);
     expect(String(notification.readinessUrl)).toContain(live?.token ?? "missing");
   });
 
@@ -224,12 +225,12 @@ describe("emailFreshReadinessLink", () => {
   it("lets the same dead link rescue again once its replacement has died too", async () => {
     const { db, shop, bookingId, token } = await bookingWithDeadLink();
     expect(await emailFreshReadinessLink(db, token)).toBe("sent");
-    const first = sent.mock.calls[0]?.[0] as Record<string, unknown>;
+    const first = record(sent.mock.calls[0]?.[0]);
 
     await revokeBookingCapabilities(db, { shopId: shop.id, bookingId, purpose: "readiness" });
     const later = new Date(nowDate().getTime() + RESCUE_RESEND_COOLDOWN_MS + 1000);
     expect(await emailFreshReadinessLink(db, token, later)).toBe("sent");
-    const second = sent.mock.calls[1]?.[0] as Record<string, unknown>;
+    const second = record(sent.mock.calls[1]?.[0]);
     expect(second.readinessUrl).not.toBe(first.readinessUrl);
   });
 

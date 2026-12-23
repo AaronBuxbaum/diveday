@@ -29,7 +29,6 @@ import {
   bookings,
   cards,
   courses,
-  dateRequestOfferBookings,
   deals,
   type Interest,
   includingRemoved,
@@ -74,6 +73,7 @@ import {
   issueInterestUnsubscribeToken,
   listAnytimeInterestsCovering,
 } from "./interests";
+import { unclaimedOfferSeats } from "./unclaimed-offer-seats";
 
 /** Offer a seat (ADR 20261017-one-interest-with-a-scope): reserves nothing; the diver books through the ordinary gates. */
 
@@ -754,24 +754,6 @@ export async function invitableSeats(
   trip: typeof tripsWithDeleted.$inferSelect,
 ): Promise<number> {
   const anonymousOfferCutoff = new Date(nowDate().getTime() - 48 * HOUR_MS);
-  const linkedSeats = db
-    .select({ seats: sql<number>`count(*)::int` })
-    .from(dateRequestOfferBookings)
-    .innerJoin(
-      bookings,
-      and(
-        eq(bookings.id, dateRequestOfferBookings.bookingId),
-        eq(bookings.shopId, dateRequestOfferBookings.shopId),
-        eq(bookings.tripId, interests.tripId),
-        seatHeld,
-      ),
-    )
-    .where(
-      and(
-        eq(dateRequestOfferBookings.shopId, interests.shopId),
-        eq(dateRequestOfferBookings.interestId, interests.id),
-      ),
-    );
   const held = await heldSeatCounts(db, trip.shopId, trip.id);
   let room = (await sellableCapacity(db, trip)) - held.aboard;
   const diverLimit = diverSeatLimit(trip);
@@ -781,7 +763,7 @@ export async function invitableSeats(
   if (ratioCap !== null) room = Math.min(room, ratioCap - held.divers);
   const [outstanding] = await db
     .select({
-      offered: sql<number>`coalesce(sum(greatest(coalesce(${interests.partySize}, 0) - (${linkedSeats}), 0)), 0)::int`,
+      offered: unclaimedOfferSeats(db),
     })
     .from(interests)
     .where(

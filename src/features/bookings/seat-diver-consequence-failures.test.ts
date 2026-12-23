@@ -15,8 +15,8 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
 });
 
 /** Failures injected at the seat's consequences; everything else is real. */
-const fail = vi.hoisted(() => ({
-  text: null as unknown,
+const fail: { text: unknown; openStep: boolean; settle: boolean } = vi.hoisted(() => ({
+  text: null,
   openStep: false,
   settle: false,
 }));

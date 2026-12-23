@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte, min, ne, sql } from "drizzle-orm";
 import { markBookingId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { seatMarks } from "@/db/schema";
 import {
   includingDeleted,
@@ -53,7 +54,10 @@ export async function departureRollCallEvents(
   db: DbExecutor,
   range: { from: CalendarDate; to: CalendarDate },
 ): Promise<DepartureRollCallEvent[]> {
-  const localDay = sql<string>`to_char(${tripsWithDeleted.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`;
+  const localDay =
+    sql`to_char(${tripsWithDeleted.startsAt} at time zone ${shops.timezone}, 'YYYY-MM-DD')`.mapWith(
+      asText,
+    );
   return (
     db
       .select({

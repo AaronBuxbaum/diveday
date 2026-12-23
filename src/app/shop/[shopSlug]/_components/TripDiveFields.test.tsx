@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { TripDiveFields } from "./TripDiveFields";
 
@@ -89,7 +90,7 @@ describe("five-dive course plans", () => {
     expect(select).toHaveValue("5");
     rerender(view(4));
     expect(select).toHaveValue("4");
-    const form = screen.getByTestId("trip-form") as HTMLFormElement;
+    const form = instance(screen.getByTestId("trip-form"), HTMLFormElement);
     expect(new FormData(form).get("dive-5-title")).toBeNull();
     rerender(view(5));
     expect(select).toHaveValue("5");

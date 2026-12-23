@@ -78,6 +78,24 @@ export type PostcardPalette = {
 const PAD = 72;
 const BAND_HEIGHT = 300;
 
+export type PostcardCanvas = Pick<
+  CanvasRenderingContext2D,
+  | "beginPath"
+  | "drawImage"
+  | "fillRect"
+  | "fillStyle"
+  | "fillText"
+  | "font"
+  | "lineTo"
+  | "lineWidth"
+  | "moveTo"
+  | "setLineDash"
+  | "stroke"
+  | "strokeStyle"
+  | "textAlign"
+  | "textBaseline"
+> & { measureText(text: string): Pick<TextMetrics, "width"> };
+
 /**
  * Draw the whole card. Synchronous and total: it returns having painted every
  * pixel of `POSTCARD_FRAME`, whatever it was handed — a null `mark` draws the
@@ -88,7 +106,7 @@ const BAND_HEIGHT = 300;
  * draws in CSS pixels throughout so the layout is the same at 1x and 2x.
  */
 export function drawPostcard(
-  ctx: CanvasRenderingContext2D,
+  ctx: PostcardCanvas,
   postcard: PostcardImage,
   palette: PostcardPalette,
   mark: CanvasImageSource | null,
@@ -191,12 +209,7 @@ const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Ar
  * is a visible failure a reader can report rather than a silent truncation of
  * something they typed themselves.
  */
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  font: string,
-): string[] {
+function wrapText(ctx: PostcardCanvas, text: string, maxWidth: number, font: string): string[] {
   ctx.font = font;
   const lines: string[] = [];
   for (const word of text.split(/\s+/).filter(Boolean)) {

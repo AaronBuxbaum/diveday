@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, WaiverRecord } from "@/db/schema";
-import { calculateReadiness, type ReadinessResult } from "@/lib/boarding/readiness";
+import {
+  calculateReadiness,
+  type ReadinessBlockerCode,
+  type ReadinessResult,
+} from "@/lib/boarding/readiness";
 import { shopWaiverStanding } from "@/lib/waivers/waivers";
 import { aLevelCard, aSpecialtyCard } from "@/test/cards";
 import { aProfileBookingPayment, aProfileOrder } from "@/test/diver-money";
@@ -57,8 +61,10 @@ function booking(id: string, startsAt: Date, overrides: Partial<Booking> = {}): 
   });
 }
 
-const blocked = (code: string): ReadinessResult =>
-  ({ status: "blocked", blockers: [{ code }] }) as ReadinessResult;
+const blocked = (code: ReadinessBlockerCode): ReadinessResult => ({
+  status: "blocked",
+  blockers: [{ code }],
+});
 
 describe("the status ledger's silence", () => {
   // ADR 20260827-people-not-lists
@@ -498,13 +504,13 @@ describe("splitting the status between the ledger and the file", () => {
     const rows = buildDiverStatus(
       diver({
         person: { emergencyContactName: null },
-        waiver: { state: "none" } as DiverProfile["waiver"],
+        waiver: { state: "none" },
         bookings: [booking("b1", TOMORROW)],
       }),
       {
         status: "blocked",
         blockers: [{ code: "waiver_not_sent" }, { code: "certification_missing" }],
-      } as ReadinessResult,
+      },
       { now: NOW },
     );
     const { ledger, file } = splitDiverStatus(rows);
@@ -636,7 +642,7 @@ describe("the blockers the record used to miss", () => {
           },
           { code: "specialty_missing", params: { specialty: "deep" } },
         ],
-      } as ReadinessResult,
+      },
       { now: NOW },
     );
     expect(rows).toHaveLength(1);

@@ -3,11 +3,13 @@ import type { AppDb } from "@/db/client";
 import { capabilities } from "@/db/schema";
 import { deleteDemoShopCascade } from "@/db/seed";
 
-const KEY = Symbol.for("diveday.e2e.onboardFixtures");
+declare global {
+  var divedayOnboardFixtures: Map<string, string> | undefined;
+}
+
 function fixtures(): Map<string, string> {
-  const holder = globalThis as { [KEY]?: Map<string, string> };
-  holder[KEY] ??= new Map();
-  return holder[KEY];
+  globalThis.divedayOnboardFixtures ??= new Map();
+  return globalThis.divedayOnboardFixtures;
 }
 
 /** Only the test door's setupLink fact calls this, never ordinary setup-link issuance. */

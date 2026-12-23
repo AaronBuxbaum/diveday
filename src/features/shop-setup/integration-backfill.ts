@@ -1,5 +1,6 @@
-import { and, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { inLongList } from "@/db/platform/query-helpers";
 import {
   checkoutsOfEitherPurpose,
   includingDeleted,
@@ -168,56 +169,53 @@ async function unsentFor(
       candidate.kind === "refund" ? "order.refunded" : "order.paid",
     ),
   );
-  const handed = new Set<string>();
-  for (let i = 0; i < wanted.length; i += 500) {
-    const keys = wanted.slice(i, i + 500).map(eventKey);
-    const rows = await db
-      .select({ key: integrationEvents.idempotencyKey })
-      .from(integrationEvents)
-      .innerJoin(integrationDeliveries, eq(integrationDeliveries.eventId, integrationEvents.id))
-      .innerJoin(
-        shopIntegrations,
-        and(
-          eq(shopIntegrations.id, integrationDeliveries.integrationId),
-          eq(shopIntegrations.shopId, shopId),
-          eq(shopIntegrations.provider, integration.provider),
-        ),
-      )
-      .where(
-        and(eq(integrationEvents.shopId, shopId), inArray(integrationEvents.idempotencyKey, keys)),
-      );
-    for (const row of rows) handed.add(row.key);
-  }
+  if (wanted.length === 0) return [];
+  const handedRows = await db
+    .select({ key: integrationEvents.idempotencyKey })
+    .from(integrationEvents)
+    .innerJoin(integrationDeliveries, eq(integrationDeliveries.eventId, integrationEvents.id))
+    .innerJoin(
+      shopIntegrations,
+      and(
+        eq(shopIntegrations.id, integrationDeliveries.integrationId),
+        eq(shopIntegrations.shopId, shopId),
+        eq(shopIntegrations.provider, integration.provider),
+      ),
+    )
+    .where(
+      and(
+        eq(integrationEvents.shopId, shopId),
+        inLongList(integrationEvents.idempotencyKey, wanted.map(eventKey)),
+      ),
+    );
+  const handed = new Set(handedRows.map((row) => row.key));
   // A refund event is keyed by the running total, so a second refund (or a
   // refund the live path wrote under a total since passed) has a key this
   // provider was never handed. Sending it now would land out of order behind
   // the refund it follows, so a checkout whose refund the provider has any
   // event for is left to the live path.
   const refundedIds = wanted.filter((c) => c.kind === "refund").map((c) => c.id);
-  const refundHandled = new Set<string>();
-  for (let i = 0; i < refundedIds.length; i += 500) {
-    const rows = await db
-      .selectDistinct({ checkoutId: integrationEvents.entityId })
-      .from(integrationEvents)
-      .innerJoin(integrationDeliveries, eq(integrationDeliveries.eventId, integrationEvents.id))
-      .innerJoin(
-        shopIntegrations,
-        and(
-          eq(shopIntegrations.id, integrationDeliveries.integrationId),
-          eq(shopIntegrations.shopId, shopId),
-          eq(shopIntegrations.provider, integration.provider),
-        ),
-      )
-      .where(
-        and(
-          eq(integrationEvents.shopId, shopId),
-          eq(integrationEvents.entityType, "checkout"),
-          eq(integrationEvents.eventType, "order.refunded"),
-          inArray(integrationEvents.entityId, refundedIds.slice(i, i + 500)),
-        ),
-      );
-    for (const row of rows) refundHandled.add(row.checkoutId);
-  }
+  const refundRows = await db
+    .selectDistinct({ checkoutId: integrationEvents.entityId })
+    .from(integrationEvents)
+    .innerJoin(integrationDeliveries, eq(integrationDeliveries.eventId, integrationEvents.id))
+    .innerJoin(
+      shopIntegrations,
+      and(
+        eq(shopIntegrations.id, integrationDeliveries.integrationId),
+        eq(shopIntegrations.shopId, shopId),
+        eq(shopIntegrations.provider, integration.provider),
+      ),
+    )
+    .where(
+      and(
+        eq(integrationEvents.shopId, shopId),
+        eq(integrationEvents.entityType, "checkout"),
+        eq(integrationEvents.eventType, "order.refunded"),
+        inLongList(integrationEvents.entityId, refundedIds),
+      ),
+    );
+  const refundHandled = new Set(refundRows.map((row) => row.checkoutId));
   return wanted.filter(
     (candidate) =>
       !handed.has(eventKey(candidate)) &&

@@ -236,7 +236,7 @@ async function shareCard(canvas: HTMLCanvasElement, fileName: string): Promise<b
     await navigator.share({ files: [file] });
   } catch (error) {
     // `AbortError` is the cancel button. Anything else genuinely failed.
-    if ((error as DOMException | null)?.name !== "AbortError") throw error;
+    if (!(error instanceof Error && error.name === "AbortError")) throw error;
   }
   return true;
 }
@@ -279,10 +279,9 @@ function readPalette(): PostcardPalette {
 async function borrowSiteMark(): Promise<CanvasImageSource | null> {
   try {
     const host = document.querySelector("[data-postcard-mark]");
-    const svg = host?.querySelector("svg");
-    if (!host || !svg) return null;
+    const clone = host?.querySelector("svg")?.cloneNode(true);
+    if (!host || !(clone instanceof SVGSVGElement)) return null;
     const hostStyle = getComputedStyle(host);
-    const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("width", "240");
     clone.setAttribute("height", "168");

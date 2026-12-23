@@ -253,21 +253,24 @@ export function AgencyCheckHost({
       setCards((previous) => ({ ...previous, [card.certificationId]: card }));
       setStates((previous) => ({ ...previous, [card.certificationId]: { phase: "checking" } }));
       const settle = (
-        result: AgencyCheckResult,
+        checkResult: AgencyCheckResult,
         failure: AgencyCheckFailure,
-        pageText?: string,
+        checkedPageText?: string,
       ) => {
         if (!alive.current) return;
         const offered =
-          addListedAction && result?.ok === true && result.verdict === "match" && result.offers;
+          addListedAction &&
+          checkResult?.ok === true &&
+          checkResult.verdict === "match" &&
+          checkResult.offers;
         setStates((previous) => ({
           ...previous,
           [card.certificationId]: {
             phase: "settled",
-            result,
+            result: checkResult,
             failure,
             via,
-            ...(offered && pageText ? { pageText } : {}),
+            ...(offered && checkedPageText ? { pageText: checkedPageText } : {}),
           },
         }));
       };

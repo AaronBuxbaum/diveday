@@ -7,6 +7,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { callArgs } from "@/test/mock-calls";
 import { AgencyCheck } from "./AgencyCheck";
 import "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/useCertCheckExtension")>()),
@@ -234,14 +235,14 @@ const NAUI_QUERY = {
 };
 
 function renderNauiCard(
-  action: (previous: unknown, form: FormData) => Promise<unknown>,
+  action: Props["action"],
   card: Partial<Props["card"]> = {},
   props: Partial<Omit<Props, "card">> = {},
 ) {
   renderCard(
     "naui",
     { query: NAUI_QUERY, fullName: "María García López", ...card },
-    { action: action as Props["action"], ...props },
+    { action, ...props },
   );
 }
 
@@ -324,7 +325,7 @@ describe("AgencyCheck and the diver's name", () => {
       "López",
       "García López",
     ]);
-    const second = action.mock.calls[1]?.[1] as FormData;
+    const second = instance(action.mock.calls[1]?.[1], FormData);
     expect(second.get("lastName")).toBe("García López");
     expect(await screen.findByRole("button", { name: "Try another spelling" })).toBeVisible();
   });
@@ -349,8 +350,8 @@ describe("AgencyCheck and the diver's name", () => {
       firstName: "Robert",
       lastName: "Smith",
     });
-    const posted = action.mock.calls.at(-1)?.[1] as FormData | undefined;
-    expect(posted?.get("firstName")).toBe("Robert");
+    const posted = instance(action.mock.calls.at(-1)?.[1], FormData);
+    expect(posted.get("firstName")).toBe("Robert");
   });
 
   /** extension-certs-11: no button, and the reason in its place. */

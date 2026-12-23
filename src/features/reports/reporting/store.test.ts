@@ -349,7 +349,6 @@ describe("getMonthlyReport", () => {
     expect(summary.tripCount).toBe(2);
     expect(summary.seatsOffered).toBe(16);
     expect(summary.seatsBooked).toBe(9);
-    expect(summary.atCapacityTrips).toBe(1);
   });
 
   /**
@@ -474,7 +473,6 @@ describe("getMonthlyReport", () => {
 
     const summary = summarizeMonth(report);
     expect(summary.waiverComplete).toBe(8);
-    expect(summary.waiverCompletion).toBeCloseTo(8 / 9);
   });
 
   it("keeps an empty trip in the denominator with a zero booking count", async () => {

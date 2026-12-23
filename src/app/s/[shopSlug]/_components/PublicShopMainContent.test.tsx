@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REFUSED_SHOP_SLUG_HEADER } from "@/lib/public-site/embed-routes";
+import { anElement, callComponent } from "@/test/element-of";
 import { requestWith } from "@/test/harness";
 import { findElements } from "@/test/jsx-inspect";
 import { PublicShopMainContent } from "./PublicShopMainContent";
@@ -23,11 +25,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function unwrapped(element: ReactElement<{ children?: ReactElement }>) {
-  const inner = element.props.children as ReactElement<object>;
-  const framed = (await (
-    inner.type as () => Promise<ReactElement<object>>
-  )()) as ReactElement<object>;
-  return (framed.type as (props: object) => ReactElement)(framed.props);
+  const framed = anElement(await callComponent(anElement(element.props.children)));
+  return anElement(callComponent(framed));
 }
 
 function idsIn(node: unknown, found: string[] = []): string[] {
@@ -36,8 +35,8 @@ function idsIn(node: unknown, found: string[] = []): string[] {
     for (const child of node) idsIn(child, found);
     return found;
   }
-  if ("props" in node) {
-    const element = node as ReactElement<{ id?: unknown; children?: unknown }>;
+  if (isValidElement<{ id?: unknown; children?: unknown }>(node)) {
+    const element = node;
     if (typeof element.props?.id === "string") found.push(element.props.id);
     idsIn(element.props?.children, found);
   }

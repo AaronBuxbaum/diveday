@@ -3,6 +3,7 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { setBookingPayment } from "@/test/seat-payment";
+import { text } from "@/test/narrow";
 import { getTripMoney } from "./store";
 
 const OTHER_SHOP_ID = "00000000-0000-0000-0000-000000000000";
@@ -32,7 +33,7 @@ describe("a departure's money, from its records", () => {
       },
     ]);
     if (!party.ok) throw new Error(`booking failed: ${party.reason}`);
-    const bookingId = party.bookings[0]?.bookingId as string;
+    const bookingId = text(party.bookings[0]?.bookingId);
     const deposit = 1_000;
     await setBookingPayment(db, {
       shopId: shop.id,

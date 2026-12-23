@@ -23,31 +23,40 @@ fileScopedShopContext();
  * lookup *answers* is pinned in `src/features/public-site/public-route-existence.test.ts` against
  * a real database; what the proxy does with the answer is pinned here.
  */
-const existence = vi.hoisted(() => ({
-  /** What the stubbed lookup answers, and what it was asked. */
-  answer: true as boolean,
-  throws: false,
-  /**
-   * What a throwing lookup throws. The proxy's `catch` now classifies it, and
-   * the two classes take different branches, so "an outage" and "a slug the
-   * server refused" have to be distinguishable here.
-   */
-  throwsWith: null as unknown,
-  asked: [] as PublicRouteQuery[],
-  /**
-   * The shops the stub says are really there, whatever `answer` says about the
-   * resource under them — `null` to let `answer` speak for both halves alike.
-   * Issue #765 is exactly the case where the two differ: the shop is alive, the
-   * departure under it is not. One question, two facts back.
-   */
-  liveShops: null as Set<string> | null,
-  /**
-   * Course slugs the stub reports as `hidden` — the row is there and the shop
-   * has taken it off its public site. The one flag the proxy applies rather
-   * than reports.
-   */
-  hiddenCourses: null as Set<string> | null,
-}));
+const existence = vi.hoisted(
+  (): {
+    answer: boolean;
+    throws: boolean;
+    throwsWith: unknown;
+    asked: PublicRouteQuery[];
+    liveShops: Set<string> | null;
+    hiddenCourses: Set<string> | null;
+  } => ({
+    /** What the stubbed lookup answers, and what it was asked. */
+    answer: true,
+    throws: false,
+    /**
+     * What a throwing lookup throws. The proxy's `catch` now classifies it, and
+     * the two classes take different branches, so "an outage" and "a slug the
+     * server refused" have to be distinguishable here.
+     */
+    throwsWith: null,
+    asked: [],
+    /**
+     * The shops the stub says are really there, whatever `answer` says about the
+     * resource under them — `null` to let `answer` speak for both halves alike.
+     * Issue #765 is exactly the case where the two differ: the shop is alive, the
+     * departure under it is not. One question, two facts back.
+     */
+    liveShops: null,
+    /**
+     * Course slugs the stub reports as `hidden` — the row is there and the shop
+     * has taken it off its public site. The one flag the proxy applies rather
+     * than reports.
+     */
+    hiddenCourses: null,
+  }),
+);
 
 /**
  * The capability verifier, with a switch for "what if this raises?".

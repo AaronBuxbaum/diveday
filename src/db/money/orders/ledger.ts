@@ -2,12 +2,14 @@ import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import {
+  LEDGER_ENTRY_KINDS,
   type SeatPaymentRow,
   seatLedgerEntries,
   seatPaymentsByIds,
 } from "@/db/money/seat-payments";
 import { type OffsetPage, offsetPage } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInstant, asInteger, asOneOf, asText } from "@/db/platform/sql-values";
 import {
   bookings,
   includingDeleted,
@@ -84,17 +86,19 @@ function byLargest(a: { currency: string; cents: number }, b: { currency: string
 function ledgerEntries(db: DbExecutor, shopId: string, filter: ShopOrderFilter) {
   const orderEntries = db
     .select({
-      kind: sql<"order" | "seat">`'order'`.as("kind"),
-      id: sql<string>`${orders.id}`.as("id"),
-      at: sql<Date>`${orders.createdAt}`.as("at"),
-      personName: sql<string>`coalesce(${peopleWithRemoved.fullName}, '')`.as("person_name"),
-      currency: sql<string>`${orders.currency}`.as("currency"),
+      kind: sql`'order'`.mapWith(asOneOf(LEDGER_ENTRY_KINDS)).as("kind"),
+      id: sql`${orders.id}`.mapWith(asText).as("id"),
+      at: sql`${orders.createdAt}`.mapWith(asInstant).as("at"),
+      personName: sql`coalesce(${peopleWithRemoved.fullName}, '')`
+        .mapWith(asText)
+        .as("person_name"),
+      currency: sql`${orders.currency}`.mapWith(asText).as("currency"),
       // `status = 'void'` contributes 0; everything else contributes what is
       // left after refunds.
       netCents:
-        sql<number>`case when ${orders.status} = 'void' then 0 else ${orders.totalCents} - ${orders.refundedCents} end`.as(
-          "net_cents",
-        ),
+        sql`case when ${orders.status} = 'void' then 0 else ${orders.totalCents} - ${orders.refundedCents} end`
+          .mapWith(asInteger)
+          .as("net_cents"),
     })
     .from(orders)
     .leftJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, orders.personId))
@@ -149,7 +153,9 @@ export async function pagedOrdersByDay(
   // `::text` on the bound zone, not decoration: `AT TIME ZONE` has both a
   // `text` and an `interval` overload, and an untyped parameter leaves Postgres
   // to pick between them.
-  const localDay = sql<string>`to_char(${entries.at} at time zone ${timeZone}::text, 'YYYY-MM-DD')`;
+  const localDay = sql`to_char(${entries.at} at time zone ${timeZone}::text, 'YYYY-MM-DD')`.mapWith(
+    asText,
+  );
   const [paged, perCurrency] = await queryAll(db, [
     () =>
       offsetPage({
@@ -159,7 +165,7 @@ export async function pagedOrdersByDay(
           const [counted] = await db.select({ total: count() }).from(entries);
           return counted?.total ?? 0;
         },
-        fetchRows: (offset, limit) =>
+        fetchRows: (pageOffset, limit) =>
           db
             .select({ kind: entries.kind, id: entries.id })
             .from(entries)
@@ -170,7 +176,7 @@ export async function pagedOrdersByDay(
             // random uuid.
             .orderBy(desc(entries.at), asc(entries.personName), desc(entries.id))
             .limit(limit)
-            .offset(offset),
+            .offset(pageOffset),
       }),
     () =>
       db
@@ -181,7 +187,7 @@ export async function pagedOrdersByDay(
           // not even share an exponent.
           currency: entries.currency,
           count: count(),
-          subtotalCents: sql<number | string>`coalesce(sum(${entries.netCents}), 0)`,
+          subtotalCents: sql`coalesce(sum(${entries.netCents}), 0)`.mapWith(asInteger),
         })
         .from(entries)
         // **By ordinal, not by re-emitting the expression.** drizzle binds a
@@ -201,8 +207,8 @@ export async function pagedOrdersByDay(
     const day = days.at(-1)?.day === row.day ? days.at(-1) : undefined;
     const entry = day ?? { day: row.day, count: 0, subtotals: [] };
     if (!day) days.push(entry);
-    entry.count += Number(row.count);
-    entry.subtotals.push({ currency: row.currency, cents: Number(row.subtotalCents) });
+    entry.count += row.count;
+    entry.subtotals.push({ currency: row.currency, cents: row.subtotalCents });
     return days;
   }, []);
   for (const day of dayTotals) day.subtotals.sort(byLargest);

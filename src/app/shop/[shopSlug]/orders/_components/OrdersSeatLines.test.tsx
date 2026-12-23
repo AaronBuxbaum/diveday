@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { isValidElement } from "react";
 import { describe, expect, it } from "vitest";
 import { bookings, orders } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -16,8 +17,8 @@ const t = staffTranslator("en-US");
 function textOf(node: unknown): string {
   if (typeof node === "string") return node;
   if (Array.isArray(node)) return node.map(textOf).join("");
-  if (node && typeof node === "object" && "props" in node) {
-    return textOf((node as { props: { children?: unknown } }).props.children);
+  if (isValidElement<{ children?: unknown }>(node)) {
+    return textOf(node.props.children);
   }
   return "";
 }

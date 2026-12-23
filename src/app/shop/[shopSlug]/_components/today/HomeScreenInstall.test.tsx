@@ -8,6 +8,7 @@ import {
   homeScreenInstallPreference,
 } from "@/features/platform/home-screen-install";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { mustExist } from "@/lib/platform/must-exist";
 import { rendersFlush } from "@/test/button-flush";
 import { HomeScreenInstall, type HomeScreenInstallCopy } from "./HomeScreenInstall";
 
@@ -53,10 +54,13 @@ beforeEach(() => {
     "matchMedia",
     vi.fn((query: string) => {
       const target = new EventTarget();
-      const item = Object.assign(target, {
+      const item: MediaQueryList = Object.assign(target, {
         matches: false,
         media: query,
-      }) as unknown as MediaQueryList;
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+      });
       media.push(item);
       return item;
     }),
@@ -178,10 +182,13 @@ describe("HomeScreenInstall", () => {
   });
 
   it("renders nothing in an embed", () => {
-    vi.spyOn(window, "self", "get").mockReturnValue({} as Window & typeof globalThis);
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    const framed = mustExist(frame.contentWindow?.window, "the framed window");
+    vi.spyOn(window, "self", "get").mockReturnValue(framed);
     render(<HomeScreenInstall copy={copy} />);
     offer();
     expect(screen.queryByText(copy.body, { exact: false })).not.toBeInTheDocument();
+    frame.remove();
   });
 
   it("keeps dismissal through remounts and ignores later install events", () => {

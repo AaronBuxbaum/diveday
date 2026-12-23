@@ -4,6 +4,7 @@ import { demoPreviews, shops } from "@/db/schema/index";
 import { purgeMintedDemoShops } from "@/db/seed";
 import { DEMO_SHOP_BRAND } from "@/db/seed/shop-brand";
 import { unseededTestDb } from "@/test/db";
+import { text } from "@/test/narrow";
 import { PREVIEW_TTL_MS, type PreviewInput } from "./rules";
 import {
   findPreview,
@@ -14,7 +15,7 @@ import {
 } from "./store";
 
 /** Any real brand colour; the canonical demo's own, so no hex is typed here. */
-const BLUE = DEMO_SHOP_BRAND.brandColor as string;
+const BLUE = text(DEMO_SHOP_BRAND.brandColor);
 
 const NOW = new Date("2026-11-16T12:00:00.000Z");
 

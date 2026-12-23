@@ -1,6 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { EmailStack } from "./email-stack";
 import { InfraStack } from "./infra-stack";
 import { PRIMARY_REGION, SES_REGION } from "./stack-config";
@@ -46,12 +47,21 @@ describe("account audit trail", () => {
   });
 
   it("records read and write management events, and nothing billed beyond them", () => {
-    const trail = Object.values(main().findResources("AWS::CloudTrail::Trail"))[0] as {
-      Properties: {
-        EventSelectors?: Array<{ ReadWriteType: string; DataResources?: unknown[] }>;
-        CloudWatchLogsLogGroupArn?: unknown;
-      };
-    };
+    const trail = z
+      .looseObject({
+        Properties: z.looseObject({
+          EventSelectors: z
+            .array(
+              z.looseObject({
+                ReadWriteType: z.string(),
+                DataResources: z.array(z.unknown()).optional(),
+              }),
+            )
+            .optional(),
+          CloudWatchLogsLogGroupArn: z.unknown().optional(),
+        }),
+      })
+      .parse(Object.values(main().findResources("AWS::CloudTrail::Trail"))[0]);
     for (const selector of trail.Properties.EventSelectors ?? []) {
       expect(selector.ReadWriteType).toBe("All");
       expect(selector.DataResources ?? []).toEqual([]);
@@ -62,19 +72,25 @@ describe("account audit trail", () => {
   it("writes to a private, unversioned, retained bucket that expires what it holds", () => {
     const template = main();
     const [logicalId, bucket] = auditBucket(template);
-    const resource = bucket as {
-      DeletionPolicy: string;
-      Properties: {
-        VersioningConfiguration?: unknown;
-        PublicAccessBlockConfiguration: Record<string, boolean>;
-        LifecycleConfiguration: {
-          Rules: Array<{
-            ExpirationInDays?: number;
-            AbortIncompleteMultipartUpload?: { DaysAfterInitiation: number };
-          }>;
-        };
-      };
-    };
+    const resource = z
+      .looseObject({
+        DeletionPolicy: z.string(),
+        Properties: z.looseObject({
+          VersioningConfiguration: z.unknown().optional(),
+          PublicAccessBlockConfiguration: z.record(z.string(), z.boolean()),
+          LifecycleConfiguration: z.looseObject({
+            Rules: z.array(
+              z.looseObject({
+                ExpirationInDays: z.number().optional(),
+                AbortIncompleteMultipartUpload: z
+                  .looseObject({ DaysAfterInitiation: z.number() })
+                  .optional(),
+              }),
+            ),
+          }),
+        }),
+      })
+      .parse(bucket);
     expect(resource.DeletionPolicy).toBe("Retain");
     expect(resource.Properties.VersioningConfiguration).toBeUndefined();
     expect(resource.Properties.PublicAccessBlockConfiguration).toEqual({

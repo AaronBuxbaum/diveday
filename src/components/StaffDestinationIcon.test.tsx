@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -6,6 +7,7 @@ import {
   STAFF_DESTINATIONS,
   type StaffDestinationId,
 } from "@/lib/platform/staff-destinations";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DiveDayIcon } from "./DiveDayIcon";
 import { StaffDestinationIcon } from "./StaffDestinationIcon";
 
@@ -31,7 +33,7 @@ describe("the destination icons", () => {
   const ids = [
     ...new Set<StaffDestinationId>([
       ...STAFF_DESTINATIONS.map((destination) => destination.id),
-      ...(Object.keys(STAFF_DESTINATION_LABEL_KEYS) as StaffDestinationId[]),
+      ...keysOf(STAFF_DESTINATION_LABEL_KEYS),
     ]),
   ];
 

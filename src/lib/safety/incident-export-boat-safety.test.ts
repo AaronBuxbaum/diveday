@@ -75,11 +75,7 @@ describe("the boat at the departure checkpoint on the departure log", () => {
     expect(doc.boatSafety).toBeNull();
     const { contentHash, boatSafety: _boatSafety, ...rest } = doc;
     // A log with no boatSafety at all still holds its code.
-    expect(
-      incidentExportContentHash({ ...rest, boatSafety: null } as Parameters<
-        typeof incidentExportContentHash
-      >[0]),
-    ).toBe(contentHash);
+    expect(incidentExportContentHash({ ...rest, boatSafety: null })).toBe(contentHash);
   });
 
   it("carries the papers and notices verbatim, and the hash covers them", () => {

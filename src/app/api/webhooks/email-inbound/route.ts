@@ -123,7 +123,7 @@ export const POST = snsWebhookRoute({
       sesFrom === headerFrom &&
       (notification.fromAuthenticated ||
         (notification.envelopeAuthenticated && headerFrom === envelopeFrom));
-    const from = senderAuthenticated ? (headerFrom ?? envelopeFrom) : (envelopeFrom ?? headerFrom);
+    const from = senderAuthenticated ? headerFrom : (envelopeFrom ?? headerFrom);
     if (!from) {
       log("email_inbound.ignored", "info", { reason: "no_sender", shopId });
       return new Response(null, { status: 200 });

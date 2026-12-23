@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asBoolean } from "@/db/platform/sql-values";
 import { bookingArrivalEvents, bookings } from "@/db/schema";
 import type { StandingArrival } from "@/lib/boarding/presence";
 
@@ -31,14 +32,14 @@ import type { StandingArrival } from "@/lib/boarding/presence";
  * let the desk's next tap skip readiness as a duplicate. Needs `bookings` in
  * the query.
  */
-const sinceSeatReopened = sql<boolean>`(${bookings.arrivalTrailAfterSeq} is null or ${bookingArrivalEvents.seq} > ${bookings.arrivalTrailAfterSeq})`;
+const sinceSeatReopened = sql`(${bookings.arrivalTrailAfterSeq} is null or ${bookingArrivalEvents.seq} > ${bookings.arrivalTrailAfterSeq})`;
 
 /**
  * The value a writer reopening a seat stores in
  * `bookings.arrival_trail_after_seq`: the newest trail row the seat holds
  * now, or 0 when it holds none. Only usable in an update of `bookings`.
  */
-export const arrivalTrailHighWater = sql<number>`(
+export const arrivalTrailHighWater = sql`(
   select coalesce(max(${bookingArrivalEvents.seq}), 0)
   from ${bookingArrivalEvents}
   where ${bookingArrivalEvents.bookingId} = ${bookings.id}
@@ -84,7 +85,7 @@ export async function standingArrivalStatus(
  * its own it is the raw sighting (`hasArrived`), whatever the seat's status:
  * the recap's logbook sheet reads it that way, beside its own row.
  */
-export const deskTrailSaysArrived = sql<boolean>`coalesce((
+export const deskTrailSaysArrived = sql`coalesce((
   select ${bookingArrivalEvents.status} = 'arrived'
   from ${bookingArrivalEvents}
   where ${bookingArrivalEvents.shopId} = ${bookings.shopId}
@@ -93,7 +94,7 @@ export const deskTrailSaysArrived = sql<boolean>`coalesce((
     and ${sinceSeatReopened}
   order by ${bookingArrivalEvents.occurredAt} desc, ${bookingArrivalEvents.createdAt} desc, ${bookingArrivalEvents.seq} desc
   limit 1
-), false)`;
+), false)`.mapWith(asBoolean);
 
 /**
  * **Checked in**, as SQL over the surrounding query's `bookings` row: the seat
@@ -104,4 +105,5 @@ export const deskTrailSaysArrived = sql<boolean>`coalesce((
  *
  * Usable as a selected column or a `where` clause.
  */
-export const seatCheckedIn = sql<boolean>`(${bookings.status} = 'booked' and ${deskTrailSaysArrived})`;
+export const seatCheckedIn =
+  sql`(${bookings.status} = 'booked' and ${deskTrailSaysArrived})`.mapWith(asBoolean);

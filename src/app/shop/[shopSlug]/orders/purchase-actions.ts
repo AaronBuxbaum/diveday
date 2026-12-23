@@ -99,7 +99,6 @@ export const recordPurchaseAction = defineAnswer({
             });
     if (!outcome?.ok) return { error: "invalid" };
     dispatchIntegrationsAfterResponse();
-    const _back = shopPath(session.user.shopSlug, "orders");
     arrive(land(shopPath(session.user.shopSlug, "orders", outcome.order.id)));
   },
 });

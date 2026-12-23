@@ -3,6 +3,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { publicRouteShape } from "@/features/public-site/public-route-shape";
 
 const APP_DIR = dirname(fileURLToPath(import.meta.url));
@@ -190,7 +191,7 @@ function proxyMatcher(): string[] {
   const literal = /export const config = \{\s*matcher:\s*(\[[^\]]*\])/.exec(source)?.[1];
   if (!literal) throw new Error("expected `export const config = { matcher: [...] }` in proxy.ts");
   // Biome writes a trailing comma inside a wrapped array; JSON does not take one.
-  return JSON.parse(literal.replace(/,\s*\]$/, "]")) as string[];
+  return z.array(z.string()).parse(JSON.parse(literal.replace(/,\s*\]$/, "]")));
 }
 
 const reachesProxy = (url: string) =>

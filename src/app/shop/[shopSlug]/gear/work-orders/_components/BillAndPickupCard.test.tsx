@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DbExecutor } from "@/db/client";
 import type { WorkOrder } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { EMPTY_DB } from "@/test/sentinel-db";
 import { BillAndPickupCard } from "./BillAndPickupCard";
 
 vi.mock("@/features/gear/work-order-follow-up/store", () => ({
@@ -22,14 +22,35 @@ vi.mock("../follow-up-actions", () => ({
 }));
 afterEach(cleanup);
 const t = staffTranslator("en-US");
-const pickedUp = {
+const AT = new Date("2026-06-01T12:00:00Z");
+const pickedUp: WorkOrder = {
   id: "wo-1",
+  shopId: "shop-1",
   personId: "person-1",
-  deletedAt: null,
+  gearItemId: null,
+  number: 1,
   status: "picked_up",
-} as unknown as WorkOrder;
+  reportedProblem: "Free flow at depth",
+  promisedOn: null,
+  technicianPersonId: null,
+  technicianNotes: null,
+  workPerformed: null,
+  receivedAt: AT,
+  readyAt: AT,
+  pickedUpAt: AT,
+  outcome: null,
+  outcomeNote: null,
+  outcomeRecordedAt: null,
+  outcomeRecordedByPersonId: null,
+  unitPriorStatus: null,
+  unitPriorServiceNote: null,
+  deletedAt: null,
+  deletedByPersonId: null,
+  createdAt: AT,
+  updatedAt: AT,
+};
 const props = {
-  db: {} as DbExecutor,
+  db: EMPTY_DB,
   shop: { id: "shop-1", slug: "blue-mantis", timezone: "America/New_York", currency: "USD" },
   workOrder: pickedUp,
   lineCount: 2,

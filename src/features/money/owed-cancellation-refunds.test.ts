@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
+import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -177,6 +177,35 @@ describe("money a diver's own cancel left owed", () => {
     expect(await owed(shopId)).toEqual([]);
   });
 
+  it("forgets the money an undone removal left owed, so a later forfeit is not listed", async () => {
+    const { db, shopId, bookingId, insideWindow, pastDeadline } = await cancelledSeat("counter");
+    await refundCancelledSeat(db, { shopId, bookingId, by: "shop", now: insideWindow });
+    expect(await owed(shopId)).toMatchObject([{ bookingId, reason: "counter_payment" }]);
+
+    // The removal was a slip: the seat goes back, and nothing is owed on a seat that sails.
+    expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
+    await cancelBooking(db, shopId, bookingId);
+    expect(
+      await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
+    ).toEqual({ status: "forfeit" });
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("forgets it when the diver books the same seat again", async () => {
+    const { db, shopId, bookingId, insideWindow, pastDeadline } = await cancelledSeat("counter");
+    await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: insideWindow });
+    const [{ tripId }] = await owed(shopId);
+    const again = await createBookingParty(db, [
+      { actor: "staff", shopId, tripId, fullName: "Ana Owed", email: "ana@example.com" },
+    ]);
+    expect(again.ok && again.bookings[0].bookingId).toBe(bookingId);
+    await cancelBooking(db, shopId, bookingId);
+    expect(
+      await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
+    ).toEqual({ status: "forfeit" });
+    expect(await owed(shopId)).toEqual([]);
+  });
+
   it("lists a card refund Stripe refused, and a later card refund clears it", async () => {
     const { db, shopId, bookingId, insideWindow } = await cancelledSeat("card");
     const outcome = await refundCancelledSeat(
@@ -197,6 +226,39 @@ describe("money a diver's own cancel left owed", () => {
     expect(retry.status).toBe("refunded");
     expect((await getBookingPayment(db, shopId, bookingId))?.status).toBe("refunded");
     expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("refunds nothing from a stale list once the seat is back on the boat", async () => {
+    const { db, shopId, bookingId, insideWindow } = await cancelledSeat("card");
+    await refundCancelledSeat(
+      db,
+      { shopId, bookingId, by: "diver", now: insideWindow },
+      checkout({ status: "failed" }),
+    );
+    expect(await owed(shopId)).toHaveLength(1);
+    // A second tab still shows the row; meanwhile the removal was undone.
+    expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
+
+    const byCard = await refundOwedCancellationByCard(
+      db,
+      { shopId, bookingId },
+      checkout({ status: "refunded", refundId: "re_stale" }),
+    );
+    expect(byCard).toEqual({ status: "not_owed" });
+    const [staff] = await listStaff(db, shopId);
+    if (!staff) throw new Error("demo staff missing");
+    expect(
+      await markOwedCancellationReturned(db, {
+        shopId,
+        bookingId,
+        personId: staff.person.id,
+        note: "Given back",
+      }),
+    ).toBe("nothing_held");
+    expect(await getBookingPayment(db, shopId, bookingId)).toMatchObject({
+      status: "paid",
+      amountCents: PRICE,
+    });
   });
 
   it("drops the seat from the list when the shop keeps the money, payment untouched", async () => {

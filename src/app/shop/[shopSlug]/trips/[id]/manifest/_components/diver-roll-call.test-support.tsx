@@ -4,6 +4,8 @@ import { DIVER_LOCALES, type DiverLocale } from "@/i18n/settings";
 import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint, RollCallRecord } from "@/lib/boarding/manifests";
+import { aManifestDiver } from "@/test/manifest";
+import { aRollCallRecord } from "@/test/roll-call-record";
 import { DiverRollCall } from "./DiverRollCall";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
 import { livePeople } from "./live-people";
@@ -26,13 +28,14 @@ export type TestLocale = DiverLocale;
 export function diver(
   overrides: Partial<TripManifest["divers"][number]> = {},
 ): TripManifest["divers"][number] {
-  return {
+  return aManifestDiver({
     bookingId: "00000000-0000-4000-8000-000000000001",
     fullName: "Meera Iyer",
     email: null,
     emergencyContactName: "Asha Iyer",
     emergencyContactPhone: "+1-305-555-0231",
     participantType: "diver",
+    bookedAs: overrides.participantType ?? "diver",
     readiness: { status: "ready", blockers: [] },
     rentalFit: { state: "own_kit" },
     nitroxRequested: false,
@@ -40,23 +43,19 @@ export function diver(
     buddyTeam: null,
     buddyAlert: null,
     ...overrides,
-  } as TripManifest["divers"][number];
+  });
 }
 
 export function boardedAt(): RollCallRecord {
-  return {
-    state: "boarded",
-    occurredAt: new Date("2026-09-11T12:22:00.000Z"),
-    recordedByName: "Keiko Tanaka",
-  } as RollCallRecord;
+  return aRollCallRecord();
 }
 
 export function notBackAt(): RollCallRecord {
-  return {
+  return aRollCallRecord({
     state: "not_boarded",
     occurredAt: new Date("2026-09-11T12:29:00.000Z"),
-    recordedByName: "Keiko Tanaka",
-  } as RollCallRecord;
+    eventId: "event-2",
+  });
 }
 
 export function renderList({
@@ -86,7 +85,7 @@ export function renderList({
         locale,
         timezone: "America/New_York",
         notesByBooking: new Map(),
-        addPrivateNoteAction: vi.fn(async () => undefined) as never,
+        addPrivateNoteAction: vi.fn<DiverRollCallContext["addPrivateNoteAction"]>(),
         buddyTeamLabel: () => null,
         t: TRANSLATORS[locale],
       }}
@@ -157,7 +156,7 @@ export function diverContext(overrides: Partial<DiverRollCallContext> = {}): Div
     locale: ENGLISH,
     timezone: "America/New_York",
     notesByBooking: new Map(),
-    addPrivateNoteAction: vi.fn(async () => undefined) as never,
+    addPrivateNoteAction: vi.fn<DiverRollCallContext["addPrivateNoteAction"]>(),
     buddyTeamLabel: () => null,
     t,
     ...overrides,

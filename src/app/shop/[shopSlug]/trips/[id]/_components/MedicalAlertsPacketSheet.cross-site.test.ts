@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents } from "@/db/schema";
+import { activityEvents, tripsWithDeleted } from "@/db/schema";
 import { DEMO_MEDICAL_ALERT_TRIP } from "@/db/seed/medical-alert";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -88,7 +89,16 @@ describe("the print with medical alerts, when the packet cannot print", () => {
     const { printedLines, open, host } = await ownerOnTheAlertDeparture();
     const before = (await printedLines()).length;
     requestWith({ headers: new Headers({ "sec-fetch-site": "same-origin", host }) });
-    vi.mocked(readTripPaperIdentity).mockResolvedValueOnce(null as never);
+    const { readTripPaperIdentity: readLive } = await vi.importActual<
+      typeof import("@/features/trips/trip-paper-identity")
+    >("@/features/trips/trip-paper-identity");
+    vi.mocked(readTripPaperIdentity).mockImplementationOnce(async (db, shopId, tripId) => {
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ deletedAt: nowDate() })
+        .where(eq(tripsWithDeleted.id, tripId));
+      return readLive(db, shopId, tripId);
+    });
     await expect(open()).rejects.toThrow("NOT_FOUND");
     expect(await printedLines()).toHaveLength(before);
   });

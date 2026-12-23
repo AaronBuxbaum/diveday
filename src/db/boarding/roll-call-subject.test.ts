@@ -9,6 +9,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { compareMarkOrder } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { instance, record } from "@/test/narrow";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "./manifests";
 import { CLIENT_EVENT_CONFLICT } from "./offline-replay";
 import { isNewerMark, newestMarkFirst, oldestMarkFirst } from "./roll-call-order";
@@ -53,8 +54,8 @@ async function refusal(db: AppDb, row: SeedRollCallEvidenceInput) {
       await seedRollCallEvidence(tx, row);
     });
   } catch (error) {
-    const cause = (error as { cause?: { constraint?: string } }).cause;
-    return cause?.constraint ?? "unknown";
+    const { cause } = instance(error, Error);
+    return cause ? (record(cause).constraint ?? "unknown") : "unknown";
   }
   return null;
 }

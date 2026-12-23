@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useActionState, useState } from "react";
+import { type ReactNode, useActionState, useReducer, useState } from "react";
 import { AutoOpenDetails } from "@/components/AutoOpenDetails";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/trips/plan-change";
 import type { ExecutedDiveResult } from "../actions";
 import { DiveTimeFields } from "./DiveTimeFields";
+import { executedDiveSiteReducer } from "./executed-dive-site";
 import { SpeciesPicker } from "./SpeciesPicker";
 
 /**
@@ -40,12 +41,10 @@ export type ExecutedDiveLabels = {
   current: string;
   /** Under visibility and current while the shop publishes its Morning Report. */
   onMorningReport: string;
-  notRecordedDepth: string;
   observedSpecies: string;
   /** The six words that say this is not an internal note. */
   observedSpeciesHint: string;
   /** The empty option: a dive where nothing stood out is an ordinary dive. */
-  observedSpeciesNone: string;
   /** "Add “{name}”", the name filled in as it is typed. */
   speciesAddTyped: string;
   speciesPlaceholder: string;
@@ -66,9 +65,8 @@ export type ExecutedDiveLabels = {
 };
 
 /**
- * One dive's log, for the checkpoint the crew is standing at. Every field is controlled,
- * deliberately: a refusal must leave what the divemaster typed where it was, and an uncontrolled
- * form is reset by React after the action.
+ * One dive's log, for the checkpoint the crew is standing at. The form refuses the reset React
+ * gives it after the action: a refusal must leave what the divemaster typed where it was.
  */
 export function ExecutedDiveLog({
   idPrefix,
@@ -282,8 +280,12 @@ function ExecutedDiveForm({
   // A saved null means staff explicitly recorded that the actual site was
   // unknown; only a missing row gets the planned-site default.
   const executedSite = row ? row.actualSite : plannedSite;
-  const [actualSiteId, setActualSiteId] = useState(executedSite?.id ?? "");
-  const [actualSiteName, setActualSiteName] = useState(executedSite?.name ?? "");
+  const [actual, changeSite] = useReducer(executedDiveSiteReducer, {
+    siteId: executedSite?.id ?? "",
+    siteName: executedSite?.name ?? "",
+    reason: row?.executed.planChangeReason ?? "",
+    note: row?.executed.planChangeNote ?? "",
+  });
   const [initialDepth] = useState(() => {
     const meters = row?.executed.maxDepthMeters ?? null;
     const value =
@@ -292,27 +294,17 @@ function ExecutedDiveForm({
         : String(Number((depthUnit === "feet" ? metersToFeet(meters) : meters).toFixed(1)));
     return { meters, value, unit: depthUnit, label: labels.maxDepth };
   });
-  const [maxDepth, setMaxDepth] = useState(initialDepth.value);
   // An unrelated edit must not round-trip recorded evidence through display precision.
-  const [depthEdited, setDepthEdited] = useState(false);
-  const depthUnchanged = !depthEdited;
-  const submittedDepth = depthUnchanged ? (initialDepth.meters ?? "") : maxDepth;
-  const submittedUnit = depthUnchanged ? "meters" : initialDepth.unit;
-  const [visibility, setVisibility] = useState(
-    String(row?.executed.observedConditions?.visibility ?? ""),
-  );
-  const [current, setCurrent] = useState(String(row?.executed.observedConditions?.current ?? ""));
-  const [planChangeReason, setPlanChangeReason] = useState<PlanChangeReason | "">(
-    row?.executed.planChangeReason ?? "",
-  );
-  const [planChangeNote, setPlanChangeNote] = useState(row?.executed.planChangeNote ?? "");
+  const [typedDepth, setTypedDepth] = useState<string | null>(null);
+  const submittedDepth = typedDepth ?? initialDepth.meters ?? "";
+  const submittedUnit = typedDepth === null ? "meters" : initialDepth.unit;
   // **Every species DiveDay carries, this site's own faces first.** The guide
   // is a briefing selection of at most eight reliably-seen animals; the things
   // worth writing down are the ones that are not usually there, so the guide
   // orders the list and never bounds it.
   // Changing the site reorders it and drops nothing, because a sighting is a
   // claim about a moment rather than about a row in the site library.
-  const guideSpecies = speciesBySite[actualSiteId] ?? [];
+  const guideSpecies = speciesBySite[actual.siteId] ?? [];
   const guideSlugs = new Set(guideSpecies.map((entry) => entry.slug));
   const speciesOptions = [
     ...catalogSpecies.filter((entry) => guideSlugs.has(entry.slug)),
@@ -331,28 +323,23 @@ function ExecutedDiveForm({
     result?.status === "error" && result.reason === "plan_change_note_too_long";
 
   return (
-    <form action={formAction} className="px-4 pb-4">
+    <form action={formAction} onReset={(event) => event.preventDefault()} className="px-4 pb-4">
       <input type="hidden" name="diveNumber" value={diveNumber} />
       <input type="hidden" name="maxDepthMeters" value={submittedDepth} />
       <input type="hidden" name="depthUnit" value={submittedUnit} />
-      <input type="hidden" name="actualSiteId" value={actualSiteId} />
+      <input type="hidden" name="actualSiteId" value={actual.siteId} />
       <h3 className="font-semibold">{diveLabel}</h3>
       <p className="mt-1 text-sm text-muted">{plannedSiteLabel}</p>
       <FieldGrid columns={2} className="mt-4">
         <Field label={labels.actualSite} hint={labels.optional}>
           <input
             list={`sites-${diveNumber}`}
-            value={actualSiteName}
+            value={actual.siteName}
             onChange={(event) => {
               const name = event.target.value;
-              const site = liveDiveSites.find((candidate) => candidate.name === name);
-              event.target.setCustomValidity(name && !site ? labels.refusals.invalid : "");
-              if (site?.id && site.id === plannedSite?.id && actualSiteId !== site.id) {
-                setPlanChangeReason("");
-                setPlanChangeNote("");
-              }
-              setActualSiteName(name);
-              setActualSiteId(site?.id ?? "");
+              const siteId = liveDiveSites.find((candidate) => candidate.name === name)?.id ?? "";
+              event.target.setCustomValidity(name && !siteId ? labels.refusals.invalid : "");
+              changeSite({ type: "siteTyped", name, siteId, plannedSiteId: plannedSite?.id });
             }}
             className={controlClass}
           />
@@ -367,7 +354,7 @@ function ExecutedDiveForm({
             why still has a record saying the site changed, which is the true
             thing. The reason is a code because a diver reads it on their own
             record; the note is free text because nobody but the shop does. */}
-        {actualSiteId !== (plannedSite?.id ?? "") ? (
+        {actual.siteId !== (plannedSite?.id ?? "") ? (
           <>
             <Field
               label={labels.planChangeReason}
@@ -377,10 +364,11 @@ function ExecutedDiveForm({
             >
               <select
                 name="planChangeReason"
-                value={planChangeReason}
+                value={actual.reason}
                 onChange={(event) => {
                   const next = event.target.value;
-                  if (next === "" || isOneOf(PLAN_CHANGE_REASONS, next)) setPlanChangeReason(next);
+                  if (next === "" || isOneOf(PLAN_CHANGE_REASONS, next))
+                    changeSite({ type: "reasonChosen", reason: next });
                 }}
                 className={controlClass}
               >
@@ -403,16 +391,16 @@ function ExecutedDiveForm({
                 name="planChangeNote"
                 rows={2}
                 maxLength={PLAN_CHANGE_NOTE_MAX}
-                value={planChangeNote}
-                onChange={(event) => setPlanChangeNote(event.target.value)}
+                value={actual.note}
+                onChange={(event) => changeSite({ type: "noteTyped", note: event.target.value })}
                 className={textareaClassFor(2)}
               />
             </Field>
           </>
         ) : (
           <>
-            <input type="hidden" name="planChangeReason" value={planChangeReason} />
-            <input type="hidden" name="planChangeNote" value={planChangeNote} />
+            <input type="hidden" name="planChangeReason" value={actual.reason} />
+            <input type="hidden" name="planChangeNote" value={actual.note} />
           </>
         )}
         <Field
@@ -425,11 +413,8 @@ function ExecutedDiveForm({
             min="0"
             max={maxEnteredDepth(initialDepth.unit)}
             step="0.1"
-            value={maxDepth}
-            onChange={(event) => {
-              setMaxDepth(event.target.value);
-              setDepthEdited(true);
-            }}
+            value={typedDepth ?? initialDepth.value}
+            onChange={(event) => setTypedDepth(event.target.value)}
             className={`${controlClass} tabular-nums`}
           />
         </Field>
@@ -449,8 +434,7 @@ function ExecutedDiveForm({
         >
           <input
             name="visibility"
-            value={visibility}
-            onChange={(event) => setVisibility(event.target.value)}
+            defaultValue={String(row?.executed.observedConditions?.visibility ?? "")}
             className={controlClass}
           />
         </Field>
@@ -461,8 +445,7 @@ function ExecutedDiveForm({
         >
           <input
             name="current"
-            value={current}
-            onChange={(event) => setCurrent(event.target.value)}
+            defaultValue={String(row?.executed.observedConditions?.current ?? "")}
             className={controlClass}
           />
         </Field>

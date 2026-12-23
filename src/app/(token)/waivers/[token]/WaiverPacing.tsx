@@ -160,12 +160,12 @@ export function WaiverPacing({
     // of the group is chosen, or the box is not blank.
     const shopRequired = new Map<string, boolean>();
     for (const control of container.querySelectorAll<HTMLInputElement>(REQUIRED_SHOP_ANSWERS)) {
-      const answered = control.type === "radio" ? control.checked : control.value.trim() !== "";
-      shopRequired.set(control.name, (shopRequired.get(control.name) ?? false) || answered);
+      const isAnswered = control.type === "radio" ? control.checked : control.value.trim() !== "";
+      shopRequired.set(control.name, (shopRequired.get(control.name) ?? false) || isAnswered);
     }
     let shopOpen = 0;
-    for (const answered of shopRequired.values()) {
-      if (!answered) shopOpen += 1;
+    for (const isAnswered of shopRequired.values()) {
+      if (!isAnswered) shopOpen += 1;
     }
     setShopRequiredRemaining(shopOpen);
   }, [medicalTotal]);

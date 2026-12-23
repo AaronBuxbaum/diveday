@@ -177,10 +177,10 @@ test.describe("the paper day", () => {
       };
       return [...document.querySelectorAll("button, select, textarea, input")]
         .filter(visible)
-        .map(
-          (element) =>
-            `${element.tagName.toLowerCase()}: ${(element.textContent ?? "").trim().slice(0, 30) || (element as HTMLInputElement).name || "(unnamed)"}`,
-        );
+        .map((element) => {
+          const fieldName = element.getAttribute("name");
+          return `${element.tagName.toLowerCase()}: ${(element.textContent ?? "").trim().slice(0, 30) || fieldName || "(unnamed)"}`;
+        });
     });
     expect(controls).toEqual([]);
 
@@ -197,7 +197,7 @@ test.describe("the paper day", () => {
           onPaper:
             getComputedStyle(element).display !== "none" &&
             element.getBoundingClientRect().height > 0,
-          text: (element as HTMLElement).innerText.trim(),
+          text: element instanceof HTMLElement ? element.innerText.trim() : "",
         })),
       );
     expect(people.length).toBeGreaterThan(0);
@@ -217,7 +217,7 @@ test.describe("the paper day", () => {
             ...[...element.children].map((child) => child.getBoundingClientRect().height),
           );
           return {
-            text: (element as HTMLElement).innerText.trim().slice(0, 30),
+            text: element instanceof HTMLElement ? element.innerText.trim().slice(0, 30) : "",
             slack: Math.round(element.getBoundingClientRect().height - tallest),
           };
         }),

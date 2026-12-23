@@ -108,6 +108,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
         note: tap.note,
         clientEventId,
         observedEvidenceIds: tap.observedEvidenceIds,
+        meetingDay: tap.context?.meetingDay,
       });
   const receipt: OfflineRecordReceipt = {
     ok: true,
@@ -121,20 +122,20 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
     return receipt;
   }
   // A phone that cannot note the answer keeps the tap waiting; sending it again changes nothing.
-  const settle = async (answer: RollCallResult) => {
-    if (kept?.ok && answer && (answer.ok || answer.reason !== "unanswered"))
+  const settle = async (outcome: RollCallResult) => {
+    if (kept?.ok && outcome && (outcome.ok || outcome.reason !== "unanswered"))
       await settleOfflineRollCall(
         tripId,
         clientEventId,
-        answer.ok
+        outcome.ok
           ? {
               ok: true,
-              storedOccurredAt: answer.observedAt,
-              snapshotRevision: answer.snapshotRevision,
+              storedOccurredAt: outcome.observedAt,
+              snapshotRevision: outcome.snapshotRevision,
             }
           : { ok: false },
       ).catch(() => {});
-    return answer;
+    return outcome;
   };
   const asked = ask(tap).then(settle);
   const answer = kept?.ok
@@ -155,7 +156,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
     void requestBackgroundFlush();
     return receipt;
   }
-  return { ok: false, reason: kept?.reason === "not_allowed" ? "not_ready" : "error" };
+  return { ok: false, reason: kept?.reason === "blocked" ? "not_ready" : "error" };
 }
 
 export function liveObservedEvidence(

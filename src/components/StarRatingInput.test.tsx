@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { STAR_INK_VIEWBOX, STAR_PATH } from "./StarRating";
 import { StarRatingInput } from "./StarRatingInput";
 
@@ -87,7 +89,7 @@ describe("the star row", () => {
     expect(ringed).toHaveLength(5);
     const box = ringed[0];
     expect(box).not.toHaveClass("size-11");
-    expect(box).toContainElement(glyph as SVGElement | null);
+    expect(box).toContainElement(instance(glyph, SVGElement));
     expect(spacing(box.getAttribute("class"), "size")).toBe(
       spacing(glyph?.getAttribute("class"), "size"),
     );

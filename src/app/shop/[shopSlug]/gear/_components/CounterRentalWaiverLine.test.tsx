@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { MedicalWaiverMark, ShopWaiverStanding } from "@/lib/waivers/waivers";
+import { aSignedWaiver } from "@/test/diver-profile";
+import { aMedicalWaiverMark } from "@/test/manifest";
 
 const holdSendAction = vi.fn(async (_formData: FormData) => ({
   id: "held-1",
@@ -37,19 +39,11 @@ function Line(props: { status: ShopWaiverStanding | undefined; ticketId?: string
 }
 
 function current(medical: Partial<MedicalWaiverMark> | null): ShopWaiverStanding {
-  return {
-    state: "signed",
+  return aSignedWaiver({
     signedAt,
     expiresAt,
-    medical: medical
-      ? ({
-          overriddenRefusal: null,
-          overriddenReferral: null,
-          overriddenReferralAt: null,
-          ...medical,
-        } as MedicalWaiverMark)
-      : null,
-  } as ShopWaiverStanding;
+    medical: medical ? aMedicalWaiverMark(medical) : null,
+  });
 }
 
 afterEach(() => {
@@ -88,14 +82,24 @@ describe("CounterRentalWaiverLine", () => {
   });
 
   it("says a physician's answer in full, without a waiver prefix or a link", () => {
-    render(<Line status={{ state: "medical_not_cleared" } as ShopWaiverStanding} />);
+    render(
+      <Line
+        status={{
+          state: "medical_not_cleared",
+          at: signedAt,
+          declinedAt: signedAt,
+          evaluatedOn: null,
+          evaluation: { recordId: "waiver-1", documentOnFile: false, fromDiver: false },
+        }}
+      />,
+    );
     expect(screen.getByText("A physician did not clear this diver to dive.")).toBeVisible();
     expect(screen.queryByText(/^Waiver:/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Send waiver" })).toBeNull();
   });
 
   it("says a medical hold in full, without a link", () => {
-    render(<Line status={{ state: "medical_review" } as ShopWaiverStanding} />);
+    render(<Line status={{ state: "medical_review", at: signedAt }} />);
     expect(
       screen.getByText("A medical answer needs a doctor’s sign-off before this diver dives."),
     ).toBeVisible();

@@ -24,6 +24,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
+import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -38,7 +39,7 @@ const stripe = recordingCheckout();
 
 beforeEach(async () => {
   ctx = await checkoutContext();
-  seat = ctx.bookingIds[0] as string;
+  seat = text(ctx.bookingIds[0]);
   await ctx.db
     .update(tripsWithDeleted)
     .set({ depositCents: DEPOSIT })

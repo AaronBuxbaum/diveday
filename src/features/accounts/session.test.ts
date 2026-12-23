@@ -19,6 +19,7 @@ import {
 
 import { headers } from "next/headers";
 import { auth } from "@/db/accounts/auth";
+import { instance } from "@/test/narrow";
 import { isLiveShopStaff, requireShopSurface, requireStaffSession } from "./session";
 
 const authMock = vi.mocked(auth);
@@ -53,7 +54,7 @@ async function refusal(run: () => Promise<unknown>): Promise<Error> {
   try {
     returned = await run();
   } catch (error) {
-    return error as Error;
+    return instance(error, Error);
   }
   throw new Error(
     `requireShopSurface returned instead of refusing: ${JSON.stringify(returned && Object.keys(returned))}`,
@@ -62,7 +63,7 @@ async function refusal(run: () => Promise<unknown>): Promise<Error> {
 
 function destination(error: Error): string {
   expect(error).toBeInstanceOf(Redirected);
-  return (error as Redirected).to;
+  return instance(error, Redirected).to;
 }
 
 describe("requireStaffSession", () => {

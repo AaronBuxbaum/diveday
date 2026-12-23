@@ -212,7 +212,7 @@ describe("duplicateTrip onto a hull in the yard", () => {
 
 describe("createTripSeries on a hull in the yard", () => {
   function weekly(shopId: string, boatId: string, weekday: number, anchorDate: string) {
-    const [year, month, day] = anchorDate.split("-").map(Number) as [number, number, number];
+    const [year, month, day] = anchorDate.split("-").map(Number);
     const start = wallTimeToUtc({ year, month, day, hour: 8, minute: 0 }, TZ);
     return {
       shopId,

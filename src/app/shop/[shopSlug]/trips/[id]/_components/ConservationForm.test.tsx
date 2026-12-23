@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { ConservationActions } from "./ConservationActions";
 import { ConservationForm } from "./ConservationForm";
@@ -76,7 +78,7 @@ it("deletes immediately and keeps an Undo action above the removed row", async (
   expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
   save.mockResolvedValue({ ok: true, targetId: "record" });
   await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
-  const form = undo.mock.calls.at(-1)?.[0] as FormData;
+  const form = instance(undo.mock.calls.at(-1)?.[0], FormData);
   expect(form.get("undo")).toBe("trip-conservation");
   expect(form.get("undoRevision")).toBe("2");
 });

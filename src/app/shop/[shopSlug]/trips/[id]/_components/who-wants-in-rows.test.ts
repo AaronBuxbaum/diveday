@@ -4,6 +4,8 @@ import type { AnytimeRecipient } from "@/db/bookings/interests";
 import type { CertificationSummary } from "@/db/certifications/self-declared-cards";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CertificationLevel, CertRequirementSource } from "@/lib/boarding/readiness";
+import { aDateInterestInReach } from "@/test/date-interest";
+import { aPerson } from "@/test/diver-profile";
 import { aDepartureInterest } from "@/test/interests";
 import type { Waitlist } from "./types";
 import {
@@ -137,30 +139,7 @@ describe("departureInterestRows", () => {
 });
 
 function dateInterest(id: string, over: Partial<DateInterestInReach> = {}): DateInterestInReach {
-  return {
-    id,
-    courseId: null,
-    courseTitle: null,
-    interest: "night dive",
-    personId: null,
-    name: "Eli Moss",
-    email: "eli@example.com",
-    phone: null,
-    experienceLevel: null,
-    timing: null,
-    preferredDate: "2026-10-24",
-    alternateDate: "2026-10-25",
-    dateFlexible: false,
-    partySize: 3,
-    message: null,
-    askedAt: new Date("2026-10-03T14:00:00Z"),
-    closedAt: null,
-    closedAs: null,
-    match: "preferred",
-    departureInterestId: null,
-    offeredAt: null,
-    ...over,
-  } as DateInterestInReach;
+  return aDateInterestInReach({ id, alternateDate: "2026-10-25", partySize: 3, ...over });
 }
 
 function dateRows(
@@ -220,12 +199,17 @@ describe("dateInterestRows", () => {
 
 function recipient(id: string, fullName: string, level?: CertificationSummary): AnytimeRecipient {
   return {
-    interest: {
-      id,
-      availableFrom: "2026-10-10",
-      availableUntil: "2026-10-20",
-    } as AnytimeRecipient["interest"],
-    person: { id: `p-${id}`, fullName, email: `${id}@example.com` } as AnytimeRecipient["person"],
+    interest: aDepartureInterest({
+      interest: {
+        id,
+        scope: "anytime",
+        tripId: null,
+        personId: `p-${id}`,
+        availableFrom: "2026-10-10",
+        availableUntil: "2026-10-20",
+      },
+    }).interest,
+    person: aPerson({ id: `p-${id}`, fullName, email: `${id}@example.com` }),
     certification: level ?? null,
   };
 }
@@ -298,7 +282,7 @@ describe("whoWantsInSources", () => {
       anytimeRecipients: [
         recipient("a1", "Fay Ng"),
         // Wait-listing here already: the first group has them.
-        { ...recipient("a2", "Gus Ode"), person: { id: "p-gus" } as AnytimeRecipient["person"] },
+        { ...recipient("a2", "Gus Ode"), person: aPerson({ id: "p-gus", fullName: "Gus Ode" }) },
       ],
     });
     expect(out.dateInterests.map((row) => row.id)).toEqual(["d1"]);

@@ -3,6 +3,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass } from "@/components/ui/button";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instances } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { RouteEditor } from "./RouteEditor";
 
@@ -42,7 +43,7 @@ describe("RouteEditor's waypoints", () => {
     const stretched = container.querySelector('svg[preserveAspectRatio="none"]');
     expect(stretched?.querySelector("path")).not.toBeNull();
     expect(stretched?.querySelector("circle")).toBeNull();
-    const dots = [...container.querySelectorAll("span.rounded-full")] as HTMLElement[];
+    const dots = instances(container.querySelectorAll("span.rounded-full"), HTMLElement);
     expect(dots).toHaveLength(POINTS.length);
     for (const [index, dot] of dots.entries()) {
       // One size for both sides: a `size-*`, never a width and a height apart.

@@ -51,8 +51,6 @@ export const LIVE_WATER_READERS: WaterReaders = {
 
 export type WaterToday = {
   today: CalendarDate;
-  /** The hour the forecast numbers are for. */
-  forecastAt: Date;
   forecast: AutomatedMarineForecast | null;
   tides: TidePrediction[];
   reports: AreaCrewReport[];
@@ -198,7 +196,6 @@ export async function readWaterToday(
 
   return {
     today,
-    forecastAt,
     forecast,
     tides: turnsOnDay(predictions, today, timeZone),
     reports: areaReports(reports),

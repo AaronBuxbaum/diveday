@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { type SQL, sql } from "drizzle-orm";
-import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
+import { drizzle as drizzleNodePostgres, NodePgDatabase } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { describe, onTestFinished } from "vitest";
 import type { AppDb } from "@/db/client";
 import { readEnv } from "../lib/platform/env";
+import { appDb } from "./app-db";
+import { instance } from "./narrow";
 import { drainedBackends, prepareScratchDatabase } from "./postgres-cleanup";
 import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
 
@@ -120,9 +122,7 @@ export type PostgresTestDatabase = {
  * tracking drizzle's own signature across upgrades.
  */
 export async function applyMigrations(db: AppDb, migrationsFolder: string): Promise<void> {
-  await inMigrationTurn(() =>
-    migrate(db as unknown as Parameters<typeof migrate>[0], { migrationsFolder }),
-  );
+  await inMigrationTurn(() => migrate(instance(db, NodePgDatabase), { migrationsFolder }));
 }
 
 const MIGRATION_TURN = 5301;
@@ -219,7 +219,7 @@ export async function postgresTestDb(
   const connect = (): AppDb => {
     const managed = fixturePool(url, idleErrors);
     pools.push(managed);
-    return drizzleNodePostgres({ client: managed.pool }) as unknown as AppDb;
+    return appDb(drizzleNodePostgres({ client: managed.pool }));
   };
 
   if (options.migrations !== false) migratedTemplate ??= buildMigratedTemplate();
@@ -291,13 +291,6 @@ export async function holdRowLock(
   return { release: releaseOnce };
 }
 
-/** Rows out of a `db.execute` result, whichever shape the driver returned. */
-function executedRows<T>(result: unknown): T[] {
-  if (Array.isArray(result)) return result as T[];
-  const rows = (result as { rows?: unknown })?.rows;
-  return Array.isArray(rows) ? (rows as T[]) : [];
-}
-
 /**
  * Block until `count` backends on this scratch database are parked waiting for
  * a lock.
@@ -333,13 +326,13 @@ export async function waitForLockWaiters(
     // a heavyweight lock — what `SELECT ... FOR UPDATE` takes on a contended
     // row. Scoped to `current_database()`, so a sibling test's backends on the
     // same server can never satisfy the count.
-    const result = await db.execute(sql`
+    const result = await db.execute<{ waiting: number }>(sql`
       select count(*)::int as waiting
         from pg_stat_activity
        where datname = current_database()
          and wait_event_type = 'Lock'
     `);
-    waiting = executedRows<{ waiting: number }>(result)[0]?.waiting ?? 0;
+    waiting = result.rows[0]?.waiting ?? 0;
     if (waiting >= count) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
   }

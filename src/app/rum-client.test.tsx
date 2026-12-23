@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 import { looksAutomated, rumConfig, sessionSampled } from "./rum-client";
 
 /**
@@ -20,8 +22,9 @@ describe("the RUM client's data plane", () => {
       dispatchInterval: 0,
     });
 
-    const { config } = rum as unknown as { config: { endpoint: string } };
-    expect(config.endpoint).toBe("https://dataplane.rum.eu-central-1.amazonaws.com");
+    expect(record(record(rum).config).endpoint).toBe(
+      "https://dataplane.rum.eu-central-1.amazonaws.com",
+    );
   });
 });
 

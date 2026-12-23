@@ -130,8 +130,7 @@ export async function getBookedCard(
     trip: { id: row.tripId, title: row.tripTitle, startsAt: row.startsAt, endsAt: row.endsAt },
     courseSession: row.tripCourseId !== null,
     days: (row.meetingDayRows ?? []).map((day, index) => ({
-      startsAt: new Date(day.startsAt),
-      endsAt: new Date(day.endsAt),
+      ...day,
       meetingPlace: courseDays[index]?.meetingPlace,
     })),
     greetingName: identityHeld ? row.identityBookedAs?.trim() || "" : row.personName,
@@ -246,7 +245,6 @@ export async function getReadyPageData(
 
   const seat = {
     ...facts,
-    person: { id: row.personId },
     departureCancelled: trip.status !== "scheduled",
     participantType: row.participantType,
     lastDivedBand: row.lastDivedBand,
@@ -263,6 +261,7 @@ export async function getReadyPageData(
   };
   const identityHeld = row.identityUnconfirmedAt !== null;
   const owner = {
+    personId: row.personId,
     rentalFit: toDiverRentalFit(rentalFit),
     // `offerableWelcomeCue`: this page asks before consent; staff surfaces read the consented one.
     welcomeOffer: offerableWelcomeCue({

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { aManifestCrewMember } from "@/test/manifest";
-import { diver, renderList } from "./diver-roll-call-test-fixtures";
+import { diver, renderList } from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 

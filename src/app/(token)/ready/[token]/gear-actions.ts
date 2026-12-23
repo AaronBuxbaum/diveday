@@ -52,7 +52,7 @@ export const saveFitFromReady = defineTokenAction({
       seatRentalAnswer(ctx.data.participantType, kind, posted);
     const saved = await recordRentalFit(ctx.db, {
       shopId: ctx.data.shop.id,
-      personId: ctx.data.person.id,
+      personId: ctx.personId,
       // An item the shop's catalog has dropped renders no checkbox in
       // `RentalFitForm`, so it posts nothing and arrives here as `false`.
       // `recordRentalFit` re-derives the offered set and leaves those columns alone

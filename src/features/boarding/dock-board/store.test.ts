@@ -66,7 +66,7 @@ describe("readDockBoard", () => {
       expect(person.name).toMatch(/^\S+( \S\.)?$/);
       expect(["ready", "see_desk"]).toContain(person.mark);
     }
-    expect((departure?.ready ?? 0) + (departure?.seeDesk ?? 0)).toBe(3);
+    expect(departure?.people).toHaveLength(3);
   });
 
   it("leaves off a seat that did not come, and names nobody once a departure is cancelled", async () => {
@@ -78,7 +78,7 @@ describe("readDockBoard", () => {
     await ctx.db
       .update(bookings)
       .set({ status: "no_show" })
-      .where(eq(bookings.id, made.bookingIds[0] as string));
+      .where(eq(bookings.id, made.bookingIds[0]));
     let board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     expect(board?.departures.find((trip) => trip.id === made.trip.id)?.people).toHaveLength(1);
     await ctx.db

@@ -11,9 +11,11 @@ import "@/test/fake-request-ip";
 /** **The claim page says what happened**. */
 const ctx = fileScopedShopContext();
 
-const { mail } = vi.hoisted(() => ({
-  mail: { current: null as null | ReturnType<typeof import("@/test/fakes").fakeEmail> },
-}));
+const { mail } = vi.hoisted(
+  (): { mail: { current: null | ReturnType<typeof import("@/test/fakes").fakeEmail> } } => ({
+    mail: { current: null },
+  }),
+);
 
 // The real senders, handed a recording provider instead of SES.
 vi.mock("@/db/messages/notifications", async (importOriginal) => {

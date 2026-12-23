@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFinished } fr
 import { type AppDb, createTestDb } from "@/db/client";
 import { closePglite } from "@/db/platform/close-pglite";
 import { getShopBySlug } from "@/db/shop-setup/shops";
+import { appDb, pgliteOf } from "./app-db";
 import { templateBytes as readTemplateBytes, type TemplateVariant } from "./db-template";
 import { openRollbackTransaction } from "./rollback-transaction";
 import { expectSeatSourcesToAddUp } from "./seat-source-check";
@@ -58,7 +59,7 @@ function closeWhenTestFinishes(client: PGlite): void {
  */
 export async function unseededTestDb(): Promise<AppDb> {
   const db = await unseededTestDbWithoutTeardown();
-  closeWhenTestFinishes(db.$client as PGlite);
+  closeWhenTestFinishes(pgliteOf(db));
   return db;
 }
 
@@ -81,13 +82,15 @@ async function unseededTestDbWithoutTeardown(): Promise<AppDb> {
 // so one Blob per worker per variant serves every hydration — rebuilding it per
 // call cost ~57ms each across ~900 db-backed tests. Same globalThis-keyed
 // per-worker caching as the bytes themselves (db-template.ts).
-const globalForBlob = globalThis as typeof globalThis & {
-  divedayTestDbBlob?: WeakMap<Uint8Array<ArrayBuffer>, Blob>;
-};
+declare global {
+  var divedayTestDbBlob: WeakMap<Uint8Array<ArrayBuffer>, Blob> | undefined;
+  var divedayTestDbWarned: Set<TemplateVariant> | undefined;
+  var divedayTestFileContexts: Set<FileContext> | undefined;
+}
 
 function templateBlob(_variant: TemplateVariant, bytes: Uint8Array<ArrayBuffer>): Blob {
-  globalForBlob.divedayTestDbBlob ??= new WeakMap();
-  const cache = globalForBlob.divedayTestDbBlob;
+  globalThis.divedayTestDbBlob ??= new WeakMap();
+  const cache = globalThis.divedayTestDbBlob;
   const cached = cache.get(bytes);
   if (cached) return cached;
   const blob = new Blob([bytes], { type: "application/x-tar" });
@@ -111,14 +114,10 @@ function templateBlob(_variant: TemplateVariant, bytes: Uint8Array<ArrayBuffer>)
  * Once per worker per variant, not per test: a warning printed ~900 times is
  * scrolled past like the silence it replaced.
  */
-const globalForWarning = globalThis as typeof globalThis & {
-  divedayTestDbWarned?: Set<TemplateVariant>;
-};
-
 function warnAboutFullPrice(variant: TemplateVariant): void {
-  globalForWarning.divedayTestDbWarned ??= new Set();
-  if (globalForWarning.divedayTestDbWarned.has(variant)) return;
-  globalForWarning.divedayTestDbWarned.add(variant);
+  globalThis.divedayTestDbWarned ??= new Set();
+  if (globalThis.divedayTestDbWarned.has(variant)) return;
+  globalThis.divedayTestDbWarned.add(variant);
   const cost =
     variant === "empty"
       ? "migrating each test from scratch (~3.5s"
@@ -151,7 +150,7 @@ export async function seededTestDb(options: { history?: boolean } = {}): Promise
     const db = await createTestDb();
     const { seedDemo } = await import("@/db/seed");
     await seedDemo(db, variant);
-    closeWhenTestFinishes(db.$client as PGlite);
+    closeWhenTestFinishes(pgliteOf(db));
     return db;
   }
   const client = new PGlite({
@@ -236,7 +235,7 @@ export function fileScopedShopContext(
       const db = await seededTestDbWithoutTeardown(options);
       shop = await getShopBySlug(db, "blue-mantis");
       if (!shop) {
-        await closePglite(db.$client as PGlite);
+        await closePglite(pgliteOf(db));
         throw new Error('seeded demo shop "blue-mantis" missing');
       }
       return db;
@@ -261,10 +260,8 @@ export function fileScopedShopContext(
 type FileContext = { readonly db: AppDb; readonly shop?: TestShop };
 export type TestShop = NonNullable<Awaited<ReturnType<typeof getShopBySlug>>>;
 
-const FILE_CONTEXTS = Symbol.for("diveday.test.fileContexts");
-const registry = globalThis as typeof globalThis & { [FILE_CONTEXTS]?: Set<FileContext> };
-registry[FILE_CONTEXTS] ??= new Set<FileContext>();
-const fileContexts = registry[FILE_CONTEXTS];
+globalThis.divedayTestFileContexts ??= new Set();
+const fileContexts = globalThis.divedayTestFileContexts;
 
 function registerFileContext<Context extends FileContext>(context: Context): Context {
   fileContexts.add(context);
@@ -292,7 +289,7 @@ export function fileScopedEmptyContext() {
 function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb) => Promise<void>) {
   let base: AppDb | undefined;
   /** The handle the tests read. Reassigned per test to the live transaction. */
-  const handle: { db: AppDb } = { db: undefined as unknown as AppDb };
+  let current: AppDb | undefined;
   let finish: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -300,7 +297,7 @@ function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb)
   });
 
   afterAll(async () => {
-    if (base) await closePglite(base.$client as PGlite);
+    if (base) await closePglite(pgliteOf(base));
     base = undefined;
   });
 
@@ -308,18 +305,18 @@ function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb)
     const db = base;
     if (!db) throw new Error("fileScopedShopContext: beforeAll did not run");
     const transaction = await openRollbackTransaction((callback) => db.transaction(callback));
-    handle.db = transaction.db as unknown as AppDb;
+    current = appDb(transaction.db);
     finish = transaction.finish;
-    await prepare?.(handle.db);
+    await prepare?.(current);
   });
 
   afterEach(async () => {
     try {
-      if (handle.db) await expectSeatSourcesToAddUp(handle.db);
+      if (current) await expectSeatSourcesToAddUp(current);
     } finally {
       const rollBack = finish;
       finish = undefined;
-      handle.db = undefined as unknown as AppDb;
+      current = undefined;
       await rollBack?.();
     }
   });
@@ -327,8 +324,8 @@ function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb)
   return {
     /** The current test's transaction, typed as the app's own database. */
     get db(): AppDb {
-      if (!handle.db) throw new Error("fileScopedShopContext: read outside a test");
-      return handle.db;
+      if (!current) throw new Error("fileScopedShopContext: read outside a test");
+      return current;
     },
   };
 }
@@ -374,10 +371,7 @@ async function seededTestDbWithoutTeardown(options: { history?: boolean } = {}):
  */
 export async function dbNow(db: AppDb): Promise<Date> {
   const result = await db.execute<{ now: Date | string }>(sql`select now() as now`);
-  const rows = (Array.isArray(result) ? result : (result.rows ?? [])) as {
-    now: Date | string;
-  }[];
-  const value = rows[0]?.now;
+  const value = result.rows[0]?.now;
   if (!value) throw new Error("dbNow: database returned no now()");
   return value instanceof Date ? value : new Date(value);
 }

@@ -1,9 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import QRCode from "qrcode";
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { bookings } from "@/db/schema";
+import { firstRow } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
+import { onlyDrawn } from "@/test/element-of";
+import { everyElement } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { SheetCode } from "../../../print/_components/SheetCode";
 
@@ -11,23 +13,6 @@ const ctx = fileScopedShopContext();
 
 import { signInAsPerson } from "@/test/harness";
 import { PaperPassSheet } from "./PaperPassSheet";
-
-type Props = Record<string, unknown> & { children?: unknown };
-type Element = ReactElement<Props>;
-
-function everyElement(node: unknown, found: Element[] = []): Element[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) everyElement(child, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as Element;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
-  }
-  return found;
-}
 
 const mm = (token: string) => {
   const paper = token.match(/\[([\d.]+)mm\]$/);
@@ -59,16 +44,16 @@ async function passRow(receipt: boolean) {
     return Array.isArray(children) && children.some((child) => child?.type === SheetCode);
   });
   expect(rows).toHaveLength(1);
-  const row = rows[0] as Element;
-  const [code] = (row.props.children as Element[]).filter((child) => child?.type === SheetCode);
-  const width = Number(code?.props.size);
-  const value = String(code?.props.value);
+  const row = firstRow(rows, "a row holding the code");
+  const code = onlyDrawn(row.props.children, SheetCode);
+  const width = Number(code.props.size);
+  const value = String(code.props.value);
   const owed = (4 * width) / QRCode.create(value).modules.size;
   const gaps = String(row.props.className)
     .split(/\s+/)
     .filter((token) => /^gap-/.test(token));
   expect(gaps).toHaveLength(1);
-  return { gap: mm(gaps[0] as string), owed, className: String(row.props.className) };
+  return { gap: mm(firstRow(gaps, "a gap class")), owed, className: String(row.props.className) };
 }
 
 describe("the paper each call site keeps clear of its code", () => {

@@ -6,6 +6,8 @@ import {
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
+import { mustExist } from "@/lib/platform/must-exist";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { DayByDayEditor } from "./DayByDayEditor";
 import { FaqEditor } from "./FaqEditor";
@@ -18,8 +20,10 @@ const ADD = repeatingItemAddClass.split(" ");
 
 /** The card a control sits in, and that card's header row. */
 function cardOf(control: HTMLElement) {
-  const card = control.closest(`.${CARD.join(".")}`) as HTMLElement | null;
-  return { card, header: card?.firstElementChild as HTMLElement | null };
+  const card = control.closest(`.${CARD.join(".")}`);
+  if (!card) return { card: null, header: null };
+  const header = instance(card.firstElementChild, HTMLElement);
+  return { card: instance(card, HTMLElement), header };
 }
 
 /** **The course editor's days and questions are one card**. */
@@ -32,7 +36,11 @@ describe("the course editor's repeating items", () => {
     const { card, header } = cardOf(remove);
     expect(card).not.toBeNull();
     expect(header?.lastElementChild).toBe(remove);
-    expect(within(header as HTMLElement).getByRole("heading", { name: "Day 1" })).toBeTruthy();
+    expect(
+      within(mustExist(header ?? undefined, "the card header")).getByRole("heading", {
+        name: "Day 1",
+      }),
+    ).toBeTruthy();
     expect(remove).toHaveClass(...REMOVE);
     expect(card).toContainElement(screen.getByRole("textbox", { name: "Day 1 title" }));
     expect(screen.getByRole("button", { name: "Add day" })).toHaveClass(...ADD);
@@ -70,7 +78,8 @@ it("round-trips each explicitly authored day place in the course editor", () => 
   expect(place).toHaveValue("Shop pool");
   fireEvent.change(place, { target: { value: "Training pool entrance" } });
   expect(
-    JSON.parse((container.querySelector('[name="scheduleDaysJson"]') as HTMLInputElement).value)[0]
-      .meetingPlace,
+    JSON.parse(
+      instance(container.querySelector('[name="scheduleDaysJson"]'), HTMLInputElement).value,
+    )[0].meetingPlace,
   ).toBe("Training pool entrance");
 });

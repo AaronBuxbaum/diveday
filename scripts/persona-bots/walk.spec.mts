@@ -408,7 +408,7 @@ async function openPage(
 
 /** One real sign-in per role, held in that role's context for every surface it visits. */
 async function signIn(context: BrowserContext, role: string) {
-  const login = DEV_STAFF_LOGINS[role as keyof typeof DEV_STAFF_LOGINS];
+  const login = Object.entries(DEV_STAFF_LOGINS).find(([name]) => name === role)?.[1];
   if (!login) throw new Error(`persona-bots: no dev credential for role "${role}"`);
   const page = await context.newPage();
   await page.goto("/sign-in");

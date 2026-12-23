@@ -14,8 +14,10 @@ import { ledgerDays, SHOP_SLUG } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
 
+import { isValidElement } from "react";
+import { callComponent } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
-
+import type { Props } from "@/test/server-tree";
 import OrdersIndexPage from "./page";
 
 async function sessionFor(role: Role): Promise<{ db: AppDb; session: DiveDaySession }> {
@@ -43,10 +45,10 @@ const QUEUES = new Set<unknown>(Object.values(await import("./_components/OwedMo
 
 function expandQueues(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(expandQueues);
-  if (node === null || typeof node !== "object" || !("props" in node)) return node;
-  const element = node as { type: unknown; props: Record<string, unknown> };
+  if (!isValidElement<Props>(node)) return node;
+  const element = node;
   if (QUEUES.has(element.type)) {
-    return expandQueues((element.type as (props: unknown) => unknown)(element.props));
+    return expandQueues(callComponent(element));
   }
   return {
     ...element,
@@ -60,7 +62,7 @@ async function renderWith(searchParams: Record<string, string> = {}) {
       params: Promise.resolve({ shopSlug: SHOP_SLUG }),
       searchParams: Promise.resolve(searchParams),
     }),
-  ) as Awaited<ReturnType<typeof OrdersIndexPage>>;
+  );
 }
 
 /** One per order the page decided to list, across every day group. */

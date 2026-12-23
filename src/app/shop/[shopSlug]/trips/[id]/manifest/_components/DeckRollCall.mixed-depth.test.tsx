@@ -5,7 +5,7 @@ import "@/test/client-navigation";
 import { aDeckPayload, aDeckView, type DeckRollCallAction } from "@/test/deck-view";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { DeckRollCall } from "./DeckRollCall";
-import { diver, renderList } from "./diver-roll-call-test-fixtures";
+import { diver, renderList } from "./diver-roll-call.test-support";
 
 beforeAll(loadLiveDeckWords);
 afterEach(cleanup);

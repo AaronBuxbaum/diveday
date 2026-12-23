@@ -20,7 +20,6 @@ const turnAt = (minutesFromArrival: number, kind: "high" | "low"): TideWindow =>
   nearestTurn: {
     at: new Date(Date.UTC(2026, 6, 21, 6, 45)),
     kind,
-    heightMeters: 0.7,
   },
   minutesToTurn: minutesFromArrival,
 });

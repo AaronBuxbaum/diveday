@@ -229,7 +229,8 @@ describe("agency groups (in-memory PGlite)", () => {
     await createCourse(db, {
       shopId: shop.id,
       title: "BSAC Ocean Diver",
-      agency: "bsac" as "padi",
+      // @ts-expect-error an agency the form does not offer
+      agency: "bsac",
     });
     const { courses: rows } = await pagedCourses(db, shop.id, { limit: 1000 });
     expect(rows.map((course) => canonicalAgency(course.agency))).toContain("bsac");

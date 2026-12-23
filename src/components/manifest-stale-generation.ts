@@ -163,11 +163,11 @@ export function manifestRosterIsCommitted(
 }
 
 export function subscribeManifestRosterCommit(tripId: string, listener: () => void): () => void {
-  const listeners = commitObservers.get(tripId) ?? new Set();
-  listeners.add(listener);
-  commitObservers.set(tripId, listeners);
+  const tripListeners = commitObservers.get(tripId) ?? new Set();
+  tripListeners.add(listener);
+  commitObservers.set(tripId, tripListeners);
   return () => {
-    listeners.delete(listener);
-    if (!listeners.size) commitObservers.delete(tripId);
+    tripListeners.delete(listener);
+    if (!tripListeners.size) commitObservers.delete(tripId);
   };
 }

@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
+import { FAKE_DB } from "@/test/webhook-db";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
@@ -38,7 +39,6 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
 
 import { aBookingCheckout } from "@/test/stripe-money";
 import { POST } from "./route";
-import { FAKE_DB } from "./webhook-request.test-support";
 
 const secret = "whsec_test";
 const FAKE_CHECKOUT = aBookingCheckout({

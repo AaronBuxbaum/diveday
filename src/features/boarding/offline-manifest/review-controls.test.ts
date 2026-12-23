@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { offlineReviewControls } from "./review-controls";
-import type { SelectedTripStorageState } from "./use-selected-trip-storage";
+import { createSelectedTripStorageState } from "./use-selected-trip-storage";
 import { envelope } from "./view-fixtures.test-support";
 
 function controls(opts: { resolved?: string | null; round?: number | null } = {}) {
-  const verified = { current: "blue-mantis" as string | null };
-  const storage = { current: { changeRevision: 0 } as SelectedTripStorageState };
+  const verified = { current: "blue-mantis" };
+  const storage = { current: createSelectedTripStorageState() };
   const dispatch = vi.fn();
   const made = offlineReviewControls({
     resolveTenant: async () => (opts.resolved === undefined ? "blue-mantis" : opts.resolved),

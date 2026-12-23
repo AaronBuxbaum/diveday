@@ -3,7 +3,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { entry, noop } from "./roster-test-fixtures";
+import { instance } from "@/test/narrow";
+import { entry, noop } from "./roster.test-support";
 import { SeatComingAs } from "./SeatComingAs";
 
 afterEach(cleanup);
@@ -24,7 +25,7 @@ describe("SeatComingAs", () => {
     expect(
       screen.queryByRole("button", { name: t("participants.roster.changeAnyway") }),
     ).toBeNull();
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("diver");
+    expect(instance(screen.getByRole("combobox"), HTMLSelectElement).value).toBe("diver");
   });
 
   it("opens on a refused card check and offers the one way past it, as a diver", () => {
@@ -38,7 +39,7 @@ describe("SeatComingAs", () => {
     );
     expect(container.querySelector("details")?.open).toBe(true);
     const past = screen.getByRole("button", { name: t("participants.roster.changeAnyway") });
-    const form = past.closest("form") as HTMLFormElement;
+    const form = instance(past.closest("form"), HTMLFormElement);
     expect(new FormData(form).get("participantType")).toBe("diver");
     expect(new FormData(form).get("confirmCertBlock")).toBe("1");
   });

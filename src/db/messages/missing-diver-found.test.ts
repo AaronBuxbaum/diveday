@@ -18,6 +18,7 @@ import {
 import { activityEvents, incidentReports, tripAssignments, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
 import {
   complete,
@@ -395,7 +396,7 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
     const found = (provider = recorder().provider) =>
       markMissingDiverFound(db, {
         ...input,
-        reportId: raised.reportId as string,
+        reportId: mustExist(raised.reportId ?? undefined, "the raised report"),
         actorPersonId: f.owner.id,
         provider,
       });
@@ -506,7 +507,9 @@ describe("Found (issue #2694, in-memory PGlite)", () => {
         await db
           .update(incidentReports)
           .set({ missingFoundAt: backAt, missingFoundByPersonId: f.crew.id })
-          .where(eq(incidentReports.id, raised.reportId as string));
+          .where(
+            eq(incidentReports.id, mustExist(raised.reportId ?? undefined, "the raised report")),
+          );
         return { status: "sent" as const, providerMessageId: "m" };
       },
     };

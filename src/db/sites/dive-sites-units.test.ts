@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
 import { setShopDepthUnit } from "@/db/shop-setup/shops";
+import { parseDiveSiteLandmarks } from "@/lib/sites/dive-site-landmarks";
 import { briefingInUnit } from "@/lib/sites/site-prose-units";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -38,7 +39,7 @@ describe("the dive-site catalog in a feet shop's unit", () => {
     const catalogEntry = await templateWithMetricLandmark();
     const imported = await importGlobalDiveSiteTemplate(db, shop.id, catalogEntry.template.id);
     if (!imported) throw new Error("expected a catalog copy");
-    const notes = (imported.landmarks as { note: string }[]).map((landmark) => landmark.note);
+    const notes = parseDiveSiteLandmarks(imported.landmarks).map((landmark) => landmark.note);
     expect(notes.some((note) => / ft\b/.test(note))).toBe(true);
     expect(notes.some((note) => METRIC.test(note))).toBe(false);
 
@@ -97,7 +98,7 @@ describe("a depth-unit switch and imported dive-site prose", () => {
       .set({ description: `${edited.description ?? ""} Our own rope line.` })
       .where(eq(diveSites.id, edited.id));
     const notesOf = (site: { landmarks: unknown }) =>
-      (site.landmarks as { note: string }[]).map((landmark) => landmark.note);
+      parseDiveSiteLandmarks(site.landmarks).map((landmark) => landmark.note);
     const read = async (id: string) => {
       const [row] = await db.select().from(diveSites).where(eq(diveSites.id, id));
       if (!row) throw new Error("site missing");

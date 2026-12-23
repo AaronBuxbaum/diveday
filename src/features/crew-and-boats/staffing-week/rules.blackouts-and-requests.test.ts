@@ -227,7 +227,7 @@ describe("blackouts and requests", () => {
    * session, the most operationally live case there is, never saw it at all.
    */
   it("keeps the fact on the departure after the ask, and for somebody already aboard", () => {
-    const gaps = [{ ...GAP, gap: "over_intro_ratio" } as WeekGap];
+    const gaps: WeekGap[] = [{ ...GAP, gap: "over_intro_ratio" }];
     const base = {
       people: [KEIKO],
       gaps,

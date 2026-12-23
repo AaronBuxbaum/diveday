@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard } from "./visual-harness";
 
@@ -8,10 +9,7 @@ test.use({ privateShopSlug: "diver-credit-review", privateShopFacts: ["operation
 const t = diverTranslator("en-US");
 
 test("light mode diver applies credit on an eligible booking", async ({ page, privateShop }) => {
-  const fact = privateShop.values.operationsVisual as {
-    creditDelivered: string;
-    creditRedirect: string;
-  };
+  const fact = factValue(privateShop.values, "operationsVisual");
   const action = t("ready.useTripCredit", { fare: "$60.00" });
   await page.goto(`/ready/${fact.creditRedirect}`);
   await expect(page.getByRole("button", { name: action })).toHaveCount(0);

@@ -9,14 +9,17 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { z } from "zod";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "../../e2e/browser-clock";
 import { makeActivitySafe } from "../../e2e/fixtures";
 import {
+  manifestRow,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
   openManifestPerson,
   openThreadStep,
+  personPanel,
   rosterRow,
   STAFF_DAY_HEADING,
   signInAs,
@@ -26,7 +29,6 @@ import {
 import { E2E_CRON_SECRET, E2E_TEST_ROUTE_SECRET } from "../../e2e/servers";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "../../src/db/seed/clock";
 import { diverTranslator } from "../../src/i18n/messages";
-import { staffTranslator } from "../../src/i18n/staff-messages";
 import { DAY_STATES, dayTimeline, renderTranscript, screenshotName } from "./lib.mjs";
 import {
   SIMULATION_BASE_URL,
@@ -66,7 +68,6 @@ const SEEDED_DEPARTURE_TITLE = "Two-Tank Reef — Molasses & French";
 const DIVER_NAME = "Sam Simulation";
 const CARD_NUMBER = "SIM-2026-0721";
 const diverCopy = diverTranslator("en-US");
-const staffCopy = staffTranslator("en-US");
 
 type StateResult = {
   id: string;
@@ -81,16 +82,27 @@ type StateResult = {
 
 type Timeline = ReturnType<typeof dayTimeline>;
 
+const mintedShop = z.object({ slug: z.string(), ownerEmail: z.string(), password: z.string() });
+const recapPass = z.object({ recaps: z.record(z.string(), z.number()).nullable() });
+
 /** Everything the states hand each other. Module-level because the run is serial in one worker. */
-const day = {
+const day: {
+  startedAt: Date;
+  results: Map<string, StateResult>;
+  timeline: Timeline | null;
+  tripId: string;
+  readyPath: string;
+  boardedNames: string[];
+  crewNames: string[];
+} = {
   startedAt: new Date(),
   results: new Map<string, StateResult>(),
-  timeline: null as Timeline | null,
+  timeline: null,
   tripId: "",
   readyPath: "",
   /** The divers recorded aboard at departure — the only ones counted after a dive. */
-  boardedNames: [] as string[],
-  crewNames: [] as string[],
+  boardedNames: [],
+  crewNames: [],
 };
 
 let browser: Browser;
@@ -173,7 +185,7 @@ async function runState(id: string, index: number): Promise<Outcome | undefined>
         timeout: 60_000,
       });
       if (!mint.ok()) throw new Error(`mint failed: ${mint.status()} ${await mint.text()}`);
-      const minted = (await mint.json()) as { slug: string; ownerEmail: string; password: string };
+      const minted = mintedShop.parse(await mint.json());
       await signInAs(staff, { email: minted.ownerEmail, password: minted.password });
 
       await staff.goto(shopPath());
@@ -471,7 +483,7 @@ async function runState(id: string, index: number): Promise<Outcome | undefined>
         timeout: 60_000,
       });
       if (!pass.ok()) throw new Error(`recap pass failed: ${pass.status()} ${await pass.text()}`);
-      const summary = ((await pass.json()) as { recaps: Record<string, number> | null }).recaps;
+      const summary = recapPass.parse(await pass.json()).recaps;
       // A null scan is one that threw: the tick isolates it, so the 200 alone proves nothing.
       if (!summary) throw new Error("the recap scan failed inside the tick");
       if (!(summary.scanned >= 1)) {
@@ -549,18 +561,10 @@ async function countEveryone(
       continue;
     }
     if (options.checkpoint === "departure") {
-      await page
-        .getByRole("button", { name: staffCopy("manifest.deck.exception"), exact: true })
+      await openManifestPerson(await manifestRow(page, name));
+      await personPanel(page)
+        .getByRole("button", { name: "Mark not boarded", exact: true })
         .click();
-      const row = page
-        .locator("#roll-call-list > ul > li")
-        .filter({ has: page.locator('button[aria-haspopup="dialog"]', { hasText: name }) })
-        .filter({ visible: true });
-      await openManifestPerson(row);
-      const dialog = page.getByRole("dialog");
-      const notBoard = dialog.getByRole("button", { name: "Mark not boarded" });
-      await notBoard.evaluate((button) => button.scrollIntoView({ block: "center" }));
-      await notBoard.click();
       const receipt = page.locator('[data-deck-screen="receipt"]');
       await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(receipt.getByText("Staying ashore recorded", { exact: true })).toBeVisible();
@@ -612,7 +616,7 @@ async function advanceClock(instant: Date): Promise<void> {
 
 async function serverNow(): Promise<Date> {
   const response = await api.get("/api/test/clock");
-  const body = (await response.json()) as { now: string };
+  const body = z.object({ now: z.string() }).parse(await response.json());
   return new Date(body.now);
 }
 

@@ -5,14 +5,13 @@ import { afterEach, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { CheckpointSwitch } from "./CheckpointSwitch";
-import { t } from "./diver-roll-call-test-fixtures";
-import { tripManifest } from "./manifest-page-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
+import { tripManifest } from "./manifest-page.test-support";
 
 afterEach(cleanup);
 
-const manifests: TripManifest[] = (
-  ["departure", "after_dive_1", "after_dive_2"] as RollCallCheckpoint[]
-).map((checkpoint) =>
+const checkpoints: RollCallCheckpoint[] = ["departure", "after_dive_1", "after_dive_2"];
+const manifests: TripManifest[] = checkpoints.map((checkpoint) =>
   tripManifest({
     checkpoint,
     summary: {

@@ -21,6 +21,8 @@ import {
 /** What every readiness action runs with: the link's booking, opened, and the token that opened it. */
 export type ReadyOpened = ReadyContext & { readonly token: string };
 
+type ReadyWriteOpened = ReadyOpened & { readonly personId: string };
+
 /** The readiness link's door: throttled, verified, its booking read (`contextFor`). */
 export const readyDoor: TokenDoor<z.ZodString, ReadyOpened> = {
   bound: z.string(),
@@ -33,17 +35,15 @@ export const readyDoor: TokenDoor<z.ZodString, ReadyOpened> = {
 
 /**
  * The door for a write onto the diver record: refused while the seat is held.
- * The page draws none of these forms for a held seat; this is the server's
- * half, for a hand-made post. Staff confirm who it is, and the forms come back.
  */
-export const readyWriteDoor: TokenDoor<z.ZodString, ReadyOpened> = {
+export const readyWriteDoor: TokenDoor<z.ZodString, ReadyWriteOpened> = {
   bound: z.string(),
   open: async (token) => {
     const opening = await readyDoor.open(token);
-    if (opening.ok && !seatOwnerFacts(opening.opened.data)) {
-      return { ok: false, landing: go(base(token)) };
-    }
-    return opening;
+    if (!opening.ok) return opening;
+    const diver = seatOwnerFacts(opening.opened.data);
+    if (!diver) return { ok: false, landing: go(base(token)) };
+    return { ok: true, opened: { ...opening.opened, personId: diver.personId } };
   },
 };
 
@@ -53,11 +53,11 @@ export const readyWriteDoor: TokenDoor<z.ZodString, ReadyOpened> = {
  * shared one, and a throttled bearer is told to wait as the link's own throttle
  * tells them.
  */
-export function throttled(
+export function throttled<Opened extends ReadyOpened>(
   bucket: string,
   limit: RateLimitConfig,
-  door: TokenDoor<z.ZodString, ReadyOpened>,
-): TokenDoor<z.ZodString, ReadyOpened> {
+  door: TokenDoor<z.ZodString, Opened>,
+): TokenDoor<z.ZodString, Opened> {
   return {
     bound: door.bound,
     open: async (token) => {

@@ -147,7 +147,8 @@ describe("recordDemoPaymentOnOpenOrder", () => {
         shopId: shop.id,
         orderId: order.id,
         actorPersonId: staff,
-        collection: collection as "cash",
+        // @ts-expect-error a method the counter does not take
+        collection,
       });
       expect(outcome).toEqual({ ok: false, reason: "invalid" });
       expect((await reread(db, order.id))?.status).toBe("open");

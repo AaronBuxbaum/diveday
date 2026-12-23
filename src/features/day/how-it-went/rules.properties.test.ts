@@ -7,6 +7,7 @@
 import fc from "fast-check";
 import { describe, expect } from "vitest";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import { mustExist } from "@/lib/platform/must-exist";
 import type {
   IncidentRollCallResult,
   IncidentRosterEntry,
@@ -32,7 +33,7 @@ const arbResults = fc
   .tuple(...CHECKPOINTS.map(() => fc.tuple(arbLabel, arbInstant)))
   .map((rows): IncidentRollCallResult[] =>
     rows.map(([label, at], index) => ({
-      checkpoint: CHECKPOINTS[index] as RollCallCheckpoint,
+      checkpoint: mustExist(CHECKPOINTS[index], "a checkpoint for the row"),
       label,
       // A carried row has no time of its own, as the departure log prints it.
       occurredAt: label === "awaiting" || label === "not_boarded_carried" ? null : at,

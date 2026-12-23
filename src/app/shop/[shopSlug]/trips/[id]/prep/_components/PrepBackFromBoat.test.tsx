@@ -3,8 +3,9 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripUnitToCheckIn } from "@/db/gear/gear";
+import { instance } from "@/test/narrow";
 import { PrepBackFromBoat } from "./PrepBackFromBoat";
-import { t } from "./prep-test-fixtures";
+import { t } from "./prep.test-support";
 
 afterEach(cleanup);
 
@@ -70,7 +71,7 @@ describe("PrepBackFromBoat", () => {
     expect(note.hasAttribute("required")).toBe(true);
     const form = note.closest("form");
     expect(form?.querySelector<HTMLInputElement>("input[name=reservationId]")?.value).toBe("r1");
-    expect(within(form as HTMLElement).queryByRole("button", { name: "Back" })).toBeNull();
+    expect(within(instance(form, HTMLElement)).queryByRole("button", { name: "Back" })).toBeNull();
     expect(container.querySelectorAll("input[name=note]")).toHaveLength(1);
   });
 

@@ -54,7 +54,10 @@ function noticeFor(outcome: DiveNotMadeOutcome, which: "record" | "undo") {
       return "dive-not-made-logged";
     case "boat_not_left":
       return "dive-not-made-not-left";
-    default:
+    case "already_not_made":
+    case "dive_not_planned":
+    case "not_recorded":
+    case "trip_unavailable":
       // Already said, already undone, a dive the plan no longer holds, a
       // departure no longer there: the page as it stands now says which.
       return "dive-not-made-stale";

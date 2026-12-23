@@ -117,7 +117,7 @@ describe("calling a run's dates off (in-memory PGlite)", () => {
         payoutsEnabled: true,
         detailsSubmitted: true,
       });
-      const bookingId = party.bookings[0]?.bookingId as string;
+      const bookingId = party.bookings[0]?.bookingId;
       await setBookingPayment(db, {
         shopId: shop.id,
         bookingId,

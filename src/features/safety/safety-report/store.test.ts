@@ -2,8 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { activityEvents, tripAssignments, tripsWithDeleted } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { nowDate } from "@/lib/time/clock";
+import { shopMonthBounds } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
-import { getSafetyMonth } from "./store";
+import { summarizeSafetyYear } from "./rules";
+import { getSafetyMonth, getSafetyYear } from "./store";
 
 // The demo shop with its sailed history, one rolled-back transaction per test.
 const ctx = fileScopedShopContext({ history: true });
@@ -131,5 +135,30 @@ describe("getSafetyMonth", () => {
       timeZone: shop.timezone,
     });
     expect(month).toMatchObject({ departuresBack: 0, certOverrides: 0, crewSailings: 0 });
+  });
+});
+
+describe("getSafetyYear", () => {
+  it("is the sum of the twelve month pages it stands for", async () => {
+    const { db, shop } = ctx;
+    const now = nowDate();
+    const thisYear = Number(calendarDateInTimezone(now, shop.timezone).slice(0, 4));
+    let sailings = 0;
+    for (const year of [thisYear - 1, thisYear]) {
+      const months = [];
+      for (let month = 1; month <= 12; month += 1) {
+        const bounds = shopMonthBounds({ year, month }, shop.timezone);
+        if (bounds.from >= now) break;
+        months.push(
+          await getSafetyMonth(db, { shopId: shop.id, ...bounds, timeZone: shop.timezone, now }),
+        );
+      }
+      const whole = await getSafetyYear(db, shop.id, year, shop.timezone, now);
+      expect(whole).toEqual(summarizeSafetyYear(months));
+      sailings += whole.departuresBack;
+    }
+    expect(sailings).toBeGreaterThan(0);
+    const theirs = await getSafetyYear(db, OTHER_SHOP, thisYear, shop.timezone, now);
+    expect(theirs).toMatchObject({ departuresBack: 0, certOverrides: 0, crewSailings: 0 });
   });
 });

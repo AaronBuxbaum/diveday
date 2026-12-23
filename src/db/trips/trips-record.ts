@@ -9,6 +9,7 @@ import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
+import { asBoolean, asText } from "@/db/platform/sql-values";
 import {
   captureDepartureBoatSafety,
   departureBoatSafetySnapshot,
@@ -205,8 +206,14 @@ async function replaceScheduleDays(
       dayNumber: tripScheduleDays.dayNumber,
       startsAt: tripScheduleDays.startsAt,
       endsAt: tripScheduleDays.endsAt,
-      startsAtMicros: sql<string>`((extract(epoch from ${tripScheduleDays.startsAt}) * 1000000)::bigint)::text`,
-      endsAtMicros: sql<string>`((extract(epoch from ${tripScheduleDays.endsAt}) * 1000000)::bigint)::text`,
+      startsAtMicros:
+        sql`((extract(epoch from ${tripScheduleDays.startsAt}) * 1000000)::bigint)::text`.mapWith(
+          asText,
+        ),
+      endsAtMicros:
+        sql`((extract(epoch from ${tripScheduleDays.endsAt}) * 1000000)::bigint)::text`.mapWith(
+          asText,
+        ),
     })
     .from(tripScheduleDays)
     .where(eq(tripScheduleDays.tripId, tripId))
@@ -290,9 +297,7 @@ function movedCountedMeetingDay(
 
 /** An integer column's new value, or null on a rehearsal (ADR 20261012-rehearsal-departures). */
 function unlessRehearsal(value: number | null) {
-  return sql<
-    number | null
-  >`case when ${tripsWithDeleted.isRehearsal} then null else ${value}::integer end`;
+  return sql`case when ${tripsWithDeleted.isRehearsal} then null else ${value}::integer end`;
 }
 
 export async function editTrip(
@@ -453,13 +458,19 @@ async function lockTripForDefinitionEdit(tx: DbExecutor, shopId: string, tripId:
       // calendar client re-alerts on are when the boat leaves and where it
       // goes, so both have to be compared against what the patch asks for.
       startsAt: tripsWithDeleted.startsAt,
-      startsAtMicros: sql<string>`((extract(epoch from ${tripsWithDeleted.startsAt}) * 1000000)::bigint)::text`,
+      startsAtMicros:
+        sql`((extract(epoch from ${tripsWithDeleted.startsAt}) * 1000000)::bigint)::text`.mapWith(
+          asText,
+        ),
       // Read so a moved start time is told to the crew of a running
       // departure only.
       status: tripsWithDeleted.status,
       // Read so a changed return time files the activity line too.
       endsAt: tripsWithDeleted.endsAt,
-      endsAtMicros: sql<string>`((extract(epoch from ${tripsWithDeleted.endsAt}) * 1000000)::bigint)::text`,
+      endsAtMicros:
+        sql`((extract(epoch from ${tripsWithDeleted.endsAt}) * 1000000)::bigint)::text`.mapWith(
+          asText,
+        ),
       meetingPointLabel: tripsWithDeleted.meetingPointLabel,
       meetingPointAddress: tripsWithDeleted.meetingPointAddress,
       arrivalLandmark: tripsWithDeleted.arrivalLandmark,
@@ -677,7 +688,9 @@ async function updateTripRecord(
         // Private on one is a no-op rather than a constraint error.
         ...(patch.isPrivate === undefined
           ? {}
-          : { isPrivate: sql<boolean>`(${tripsWithDeleted.isRehearsal} or ${patch.isPrivate})` }),
+          : {
+              isPrivate: sql`(${tripsWithDeleted.isRehearsal} or ${patch.isPrivate})`,
+            }),
         ...(patch.selfGuided === undefined
           ? {}
           : { selfGuided: existing.courseId ? false : patch.selfGuided }),
@@ -859,7 +872,7 @@ async function flySafeCorrectionsAfterSave(
 
 /** Whether anybody, diver or crew, has a roll-call or boarding event on this trip. */
 export function rollCallStartedOn(tripId: SQLWrapper | string): SQL<boolean> {
-  return sql<boolean>`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`.mapWith(
-    Boolean,
+  return sql`exists (select 1 from ${rollCallEventsBothSubjects} where ${rollCallEventsBothSubjects.tripId} = ${tripId})`.mapWith(
+    asBoolean,
   );
 }

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it, vi } from "vitest";
 import { auth } from "@/db/accounts/auth";
+import { staffSession } from "@/test/staff-session";
 import "@/test/harness";
 
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
@@ -75,9 +76,9 @@ describePostgres("send actor context across erasure fences", () => {
       },
     };
 
-    vi.mocked(auth).mockResolvedValue({
-      user: { personId, shopId: shop.id, roles: ["owner"] },
-    } as never);
+    vi.mocked(auth).mockResolvedValue(
+      staffSession({ personId, shopId: shop.id, shopSlug: shop.slug, roles: ["owner"] }),
+    );
     const result = await withErasureCoordinatedBookingSend(
       pg.db,
       {
@@ -106,9 +107,9 @@ describePostgres("send actor context across erasure fences", () => {
 
   it("keeps an explicit public/system null actor from reading auth inside the transaction", async () => {
     const { pg, shop, trip, booking, personId } = await setup();
-    vi.mocked(auth).mockResolvedValue({
-      user: { personId, shopId: shop.id, roles: ["owner"] },
-    } as never);
+    vi.mocked(auth).mockResolvedValue(
+      staffSession({ personId, shopId: shop.id, shopSlug: shop.slug, roles: ["owner"] }),
+    );
     let sentBy: string | undefined;
     const provider: NotificationProvider = {
       async send(notification) {

@@ -2,13 +2,19 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { CAPTAIN_NAME } from "../src/db/seed/cast";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import type { OfflineManifestUpcomingResponse } from "../src/lib/boarding/offline-manifests";
 import { clientRollCallEvidenceId } from "../src/lib/boarding/roll-call-causality";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "../src/lib/boarding/roll-call-protocol";
 import { deckReceipt } from "./deck-receipt";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openDeckDetails, openDeckPerson } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
+import { syncAnswer, syncRequest, upcomingAnswer } from "./wire-shapes";
+
+declare global {
+  interface Window {
+    __causalRollCallClock?: number;
+  }
+}
 
 const staff = staffTranslator("en-US");
 signedInAsOwner();
@@ -20,16 +26,15 @@ const PERSON_NAME = { diver: "Diego Alvarez", crew: CAPTAIN_NAME };
 /** Change this device's wall clock without freezing real network/UI timers. */
 async function setDeviceClock(page: Page, timestamp: number) {
   await page.evaluate((now) => {
-    const device = window as Window & { __causalRollCallClock?: number };
-    const installed = device.__causalRollCallClock !== undefined;
-    device.__causalRollCallClock = now;
+    const installed = window.__causalRollCallClock !== undefined;
+    window.__causalRollCallClock = now;
     if (!installed) {
       const OriginalDate = Date;
       globalThis.Date = new Proxy(OriginalDate, {
         construct: (target, args) =>
-          Reflect.construct(target, args.length === 0 ? [device.__causalRollCallClock] : args),
+          Reflect.construct(target, args.length === 0 ? [window.__causalRollCallClock] : args),
         get: (target, prop, receiver) =>
-          prop === "now" ? () => device.__causalRollCallClock : Reflect.get(target, prop, receiver),
+          prop === "now" ? () => window.__causalRollCallClock : Reflect.get(target, prop, receiver),
       });
     }
   }, timestamp);
@@ -56,7 +61,8 @@ async function openEvidence(page: Page) {
             );
           });
           return (
-            !(el as HTMLDetailsElement).open &&
+            el instanceof HTMLDetailsElement &&
+            !el.open &&
             getComputedStyle(el, "::details-content").contentVisibility === "hidden" &&
             !transitioning
           );
@@ -117,7 +123,7 @@ async function anotherCrewPhone(request: APIRequestContext, name: string) {
     headers: ROLL_CALL_PROTOCOL_HEADERS,
   });
   expect(saved.ok(), await saved.text()).toBe(true);
-  const { payloads } = (await saved.json()) as OfflineManifestUpcomingResponse;
+  const { payloads } = upcomingAnswer.parse(await saved.json());
   const copy = payloads.find((payload) =>
     payload.manifests.some((item) => item.trip.id === DEMO_TODAY_TRIP_ID),
   );
@@ -219,16 +225,14 @@ for (const role of ["diver", "crew"] as const) {
         return (
           sent.method() === "POST" &&
           new URL(response.url()).pathname === "/api/offline-manifests/sync" &&
-          ((sent.postDataJSON() as { events?: unknown[] }).events?.length ?? 0) > 0
+          (syncRequest.parse(sent.postDataJSON()).events?.length ?? 0) > 0
         );
       });
       await context.setOffline(false);
       mark("network-restored");
       const acknowledgement = await persisted;
       expect(acknowledgement.ok()).toBe(true);
-      const settled = (await acknowledgement.json()) as {
-        results: { status: string }[];
-      };
+      const settled = syncAnswer.parse(await acknowledgement.json());
       expect(
         settled.results.some(
           (result) => result.status === "applied" || result.status === "duplicate",
@@ -288,7 +292,7 @@ for (const role of ["diver", "crew"] as const) {
           new URL(response.url()).pathname !== "/api/offline-manifests/sync"
         )
           return false;
-        const batch = sent.postDataJSON() as { events?: unknown[]; refreshTripId?: string };
+        const batch = syncRequest.parse(sent.postDataJSON());
         return batch.refreshTripId === DEMO_TODAY_TRIP_ID && batch.events?.length === 0;
       });
       await context.setOffline(false);

@@ -1,5 +1,6 @@
-import { and, eq, gte, like, lt, sql } from "drizzle-orm";
+import { and, count, eq, gte, like, lt, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { assistResults } from "@/db/schema/index";
 import { recordAssistResult } from "./assist-results";
 
@@ -34,10 +35,10 @@ export function draftUse(draft: string, sent: string): DraftUse {
   for (const word of said) left.set(word, (left.get(word) ?? 0) + 1);
   let kept = 0;
   for (const word of drafted) {
-    const count = left.get(word) ?? 0;
-    if (count > 0) {
+    const unmatched = left.get(word) ?? 0;
+    if (unmatched > 0) {
       kept += 1;
-      left.set(word, count - 1);
+      left.set(word, unmatched - 1);
     }
   }
   return kept / drafted.length >= EDITED_FLOOR ? "edited" : "discarded";
@@ -68,7 +69,7 @@ export async function countDraftUses(
   range: { startsAt: Date; endsAt: Date },
 ): Promise<DraftUseCounts> {
   const rows = await db
-    .select({ use: sql<string>`${assistResults.value}->>'use'`, count: sql<number>`count(*)::int` })
+    .select({ use: sql`${assistResults.value}->>'use'`.mapWith(asText).nullable(), count: count() })
     .from(assistResults)
     .where(
       and(

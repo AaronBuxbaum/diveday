@@ -14,7 +14,7 @@ import { withTranslatedFields } from "@/db/shop-setup/shop-text-translations";
 import { listUpcomingSessionsForCourse } from "@/db/trips/trips";
 import { isLiveShopStaff } from "@/features/accounts/session";
 import { getShopReviewAggregate } from "@/features/after-the-dive/reviews";
-import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
+import { diverCrewsWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { assignedPublicStaffProfiles } from "@/features/public-site/public-staff-profiles";
 import {
@@ -117,12 +117,10 @@ export default async function CoursePage({
   const scheduled = await listUpcomingSessionsForCourse(db, shop.id, stored.id);
   // Who leads each date, named on its row in the same terms the session's own page uses: only
   // instructors who agreed to be named, and nobody away on its days.
-  const crews = await Promise.all(
-    scheduled.map((session) => diverCrewWithAway(db, shop.id, session, shop.timezone)),
-  );
-  const sessions = scheduled.map((session, index) => ({
-    ...session,
-    instructors: (crews[index] ?? [])
+  const crews = await diverCrewsWithAway(db, shop.id, scheduled, shop.timezone);
+  const sessions = scheduled.map((run) => ({
+    ...run,
+    instructors: (crews.get(run.id) ?? [])
       .filter((member) => member.tripRole === "instructor" && !member.away)
       .map((member) => member.firstName),
   }));

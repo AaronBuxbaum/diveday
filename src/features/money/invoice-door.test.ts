@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { DiverProfile } from "@/features/people/diver-profile";
+import { aDiverProfile } from "@/test/diver-profile";
 import { canRaiseInvoiceFor } from "./invoice-door";
 
 /**
@@ -15,7 +16,7 @@ import { canRaiseInvoiceFor } from "./invoice-door";
  * the story had already removed.
  */
 const diver = (person: Partial<DiverProfile["person"]> = {}) =>
-  ({ person: { id: "person-1", fullName: "Grace Mensah", ...person } }) as DiverProfile;
+  aDiverProfile({ person: { id: "person-1", fullName: "Grace Mensah", ...person } });
 
 describe("whether a reader could raise an invoice at all", () => {
   it("says yes only when every fact says yes", () => {
@@ -69,8 +70,7 @@ describe("whether a reader could raise an invoice at all", () => {
  * about who calls what is exactly the kind that rots silently.
  */
 describe("the two surfaces that must not disagree", () => {
-  const read = (file: string) =>
-    readFile(path.join(process.cwd(), file), "utf8") as Promise<string>;
+  const read = (file: string) => readFile(path.join(process.cwd(), file), "utf8");
 
   it("is what the story's invoice link is gated on", async () => {
     const story = await read(

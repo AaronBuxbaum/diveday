@@ -7,6 +7,7 @@ import { rollCallEventsBothSubjects as rollCallEventsTable, tripAssignments } fr
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
+import { aTodayAction } from "@/test/day-spine";
 import { fileScopedShopContext } from "@/test/db";
 import {
   boardAtDeparture,
@@ -24,40 +25,14 @@ import { rowsContext } from "./today-rows-test-fixtures";
 describe("pushRollCallRows", () => {
   it("adds nothing when every boat is home, counted and crewed once", () => {
     const actions: TodayAction[] = [];
-    pushRollCallRows(
-      actions,
-      rowsContext({
-        boatsOut: { out: [], blocked: [] },
-        rollCallGaps: [],
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
-      }),
-    );
+    pushRollCallRows(actions, rowsContext());
     expect(actions).toEqual([]);
   });
 
   it("leaves an earlier row where it was: it only ever appends", () => {
-    const earlier = { id: "earlier" } as TodayAction;
+    const earlier = aTodayAction({ id: "earlier" });
     const actions: TodayAction[] = [earlier];
-    pushRollCallRows(
-      actions,
-      rowsContext({
-        boatsOut: { out: [], blocked: [] },
-        rollCallGaps: [],
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
-      }),
-    );
+    pushRollCallRows(actions, rowsContext());
     expect(actions).toEqual([earlier]);
   });
 });
@@ -74,6 +49,7 @@ describe("pushRollCallRows after the stale-roll-call alert", () => {
     reason: "after_dive_uncounted" as const,
     diveNumber: 2,
     uncounted: 2,
+    awaiting: 2,
     total: 8,
     rosterSize: 8,
     underway: false,
@@ -84,15 +60,7 @@ describe("pushRollCallRows after the stale-roll-call alert", () => {
     pushRollCallRows(
       actions,
       rowsContext({
-        boatsOut: { out: [], blocked: [] },
         rollCallGaps: [{ ...gap, alertedAt, shoreAlertedAt }],
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
       }),
     );
     return actions;
@@ -134,15 +102,7 @@ describe("pushRollCallRows after the stale-roll-call alert", () => {
     pushRollCallRows(
       actions,
       rowsContext({
-        boatsOut: { out: [], blocked: [] },
         rollCallGaps: [day(2, "2026-07-28T16:00:00Z"), day(1, "2026-07-21T16:00:00Z")],
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
       }),
     );
     const ids = actions.map((action) => action.id);

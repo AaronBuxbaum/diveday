@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { EditorSection } from "@/components/editor/EditorSection";
+import { instance } from "@/test/narrow";
 import { UnsavedChangesGuard, UnsavedChangesNote } from "./UnsavedChangesGuard";
 
 afterEach(() => {
@@ -37,6 +39,14 @@ function Editor({ subhead = "", version = "7" }: { subhead?: string; version?: s
  * The measurement behind all of this: under Cache Components a navigated-away page is *hidden*, not
  * unmounted, so one hop away and back keeps the draft on its own.
  */
+const STORED_FIELDS = z.array(
+  z.strictObject({ name: z.string(), index: z.number(), value: z.string(), checked: z.boolean() }),
+);
+
+function storedFields() {
+  return STORED_FIELDS.parse(JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]"));
+}
+
 describe("UnsavedChangesGuard", () => {
   it("says it is listening once mounted, so a spec can type after hydration", () => {
     // The dirty flag is a React handler; a keystroke before hydration is a native event nobody
@@ -78,10 +88,7 @@ describe("UnsavedChangesGuard", () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
 
     vi.advanceTimersByTime(600);
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "subhead")?.value).toBe("One two");
   });
 
@@ -104,12 +111,7 @@ describe("UnsavedChangesGuard", () => {
     fireEvent.input(screen.getByLabelText("Trigger draft"), { target: { value: "changed" } });
     vi.advanceTimersByTime(600);
 
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      index: number;
-      value: string;
-      checked: boolean;
-    }>;
+    const stored = storedFields();
     expect(stored).toEqual([
       { name: "faq", index: 0, value: "Question", checked: false },
       { name: "faq", index: 1, value: "answer", checked: true },
@@ -133,10 +135,10 @@ describe("UnsavedChangesGuard", () => {
     );
     render(<Editor subhead="Become a certified diver" />);
 
-    expect((screen.getByLabelText("Subhead") as HTMLInputElement).value).toBe(
+    expect(instance(screen.getByLabelText("Subhead"), HTMLInputElement).value).toBe(
       "Rewritten but never saved",
     );
-    expect((screen.getByLabelText("Live") as HTMLInputElement).checked).toBe(true);
+    expect(instance(screen.getByLabelText("Live"), HTMLInputElement).checked).toBe(true);
     // A form that quietly differs from the row it claims to be editing is
     // worse than one that lost the edit — the writer has no reason to look.
     expect(screen.getByText("Put back")).toBeInTheDocument();
@@ -165,10 +167,7 @@ describe("UnsavedChangesGuard", () => {
     render(<Editor />);
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "More" } });
     vi.advanceTimersByTime(600);
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "expectedVersion")?.value).toBe("7");
   });
 
@@ -183,7 +182,7 @@ describe("UnsavedChangesGuard", () => {
     // The debounce has already fired: this is the case that lost the work,
     // because the unmount flush then had no pending timer to rescue it with.
     vi.advanceTimersByTime(600);
-    fireEvent.submit(screen.getByLabelText("Subhead").closest("form") as HTMLFormElement);
+    fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
     expect(screen.queryByText("Unsaved changes")).toBeNull();
     unmount();
 
@@ -198,7 +197,7 @@ describe("UnsavedChangesGuard", () => {
     const { unmount } = render(<Editor />);
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "Saved copy" } });
     vi.advanceTimersByTime(600);
-    fireEvent.submit(screen.getByLabelText("Subhead").closest("form") as HTMLFormElement);
+    fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
     unmount();
 
     // A save that landed moves the row on, and the page comes back holding it.
@@ -227,12 +226,9 @@ describe("UnsavedChangesGuard", () => {
     // Typed again inside the debounce, so the only way the second value reaches
     // storage is the submit flushing it.
     fireEvent.input(screen.getByLabelText("Subhead"), { target: { value: "Posted" } });
-    fireEvent.submit(screen.getByLabelText("Subhead").closest("form") as HTMLFormElement);
+    fireEvent.submit(instance(screen.getByLabelText("Subhead").closest("form"), HTMLFormElement));
 
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "subhead")?.value).toBe("Posted");
     expect(screen.queryByText("Unsaved changes")).toBeNull();
   });
@@ -245,10 +241,7 @@ describe("UnsavedChangesGuard", () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
 
     unmount();
-    const stored = JSON.parse(window.sessionStorage.getItem(KEY) ?? "[]") as Array<{
-      name: string;
-      value: string;
-    }>;
+    const stored = storedFields();
     expect(stored.find((field) => field.name === "subhead")?.value).toBe("Typed, then gone");
   });
 
@@ -258,14 +251,14 @@ describe("UnsavedChangesGuard", () => {
     });
     // A draft is a courtesy; it never breaks the editor it is protecting.
     expect(() => render(<Editor subhead="Still here" />)).not.toThrow();
-    expect((screen.getByLabelText("Subhead") as HTMLInputElement).value).toBe("Still here");
+    expect(instance(screen.getByLabelText("Subhead"), HTMLInputElement).value).toBe("Still here");
     getItem.mockRestore();
   });
 
   it("ignores a draft that is not a list of fields", () => {
     window.sessionStorage.setItem(KEY, "{ not json");
     render(<Editor subhead="Untouched" />);
-    expect((screen.getByLabelText("Subhead") as HTMLInputElement).value).toBe("Untouched");
+    expect(instance(screen.getByLabelText("Subhead"), HTMLInputElement).value).toBe("Untouched");
   });
 
   /**

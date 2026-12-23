@@ -1,12 +1,13 @@
 import { eq, sql } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { shops } from "@/db/schema";
 import { getShopById } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PREP_SECTION_ID } from "@/lib/trips/element-id";
 import { fileScopedShopContext } from "@/test/db";
+import { anElement, onlyDrawn } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
+import { everyElement } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { RentalSlip } from "../../../../gear/_components/RentalSlip";
 import { SheetDocument } from "../../../../print/_components/SheetDocument";
@@ -14,24 +15,7 @@ import { RentalTicketSheet } from "./RentalTicketSheet";
 
 const ctx = fileScopedShopContext();
 
-type Props = Record<string, unknown> & { children?: unknown };
-type Element = ReactElement<Props>;
-
 const TERMS = "Gear comes back rinsed. Lost gear is billed at the counter.";
-
-function everyElement(node: unknown, found: Element[] = []): Element[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) everyElement(child, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as Element;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
-  }
-  return found;
-}
 
 function keysIn(value: unknown, seen = new Set<unknown>(), found: string[] = []): string[] {
   if (value === null || typeof value !== "object" || seen.has(value)) return found;
@@ -61,23 +45,23 @@ async function slip() {
     order by b.id limit 1`);
   const seat = rows.rows[0];
   if (!seat) throw new Error("the seed has no seat with gear set aside");
-  const document = (await RentalTicketSheet({
-    shopSlug: shop.slug,
-    tripId: seat.trip_id,
-    bookingId: seat.booking_id,
-  })) as Element;
+  const document = anElement(
+    await RentalTicketSheet({
+      shopSlug: shop.slug,
+      tripId: seat.trip_id,
+      bookingId: seat.booking_id,
+    }),
+  );
   return { document, tripId: seat.trip_id, shop };
 }
 
 describe("the rental slip's foot", () => {
   it("ends with the shared terms and received-by foot, and carries no money", async () => {
     const { document, shop } = await slip();
-    const slips = everyElement(document).filter((element) => element.type === RentalSlip);
-    expect(slips).toHaveLength(1);
-    const props = (slips[0] as Element).props;
+    const { props } = onlyDrawn(document, RentalSlip);
     expect(props.terms).toBe(TERMS);
     expect(props.shop).toStrictEqual(shop);
-    expect((props.units as unknown[]).length).toBeGreaterThan(0);
+    expect(props.units.length).toBeGreaterThan(0);
     const { shop: _shop, t: _t, ...said } = props;
     expect(
       keysIn(said).filter((key) => /cents|amount|money|payment|price|total/i.test(key)),

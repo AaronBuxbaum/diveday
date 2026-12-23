@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DEFAULT_WAIVER_BODY } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
+import { aShopStripeAccount } from "@/test/stripe-money";
 import { firstRunFrom, liveReleaseIsSample, readFirstRun } from "./first-run";
 
 const ctx = fileScopedShopContext();
@@ -119,9 +120,7 @@ describe("firstRunFrom", () => {
       ...setup,
     },
   });
-  const connected = { chargesEnabled: true, disconnectedAt: null } as Parameters<
-    typeof firstRunFrom
-  >[2];
+  const connected = aShopStripeAccount();
 
   it("stays while the only departure is the private one sign-up made", () => {
     const privateTrip = { id: "trip", title: "Sea Turtle" };

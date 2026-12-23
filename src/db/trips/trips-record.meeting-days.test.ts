@@ -67,9 +67,9 @@ async function course(windows = SATS.slice(0, 2)) {
 describe("editing the meeting days of a course with a roll call on file", () => {
   it("refuses to move a meeting day that already has a roll call, and keeps the days as they were", async () => {
     const c = await course();
-    await c.countOn(SATS[1] as (typeof SATS)[number]);
+    await c.countOn(SATS[1]);
     const before = await c.stored();
-    expect(await c.save([SATS[0], SATS[2]] as typeof SATS)).toMatchObject({
+    expect(await c.save([SATS[0], SATS[2]])).toMatchObject({
       ok: false,
       reason: "meeting_day_has_roll_call",
       detail: { dayNumber: 2 },
@@ -79,8 +79,8 @@ describe("editing the meeting days of a course with a roll call on file", () => 
 
   it("refuses to remove a meeting day that already has a roll call", async () => {
     const c = await course();
-    await c.countOn(SATS[1] as (typeof SATS)[number]);
-    expect(await c.save([SATS[0]] as typeof SATS)).toMatchObject({
+    await c.countOn(SATS[1]);
+    expect(await c.save([SATS[0]])).toMatchObject({
       ok: false,
       reason: "meeting_day_has_roll_call",
       detail: { dayNumber: 2 },
@@ -89,9 +89,9 @@ describe("editing the meeting days of a course with a roll call on file", () => 
 
   it("refuses a new day that would take an earlier day's count as its own", async () => {
     const c = await course();
-    await c.countOn(SATS[1] as (typeof SATS)[number]);
+    await c.countOn(SATS[1]);
     // A day slipped in before the counted one renumbers it.
-    expect(await c.save([SATS[0], day("2031-05-06"), SATS[1]] as typeof SATS)).toMatchObject({
+    expect(await c.save([SATS[0], day("2031-05-06"), SATS[1]])).toMatchObject({
       ok: false,
       reason: "meeting_day_has_roll_call",
     });
@@ -99,9 +99,9 @@ describe("editing the meeting days of a course with a roll call on file", () => 
 
   it("still moves a day nobody has counted, and adds a day after the counted ones", async () => {
     const c = await course();
-    await c.countOn(SATS[0] as (typeof SATS)[number]);
-    expect(await c.save([SATS[0], SATS[2]] as typeof SATS)).toMatchObject({ ok: true });
-    expect(await c.save([SATS[0], SATS[2], day("2031-05-24")] as typeof SATS)).toMatchObject({
+    await c.countOn(SATS[0]);
+    expect(await c.save([SATS[0], SATS[2]])).toMatchObject({ ok: true });
+    expect(await c.save([SATS[0], SATS[2], day("2031-05-24")])).toMatchObject({
       ok: true,
     });
     expect(await c.stored()).toHaveLength(3);

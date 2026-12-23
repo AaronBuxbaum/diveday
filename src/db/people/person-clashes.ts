@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { alias, unionAll } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
+import { asOneOf } from "@/db/platform/sql-values";
 import {
   bookings,
   people,
@@ -15,7 +16,8 @@ import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 
 /** How a person is on a departure: rostered as crew, or holding a seat. */
-type PersonPresence = "crew" | "diver";
+const PERSON_PRESENCES = ["crew", "diver"] as const;
+type PersonPresence = (typeof PERSON_PRESENCES)[number];
 
 /**
  * One person on this departure and on another whose hours overlap it, in at
@@ -65,14 +67,14 @@ export async function personClashesByTrip(
         .select({
           personId: tripAssignments.personId,
           tripId: tripAssignments.tripId,
-          role: sql<PersonPresence>`'crew'`.as("role"),
+          role: sql`'crew'`.mapWith(asOneOf(PERSON_PRESENCES)).as("role"),
         })
         .from(tripAssignments),
       db
         .select({
           personId: bookings.personId,
           tripId: bookings.tripId,
-          role: sql<PersonPresence>`'diver'`.as("role"),
+          role: sql`'diver'`.mapWith(asOneOf(PERSON_PRESENCES)).as("role"),
         })
         .from(bookings)
         .where(and(eq(bookings.shopId, shopId), seatHeld, isNull(bookings.identityUnconfirmedAt))),
@@ -91,7 +93,6 @@ export async function personClashesByTrip(
       here: here.role,
       otherTripId: tripsWithDeleted.id,
       otherTitle: tripsWithDeleted.title,
-      otherStartsAt: tripsWithDeleted.startsAt,
       there: there.role,
     })
     .from(here)

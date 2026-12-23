@@ -32,7 +32,6 @@ export function boardRoster(
 ): {
   people: BoardPerson[];
   ready: number;
-  seeDesk: number;
 } {
   const people = seats
     .map(
@@ -45,7 +44,7 @@ export function boardRoster(
     .filter((person) => person.name !== "")
     .sort((a, b) => a.name.localeCompare(b.name));
   const ready = people.filter((person) => person.mark === "ready").length;
-  return { people, ready, seeDesk: people.length - ready };
+  return { people, ready };
 }
 
 /**

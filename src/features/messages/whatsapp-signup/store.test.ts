@@ -12,6 +12,7 @@ import {
 } from "@/db/messages/whatsapp-accounts";
 import { shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { callArgs } from "@/test/mock-calls";
 import { completeWhatsAppSignup } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -50,7 +51,7 @@ function metaStep(url: string): MetaStep {
  * register, subscribe, template. `answers` replaces any of them.
  */
 function metaFetch(answers: Partial<Record<MetaStep, () => Response>> = {}) {
-  return vi.fn().mockImplementation(async (url: unknown) => {
+  return vi.fn<typeof fetch>(async (url) => {
     const step = metaStep(String(url));
     return (answers[step] ?? META_OK[step])();
   });
@@ -58,8 +59,8 @@ function metaFetch(answers: Partial<Record<MetaStep, () => Response>> = {}) {
 
 const registerPins = (fetchImpl: ReturnType<typeof metaFetch>) =>
   fetchImpl.mock.calls
-    .filter((call: unknown[]) => String(call[0]).includes("/register"))
-    .map((call: unknown[]) => JSON.parse(String((call[1] as RequestInit).body)).pin);
+    .filter(([url]) => String(url).includes("/register"))
+    .map(([, init]) => JSON.parse(String(init?.body)).pin);
 
 function signup(
   shopId: string,
@@ -330,8 +331,8 @@ describe("completeWhatsAppSignup", () => {
       });
       expect(outcome).toBe("signup_failed_exchange");
       expect(urls(fetchImpl)).toHaveLength(2);
-      const wabaRead = fetchImpl.mock.calls[1] as unknown[];
-      expect((wabaRead[1] as RequestInit).headers).toMatchObject({
+      const [, wabaRead] = callArgs(fetchImpl, 1);
+      expect(wabaRead?.headers).toMatchObject({
         Authorization: "Bearer EAAG-token",
       });
     }

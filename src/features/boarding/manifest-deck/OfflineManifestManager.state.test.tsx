@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,8 +13,10 @@ import type {
 } from "@/lib/boarding/offline-manifests";
 import { DeckFlow } from "./DeckFlow";
 import { OfflineManifestManager } from "./OfflineManifestManager";
+import type { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
-const sync = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
+type SyncState = ReturnType<typeof useOfflineManifestSync>;
+const sync = vi.hoisted((): { state: SyncState | null } => ({ state: null }));
 vi.mock("./use-offline-manifest-sync", () => ({ useOfflineManifestSync: () => sync.state }));
 
 const NOW = Date.parse("2026-08-01T12:30:00.000Z");
@@ -63,8 +66,8 @@ function rollCallEvent(
   };
 }
 
-function state(envelope: OfflineManifestEnvelope | null, extra: Record<string, unknown> = {}) {
-  sync.state = {
+function state(envelope: OfflineManifestEnvelope | null, extra: Partial<SyncState> = {}) {
+  const next: SyncState = {
     tripId: "trip-1",
     saved: envelope,
     message: "",
@@ -73,7 +76,8 @@ function state(envelope: OfflineManifestEnvelope | null, extra: Record<string, u
     refresh: vi.fn(),
     ...extra,
   };
-  return sync.state as { refresh: ReturnType<typeof vi.fn> };
+  sync.state = next;
+  return next;
 }
 
 function manager() {

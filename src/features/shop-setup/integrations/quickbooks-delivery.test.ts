@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { enqueueIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { IntegrationDeliveryDeadlineError } from "./delivery-deadline";
 import { deliverQuickBooksEvent } from "./quickbooks";
 import { recordShopIntegration, upsertIntegrationSyncRecord } from "./store";
+
+const receiptBody = z.object({ Line: z.array(z.object({ Amount: z.number() })) });
 
 const ctx = fileScopedShopContext();
 
@@ -155,8 +158,8 @@ describe("deliverQuickBooksEvent — refund receipts", () => {
 
     // Two receipts, each for its own slice: $50 then $30, never $50 then nothing.
     expect(bodies).toHaveLength(2);
-    expect((bodies[0] as { Line: Array<{ Amount: number }> }).Line[0]?.Amount).toBe(50);
-    expect((bodies[1] as { Line: Array<{ Amount: number }> }).Line[0]?.Amount).toBe(30);
+    expect(receiptBody.parse(bodies[0]).Line[0]?.Amount).toBe(50);
+    expect(receiptBody.parse(bodies[1]).Line[0]?.Amount).toBe(30);
   });
 
   /** The same event redelivered is still exactly one receipt. */

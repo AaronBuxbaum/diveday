@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import type { AppDb, AppTransaction } from "@/db/client";
+import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import {
@@ -156,7 +156,7 @@ async function chargeOnline(
   door: Extract<Door, { kind: "online_charge" }>,
 ) {
   await inside.transaction((tx) =>
-    settleReceipt(tx as AppTransaction, {
+    settleReceipt(tx, {
       shopId: world.shopId,
       bookingId: world.bookingId,
       status: door.status,

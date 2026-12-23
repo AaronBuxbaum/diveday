@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deckCountView } from "./deck-count-view";
-import { diver, notBackAt } from "./diver-roll-call-test-fixtures";
-import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
+import { diver, notBackAt } from "./diver-roll-call.test-support";
+import { crewMember, tripManifest } from "./manifest-page.test-support";
 
 const aboard = {
   state: "boarded" as const,
@@ -28,7 +28,7 @@ function manifest(options: { diversAboard: number; crewAboard: number; missing?:
     crew: [
       crewMember({ id: "c-1", rollCall: options.crewAboard > 0 ? aboard : undefined }),
       crewMember({ id: "c-2", rollCall: options.crewAboard > 1 ? aboard : undefined }),
-    ] as ReturnType<typeof crewMember>[],
+    ],
   });
 }
 

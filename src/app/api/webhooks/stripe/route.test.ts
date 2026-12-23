@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
+import { FAKE_DB } from "@/test/webhook-db";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -7,7 +9,6 @@ import { nowMs } from "@/lib/time/clock";
 import {
   CLOSED_CHECKOUT,
   eventPayload,
-  FAKE_DB,
   PAID_CHECKOUT,
   secret,
   signedHeader,
@@ -75,6 +76,7 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
   await import("@/features/platform/webhook-events");
 
 import * as Sentry from "@sentry/nextjs";
+import { text } from "@/test/narrow";
 import { POST } from "./route";
 
 beforeEach(() => {
@@ -492,7 +494,7 @@ describe("POST /api/webhooks/stripe — a failed handle releases its claim", () 
 
     const tags = vi
       .mocked(Sentry.captureException)
-      .mock.calls.map(([, context]) => (context as { tags: Record<string, string> }).tags);
+      .mock.calls.map(([, context]) => record(record(context).tags));
     expect(tags).toContainEqual({
       stripe_event_id: "evt_sql",
       stripe_webhook_event_type: "invoice.paid",
@@ -503,7 +505,7 @@ describe("POST /api/webhooks/stripe — a failed handle releases its claim", () 
     const lines = [
       ...vi.mocked(console.log).mock.calls,
       ...vi.mocked(console.error).mock.calls,
-    ].map((call) => JSON.parse(call[0] as string));
+    ].map((call) => JSON.parse(text(call[0])));
     expect(lines).toContainEqual(
       expect.objectContaining({
         event: "stripe_webhook.handler_outcome",
@@ -541,9 +543,7 @@ describe("POST /api/webhooks/stripe — a failed handle releases its claim", () 
     expect(response.status).toBe(500);
     const stages = vi
       .mocked(Sentry.captureException)
-      .mock.calls.map(
-        ([, context]) => (context as { tags: Record<string, string> }).tags.stripe_webhook_stage,
-      );
+      .mock.calls.map(([, context]) => record(record(context).tags).stripe_webhook_stage);
     expect(stages).toEqual(expect.arrayContaining(["handler", "claim_release"]));
     const sent = vi.mocked(Sentry.captureException).mock.calls.map(([error]) => error);
     expect(sent).toEqual(expect.arrayContaining([boom, releaseBoom]));

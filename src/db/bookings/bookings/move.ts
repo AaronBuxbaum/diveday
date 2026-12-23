@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { arrivalTrailHighWater, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { realignTripLinkExpiry } from "@/db/bookings/booking-capabilities";
@@ -12,6 +12,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { getBookingPayment } from "@/db/money/payments";
+import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSeatChange } from "@/db/platform/operations";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import {
@@ -438,6 +439,8 @@ async function moveBookingIn(
         isNull(inboundMessages.answeredAt),
       ),
     );
+  // Credit a call-off returned was returned for the old departure: the seat's new one may take it.
+  await resetReturnedTripCreditForReopenedBooking(tx, shopId, booking.id);
   await settlePackageCoverage(tx, {
     shopId,
     personId: booking.personId,
@@ -517,11 +520,12 @@ async function moveBookingIn(
 
 /** A refused seat inside a party move: thrown to roll the whole transaction back. */
 class PartyMoveRefused extends Error {
-  constructor(
-    readonly bookingId: string,
-    readonly outcome: Extract<MoveBookingOutcome, { ok: false }>,
-  ) {
+  readonly bookingId: string;
+  readonly outcome: Extract<MoveBookingOutcome, { ok: false }>;
+  constructor(bookingId: string, outcome: Extract<MoveBookingOutcome, { ok: false }>) {
     super("party move refused");
+    this.bookingId = bookingId;
+    this.outcome = outcome;
   }
 }
 
@@ -691,7 +695,7 @@ export async function listSeatMoveTargets(
       certifiedPassengers: tripBoatCertifiedPassengers(tripsWithDeleted),
       boatCapacity: tripBoatCapacity(tripsWithDeleted),
       assignedCrewCount: tripAssignedCrewCount(tripsWithDeleted),
-      held: sql<number>`count(${bookings.id})::int`,
+      held: count(bookings.id),
     })
     .from(tripsWithDeleted)
     .leftJoin(bookings, liveBookingJoin(tripsWithDeleted))
@@ -730,8 +734,7 @@ export async function listSeatMoveTargets(
       startsAt,
       seatsLeft: Math.max(
         0,
-        sellableSeats(capacity, certifiedPassengers, boatCapacity, assignedCrewCount) -
-          Number(held),
+        sellableSeats(capacity, certifiedPassengers, boatCapacity, assignedCrewCount) - held,
       ),
     }),
   );

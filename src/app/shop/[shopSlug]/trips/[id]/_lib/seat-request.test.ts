@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { getBookableDiver } from "@/features/people/divers/store";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { addBandFor } from "../_components/seat-request-band";
@@ -362,7 +363,7 @@ describe("addBandFor with ?person=", () => {
         shop: ctx.shop,
         shopSlug: ctx.shop.slug,
         tripId: trip.id,
-        t: ((key: string) => key) as never,
+        t: staffTranslator("en-US"),
       },
     };
   };

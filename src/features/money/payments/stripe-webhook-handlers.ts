@@ -12,6 +12,7 @@ import { stripeSessionIsSettled } from "@/lib/money/payments/checkout";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 import type { LogContext } from "@/lib/platform/log";
+import { keysOf } from "@/lib/platform/typed-record";
 import { applyPayoutEvent } from "./payout-event";
 import {
   accountObjectSchema,
@@ -277,7 +278,6 @@ export function paymentIntentToResolve(
 }
 
 export function stripeWebhookHandlerFor(type: string): StripeWebhookHandler | null {
-  return Object.hasOwn(stripeWebhookHandlers, type)
-    ? stripeWebhookHandlers[type as HandledStripeEventType]
-    : null;
+  const known = keysOf(stripeWebhookHandlers).find((candidate) => candidate === type);
+  return known ? stripeWebhookHandlers[known] : null;
 }

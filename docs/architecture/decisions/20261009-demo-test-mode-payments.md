@@ -67,6 +67,11 @@ its account, and must never be called with the live one.
 - **The shared demo's booking form says it is shared.** Under the button, with the cancellation
   window (`BookingFinePrint`), the canonical demo says anyone trying it can see what is typed there.
   A visitor's own minted demo does not.
+- **Only a trip that requires payment asks for the card** (amended 2026-12-23, issue #4338, the
+  owner's option B). On the demo's test-mode account `payAtBookingFor` also asks whether the
+  departure requires payment to board, which the Deep Wreck charter does, so every other demo trip
+  still books in seconds and pays at the shop. Dive packages sell on the same test card, and the
+  packages page names it. A real shop's trips are unaffected.
 - **Without the variables nothing changes**: no row, and the demo books without payment as before.
   The e2e fleet sets neither, and reaches the paying surfaces through
   the `stripeAccount` fact on `/api/test/shop` as it already did.

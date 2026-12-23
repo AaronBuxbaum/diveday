@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { AssistFillButton } from "./AssistFillButton";
 
 afterEach(cleanup);
@@ -16,7 +17,7 @@ describe("AssistFillButton", () => {
       </form>,
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draft" })));
-    expect((document.querySelector("textarea") as HTMLTextAreaElement).value).toBe("A reef.");
+    expect(instance(document.querySelector("textarea"), HTMLTextAreaElement).value).toBe("A reef.");
     expect(screen.queryByText("Nothing came back.")).toBeNull();
   });
 
@@ -38,6 +39,8 @@ describe("AssistFillButton", () => {
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draft" })));
     expect(screen.getByText("Nothing came back.")).toBeInTheDocument();
-    expect((document.querySelector("textarea") as HTMLTextAreaElement).value).toBe("What I typed");
+    expect(instance(document.querySelector("textarea"), HTMLTextAreaElement).value).toBe(
+      "What I typed",
+    );
   });
 });

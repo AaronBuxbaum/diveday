@@ -15,6 +15,7 @@ import {
 } from "@/features/certifications/agency-check";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { instance } from "@/test/narrow";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { wholeCard } from "@/test/whole-card";
 
@@ -379,8 +380,8 @@ describe("an agency check's review of a nitrox or specialty card", () => {
       certificationId: deep.id,
     });
     if (!gasReview.ok || !deepReview.ok) throw new Error("the review was refused");
-    const gasAt = gasReview.certification.reviewedAt as Date;
-    const deepAt = deepReview.certification.reviewedAt as Date;
+    const gasAt = instance(gasReview.certification.reviewedAt, Date);
+    const deepAt = instance(deepReview.certification.reviewedAt, Date);
 
     expect(
       await unreviewNitroxCertification(db, {

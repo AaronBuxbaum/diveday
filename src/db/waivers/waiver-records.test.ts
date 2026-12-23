@@ -96,7 +96,7 @@ async function asMedicalReview(db: DbExecutor, id: string, changes = {}) {
       status: "medical_review",
       medicalReviewRequired: true,
       signedName: "Model Diver",
-      signatureMethod: "typed",
+      signatureMethod: "typed_consent",
       consentedAt: now,
       signedAt: now,
       completedAt: now,
@@ -141,7 +141,7 @@ describe("issuing and signing a waiver record", () => {
     const signature = {
       status: "completed" as const,
       signedName: "Model Diver",
-      signatureMethod: "typed" as const,
+      signatureMethod: "typed_consent" as const,
       consentedAt: now,
       signedAt: now,
       medicalReviewRequired: false,
@@ -162,7 +162,7 @@ describe("issuing and signing a waiver record", () => {
     await signPendingWaiver(db, key(id), {
       status: "completed",
       signedName: "Model Diver",
-      signatureMethod: "typed",
+      signatureMethod: "typed_consent",
       consentedAt: now,
       signedAt: now,
       completedAt: now,

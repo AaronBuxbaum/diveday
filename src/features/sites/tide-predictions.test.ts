@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tideWindowAt } from "@/lib/sites/tides";
+import { text } from "@/test/narrow";
 import {
   fetchTidePredictions,
   fixtureTidePredictions,
@@ -25,9 +26,9 @@ describe("parseTidePredictions", () => {
     const parsed = parseTidePredictions({
       predictions: [NOAA_PAYLOAD.predictions[1], NOAA_PAYLOAD.predictions[0]],
     });
-    expect(parsed?.map((turn) => [turn.at.toISOString(), turn.kind, turn.heightMeters])).toEqual([
-      ["2026-07-21T00:52:00.000Z", "low", 0.133],
-      ["2026-07-21T06:45:00.000Z", "high", 0.697],
+    expect(parsed?.map((turn) => [turn.at.toISOString(), turn.kind])).toEqual([
+      ["2026-07-21T00:52:00.000Z", "low"],
+      ["2026-07-21T06:45:00.000Z", "high"],
     ]);
   });
 
@@ -51,7 +52,7 @@ describe("fetchTidePredictions", () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify(NOAA_PAYLOAD)));
     const turns = await fetchTidePredictions("8723583", "2026-07-21", fetcher);
     expect(turns).toHaveLength(4);
-    const url = new URL(fetcher.mock.calls[0]?.[0] as string);
+    const url = new URL(text(fetcher.mock.calls[0]?.[0]));
     expect(url.hostname).toBe("api.tidesandcurrents.noaa.gov");
     expect(url.searchParams.get("station")).toBe("8723583");
     expect(url.searchParams.get("begin_date")).toBe("20260720");

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import "@/test/harness";
 import type { AppDb } from "@/db/client";
@@ -15,7 +16,7 @@ function request(slug: string) {
 
 async function call(slug: string) {
   // The route reads `params` the way Next hands them over: as a promise.
-  return GET(request(slug) as never, { params: Promise.resolve({ shopSlug: slug }) });
+  return GET(new NextRequest(request(slug)), { params: Promise.resolve({ shopSlug: slug }) });
 }
 
 describe("GET /s/[shopSlug]/availability.json", () => {

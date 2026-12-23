@@ -152,7 +152,8 @@ odds for background work, never a guarantee.
   Keychain would need an extractable key crossing the bridge, which this record refuses.
 - **Eviction, said honestly.** Until the native adapter ships, the Deck's saved boats live in
   WKWebView IndexedDB, which iOS may clear under storage pressure. After the first saved copy the
-  store calls `navigator.storage.persist()` once and records the answer; when it is refused the
+  store calls `navigator.storage.persist()` and records the answer, asking again on the next page
+  that saves a copy if none came; when it is refused the
   Deck shows a plain line that this device may clear saved boats. A grant lowers the odds; it is
   not a guarantee.
 - **The offline page is the one copy outside a bundle.** `native/deck/www/offline.html` shows

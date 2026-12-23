@@ -2,6 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { RepeatFields } from "./RepeatFields";
 
@@ -67,6 +68,8 @@ describe("RepeatFields", () => {
    */
   it("brings no outer margin of its own", () => {
     const { container } = renderFields();
-    expect((container.firstElementChild as HTMLElement).className).not.toMatch(/(^|\s)-?m[tby]?-/);
+    expect(instance(container.firstElementChild, HTMLElement).className).not.toMatch(
+      /(^|\s)-?m[tby]?-/,
+    );
   });
 });

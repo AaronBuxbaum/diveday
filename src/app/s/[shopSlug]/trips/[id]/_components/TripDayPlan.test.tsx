@@ -485,10 +485,8 @@ describe("TripDayPlan's course plan", () => {
     timeNote: "about 3 hours",
     items: ["Briefing: how the gear works", "One shallow open-water dive, maximum {depth12}"],
   };
-  const course = {
-    scheduleDays: [afternoon],
-    includedRentalKinds: ["bcd", "regulator", "weights"] as RentableItemKind[],
-  };
+  const includedRentalKinds: RentableItemKind[] = ["bcd", "regulator", "weights"];
+  const course = { scheduleDays: [afternoon], includedRentalKinds };
   const t = diverTranslator(DEFAULT_DIVER_LOCALE);
   // A course session: the day's two ends are the course's to say.
   const profile = {

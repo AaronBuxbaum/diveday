@@ -33,7 +33,7 @@ const explicitCandidates = [
 ];
 
 const exists = (candidate: string | undefined): candidate is string =>
-  Boolean(candidate) && fs.existsSync(candidate as string);
+  candidate !== undefined && candidate !== "" && fs.existsSync(candidate);
 
 /**
  * `chrome-headless-shell` sibling of `chromium.executablePath()`'s reported

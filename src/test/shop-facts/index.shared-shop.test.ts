@@ -1,9 +1,10 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { RESET_KEEPS } from "@/db/seed/reset-keeps";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import { applyFacts, knownFactNames, resolveFacts } from "./index";
 import { FactRefused } from "./refusal";
 
@@ -14,9 +15,8 @@ const sharedFacts = knownFactNames().filter((name) => {
   return resolution.ok && resolution.facts.length === 1 && !resolution.facts[0]?.privateOnly;
 });
 
-async function rowsOf(db: AppDb, query: ReturnType<typeof sql>) {
-  const result = await db.execute(query);
-  return "rows" in result ? result.rows : result;
+async function rowsOf(db: AppDb, query: SQL): Promise<Record<string, unknown>[]> {
+  return (await db.execute<Record<string, unknown>>(query)).rows;
 }
 
 async function keptSettings(db: AppDb, shopId: string) {
@@ -24,9 +24,7 @@ async function keptSettings(db: AppDb, shopId: string) {
     db,
     sql`select table_name from information_schema.columns where column_name = 'shop_id' and table_schema = 'public'`,
   );
-  const withShop = new Set(
-    carriers.map((row) => String((row as { table_name: string }).table_name)),
-  );
+  const withShop = new Set(carriers.map((row) => text(row.table_name)));
   const kept: Record<string, string> = {};
   for (const table of Object.keys(RESET_KEEPS).sort()) {
     if (table === "shops") {
@@ -59,7 +57,7 @@ describe("a fact the shared demo shop may take", () => {
       await applyFacts([name], {
         db,
         shop,
-        actorId: String((actor as { id: string }).id),
+        actorId: text(actor.id),
         now: nowDate(),
       });
     } catch (error) {

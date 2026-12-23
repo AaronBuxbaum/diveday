@@ -115,7 +115,6 @@ describe("diver record merge, a seat that is already over", () => {
     expect(await merge(f)).toEqual({
       ok: true,
       survivorId: f.survivor.id,
-      mergedPersonId: f.source.id,
     });
     expect(await holder(f, sourceSeat.id)).toBe(f.source.id);
     expect(await holder(f, survivorSeat.id)).toBe(f.survivor.id);
@@ -175,7 +174,7 @@ describe("diver record merge, a seat that is already over", () => {
         templateBody: template.body,
         status: "completed",
         signedName: "Maya Rivera",
-        signatureMethod: "typed",
+        signatureMethod: "typed_consent",
         consentedAt: signedAt,
         signedAt,
         completedAt: signedAt,

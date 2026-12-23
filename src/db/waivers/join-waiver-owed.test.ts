@@ -78,8 +78,8 @@ async function readinessOwes(bookingId: string) {
     .from(bookings)
     .where(eq(bookings.id, bookingId));
   const codes = (await getBookingReadiness(db, shop.id, bookingId))?.blockers.map((b) => b.code);
-  const unsigned = ["waiver_not_sent", "waiver_lapsed", "waiver_runs_out"].some((code) =>
-    codes?.includes(code as never),
+  const unsigned = codes?.some((code) =>
+    ["waiver_not_sent", "waiver_lapsed", "waiver_runs_out"].includes(code),
   );
   return unsigned && !held?.at;
 }

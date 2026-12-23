@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { READY_CACHE_NAME } from "@/lib/boarding/ready-offline";
 import { advanceClock } from "@/test/clock";
+import { record, text } from "@/test/narrow";
 import { snapshotOf } from "./ready-test-support";
 
 vi.mock("@/features/boarding/offline", () => ({
@@ -82,7 +83,7 @@ describe("the /ready/ registration's fetch", () => {
   const snapshotReplies: Array<() => Response | Promise<Response>> = [];
   const snapshotAsked: string[] = [];
   const router = async (input: unknown, init?: unknown) => {
-    const url = typeof input === "string" ? input : (input as Request).url;
+    const url = typeof input === "string" ? input : text(record(input).url);
     if (!url.endsWith("/offline")) return fetchMock(input, init);
     snapshotAsked.push(url);
     const reply = snapshotReplies.shift();

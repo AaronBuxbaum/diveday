@@ -112,10 +112,9 @@ export const agencyCheckAction = defineAnswer({
   bound: diverBound,
   input: cardForm,
   takes: "state",
-  run: async (ctx, fields, personId): Promise<AgencyCheckResult> => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, fields, rawPersonId): Promise<AgencyCheckResult> => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const certificationId = cardIdFromForm(ctx.form);
     if (!certificationId) return { ok: false, reason: "invalid" };
     const shopId = staff.user.shopId;
@@ -364,10 +363,9 @@ export const addAgencyListedCardsAction = defineAnswer({
   bound: diverBound,
   input: cardForm,
   takes: "state",
-  run: async (ctx, fields, personId): Promise<AgencyListedAddResult> => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, fields, rawPersonId): Promise<AgencyListedAddResult> => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const certificationId = cardIdFromForm(ctx.form);
     const pageText = fields.pageText;
     const kinds = z.array(agencyListedKindSchema).min(1).safeParse(ctx.form.getAll("kind"));

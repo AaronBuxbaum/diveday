@@ -2,13 +2,14 @@
 
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import {
   chooseGuestAction,
   fixtures,
   openGuestMenu,
   ready,
   renderRoster,
-} from "./roster-test-fixtures";
+} from "./roster.test-support";
 
 afterEach(cleanup);
 
@@ -41,7 +42,7 @@ describe("the opened guest's More menu", () => {
   it("asks before cancelling, and Never mind puts the question away", () => {
     renderRoster({ ...fixtures, roster: [ready], paymentsConnected: false });
 
-    const sheet = document.querySelector('[data-guest-sheet="cancel"]') as HTMLElement;
+    const sheet = instance(document.querySelector('[data-guest-sheet="cancel"]'), HTMLElement);
     expect(sheet).not.toBeVisible();
     chooseGuestAction("Cancel booking");
     expect(sheet).toBeVisible();
@@ -152,7 +153,7 @@ describe("Remove on a diver marked aboard at sea", () => {
     });
 
     chooseGuestAction("Cancel booking");
-    const sheet = document.querySelector('[data-guest-sheet="cancel"]') as HTMLElement;
+    const sheet = instance(document.querySelector('[data-guest-sheet="cancel"]'), HTMLElement);
     expect(
       screen.getByText(
         "Rene Marsh sailed on this departure, so the booking stays. To give money back, refund their order.",
@@ -171,7 +172,7 @@ describe("Remove on a diver marked aboard at sea", () => {
     });
 
     chooseGuestAction("Cancel booking");
-    const sheet = document.querySelector('[data-guest-sheet="cancel"]') as HTMLElement;
+    const sheet = instance(document.querySelector('[data-guest-sheet="cancel"]'), HTMLElement);
     expect(
       screen.getByText(
         "Nobody counted Rene Marsh at the dock, so the boat may have carried them. If they didn’t come, mark them Not boarded on the manifest, then remove the booking.",
@@ -224,7 +225,10 @@ describe("a course seat that carries a charter seat", () => {
     const note = /is booked on Deep wall · .* because this course gets them/;
     for (const action of ["Move to another trip", "Cancel booking"]) {
       chooseGuestAction(action);
-      const sheet = document.querySelector("[data-guest-sheet]:not([hidden])") as HTMLElement;
+      const sheet = instance(
+        document.querySelector("[data-guest-sheet]:not([hidden])"),
+        HTMLElement,
+      );
       expect(within(sheet).getByText(note)).toBeVisible();
     }
   });

@@ -1,9 +1,12 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { NitroxCertification, SpecialtyCertification, TripRequirement } from "@/db/schema";
+import type { NitroxCertification, SpecialtyCertification } from "@/db/schema";
+import { keysOf } from "@/lib/platform/typed-record";
 import { unionRequirements } from "@/lib/waivers/requirement";
-import type { ReadinessBlockerCode } from "./readiness";
+import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
+import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   aboardBlockerKind,
   calculateReadiness,
@@ -22,15 +25,15 @@ import {
 } from "./readiness.test-support";
 
 function specialtyCard(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
-  return {
+  return aSpecialtyCertification({
     specialty: "deep",
     status: "verified",
     ...overrides,
-  } as SpecialtyCertification;
+  });
 }
 
 function nitroxCard(overrides: Partial<NitroxCertification> = {}): NitroxCertification {
-  return { status: "verified", ...overrides } as NitroxCertification;
+  return aNitroxCertification({ status: "verified", ...overrides });
 }
 
 describe("calculateReadiness", () => {
@@ -98,6 +101,7 @@ describe("calculateReadiness", () => {
         certification({
           status: "pending",
           level: "instructor",
+          identifier: null,
           selfDeclaredAt: new Date("2026-07-17T00:00:00.000Z"),
         }),
       ],
@@ -157,6 +161,7 @@ describe("calculateReadiness", () => {
         certification({
           status: "pending",
           level: "instructor",
+          identifier: null,
           selfDeclaredAt: new Date("2026-07-17T00:00:00.000Z"),
         }),
         certification({ status: "pending", level: "advanced_open_water" }),
@@ -178,6 +183,7 @@ describe("calculateReadiness", () => {
         certification({
           status: "pending",
           level: "instructor",
+          identifier: null,
           selfDeclaredAt: new Date("2026-07-17T00:00:00.000Z"),
         }),
       ],
@@ -196,7 +202,11 @@ describe("calculateReadiness", () => {
       waiver: signedWaiver,
       certifications: [certification()],
       nitroxCertifications: [
-        nitroxCard({ status: "pending", selfDeclaredAt: new Date("2026-07-17T00:00:00.000Z") }),
+        nitroxCard({
+          status: "pending",
+          identifier: null,
+          selfDeclaredAt: new Date("2026-07-17T00:00:00.000Z"),
+        }),
       ],
       now,
     }).blockers;
@@ -293,7 +303,7 @@ describe("calculateReadiness", () => {
       const result = diverReadiness({
         timezone: "UTC",
         requirement,
-        waiver: signedWaiver,
+        waiver: aWaiverRecord({ guardianSignedAt: signedWaiver.signedAt }),
         certifications: [certification()],
         ...input,
         now,
@@ -430,7 +440,7 @@ describe("calculateReadiness", () => {
   it("composes the stricter site level over a lax trip level", () => {
     const result = diverReadiness({
       timezone: "UTC",
-      requirement: { ...requirement, minimumCertificationLevel: "open_water" } as TripRequirement,
+      requirement: aTripRequirement({ ...requirement, minimumCertificationLevel: "open_water" }),
       siteRequirement: {
         minimumCertificationLevel: "rescue",
         requiredSpecialties: [],
@@ -599,11 +609,11 @@ describe("calculateReadiness", () => {
 describe("unionRequirements — a trip with its site", () => {
   it("takes the stricter level, union of specialties, and OR of nitrox", () => {
     const combined = unionRequirements(
-      {
+      aTripRequirement({
         minimumCertificationLevel: "open_water",
         requiredSpecialties: ["deep"],
         requiresNitrox: false,
-      } as TripRequirement,
+      }),
       {
         minimumCertificationLevel: "advanced_open_water",
         requiredSpecialties: ["deep", "wreck"],
@@ -742,7 +752,7 @@ describe("aboardBlockerKind", () => {
     // The map is exhaustive by type, but a code added with the wrong kind would
     // still compile. This pins that nothing lands in `payment` by accident —
     // the bucket that means "does not change what happens in the water".
-    const paymentCodes = (Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[]).filter(
+    const paymentCodes = keysOf(READINESS_BLOCKERS).filter(
       (code) => aboardBlockerKind([{ code }]) === "payment",
     );
     expect(paymentCodes.sort()).toEqual(["payment_due", "payment_refunded"]);

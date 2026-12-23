@@ -7,6 +7,7 @@ import type { DiverStatusRow } from "@/features/people/diver-status";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { aLevelCard } from "@/test/cards";
 import { aDiverProfile } from "@/test/diver-profile";
+import { aShop } from "@/test/shop";
 import { CertificationsGroup } from "./CertificationsGroup";
 import { DiverStatusLedger } from "./DiverStatusLedger";
 import type { DiverProfile, Shop } from "./shared";
@@ -34,7 +35,7 @@ vi.mock("../card-actions", () => ({
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const SHOP = { timezone: "America/Cancun" } as Shop;
+const SHOP = aShop({ timezone: "America/Cancun" });
 
 function renderGroup(
   profile: DiverProfile,

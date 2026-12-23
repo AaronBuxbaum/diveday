@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import "@/test/fake-i18n-request";
 import { getDb } from "@/db/client";
@@ -122,7 +124,7 @@ describe("the departure log", () => {
     const { container } = await renderLog();
     const sheets = container.querySelectorAll(".paper-sheet");
     expect(sheets).toHaveLength(1);
-    const sheet = sheets[0] as HTMLElement;
+    const sheet = instance(sheets[0], HTMLElement);
     expect(sheet.querySelectorAll("button, select, textarea, input")).toHaveLength(0);
     // Nothing on it is only for one medium.
     expect(sheet.innerHTML).not.toMatch(/print:hidden|print:block/);
@@ -136,7 +138,7 @@ describe("the departure log", () => {
 
   it("keeps the record's facts on the sheet, the integrity code last", async () => {
     const { container } = await renderLog();
-    const sheet = container.querySelector(".paper-sheet") as HTMLElement;
+    const sheet = instance(container.querySelector(".paper-sheet"), HTMLElement);
     expect(screen.getByRole("heading", { level: 1, name: "Two-Tank Reef" })).toBeVisible();
     for (const heading of [
       "Roll-call timeline",

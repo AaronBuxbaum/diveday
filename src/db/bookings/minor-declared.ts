@@ -1,35 +1,39 @@
 import { and, eq, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
+import { asJson, jsonInstant } from "@/db/platform/sql-values";
 import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { readTrainingEnrollments } from "@/db/training/training-mark-resolve";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
+import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { seatStandsAhead } from "@/lib/people/guardian";
 import { trainingMarkProblem } from "@/lib/training/training-mark";
 import { hasReturned } from "@/lib/trips/trips";
 
 /** Candidate facts carried with a roster; the domain rules below still decide standing. */
-export type MinorDeclaredSeat = {
-  bookingId: string;
-  personId: string;
-  status: string;
-  participantType: ParticipantType;
-  minorDeclaredAt: Date | null;
-  trainingEnrollmentBookingId: string | null;
-  trip: {
-    deletedAt: Date | null;
-    status: string;
-    endsAt: Date;
-    courseId: string | null;
-    startsAt: Date;
-  };
-};
+const minorDeclaredSeat = z.object({
+  bookingId: z.string(),
+  personId: z.string(),
+  status: z.string(),
+  participantType: z.enum(PARTICIPANT_TYPES),
+  minorDeclaredAt: jsonInstant.nullable(),
+  trainingEnrollmentBookingId: z.string().nullable(),
+  trip: z.object({
+    deletedAt: jsonInstant.nullable(),
+    status: z.string(),
+    endsAt: jsonInstant,
+    courseId: z.string().nullable(),
+    startsAt: jsonInstant,
+  }),
+});
+export type MinorDeclaredSeat = z.infer<typeof minorDeclaredSeat>;
 
 /** Read the same candidate seats inside the roster query, without another round trip. */
 export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
   const seat = alias(bookings, "guardian_seat");
   const trip = alias(includingDeleted(tripsWithDeleted), "guardian_trip");
-  return sql<MinorDeclaredSeat[]>`(
+  return sql`(
     select coalesce(jsonb_agg(jsonb_build_object(
       'bookingId', ${seat.id}, 'personId', ${seat.personId},
       'status', ${seat.status}, 'participantType', ${seat.participantType},
@@ -44,18 +48,7 @@ export function minorDeclaredSeatFacts(shopId: string, personId: SQL) {
       on ${trip.id} = ${seat.tripId} and ${trip.shopId} = ${shopId}
     where ${seat.shopId} = ${shopId} and ${seat.personId} = ${personId}
       and (${seat.minorDeclaredAt} is not null or ${seat.trainingEnrollmentBookingId} is not null)
-  )`.mapWith((rows: MinorDeclaredSeat[]) =>
-    rows.map((row) => ({
-      ...row,
-      minorDeclaredAt: row.minorDeclaredAt === null ? null : new Date(row.minorDeclaredAt),
-      trip: {
-        ...row.trip,
-        deletedAt: row.trip.deletedAt === null ? null : new Date(row.trip.deletedAt),
-        endsAt: new Date(row.trip.endsAt),
-        startsAt: new Date(row.trip.startsAt),
-      },
-    })),
-  );
+  )`.mapWith(asJson(z.array(minorDeclaredSeat)));
 }
 
 /**

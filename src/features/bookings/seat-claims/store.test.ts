@@ -279,7 +279,7 @@ describe("issuePartySeatClaims", () => {
         .set({
           status: "completed",
           signedName: "Party Member",
-          signatureMethod: "typed",
+          signatureMethod: "typed_consent",
           signedAt: new Date(nowMs()),
           consentedAt: new Date(nowMs()),
           completedAt: new Date(nowMs()),
@@ -323,7 +323,7 @@ describe("issuePartySeatClaims", () => {
         .set({
           status: "completed",
           signedName: "Party Member",
-          signatureMethod: "typed",
+          signatureMethod: "typed_consent",
           signedAt,
           consentedAt: signedAt,
           completedAt: signedAt,

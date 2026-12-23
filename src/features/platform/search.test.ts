@@ -12,6 +12,7 @@ import {
 } from "@/db/schema/index";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import { resolveRecentRecords, searchShop } from "./search";
 
 const ctx = fileScopedShopContext();
@@ -602,7 +603,7 @@ describe("resolveRecentRecords", () => {
       .returning();
     const [elsewhere] = await db
       .insert(peopleWithRemoved)
-      .values({ shopId: otherShop?.id as string, fullName: "Elsewhere Diver" })
+      .values({ shopId: text(otherShop?.id), fullName: "Elsewhere Diver" })
       .returning({ id: peopleWithRemoved.id });
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })

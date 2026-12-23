@@ -99,11 +99,9 @@
     "visibility": "Visibilidad",
     "current": "Corriente",
     "onMorningReport": "Se muestra en tu Reporte de la mañana público",
-    "notRecordedDepth": "Profundidad no registrada",
     "observedSpecies": "Visto en esta inmersión",
     "speciesAddTyped": "Agregar “{name}”",
     "speciesPlaceholder": "¿Algo más? Busca una especie",
-    "observedSpeciesNone": "Nada que destacar",
     "save": "Guardar registro de inmersión",
     "saved": "Registro de la inmersión guardado",
     "refusal": {

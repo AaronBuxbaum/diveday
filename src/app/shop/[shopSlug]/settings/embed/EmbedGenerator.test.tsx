@@ -8,6 +8,7 @@ import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { EMBED_KINDS, PLATFORMS } from "@/lib/public-site/embed-snippets";
 import { DIVEDAY_BRAND_COLOR } from "@/lib/shop-setup/brand";
 import { rendersFlush } from "@/test/button-flush";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { EmbedGenerator } from "./EmbedGenerator";
 
@@ -55,7 +56,7 @@ describe("EmbedGenerator", () => {
   it("offers every kind and starts on the calendar", () => {
     renderGenerator();
     expect(radiosOf("kind")).toHaveLength(EMBED_KINDS.length);
-    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
+    expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).toContain(
       'data-diveday="calendar"',
     );
   });
@@ -69,7 +70,7 @@ describe("EmbedGenerator", () => {
     renderGenerator();
     await user.click(screen.getByRole("radio", { name: kindRadio("reviews") }));
     expect(screen.queryByLabelText(copy.shows)).toBeNull();
-    const snippet = screen.getByLabelText(copy.code) as HTMLTextAreaElement;
+    const snippet = instance(screen.getByLabelText(copy.code), HTMLTextAreaElement);
     expect(snippet.value).toContain('<div data-diveday="reviews" data-shop="blue-mantis"');
     expect(screen.getByTitle("Preview").getAttribute("src")).toContain(
       "/s/blue-mantis/embed/reviews",
@@ -88,7 +89,7 @@ describe("EmbedGenerator", () => {
    */
   it("offers the framed widget full size in a new tab, at the frame's own URL", () => {
     renderGenerator();
-    const frame = screen.getByTitle("Preview") as HTMLIFrameElement;
+    const frame = instance(screen.getByTitle("Preview"), HTMLIFrameElement);
     const open = screen.getByRole("link", { name: copy.openPreview });
     expect(open.getAttribute("href")).toBe(frame.getAttribute("src"));
     expect(open.getAttribute("target")).toBe("_blank");
@@ -101,7 +102,7 @@ describe("EmbedGenerator", () => {
     await user.selectOptions(screen.getByLabelText(copy.shows), "t1");
     await user.click(screen.getByRole("radio", { name: copy.lookLight }));
     await user.selectOptions(screen.getByLabelText(copy.language), "es-ES");
-    const snippet = screen.getByLabelText(copy.code) as HTMLTextAreaElement;
+    const snippet = instance(screen.getByLabelText(copy.code), HTMLTextAreaElement);
     expect(snippet.value).toContain('data-diveday="departure"');
     expect(snippet.value).toContain('data-show="t1"');
     expect(snippet.value).toContain('data-look="light"');
@@ -121,15 +122,15 @@ describe("EmbedGenerator", () => {
     // still the default, and it is a valid answer rather than a missing one.
     expect(within(select).getByRole("option", { name: copy.showAllCourses })).toBeInTheDocument();
     expect(screen.queryByText(copy.showRequired)).toBeNull();
-    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).not.toContain(
+    expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).not.toContain(
       "data-show",
     );
 
     await user.selectOptions(select, "open-water");
-    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
+    expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).toContain(
       'data-diveday="courses"',
     );
-    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
+    expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).toContain(
       'data-show="open-water"',
     );
   });
@@ -151,7 +152,9 @@ describe("EmbedGenerator", () => {
 
     await user.click(screen.getByRole("radio", { name: kindRadio("courses") }));
     expect(screen.getByLabelText(copy.shows)).toHaveValue("");
-    expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).not.toContain("t1");
+    expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).not.toContain(
+      "t1",
+    );
   });
 
   it("draws the QR code from the target and offers the partner link attributed", async () => {
@@ -207,10 +210,12 @@ describe("EmbedGenerator", () => {
    */
   it("draws no preview box until the frame has loaded", () => {
     renderGenerator();
-    const frame = screen.getByTitle("Preview") as HTMLIFrameElement;
+    const frame = instance(screen.getByTitle("Preview"), HTMLIFrameElement);
     expect(frame.className).toContain("h-0");
     fireEvent.load(frame);
-    expect((screen.getByTitle("Preview") as HTMLIFrameElement).className).toContain("h-[480px]");
+    expect(instance(screen.getByTitle("Preview"), HTMLIFrameElement).className).toContain(
+      "h-[480px]",
+    );
   });
 
   /**
@@ -235,7 +240,7 @@ describe("EmbedGenerator", () => {
   it("gives both look labels, the radios' tap targets, the 44px floor and not the 36px one", () => {
     const { container } = renderGenerator();
     const labels = [...container.querySelectorAll('input[type="radio"]')]
-      .filter((radio) => ["site", "light"].includes((radio as HTMLInputElement).value))
+      .filter((radio) => ["site", "light"].includes(instance(radio, HTMLInputElement).value))
       .map((radio) => radio.closest("label"));
     expect(labels).toHaveLength(2);
     for (const label of labels) {
@@ -310,7 +315,7 @@ it("leads with Calendar and Button while every other allowed format remains reac
     secondaryFormats,
   );
   await userEvent.click(screen.getByRole("radio", { name: kindRadio("button") }));
-  expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
+  expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).toContain(
     'data-diveday="button"',
   );
   await userEvent.click(screen.getByText(copy.moreFormats));
@@ -326,7 +331,7 @@ it("offers code to copy only after a required departure is selected", async () =
   expect(screen.getAllByText(copy.showRequired)).toHaveLength(1);
   expect(select).not.toHaveAttribute("aria-invalid", "true");
   await userEvent.selectOptions(select, "t1");
-  expect((screen.getByLabelText(copy.code) as HTMLTextAreaElement).value).toContain(
+  expect(instance(screen.getByLabelText(copy.code), HTMLTextAreaElement).value).toContain(
     'data-show="t1"',
   );
   expect(screen.getByRole("button", { name: copy.copy })).toBeEnabled();

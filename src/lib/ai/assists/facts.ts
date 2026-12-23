@@ -192,11 +192,11 @@ function numberTokens(text: string): NumberToken[] {
   const tokens: NumberToken[] = [];
   let rest = text;
   for (const { pattern, read } of READERS) {
-    rest = rest.replace(pattern, (whole: string, ...rest: unknown[]) => {
+    rest = rest.replace(pattern, (whole: string, ...captured: unknown[]) => {
       // `replace` passes the groups, then the offset and the whole string.
       const token = read([
         whole,
-        ...rest.slice(0, -2).map((group) => (typeof group === "string" ? group : undefined)),
+        ...captured.slice(0, -2).map((group) => (typeof group === "string" ? group : undefined)),
       ]);
       if (!token) return whole;
       tokens.push(token);

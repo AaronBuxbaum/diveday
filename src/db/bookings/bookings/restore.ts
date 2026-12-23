@@ -165,6 +165,11 @@ export async function restoreBooking(
         seatReopenedAt: nowDate(),
         turnedAwayReason: null,
         turnedAwayAt: null,
+        // Money owed after the cancel was owed for that cancel: a seat back on
+        // the boat owes none, and a later cancel decides again.
+        cancellationRefundOwedAt: null,
+        cancellationRefundOwedReason: null,
+        cancellationRefundOwedBy: null,
       })
       .where(and(eq(bookings.id, bookingId), eq(bookings.status, "cancelled")));
     await settlePackageCoverage(tx, {

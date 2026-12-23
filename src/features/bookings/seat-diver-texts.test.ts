@@ -21,10 +21,15 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
  * up (the environment's default), otherwise every text lands in `sent`, and
  * `fail` makes the provider refuse or throw.
  */
-const sms = vi.hoisted(() => ({
+type SmsStand = {
+  on: boolean;
+  sent: { to: string; body: string }[];
+  fail: null | "refuse" | "throw";
+};
+const sms: SmsStand = vi.hoisted(() => ({
   on: false,
-  sent: [] as { to: string; body: string }[],
-  fail: null as null | "refuse" | "throw",
+  sent: [],
+  fail: null,
 }));
 vi.mock("@/lib/messages/notifications/sms", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/messages/notifications/sms")>();

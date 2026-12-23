@@ -414,11 +414,12 @@ describe("pruneExpiredRecords", () => {
     const { db, shop } = await retentionContext();
     const window = RETENTION_DAYS.notification_send_queue;
     const old = daysAgo(window + 1);
-    const row = (key: string, status: "queued" | "processing" | "sent" | "failed", extra = {}) => ({
+    type Send = typeof schema.notificationSendQueue.$inferInsert;
+    const row = (key: string, status: Send["status"], extra: Partial<Send> = {}): Send => ({
       shopId: shop.id,
       idempotencyKey: `retention-${key}`,
       status,
-      payloadSealed: null as string | null,
+      payloadSealed: null,
       nextAttemptAt: old,
       createdAt: old,
       updatedAt: old,

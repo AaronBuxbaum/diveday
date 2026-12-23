@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +7,7 @@ import type { ExecutedDive } from "@/db/schema";
 import { DEFAULT_FLY_SAFE_HOURS, flySafeFrom } from "@/lib/safety/fly-safe";
 import { parseWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { anExecutedDive } from "@/test/executed-dive";
+import { instance } from "@/test/narrow";
 import { type ExecutedDiveLabels, ExecutedDiveLog } from "./ExecutedDiveLog";
 
 /**
@@ -41,10 +43,8 @@ const labels: ExecutedDiveLabels = {
   visibility: "Visibility",
   current: "Current",
   onMorningReport: "Shown on your public Morning Report",
-  notRecordedDepth: "Depth was not recorded",
   observedSpecies: "Seen on this dive",
   observedSpeciesHint: "Divers read this on their recap.",
-  observedSpeciesNone: "Nothing to note",
   speciesAddTyped: "Add “{name}”",
   speciesPlaceholder: "Something else? Search species",
   planChangeReason: "Why the plan changed",
@@ -82,6 +82,9 @@ function renderLog(
   multiDay = false,
   tripStartTime = "",
   morningReportOn = false,
+  action: Parameters<typeof ExecutedDiveLog>[0]["action"] = vi.fn(async () => ({
+    status: "ok" as const,
+  })),
 ) {
   return render(
     <ExecutedDiveLog
@@ -107,7 +110,7 @@ function renderLog(
       ]}
       speciesBySite={{ "site-1": [{ slug: "blue-tang", name: "Blue tang" }] }}
       executed={executed}
-      action={vi.fn(async () => ({ status: "ok" as const }))}
+      action={action}
       labels={labels}
       timeZone="America/New_York"
       depthUnit={depthUnit}
@@ -138,7 +141,7 @@ describe("the executed-dive record is collapsed", () => {
     // contributes nothing to print.
     const form = container.querySelector("form");
     expect(form).not.toBeNull();
-    expect(disclosure?.contains(form as Node)).toBe(true);
+    expect(disclosure?.contains(instance(form, Node))).toBe(true);
   });
 
   it("opens itself when a “Log this dive” link lands on its hash", () => {
@@ -313,6 +316,17 @@ describe("the executed-dive record is collapsed", () => {
     );
   });
 
+  it("keeps what the divemaster typed when the save is refused", async () => {
+    const refuse = vi.fn(async () => ({ status: "error" as const, reason: "invalid" as const }));
+    renderLog("Dive 1", [], true, "meters", false, "", false, refuse);
+    await userEvent.type(screen.getByLabelText("Visibility (optional)"), "20 m");
+    await userEvent.type(screen.getByLabelText("Current (optional)"), "Strong");
+    await userEvent.click(screen.getByRole("button", { name: labels.save }));
+    expect(await screen.findByText(labels.refusals.invalid)).toBeInTheDocument();
+    expect(screen.getByLabelText("Visibility (optional)")).toHaveValue("20 m");
+    expect(screen.getByLabelText("Current (optional)")).toHaveValue("Strong");
+  });
+
   it("renders only the dive the crew is standing at", () => {
     renderLog("Dive 1 — not recorded yet");
     // One checkpoint, one dive: `after_dive_1` shows dive 1 and nothing else.
@@ -437,7 +451,7 @@ describe("recorded depth evidence", () => {
       actualSite: null,
     };
     const { container } = renderLog("Dive 1", [row], true, unit);
-    return container.querySelector("form") as HTMLFormElement;
+    return instance(container.querySelector("form"), HTMLFormElement);
   }
 
   it.each([
@@ -448,7 +462,7 @@ describe("recorded depth evidence", () => {
     async (meters, unit, shown) => {
       const form = depthForm(meters, unit);
       const depth = screen.getByLabelText("Maximum depth (m) (optional)");
-      expect((depth as HTMLInputElement).value).toBe(shown);
+      expect(instance(depth, HTMLInputElement).value).toBe(shown);
       await userEvent.type(screen.getByLabelText("Visibility (optional)"), "Clear");
       const posted = new FormData(form);
       expect(posted.get("maxDepthMeters")).toBe(String(meters));
@@ -470,7 +484,7 @@ describe("recorded depth evidence", () => {
   it("honors an intentional edit to the same displayed tenth", async () => {
     const form = depthForm(20.44, "meters");
     const depth = screen.getByLabelText("Maximum depth (m) (optional)");
-    expect((depth as HTMLInputElement).value).toBe("20.4");
+    expect(instance(depth, HTMLInputElement).value).toBe("20.4");
     expect(new FormData(form).get("maxDepthMeters")).toBe("20.44");
     await userEvent.clear(depth);
     await userEvent.type(depth, "20.4");
@@ -520,7 +534,7 @@ it("keeps the shown unit with an open edit across a preference refresh", async (
   );
   const field = screen.getByLabelText("Maximum depth (feet) (optional)");
   await userEvent.type(field, "60");
-  const data = new FormData(view.container.querySelector("form") as HTMLFormElement);
+  const data = new FormData(instance(view.container.querySelector("form"), HTMLFormElement));
   expect(data.get("depthUnit")).toBe("feet");
   expect(data.get("maxDepthMeters")).toBe("60");
   expect(field.getAttribute("max")).toBe("984");

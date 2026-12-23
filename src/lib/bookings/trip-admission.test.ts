@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type {
-  DiveSpecialty,
-  NitroxCertification,
-  SpecialtyCertification,
-  TripRequirement,
-  WaiverRecord,
-} from "@/db/schema";
+import type { DiveSpecialty, NitroxCertification, SpecialtyCertification } from "@/db/schema";
 import {
   type CertificationLevel,
   calculateReadiness,
@@ -19,7 +13,9 @@ import {
 } from "@/lib/waivers/waivers";
 import { certification, evidence, requirement, site } from "@/test/admission-evidence";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
+import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   decideTripAdmission,
   type SelfDeclaration,
@@ -31,17 +27,15 @@ const diverAdmission = (
 ) => decideTripAdmission({ ...input, participantType: "diver" });
 
 function specialtyCard(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
-  return {
+  return aSpecialtyCertification({
     specialty: "deep",
     status: "verified",
-    importedAt: null,
-    reviewedAt: null,
     ...overrides,
-  } as SpecialtyCertification;
+  });
 }
 
 function nitroxCard(overrides: Partial<NitroxCertification> = {}): NitroxCertification {
-  return { status: "verified", ...overrides } as NitroxCertification;
+  return aNitroxCertification({ status: "verified", ...overrides });
 }
 
 /** The common shape: a trip that demands Advanced Open Water and nothing else. */
@@ -417,7 +411,7 @@ describe("decideTripAdmission — a trip that visits several sites", () => {
   /** Two sites folded into one gate, exactly as `combineSiteRequirements` does. */
   const twoSites: SiteCertRequirement = {
     minimumCertificationLevel: "advanced_open_water",
-    requiredSpecialties: ["deep", "night"] as DiveSpecialty[],
+    requiredSpecialties: ["deep", "night"],
     requiresNitrox: false,
   };
 
@@ -510,7 +504,7 @@ describe("decideTripAdmission — a course session is admitted on the course's o
    */
   const trainingSite: SiteCertRequirement = {
     minimumCertificationLevel: "advanced_open_water",
-    requiredSpecialties: ["deep"] as DiveSpecialty[],
+    requiredSpecialties: ["deep"],
     requiresNitrox: false,
   };
 
@@ -706,11 +700,11 @@ describe("admission is monotone with respect to readiness", () => {
               const readiness = calculateReadiness({
                 participantType: "diver",
                 timezone: "UTC",
-                requirement: {
+                requirement: aTripRequirement({
                   ...source,
                   requiresWaiver: false,
                   requiresPayment: false,
-                } as TripRequirement,
+                }),
                 siteRequirement: null,
                 waiver: null,
                 certifications: held.certifications,
@@ -840,12 +834,12 @@ describe("decideTripAdmission — a release that lapses before the departure", (
       }),
     ).toEqual({ admitted: true });
 
-    const release = {
+    const release = aWaiverRecord({
       status: "completed",
       signedAt,
       completedAt: signedAt,
       supersededAt: null,
-    } as WaiverRecord;
+    });
     const readinessAt = (now: Date) => {
       const resolution = {
         bookingWaiver: release,
@@ -855,7 +849,7 @@ describe("decideTripAdmission — a release that lapses before the departure", (
       return calculateReadiness({
         participantType: "diver",
         timezone: "UTC",
-        requirement: { ...source, requiresWaiver: true, requiresPayment: false } as TripRequirement,
+        requirement: aTripRequirement({ ...source, requiresWaiver: true, requiresPayment: false }),
         siteRequirement: null,
         waiver: effectiveWaiverForBooking({
           ...resolution,

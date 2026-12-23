@@ -1,9 +1,11 @@
 // @vitest-environment node
+
 import { describe, expect, it } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { getShopBySlug } from "@/db/shop-setup/shops";
 import { readFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
-import { fileScopedShopContext, type TestShop } from "@/test/db";
+import { fileScopedShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
 import { staffSession } from "@/test/staff-session";
 
@@ -12,7 +14,8 @@ import { bindFormDraft } from "./form-draft-props";
 const ctx = fileScopedShopContext();
 
 async function signInWith(identity: DiveDaySession) {
-  const shop = { id: identity.user.shopId, slug: identity.user.shopSlug } as TestShop;
+  const shop = await getShopBySlug(ctx.db, identity.user.shopSlug);
+  if (!shop) throw new Error("the signed-in shop is missing");
   const { session } = await signInAsPerson(identity.user.personId, { db: ctx.db, shop });
   session.user.sessionId = identity.user.sessionId;
 }

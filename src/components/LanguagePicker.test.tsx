@@ -7,6 +7,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MENU_PANEL, MENU_TICK_GUTTER } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
+import { instance } from "@/test/narrow";
 import { LanguagePicker } from "./LanguagePicker";
 
 afterEach(() => {
@@ -32,7 +33,7 @@ function openPicker(inHeader = false) {
   );
   render(inHeader ? <header>{picker}</header> : picker);
   const trigger = screen.getByRole("button", { name: "Change language" });
-  return userEvent.click(trigger).then(() => trigger.nextElementSibling as HTMLElement);
+  return userEvent.click(trigger).then(() => instance(trigger.nextElementSibling, HTMLElement));
 }
 
 const horizontalPadding = (element: Element) =>
@@ -134,7 +135,7 @@ describe("LanguagePicker — the open panel", () => {
     const ticks = panel.querySelectorAll("svg");
     expect(ticks).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Español" })).toContainElement(
-      ticks[0] as unknown as HTMLElement,
+      instance(ticks[0], SVGElement),
     );
   });
 });

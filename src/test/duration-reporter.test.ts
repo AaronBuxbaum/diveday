@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TestModule, Vitest } from "vitest/node";
 import {
   DURATIONS_LOG_MARKER as MERGE_MARKER,
   parseDurationsInput,
@@ -90,12 +89,11 @@ it("records mode/source/cache/phase metadata alongside the compatible duration m
     const reporter = new DurationReporter();
     reporter.onInit({
       config: { coverage: { enabled: true }, shard: { index: 2, count: 4 } },
-    } as unknown as Vitest);
+    });
     reporter.onTestRunEnd([
       {
         moduleId: path.join(root, "a.test.ts"),
         project: { config: { root } },
-        state: () => "passed",
         diagnostic: () => ({
           environmentSetupDuration: 1,
           prepareDuration: 2,
@@ -104,7 +102,7 @@ it("records mode/source/cache/phase metadata alongside the compatible duration m
           duration: 5,
         }),
       },
-    ] as unknown as TestModule[]);
+    ]);
     const artifact = JSON.parse(readFileSync(path.join(root, "durations.json"), "utf8"));
     expect(artifact).toMatchObject({
       version: 2,

@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addDiverFormPath,
@@ -82,8 +83,7 @@ for (const width of [390, 1280]) {
       request,
     }) => {
       const seeded = await seedFacts(request, ["troublePanels", "mixedBoat"]);
-      const { mixedBoat } = seeded as { mixedBoat?: { tripId: string } };
-      if (!mixedBoat) throw new Error("The mixed departure is missing");
+      const mixedBoat = factValue(seeded, "mixedBoat");
       await page.goto(`/shop/blue-mantis/trips/${mixedBoat.tripId}/manifest`);
       await openDeckDetails(page);
       const strip = page.getByRole("region", { name: /Since you looked at/ });

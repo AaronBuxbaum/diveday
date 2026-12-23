@@ -1,22 +1,11 @@
-import {
-  and,
-  count,
-  eq,
-  getTableColumns,
-  gt,
-  inArray,
-  isNull,
-  lte,
-  notInArray,
-  sql,
-} from "drizzle-orm";
-import { departureMayBeAtSea } from "@/db/boarding/aboard-at-sea";
-import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
+import { and, count, eq, getTableColumns, gt, inArray, isNull, lte, notInArray } from "drizzle-orm";
+import { departuresMayBeAtSea } from "@/db/boarding/aboard-at-sea";
+import { tripRequirementsFor } from "@/db/boarding/readiness";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { countWhere } from "@/db/platform/sql-values";
 import { bookings, includingDeleted, trips, tripsWithDeleted } from "@/db/schema";
 import {
-  BLOWOUT_MAX_OFFERS,
   BLOWOUT_OFFER_HORIZON_DAYS,
   type BlowoutDiverContext,
   compareBlowoutOffers,
@@ -38,8 +27,7 @@ async function offerRows(
       trip: getTableColumns(tripsWithDeleted),
       sellableCapacity: tripSellableSeatsSql(tripsWithDeleted),
       activeBookings: count(bookings.id),
-      activeDivers:
-        sql<number>`count(*) filter (where ${bookings.participantType} = 'diver')`.mapWith(Number),
+      activeDivers: countWhere(eq(bookings.participantType, "diver")),
       started: rollCallStartedOn(tripsWithDeleted.id),
     })
     .from(tripsWithDeleted)
@@ -127,32 +115,28 @@ export async function listNonBoatOfferOptions(
   excluded: readonly string[] = [],
 ): Promise<NonBoatOfferOption[]> {
   const rows = await offerRows(db, shopId, now, excluded);
-  const options: NonBoatOfferOption[] = [];
-  for (const row of rows) {
-    if (
-      row.trip.courseId ||
-      (row.trip.diveMode !== "shore" && row.trip.diveMode !== "pool") ||
-      row.activeBookings >= row.sellableCapacity ||
-      departureUnderway({ startsAt: row.trip.startsAt, rollCallStarted: Boolean(row.started) }, now)
-    )
-      continue;
-    if (
-      await departureMayBeAtSea(db, {
-        shopId,
-        tripId: row.trip.id,
-        startsAt: row.trip.startsAt,
-        now,
-      })
-    )
-      continue;
-    options.push({
-      id: row.trip.id,
-      title: row.trip.title,
-      startsAt: row.trip.startsAt,
-      diveMode: row.trip.diveMode,
-      available: row.sellableCapacity - row.activeBookings,
-    });
-  }
+  const open = rows.flatMap(({ trip, started, sellableCapacity, activeBookings }) =>
+    trip.courseId ||
+    (trip.diveMode !== "shore" && trip.diveMode !== "pool") ||
+    activeBookings >= sellableCapacity ||
+    departureUnderway({ startsAt: trip.startsAt, rollCallStarted: started }, now)
+      ? []
+      : [
+          {
+            id: trip.id,
+            title: trip.title,
+            startsAt: trip.startsAt,
+            diveMode: trip.diveMode,
+            available: sellableCapacity - activeBookings,
+          },
+        ],
+  );
+  const atSea = await departuresMayBeAtSea(db, {
+    shopId,
+    departures: open.map(({ id, startsAt }) => ({ tripId: id, startsAt })),
+    now,
+  });
+  const options = open.filter((option) => !atSea.has(option.id));
   return options.sort(
     (a, b) =>
       a.startsAt.getTime() - b.startsAt.getTime() ||
@@ -161,7 +145,7 @@ export async function listNonBoatOfferOptions(
   );
 }
 
-/** Live resources/requirements per recipient; lazy admission reads stop after the existing three-offer cap. */
+/** Live resources/requirements per recipient, one read of each for every candidate departure. */
 export async function currentBlowoutOffers(
   db: DbExecutor,
   input: {
@@ -175,49 +159,50 @@ export async function currentBlowoutOffers(
 ) {
   const rows = await offerRows(db, input.shopId, input.now, [input.tripId, ...input.alsoCalled]);
   rows.sort((a, b) => compareBlowoutOffers(a.trip, b.trip, input.preferredTripIds));
-  const offers: { id: string; title: string; startsAt: Date }[] = [];
-  for (const row of rows) {
-    if (
-      row.trip.courseId ||
-      departureUnderway(
-        { startsAt: row.trip.startsAt, rollCallStarted: Boolean(row.started) },
-        input.now,
-      )
-    )
-      continue;
-    if (
-      await departureMayBeAtSea(db, {
+  const open = rows.filter(
+    (row) =>
+      !row.trip.courseId &&
+      !departureUnderway({ startsAt: row.trip.startsAt, rollCallStarted: row.started }, input.now),
+  );
+  const [atSea, requirements] = await queryAll(db, [
+    () =>
+      departuresMayBeAtSea(db, {
         shopId: input.shopId,
-        tripId: row.trip.id,
-        startsAt: row.trip.startsAt,
+        departures: open.map(({ trip }) => ({ tripId: trip.id, startsAt: trip.startsAt })),
         now: input.now,
-      })
-    )
-      continue;
-    const [requirement, siteRequirement] = await queryAll(db, [
-      () => getTripRequirements(db, input.shopId, row.trip.id),
-      () => getTripSiteRequirement(db, input.shopId, row.trip.id),
-    ]);
-    const candidate = {
-      ...row.trip,
-      capacity: row.sellableCapacity,
-      activeBookings: row.activeBookings,
-      activeDivers: row.activeDivers,
-      courseSession: Boolean(row.trip.courseId),
-      requirement,
-      siteRequirement,
-    };
-    if (
-      !qualifyingAlternatives({
-        cancelledTripId: input.tripId,
-        now: input.now,
-        candidates: [candidate],
-        diver: input.diver,
-      }).length
-    )
-      continue;
-    offers.push({ id: row.trip.id, title: row.trip.title, startsAt: row.trip.startsAt });
-    if (offers.length >= BLOWOUT_MAX_OFFERS) break;
-  }
-  return offers;
+      }),
+    () =>
+      tripRequirementsFor(
+        db,
+        input.shopId,
+        open.map(({ trip }) => trip.id),
+      ),
+  ]);
+  const candidates = open.flatMap(({ trip, sellableCapacity, activeBookings, activeDivers }) =>
+    atSea.has(trip.id)
+      ? []
+      : [
+          {
+            ...trip,
+            capacity: sellableCapacity,
+            activeBookings,
+            activeDivers,
+            courseSession: false,
+            requirement: requirements.own.get(trip.id) ?? null,
+            siteRequirement: requirements.site.get(trip.id) ?? null,
+          },
+        ],
+  );
+  const offered = new Set(
+    qualifyingAlternatives({
+      cancelledTripId: input.tripId,
+      now: input.now,
+      candidates,
+      diver: input.diver,
+      preferredTripIds: input.preferredTripIds,
+    }),
+  );
+  return candidates
+    .filter(({ id }) => offered.has(id))
+    .map(({ id, title, startsAt }) => ({ id, title, startsAt }));
 }

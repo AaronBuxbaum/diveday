@@ -5,12 +5,15 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INSET_NOTE_BOX, INSET_NOTE_CLASS } from "@/components/ui/card";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { aStaffMember } from "@/test/staff-member";
 import { CrewSection, type CrewSectionCopy } from "./CrewSection";
 import type { StaffList } from "./types";
 
 afterEach(cleanup);
+
+const NO_STAFF: StaffList = [];
 
 /**
  * The shop's own target ratio (ADR 20260820-shop-divemaster-ratio) is advice, and advice that is
@@ -19,7 +22,7 @@ afterEach(cleanup);
 describe("the shop's divemaster target", () => {
   const props = {
     tripId: "trip-1",
-    staff: [] as StaffList,
+    staff: NO_STAFF,
     crewIds: [],
     crewRoles: {},
     onShiftIds: null,
@@ -71,7 +74,7 @@ describe("the shop's divemaster target", () => {
 describe("a rating that lapses before the departure", () => {
   const props = {
     tripId: "trip-1",
-    staff: [] as StaffList,
+    staff: NO_STAFF,
     crewIds: [],
     crewRoles: {},
     onShiftIds: null,
@@ -281,14 +284,15 @@ describe("CrewSection per-trip role picker", () => {
     const { rerender } = render(section(null));
 
     const picker = screen.getByLabelText("Job Keiko Tanaka is doing on this trip");
-    expect((picker as HTMLSelectElement).value).toBe("");
+    expect(instance(picker, HTMLSelectElement).value).toBe("");
     await userEvent.selectOptions(picker, "captain");
     expect(calls).toEqual([{ personId: "staff-1", operation: "assign", tripRole: "captain" }]);
 
     resolveAction({ ok: true });
     rerender(section("captain"));
     expect(
-      (screen.getByLabelText("Job Keiko Tanaka is doing on this trip") as HTMLSelectElement).value,
+      instance(screen.getByLabelText("Job Keiko Tanaka is doing on this trip"), HTMLSelectElement)
+        .value,
     ).toBe("captain");
   });
 
@@ -316,7 +320,8 @@ describe("CrewSection per-trip role picker", () => {
     // leave the screen claiming a job the server did not accept.
     await screen.findByRole("alert");
     expect(
-      (screen.getByLabelText("Job Keiko Tanaka is doing on this trip") as HTMLSelectElement).value,
+      instance(screen.getByLabelText("Job Keiko Tanaka is doing on this trip"), HTMLSelectElement)
+        .value,
     ).toBe("captain");
   });
 });
@@ -546,7 +551,7 @@ describe("the way out to the week's shifts", () => {
     render(
       <CrewSection
         tripId="trip-1"
-        staff={[] as StaffList}
+        staff={NO_STAFF}
         crewIds={[]}
         crewRoles={{}}
         onShiftIds={null}

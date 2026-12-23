@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFound } from "@/test/harness";
 import { staffPage } from "./declare-staff-page";
 
-const calls = vi.hoisted(() => ({ order: [] as string[] }));
+const calls = vi.hoisted((): { order: string[] } => ({ order: [] }));
 
 vi.mock("@/features/accounts/session", () => ({
   requireShopSurface: vi.fn(async (shopSlug: string, options: unknown) => {

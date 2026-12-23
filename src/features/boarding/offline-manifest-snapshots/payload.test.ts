@@ -1,4 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import type { AppDb } from "@/db/client";
+import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import "@/test/fake-i18n-request";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 
@@ -13,17 +16,19 @@ const { getShopOfflineErasureEpoch } = await import("@/db/shop-setup/shops");
 const { getTripManifests } = await import("@/db/boarding/manifests");
 const { nextOfflineManifestSnapshotWithWindows } = await import("./store");
 const { buildOfflineManifestCopies } = await import("./payload");
-const db = {
-  transaction: async (work: (tx: unknown) => unknown) => work({}),
-} as unknown as Parameters<typeof buildOfflineManifestCopies>[0];
-const shop = {
+const transaction = async (work: (tx: AppDb) => unknown) => work(EMPTY_DB);
+const db = new Proxy(EMPTY_DB, {
+  get: (target, property) =>
+    property === "transaction" ? transaction : Reflect.get(target, property),
+});
+const shop = aShop({
   id: "shop-1",
   slug: "owned-shop",
   name: "Owned shop",
   timezone: "America/New_York",
   defaultLocale: "en-US",
   emergencyReference: EMPTY_EMERGENCY_REFERENCE,
-} as Parameters<typeof buildOfflineManifestCopies>[1];
+});
 beforeEach(() => {
   vi.mocked(getShopOfflineErasureEpoch).mockResolvedValue(0);
   vi.mocked(nextOfflineManifestSnapshotWithWindows).mockResolvedValue({

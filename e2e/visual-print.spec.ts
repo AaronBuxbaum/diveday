@@ -78,9 +78,7 @@ test.describe("print", () => {
         page.url().includes("/ready/") &&
         request.resourceType() === "image" &&
         request.url().startsWith("https://server.arcgisonline.com/") &&
-        !MAP_REACHABILITY_PROBES.includes(
-          request.url() as (typeof MAP_REACHABILITY_PROBES)[number],
-        ),
+        !MAP_REACHABILITY_PROBES.some((probe) => probe === request.url()),
     );
     await bookASeatAndOpenThread(page, "Print Map Diver", "print-map@example.com");
     const map = page.getByRole("region", { name: /^Map of / });

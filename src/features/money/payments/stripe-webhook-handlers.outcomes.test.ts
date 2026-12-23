@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DbExecutor } from "@/db/client";
 import {
   markCheckoutExpiredBySessionId,
   markCheckoutPaymentFailedBySessionId,
@@ -11,6 +10,7 @@ import { dispatchIntegrationsAfterResponse } from "@/features/shop-setup/integra
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { fromStripeAmount } from "@/lib/money/payments/stripe-amounts";
 import { anOrder } from "@/test/diver-money";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { aBookingCheckout, aShopStripeAccount } from "@/test/stripe-money";
 import { applyPayoutEvent } from "./payout-event";
 import {
@@ -47,7 +47,7 @@ vi.mock("./stripe-events", async (importOriginal) => ({
   settleCheckoutPaid: vi.fn(),
 }));
 
-const DB = {} as DbExecutor;
+const DB = SENTINEL_DB;
 const OCCURRED_AT = new Date("2026-09-01T12:00:00Z");
 const SOURCE_LOOKUP: PaymentSourceLookup = {
   findSource: async () => {

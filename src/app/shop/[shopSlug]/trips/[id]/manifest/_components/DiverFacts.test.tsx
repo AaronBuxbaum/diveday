@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { aMedicalWaiverMark } from "@/test/manifest";
 import { DiverFacts } from "./DiverFacts";
-import { diver, renderList, renderOnDeck, t } from "./diver-roll-call-test-fixtures";
+import { diver, renderList, renderOnDeck, t } from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 
@@ -81,7 +80,7 @@ describe("an unanswered referral's warning", () => {
               personId: "p-referred",
               at: new Date("2026-08-10T12:00:00.000Z"),
             },
-          } as TripManifest["divers"][number]["medicalWaiver"],
+          },
         }),
       ],
     });

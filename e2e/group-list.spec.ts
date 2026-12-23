@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 
@@ -28,9 +29,10 @@ test("a leader gets two divers ready and sends the boat their list", async ({ pa
   await page.getByRole("button", { name: copy("groupList.start.submit") }).click();
   await expect(page.getByRole("heading", { name: copy("groupList.sent.title") })).toBeVisible();
 
-  const {
-    groupListLinks: { joinPath, leaderPath },
-  } = await seedFacts(request, [{ name: "groupListLinks", leaderEmail }]);
+  const { joinPath, leaderPath } = factValue(
+    await seedFacts(request, [{ name: "groupListLinks", leaderEmail }]),
+    "groupListLinks",
+  );
 
   // The first diver answers everything the boat asks.
   await page.goto(joinPath);
@@ -70,9 +72,10 @@ test("a leader gets two divers ready and sends the boat their list", async ({ pa
   await expect(page.getByText(copy("groupList.leader.done.sent"))).toBeVisible();
 
   // The boat's link shows both divers, prints, and downloads.
-  const {
-    groupListLinks: { boatPath },
-  } = await seedFacts(request, [{ name: "groupListLinks", leaderEmail }]);
+  const { boatPath } = factValue(
+    await seedFacts(request, [{ name: "groupListLinks", leaderEmail }]),
+    "groupListLinks",
+  );
   await page.goto(boatPath);
   await expect(page.getByTestId("boat-diver-row")).toHaveCount(2);
   await expect(page.getByRole("rowheader", { name: "Ana Ruiz" })).toBeVisible();
@@ -90,11 +93,12 @@ test("a leader gets two divers ready and sends the boat their list", async ({ pa
 });
 
 test("a boat's link after its trip shows the dead-link card", async ({ page, request }) => {
-  const {
-    groupListScene: { boatPath },
-  } = await seedFacts(request, [
-    { name: "groupListScene", leaderEmail: `old.${Date.now()}@example.com`, daysOut: -20 },
-  ]);
+  const { boatPath } = factValue(
+    await seedFacts(request, [
+      { name: "groupListScene", leaderEmail: `old.${Date.now()}@example.com`, daysOut: -20 },
+    ]),
+    "groupListScene",
+  );
   await page.goto(boatPath);
   await expect(page.getByRole("heading", { name: copy("common.deadLinkHeading") })).toBeVisible();
   expect((await request.get(`${boatPath}/csv`)).status()).toBe(404);

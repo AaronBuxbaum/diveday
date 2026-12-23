@@ -11,6 +11,7 @@ import {
   FormStatus,
   textareaClassFor,
 } from "@/components/ui/form";
+import type { SeatDiverRefusal } from "@/features/bookings/seat-diver";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { PasteListState } from "../paste-list-actions";
 
@@ -18,7 +19,7 @@ import type { PasteListState } from "../paste-list-actions";
 type PasteRefusalWord = "full" | "already" | "cards" | "course" | "busy" | "unavailable";
 
 /** Every refusal a seat can come back with, as the short word its row shows. */
-const REFUSAL_WORD: Record<string, PasteRefusalWord> = {
+const REFUSAL_WORD: Record<SeatDiverRefusal | "busy", PasteRefusalWord> = {
   trip_full: "full",
   divers_full: "full",
   date_request_party_full: "full",
@@ -29,6 +30,12 @@ const REFUSAL_WORD: Record<string, PasteRefusalWord> = {
   course_ratio_full: "course",
   course_min_age: "course",
   busy: "busy",
+  trip_unavailable: "unavailable",
+  participant_type_unavailable: "unavailable",
+  person_not_found: "unavailable",
+  date_request_offer_unavailable: "unavailable",
+  date_request_departure_conflict: "unavailable",
+  unavailable: "unavailable",
 };
 
 /** The page's address with the add band closed (`?add=1` off), the guest list refetched. */
@@ -122,9 +129,7 @@ function PasteListRound({
                     {" · "}
                     {outcome.ok
                       ? null
-                      : t(
-                          `trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason] ?? "unavailable"}`,
-                        )}
+                      : t(`trips.pasteList.refusal.${REFUSAL_WORD[outcome.reason]}`)}
                   </span>
                 </li>
               ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useId, useReducer, useRef, useState, useTransition } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { useDebouncedCall } from "@/components/use-debounced-call";
@@ -11,6 +11,7 @@ import {
   type PlaceSuggestion,
   type ShopAddressFields,
 } from "@/lib/shop-setup/address-lookup";
+import { addressSuggestionsReducer } from "./address-suggestions";
 import { saveAddressAction, suggestAddressAction } from "./shop-actions";
 
 /** How long to wait after the last keystroke before spending a billed request. */
@@ -73,9 +74,9 @@ export function AddressSearch({
   // The saved address, held locally so the picked one is on screen during the round-trip.
   const [address, setAddress] = useState(initial);
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
-  const [status, setStatus] = useState<"idle" | "none" | "failed" | "resting">("idle");
-  const [active, setActive] = useState(-1);
+  const [list, changeList] = useReducer(addressSuggestionsReducer, { at: "idle" });
+  const suggestions = list.at === "open" ? list.suggestions : [];
+  const active = list.at === "open" ? list.active : null;
   const [isPending, startTransition] = useTransition();
   // *Which* control started the save, for the Remove button's own label.
   const [savingKind, setSavingKind] = useState<"picking" | "removing">("picking");
@@ -109,8 +110,7 @@ export function AddressSearch({
       // query has cleared it.
       requestSeq.current += 1;
       if (lastSuccessfulLookup.current?.query !== lastSent.current) lastSent.current = null;
-      setSuggestions([]);
-      setStatus("idle");
+      changeList({ type: "closed" });
       return;
     }
     const normalizedQuery = value.trim();
@@ -118,9 +118,8 @@ export function AddressSearch({
     if (normalizedQuery === lastSent.current) {
       const cached = lastSuccessfulLookup.current;
       if (cached?.query === normalizedQuery) {
-        setSuggestions(cached.suggestions);
-        setStatus(cached.suggestions.length === 0 ? "none" : "idle");
-        setActive(-1);
+        const { suggestions: found } = cached;
+        changeList({ type: "answered", result: { status: "ok", suggestions: found } });
       }
       return;
     }
@@ -131,26 +130,11 @@ export function AddressSearch({
       if (seq !== requestSeq.current) return;
       if (result.status === "ok") {
         lastSuccessfulLookup.current = { query: normalizedQuery, suggestions: result.suggestions };
-        setSuggestions(result.suggestions);
-        setStatus(result.suggestions.length === 0 ? "none" : "idle");
-      } else if (result.status === "rate_limited") {
-        // Temporary and self-healing, so it gets its own sentence — reported as "failed" it read as
-        // permanent breakage, and the staffer stopped trying rather than waiting.
-        setSuggestions([]);
-        setStatus("resting");
+      } else if (result.status !== "too_short") {
         // Nothing was learned about this query, so let it be asked again.
         lastSent.current = null;
-      } else if (result.status === "failed" || result.status === "not_configured") {
-        // Both read the same to a staffer mid-errand: the lookup is not going
-        // to help right now, and nothing they had is lost.
-        setSuggestions([]);
-        setStatus("failed");
-        lastSent.current = null;
-      } else {
-        setSuggestions([]);
-        setStatus("idle");
       }
-      setActive(-1);
+      changeList({ type: "answered", result });
     });
   }
 
@@ -164,9 +148,7 @@ export function AddressSearch({
   function commit(next: ShopAddressFields, kind: "picking" | "removing") {
     setAddress(next);
     setQuery("");
-    setSuggestions([]);
-    setStatus("idle");
-    setActive(-1);
+    changeList({ type: "closed" });
     // Cancel a debounce still in flight: a lookup landing after the save would
     // reopen the list under an address that is already stored.
     lookup.cancel();
@@ -185,18 +167,17 @@ export function AddressSearch({
     if (suggestions.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((index) => (index + 1) % suggestions.length);
+      changeList({ type: "stepped", by: 1 });
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActive((index) => (index > 0 ? index - 1 : suggestions.length - 1));
-    } else if (event.key === "Enter" && active >= 0) {
+      changeList({ type: "stepped", by: -1 });
+    } else if (event.key === "Enter" && active !== null) {
       // Only when a row is highlighted — otherwise Enter belongs to the page.
       event.preventDefault();
       const highlighted = suggestions[active];
       if (highlighted) commit(highlighted.address, "picking");
     } else if (event.key === "Escape") {
-      setSuggestions([]);
-      setActive(-1);
+      changeList({ type: "closed" });
     }
   }
 
@@ -206,11 +187,11 @@ export function AddressSearch({
       ? t("words.busy.saving")
       : isPending
         ? t("settings.main.address.searching")
-        : status === "none"
+        : list.at === "none"
           ? t("settings.main.address.noMatches")
-          : status === "resting"
+          : list.at === "resting"
             ? t("settings.main.address.lookupResting")
-            : status === "failed"
+            : list.at === "failed"
               ? t("settings.main.address.lookupFailed")
               : "";
 
@@ -235,7 +216,7 @@ export function AddressSearch({
                   aria-expanded={suggestions.length > 0}
                   aria-controls={listId}
                   aria-autocomplete="list"
-                  aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+                  aria-activedescendant={active !== null ? optionId(active) : undefined}
                   autoComplete="off"
                   maxLength={MAX_ADDRESS_QUERY_LENGTH}
                   value={query}
@@ -269,7 +250,7 @@ export function AddressSearch({
                           event.preventDefault();
                           commit(suggestion.address, "picking");
                         }}
-                        onMouseEnter={() => setActive(index)}
+                        onMouseEnter={() => changeList({ type: "pointed", index })}
                         className={`block w-full px-3 py-2 text-start text-sm ${
                           index === active ? "bg-surface-sunken" : ""
                         }`}

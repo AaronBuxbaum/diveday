@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { SiteLibraryGroup } from "@/db/sites/dive-sites";
 import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aDiveSite } from "@/test/dive-briefing";
 import { SiteLibraryLedger } from "./SiteLibraryLedger";
 
 afterEach(cleanup);
@@ -18,24 +19,7 @@ type Site = SiteLibraryGroup["sites"][number];
  * briefing nobody has finished.
  */
 function site(overrides: Partial<Site> = {}): Site {
-  return {
-    id: "site-1",
-    shopId: "shop-1",
-    name: "Molasses Reef",
-    difficultyLevel: null,
-    locationName: "Key Largo",
-    depthRange: null,
-    depthMinMeters: null,
-    maxDepthMeters: null,
-    currentNote: null,
-    fitTone: null,
-    minimumCertificationLevel: null,
-    requiredSpecialties: [],
-    requiresNitrox: false,
-    sourceTemplateId: null,
-    sourceTemplateVersion: null,
-    ...overrides,
-  } as Site;
+  return aDiveSite({ name: "Molasses Reef", locationName: "Key Largo", ...overrides });
 }
 
 /** One group, the shape `groupSiteLibrary` hands the ledger. */

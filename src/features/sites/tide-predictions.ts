@@ -59,18 +59,16 @@ function cacheFor(fetcher: Fetcher) {
  */
 function parsePrediction(row: unknown): TidePrediction | null {
   if (!isRecord(row)) return null;
-  const { t, v, type } = row;
+  const { t, type } = row;
   if (typeof t !== "string" || (type !== "H" && type !== "L")) return null;
   // Shape first: V8's legacy parser reads "garbage:00Z" as the year 2000 rather
   // than refusing it, so a malformed row would otherwise become a real turn.
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t)) return null;
   const at = new Date(`${t.replace(" ", "T")}:00Z`);
   if (!Number.isFinite(at.getTime())) return null;
-  const height = typeof v === "string" ? Number.parseFloat(v) : typeof v === "number" ? v : NaN;
   return {
     at,
     kind: type === "H" ? "high" : "low",
-    heightMeters: Number.isFinite(height) ? height : 0,
   };
 }
 
@@ -118,7 +116,7 @@ export function fixtureTidePredictions(beginDate: CalendarDate): TidePrediction[
   const end = start + PREDICTION_RANGE_HOURS * HOUR_MS;
   for (let at = start, index = 0; at < end; at += HALF_CYCLE_MS, index++) {
     const low = index % 2 === 0;
-    turns.push({ at: new Date(at), kind: low ? "low" : "high", heightMeters: low ? 0.1 : 0.7 });
+    turns.push({ at: new Date(at), kind: low ? "low" : "high" });
   }
   return turns;
 }

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
-import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { nowDate } from "@/lib/time/clock";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
@@ -36,12 +36,7 @@ it("requests and persists the server instant without changing raw queue time", a
   const stored = new Date(nowDate().getTime() + 3 * 60_000).toISOString();
   server.use(
     http.post("*/api/offline-manifests/sync", async ({ request }) => {
-      const body = (await request.json()) as {
-        includeStoredInstants: boolean;
-        includeCausalSnapshots: boolean;
-        refreshTripId: string;
-        events: OfflineRollCallEvent[];
-      };
+      const body = offlineSyncRequest(await request.json());
       expect(body.includeStoredInstants).toBe(true);
       expect(body.includeCausalSnapshots).toBe(true);
       expect(body.refreshTripId).toBe("trip-1");
@@ -91,7 +86,7 @@ it("keeps the explicitly selected meeting day when the accepted sync replaces th
   await selectOfflineRollCallDay("trip-1", 1);
   server.use(
     http.post("*/api/offline-manifests/sync", async ({ request }) => {
-      const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+      const body = offlineSyncRequest(await request.json());
       return HttpResponse.json(
         withRefreshedSyncFrame(
           copy,

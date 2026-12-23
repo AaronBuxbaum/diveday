@@ -15,13 +15,13 @@ import { recordFlySafeTold, sendFlySafeCorrections } from "./fly-safe-correction
  */
 
 /** A send door that throws on the n-th correction, as a database failure would. */
-function throwingOn(n: number) {
+function throwingOn(n: number): typeof sendNotification {
   let calls = 0;
-  return (async (...args: Parameters<typeof sendNotification>) => {
+  return async (...args) => {
     calls += 1;
     if (calls === n) throw new Error("database went away");
     return sendNotification(...args);
-  }) as typeof sendNotification;
+  };
 }
 
 const ctx = fileScopedShopContext();

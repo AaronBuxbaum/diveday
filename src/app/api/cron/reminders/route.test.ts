@@ -18,6 +18,7 @@ import { retryPendingMediaDeletions } from "@/db/platform/media-deletions";
 import { reapExpiredDemoShops } from "@/db/seed";
 import { cleanupPrivatePersonPhotos } from "@/features/people/person-photo";
 import { retryPendingProcessorErasures } from "@/features/records/processor-erasure";
+import { record, text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -33,7 +34,7 @@ function cronRequest(authorization?: string) {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 beforeEach(() => {
@@ -166,7 +167,7 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
     vi.mocked(retryPendingMediaDeletions).mockRejectedValue(new Error("boom"));
 
     const response = await GET(cronRequest(`Bearer ${secret}`));
-    const body = (await response.json()) as Record<string, unknown>;
+    const body = record(await response.json());
 
     expect(response.status).toBe(200);
     expect(body.failedScans).toBe("mediaDeletions");
@@ -202,7 +203,7 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
     expect(Sentry.captureException).toHaveBeenCalledWith(failure, {
       tags: { cron_scan: "mediaDeletions" },
     });
-    expect(JSON.parse(vi.mocked(console.error).mock.calls[0]?.[0] as string)).toEqual(
+    expect(JSON.parse(text(vi.mocked(console.error).mock.calls[0]?.[0]))).toEqual(
       expect.objectContaining({ event: "cron_reminders.scan_failed", scan: "mediaDeletions" }),
     );
     expect(summaryLine()).toEqual(expect.objectContaining({ failedScans: "mediaDeletions" }));
@@ -214,7 +215,7 @@ describe("GET /api/cron/reminders — per-scan isolation", () => {
     await GET(cronRequest(`Bearer ${secret}`));
 
     expect(console.log).toHaveBeenCalledTimes(1);
-    const line = JSON.parse(vi.mocked(console.error).mock.calls[0]?.[0] as string);
+    const line = JSON.parse(text(vi.mocked(console.error).mock.calls[0]?.[0]));
     expect(line).toEqual(
       expect.objectContaining({
         event: "cron_reminders.scan_failed",

@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { capture, FLOW_TIMEOUT_MS, installVisualBuildGuard } from "./visual-harness";
 
@@ -16,7 +17,7 @@ test("light mode diver signs in, reads their profile and books on credit", async
   page,
   privateShop,
 }) => {
-  const fact = privateShop.values.signedInDiver as { token: string; email: string; tripId: string };
+  const fact = factValue(privateShop.values, "signedInDiver");
   await page.goto(`/s/${privateShop.slug}/sign-in`);
   await expect(page.getByRole("heading", { name: t("diverSignIn.title") })).toBeVisible();
   await capture(page, "diver-sign-in", "light");

@@ -7,14 +7,14 @@ it("authors a declared server frame without inventing order between opaque oppos
   const retained = snapshot();
   retained.erasureEpochToken = `4.8.${"a".repeat(43)}`;
   const frame = refreshedSyncFrame(retained, {
-    events: ["boarded", "not_boarded"].map((status, index) => ({
+    events: (["boarded", "not_boarded"] as const).map((status, index) => ({
       clientEventId: crypto.randomUUID(),
       snapshotId: retained.snapshotId,
       snapshotSavedAt: retained.savedAt,
       tripId: "trip-1",
       bookingId: "ready",
       checkpoint: "after_dive_1",
-      status: status as "boarded" | "not_boarded",
+      status,
       occurredAt: index === 0 ? "2026-07-20T14:10Z" : "2026-07-20T14:00Z",
       syncStatus: "pending",
     })),

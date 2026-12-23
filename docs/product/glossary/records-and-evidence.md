@@ -131,7 +131,11 @@
   inside the lookback window. It is said with weekday, date, time and zone, because it is read days
   ahead and from other zones. It answers a diver's seat only, and stays **silent** past
   no-decompression limits, with no scheduled end, or when the diver's next seat with the shop
-  starts before the time it would name (that boat's own page says the time). The **night-before
+  starts before the time it would name (that boat's own page says the time). A **held seat** names
+  no clock time, because nobody knows which other days its diver dives: it says the reminder's
+  hours-only sentence below with the repetitive 24 hours, whatever the plan, and stays silent on a
+  boat marked past no-decompression limits. An earlier marked boat cannot silence it, since reading
+  the matched diver's days would tell the link's holder about them. The **night-before
   reminder email** carries the same planned rule in **hours only**, never a clock time, because a
   late boat would make a time wrong (H-20261022-reminder-fly-safe-in): "Plan to fly no earlier than 24 hours after your last
   dive, and longer if you make decompression stops", only when this is the diver's last seat with

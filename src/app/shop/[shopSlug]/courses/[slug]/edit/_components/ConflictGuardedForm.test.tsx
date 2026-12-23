@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { ConflictGuardedForm } from "./ConflictGuardedForm";
 
 afterEach(cleanup);
@@ -38,7 +39,7 @@ describe("ConflictGuardedForm", () => {
     });
     fireEvent.click(screen.getByLabelText("Required form"));
     fireEvent.click(screen.getByLabelText("One day"));
-    const disabledNote = screen.getByLabelText("Disabled note") as HTMLInputElement;
+    const disabledNote = instance(screen.getByLabelText("Disabled note"), HTMLInputElement);
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
       disabledNote,
       "Typed disabled note",
@@ -53,15 +54,17 @@ describe("ConflictGuardedForm", () => {
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("This course changed elsewhere."),
     );
-    expect((screen.getByLabelText("FAQ question") as HTMLInputElement).value).toBe(
+    expect(instance(screen.getByLabelText("FAQ question"), HTMLInputElement).value).toBe(
       "Typed question",
     );
-    expect((screen.getByLabelText("FAQ answer") as HTMLInputElement).value).toBe("Typed answer");
-    expect((screen.getByLabelText("Required form") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("One day") as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("Two days") as HTMLInputElement).checked).toBe(false);
+    expect(instance(screen.getByLabelText("FAQ answer"), HTMLInputElement).value).toBe(
+      "Typed answer",
+    );
+    expect(instance(screen.getByLabelText("Required form"), HTMLInputElement).checked).toBe(true);
+    expect(instance(screen.getByLabelText("One day"), HTMLInputElement).checked).toBe(true);
+    expect(instance(screen.getByLabelText("Two days"), HTMLInputElement).checked).toBe(false);
     expect(disabledNote.value).toBe("Typed disabled note");
-    expect((screen.getByLabelText("Course photo") as HTMLInputElement).value).toBe("");
+    expect(instance(screen.getByLabelText("Course photo"), HTMLInputElement).value).toBe("");
     expect(action).toHaveBeenCalledTimes(1);
   });
 });

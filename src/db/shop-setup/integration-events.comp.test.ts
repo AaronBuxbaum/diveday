@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { createShopPromoCode } from "@/db/money/shop-promos";
@@ -83,7 +84,12 @@ async function settledCheckout(settledTotalCents: number, compPercent?: number) 
         eq(integrationEvents.eventType, "order.paid"),
       ),
     );
-  return event?.payload as { totalCents: number; lineItems: { unitAmountCents: number }[] };
+  return z
+    .object({
+      totalCents: z.number(),
+      lineItems: z.array(z.object({ unitAmountCents: z.number() })),
+    })
+    .parse(event?.payload);
 }
 
 describe("an online checkout's sale for the books", () => {

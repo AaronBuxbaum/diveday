@@ -95,7 +95,7 @@ describe("classifyDatabaseFailure", () => {
 
   it("stops walking a cause chain that points back at itself", () => {
     const looped = new Error("outer");
-    (looped as { cause?: unknown }).cause = looped;
+    looped.cause = looped;
     expect(classifyDatabaseFailure(looped)).toEqual({ alarming: true, code: "unknown" });
   });
 });

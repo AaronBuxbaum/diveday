@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { InfraStack } from "./infra-stack";
 
 /**
@@ -19,9 +20,9 @@ function template() {
 }
 
 describe("cron dispatcher", () => {
-  const { crons } = JSON.parse(readFileSync("config/crons.json", "utf8")) as {
-    crons: { path: string }[];
-  };
+  const { crons } = z
+    .looseObject({ crons: z.array(z.looseObject({ path: z.string() })) })
+    .parse(JSON.parse(readFileSync("config/crons.json", "utf8")));
 
   it("has one schedule per route, each calling the dispatcher with its path and no retry", () => {
     const t = template();
@@ -45,9 +46,7 @@ describe("cron dispatcher", () => {
 
   it("reads its own secret and never the app secret seed", () => {
     const text = JSON.stringify(template().toJSON());
-    const policies = Object.values(
-      template().findResources("AWS::IAM::Policy") as Record<string, unknown>,
-    )
+    const policies = Object.values(template().findResources("AWS::IAM::Policy"))
       .map((policy) => JSON.stringify(policy))
       .filter((policy) => policy.includes("CronDispatcherServiceRole"));
     expect(policies.length).toBeGreaterThan(0);

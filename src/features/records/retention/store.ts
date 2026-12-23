@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, or, SQL, sql } from "drizzle-o
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
+import { asText } from "@/db/platform/sql-values";
 import {
   accountPasskeyChallenges,
   accountSessions,
@@ -347,7 +348,9 @@ export const PRUNE_ARMS = {
   // The composite expression keeps a delete to one shop/week.
   shop_backup_delivery_claims: {
     from: shopBackupDeliveryClaims,
-    id: sql<string>`${shopBackupDeliveryClaims.shopId}::text || ':' || ${shopBackupDeliveryClaims.periodKey}`,
+    id: sql`${shopBackupDeliveryClaims.shopId}::text || ':' || ${shopBackupDeliveryClaims.periodKey}`.mapWith(
+      asText,
+    ),
     clock: sql`coalesce(${shopBackupDeliveryClaims.completedAt}, ${shopBackupDeliveryClaims.leaseUntil})`,
     extraWhere: or(
       isNotNull(shopBackupDeliveryClaims.completedAt),

@@ -2,15 +2,14 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aSeatReadiness } from "@/test/seat-readiness";
+import { entry, seatFacts } from "./roster.test-support";
 import { rowNotices } from "./roster-row-notices";
-import { entry, readinessRow, seatFacts, signedWaiver } from "./roster-test-fixtures";
-import type { ReadinessByBooking, WaiverByBooking } from "./types";
 
 afterEach(cleanup);
 
 const options = {
-  readiness: new Map([["n", readinessRow("ready")]]) as ReadinessByBooking,
-  waivers: new Map([["n", signedWaiver]]) as WaiverByBooking,
+  readiness: new Map([["n", aSeatReadiness()]]),
 };
 
 /** `rowNotices` reads only the seat's own facts, so `seatFacts` is its whole input. */

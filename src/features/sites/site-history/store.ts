@@ -36,10 +36,9 @@ export async function lastAtSites(
       lt(tripsWithDeleted.startsAt, input.before),
       ne(tripsWithDeleted.id, input.excludeTripId),
     );
-  const divedAt =
-    sql<Date>`coalesce(${executedDives.enteredAt}, ${tripsWithDeleted.startsAt})`.mapWith(
-      tripsWithDeleted.startsAt,
-    );
+  const divedAt = sql`coalesce(${executedDives.enteredAt}, ${tripsWithDeleted.startsAt})`.mapWith(
+    tripsWithDeleted.startsAt,
+  );
   const [dived, movedAway] = await queryAll(db, [
     () =>
       db
