@@ -1,4 +1,5 @@
 import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * Which form on the team page a `?notice=` belongs to. It matters most for the per-row roles
@@ -9,9 +10,7 @@ import { type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 
 /** A `?priorRoles=` value (the roles Undo puts back), kept to roles this app actually has. */
 export function parseRoles(value: string | undefined): Role[] {
-  return (value ?? "")
-    .split(",")
-    .filter((role): role is Role => (STAFF_ROLES as readonly string[]).includes(role));
+  return (value ?? "").split(",").filter((role) => isOneOf(STAFF_ROLES, role));
 }
 
 /** The one spelling of each form's name, so the page and its tests agree. */

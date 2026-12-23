@@ -1,4 +1,5 @@
 import { currencyFractionDigits, majorToMinor, maxPriceMajor } from "@/lib/money/money";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -54,7 +55,7 @@ export const NEVER_FORGIVING_PREFIXES = ["medical", "questionnaire"] as const;
  * spells the same list, and its test checks the two agree.
  */
 export function isNeverForgivingFieldName(name: string): boolean {
-  if ((NEVER_FORGIVING_FIELD_NAMES as readonly string[]).includes(name)) return true;
+  if (isOneOf(NEVER_FORGIVING_FIELD_NAMES, name)) return true;
   const lower = name.toLowerCase();
   return NEVER_FORGIVING_PREFIXES.some((prefix) => lower.startsWith(prefix));
 }

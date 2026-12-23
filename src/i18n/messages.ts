@@ -1,4 +1,5 @@
 import { createTranslator } from "next-intl";
+import { recordFrom } from "@/lib/platform/typed-record";
 import enUSContent from "./locales/en-US/content";
 import enUSChrome from "./locales/en-US/diver.json";
 import enUSWords from "./locales/en-US/words.json";
@@ -26,16 +27,18 @@ import { DEFAULT_DIVER_LOCALE, type DiverLocale, toDiverLocale } from "./setting
  * path, the `DiverMessages` type and every caller exactly as they were.
  */
 
-export const DIVER_MESSAGES = {
-  "en-US": { ...enUSChrome, ...enUSContent, words: enUSWords },
-  "es-ES": { ...esESChrome, ...esESContent, words: esESWords },
-} as const satisfies Record<DiverLocale, unknown>;
+const EN_US_MESSAGES = { ...enUSChrome, ...enUSContent, words: enUSWords };
 
-export type DiverMessages = (typeof DIVER_MESSAGES)["en-US"];
+export type DiverMessages = typeof EN_US_MESSAGES;
+
+export const DIVER_MESSAGES: Readonly<Record<DiverLocale, DiverMessages>> = {
+  "en-US": EN_US_MESSAGES,
+  "es-ES": { ...esESChrome, ...esESContent, words: esESWords },
+};
 
 /** The bundle for a shop's locale, falling back to the default for anything unknown. */
 export function messagesFor(locale: string | null | undefined): DiverMessages {
-  return DIVER_MESSAGES[toDiverLocale(locale)] as DiverMessages;
+  return DIVER_MESSAGES[toDiverLocale(locale)];
 }
 
 /** A top-level section of the diver bundle (`"booking"`, `"rental"`, …). */
@@ -61,6 +64,11 @@ export type ClientDiverMessageNamespace = Exclude<
   (typeof SERVER_ONLY_DIVER_NAMESPACES)[number]
 >;
 
+function pickKeys<T, K extends keyof T & string>(record: T, keys: readonly K[]): Pick<T, K>;
+function pickKeys(record: Record<string, unknown>, keys: readonly string[]) {
+  return recordFrom(keys, (key) => record[key]);
+}
+
 /**
  * The bundle for a shop's locale, narrowed to only the requested top-level
  * namespaces — an object pick over `DIVER_MESSAGES`.
@@ -77,11 +85,7 @@ export function messagesForNamespaces<K extends DiverMessageNamespace>(
   namespaces: readonly K[],
 ): Pick<DiverMessages, K> {
   const bundle = messagesFor(locale);
-  const picked = {} as Pick<DiverMessages, K>;
-  for (const namespace of namespaces) {
-    picked[namespace] = bundle[namespace];
-  }
-  return picked;
+  return pickKeys(bundle, namespaces);
 }
 
 /**
@@ -112,3 +116,8 @@ export type DiverTranslator = ReturnType<typeof diverTranslator>;
  * key is a type error at the map rather than a fallback string at render.
  */
 export type DiverMessageKey = Parameters<DiverTranslator>[0];
+
+export type DiverMessageKeyUnder<
+  Prefix extends string,
+  Key = DiverMessageKey,
+> = Key extends `${Prefix}.${infer Rest}` ? Rest : never;

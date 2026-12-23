@@ -12,6 +12,7 @@ import {
   COMPANY_POSTAL_ADDRESS,
 } from "@/features/public-site/company-identity";
 import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import type { DiverMessageKeyUnder } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
@@ -82,12 +83,9 @@ async function TermsBody({ locale, percentPlan }: { locale: DiverLocale; percent
   "use cache";
   cacheLife("max");
   const t = diverTranslator(locale);
-  const p = (key: string) => t(`marketing.terms.${key}` as Parameters<typeof t>[0]);
-  const percent = (key: string) =>
-    t(
-      `marketing.terms.percentPlan.${key}` as Parameters<typeof t>[0],
-      planCopyParams(percentPlan, locale),
-    );
+  const p = (key: DiverMessageKeyUnder<"marketing.terms">) => t(`marketing.terms.${key}`);
+  const percent = (key: DiverMessageKeyUnder<"marketing.terms.percentPlan">) =>
+    t(`marketing.terms.percentPlan.${key}`, planCopyParams(percentPlan, locale));
 
   return (
     <LegalDocument

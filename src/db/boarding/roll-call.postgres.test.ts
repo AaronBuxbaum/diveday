@@ -320,13 +320,10 @@ function offlineEvent(minutesAfterSave: number) {
 }
 
 async function rowsCarrying(db: AppDb, clientEventId: string): Promise<number> {
-  const result = await db.execute(
+  const result = await db.execute<{ n: unknown }>(
     sql`select count(*) as n from roll_call_events where client_event_id = ${clientEventId}`,
   );
-  const rows = Array.isArray(result)
-    ? result
-    : (result as unknown as { rows: Array<{ n: unknown }> }).rows;
-  return Number(rows[0]?.n);
+  return Number(result.rows[0]?.n);
 }
 
 /** Runs `write` twice over: the first parked after its insert, the replay behind it. */

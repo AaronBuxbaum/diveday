@@ -274,6 +274,7 @@ async function setUpTripBlowout(
       blowoutId = mustExist(created, "the call just recorded").id;
     }
 
+    const callId = blowoutId;
     // Snapshot every seat the cancellation strands. `onConflictDoNothing`
     // over the booking-unique index makes a resume additive-only: rows that
     // already settled keep their status, and a booking seated between call
@@ -293,7 +294,7 @@ async function setUpTripBlowout(
         .values(
           active.map((row) => ({
             shopId: input.shopId,
-            blowoutId: blowoutId as string,
+            blowoutId: callId,
             bookingId: row.bookingId,
             personId: row.personId,
           })),

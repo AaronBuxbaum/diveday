@@ -8,6 +8,7 @@ import {
   type GearServiceKind,
   type GearServiceState,
 } from "@/lib/gear/gear";
+import { recordFrom } from "@/lib/platform/typed-record";
 import type { RentalItemKind } from "@/lib/trips/dive-prep";
 import { rentalItemLabel } from "./rental-labels";
 import type { StaffMessageKey, StaffTranslator } from "./staff-messages";
@@ -66,9 +67,7 @@ export function gearStatusLabel(t: StaffTranslator, status: GearItemStatus): str
  * component.
  */
 export function gearStatusLabels(t: StaffTranslator): Record<GearItemStatus, string> {
-  return Object.fromEntries(
-    GEAR_ITEM_STATUSES.map((status) => [status, gearStatusLabel(t, status)]),
-  ) as Record<GearItemStatus, string>;
+  return recordFrom(GEAR_ITEM_STATUSES, (status) => gearStatusLabel(t, status));
 }
 
 /** A care clock's word — "Annual service", "Hydro test", "Visual inspection". */

@@ -107,7 +107,7 @@ export async function seedDiverTrail(
     .filter((actor): actor is (typeof actors)[number] => actor !== undefined);
   if (crew.length === 0) return;
 
-  const rows: (typeof activityEvents.$inferInsert)[] = [];
+  const rows: (typeof activityEvents.$inferInsert & { occurredAt: Date })[] = [];
   for (const [planIndex, plan] of TRAIL_PLANS.entries()) {
     const diver = ctx.divers[plan.diverIndex];
     if (!diver) continue;
@@ -138,6 +138,6 @@ export async function seedDiverTrail(
   if (rows.length === 0) return;
   // Chronological, so `seq` — the tiebreaker when the frozen e2e clock hands
   // two events one instant — records the order a reader should see them in.
-  rows.sort((a, b) => (a.occurredAt as Date).getTime() - (b.occurredAt as Date).getTime());
+  rows.sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
   await db.insert(activityEvents).values(rows);
 }

@@ -10,13 +10,13 @@ export async function mapWithLimit<T, R>(
   fn: (item: T, index: number) => Promise<R>,
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
-  let next = 0;
+  const queue = items.entries();
   let failed = false;
   async function worker(): Promise<void> {
-    while (!failed && next < items.length) {
-      const index = next++;
+    for (const [index, item] of queue) {
+      if (failed) return;
       try {
-        results[index] = await fn(items[index] as T, index);
+        results[index] = await fn(item, index);
       } catch (error) {
         failed = true;
         throw error;

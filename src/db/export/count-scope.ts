@@ -11,7 +11,7 @@ export function exportCountScope(
   file: { file: string; header: readonly string[] },
   source: PgTable | Record<string, AnyPgColumn>,
 ) {
-  const columns = isTable(source) ? getTableColumns(source as PgTable) : source;
+  const columns = isTable(source) ? getTableColumns(source) : source;
   const byName = Object.fromEntries(Object.values(columns).map((column) => [column.name, column]));
   return and(
     ...rehearsalExportColumns(file.file, file.header).map(({ column: name, ids }) => {

@@ -49,8 +49,10 @@ export function withoutRehearsals(tables: ExportTable[], ids: RehearsalIds): Exp
   return tables.map((table) => {
     const tripColumn = table.header.indexOf("trip_id");
     const bookingColumn = table.header.indexOf("booking_id");
-    const names = (column: number, set: ReadonlySet<string>, row: unknown[]) =>
-      column >= 0 && typeof row[column] === "string" && set.has(row[column] as string);
+    const names = (column: number, set: ReadonlySet<string>, row: unknown[]) => {
+      const value = row[column];
+      return typeof value === "string" && set.has(value);
+    };
 
     if (KEPT_AS_EVIDENCE.has(table.file)) {
       const blank = (row: unknown[], index: number) =>

@@ -28,7 +28,8 @@ export const GET = staffCallbackRoute({
 
     const shop = await getShopById(db, session.user.shopId);
     if (!shop || shop.isDemo) return land("failed");
-    if (url.searchParams.get("error") || !url.searchParams.get("code")) {
+    const code = url.searchParams.get("code");
+    if (url.searchParams.get("error") || !code) {
       return land("failed");
     }
     const config = shopifyConfigFromEnvironment();
@@ -36,7 +37,7 @@ export const GET = staffCallbackRoute({
     const result = await exchangeShopifyCode({
       config,
       shopDomain: context.context.shopDomain,
-      code: url.searchParams.get("code") as string,
+      code,
     });
     if (result.status !== "connected") return land("failed");
     try {
@@ -49,10 +50,10 @@ export const GET = staffCallbackRoute({
         settings: { shopDomain: result.credentials.shopDomain, eventTypes: [] },
       });
     } catch (error) {
-      const code = error instanceof Error ? error.message : "failed";
+      const reason = error instanceof Error ? error.message : "failed";
       return land(
-        code === "encryption_key_unset" || code === "encryption_key_invalid"
-          ? code.replaceAll("_", "-")
+        reason === "encryption_key_unset" || reason === "encryption_key_invalid"
+          ? reason.replaceAll("_", "-")
           : "failed",
       );
     }

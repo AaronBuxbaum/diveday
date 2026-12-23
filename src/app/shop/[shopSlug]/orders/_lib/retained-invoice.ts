@@ -1,4 +1,6 @@
 import { MAX_LINE_ITEMS_PER_ORDER } from "@/lib/money/order-limits";
+import { keysOf } from "@/lib/platform/typed-record";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { isUuid } from "@/lib/platform/uuid";
 import { MINUTE_MS } from "@/lib/time/clock";
 import {
@@ -54,45 +56,42 @@ export function retainInvoice(form: FormData, at: number): string | null {
   return readRetainedInvoice(raw, at) ? raw : null;
 }
 
+function isInvoiceRow(row: unknown): row is InvoiceRow {
+  if (!isRecord(row) || Array.isArray(row)) return false;
+  if (Object.keys(row).length !== INVOICE_ROW_FIELDS.length) return false;
+  return INVOICE_ROW_FIELDS.every((field) => {
+    const text = row[field];
+    return typeof text === "string" && text.length <= ROW_LIMITS[field];
+  });
+}
+
 /** Reject stale, oversized and fabricated storage; it never supplies authority. */
 export function readRetainedInvoice(raw: string | null, at: number): RetainedInvoice | null {
   if (!raw || raw.length > MAX_STORED_LENGTH) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-    const draft = value as Partial<RetainedInvoice>;
-    if (typeof draft.at !== "number" || draft.at > at || at - draft.at > RETAINED_FOR_MS)
+    if (!isRecord(value) || Array.isArray(value)) return null;
+    const { at: storedAt, attempt, target, rows } = value;
+    if (typeof storedAt !== "number" || storedAt > at || at - storedAt > RETAINED_FOR_MS)
       return null;
     if (
-      typeof draft.attempt !== "string" ||
-      !isUuid(draft.attempt) ||
-      !invoiceTargetFromKey(draft.target)
+      typeof attempt !== "string" ||
+      !isUuid(attempt) ||
+      typeof target !== "string" ||
+      !invoiceTargetFromKey(target)
     )
       return null;
-    if (
-      !Array.isArray(draft.rows) ||
-      draft.rows.length < 1 ||
-      draft.rows.length > MAX_LINE_ITEMS_PER_ORDER
-    )
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > MAX_LINE_ITEMS_PER_ORDER)
       return null;
-    for (const row of draft.rows) {
-      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
-      if (Object.keys(row).length !== INVOICE_ROW_FIELDS.length) return null;
-      for (const field of INVOICE_ROW_FIELDS) {
-        if (typeof row[field] !== "string" || row[field].length > ROW_LIMITS[field]) return null;
-      }
+    if (!rows.every(isInvoiceRow)) return null;
+    if (!isRecord(value.fields) || Array.isArray(value.fields)) return null;
+    const fields: Record<string, string> = {};
+    for (const [name, text] of Object.entries(value.fields)) {
+      const field = keysOf(FIELD_LIMITS).find((known) => known === name);
+      if (!field || typeof text !== "string" || text.length > FIELD_LIMITS[field]) return null;
+      fields[field] = text;
     }
-    if (!draft.fields || typeof draft.fields !== "object" || Array.isArray(draft.fields))
-      return null;
-    for (const [name, text] of Object.entries(draft.fields)) {
-      if (
-        !Object.hasOwn(FIELD_LIMITS, name) ||
-        typeof text !== "string" ||
-        text.length > FIELD_LIMITS[name as keyof typeof FIELD_LIMITS]
-      )
-        return null;
-    }
-    return draft as RetainedInvoice;
+    return { at: storedAt, attempt, target, rows, fields };
   } catch {
     return null;
   }

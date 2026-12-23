@@ -87,8 +87,8 @@ export async function createShopPromoCode(
   // A code that Stripe can't hold is a code that can never discount anything —
   // fail before writing a row that would only ever read `failed`.
   const account = await getShopStripeAccount(db, input.shopId);
-  if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
-  const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
+  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
+  const stripeAccountId = account.stripeAccountId;
 
   // One code per shop across both kinds of deal: Stripe holds them on one account.
   const [existing] = await db
@@ -394,8 +394,8 @@ export async function retryShopPromoCode(
   if (!existing) return { ok: false, reason: "not_found" };
 
   const account = await getShopStripeAccount(db, shopId);
-  if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
-  const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
+  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
+  const stripeAccountId = account.stripeAccountId;
 
   const discount = promoDiscountOf(existing);
   if (!discount) return { ok: false, reason: "not_found" };

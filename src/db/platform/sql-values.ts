@@ -10,10 +10,7 @@ function refuse(expected: string, value: unknown): never {
   throw new TypeError(`A raw SQL value is not ${expected}: the driver returned a ${typeof value}`);
 }
 
-/**
- * Decoders for `sql` expressions, given to `.mapWith()`. Drizzle hands a null straight through, so
- * an expression that can be null says so with `.mapWith(…).nullable()`.
- */
+/** Decoders for `sql` expressions, given to `.mapWith()`; one that can be null adds `.nullable()`. */
 export function asInteger(value: unknown): number {
   const isText = typeof value === "string" && INTEGER_TEXT.test(value);
   const number = isText || typeof value === "bigint" ? Number(value) : value;
@@ -63,7 +60,6 @@ export function asJson<Value>(schema: ZodType<Value>) {
     schema.parse(typeof value === "string" ? JSON.parse(value) : value);
 }
 
-/** An instant inside a JSON value, where the database can only write it as text. */
 export const jsonInstant = z.string().transform(asInstant);
 
 export function countWhere(condition: SQL): SQL<number> {

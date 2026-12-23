@@ -146,7 +146,7 @@ export function DiverStory({
       formatTime(trip.startsAt, locale, shop.timezone),
       course?.title,
       ...storyNotes(entry, { ahead, firstSailed: booking.id === firstSailedId }, t, locale),
-    ].filter(Boolean) as string[];
+    ].flatMap((line) => (line ? [line] : []));
     entries.push({
       key: `booking:${booking.id}`,
       at: trip.startsAt.getTime(),
@@ -174,9 +174,9 @@ export function DiverStory({
   }
 
   for (const visit of diver.priorVisits) {
-    const meta = [visit.sourceLabel, visit.amountLabel, visit.statusLabel].filter(
-      Boolean,
-    ) as string[];
+    const meta = [visit.sourceLabel, visit.amountLabel, visit.statusLabel].flatMap((line) =>
+      line ? [line] : [],
+    );
     entries.push({
       key: `visit:${visit.id}`,
       // Noon rather than midnight so a date-only value cannot sort itself into

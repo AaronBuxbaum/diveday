@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { publicSchedulePath } from "./public-routes";
 
 /**
@@ -47,7 +48,7 @@ export function isEmbedRoute(pathname: string): boolean {
 }
 
 export function isEmbedWidget(value: unknown): value is EmbedWidget {
-  return typeof value === "string" && (EMBED_WIDGETS as readonly string[]).includes(value);
+  return isOneOf(EMBED_WIDGETS, value);
 }
 
 /** A widget, or the calendar: every one-segment name under `embed/` that renders. */

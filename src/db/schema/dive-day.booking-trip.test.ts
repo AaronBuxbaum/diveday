@@ -32,7 +32,7 @@ describe("a dive-day row names a seat on its own trip", () => {
   for (const table of ["roll_call_events", "dive_participation_notes", "buddy_team_members"]) {
     it(`refuses a ${table} row whose seat is on another trip`, async () => {
       if (table === "dive_participation_notes") await noteOnASeat();
-      const seated = await ctx.db.execute(
+      const seated = await ctx.db.execute<Record<string, unknown>>(
         sql`select 1 from ${sql.raw(table)} where shop_id = ${ctx.shop.id} and booking_id is not null`,
       );
       expect(seated.rows.length).toBeGreaterThan(0);

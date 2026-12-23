@@ -18,6 +18,8 @@
  * `askForDate` and `askForDeparture`.
  */
 
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 /**
  * What the call turned out to be about.
  *
@@ -30,7 +32,7 @@ export type CallOutcome = "date-request" | "waitlist";
 export const CALL_OUTCOMES: readonly CallOutcome[] = ["date-request", "waitlist"];
 
 export function isCallOutcome(value: unknown): value is CallOutcome {
-  return typeof value === "string" && (CALL_OUTCOMES as readonly string[]).includes(value);
+  return isOneOf(CALL_OUTCOMES, value);
 }
 
 /**

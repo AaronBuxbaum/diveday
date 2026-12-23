@@ -315,8 +315,8 @@ export async function offerSeats(
   // The code is sold for the seats the trip can actually offer.
   const openSeats = spotsRemaining({ capacity: tripRow.sellableCapacity, booked: tripRow.booked });
   if (openSeats <= 0) return refused("trip_full");
-  if (!canAcceptPayments(account)) return refused("not_connected");
-  const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
+  if (!account || !canAcceptPayments(account)) return refused("not_connected");
+  const stripeAccountId = account.stripeAccountId;
   if (targets.length === 0) return refused("no_recipients");
 
   const currency = await getShopCurrency(db, input.shopId);

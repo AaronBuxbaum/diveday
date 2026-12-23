@@ -886,17 +886,16 @@ export async function recordSeatChange(
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)))
     .limit(1);
   if (!seat) return null;
+  const { code, turnedAway } = input;
+  const diver = seatName(seat.fullName, seat);
+  const movedOut = code === "seat_moved_away" && turnedAway;
   return recordTripActivity(db, {
     shopId: input.shopId,
     tripId: input.tripId,
     actorPersonId: input.actorPersonId,
     bookingId: input.bookingId,
     subjectPersonId: seat.personId,
-    entry: {
-      code: input.code,
-      diver: seatName(seat.fullName, seat),
-      ...(input.code === "seat_moved_away" && input.turnedAway ? { turnedAway: "yes" } : {}),
-    } as RosterTripActivityEntry,
+    entry: movedOut ? { code, diver, turnedAway: "yes" } : { code, diver },
   });
 }
 

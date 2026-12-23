@@ -18,10 +18,12 @@
  * Framework-free and value-only: `src/db/schema` builds the pgEnum from this
  * tuple and the person sheet's Client Component reads the type.
  */
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const DIVE_PARTICIPATIONS = ["dived", "sat_out", "unknown"] as const;
 
 export type DiveParticipation = (typeof DIVE_PARTICIPATIONS)[number];
 
 export function isDiveParticipation(value: unknown): value is DiveParticipation {
-  return (DIVE_PARTICIPATIONS as readonly unknown[]).includes(value);
+  return isOneOf(DIVE_PARTICIPATIONS, value);
 }

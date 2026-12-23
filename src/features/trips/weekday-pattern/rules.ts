@@ -101,7 +101,7 @@ function agreeSites(rows: readonly WeekdayDeparture[], minimum: number) {
     rows.map((row) => JSON.stringify(row.diveSiteIds)),
     minimum,
   );
-  return key === null ? null : (JSON.parse(key) as Array<string | null>);
+  return rows.find((row) => JSON.stringify(row.diveSiteIds) === key)?.diveSiteIds ?? null;
 }
 
 function patternOf(group: Group, minimum: number): PatternDeparture {

@@ -1,5 +1,6 @@
 "use client";
 import { offlineSnapshotTokenClaims } from "@/lib/boarding/offline-manifest-events";
+import { isOfflineManifestPayload } from "@/lib/boarding/offline-manifest-shapes";
 import {
   isOfflineManifestExpired,
   OFFLINE_MANIFEST_MAX_RETENTION_MS,
@@ -7,7 +8,6 @@ import {
   type OfflineChecklistEvent,
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
-  type OfflineManifestUpcomingResponse,
   type OfflineMedicalAlertsSavedBy,
   type OfflineRollCallEvent,
   offlineManifestExpiresAt,
@@ -19,6 +19,7 @@ import {
   withMedicalAlertWords,
 } from "@/lib/boarding/offline-medical-alerts";
 import { log } from "@/lib/platform/log";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { OfflineStorageBlocked, offlineBlobStore, type SealedManifestRecord } from "./blob-store";
 import { announceManifestChange, type OfflineManifestChangeReason } from "./changes";
@@ -49,19 +50,24 @@ export type DiscardedOfflineRecord = {
 
 const DISCARD_NOTICE_LIMIT = 50;
 
+export const NOTE_DISPOSITIONS = [
+  "discarded_erasure_cutoff",
+  "discarded_unverified_snapshot",
+] as const;
+
 export type OfflineSyncResult = {
   clientEventId: string;
-  status: "applied" | "duplicate" | "rejected";
+  status: "applied" | "duplicate" | "rejected" | "unrecognized";
   storedOccurredAt?: string;
   reason?: string;
-  noteDisposition?: "discarded_erasure_cutoff" | "discarded_unverified_snapshot";
+  noteDisposition?: (typeof NOTE_DISPOSITIONS)[number];
 };
 
 export type OfflineSyncResponse = {
   results: OfflineSyncResult[];
-  refreshedManifests?: OfflineManifestUpcomingResponse;
+  refreshedManifests: unknown;
   /** Absent when its read failed (`offlineEventInCopy`). */
-  snapshotRevisions?: Record<string, number>;
+  snapshotRevisions: unknown;
 };
 
 /** A code: callers translate it (ADR 20260731-domain-layer-copy-leaks). */
@@ -132,12 +138,35 @@ function erasedSubjectNote(payload: OfflineManifestPayload, tripId: string) {
 }
 
 function additionalData(version: number, tripId: string): ArrayBuffer {
-  return new TextEncoder().encode(`${version}:${tripId}`).buffer as ArrayBuffer;
+  return new TextEncoder().encode(`${version}:${tripId}`).buffer;
 }
 
 type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents"> & {
   snapshot: Pick<OfflineManifestPayload, "shop" | "manifests" | "erasureEpochToken">;
 };
+
+function savedCopyIn(plaintext: ArrayBuffer): unknown {
+  const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+  // mutation-ok: spreading null or a scalar still gives no snapshot, so the copy is refused either way
+  return isRecord(saved) ? { checklistEvents: [], arrivalEvents: [], ...saved } : saved;
+}
+
+const COPY_QUEUES = ["events", "checklistEvents", "arrivalEvents"] as const;
+
+function isCopyQueues(value: unknown): value is CopyQueues {
+  return (
+    isOfflineManifestPayload(fieldOf(value, "snapshot")) &&
+    COPY_QUEUES.every((queue) => Array.isArray(fieldOf(value, queue)))
+  );
+}
+
+function isSavedEnvelope(value: unknown): value is OfflineManifestEnvelope {
+  return (
+    isCopyQueues(value) &&
+    typeof fieldOf(value.snapshot, "savedAt") === "string" &&
+    typeof fieldOf(value.snapshot, "expiresAt") === "string"
+  );
+}
 
 function carriedQueues(
   queues: CopyQueues | null,
@@ -193,7 +222,7 @@ export async function persistEnvelope(
   const tripId = envelope.snapshot.manifests[0]?.trip.id;
   if (!tripId) throw new Error("Manifest snapshot has no trip");
   const key = await blobs().encryptionKey();
-  const iv = crypto.getRandomValues(new Uint8Array(12)).buffer as ArrayBuffer;
+  const iv = crypto.getRandomValues(new Uint8Array(12)).buffer;
   const ciphertext = await crypto.subtle.encrypt(
     {
       name: "AES-GCM",
@@ -201,7 +230,7 @@ export async function persistEnvelope(
       additionalData: additionalData(OFFLINE_MANIFEST_RECORD_VERSION, tripId),
     },
     key,
-    new TextEncoder().encode(JSON.stringify(envelope)).buffer as ArrayBuffer,
+    new TextEncoder().encode(JSON.stringify(envelope)).buffer,
   );
   const persisted = await blobs().writeRecord(
     {
@@ -246,7 +275,20 @@ function withNoticeLock<T>(fn: () => Promise<T>): Promise<T> {
 
 async function readNotices(): Promise<DiscardedOfflineRecord[]> {
   const stored = await blobs().readMeta("discarded-pending-roll-call");
-  return Array.isArray(stored) ? (stored as DiscardedOfflineRecord[]) : [];
+  return Array.isArray(stored) ? stored.filter(isRecord).map(discardNotice) : [];
+}
+
+function discardNotice(stored: Record<string, unknown>): DiscardedOfflineRecord {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  return {
+    noticeId: text(stored.noticeId),
+    tripId: text(stored.tripId),
+    tripTitle: text(stored.tripTitle),
+    shopName: text(stored.shopName),
+    shopSlug: text(stored.shopSlug),
+    pendingEvents: typeof stored.pendingEvents === "number" ? stored.pendingEvents : 0,
+    discardedAt: text(stored.discardedAt),
+  };
 }
 
 /** Never throws: the caller is mid-delete on a record that must go regardless. */
@@ -331,7 +373,9 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
       key,
       record.ciphertext,
     );
-    envelope = JSON.parse(new TextDecoder().decode(plaintext)) as OfflineManifestEnvelope;
+    const saved = savedCopyIn(plaintext);
+    if (!isSavedEnvelope(saved)) throw new Error("The saved copy is not a manifest");
+    envelope = saved;
   } catch (error) {
     // Unreadable and expired: clean it up rather than leave bytes nobody can delete.
     if (isOfflineManifestExpired(record)) await discardUnreadableRecord(tripId, record, key);
@@ -362,7 +406,8 @@ async function openOtherVersionRecord(
       key,
       record.ciphertext,
     );
-    return JSON.parse(new TextDecoder().decode(plaintext)) as CopyQueues;
+    const saved = savedCopyIn(plaintext);
+    return isCopyQueues(saved) ? saved : null;
   } catch {
     return null;
   }

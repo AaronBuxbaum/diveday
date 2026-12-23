@@ -1,6 +1,7 @@
 import { liveEnvironment } from "@/lib/platform/env";
 import { externalHttpBlocked, type Fetch } from "@/lib/platform/seam";
 import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { nowDate, nowMs } from "@/lib/time/clock";
 /** Open-Meteo supplies sea-surface temperature only ten days ahead. */
 export const AUTOMATED_FORECAST_WINDOW_DAYS = 10;
@@ -255,6 +256,18 @@ function providerPayloads(point: ForecastPoint, fetcher: Fetch): Promise<Provide
   });
 }
 
+async function providerAnswer(
+  response: Response,
+): Promise<{ hourly?: Record<string, unknown>; daily?: Record<string, unknown> } | null> {
+  const answer: unknown = await response.json().catch(() => null);
+  if (!isRecord(answer)) return null;
+  const { hourly, daily } = answer;
+  return {
+    ...(isRecord(hourly) ? { hourly } : {}),
+    ...(isRecord(daily) ? { daily } : {}),
+  };
+}
+
 async function requestProviderPayloads(
   point: ForecastPoint,
   fetcher: Fetch,
@@ -291,8 +304,8 @@ async function requestProviderPayloads(
     ]);
 
     const [marine, weather] = await Promise.all([
-      marineRes?.ok ? (marineRes.json() as Promise<MarineResponse>).catch(() => null) : null,
-      weatherRes?.ok ? (weatherRes.json() as Promise<WeatherResponse>).catch(() => null) : null,
+      marineRes?.ok ? providerAnswer(marineRes) : null,
+      weatherRes?.ok ? providerAnswer(weatherRes) : null,
     ]);
     if (!marine?.hourly && !weather?.hourly) return null;
     return { marine, weather };

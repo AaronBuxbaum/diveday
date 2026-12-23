@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { authSecret } from "@/lib/accounts/auth-secret";
+import { deriveLabelKey, signPayload } from "@/lib/platform/signed-token";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,
@@ -55,7 +57,7 @@ describe("offline roll-call witness", () => {
       frontier: [`server:${randomUUID()}`, `client:${randomUUID()}`],
     };
     const token = signRollCallWitness(claim);
-    expect(verifyRollCallWitness(token, claim)).toEqual({
+    expect(verifyRollCallWitness(token, claim)).toStrictEqual({
       meetingGeneration: 3,
       assignmentGeneration: 2,
       frontier: [...claim.frontier].sort(),
@@ -87,6 +89,29 @@ describe("offline roll-call witness", () => {
       originalPersonId: claim.originalPersonId,
     });
     expect(verifyRollCallWitness(token, { ...claim, subjectId: randomUUID() })).toBeNull();
+  });
+
+  it.each([
+    ["text that is no id", "Dana"],
+    ["a number", 5],
+  ])("refuses a signed witness whose represented person is %s", (_what, person) => {
+    if (!authSecret) throw new Error("the test environment signs with a secret");
+    const scope = {
+      shopId: randomUUID(),
+      tripId: randomUUID(),
+      snapshotId: randomUUID(),
+      subjectKind: "seat" as const,
+      subjectId: randomUUID(),
+      checkpoint: "departure",
+      meetingDay: 0,
+    };
+    const key = deriveLabelKey(authSecret, "diveday-offline-roll-call-witness-v1");
+    const signed = (witness: unknown[]) => {
+      const body = Buffer.from(JSON.stringify(witness)).toString("base64url");
+      return `${body}.${signPayload(key, JSON.stringify([...Object.values(scope), body]))}`;
+    };
+    expect(verifyRollCallWitness(signed([0, 0, [], randomUUID()]), scope)).not.toBeNull();
+    expect(verifyRollCallWitness(signed([0, 0, [], person]), scope)).toBeNull();
   });
 
   it("refuses unknown meeting days, malformed tokens and invalid generations", () => {

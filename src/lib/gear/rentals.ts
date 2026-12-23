@@ -6,6 +6,8 @@
 
 import { type ParticipantType, rentsGear, rentsKind } from "@/lib/bookings/participant-types";
 import type { GearItemKind } from "@/lib/gear/gear";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { recordFrom } from "@/lib/platform/typed-record";
 
 export type RentableItemKind =
   | "bcd"
@@ -139,19 +141,11 @@ export const DEFAULT_SHOP_RENTAL_ITEMS: RentableItemKind[] = RENTABLE_ITEMS.filt
   (item) => item.defaultRented,
 ).map((item) => item.kind);
 
-const KINDS = new Set<string>(SHOP_CATALOG_ITEMS.map((item) => item.kind));
+const KINDS = SHOP_CATALOG_ITEMS.map((item) => item.kind);
 
 /** Narrow arbitrary stored/form strings to the known catalog kinds, order preserved. */
 export function toRentableKinds(values: readonly string[]): ShopCatalogKind[] {
-  const seen = new Set<string>();
-  const kinds: ShopCatalogKind[] = [];
-  for (const value of values) {
-    if (KINDS.has(value) && !seen.has(value)) {
-      seen.add(value);
-      kinds.push(value as ShopCatalogKind);
-    }
-  }
-  return kinds;
+  return [...new Set(values.filter((value) => isOneOf(KINDS, value)))];
 }
 
 /** The rentable gear a shop offers, in canonical order, from its stored catalog. */
@@ -214,9 +208,10 @@ export function offeredRentalFitFields(rentalItems: readonly string[]): Set<Rent
 }
 
 /** Every `rents_*` flag off. Why: `docs/engineering/code-notes/lib-gear-rentals.md`, "NOTHING_RENTED". */
-export const NOTHING_RENTED = Object.fromEntries(
-  RENTABLE_ITEMS.map((item) => [item.field, false]),
-) as Record<RentalFitField, boolean>;
+export const NOTHING_RENTED: Record<RentalFitField, boolean> = recordFrom(
+  RENTABLE_ITEMS.map((item) => item.field),
+  () => false,
+);
 
 /**
  * What the diver wears and whether it is ours, one choice over the three suit columns
@@ -243,7 +238,9 @@ export const SCUBA_UNIT_KINDS: ReadonlySet<RentableItemKind> = new Set(SCUBA_UNI
 
 /** At most one suit: the drysuit when both arrive, as `recordRentalFit` does, so checkout matches packing. */
 export function withOneSuit<K extends string>(kinds: readonly K[]): K[] {
-  return kinds.includes("drysuit" as K) ? kinds.filter((kind) => kind !== "wetsuit") : [...kinds];
+  return kinds.some((kind) => kind === "drysuit")
+    ? kinds.filter((kind) => kind !== "wetsuit")
+    : [...kinds];
 }
 
 /** The three suit columns, as one choice states them. */

@@ -30,6 +30,8 @@ const fields = z.object({
 
 const amount = purchaseAmount;
 
+const PURCHASE_KINDS = ["merchandise", "rental", "other", "pass_through_fee"] as const;
+
 export const recordPurchaseAction = defineAnswer({
   gate: "staff",
   takes: "state",
@@ -47,8 +49,9 @@ export const recordPurchaseAction = defineAnswer({
     const input = parsed.data;
     const lineItems: NewOrderLineItem[] = [];
     for (const row of rows) {
+      const kind = PURCHASE_KINDS.find((known) => known === row.kind);
       if (
-        !["merchandise", "rental", "other", "pass_through_fee"].includes(row.kind) ||
+        !kind ||
         !row.description.trim() ||
         row.description.trim().length > 200 ||
         !/^[1-9]\d*$/.test(row.quantity) ||
@@ -58,7 +61,7 @@ export const recordPurchaseAction = defineAnswer({
       const cents = amount(row.unitAmount, input.currency);
       if (cents === null) return { error: "invalid" };
       lineItems.push({
-        kind: row.kind as NewOrderLineItem["kind"],
+        kind,
         description: row.description.trim(),
         quantity: Number(row.quantity),
         unitAmountCents: cents,

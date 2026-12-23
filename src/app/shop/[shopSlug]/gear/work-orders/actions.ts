@@ -23,18 +23,12 @@ import {
   land,
   reasonNotice,
 } from "@/features/platform/server-action";
-import {
-  GEAR_KIND_ORDER,
-  GEAR_SERVICE_KINDS,
-  type GearItemKind,
-  type GearServiceKind,
-} from "@/lib/gear/gear";
+import { GEAR_KIND_ORDER, GEAR_SERVICE_KINDS, type GearServiceKind } from "@/lib/gear/gear";
 import {
   isWorkOrderOutcome,
   isWorkOrderStatus,
   parseWorkOrderQuantity,
   WORK_ORDER_TEXT_LIMITS,
-  type WorkOrderStatus,
 } from "@/lib/gear/work-orders";
 import { currencyFractionDigits, majorToMinor, maxPriceMinor } from "@/lib/money/money";
 import { ADD_ONE, addPanelHref } from "@/lib/platform/add-panel";
@@ -48,10 +42,6 @@ import { BENCH_GATE } from "./bench-gate";
  * gear: handing equipment over the counter and working it are day jobs, and a technician is staff
  * (H-20260724-initial-gear-policy-sizing).
  */
-
-// Copied because `GEAR_KIND_ORDER` is `as const`, which is what makes a gear kind with no position
-// a compile error; zod wants a mutable tuple.
-const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 
 /** The bench's pages, under the session's shop. */
 function bench({ path }: ActionContext) {
@@ -69,7 +59,7 @@ function onBoard(ctx: ActionContext) {
 
 const pieceSchema = z.object({
   personId: single(z.uuid()),
-  kind: single(z.enum(kindValues)),
+  kind: single(z.enum(GEAR_KIND_ORDER)),
   brandModel: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.brandModel)),
   serialNumber: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.serialNumber)),
   note: single(z.string().trim().max(WORK_ORDER_TEXT_LIMITS.itemNote)),
@@ -191,7 +181,7 @@ export const setWorkOrderStatusAction = defineAction({
     const outcome = await setWorkOrderStatus(ctx.db, {
       shopId: ctx.shopId,
       workOrderId,
-      status: status as WorkOrderStatus,
+      status,
       actorPersonId: ctx.personId,
     });
     // The customer hears it is ready, once per move (ADR 20261008-work-order-follow-up).
@@ -250,9 +240,8 @@ function careRowsFrom(fields: Record<string, unknown>): Record<string, Record<st
   const rows: Record<string, Record<string, string>> = {};
   for (const [name, value] of Object.entries(fields)) {
     const match = /^care\.(\d{1,3})\.([a-zA-Z]+)$/.exec(name);
-    if (!match || typeof value !== "string") continue;
-    const index = match[1] as string;
-    const field = match[2] as string;
+    const [, index, field] = match ?? [];
+    if (!index || !field || typeof value !== "string") continue;
     rows[index] ??= {};
     rows[index][field] = value;
   }

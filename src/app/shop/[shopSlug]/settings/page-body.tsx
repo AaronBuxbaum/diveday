@@ -30,7 +30,7 @@ import { TeamGroup } from "./_components/groups/TeamGroup";
 import { WebsiteGroup } from "./_components/groups/WebsiteGroup";
 import { SettingsSelection } from "./_components/SettingsSelection";
 import { settingsPaneClass } from "./_components/settings-pane";
-import { SECTION_IDS, SETTINGS_GROUPS, type SectionId } from "./settings-groups";
+import { SECTION_IDS, SETTINGS_GROUPS } from "./settings-groups";
 
 /**
  * Built inside the request (not at module scope) because the notice text is
@@ -182,9 +182,7 @@ export async function SettingsPageBody({
   // A recognized section opens its own row and renders the notice inside it;
   // anything else (chiefly `not-authorized`, which spans several sections
   // rather than owning one) keeps the old top-of-page banner.
-  const activeSection = (SECTION_IDS as readonly string[]).includes(saved ?? "")
-    ? (saved as SectionId)
-    : null;
+  const activeSection = SECTION_IDS.find((id) => id === saved) ?? null;
   const view: SettingsView = {
     shop,
     shopSlug,

@@ -20,6 +20,7 @@ import {
   LAPSED_REGULAR_MIN_DAYS,
   lapsedRegularCutoff,
 } from "@/lib/people/prior-visits";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 
@@ -71,7 +72,7 @@ const DIVER_FILTERS = [
 ] as const;
 
 export function isDiverFilter(value: string | undefined): value is DiverFilter {
-  return (DIVER_FILTERS as readonly string[]).includes(value ?? "");
+  return isOneOf(DIVER_FILTERS, value);
 }
 
 /** How long without a dive puts a diver in "Not back in 12 months". */

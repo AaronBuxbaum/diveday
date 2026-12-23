@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+
 /**
  * Every photograph DiveDay bundles for its starting content, found, vetted and
  * credited by one tool: `pnpm content:photos <command>`.
@@ -64,6 +65,9 @@ import {
   plain,
   refusal,
 } from "../src/content/photo-rules";
+import { isOneOf } from "../src/lib/platform/is-one-of.ts";
+import { keysOf } from "../src/lib/platform/typed-record.ts";
+import { fieldOf } from "../src/lib/platform/unknown-value.ts";
 import { MARINE_LIFE_CATALOG } from "../src/lib/sites/marine-life-catalog";
 import { MARINE_LIFE_TILE_WIDTHS } from "../src/lib/sites/marine-life-tiles";
 
@@ -98,8 +102,7 @@ async function api(base: string, params: Record<string, string>) {
   const url = new URL(base);
   url.search = new URLSearchParams({ format: "json", ...params }).toString();
   await sleep(300);
-  // biome-ignore lint/suspicious/noExplicitAny: the MediaWiki response is read field by field below
-  return (await (await polite(url)).json()) as any;
+  return (await polite(url)).json();
 }
 
 type Found = Candidate & {
@@ -216,8 +219,7 @@ async function inaturalistPhotos(scientificName: string): Promise<Found[]> {
     per_page: "20",
   }).toString();
   await sleep(1_000);
-  // biome-ignore lint/suspicious/noExplicitAny: an iNaturalist response, read field by field
-  const json = (await (await polite(url)).json()) as any;
+  const json = await (await polite(url)).json();
   const found: Found[] = [];
   for (const observation of json.results ?? []) {
     for (const photo of observation.photos ?? []) {
@@ -434,9 +436,9 @@ async function sourceUrl(chosen: { title: string; url: string; width: number }, 
     iiprop: "url",
     iiurlwidth: String(Math.min(bound * 2, chosen.width)),
   });
-  // biome-ignore lint/suspicious/noExplicitAny: a MediaWiki page object
-  const info = (Object.values(sized.query.pages)[0] as any).imageinfo[0];
-  return String(info.thumburl ?? info.url);
+  const [page] = Object.values(sized.query.pages);
+  const info = fieldOf(fieldOf(page, "imageinfo"), "0");
+  return String(fieldOf(info, "thumburl") ?? fieldOf(info, "url"));
 }
 
 async function accept(id: string, pick: string, flags: Flags) {
@@ -611,7 +613,8 @@ async function audit() {
       problems += 1;
       continue;
     }
-    const folder = file.split("/")[0] as PhotoFolder;
+    const folder = file.split("/")[0];
+    if (!isOneOf(keysOf(FOLDERS), folder)) throw new Error(`${file}: not in a photo folder`);
     const score = await measured(await readFile(path.join(PUBLIC, file)));
     const problem = refusal(
       {
@@ -662,7 +665,7 @@ async function reviewed(files: string[]) {
 }
 
 async function writeReadmes(records: PhotoRecords) {
-  for (const folder of Object.keys(FOLDERS) as PhotoFolder[]) {
+  for (const folder of keysOf(FOLDERS)) {
     const readme = path.join(PUBLIC, folder, "README.md");
     const body = await readFile(readme, "utf8");
     await writeFile(readme, renderCredits(body, folder, records));
@@ -690,7 +693,7 @@ function parseFlags(argv: string[]): { positional: string[]; flags: Flags } {
   }
   return {
     positional,
-    flags: { ...flags, limit: flags.limit ? Number(flags.limit) : undefined } as Flags,
+    flags: { ...flags, limit: flags.limit ? Number(flags.limit) : undefined },
   };
 }
 

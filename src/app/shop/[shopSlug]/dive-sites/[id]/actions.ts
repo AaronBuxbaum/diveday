@@ -24,7 +24,6 @@ import {
 import { recordDiveSiteClosure } from "@/features/sites/dive-site-closures";
 import { parseDiveSiteForm, submittedValues } from "@/features/sites/dive-sites";
 import { readRequiredSpecialties } from "@/features/waivers/requirement-form";
-import type { DiveSiteTemplateUpdateMode } from "@/lib/sites/dive-site-template-sync";
 import { parseServiceWindow } from "@/lib/trips/service-window";
 import type { SiteFormState, SiteSaveRefusal } from "../_components/SiteFormShell";
 import { siteFormExtras, templatePullMode } from "../site-forms";
@@ -238,12 +237,7 @@ export const pullDiveSiteTemplateAction = defineAction({
     if (mode !== "preserve-shop-edits" && mode !== "replace-template-copy") {
       return land(page, "template-update-unavailable");
     }
-    const result = await pullDiveSiteTemplateUpdates(
-      ctx.db,
-      ctx.shopId,
-      id,
-      mode as DiveSiteTemplateUpdateMode,
-    );
+    const result = await pullDiveSiteTemplateUpdates(ctx.db, ctx.shopId, id, mode);
     if (result.status !== "updated") return land(page, "template-update-unavailable");
     return land(
       page,

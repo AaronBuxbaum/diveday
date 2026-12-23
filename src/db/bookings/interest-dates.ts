@@ -377,10 +377,10 @@ export async function listDeparturesOnDates(
   timeZone: string,
 ): Promise<DepartureOnTheBoard[]> {
   const wanted = new Set(dates);
-  if (wanted.size === 0) return [];
   const sorted = [...wanted].sort();
-  const first = sorted[0] as CalendarDate;
-  const last = sorted[sorted.length - 1] as CalendarDate;
+  const first = sorted.at(0);
+  const last = sorted.at(-1);
+  if (first === undefined || last === undefined) return [];
   const midnight = (date: CalendarDate) => {
     const [year, month, day] = date.split("-").map(Number);
     return wallTimeToUtc(

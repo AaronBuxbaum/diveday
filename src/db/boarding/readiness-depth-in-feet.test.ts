@@ -11,7 +11,6 @@ import { getBookingReadiness, getTripMaxDepthMeters, listTripReadiness } from ".
 const ctx = fileScopedShopContext();
 const { withSecondSiteRequirement } = readinessFixturesFor(ctx);
 
-/** A Florida shop types 60 ft; the column keeps 18.288 m, "a float so 60 ft reads back as 60". */
 async function sixtyFootReef() {
   const { db, shop, reef, rosterEntry } = await withSecondSiteRequirement({});
   await db.update(shops).set({ depthUnit: "feet" }).where(eq(shops.id, shop.id));

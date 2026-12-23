@@ -162,17 +162,20 @@ export async function seedReturningDivers(
   );
   await db.insert(bookingPaymentEvents).values(
     paymentEntries(
-      invoices.map((order) => ({
-        shopId,
-        bookingId: order.bookingId as string,
-        status: "paid" as const,
-        amountCents: order.amountPaidCents,
-        currency: order.currency,
-        provider: "stripe",
-        providerRef: order.stripeInvoiceId,
-        createdAt: order.paidAt as Date,
-        updatedAt: order.paidAt as Date,
-      })),
+      invoices.map(({ bookingId, paidAt, ...order }) => {
+        if (!bookingId || !paidAt) throw new Error("seed: returning order without its payment");
+        return {
+          shopId,
+          bookingId,
+          status: "paid" as const,
+          amountCents: order.amountPaidCents,
+          currency: order.currency,
+          provider: "stripe",
+          providerRef: order.stripeInvoiceId,
+          createdAt: paidAt,
+          updatedAt: paidAt,
+        };
+      }),
     ),
   );
   await seedArrivals(
