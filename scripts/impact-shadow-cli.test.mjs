@@ -45,8 +45,14 @@ describe("impact shadow CLI", () => {
       workflow.indexOf("\n  playwright:\n"),
       workflow.indexOf("\n  # An early browser answer"),
     );
-    expect(shard).toContain("fetch-depth: 0");
-    expect(shard).toContain("impact-shadow-cli.mjs plan --base");
+    const safeguards = workflow.slice(
+      workflow.indexOf("\n  repo-safeguards:\n"),
+      workflow.indexOf("\n  reviews:\n"),
+    );
+    expect(safeguards).toContain("fetch-depth: 0");
+    expect(safeguards).toContain("impact-shadow-cli.mjs plan --base");
+    expect(safeguards).toContain("name: impact-plan");
+    expect(shard).toContain("name: impact-plan");
     expect(shard).toContain("--retry e2e-durations/retry-attempt.json");
     expect(shard).toMatch(
       /Compare test-impact prediction with full shard\n\s+if: always\(\)\n\s+continue-on-error: true/,

@@ -1004,7 +1004,8 @@ failure seen with worker threads. Isolated projects retain a separate module reg
 Database test files with no directly detected process-wide state (no `vi.` call, no `process.env`, no
 `globalThis`) run in the `dbShared` project, which shares a fork and its module cache between files
 (`isolate: false`); each test still gets its own PGlite. `src/test/projects.ts` selects the files,
-so a file that later adds a mock or a stub moves back to `db` by itself. Locally the 669 files ran
+so a file that later adds a mock or a stub moves back to `db` by itself. Files moved into
+`src/features/` share on the same terms since 2026-12-23. Locally the 669 files ran
 in 196 s shuffled against 403 s isolated, all passing (issue #4416). A one-week trial from
 2026-11-12. Revert the shared project on **any** shared-only or order-dependent failure, as the
 original issue requires; neither a repeated failure nor multiple failing files are prerequisites.
