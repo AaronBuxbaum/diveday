@@ -1066,6 +1066,7 @@
     "closingTitle": "Todas las funciones y todos los accesos del personal están en el precio",
     "percentArm": {
       "cadence": "del dinero registrado como recibido en DiveDay{hasBase, select, yes {, más {base} al mes} other {, sin cuota mensual}}",
+      "currencyAnswer": "DiveDay factura en la moneda en la que cobra el centro. Si todavía no podemos facturar en esa moneda, acordamos cómo hacerlo antes de cualquier cargo.",
       "whatCountsQuestion": "¿Qué cuenta para el {percent}?",
       "whatCountsAnswer": "El dinero registrado como recibido en DiveDay, ya sea por internet, en efectivo, por transferencia, con tu propia terminal o por otro medio. Los depósitos cuentan cuando se reciben; una reserva sin pagar no cuenta. Los paquetes cuentan al venderse, nunca otra vez al canjearse. Se excluyen las propinas, los impuestos y los cargos de terceros registrados por separado, y el historial importado. Si no hay un desglose de impuestos, cuenta el importe completo. Los reembolsos generan un crédito con el porcentaje original."
     },
@@ -1267,7 +1268,7 @@
       "heading": "Planes con precio en un porcentaje de los cobros registrados",
       "intro": "Estas condiciones se aplican si el plan acordado para tu centro incluye un porcentaje de los cobros registrados. Tu suscripción conserva el porcentaje y la cuota mensual que acordaste.",
       "feeTerm": "La tarifa",
-      "feeBody": "el {percent} del dinero que tu centro registra como recibido en DiveDay en un mes calendario{hasBase, select, yes {, con una cuota base de {base} cada mes además} other {}}. El mes sigue la zona horaria de tu centro.",
+      "feeBody": "el {percent} del dinero que tu centro registra como recibido en DiveDay en un mes calendario{hasBase, select, yes {, con una cuota base de {base} cada mes además, o el importe en la moneda de tu centro que muestra Configuración} other {}}. El mes sigue la zona horaria de tu centro.",
       "countsTerm": "Qué cuenta",
       "countsBody": "el dinero que tu centro registra como recibido en DiveDay por cualquier medio de pago, incluidos el efectivo y los pagos externos. Un depósito cuenta cuando se registra como recibido, y solo el saldo posterior cuenta cuando llega. No cuentan las reservas sin pagar, el canje de paquetes ni el historial importado. Los paquetes cuentan una vez, al venderse. Se excluyen las propinas, los impuestos, las tasas de parque y otros cargos de terceros registrados por separado. Sin un desglose de impuestos, cuenta el importe completo.",
       "refundsTerm": "Reembolsos",

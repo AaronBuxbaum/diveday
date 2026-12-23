@@ -171,6 +171,37 @@ describe("Add a card", () => {
     expect(checkoutBody.has("line_items[1][price]")).toBe(false);
   });
 
+  it.each([
+    { currency: "eur", amount: "2700" },
+    { currency: "jpy", amount: "4700" },
+  ] as const)(
+    "sells a $currency shop its base fee in $currency beside the metered price",
+    async ({ currency, amount }) => {
+      const { db, shop, owner, signIn } = await context();
+      configure();
+      vi.stubEnv("BILLING_STRIPE_PERCENT_PRICE_IDS", `${currency}:price_metered_own`);
+      vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
+      vi.stubEnv("PRICING_BASIS_POINTS", "100");
+      await reseedShopMoneyInCurrency(db, shop.id, currency);
+      await signIn(owner);
+      stripeAnswers({
+        id: "cs_1",
+        product: "prod_diveday",
+        url: "https://checkout.stripe.com/c/1",
+      });
+      expect(await redirectedTo(() => startBillingCheckoutAction())).toBe(
+        "https://checkout.stripe.com/c/1",
+      );
+      const checkout = fetchMock.mock.calls.find(([url]) =>
+        String(url).endsWith("checkout/sessions"),
+      );
+      const checkoutBody = new URLSearchParams(String(checkout?.[1]?.body));
+      expect(checkoutBody.get("currency")).toBe(currency);
+      expect(checkoutBody.get("line_items[0][price_data][unit_amount]")).toBe(amount);
+      expect(checkoutBody.get("line_items[1][price]")).toBe("price_metered_own");
+    },
+  );
+
   it("never sells a yen shop the dollar price while no yen price is configured", async () => {
     const { db, shop, owner, signIn } = await context();
     configure();

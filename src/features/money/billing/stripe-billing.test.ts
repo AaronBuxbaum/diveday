@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { FLAT_MONTHLY_CENTS } from "@/lib/money/billing/pricing-plans";
+import { planCopyParams } from "./plan-display";
 import {
   billingConfigFromEnvironment,
   billingKeyIsLive,
@@ -411,23 +412,60 @@ describe("configured pricing in Stripe", () => {
     });
     const yenShopOnTheDollarPrice = checkoutSale(terms, CONFIG, PERCENT_EUR, "jpy");
     expect(yenShopOnTheDollarPrice).toBeNull();
-    const dollarBaseFeeInAEuroSubscription = checkoutSale(
-      { ...terms, monthlyCents: 2_900 },
-      CONFIG,
-      PERCENT_EUR,
-      "eur",
-    );
-    expect(dollarBaseFeeInAEuroSubscription).toBeNull();
   });
 
-  it("adds a base fee line from one cent, and refuses a one-cent dollar base fee in a euro sale", () => {
+  it("adds a base fee line from one cent, and one euro for a one-cent dollar base fee in a euro sale", () => {
     const terms = { plan: "percent_of_volume", monthlyCents: 1, basisPoints: 100 } as const;
     expect(checkoutSale(terms, CONFIG, PERCENT_EUR, "usd")?.lines).toEqual([
       { kind: "monthly_amount", unitAmountCents: 1 },
       { kind: "price", priceId: "price_metered", metered: true },
     ]);
-    expect(checkoutSale(terms, CONFIG, PERCENT_EUR, "eur")).toBeNull();
+    expect(checkoutSale(terms, CONFIG, PERCENT_EUR, "eur")?.lines[0]).toEqual({
+      kind: "monthly_amount",
+      unitAmountCents: 100,
+    });
   });
+
+  it.each([
+    { currency: "eur", stored: 2_700, stripe: "2700", shown: "€27" },
+    { currency: "jpy", stored: 4_700, stripe: "4700", shown: "¥4,700" },
+    { currency: "idr", stored: 530_000, stripe: "53000000", shown: "IDR 530,000" },
+  ] as const)(
+    "charges a $29 base fee in $currency as the plan copy shows it",
+    async ({ currency, stored, stripe, shown }) => {
+      const terms = { plan: "percent_of_volume", monthlyCents: 2_900, basisPoints: 100 } as const;
+      const percent = { meterEventName: "fee", priceIds: { [currency]: "price_metered_own" } };
+      const sale = checkoutSale(terms, CONFIG, percent, currency);
+      expect(sale).toEqual({
+        currency,
+        lines: [
+          { kind: "monthly_amount", unitAmountCents: stored },
+          { kind: "price", priceId: "price_metered_own", metered: true },
+        ],
+      });
+      if (!sale) throw new Error("no sale");
+      const fetchMock = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+        String(url).includes("/v1/prices/")
+          ? new Response(JSON.stringify({ id: "price_monthly", product: "prod_diveday" }))
+          : new Response(JSON.stringify({ id: "cs_1", url: "https://checkout.stripe.com/c/1" })),
+      );
+      await stripeBillingProvider(CONFIG, fetchMock).createCheckoutSession({
+        shopId: "shop-1",
+        ...sale,
+        customerId: "cus_1",
+        successUrl: "https://dive.day/ok",
+        cancelUrl: "https://dive.day/back",
+        firstChargeAt: null,
+        now: NOW,
+        replaces: null,
+      });
+      const body = new URLSearchParams(String(fetchMock.mock.calls.at(-1)?.[1]?.body));
+      expect(body.get("currency")).toBe(currency);
+      expect(body.get("line_items[0][price_data][currency]")).toBe(currency);
+      expect(body.get("line_items[0][price_data][unit_amount]")).toBe(stripe);
+      expect(planCopyParams(terms, "en-US", currency).base.replace(/\s/g, " ")).toBe(shown);
+    },
+  );
 
   it("builds price_data on the flat price's product, read once, and leaves a metered line unquantified", async () => {
     const fetchMock = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
