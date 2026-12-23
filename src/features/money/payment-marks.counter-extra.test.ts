@@ -1,0 +1,89 @@
+import { eq } from "drizzle-orm";
+import { expect, it } from "vitest";
+import { addPartySeat, createBooking } from "@/db/bookings/bookings";
+import { createOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
+import { fakeInvoicing } from "@/db/money/orders.test-support";
+import { getBookingPayment } from "@/db/money/payments";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
+import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { advanceClock } from "@/test/clock";
+import { fileScopedShopContext } from "@/test/db";
+import { connectStripe } from "@/test/shop-facts/take-payments";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { markPartyPaid, previewPartyPayment } from "./payment-marks";
+
+const ctx = fileScopedShopContext();
+const FARE = 12_000;
+
+it("still takes a party's payment when one of them already paid cash for a rental at the counter", async () => {
+  const { db, shop } = ctx;
+  const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
+    (t) => t.title === "Two-Tank Reef — Christ of the Abyss",
+  );
+  if (!trip) throw new Error("expected seeded trip missing");
+  await db
+    .update(tripsWithDeleted)
+    .set({ priceCents: FARE })
+    .where(eq(tripsWithDeleted.id, trip.id));
+  const lead = await createBooking(db, {
+    actor: "public",
+    shopId: shop.id,
+    tripId: trip.id,
+    fullName: "Nora Quinn",
+    email: "nora-counter-extra@example.com",
+  });
+  if (!lead.ok) throw new Error(lead.reason);
+  const friend = await addPartySeat(db, {
+    shopId: shop.id,
+    leadBookingId: lead.bookingId,
+    seatName: "Ada Quinn",
+  });
+  if (!friend.ok) throw new Error("friend refused");
+  const [leadSeat] = await db.select().from(bookings).where(eq(bookings.id, lead.bookingId));
+  if (!leadSeat) throw new Error("lead missing");
+  const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
+  await connectStripe(db, shop);
+  const rental = await createOrder(
+    db,
+    {
+      shopId: shop.id,
+      personId: leadSeat.personId,
+      bookingId: lead.bookingId,
+      createdByPersonId: owner,
+      lineItems: [
+        { kind: "rental", description: "Mask and fins", quantity: 1, unitAmountCents: 1_500 },
+      ],
+    },
+    fakeInvoicing(),
+  );
+  if (!rental.ok) throw new Error(rental.reason);
+  advanceClock();
+  await recordPaymentOnOpenOrder(
+    db,
+    { shopId: shop.id, orderId: rental.order.id, actorPersonId: owner, collection: "cash" },
+    fakeInvoicing(),
+  );
+  const preview = await previewPartyPayment(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    leadBookingId: lead.bookingId,
+    amountCents: FARE,
+  });
+  expect(preview.kind).toBe("split");
+  const paid = await markPartyPaid(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    leadBookingId: lead.bookingId,
+    amountCents: 2 * FARE,
+    method: "cash",
+    currency: "usd",
+    recordedByPersonId: owner,
+    expectedOwedCents: 2 * FARE,
+  });
+  expect(paid.kind).toBe("split");
+  expect(await getBookingPayment(db, shop.id, lead.bookingId)).toMatchObject({
+    status: "paid",
+    amountCents: FARE + 1_500,
+    manualHeldCents: FARE,
+  });
+});
