@@ -7,7 +7,7 @@ importScripts(
   "protocol.js",
   "agencies.js",
   "fill-ssi.js",
-  "fill-padi.js",
+  "fill-student.js",
   "fill.js",
   "excerpt.js",
   "shape.js",
@@ -85,7 +85,7 @@ function validSsiManualQuery(query) {
 }
 
 function validProcessingQuery(query) {
-  if (query?.agency !== "padi") return false;
+  if (!Object.hasOwn(PROCESSING, String(query?.agency))) return false;
   const name = (value) => typeof value === "string" && value.length <= 100;
   const date = (value) => value === null || /^\d{4}-\d{2}-\d{2}$/.test(value);
   return (

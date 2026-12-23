@@ -478,6 +478,7 @@ describe("the roster's worded controls", () => {
   it("keeps the payment select's order and withholds the write-offs from recording", () => {
     expect(Object.keys(PAYMENT_STATUS_WORDS)).toEqual([
       "unpaid",
+      "extras_paid",
       "deposit_paid",
       "paid",
       "waived",

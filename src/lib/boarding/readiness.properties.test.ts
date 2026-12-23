@@ -92,6 +92,7 @@ const arbInput: fc.Arbitrary<ReadinessInput> = fc.record({
     "partly_refunded",
     "refunded",
   ),
+  paidOnlyExtras: fc.boolean(),
   identityUnconfirmed: fc.boolean(),
   dateOfBirth: fc.option(arbDay, { nil: null }),
   minorDeclared: fc.boolean(),

@@ -23,10 +23,12 @@ import {
 import { getReadyPageData } from "@/features/boarding/ready";
 import { getOrderBookingContext } from "@/features/money/order-booking";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { keysOf } from "@/test/keys";
 import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -43,7 +45,7 @@ let invoices = 0;
 
 beforeEach(async () => {
   ctx = await checkoutContext();
-  seat = ctx.bookingIds[0] as string;
+  seat = firstRow(ctx.bookingIds, "seat");
   staff = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   const [course] = await ctx.db.select().from(courses).where(eq(courses.shopId, ctx.shop.id));
   if (!course) throw new Error("no course");
@@ -89,11 +91,11 @@ async function invoice(lines: Partial<Record<OrderLineItemKind, number>>) {
       personId: booking.personId,
       bookingId: seat,
       createdByPersonId: staff,
-      lineItems: Object.entries(lines).map(([kind, unitAmountCents]) => ({
-        kind: kind as OrderLineItemKind,
+      lineItems: keysOf(lines).map((kind) => ({
+        kind,
         description: kind,
         quantity: 1,
-        unitAmountCents,
+        unitAmountCents: mustExist(lines[kind], kind),
       })),
     },
     fakeInvoicing({
@@ -359,12 +361,12 @@ describe("invoices beside other kinds of money", () => {
     expect(await payment()).toMatchObject({ status: "paid" });
   });
 
-  it("reads paid on a departure with no price", async () => {
+  it("reads paid once a trip fee is paid on a departure with no price", async () => {
     await ctx.db
       .update(tripsWithDeleted)
       .set({ courseId: null, priceCents: null })
       .where(eq(tripsWithDeleted.id, ctx.reef.id));
-    await payOnline(await invoice({ rental: 4_000 }));
+    await payOnline(await invoice({ trip_fee: 4_000 }));
     expect(await payment()).toMatchObject({ status: "paid" });
   });
 

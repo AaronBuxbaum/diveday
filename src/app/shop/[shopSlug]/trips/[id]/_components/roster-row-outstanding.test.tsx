@@ -6,6 +6,7 @@ import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { ReadinessRow } from "@/test/readiness-row";
 import { aBooking } from "@/test/roster";
 import { aRefusedRelease, aSeatReadiness } from "@/test/seat-readiness";
+import { renderStaff } from "@/test/staff-intl";
 import { entry, renderRoster, seatFacts } from "./roster.test-support";
 import { rowOutstanding } from "./roster-row-outstanding";
 
@@ -73,6 +74,29 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
     deskPrivateLines: [],
     textable: false,
   };
+
+  it.each([
+    [false, "Payment: Deposit paid · Marked paid at the counter"],
+    [true, "Payment: Extras paid"],
+  ])(
+    "names a counter payment as the fare's only when it was (extras only: %s)",
+    (paidOnlyExtras, line) => {
+      const seat = seatFacts(entry("o", "Rene Marsh"), {
+        readiness: new Map([
+          ["o", aSeatReadiness([], { paymentStatus: "deposit_paid", paidOnlyExtras })],
+        ]),
+        requiresPayment: true,
+      });
+      const { paymentRemedy } = rowOutstanding({
+        ...seat,
+        ...drawn,
+        paymentSource: "Marked paid at the counter",
+      });
+      renderStaff(<>{paymentRemedy}</>);
+      expect(screen.getByText(/^Payment:/)).toHaveTextContent(line);
+      expect(screen.queryAllByText(/Marked paid/)).toHaveLength(paidOnlyExtras ? 0 : 1);
+    },
+  );
 
   it("has no work for a ready seat on a trip that takes no payment", () => {
     const seat = seatFacts(entry("o", "Rene Marsh"), {

@@ -1,11 +1,13 @@
 import { getTableColumns, getViewSelectedFields } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { boats } from "@/db/schema/boats";
 import { bookings } from "@/db/schema/bookings";
 import { cards, priorVisits } from "@/db/schema/certifications";
 import { peopleWithRemoved, shops } from "@/db/schema/core";
 import { courses } from "@/db/schema/courses";
 import { diveSites } from "@/db/schema/dive-sites";
 import { rentalFitProfiles } from "@/db/schema/gear";
+import { inboundMessages, staffReplies } from "@/db/schema/notifications";
 import { bookingPayments, orders } from "@/db/schema/payments";
 import { executedDives, tripDives, tripRequirements, tripsWithDeleted } from "@/db/schema/trips";
 import { waiverRecords } from "@/db/schema/waivers";
@@ -14,6 +16,7 @@ import {
   releaseLapseForBooking,
   WAIVER_SIGNATURE_VALIDITY_MS,
 } from "@/lib/waivers/waivers";
+import { aBoat } from "@/test/boat";
 import { aCertification, aLevelCard, aNitroxCard, aSpecialtyCard } from "@/test/cards";
 import { aCreature, aDiveBriefing, aDiveSite, aTripDive } from "@/test/dive-briefing";
 import {
@@ -49,6 +52,7 @@ import { aLiveReadyPage, aPartySeatClaim } from "@/test/ready-page";
 import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
 import { aBooking, aRosterEntry } from "@/test/roster";
 import { aShop } from "@/test/shop";
+import { anInboundMessage, aStaffReply } from "@/test/thread-entry";
 import { aCourse, aTrip, aTripRow } from "@/test/trip";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { anUpcomingTrip } from "@/test/upcoming-trip";
@@ -74,6 +78,9 @@ describe("the typed test builders", () => {
     expectComplete(aTripRequirement(), tripRequirements);
     expectComplete(aWaiverRecord(), waiverRecords);
     expectComplete(aCourse(), courses);
+    expectComplete(aBoat(), boats);
+    expectComplete(anInboundMessage(), inboundMessages);
+    expectComplete(aStaffReply(), staffReplies);
     expectComplete(aBooking(), bookings);
     expectComplete(aShop(), shops);
     expectComplete(anExecutedDive(), executedDives);

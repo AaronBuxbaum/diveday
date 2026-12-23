@@ -2,6 +2,15 @@ import type { ToneName } from "@/components/ui/tone";
 import type { PaymentStatus } from "@/db/schema";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 
+export type PaymentStanding = PaymentStatus | "extras_paid";
+
+export function paymentStanding<Status extends PaymentStatus | null | undefined>(
+  status: Status,
+  paidOnlyExtras: boolean,
+): Status | "extras_paid" {
+  return status === "deposit_paid" && paidOnlyExtras ? "extras_paid" : status;
+}
+
 type PaymentStatusRow = {
   labelKey: StaffMessageKey;
   tone: ToneName;
@@ -19,6 +28,12 @@ export const PAYMENT_STATUS_TABLE = {
   deposit_paid: {
     labelKey: "divers.shared.paymentStatus.depositPaid",
     tone: "primary",
+    storyState: "open",
+    handMark: "record",
+  },
+  extras_paid: {
+    labelKey: "divers.shared.paymentStatus.extrasPaid",
+    tone: "warning",
     storyState: "open",
     handMark: "record",
   },
@@ -46,4 +61,4 @@ export const PAYMENT_STATUS_TABLE = {
     storyState: "refunded",
     handMark: "write_off",
   },
-} as const satisfies Record<PaymentStatus, PaymentStatusRow>;
+} as const satisfies Record<PaymentStanding, PaymentStatusRow>;

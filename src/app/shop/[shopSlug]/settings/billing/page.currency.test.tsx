@@ -1,6 +1,9 @@
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionCard } from "@/components/ui/card";
+import { shopSubscriptions, shops } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
+import { reseedShopMoneyInCurrency } from "@/db/shop-setup/shops.test-support";
 import { STAFF_MESSAGES } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -59,6 +62,40 @@ describe("the Billing page for a shop whose one currency is not dollars", () => 
     expect(description).toBeUndefined();
     expect(lines.some((line) => line.includes("¥7,000"))).toBe(true);
     expect(lines.some((line) => /currenc|conver/i.test(line))).toBe(false);
+  });
+
+  it("states the base fee in yen, the amount Checkout charges", async () => {
+    configure("jpy:price_metered_jpy");
+    vi.stubEnv("PRICING_MONTHLY_CENTS", "2900");
+    const { shop } = await rendered();
+    await reseedShopMoneyInCurrency(ctx.db, shop.id, "jpy");
+    await ctx.db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
+
+    const { description, lines } = await rendered();
+
+    expect(description).toBeUndefined();
+    expect(lines).toContain("DiveDay, 3% of money recorded as received plus ¥4,700 a month");
+  });
+
+  it("keeps a live subscription's base fee in the currency it was sold in", async () => {
+    configure("jpy:price_metered_jpy");
+    const { shop } = await rendered();
+    await reseedShopMoneyInCurrency(ctx.db, shop.id, "jpy");
+    await ctx.db.insert(shopSubscriptions).values({
+      shopId: shop.id,
+      pricingPlan: "percent_of_volume",
+      pricingPlanSource: "assigned",
+      planMonthlyCents: 2_900,
+      planBasisPoints: 300,
+      stripeCustomerId: "cus_eur",
+      stripeSubscriptionId: "sub_eur",
+      stripeStatus: "active",
+      subscriptionCurrency: "eur",
+    });
+
+    const { lines } = await rendered();
+
+    expect(lines).toContain("DiveDay, 3% of money recorded as received plus €27 a month");
   });
 
   it("says plainly that billing for its plan is not on while its currency has no price", async () => {

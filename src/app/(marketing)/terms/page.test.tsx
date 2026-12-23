@@ -78,6 +78,7 @@ describe("/terms percent-plan clause", () => {
     const text = await legalText();
     expect(text).toContain("2.5% of the money your shop records as received in DiveDay");
     expect(text).toContain("with a base fee of $29 each month");
+    expect(text).toContain("the amount in your shop’s own currency that Settings shows");
   });
 
   it("says the same in es-ES", async () => {

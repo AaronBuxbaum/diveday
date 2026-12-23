@@ -4,10 +4,11 @@ import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { callable } from "@/test/callable";
 import { loadExtensionScripts } from "@/test/extension-scripts";
-import { instance } from "@/test/narrow";
+import { instance, record } from "@/test/narrow";
 
-const { fillPadiStudentForm, SIGN_IN_PATH } = await loadExtensionScripts(
-  "fill-padi.js",
+const { fillStudentForm, PROCESSING, SIGN_IN_PATH } = await loadExtensionScripts(
+  "fill-student.js",
+  "agencies.js",
   "protocol.js",
 );
 
@@ -19,8 +20,16 @@ const lena = {
   email: "lena@example.test",
   certifiedOn: "2026-07-20",
 };
+const labelsFor = (agency: "padi" | "ssi") => record(record(record(PROCESSING)[agency]).labels);
 const start = (query: object = lena, origins = [window.location.origin]) =>
-  callable(fillPadiStudentForm)({ ...query }, origins, SIGN_IN_PATH);
+  callable(fillStudentForm)({ ...query }, origins, SIGN_IN_PATH, labelsFor("padi"));
+const startSsi = () =>
+  callable(fillStudentForm)(
+    { ...lena, agency: "ssi", certifiedOn: null },
+    [window.location.origin],
+    SIGN_IN_PATH,
+    labelsFor("ssi"),
+  );
 const value = (selector: string) =>
   instance(document.querySelector(selector), HTMLInputElement).value;
 const values = () => Array.from(document.querySelectorAll("input"), (box) => box.value);
@@ -38,7 +47,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/smp");
 });
 
-describe("fillPadiStudentForm", () => {
+describe("fillStudentForm", () => {
   it("fills the student form once the staffer opens it, and presses nothing", async () => {
     document.body.innerHTML = `<label>Search by name<input id="search"></label><button>Add Student</button>`;
     expect(start()).toBe(true);
@@ -137,4 +146,38 @@ describe("fillPadiStudentForm", () => {
       vi.useRealTimers();
     }
   });
+});
+
+describe("fillStudentForm on MySSI", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/mydivers"));
+
+  it("fills the name, birth date and email, and leaves a certification date alone", () => {
+    document.body.innerHTML = `<form>
+      <input name="firstname"><input name="lastname">
+      <label>Birthday<input name="dob" placeholder="YYYY-MM-DD"></label>
+      <input name="email" type="email">
+      <label>Certification Date<input name="cert_date" type="date"></label>
+    </form>`;
+    expect(startSsi()).toBe(true);
+    expect(values()).toEqual(["Lena", "Ortiz Vega", "1990-04-12", "lena@example.test", ""]);
+  });
+
+  it("fills nothing when the form's words are not the ones guessed", () => {
+    document.body.innerHTML = `<form>
+      <label>Student<input></label><label>Family<input></label>
+      <label>Email<input type="email"></label><label>Birthday<input type="date"></label>
+    </form>`;
+    expect(startSsi()).toBe(true);
+    expect(values().every((text) => text === "")).toBe(true);
+  });
+
+  it.each(["/login/login", "/register/711413", "/myprofile"])(
+    "fills nothing at %s, where the staffer signs in, signs up or edits their own record",
+    (path) => {
+      window.history.replaceState(null, "", path);
+      document.body.innerHTML = `<form>${STUDENT_FORM}</form>`;
+      expect(startSsi()).toBe(false);
+      expect(values().every((text) => text === "")).toBe(true);
+    },
+  );
 });

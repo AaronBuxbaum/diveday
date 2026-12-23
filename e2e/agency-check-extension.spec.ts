@@ -11,6 +11,7 @@ import {
   html,
   LOOKUPS,
   lookupPage,
+  mySsiPage,
   PADI_SIGN_IN,
   PADI_STUDENTS,
   padiStudentsPage,
@@ -20,13 +21,14 @@ import { chromiumExecutableOverride, DETERMINISTIC_RENDERING_ARGS } from "./brow
 import { test as base, expect, makeActivitySafe } from "./fixtures";
 import {
   addReturningGuest,
-  e2eNow,
   findTripOnBoard,
   openDiverFileGroup,
   openNewGuestForm,
   openTripTab,
   rosterRow,
+  scheduleCrewedOpenWaterSession,
 } from "./helpers";
+import { processStudent } from "./process-with-agency-helper";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
 const staff = staffTranslator("en-US");
@@ -161,6 +163,8 @@ async function serveAgencyPages(pages: AgencyPages, dir: string): Promise<https.
       if (url.hostname === "my.divessi.com" && url.pathname === "/online_diver_check") {
         return send(200, ssiPage(pages.ssiForm));
       }
+      const mySsi = url.hostname === "my.divessi.com" ? mySsiPage(url.pathname, pages.mySsi) : null;
+      if (mySsi) return send(200, mySsi);
       if (PADI_HOSTS.includes(url.hostname) && url.pathname === "/__typed") {
         pages.typedIntoSignIn.push(url.searchParams.get("box") ?? "?");
         return send(204);
@@ -277,6 +281,7 @@ const test = base.extend<{
   agencyPages: async ({}, use) => {
     await use({
       ssiForm: "as-is",
+      mySsi: "signed-out",
       padiListsMore: false,
       padi: "sign-in-form",
       padiCardNumber: "",
@@ -600,7 +605,6 @@ test("signed out of PADI between the form and its answer, the check says to sign
 
 test("Process with PADI fills the student in on PADI's form, sends nothing, and comes back to Mark sent", async ({
   page,
-  context,
   extensionId,
   agencyPages,
 }) => {
@@ -609,44 +613,31 @@ test("Process with PADI fills the student in on PADI's form, sends nothing, and 
   const trip = await findTripOnBoard(page, SHOP, /Open Water Diver — three-day course/);
   await trip.click();
   await openTripTab(page, "Trip");
-  const stamp = e2eNow().getTime();
-  const student = `Lena Ortiz${stamp}`;
-  await openNewGuestForm(page);
-  await page.getByLabel("Full name").fill(student);
-  await page.getByLabel("Email").fill(`lena-${stamp}@example.com`);
-  await page.getByRole("button", { name: "Add to trip" }).click();
-  await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
-  const row = await rosterRow(page, student);
-  await row.getByText(staff("trips.roster.certifyDiver"), { exact: true }).click();
-  await row.getByRole("button", { name: staff("trips.roster.certifyConfirm") }).click();
-  const markSent = row.getByRole("button", { name: "Mark sent to PADI" });
-  await expect(markSent).toBeVisible();
-
-  const start = row.getByRole("button", { name: "Process with PADI" });
-  await start.click();
-  await expect(row.getByText(staff("trips.roster.processSignedOut"))).toBeVisible({
-    timeout: EXTENSION_REPLY_MS,
+  await processStudent(page, agencyPages, {
+    agency: "padi",
+    signIn: () => {
+      agencyPages.padi = "signed-in-on-pros";
+    },
+    submitPath: "/smp/",
   });
-  expect(agencyPages.typedIntoSignIn).toEqual([]);
+});
 
-  agencyPages.padi = "signed-in-on-pros";
-  const opened = context.waitForEvent("page");
-  await start.click();
-  const portal = await opened;
-  await expect(row.getByText(staff("trips.roster.processOpened", { agency: "PADI" }))).toBeVisible({
-    timeout: EXTENSION_REPLY_MS,
+test("Process with SSI fills the student in on MySSI's form, sends nothing, and comes back to Mark sent", async ({
+  page,
+  extensionId,
+  agencyPages,
+}) => {
+  test.setTimeout(90_000);
+  void extensionId;
+  await scheduleCrewedOpenWaterSession(page, "SSI weekend", 24, "SSI Open Water Diver");
+  await openTripTab(page, "Trip");
+  await processStudent(page, agencyPages, {
+    agency: "ssi",
+    signIn: () => {
+      agencyPages.mySsi = "signed-in";
+    },
+    submitPath: "/mydivers/",
   });
-  await portal.getByRole("button", { name: "Add Student" }).click();
-  await expect(portal.locator("#first")).toHaveValue("Lena");
-  await expect(portal.locator("#last")).toHaveValue(`Ortiz${stamp}`);
-  await expect(portal.locator("#mail")).toHaveValue(`lena-${stamp}@example.com`);
-  await expect(portal.locator("#dob")).toHaveValue("");
-  await expect(portal.locator("#search")).toHaveValue("");
-  expect(agencyPages.requests.filter((request) => request.includes("/smp/"))).toEqual([]);
-
-  await portal.close();
-  await expect(markSent).toBeFocused();
-  await expect(row.getByText(/^Processed with PADI ·/)).toHaveCount(0);
 });
 
 test("SSI cards are excluded from Check all", async ({ page, extensionId }) => {
