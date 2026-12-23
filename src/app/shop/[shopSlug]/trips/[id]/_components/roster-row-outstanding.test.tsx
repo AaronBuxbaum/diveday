@@ -2,6 +2,7 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { renderStaff } from "@/test/staff-intl";
 import { rowOutstanding } from "./roster-row-outstanding";
 import { entry, readinessRow, renderRoster, seatFacts, signedWaiver } from "./roster-test-fixtures";
 import type { ReadinessByBooking, WaiverByBooking } from "./types";
@@ -74,6 +75,30 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
     textable: false,
   };
   const signed = new Map([["o", signedWaiver]]) as WaiverByBooking;
+
+  it.each([
+    [false, "Payment: Deposit paid · Marked paid at the counter"],
+    [true, "Payment: Extras paid"],
+  ])(
+    "names a counter payment as the fare's only when it was (extras only: %s)",
+    (paidOnlyExtras, line) => {
+      const seat = seatFacts(entry("o", "Rene Marsh"), {
+        readiness: new Map([
+          ["o", { ...readinessRow("ready"), paymentStatus: "deposit_paid", paidOnlyExtras }],
+        ]) as ReadinessByBooking,
+        waivers: signed,
+        requiresPayment: true,
+      });
+      const { paymentRemedy } = rowOutstanding({
+        ...seat,
+        ...drawn,
+        paymentSource: "Marked paid at the counter",
+      });
+      renderStaff(<>{paymentRemedy}</>);
+      expect(screen.getByText(/^Payment:/)).toHaveTextContent(line);
+      expect(screen.queryAllByText(/Marked paid/)).toHaveLength(paidOnlyExtras ? 0 : 1);
+    },
+  );
 
   it("has no work for a ready seat on a trip that takes no payment", () => {
     const seat = seatFacts(entry("o", "Rene Marsh"), {

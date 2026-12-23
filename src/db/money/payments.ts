@@ -33,7 +33,7 @@ import {
   SETTLEMENT_SOURCE_MISMATCH,
 } from "./payment-operations";
 import { heldOnOtherSources, sourcesThatPaidSeat } from "./seat-checkouts";
-import { seatFareCovered } from "./seat-fare";
+import { paidOnlyExtras, seatFareCovered } from "./seat-fare";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
@@ -568,17 +568,25 @@ export async function bookingPaymentsFor(
  * enough for the roster to say *how* a booking was paid.
  */
 export async function paymentsByBooking(db: DbExecutor, shopId: string, bookingIds: string[]) {
-  const map = new Map<string, { status: PaymentStatus; provider: string | null }>();
+  const map = new Map<
+    string,
+    { status: PaymentStatus; provider: string | null; paidOnlyExtras: boolean }
+  >();
   if (bookingIds.length === 0) return map;
   const rows = await db
     .select({
       bookingId: bookingPayments.bookingId,
       status: bookingPayments.status,
       provider: bookingPayments.provider,
+      paidOnlyExtras,
     })
     .from(bookingPayments)
+    .innerJoin(
+      bookings,
+      and(eq(bookings.id, bookingPayments.bookingId), eq(bookings.shopId, bookingPayments.shopId)),
+    )
     .where(and(eq(bookingPayments.shopId, shopId), inArray(bookingPayments.bookingId, bookingIds)));
-  for (const row of rows) map.set(row.bookingId, { status: row.status, provider: row.provider });
+  for (const { bookingId, ...payment } of rows) map.set(bookingId, payment);
   return map;
 }
 

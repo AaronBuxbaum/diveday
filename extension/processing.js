@@ -1,4 +1,4 @@
-// "Process with PADI": the agency's student page, opened for the staffer with the student filled in.
+// "Process with PADI" and "Process with SSI": the agency's student page, opened for the staffer with the student filled in.
 // A classic script the service worker loads with importScripts (background.js):
 // it shares the worker's one global scope, protocol.js's names included.
 
@@ -20,10 +20,11 @@ async function openProcessing(query, from) {
       return { ok: false, reason: "timeout" };
     }
     if (await landedOnSignIn(tab.id, spec)) return { ok: false, reason: "signed_out" };
-    const waiting = await run(tab.id, fillPadiStudentForm, [
+    const waiting = await run(tab.id, fillStudentForm, [
       query,
       siteOf(spec),
       SIGN_IN_PATH_SOURCE,
+      spec.labels,
     ]);
     return { ok: false, reason: waiting ? "manual_opened" : "signed_out" };
   } catch {

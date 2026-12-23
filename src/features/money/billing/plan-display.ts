@@ -1,7 +1,9 @@
 import { FLAT_MONTHLY_CENTS, type PlanTerms } from "@/lib/money/billing/pricing-plans";
+import type { ShopCurrency } from "@/lib/money/money";
 import { earlyAccessPrice } from "@/lib/public-site/marketing";
 import { formatMoneyScanned } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
+import { monthlyFeeIn } from "./base-fee";
 
 /**
  * A plan's numbers as the figures copy interpolates (ADR
@@ -13,11 +15,11 @@ import { cachedFormatter } from "@/lib/time/intl-cache";
  * whole dollars without their cents.
  */
 
-/** A monthly amount in cents, as the reader reads money. */
-export function planMoney(cents: number, locale: string): string {
-  return cents === FLAT_MONTHLY_CENTS
+/** A monthly amount in minor units, as the reader reads money. */
+export function planMoney(cents: number, locale: string, currency: ShopCurrency = "usd"): string {
+  return currency === "usd" && cents === FLAT_MONTHLY_CENTS
     ? earlyAccessPrice.price
-    : formatMoneyScanned(cents, "usd", locale);
+    : formatMoneyScanned(cents, currency, locale);
 }
 
 /** Basis points as a percentage in the reader's locale: 300 is "3%", 250 is "2.5%". */
@@ -40,8 +42,13 @@ export type PlanCopyParams = {
   hasPercent: "yes" | "no";
 };
 
-export function planCopyParams(terms: PlanTerms, locale: string): PlanCopyParams {
-  const money = planMoney(terms.monthlyCents, locale);
+export function planCopyParams(
+  terms: PlanTerms,
+  locale: string,
+  shopCurrency: ShopCurrency = "usd",
+): PlanCopyParams {
+  const fee = monthlyFeeIn(terms, shopCurrency);
+  const money = planMoney(fee.minorUnits, locale, fee.currency);
   return {
     price: money,
     base: money,

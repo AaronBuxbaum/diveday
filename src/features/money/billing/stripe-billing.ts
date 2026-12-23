@@ -9,6 +9,7 @@ import {
   stripeRequest,
 } from "@/lib/money/payments/stripe-client";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { monthlyFeeIn } from "./base-fee";
 
 /**
  * The money a shop pays DiveDay, on DiveDay's own Stripe account (ADR 20261007-subscription-billing).
@@ -134,31 +135,29 @@ export type CheckoutLine =
 
 export type CheckoutSale = { currency: ShopCurrency; lines: CheckoutLine[] };
 
-/** Monthly amounts are dollars, as `price_data` on the flat price's product; the percent plan sells in the shop's currency. */
+/** The flat plan sells in dollars, the percent plan and its base fee in the shop's currency (H-20261223-base-fee-per-currency). */
 export function checkoutSale(
   terms: PlanTerms,
   config: BillingConfig,
   percent: PercentBillingConfig | null,
   shopCurrency: ShopCurrency,
 ): CheckoutSale | null {
+  const fee = monthlyFeeIn(terms, shopCurrency);
+  const monthly: CheckoutLine = { kind: "monthly_amount", unitAmountCents: fee.minorUnits };
   if (terms.plan === "flat_monthly") {
     return {
-      currency: "usd",
+      currency: fee.currency,
       lines: isTodaysPrice(terms)
         ? [{ kind: "price", priceId: config.priceId, metered: false }]
-        : [{ kind: "monthly_amount", unitAmountCents: terms.monthlyCents }],
+        : [monthly],
     };
   }
   const priceId = percentPriceFor(percent, shopCurrency);
   if (!priceId) return null;
-  if (terms.monthlyCents > 0 && shopCurrency !== "usd") return null;
   const metered: CheckoutLine = { kind: "price", priceId, metered: true };
   return {
-    currency: shopCurrency,
-    lines:
-      terms.monthlyCents > 0
-        ? [{ kind: "monthly_amount", unitAmountCents: terms.monthlyCents }, metered]
-        : [metered],
+    currency: fee.currency,
+    lines: fee.minorUnits > 0 ? [monthly, metered] : [metered],
   };
 }
 
