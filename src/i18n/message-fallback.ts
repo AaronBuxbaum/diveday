@@ -1,4 +1,3 @@
-import { fieldOf } from "@/lib/platform/unknown-value";
 /**
  * Resolve an English fallback from any message bundle without importing that
  * bundle here. Keeping the bundle as an argument lets narrow client bundles
@@ -6,7 +5,12 @@ import { fieldOf } from "@/lib/platform/unknown-value";
  * messages.
  */
 export function messageFallback(messages: unknown, key: string): string {
-  const value = key.split(".").reduce<unknown>((node, part) => fieldOf(node, part), messages);
+  const value = key
+    .split(".")
+    .reduce<unknown>(
+      (node, part) => (node && typeof node === "object" ? Reflect.get(node, part) : undefined),
+      messages,
+    );
 
   return typeof value === "string" ? value : key;
 }
