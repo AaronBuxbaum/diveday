@@ -35,7 +35,6 @@ import {
   effectiveWaiverForBooking,
   isCleanCompletion,
   isCompletedWaiverCurrent,
-  isUnclearedReferral,
   waiverClockInstant,
   waiverStanding,
 } from "@/lib/waivers/waivers";
@@ -177,6 +176,7 @@ async function standingRefusals(
     });
     // mutation-ok: only a standing refusal carries a decline stamp, so the check and the stamp agree
     if (waiverStanding(effective) !== "medical_not_cleared") continue;
+    // mutation-ok: a standing refusal always carries its stamp
     if (effective?.medicalClearanceDeclinedAt)
       refusals.set(personId, effective.medicalClearanceDeclinedAt);
   }
@@ -210,7 +210,7 @@ export async function refusalHoldsSend(
     ...(input.personId ? [{ personId: input.personId, bookingId: null }] : []),
     ...seats,
   ];
-  if (targets.length === 0) return false;
+  if (targets.length === 0) return false; // mutation-ok: nobody to refuse; this only saves the reads
   const refusals = await standingRefusals(
     db,
     input.shopId,
@@ -221,7 +221,7 @@ export async function refusalHoldsSend(
     const refusedAt = refusals.get(target.personId);
     return refusedAt ? [{ ...target, refusedAt }] : [];
   });
-  if (refused.length === 0) return false;
+  if (refused.length === 0) return false; // mutation-ok: nobody refused holds nothing below either
   const given = await db
     .select({ personId: waiverRecords.personId, bookingId: waiverRecords.bookingId })
     .from(waiverRecords)
@@ -428,10 +428,6 @@ async function openRelease(
           )
           .for("update", { of: waiverRecords })
           .then((rows) => rows.filter((clearedRecord) => clearedRecord.medicalClearedAt === null));
-    const personReferralIds = new Set(personReferrals.map((referral) => referral.id));
-    const standingRecords = booking
-      ? current
-      : [...current.filter((held) => !personReferralIds.has(held.id)), ...personReferrals];
     // A lock can wait past expiry or a signature: read clock and terms once all are locked.
     const now = input.now ?? nowDate();
     const template = await getCurrentWaiverTemplate(tx, input.shopId);
@@ -466,10 +462,7 @@ async function openRelease(
     // The booking-scoped branch above still refuses a booking whose own release
     // is held; that seat waits for a physician.
     const cleanPersonReleaseStands = cleanPersonReleases.some((clean) =>
-      standingRecords.every(
-        (standing) =>
-          !isUnclearedReferral(standing) || signatureTime(clean) > signatureTime(standing),
-      ),
+      personReferrals.every((referral) => signatureTime(clean) > signatureTime(referral)),
     );
     const refusedAt = (await standingRefusals(tx, input.shopId, [personId], clockAt)).get(personId);
     // H-20261007-after-physician-says-no: a standing refusal outranks every clean signature older than it.

@@ -197,8 +197,7 @@ export async function tripRequirementSummaries(
   const { own, site } = await tripRequirementsFor(db, shopId, tripIds);
   const demanding = new Map<string, SiteCertRequirement>();
   for (const tripId of new Set([...own.keys(), ...site.keys()])) {
-    const row = own.get(tripId);
-    const requirement = unionRequirements(row && parseRequirement(row), site.get(tripId));
+    const requirement = unionRequirements(parseRequirement(own.get(tripId)), site.get(tripId));
     if (!requirementDemandsNothing(requirement)) demanding.set(tripId, requirement);
   }
   return demanding;

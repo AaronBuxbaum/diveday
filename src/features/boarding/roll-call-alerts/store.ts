@@ -235,7 +235,7 @@ export async function sendStaleRollCallAlerts(
         })
         .from(shops)
         .where(eq(shops.id, shopId))
-        .limit(1),
+        .limit(1), // mutation-ok: an id names one row
     );
     if (!shop) continue;
     const owners = await ownerLogins(db, shopId);
