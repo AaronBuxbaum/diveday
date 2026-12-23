@@ -7,7 +7,6 @@ import {
   bookingPaymentEvents,
   bookings,
   cards,
-  type DiveSpecialty,
   deals,
   executedDives,
   includingRemoved,
@@ -237,7 +236,7 @@ export async function seedMoreTrips(
         minimumCertificationLevel: def.courseTitle
           ? (courseByTitle.get(def.courseTitle)?.minimumCertificationLevel ?? null)
           : ("open_water" as const),
-        requiredSpecialties: (def.isNight ? ["night"] : []) as DiveSpecialty[],
+        requiredSpecialties: def.isNight ? ["night" as const] : [],
         requiresNitrox: def.isWreck ?? false,
         requiresPayment: def.isWreck ?? false,
       };
@@ -266,9 +265,9 @@ export async function seedMoreTrips(
     tripsWithDefs.flatMap(({ trip, def }): ScenarioCrewRow[] => {
       if (def.courseTitle) {
         return [
-          { tripId: trip.id, personId: instructorId, tripRole: "instructor" as TripAssignmentRole },
+          { tripId: trip.id, personId: instructorId, tripRole: "instructor" as const },
           ...(captainId
-            ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as TripAssignmentRole }]
+            ? [{ tripId: trip.id, personId: captainId, tripRole: "captain" as const }]
             : []),
         ];
       }
@@ -279,7 +278,7 @@ export async function seedMoreTrips(
               {
                 tripId: trip.id,
                 personId: captainId,
-                tripRole: unspecified ? null : ("captain" as TripAssignmentRole),
+                tripRole: unspecified ? null : ("captain" as const),
               },
             ]
           : []),
@@ -288,7 +287,7 @@ export async function seedMoreTrips(
               {
                 tripId: trip.id,
                 personId: divemasterId,
-                tripRole: unspecified ? null : ("divemaster" as TripAssignmentRole),
+                tripRole: unspecified ? null : ("divemaster" as const),
               },
             ]
           : []),
@@ -297,7 +296,7 @@ export async function seedMoreTrips(
               {
                 tripId: trip.id,
                 personId: assistant.id,
-                tripRole: unspecified ? null : ("divemaster" as TripAssignmentRole),
+                tripRole: unspecified ? null : ("divemaster" as const),
               },
             ]
           : []),
@@ -402,15 +401,11 @@ export async function seedMoreTrips(
       { booking: findDuaneBooking(19), status: "deposit_paid", amountCents: 6_000 },
       { booking: findDuaneBooking(20), status: "paid", amountCents: 18_000 },
     ];
-    const duanePaymentSeed = duanePaymentPlan
-      .filter((row) => row.booking !== undefined)
-      .map((row) => ({
-        shopId,
-        bookingId: (row.booking as { id: string }).id,
-        status: row.status,
-        amountCents: row.amountCents,
-        currency: "usd" as const,
-      }));
+    const duanePaymentSeed = duanePaymentPlan.flatMap(({ booking, status, amountCents }) =>
+      booking
+        ? [{ shopId, bookingId: booking.id, status, amountCents, currency: "usd" as const }]
+        : [],
+    );
     if (duanePaymentSeed.length > 0)
       await db.insert(bookingPaymentEvents).values(paymentEntries(duanePaymentSeed));
   }
