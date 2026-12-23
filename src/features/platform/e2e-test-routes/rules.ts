@@ -27,7 +27,7 @@ export function testRouteRefused(): Response {
 
 type TestRouteHandler = (request: Request) => Promise<Response>;
 
-const doorMade = new WeakSet<TestRouteHandler>();
+const doorMade = new WeakSet<object>();
 
 export function defineTestRoute(handler: TestRouteHandler): TestRouteHandler {
   const guarded: TestRouteHandler = async (request) =>
@@ -37,7 +37,7 @@ export function defineTestRoute(handler: TestRouteHandler): TestRouteHandler {
 }
 
 export function isDoorMadeTestRoute(handler: unknown): boolean {
-  return typeof handler === "function" && doorMade.has(handler as TestRouteHandler);
+  return typeof handler === "function" && doorMade.has(handler);
 }
 
 export type DemoTenant<Shop> = { ok: true; shop: Shop } | { ok: false; response: Response };
@@ -59,13 +59,14 @@ export async function requireDemoTenant<Shop extends { id: string; isDemo: boole
   return { ok: true, shop };
 }
 
-const NON_DEMO_FIXTURES_KEY = Symbol.for("diveday.e2e.nonDemoFixtureShops");
+declare global {
+  var __divedayE2ENonDemoFixtures: Set<string> | undefined;
+}
 
 /** On `globalThis`, so every route bundle sees one set. */
 function nonDemoFixtures(): Set<string> {
-  const holder = globalThis as { [NON_DEMO_FIXTURES_KEY]?: Set<string> };
-  holder[NON_DEMO_FIXTURES_KEY] ??= new Set<string>();
-  return holder[NON_DEMO_FIXTURES_KEY];
+  globalThis.__divedayE2ENonDemoFixtures ??= new Set<string>();
+  return globalThis.__divedayE2ENonDemoFixtures;
 }
 
 /** Only this server's own memory makes a non-demo shop droppable, so no slug can reach a real tenant. `requireDemoTenant` does not accept these. */

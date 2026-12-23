@@ -1,8 +1,11 @@
 // Test routes and RSC pages may be separate bundles in the same E2E worker.
-type CounterGlobal = typeof globalThis & { __divedayE2EManifestReads?: Map<string, number> };
-const shared = globalThis as CounterGlobal;
-const counts = shared.__divedayE2EManifestReads ?? new Map<string, number>();
-shared.__divedayE2EManifestReads = counts;
+declare global {
+  var __divedayE2EManifestReads: Map<string, number> | undefined;
+}
+
+// mutation-ok: a Map is never falsy, so ?? and || keep the same one
+const counts = globalThis.__divedayE2EManifestReads ?? new Map<string, number>();
+globalThis.__divedayE2EManifestReads = counts;
 
 export function recordManifestRead(tripId: string): void {
   const count = counts.get(tripId);

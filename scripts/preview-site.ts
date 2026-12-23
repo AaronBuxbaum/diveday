@@ -8,6 +8,8 @@
  * `pnpm preview build` win over anything found here.
  */
 
+import { isRecord } from "../src/lib/platform/unknown-value.ts";
+
 export type SiteFacts = {
   name: string | null;
   brandColor: string | null;
@@ -107,9 +109,9 @@ function linkedData(html: string): Json[] {
   const found: Json[] = [];
   const visit = (node: unknown) => {
     if (Array.isArray(node)) node.forEach(visit);
-    else if (node && typeof node === "object") {
-      found.push(node as Json);
-      visit((node as Json)["@graph"]);
+    else if (isRecord(node)) {
+      found.push(node);
+      visit(node["@graph"]);
     }
   };
   for (const block of html.match(
@@ -345,9 +347,9 @@ export function readShopSite(
   pageUrl?: string,
 ): SiteFacts {
   const data = linkedData(html);
-  const business = data.find((node) => node.address && typeof node.address === "object");
-  const address = (business?.address ?? {}) as Json;
-  const geo = (data.find((node) => node.geo && typeof node.geo === "object")?.geo ?? {}) as Json;
+  const business = data.find((node) => isRecord(node.address));
+  const address = isRecord(business?.address) ? business.address : {};
+  const geo = data.map((node) => node.geo).find(isRecord) ?? {};
   const title = clean(/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1], 200);
   const words = [html, ...morePages].map(visibleText).join(" | ");
   const boats = boatNames(words);

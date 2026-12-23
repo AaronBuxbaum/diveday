@@ -195,12 +195,11 @@ export function mergedDiveSiteTemplateSnapshot(
   if (mode === "replace-template-copy") {
     return { ...latest, conservationNote: current.conservationNote };
   }
-  const merged = Object.fromEntries(
-    DIVE_SITE_TEMPLATE_SYNC_FIELDS.map((field) => [
-      field,
-      sameTemplateValue(current[field], baseline[field]) ? latest[field] : current[field],
-    ]),
-  ) as DiveSiteTemplateSnapshot;
+  const merged = { ...latest };
+  const keepShopEdit = <K extends DiveSiteTemplateField>(field: K) => {
+    if (!sameTemplateValue(current[field], baseline[field])) merged[field] = current[field];
+  };
+  for (const field of DIVE_SITE_TEMPLATE_SYNC_FIELDS) keepShopEdit(field);
   // Site-specific conservation guidance stays with the shop, even on replacement.
   merged.conservationNote = current.conservationNote;
   // Two ends taken from two authors can cross: a shop's shallow end kept under a

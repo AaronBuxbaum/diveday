@@ -1,6 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { people, peopleWithRemoved, shops } from "@/db/schema";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { PublicStaffProfile } from "@/lib/public-site/public-staff-profile";
 import { DEMO_STAFF_PORTRAIT_PATHS } from "./staff-portraits";
 
@@ -16,7 +18,7 @@ type CastKey = keyof typeof DEMO_STAFF_PORTRAIT_PATHS;
  * Words are first person and the crew's own. Languages are the profile's own line, apart from the
  * shop's spoken-languages record that `staffDefs` keeps unseeded.
  */
-const PROFILES = {
+const PROFILES: Partial<Record<CastKey, Omit<PublicStaffProfile, "photoUrls">>> = {
   dana: {
     firstName: "Dana",
     role: "Owner",
@@ -57,7 +59,7 @@ const PROFILES = {
     description:
       "I have run these moorings for more than twenty years. I check the current at dawn, and the boat sails only when I would put my own family on it.",
   },
-} as const satisfies Partial<Record<CastKey, Omit<PublicStaffProfile, "photoUrls">>>;
+};
 
 /** Switch on public profiles for the demo crew who wrote one. Demo shops only. */
 export async function seedStaffProfiles(
@@ -68,7 +70,7 @@ export async function seedStaffProfiles(
   const [shop] = await db.select({ isDemo: shops.isDemo }).from(shops).where(eq(shops.id, shopId));
   if (!shop?.isDemo) return;
   for (const person of cast) {
-    const profile = PROFILES[person.local as keyof typeof PROFILES];
+    const profile = PROFILES[person.local];
     if (!profile) continue;
     await db
       .update(peopleWithRemoved)
@@ -104,9 +106,7 @@ export async function seedStaffProfilesByEmail(db: DbExecutor, shopId: string): 
     shopId,
     crew.flatMap((person) => {
       const local = person.email?.replace(/@demo\.invalid$/, "");
-      return local && local in DEMO_STAFF_PORTRAIT_PATHS
-        ? [{ id: person.id, local: local as CastKey }]
-        : [];
+      return isOneOf(keysOf(DEMO_STAFF_PORTRAIT_PATHS), local) ? [{ id: person.id, local }] : [];
     }),
   );
 }

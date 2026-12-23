@@ -16,7 +16,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 describePostgres("dual-role homecoming physical totals", () => {
   it("counts each person once per departure and keeps a conflicting missing alarm", async () => {
     const { db } = await postgresTestDb();
-    const version = await db.execute(sql`select version() as version`);
+    const version = await db.execute<{ version: string }>(sql`select version() as version`);
     expect(version.rows[0]?.version).toContain("PostgreSQL");
     await seedDemo(db, "lean");
     const shop = await getShopBySlug(db, "blue-mantis");

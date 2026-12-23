@@ -27,6 +27,8 @@
  * The crew schedule is the same idea with its own rule (`crew-schedule.ts`),
  * because switching it off also has to keep a safety count honest.
  */
+import { recordFrom } from "@/lib/platform/typed-record";
+
 export const SHOP_FEATURES = [
   "walletPasses",
   "reviews",
@@ -160,9 +162,7 @@ export type ShopSwitchesOn = Record<ShopSwitch, boolean>;
  * on boat diving (`staffDestinationGates`).
  */
 export function shopSwitchesOn(shop: ShopSwitchFlags): ShopSwitchesOn {
-  const on = Object.fromEntries(
-    SHOP_FEATURES.map((feature) => [feature, shopOffers(shop, feature)]),
-  ) as Record<ShopFeature, boolean>;
+  const on = recordFrom(SHOP_FEATURES, (feature) => shopOffers(shop, feature));
   return {
     ...on,
     crewSchedule: shop.crewScheduleEnabled,
@@ -173,10 +173,7 @@ export function shopSwitchesOn(shop: ShopSwitchFlags): ShopSwitchesOn {
 
 /** Every switch on: the shape a caller with no shop row to read assumes. */
 export const ALL_SWITCHES_ON: ShopSwitchesOn = {
-  ...(Object.fromEntries(SHOP_FEATURES.map((feature) => [feature, true])) as Record<
-    ShopFeature,
-    boolean
-  >),
+  ...recordFrom(SHOP_FEATURES, () => true),
   crewSchedule: true,
   tax: true,
   divingOptions: true,

@@ -12,6 +12,7 @@ import { can } from "@/lib/accounts/authz";
 import { addDepartureHref } from "@/lib/bookings/date-requests";
 import { displayStoredPhone } from "@/lib/people/forgiving-fields";
 import { noticeFromParam, shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { RequestDayGroup, requestAdviceLines } from "../../requests/_components/RequestDayGroup";
@@ -130,6 +131,7 @@ export async function RequestsPageBody({
     "reply-quote-not-allowed": t("requests.replyNotice.quoteNotAllowed"),
     "reply-send-limit": t("shared.limits.sendLimit", { thing: "replies" }),
   };
+  const replyCode = keysOf(replyWords).find((code) => code === notice);
   const replyAction = replyToRequestAction;
   // The form, for a request a reply can reach (`interestReplyRoute`); the
   // address it names is the request's own.
@@ -154,8 +156,8 @@ export async function RequestsPageBody({
             }
           : undefined,
       error:
-        replyNotice?.row && noticeRequest === request.id && notice
-          ? replyWords[notice as RequestReplyNotice]
+        replyNotice?.row && noticeRequest === request.id && replyCode
+          ? replyWords[replyCode]
           : undefined,
     };
   };
@@ -183,9 +185,9 @@ export async function RequestsPageBody({
           {t("calls.notice.logged")}
         </StaffNoticeBanner>
       ) : null}
-      {replyNotice && !replyNotice.row && notice ? (
+      {replyNotice && !replyNotice.row && replyCode ? (
         <StaffNoticeBanner tone={replyNotice.tone} className="mt-6">
-          {replyWords[notice as RequestReplyNotice]}
+          {replyWords[replyCode]}
         </StaffNoticeBanner>
       ) : null}
 

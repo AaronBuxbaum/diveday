@@ -438,7 +438,10 @@ export function DayKindSelects({
           <select
             name="diveMode"
             value={diveMode}
-            onChange={(event) => setDiveMode(event.target.value as DiveMode)}
+            onChange={(event) => {
+              const next = offeredModes.find((mode) => mode === event.target.value);
+              if (next) setDiveMode(next);
+            }}
             className={controlClass}
           >
             {offeredModes.includes("boat") ? (

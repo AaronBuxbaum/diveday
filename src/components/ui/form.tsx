@@ -3,7 +3,7 @@ import {
   type ComponentPropsWithoutRef,
   type ComponentPropsWithRef,
   cloneElement,
-  type ElementType,
+  createElement,
   isValidElement,
   type Key,
   type ReactNode,
@@ -128,15 +128,13 @@ export function FieldGrid({
   as?: "div" | "form" | "fieldset";
   children: ReactNode;
 } & Omit<ComponentPropsWithoutRef<"form">, "className" | "children">) {
-  // Inside, the tag is a union, and JSX would intersect the three elements' attributes.
-  const Tag = as as ElementType;
-  return (
-    <Tag
-      className={`grid grid-cols-1 ${FIELD_GRID_COLUMN_GAP} gap-y-4 ${columnClass[columns]} ${className}`}
-      {...rest}
-    >
-      {children}
-    </Tag>
+  return createElement(
+    as,
+    {
+      className: `grid grid-cols-1 ${FIELD_GRID_COLUMN_GAP} gap-y-4 ${columnClass[columns]} ${className}`,
+      ...rest,
+    },
+    children,
   );
 }
 

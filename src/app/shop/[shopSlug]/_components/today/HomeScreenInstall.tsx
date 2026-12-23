@@ -29,6 +29,10 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+function isInstallPrompt(event: Event): event is InstallPrompt {
+  return "prompt" in event && typeof event.prompt === "function" && "userChoice" in event;
+}
+
 /**
  * One quiet card at the foot of Today, after the Logbook's work (ADR 20260907-in-your-hands, slice
  * 19e). Native installation is offered only for an actual deferred browser event, never UA
@@ -50,7 +54,7 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
       try {
         if (
           window.self !== window.top ||
-          (navigator as Navigator & { standalone?: boolean }).standalone ||
+          ("standalone" in navigator && Boolean(navigator.standalone)) ||
           displayModes.some((mode) => mode.matches) ||
           homeScreenInstallPreference.dismissed(() => localStorage)
         ) {
@@ -66,8 +70,7 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
     const beforeInstall = (event: Event) => {
       // iOS uses Safari's Share menu. Never promise a native sheet there, even for a stray event.
       const device = installPlatform(navigator);
-      if (!device?.startsWith("android") || typeof (event as InstallPrompt).prompt !== "function")
-        return;
+      if (!device?.startsWith("android") || !isInstallPrompt(event)) return;
       readPlatform();
       if (
         window.self !== window.top ||
@@ -76,7 +79,7 @@ export function HomeScreenInstall({ copy }: { copy: HomeScreenInstallCopy }) {
       )
         return;
       event.preventDefault();
-      setPrompt(event as InstallPrompt);
+      setPrompt(event);
       setFailed(false);
     };
     const installed = () => {

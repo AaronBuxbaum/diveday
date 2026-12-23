@@ -60,7 +60,7 @@ function setNativeValue(
   element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string,
 ) {
-  const prototype = Object.getPrototypeOf(element) as object;
+  const prototype: object = Object.getPrototypeOf(element);
   const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
   if (setter) setter.call(element, value);
   else element.value = value;

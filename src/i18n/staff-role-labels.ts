@@ -1,4 +1,5 @@
 import { ALL_ROLES, isRole, type Role } from "@/lib/accounts/authz";
+import { recordFrom } from "@/lib/platform/typed-record";
 import type { StaffTranslator } from "./staff-messages";
 
 /**
@@ -20,9 +21,7 @@ export function staffRoleLabel(t: StaffTranslator, role: string): string {
  * slice of it.
  */
 export function staffRoleLabelRecord(t: StaffTranslator): Record<Role, string> {
-  const labels = {} as Record<Role, string>;
-  for (const role of ALL_ROLES) labels[role] = t(`settings.team.roleLabels.${role}`);
-  return labels;
+  return recordFrom(ALL_ROLES, (role) => t(`settings.team.roleLabels.${role}`));
 }
 
 /** Every role a person holds, in the reader's own words, ready to join. */

@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { diveSites } from "@/db/schema";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 type PhotoColumns = {
   satelliteImageUrl: string | null;
@@ -17,8 +18,7 @@ type PhotoColumns = {
 function landmarkPhotoUrls(landmarks: unknown): string[] {
   if (!Array.isArray(landmarks)) return [];
   return landmarks.flatMap((entry) => {
-    const photoUrl =
-      entry && typeof entry === "object" ? (entry as { photoUrl?: unknown }).photoUrl : null;
+    const photoUrl = fieldOf(entry, "photoUrl");
     return typeof photoUrl === "string" ? [photoUrl] : [];
   });
 }

@@ -230,7 +230,7 @@ async function claimDepartureNote(
       .from(bookings)
       .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, input.shopId)))
       .where(and(eq(bookings.shopId, input.shopId), eq(bookings.tripId, trip.id), seatHeld));
-    const inserted = await tx.execute(sql`
+    const inserted = await tx.execute<{ id: string }>(sql`
       insert into departure_notes (shop_id, trip_id, body, sent_by_person_id, recipients, sent_at)
       select ${input.shopId}::uuid, ${trip.id}::uuid, ${body}, ${input.actorPersonId}::uuid,
         ${seats.length}, ${now.toISOString()}::timestamptz
@@ -239,7 +239,7 @@ async function claimDepartureNote(
         where shop_id = ${input.shopId}::uuid and trip_id = ${trip.id}::uuid
       ) < ${DEPARTURE_NOTES_PER_DEPARTURE}
       returning id`);
-    const note = (inserted.rows as { id: string }[])[0];
+    const note = inserted.rows[0];
     if (!note) return { ok: false as const, reason: "limit" as const };
     const dayStartsAt = (await dayStillToComeStartsAt(tx, trip.id, now)) ?? trip.startsAt;
     return { ok: true as const, trip, body, seats, note, dayStartsAt };

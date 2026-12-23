@@ -146,8 +146,9 @@ export async function courseProgressFor(
 ) {
   const personIds = roster.map(({ person }) => person.id);
   if (!courseId) {
+    const courseSteps: string[] = [];
     return {
-      courseSteps: [] as string[],
+      courseSteps,
       courseProgressByPerson: new Map<string, Map<string, CourseStepDone>>(),
     };
   }

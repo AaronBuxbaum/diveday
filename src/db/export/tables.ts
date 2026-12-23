@@ -122,6 +122,7 @@ import type { ExportScope } from "./scoped-read";
  */
 export type ExportTableRead = {
   table: PgTable;
+  everyRow: (db: DbExecutor) => unknown;
   /** The total order rows are written in. Empty only where the loader reorders. */
   order: SQL[];
   /**
@@ -139,19 +140,23 @@ export type ExportTableRead = {
   };
 };
 
+function exported<Table extends PgTable>(table: Table) {
+  return { table, everyRow: (db: DbExecutor) => db.select().from(table) };
+}
+
 export const EXPORT_TABLES = {
   people: {
-    table: peopleWithRemoved,
+    ...exported(peopleWithRemoved),
     order: [asc(peopleWithRemoved.createdAt), asc(peopleWithRemoved.id)],
     scope: { shopColumn: peopleWithRemoved.shopId },
   },
   diveSites: {
-    table: diveSites,
+    ...exported(diveSites),
     order: [asc(diveSites.createdAt), asc(diveSites.id)],
     scope: { shopColumn: diveSites.shopId },
   },
   diveSiteCreatures: {
-    table: diveSiteCreatures,
+    ...exported(diveSiteCreatures),
     // The order the shop put its field guide in, then id — the same total
     // order `listDiveSiteCreatures` reads, so an export and a briefing can
     // never disagree about which face comes first.
@@ -163,14 +168,14 @@ export const EXPORT_TABLES = {
     scope: { shopColumn: diveSiteCreatures.shopId },
   },
   recapPhotos: {
-    table: recapPhotos,
+    ...exported(recapPhotos),
     order: [asc(recapPhotos.createdAt), asc(recapPhotos.id)],
     scope: { shopColumn: recapPhotos.shopId, bookingColumn: recapPhotos.bookingId },
   },
   // Both kinds of deal: the shop bundle splits them into shop_promo_codes.csv
   // and trip_last_minute_promos.csv by `trip_id` (ADR 20261103-a-deal-is-one-row).
   deals: {
-    table: deals,
+    ...exported(deals),
     order: [asc(deals.createdAt), asc(deals.id)],
     scope: { shopColumn: deals.shopId },
   },
@@ -183,12 +188,12 @@ export const EXPORT_TABLES = {
   // already handed over, so a bundle without them describes a shop that
   // owes nobody anything.
   divePackages: {
-    table: divePackages,
+    ...exported(divePackages),
     order: [asc(divePackages.createdAt), asc(divePackages.id)],
     scope: { shopColumn: divePackages.shopId },
   },
   divePackageEntitlements: {
-    table: divePackageEntitlements,
+    ...exported(divePackageEntitlements),
     order: [asc(divePackageEntitlements.createdAt), asc(divePackageEntitlements.id)],
     scope: {
       shopColumn: divePackageEntitlements.shopId,
@@ -196,22 +201,22 @@ export const EXPORT_TABLES = {
     },
   },
   courses: {
-    table: courses,
+    ...exported(courses),
     order: [asc(courses.createdAt), asc(courses.id)],
     scope: { shopColumn: courses.shopId },
   },
   tripSeries: {
-    table: tripSeries,
+    ...exported(tripSeries),
     order: [asc(tripSeries.createdAt), asc(tripSeries.id)],
     scope: { shopColumn: tripSeries.shopId },
   },
   tripSeriesCrew: {
-    table: tripSeriesCrew,
+    ...exported(tripSeriesCrew),
     order: [asc(tripSeriesCrew.seriesId), asc(tripSeriesCrew.personId)],
     scope: { shopColumn: tripSeriesCrew.shopId },
   },
   tripSeriesSkips: {
-    table: tripSeriesSkips,
+    ...exported(tripSeriesSkips),
     order: [asc(tripSeriesSkips.createdAt), asc(tripSeriesSkips.id)],
     scope: { shopColumn: tripSeriesSkips.shopId },
   },
@@ -219,22 +224,22 @@ export const EXPORT_TABLES = {
   // 20261017-one-interest-with-a-scope). A date interest may carry no person: it is in
   // the shop's bundle and in no diver's, which is the person-scope rule.
   interests: {
-    table: interests,
+    ...exported(interests),
     order: [asc(interests.askedAt), asc(interests.id)],
     scope: { shopColumn: interests.shopId, personColumn: interests.personId },
   },
   dateRequestOfferBookings: {
-    table: dateRequestOfferBookings,
+    ...exported(dateRequestOfferBookings),
     order: [asc(dateRequestOfferBookings.interestId), asc(dateRequestOfferBookings.bookingId)],
     scope: { shopColumn: dateRequestOfferBookings.shopId },
   },
   orders: {
-    table: orders,
+    ...exported(orders),
     order: [asc(orders.createdAt), asc(orders.id)],
     scope: { shopColumn: orders.shopId, personColumn: orders.personId },
   },
   orderLineItems: {
-    table: orderLineItems,
+    ...exported(orderLineItems),
     order: [asc(orderLineItems.orderId), asc(orderLineItems.createdAt), asc(orderLineItems.id)],
     scope: { shopColumn: orderLineItems.shopId },
   },
@@ -242,27 +247,27 @@ export const EXPORT_TABLES = {
   // switch (ADR 20261008-work-order-follow-up). Shop-scoped only: neither
   // names a person, and both are read beside the ticket and the piece.
   workOrderBills: {
-    table: workOrderBills,
+    ...exported(workOrderBills),
     order: [asc(workOrderBills.createdAt), asc(workOrderBills.id)],
     scope: { shopColumn: workOrderBills.shopId },
   },
   customerGearReminderSettings: {
-    table: customerGearReminderSettings,
+    ...exported(customerGearReminderSettings),
     order: [asc(customerGearReminderSettings.createdAt), asc(customerGearReminderSettings.id)],
     scope: { shopColumn: customerGearReminderSettings.shopId },
   },
   recoveryActivities: {
-    table: recoveryActivities,
+    ...exported(recoveryActivities),
     order: [asc(recoveryActivities.createdAt), asc(recoveryActivities.id)],
     scope: { shopColumn: recoveryActivities.shopId },
   },
   recoveryActivityOffers: {
-    table: recoveryActivityOffers,
+    ...exported(recoveryActivityOffers),
     order: [asc(recoveryActivityOffers.preparedAt), asc(recoveryActivityOffers.id)],
     scope: { shopColumn: recoveryActivityOffers.shopId },
   },
   recoveryActivityParticipants: {
-    table: recoveryActivityParticipants,
+    ...exported(recoveryActivityParticipants),
     order: [asc(recoveryActivityParticipants.confirmedAt), asc(recoveryActivityParticipants.id)],
     scope: {
       shopColumn: recoveryActivityParticipants.shopId,
@@ -270,69 +275,69 @@ export const EXPORT_TABLES = {
     },
   },
   recoveryActivityEvents: {
-    table: recoveryActivityEvents,
+    ...exported(recoveryActivityEvents),
     order: [asc(recoveryActivityEvents.recordedAt), asc(recoveryActivityEvents.id)],
     scope: { shopColumn: recoveryActivityEvents.shopId },
   },
   disruptionRecoveryEvents: {
-    table: disruptionRecoveryEvents,
+    ...exported(disruptionRecoveryEvents),
     order: [asc(disruptionRecoveryEvents.seq), asc(disruptionRecoveryEvents.id)],
     scope: { shopColumn: disruptionRecoveryEvents.shopId },
   },
   tripChangeEvents: {
-    table: tripChangeEvents,
+    ...exported(tripChangeEvents),
     order: [asc(tripChangeEvents.occurredAt), asc(tripChangeEvents.seq), asc(tripChangeEvents.id)],
     scope: { shopColumn: tripChangeEvents.shopId },
   },
   safetyDrills: {
-    table: safetyDrills,
+    ...exported(safetyDrills),
     order: [asc(safetyDrills.heldOn), asc(safetyDrills.id)],
     scope: { shopColumn: safetyDrills.shopId },
   },
   safetyDrillParticipants: {
-    table: safetyDrillParticipants,
+    ...exported(safetyDrillParticipants),
     order: [asc(safetyDrillParticipants.drillId), asc(safetyDrillParticipants.id)],
     scope: { shopColumn: safetyDrillParticipants.shopId },
   },
   tripStageEvents: {
-    table: tripStageEvents,
+    ...exported(tripStageEvents),
     order: [asc(tripStageEvents.recordedAt), asc(tripStageEvents.seq), asc(tripStageEvents.id)],
     scope: { shopColumn: tripStageEvents.shopId },
   },
   tripRequirements: {
-    table: tripRequirements,
+    ...exported(tripRequirements),
     order: [],
     scope: { shopColumn: tripRequirements.shopId },
   },
   // Incident reports (ADR 20261012-incident-reports). Shop bundle only: the
   // diver's own bundle leaves them out by decision (H-20261013-incident-report-erasure).
   incidentReports: {
-    table: incidentReports,
+    ...exported(incidentReports),
     order: [asc(incidentReports.createdAt), asc(incidentReports.id)],
     scope: { shopColumn: incidentReports.shopId },
   },
   incidentReportPeople: {
-    table: incidentReportPeople,
+    ...exported(incidentReportPeople),
     order: [asc(incidentReportPeople.createdAt), asc(incidentReportPeople.id)],
     scope: { shopColumn: incidentReportPeople.shopId },
   },
   incidentReportAddenda: {
-    table: incidentReportAddenda,
+    ...exported(incidentReportAddenda),
     order: [asc(incidentReportAddenda.createdAt), asc(incidentReportAddenda.id)],
     scope: { shopColumn: incidentReportAddenda.shopId },
   },
   staffCredentialHistory: {
-    table: staffCredentialHistory,
+    ...exported(staffCredentialHistory),
     order: [asc(staffCredentialHistory.seq)],
     scope: { shopColumn: staffCredentialHistory.shopId },
   },
   staffCredentials: {
-    table: staffCredentials,
+    ...exported(staffCredentials),
     order: [asc(staffCredentials.createdAt), asc(staffCredentials.id)],
     scope: { shopColumn: staffCredentials.shopId, personColumn: staffCredentials.personId },
   },
   tripHelpRequests: {
-    table: tripHelpRequests,
+    ...exported(tripHelpRequests),
     order: [asc(tripHelpRequests.createdAt), asc(tripHelpRequests.id)],
     scope: { shopColumn: tripHelpRequests.shopId },
   },
@@ -341,12 +346,12 @@ export const EXPORT_TABLES = {
   // state as it stands. Oldest first in write order, so a reader replaying
   // the file in order arrives at that folded state.
   tripCreditEntries: {
-    table: tripCreditEntries,
+    ...exported(tripCreditEntries),
     order: [asc(tripCreditEntries.occurredAt), asc(tripCreditEntries.seq)],
     scope: { shopColumn: tripCreditEntries.shopId, personColumn: tripCreditEntries.personId },
   },
   bookingPaymentEvents: {
-    table: bookingPaymentEvents,
+    ...exported(bookingPaymentEvents),
     order: [asc(bookingPaymentEvents.occurredAt), asc(bookingPaymentEvents.seq)],
     scope: {
       shopColumn: bookingPaymentEvents.shopId,
@@ -359,12 +364,12 @@ export const EXPORT_TABLES = {
   // an abandoned checkout is a real fact about a diver who reached the
   // payment page. Oldest first, like the other append-shaped files.
   checkoutsOfEitherPurpose: {
-    table: checkoutsOfEitherPurpose,
+    ...exported(checkoutsOfEitherPurpose),
     order: [asc(checkoutsOfEitherPurpose.createdAt), asc(checkoutsOfEitherPurpose.id)],
     scope: { shopColumn: checkoutsOfEitherPurpose.shopId },
   },
   executedDives: {
-    table: executedDives,
+    ...exported(executedDives),
     order: [asc(executedDives.tripId), asc(executedDives.diveNumber)],
     scope: { shopColumn: executedDives.shopId },
   },
@@ -372,12 +377,12 @@ export const EXPORT_TABLES = {
   // departure then site then species, so a reader walking the file stays
   // inside one day and one reef.
   tripConservation: {
-    table: tripConservation,
+    ...exported(tripConservation),
     order: [asc(tripConservation.recordedAt), asc(tripConservation.id)],
     scope: { shopColumn: tripConservation.shopId },
   },
   tripSightings: {
-    table: tripSightings,
+    ...exported(tripSightings),
     order: [
       asc(tripSightings.tripId),
       asc(tripSightings.diveSiteName),
@@ -388,7 +393,7 @@ export const EXPORT_TABLES = {
   // Which seats each of those attempts was paying for. Ordered by checkout
   // then booking so a reader walking the file stays inside one attempt.
   checkoutBookingsOfEitherPurpose: {
-    table: checkoutBookingsOfEitherPurpose,
+    ...exported(checkoutBookingsOfEitherPurpose),
     order: [
       asc(checkoutBookingsOfEitherPurpose.checkoutId),
       asc(checkoutBookingsOfEitherPurpose.bookingId),
@@ -399,7 +404,7 @@ export const EXPORT_TABLES = {
     },
   },
   internalNotes: {
-    table: internalNotes,
+    ...exported(internalNotes),
     order: [asc(internalNotes.createdAt), asc(internalNotes.id)],
     scope: { shopColumn: internalNotes.shopId },
   },
@@ -407,7 +412,7 @@ export const EXPORT_TABLES = {
   // already orders by within a single timestamp, so the exported file reads
   // in the order the shop saw the events happen.
   activityEvents: {
-    table: activityEvents,
+    ...exported(activityEvents),
     order: [asc(activityEvents.occurredAt), asc(activityEvents.seq)],
     scope: { shopColumn: activityEvents.shopId },
     records: notInArray(activityEvents.code, [...DESK_ONLY_CODES]),
@@ -415,12 +420,12 @@ export const EXPORT_TABLES = {
   // One row per (booking, kind) by unique index — a resend overwrites in
   // place — so this is the standing outcome per message, not a send log.
   whatsAppDeliveredUsage: {
-    table: whatsAppDeliveredUsage,
+    ...exported(whatsAppDeliveredUsage),
     order: [asc(whatsAppDeliveredUsage.deliveredAt), asc(whatsAppDeliveredUsage.id)],
     scope: { shopColumn: whatsAppDeliveredUsage.shopId },
   },
   notificationDeliveries: {
-    table: notificationDeliveries,
+    ...exported(notificationDeliveries),
     order: [asc(notificationDeliveries.attemptedAt), asc(notificationDeliveries.id)],
     scope: {
       shopColumn: notificationDeliveries.shopId,
@@ -431,7 +436,7 @@ export const EXPORT_TABLES = {
   // is: it is replayed, and `occurred_at` ties under a batched offline
   // sync.
   bookingArrivalEvents: {
-    table: bookingArrivalEvents,
+    ...exported(bookingArrivalEvents),
     order: [asc(bookingArrivalEvents.occurredAt), asc(bookingArrivalEvents.seq)],
     scope: {
       shopColumn: bookingArrivalEvents.shopId,
@@ -439,7 +444,7 @@ export const EXPORT_TABLES = {
     },
   },
   rollCallEventsBothSubjects: {
-    table: rollCallEventsBothSubjects,
+    ...exported(rollCallEventsBothSubjects),
     // `seq`, not `id`: the id is a random uuid, so two events sharing an
     // `occurred_at` came out in a different order every export — of the one
     // file a shop is meant to be able to diff against last week's.
@@ -457,7 +462,7 @@ export const EXPORT_TABLES = {
   // is an in-product operational record, deliberately not exported
   // (ADR 20260804-buddy-teams).
   buddyTeamMembers: {
-    table: buddyTeamMembers,
+    ...exported(buddyTeamMembers),
     // Ordered after the read, by team (`sortBuddyMemberRowsByTeam`): a team's
     // order needs its members' names, which this plain read
     // does not have.
@@ -467,12 +472,12 @@ export const EXPORT_TABLES = {
   // Every kind of card, in one file: `kind` says which, and
   // `level`/`specialty` carry the rung or the specialty.
   cards: {
-    table: cards,
+    ...exported(cards),
     order: [asc(cards.createdAt), asc(cards.id)],
     scope: { shopColumn: cards.shopId, personColumn: cards.personId },
   },
   certificationJuniorReviews: {
-    table: certificationJuniorReviews,
+    ...exported(certificationJuniorReviews),
     order: [asc(certificationJuniorReviews.recordedAt), asc(certificationJuniorReviews.id)],
     scope: {
       shopColumn: certificationJuniorReviews.shopId,
@@ -480,39 +485,40 @@ export const EXPORT_TABLES = {
     },
   },
   waiverTemplates: {
-    table: waiverTemplates,
+    ...exported(waiverTemplates),
     order: [asc(waiverTemplates.title), asc(waiverTemplates.version)],
     scope: { shopColumn: waiverTemplates.shopId },
   },
   waiverMaterialityDecisions: {
-    table: waiverMaterialityDecisions,
+    ...exported(waiverMaterialityDecisions),
     order: [asc(waiverMaterialityDecisions.seq)],
     scope: { shopColumn: waiverMaterialityDecisions.shopId },
   },
   waiverSealAcknowledgements: {
-    table: waiverSealAcknowledgements,
+    ...exported(waiverSealAcknowledgements),
     order: [asc(waiverSealAcknowledgements.acknowledgedAt), asc(waiverSealAcknowledgements.id)],
     scope: { shopColumn: waiverSealAcknowledgements.shopId },
   },
   waiverRecords: {
     table: waiverRecords,
+    everyRow: (db: DbExecutor) => db.select().from(waiverRecords),
     order: [asc(waiverRecords.createdAt), asc(waiverRecords.id)],
     scope: { shopColumn: waiverRecords.shopId, personColumn: waiverRecords.personId },
   },
   // Course forms (ADR 20261008-course-forms): the shop's forms, every version
   // of their words, which course asks for which, and each signed record.
   courseForms: {
-    table: courseForms,
+    ...exported(courseForms),
     order: [asc(courseForms.createdAt), asc(courseForms.id)],
     scope: { shopColumn: courseForms.shopId },
   },
   courseFormVersions: {
-    table: courseFormVersions,
+    ...exported(courseFormVersions),
     order: [asc(courseFormVersions.formId), asc(courseFormVersions.version)],
     scope: { shopColumn: courseFormVersions.shopId },
   },
   courseFormRequirements: {
-    table: courseFormRequirements,
+    ...exported(courseFormRequirements),
     order: [
       asc(courseFormRequirements.courseId),
       asc(courseFormRequirements.position),
@@ -521,22 +527,22 @@ export const EXPORT_TABLES = {
     scope: { shopColumn: courseFormRequirements.shopId },
   },
   courseFormRecords: {
-    table: courseFormRecords,
+    ...exported(courseFormRecords),
     order: [asc(courseFormRecords.createdAt), asc(courseFormRecords.id)],
     scope: { shopColumn: courseFormRecords.shopId, personColumn: courseFormRecords.personId },
   },
   rentalFitProfiles: {
-    table: rentalFitProfiles,
+    ...exported(rentalFitProfiles),
     order: [asc(rentalFitProfiles.createdAt), asc(rentalFitProfiles.id)],
     scope: { shopColumn: rentalFitProfiles.shopId, personColumn: rentalFitProfiles.personId },
   },
   gearItems: {
-    table: gearItems,
+    ...exported(gearItems),
     order: [asc(gearItems.kind), asc(gearItems.label)],
     scope: { shopColumn: gearItems.shopId },
   },
   gearServiceEvents: {
-    table: gearServiceEvents,
+    ...exported(gearServiceEvents),
     // The id tiebreaker keeps the bundle diffable when a batch write
     // lands several events on one timestamp (see rollCallEventsBothSubjects above).
     order: [
@@ -547,7 +553,7 @@ export const EXPORT_TABLES = {
     scope: { shopColumn: gearServiceEvents.shopId },
   },
   gearReservations: {
-    table: gearReservations,
+    ...exported(gearReservations),
     order: [
       asc(gearReservations.reservedFrom),
       asc(gearReservations.createdAt),
@@ -560,7 +566,7 @@ export const EXPORT_TABLES = {
   // `personColumn` and travel in a diver's own bundle; the lines, the
   // piece-to-ticket joins and the status trail are read with their ticket.
   customerGearItems: {
-    table: customerGearItems,
+    ...exported(customerGearItems),
     order: [asc(customerGearItems.createdAt), asc(customerGearItems.id)],
     scope: { shopColumn: customerGearItems.shopId, personColumn: customerGearItems.personId },
   },
@@ -569,62 +575,62 @@ export const EXPORT_TABLES = {
   // diver's own by their person id; the date-request reply and the note to a
   // whole departure name no diver, so only the shop's bundle reads them.
   inboundMessages: {
-    table: inboundMessages,
+    ...exported(inboundMessages),
     order: [asc(inboundMessages.receivedAt), asc(inboundMessages.id)],
     scope: { shopColumn: inboundMessages.shopId, personColumn: inboundMessages.personId },
   },
   staffReplies: {
-    table: staffReplies,
+    ...exported(staffReplies),
     order: [asc(staffReplies.sentAt), asc(staffReplies.id)],
     scope: { shopColumn: staffReplies.shopId, personColumn: staffReplies.personId },
   },
   interestReplies: {
-    table: interestReplies,
+    ...exported(interestReplies),
     order: [asc(interestReplies.sentAt), asc(interestReplies.id)],
     scope: { shopColumn: interestReplies.shopId },
   },
   departureNotes: {
-    table: departureNotes,
+    ...exported(departureNotes),
     order: [asc(departureNotes.sentAt), asc(departureNotes.id)],
     scope: { shopColumn: departureNotes.shopId },
   },
   lostItems: {
-    table: lostItems,
+    ...exported(lostItems),
     order: [asc(lostItems.createdAt), asc(lostItems.id)],
     scope: { shopColumn: lostItems.shopId, personColumn: lostItems.personId },
   },
   workOrders: {
-    table: workOrders,
+    ...exported(workOrders),
     order: [asc(workOrders.receivedAt), asc(workOrders.id)],
     scope: { shopColumn: workOrders.shopId, personColumn: workOrders.personId },
   },
   workOrderItems: {
-    table: workOrderItems,
+    ...exported(workOrderItems),
     order: [asc(workOrderItems.createdAt), asc(workOrderItems.id)],
     scope: { shopColumn: workOrderItems.shopId },
   },
   workOrderLines: {
-    table: workOrderLines,
+    ...exported(workOrderLines),
     order: [asc(workOrderLines.createdAt), asc(workOrderLines.id)],
     scope: { shopColumn: workOrderLines.shopId },
   },
   workOrderCare: {
-    table: workOrderCare,
+    ...exported(workOrderCare),
     order: [asc(workOrderCare.createdAt), asc(workOrderCare.id)],
     scope: { shopColumn: workOrderCare.shopId },
   },
   workOrderEvents: {
-    table: workOrderEvents,
+    ...exported(workOrderEvents),
     order: [asc(workOrderEvents.seq)],
     scope: { shopColumn: workOrderEvents.shopId },
   },
   preDepartureChecklistItems: {
-    table: preDepartureChecklistItems,
+    ...exported(preDepartureChecklistItems),
     order: [asc(preDepartureChecklistItems.sortOrder), asc(preDepartureChecklistItems.createdAt)],
     scope: { shopColumn: preDepartureChecklistItems.shopId },
   },
   preDepartureCheckEvents: {
-    table: preDepartureCheckEvents,
+    ...exported(preDepartureCheckEvents),
     order: [
       asc(preDepartureCheckEvents.occurredAt),
       asc(preDepartureCheckEvents.createdAt),
@@ -633,38 +639,38 @@ export const EXPORT_TABLES = {
     scope: { shopColumn: preDepartureCheckEvents.shopId },
   },
   diveParticipationNotes: {
-    table: diveParticipationNotes,
+    ...exported(diveParticipationNotes),
     order: [asc(diveParticipationNotes.recordedAt), asc(diveParticipationNotes.seq)],
     scope: { shopColumn: diveParticipationNotes.shopId },
   },
   rollCallDeckCounts: {
-    table: rollCallDeckCounts,
+    ...exported(rollCallDeckCounts),
     order: [asc(rollCallDeckCounts.recordedAt), asc(rollCallDeckCounts.seq)],
     scope: { shopColumn: rollCallDeckCounts.shopId },
   },
   courseElearningCodes: {
-    table: courseElearningCodes,
+    ...exported(courseElearningCodes),
     order: [asc(courseElearningCodes.createdAt), asc(courseElearningCodes.id)],
     scope: { shopColumn: courseElearningCodes.shopId },
   },
   boatSnags: {
-    table: boatSnags,
+    ...exported(boatSnags),
     order: [asc(boatSnags.notedAt), asc(boatSnags.id)],
     scope: { shopColumn: boatSnags.shopId },
   },
   // Every "working it anyway", live or taken back (records review S2).
   crewAwayAcknowledgements: {
-    table: crewAwayAcknowledgements,
+    ...exported(crewAwayAcknowledgements),
     order: [asc(crewAwayAcknowledgements.createdAt), asc(crewAwayAcknowledgements.id)],
     scope: { shopColumn: crewAwayAcknowledgements.shopId },
   },
   departureBoatSafetySnapshots: {
-    table: departureBoatSafetySnapshots,
+    ...exported(departureBoatSafetySnapshots),
     order: [asc(departureBoatSafetySnapshots.capturedAt), asc(departureBoatSafetySnapshots.id)],
     scope: { shopColumn: departureBoatSafetySnapshots.shopId },
   },
   courseSessionProgress: {
-    table: courseSessionProgress,
+    ...exported(courseSessionProgress),
     order: [asc(courseSessionProgress.doneAt), asc(courseSessionProgress.id)],
     scope: {
       shopColumn: courseSessionProgress.shopId,
@@ -672,7 +678,7 @@ export const EXPORT_TABLES = {
     },
   },
   computerImportBatches: {
-    table: computerImportBatches,
+    ...exported(computerImportBatches),
     order: [asc(computerImportBatches.id)],
     scope: {
       shopColumn: computerImportBatches.shopId,
@@ -680,22 +686,22 @@ export const EXPORT_TABLES = {
     },
   },
   computerDives: {
-    table: computerDives,
+    ...exported(computerDives),
     order: [asc(computerDives.id)],
     scope: { shopColumn: computerDives.shopId, personColumn: computerDives.personId },
   },
   computerDiveProfiles: {
-    table: computerDiveProfiles,
+    ...exported(computerDiveProfiles),
     order: [asc(computerDiveProfiles.id)],
     scope: { shopColumn: computerDiveProfiles.shopId, personColumn: computerDiveProfiles.personId },
   },
   priorVisits: {
-    table: priorVisits,
+    ...exported(priorVisits),
     order: [asc(priorVisits.visitedOn), asc(priorVisits.id)],
     scope: { shopColumn: priorVisits.shopId, personColumn: priorVisits.personId },
   },
   importedPaymentHistory: {
-    table: importedPaymentHistory,
+    ...exported(importedPaymentHistory),
     order: [asc(importedPaymentHistory.occurredOn), asc(importedPaymentHistory.id)],
     scope: {
       shopColumn: importedPaymentHistory.shopId,
@@ -703,7 +709,7 @@ export const EXPORT_TABLES = {
     },
   },
   boats: {
-    table: boats,
+    ...exported(boats),
     order: [asc(boats.createdAt), asc(boats.id)],
     scope: { shopColumn: boats.shopId },
   },
@@ -713,7 +719,7 @@ export const EXPORT_TABLES = {
   // words ride along with their stamp, the same as every other soft-deleted
   // table in this bundle: trips.csv still points at one by lens_id.
   tripLenses: {
-    table: tripLenses,
+    ...exported(tripLenses),
     order: [asc(tripLenses.createdAt), asc(tripLenses.id)],
     scope: { shopColumn: tripLenses.shopId },
   },
@@ -721,7 +727,7 @@ export const EXPORT_TABLES = {
   // 20261018-claude-assists): written and edited by its staff, so it leaves
   // with the shop.
   shopTextTranslations: {
-    table: shopTextTranslations,
+    ...exported(shopTextTranslations),
     order: [
       asc(shopTextTranslations.subjectKind),
       asc(shopTextTranslations.subjectId),

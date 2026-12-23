@@ -128,4 +128,16 @@ describe("saveMissingMedicalAlertWords", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect((await alertOn(tripId))?.text).toBeUndefined();
   });
+
+  it("writes the words though the answer's saved time is not text", async () => {
+    const { copy, tripId, bookingId } = await copyWith({ release: "release-1" });
+    vi.mocked(fetch).mockResolvedValue(
+      Response.json({ words: { [bookingId]: WORDS }, savedBy: { ...READER, savedAt: 5 } }),
+    );
+    await saveWords(copy);
+    expect((await loadOfflineManifest(tripId))?.medicalAlertsSavedBy).toEqual({
+      ...READER,
+      savedAt: "",
+    });
+  });
 });

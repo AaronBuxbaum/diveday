@@ -32,10 +32,12 @@ import {
 } from "@/db/schema";
 import { getReadyPageData } from "@/features/boarding/ready";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
+import { entriesOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -53,7 +55,7 @@ let invoices = 0;
 
 beforeEach(async () => {
   ctx = await checkoutContext();
-  seat = ctx.bookingIds[0] as string;
+  seat = text(ctx.bookingIds[0]);
   staff = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   const [course] = await ctx.db.select().from(courses).where(eq(courses.shopId, ctx.shop.id));
   if (!course) throw new Error("no course");
@@ -83,8 +85,8 @@ async function invoice(lines: Partial<Record<OrderLineItemKind, number>>) {
       personId: booking.personId,
       bookingId: seat,
       createdByPersonId: staff,
-      lineItems: Object.entries(lines).map(([kind, unitAmountCents]) => ({
-        kind: kind as OrderLineItemKind,
+      lineItems: entriesOf(lines).map(([kind, unitAmountCents = 0]) => ({
+        kind,
         description: kind,
         quantity: 1,
         unitAmountCents,

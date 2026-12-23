@@ -1,3 +1,4 @@
+import { recordFrom } from "@/lib/platform/typed-record";
 import { DIVER_MESSAGES } from "./messages";
 import { DIVER_LOCALES, type DiverLocale } from "./settings";
 
@@ -25,6 +26,7 @@ type ErrorBoundaryMessages = (typeof DIVER_MESSAGES)["en-US"]["errorBoundary"];
 
 export type ErrorBoundaryMessagesByLocale = Record<DiverLocale, ErrorBoundaryMessages>;
 
-export const ERROR_BOUNDARY_MESSAGES_BY_LOCALE = Object.fromEntries(
-  DIVER_LOCALES.map((locale) => [locale, DIVER_MESSAGES[locale].errorBoundary]),
-) as ErrorBoundaryMessagesByLocale;
+export const ERROR_BOUNDARY_MESSAGES_BY_LOCALE: ErrorBoundaryMessagesByLocale = recordFrom(
+  DIVER_LOCALES,
+  (locale) => DIVER_MESSAGES[locale].errorBoundary,
+);

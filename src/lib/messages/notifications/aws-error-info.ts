@@ -1,4 +1,5 @@
 import { thrownErrorToken } from "@/lib/platform/error-token";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 export type AwsProviderErrorInfo = {
   retryable: boolean;
@@ -17,9 +18,8 @@ export function awsProviderErrorInfo(
 ): AwsProviderErrorInfo {
   // Keep the SDK contract narrow: property presence, not class identity or metadata shape.
   const isAwsException = typeof error === "object" && error !== null && "$metadata" in error;
-  const httpStatus = isAwsException
-    ? (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
-    : undefined;
+  const status = fieldOf(fieldOf(error, "$metadata"), "httpStatusCode");
+  const httpStatus = typeof status === "number" ? status : undefined;
   const errorCode = isAwsException && error instanceof Error ? error.name : "network_error";
   const detail = isAwsException ? undefined : thrownErrorToken(error);
   const retryable =

@@ -43,9 +43,8 @@ export function PurchaseForm({
   canCreateDue,
 }: PurchaseFormProps) {
   const t = useStaffTranslations();
-  const [state, action, pending] = useActionState(recordPurchaseAction, {
-    error: null,
-  } as PurchaseActionState);
+  const initialState: PurchaseActionState = { error: null };
+  const [state, action, pending] = useActionState(recordPurchaseAction, initialState);
   const [intent, setIntent] = useState<"received" | "due">("received");
   const [payer, setPayer] = useState(customer?.id ?? WALK_IN);
   const [rows, changeRows] = useReducer(purchaseRowsReducer, ONE_BLANK_ROW);

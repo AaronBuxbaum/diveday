@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { buildCsv } from "@/lib/platform/csv";
 import {
-  type ImportField,
   MANUAL_MAPPABLE_FIELDS,
   MAX_IMPORT_BYTES,
   type ManualImportMapping,
@@ -10,10 +9,7 @@ import {
   unclaimedImportHeaders,
 } from "./import";
 
-const input = z.record(
-  z.string().trim().min(1).max(200),
-  z.enum(MANUAL_MAPPABLE_FIELDS as [ImportField, ...ImportField[]]),
-);
+const input = z.record(z.string().trim().min(1).max(200), z.enum(MANUAL_MAPPABLE_FIELDS));
 
 /** A malformed posted map must fail closed rather than silently import another preview. */
 export function parseManualImportMapping(raw: string): ManualImportMapping | null {

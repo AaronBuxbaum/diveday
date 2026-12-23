@@ -18,6 +18,7 @@ import { grantBuddyCredits } from "@/features/money/trip-credit";
 import { sentry } from "@/features/platform/sentry-server";
 import { marineLifeNamesIn } from "@/i18n/marine-life-labels";
 import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { log } from "@/lib/platform/log";
 import { sweepMinimumSeats } from "./minimum-seats";
 
@@ -48,10 +49,10 @@ export const SHOP_TICK_SCANS = [
 export type ShopTickScan = (typeof SHOP_TICK_SCANS)[number];
 
 export function isShopTickScan(value: string): value is ShopTickScan {
-  return (SHOP_TICK_SCANS as readonly string[]).includes(value);
+  return isOneOf(SHOP_TICK_SCANS, value);
 }
 
-const RUNS = {
+const PASSES = {
   "group-holds": (db, now) => expireGroupHolds(db, now),
   // Demo boats past their return come home first: an open count read as divers lost at sea, and the roll-call alert must not read a demo boat overdue.
   "demo-boats-at-sea": (db, now) => bringDemoBoatsAtSeaHome(db, now),
@@ -79,17 +80,20 @@ const RUNS = {
   "buddy-credits": (db, now) => grantBuddyCredits(db, { now }),
 } satisfies Record<ShopTickScan, (db: AppDb, now: Date) => Promise<unknown>>;
 
-export type ShopTickSummary = {
-  [Scan in ShopTickScan]?: Awaited<ReturnType<(typeof RUNS)[Scan]>> | null;
-};
+type ScanResults = { [Scan in ShopTickScan]: Awaited<ReturnType<(typeof PASSES)[Scan]>> };
+
+const RUNS: { [Scan in ShopTickScan]: (db: AppDb, now: Date) => Promise<ScanResults[Scan]> } =
+  PASSES;
+
+export type ShopTickSummary = { [Scan in ShopTickScan]?: ScanResults[Scan] | null };
 
 async function runScan<Scan extends ShopTickScan>(
   scan: Scan,
   db: AppDb,
   now: Date,
-): Promise<Awaited<ReturnType<(typeof RUNS)[Scan]>> | null> {
+): Promise<ScanResults[Scan] | null> {
   try {
-    return (await RUNS[scan](db, now)) as Awaited<ReturnType<(typeof RUNS)[Scan]>>;
+    return await RUNS[scan](db, now);
   } catch (error) {
     await sentry.captureException(error, {
       tags: { cron_scan: scan.replaceAll("-", "_") },
@@ -113,7 +117,7 @@ export async function runShopTick(
 ): Promise<ShopTickSummary> {
   const summary: ShopTickSummary = {};
   const record = async <Scan extends ShopTickScan>(scan: Scan) => {
-    (summary as Record<Scan, unknown>)[scan] = await runScan(scan, db, now);
+    summary[scan] = await runScan(scan, db, now);
   };
   for (const scan of RUN_FIRST) if (scans.includes(scan)) await record(scan);
   await Promise.all(scans.filter((scan) => !RUN_FIRST.includes(scan)).map(record));

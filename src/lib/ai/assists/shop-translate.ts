@@ -1,5 +1,8 @@
 import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { numbersCameFrom, samePlaceholders } from "./facts";
 
 /**
@@ -28,8 +31,7 @@ export type TranslatableKind = keyof typeof TRANSLATABLE_FIELDS;
 
 export function isTranslatable(kind: string, field: string): kind is TranslatableKind {
   return (
-    Object.hasOwn(TRANSLATABLE_FIELDS, kind) &&
-    (TRANSLATABLE_FIELDS[kind as TranslatableKind] as readonly string[]).includes(field)
+    isOneOf(keysOf(TRANSLATABLE_FIELDS), kind) && isOneOf<string>(TRANSLATABLE_FIELDS[kind], field)
   );
 }
 
@@ -87,10 +89,8 @@ export function sourceDigest(source: string): string {
 }
 
 export function shopTranslateFixture(request: { messages: unknown }): unknown {
-  const text = String((request.messages as { content: string }[])[0]?.content ?? "").replace(
-    /^Text: /,
-    "",
-  );
+  const [first] = Array.isArray(request.messages) ? request.messages : [];
+  const text = String(fieldOf(first, "content") ?? "").replace(/^Text: /, "");
   const numbers = text.match(/\p{Nd}+(?:[.,]\p{Nd}+)?/gu) ?? [];
   return { text: ["Texto en español.", ...numbers].join(" ") };
 }

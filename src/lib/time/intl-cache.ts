@@ -24,33 +24,28 @@
  * count. Formatters are stateless, so sharing one across callers is safe.
  */
 
-type AnyFormatter =
-  | Intl.DateTimeFormat
-  | Intl.NumberFormat
-  | Intl.RelativeTimeFormat
-  | Intl.ListFormat
-  | Intl.PluralRules
-  | Intl.Collator
-  | Intl.DisplayNames;
-
-const formatterCache = new Map<string, AnyFormatter>();
+const formatterCache = new Map<string, unknown>();
 
 /** Shared memo for every helper below; the key must carry everything that changes the output. */
-function cached<T extends AnyFormatter>(key: string, create: () => T): T {
+function cached<T>(key: string, Ctor: new (...args: never[]) => T, create: () => T): T {
   const hit = formatterCache.get(key);
-  if (hit) return hit as T;
+  if (hit instanceof Ctor) return hit;
   const made = create();
   formatterCache.set(key, made);
   return made;
 }
 
-export function cachedFormatter<T extends AnyFormatter>(
+export function cachedFormatter<T>(
   tag: string,
   Ctor: new (locale: string | undefined, options?: object) => T,
   locale: string | undefined,
   options?: object,
 ): T {
-  return cached(`${tag}|${locale}|${JSON.stringify(options)}`, () => new Ctor(locale, options));
+  return cached(
+    `${tag}|${locale}|${JSON.stringify(options)}`,
+    Ctor,
+    () => new Ctor(locale, options),
+  );
 }
 
 /**
@@ -98,6 +93,7 @@ export function cachedDisplayNames(
 ): Intl.DisplayNames {
   return cached(
     `display|${locale}|${JSON.stringify(options)}`,
+    Intl.DisplayNames,
     () => new Intl.DisplayNames([locale], options),
   );
 }

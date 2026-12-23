@@ -1,4 +1,5 @@
 import type { CatchUpGroup, CatchUpKind } from "@/lib/day/catch-up";
+import { keysOf } from "@/lib/platform/typed-record";
 import { activityParams, isActivityCode } from "@/lib/records/activity";
 import type {
   ReviewModerationLineCode,
@@ -29,7 +30,7 @@ export function activityLine(t: StaffTranslator, row: { code: string; params: un
   // deploy takes. One honest line beats a raw code on screen, and beats a throw
   // taking down a diver record over one row of history.
   if (!isActivityCode(row.code)) return t("activity.unknown");
-  const key = `activity.line.${row.code}` as StaffMessageKey;
+  const key = `activity.line.${row.code}` as const;
   // The ICU placeholders are the parameter names in `ActivityParamShapes`, and
   // `check:locale` holds both bundles to the same set. `ActivityEntry` is a
   // discriminated union, so a writer that omits a name is a compile error at
@@ -71,11 +72,11 @@ export function shopActivityLineText(
   if (line.source === "activity") return activityLine(t, line);
   const actor = line.actorName ?? t("activity.log.someone");
   if (line.source === "review") {
-    const key = REVIEW_LINE_KEYS[line.code as ReviewModerationLineCode];
-    return key ? t(key, { actor }) : t("activity.unknown");
+    const code = keysOf(REVIEW_LINE_KEYS).find((known) => known === line.code);
+    return code ? t(REVIEW_LINE_KEYS[code], { actor }) : t("activity.unknown");
   }
-  const key = TRIP_CHANGE_LINE_KEYS[line.code as TripChangeLineCode];
-  return key ? t(key, { actor }) : t("activity.unknown");
+  const code = keysOf(TRIP_CHANGE_LINE_KEYS).find((known) => known === line.code);
+  return code ? t(TRIP_CHANGE_LINE_KEYS[code], { actor }) : t("activity.unknown");
 }
 
 /**

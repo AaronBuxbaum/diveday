@@ -9,6 +9,7 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { OPERATIONAL_HORIZON_DAYS } from "@/lib/day/operational-window";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import { uuidParam } from "@/lib/platform/uuid";
 import { formatShortDate } from "@/lib/time/format";
 import { DEFAULT_WAIVER_BODY, isSampleRelease } from "@/lib/waivers/waivers";
@@ -40,10 +41,11 @@ function courseFormNoticeFor(
   form: string | undefined,
   t: ReturnType<typeof staffTranslator>,
 ): CourseFormNotice | undefined {
-  if (!notice || !Object.hasOwn(COURSE_FORM_NOTICES, notice)) return undefined;
+  const code = keysOf(COURSE_FORM_NOTICES).find((known) => known === notice);
+  if (!code) return undefined;
   const target = form === "new" || form === "list" ? form : uuidParam(form);
   if (!target) return undefined;
-  const { key, tone } = COURSE_FORM_NOTICES[notice as keyof typeof COURSE_FORM_NOTICES];
+  const { key, tone } = COURSE_FORM_NOTICES[code];
   return { form: target, tone, text: t(key) };
 }
 
@@ -211,7 +213,7 @@ export async function WaiversPageBody({
             body: t("waiversStaff.banner.invalid"),
             materiality: t("waiversStaff.banner.materialityRequired"),
             questions: t("waiversStaff.banner.questionsInvalid"),
-            questionNumbered: t.raw("waiversStaff.banner.questionInvalid") as string,
+            questionNumbered: String(t.raw("waiversStaff.banner.questionInvalid")),
           }}
           status={
             banner

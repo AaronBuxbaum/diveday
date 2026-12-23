@@ -332,7 +332,7 @@ export async function writeEvidence(
 }
 
 function paperDateAtNoonInShopZone(date: CalendarDate, timeZone: string): Date {
-  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+  const [year = Number.NaN, month = Number.NaN, day = Number.NaN] = date.split("-").map(Number);
   return wallTimeToUtc({ year, month, day, hour: 12, minute: 0 }, timeZone);
 }
 

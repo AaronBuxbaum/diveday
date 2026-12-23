@@ -19,10 +19,7 @@ export type WebVitalRating = "good" | "needs_improvement" | "poor";
 
 const byName = new Map(WEB_VITALS.map((vital) => [vital.name, vital]));
 
-export const WEB_VITAL_NAMES = WEB_VITALS.map((vital) => vital.name) as [
-  WebVitalName,
-  ...WebVitalName[],
-];
+export const WEB_VITAL_NAMES = WEB_VITALS.map((vital) => vital.name);
 
 const MAX_ROUTE_LENGTH = 512;
 

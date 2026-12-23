@@ -5,6 +5,7 @@ import {
 } from "@/lib/money/billing/pricing-plans";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
+import { entriesOf, keysOf, recordFrom } from "@/lib/platform/typed-record";
 
 /**
  * PRICING_MONTHLY_CENTS (0–100000) and PRICING_BASIS_POINTS (0–1000).
@@ -28,11 +29,9 @@ export type PricingFlagsRead = {
 
 /** Read both optional components. Pure: no logging, no cache. */
 export function readPricingFlags(env: Environment): PricingFlagsRead {
-  const values = {} as Record<NumberVariable, number | null>;
+  const values = recordFrom<NumberVariable, number | null>(keysOf(NUMBER_VARIABLES), () => null);
   const invalid: NumberVariable[] = [];
-  for (const [name, bound] of Object.entries(NUMBER_VARIABLES) as Array<
-    [NumberVariable, keyof typeof PRICING_BOUNDS]
-  >) {
+  for (const [name, bound] of entriesOf(NUMBER_VARIABLES)) {
     const raw = env[name]?.trim() ?? "";
     if (raw === "") {
       values[name] = null;

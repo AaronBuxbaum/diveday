@@ -181,17 +181,16 @@ function excludeQualifiedReturns(
   eligible: Set<string>,
 ): void {
   const missingDays = new Set(
-    evidence
-      .filter(
-        (item) =>
-          item.status === "not_boarded" &&
-          item.meetingDay !== undefined &&
-          Number.isInteger(item.meetingDay) &&
-          item.meetingDay >= 0 &&
-          item.meetingDay < meetingDay &&
-          eligible.has(item.id),
-      )
-      .map((item) => item.meetingDay as number),
+    evidence.flatMap((item) =>
+      item.status === "not_boarded" &&
+      item.meetingDay !== undefined &&
+      Number.isInteger(item.meetingDay) &&
+      item.meetingDay >= 0 &&
+      item.meetingDay < meetingDay &&
+      eligible.has(item.id)
+        ? [item.meetingDay]
+        : [],
+    ),
   );
   if (missingDays.size === 0) return;
   const checkpoints = new Set<Checkpoint>();

@@ -2,6 +2,7 @@ import type { NoticeTone } from "@/components/ui/tone";
 import type { RecordPaymentOnOrderOutcome } from "@/db/money/orders";
 import type { Order, OrderLineItemKind } from "@/db/schema";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import { keysOf } from "@/lib/platform/typed-record";
 import { formatMoneyCents } from "@/lib/time/format";
 
 /** The order detail page's words, by key: its status, its line kinds, its notices. */
@@ -25,7 +26,8 @@ export const KIND_KEYS: Record<OrderLineItemKind, StaffMessageKey> = {
  * word when the enum has it, "Other" when not, never the raw value.
  */
 export function lineKindKey(kind: string): StaffMessageKey {
-  return Object.hasOwn(KIND_KEYS, kind) ? KIND_KEYS[kind as OrderLineItemKind] : KIND_KEYS.other;
+  const known = keysOf(KIND_KEYS).find((candidate) => candidate === kind);
+  return known ? KIND_KEYS[known] : KIND_KEYS.other;
 }
 
 // A notice query param maps to a message key, never to a sentence — the words

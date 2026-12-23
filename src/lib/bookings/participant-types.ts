@@ -18,6 +18,8 @@
  * enum without a cycle.
  */
 
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 export const PARTICIPANT_TYPES = ["diver", "snorkeler", "rider"] as const;
 
 export type ParticipantType = (typeof PARTICIPANT_TYPES)[number];
@@ -26,7 +28,7 @@ export type ParticipantType = (typeof PARTICIPANT_TYPES)[number];
 export type NonDiverParticipantType = Exclude<ParticipantType, "diver">;
 
 export function isParticipantType(value: unknown): value is ParticipantType {
-  return typeof value === "string" && (PARTICIPANT_TYPES as readonly string[]).includes(value);
+  return isOneOf(PARTICIPANT_TYPES, value);
 }
 
 /**
@@ -34,7 +36,7 @@ export function isParticipantType(value: unknown): value is ParticipantType {
  * certification requirement, a nitrox request, a buddy team, a tank and the
  * divers-only limit all belong to a diver and to nobody else.
  */
-export function isDiver(type: ParticipantType): boolean {
+export function isDiver(type: ParticipantType): type is "diver" {
   return type === "diver";
 }
 
@@ -309,7 +311,7 @@ export function parsePartyTypes(
   answers: ReadonlyArray<unknown>,
   trip: (ParticipantPricing & { courseId?: string | null }) | null,
 ): { ok: true; types: ParticipantType[] } | { ok: false; index: number } {
-  const offered = trip ? offeredParticipantTypes(trip) : (["diver"] as ParticipantType[]);
+  const offered: readonly ParticipantType[] = trip ? offeredParticipantTypes(trip) : ["diver"];
   const types: ParticipantType[] = [];
   for (const [index, answer] of answers.entries()) {
     const value = answer === null || answer === undefined || answer === "" ? "diver" : answer;

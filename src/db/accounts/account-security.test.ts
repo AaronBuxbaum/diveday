@@ -332,13 +332,13 @@ describe("account-security across a key rotation", () => {
     db: Awaited<ReturnType<typeof seededAccount>>["db"],
     current: Buffer,
   ) {
-    const result = await db.execute(sql`
+    const result = await db.execute<{ user_account_id: string }>(sql`
       select user_account_id from account_security
       where totp_enabled_at is not null
         and (totp_secret_key_id is distinct from ${secretKeyFingerprint(current)}
           or (jsonb_array_length(recovery_code_hashes) > 0
             and recovery_codes_key_id is distinct from ${secretKeyFingerprint(current)}))`);
-    return result.rows.map((row) => (row as { user_account_id: string }).user_account_id);
+    return result.rows.map((row) => row.user_account_id);
   }
 
   it("records which key protects each account, so a rotation can be seen to finish", async () => {

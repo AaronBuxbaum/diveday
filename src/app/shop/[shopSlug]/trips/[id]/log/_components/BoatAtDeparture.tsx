@@ -11,7 +11,7 @@ import type {
   IncidentBoatSafety,
   IncidentExportDocument,
 } from "@/lib/safety/incident-export-document";
-import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 
 /** Each kept paper fact, in the order Settings asks for them, under the fleet row's own label. */
 const PAPER_ROWS: readonly {
@@ -83,7 +83,7 @@ export function BoatAtDeparture({
                     {value === null || value === undefined
                       ? t("incidentExport.boatNotRecorded")
                       : row.kind === "date"
-                        ? formatCalendarDate(value as CalendarDate, locale)
+                        ? formatCalendarDate(String(value), locale)
                         : value}
                   </dd>
                 </div>

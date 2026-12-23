@@ -3,7 +3,8 @@ import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { drizzle as drizzleNodePostgres } from "drizzle-orm/node-postgres";
-import { drizzle } from "drizzle-orm/pglite";
+import type { PgAsyncDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { Pool } from "pg";
 import {
@@ -20,7 +21,16 @@ import { acquireDataDirLock } from "./platform/data-dir-lock";
 // drizzle 1.0 moved relational config out of the driver `schema` option
 // (into `defineRelations`); we build queries through `.select()/.from()`, which
 // take their types from the tables, so the db is typed by its driver alone.
-export type AppDb = ReturnType<typeof drizzle>;
+type QueryRows<Row> = { rows: Row[]; rowCount?: number | null };
+type UntypedRows = QueryRows<Record<string, unknown>>;
+interface AppQueryResultHKT extends PgQueryResultHKT {
+  type: [this["row"]] extends [never]
+    ? QueryRows<never>
+    : [this["row"]] extends ["unknown"]
+      ? UntypedRows | UntypedRows[]
+      : QueryRows<this["row"]>;
+}
+export type AppDb = PgAsyncDatabase<AppQueryResultHKT> & { $client: Pool | PGlite };
 type TransactionCallback = Parameters<AppDb["transaction"]>[0];
 export type AppTransaction = TransactionCallback extends (tx: infer T) => Promise<unknown>
   ? T
@@ -110,11 +120,10 @@ async function init(): Promise<AppDb> {
     // the driver classes differ only in how they execute over the wire.
     // Every statement timed at the driver for the render's `db_ms`
     // (`withStatementTiming`); the logger counts them.
-    // biome-ignore lint/plugin/unknownCast: AppDb is the PGlite driver's type; node-postgres builds the same query surface over the wire, and the two drivers share no exported type that keeps execute()'s rows
     const db = drizzleNodePostgres({
       client: withStatementTiming(pool),
       logger: queryTimingLogger,
-    }) as unknown as AppDb;
+    });
     try {
       const { seedProductionDb, takeSeedLock } = await loadBootstrap();
       await seedProductionDb(db, {
@@ -153,7 +162,7 @@ export async function openLocalDb(
     runMigrate = async (db) => {
       await migrate(db, { migrationsFolder: "drizzle" });
     },
-  }: { databaseUrl?: string; runMigrate?: (db: AppDb) => Promise<void> } = {},
+  }: { databaseUrl?: string; runMigrate?: (db: PgliteDatabase) => Promise<void> } = {},
 ): Promise<AppDb> {
   // One process at a time on a directory on disk — see `src/db/platform/data-dir-lock.ts`
   // for why PGlite needs that from outside itself. Taken before the client is

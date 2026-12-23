@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const context = checkoutContextFor(fileScopedShopContext());
@@ -36,7 +37,7 @@ async function setCourse(priceCents: number | null, eLearningPriceCents: number 
 
 beforeEach(async () => {
   ctx = await context();
-  seat = ctx.bookingIds[0] as string;
+  seat = text(ctx.bookingIds[0]);
   staff = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   await ctx.db
     .insert(tripRequirements)
