@@ -1,4 +1,5 @@
 import { and, asc, count, eq, isNull, max, type SQL, type SQLWrapper, sql } from "drizzle-orm";
+import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
@@ -33,7 +34,7 @@ import {
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
-import type { CalendarDate } from "@/lib/time/calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { tripArrivalSnapshot, tripChangeSnapshotsEqual } from "@/lib/trips/trip-change-events";
 import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
@@ -187,11 +188,28 @@ async function followScheduleEdit(
   },
 ): Promise<void> {
   const { shopId, tripId, before, after, now } = input;
-  if (after.startsAt.getTime() !== before.startsAt.getTime()) {
+  const startMoved = after.startsAt.getTime() !== before.startsAt.getTime();
+  const endMoved = after.endsAt.getTime() !== before.endsAt.getTime();
+  if (startMoved) {
     await rebindDepartureBoatSafetyTime(tx, input);
   }
-  if (after.endsAt.getTime() !== before.endsAt.getTime()) {
+  if (endMoved) {
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: after.endsAt, now });
+  }
+  if (!startMoved && !endMoved) return;
+  const timeZone = await shopTimeZone(tx, shopId);
+  // What the schedule board's move does (`moveTrip`), for the same act made
+  // from the departure's own form: another day is a new morning at the desk,
+  // and a delay within the day keeps the people already on the dock.
+  if (
+    startMoved &&
+    calendarDateInTimezone(before.startsAt, timeZone) !==
+      calendarDateInTimezone(after.startsAt, timeZone)
+  ) {
+    await tx
+      .update(bookings)
+      .set({ arrivalTrailAfterSeq: arrivalTrailHighWater, seatReopenedAt: now })
+      .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId)));
   }
 }
 

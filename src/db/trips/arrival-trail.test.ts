@@ -20,8 +20,10 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { basePatch } from "./trip-revision.test-support";
 import { getTripRoster, listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
+import { editTrip } from "./trips-record";
 import { moveTrip } from "./trips-schedule";
 
 /**
@@ -434,6 +436,29 @@ describe("a departure moved to another day is a new morning at the desk", () => 
 
     const nextDay = new Date(reef.startsAt.getTime() + 25 * HOUR);
     expect(await moveTrip(db, shop.id, reef.id, nextDay)).toMatchObject({ ok: true });
+    expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "booked", checkedIn: false });
+  });
+
+  it("drops the old day's check-ins when the departure's own form moves it to another day", async () => {
+    const { db, shop, reef, staff, seat } = await context();
+    await markArrived(db, seat.booking.id, { recordedByPersonId: staff.id });
+    const [row] = await db.select().from(tripsWithDeleted).where(eq(tripsWithDeleted.id, reef.id));
+    if (!row) throw new Error("reef trip row missing");
+
+    const delayed = await editTrip(db, shop.id, reef.id, {
+      ...basePatch(row),
+      startsAt: new Date(row.startsAt.getTime() + HOUR),
+      endsAt: new Date(row.endsAt.getTime() + HOUR),
+    });
+    expect(delayed).toMatchObject({ ok: true });
+    expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "booked", checkedIn: true });
+
+    const nextDay = await editTrip(db, shop.id, reef.id, {
+      ...basePatch(row),
+      startsAt: new Date(row.startsAt.getTime() + 25 * HOUR),
+      endsAt: new Date(row.endsAt.getTime() + 25 * HOUR),
+    });
+    expect(nextDay).toMatchObject({ ok: true });
     expect(await checkedIn(db, seat.booking.id)).toEqual({ status: "booked", checkedIn: false });
   });
 
