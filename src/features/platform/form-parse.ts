@@ -18,7 +18,8 @@ export function formFields(
   const fields: Record<string, FormDataEntryValue | FormDataEntryValue[]> = Object.create(null);
   for (const name of new Set(formData.keys())) {
     const values = formData.getAll(name);
-    fields[name] = values.length === 1 ? (values[0] as FormDataEntryValue) : values;
+    const [only] = values;
+    fields[name] = only !== undefined && values.length === 1 ? only : values;
   }
   return fields;
 }

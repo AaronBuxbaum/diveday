@@ -1,4 +1,5 @@
 "use client";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { type OfflineBlobStore, offlineBlobStore } from "./blob-store";
 
 /**
@@ -15,8 +16,8 @@ let askedIn: OfflineBlobStore | undefined;
 export async function askToKeepOfflineCopiesOnce(): Promise<void> {
   // `persist` is page-only.
   const storage = typeof navigator === "undefined" ? undefined : navigator.storage;
-  if (!storage || !("persist" in storage) || typeof storage.persist !== "function") return;
-  const persist = (storage.persist as () => Promise<boolean>).bind(storage);
+  const persist = fieldOf(storage, "persist");
+  if (typeof persist !== "function") return;
   const store = offlineBlobStore();
   if (askedIn === store) return;
   askedIn = store;
@@ -25,8 +26,10 @@ export async function askToKeepOfflineCopiesOnce(): Promise<void> {
       previous === undefined ? ASKING : undefined,
     );
     if (claimed !== ASKING) return;
-    const granted = await persist().catch(() => false);
-    await store.writeMeta("storage-persistence", granted ? "granted" : "refused");
+    const granted: unknown = await Promise.resolve(Reflect.apply(persist, storage, [])).catch(
+      () => false,
+    );
+    await store.writeMeta("storage-persistence", granted === true ? "granted" : "refused");
   } catch {
     // Storage that cannot answer now is asked again on the next page load.
   }

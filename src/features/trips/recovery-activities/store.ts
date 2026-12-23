@@ -37,9 +37,9 @@ const fail = (reason: Refusal): ActivityResult => ({ ok: false, reason });
 function validContext(input: Context) {
   return [input.shopId, input.tripId, input.actorPersonId, input.attemptId].every(isUuid);
 }
-function fingerprint(value: unknown) {
+function fingerprint(value: object) {
   return createHash("sha256")
-    .update(JSON.stringify(value, Object.keys(value as object).sort()))
+    .update(JSON.stringify(value, Object.keys(value).sort()))
     .digest("hex");
 }
 async function authorized(tx: DbExecutor, input: Context) {

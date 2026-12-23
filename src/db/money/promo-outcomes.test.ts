@@ -137,6 +137,28 @@ describe("lastMinuteDealOutcomes", () => {
     expect(outcomes.get(quiet.id)).toBeUndefined();
   });
 
+  it("counts a free seat with no money", async () => {
+    const db = await unseededTestDb();
+    const { shopId, tripId } = await fixture(db, "deal-free");
+    const [deal] = await db
+      .insert(deals)
+      .values({
+        shopId,
+        tripId,
+        maxRedemptions: 10,
+        status: "active",
+        discountPercent: 20,
+        code: "SAVE20-D4",
+        expiresAt: new Date("2026-06-10T13:00:00Z"),
+      })
+      .returning();
+    if (!deal) throw new Error("deal insert failed");
+    await checkout(db, shopId, tripId, { seats: 1, dealId: deal.id, settledTotalCents: 0 });
+    expect(await lastMinuteDealOutcomes(db, shopId, [deal.id])).toEqual(
+      new Map([[deal.id, { seats: 1, seatsCents: 0 }]]),
+    );
+  });
+
   it("never reads another shop's checkouts, and answers nothing for no deals", async () => {
     const db = await unseededTestDb();
     const { shopId, tripId } = await fixture(db, "deal-owner");

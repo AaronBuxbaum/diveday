@@ -78,9 +78,10 @@ export function parseXml(input: string): XmlNode {
     } else {
       const match = new RegExp(`^<(${namePattern})(?=[\\s/>])`).exec(input.slice(pos));
       if (!match) refuse("invalid_xml");
+      const attrs: Record<string, string> = Object.create(null);
       const node: XmlNode = {
         name: match[1] ?? "",
-        attrs: Object.create(null) as Record<string, string>,
+        attrs,
         children: [],
         text: "",
       };

@@ -159,8 +159,7 @@ export function carryForwardNotBoarded<
           : undefined;
       return result;
     }
-    // Spreading a generic widens past `T`; the carried record is the dock's own, unchanged.
-    return carried ? ({ ...carried, implied: true } as T) : undefined;
+    return carried ? { ...carried, implied: true } : undefined;
   });
 }
 

@@ -1,9 +1,5 @@
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import {
-  type CalendarDate,
-  formatCalendarDate,
-  isValidCalendarDate,
-} from "@/lib/time/calendar-date";
+import { formatCalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 
 /**
@@ -35,7 +31,7 @@ function datesList(raw: string | undefined, locale: string): string | null {
   const dates = raw.split(",");
   if (dates.length > 3 || !dates.every((date) => isValidCalendarDate(date))) return null;
   return cachedListFormat(locale, { style: "long", type: "conjunction" }).format(
-    dates.map((date) => formatCalendarDate(date as CalendarDate, locale)),
+    dates.map((date) => formatCalendarDate(date, locale)),
   );
 }
 

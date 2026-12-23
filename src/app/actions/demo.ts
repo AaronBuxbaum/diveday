@@ -35,8 +35,10 @@ import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/to
 import { DEMO_BYPASS_PASSWORD } from "@/lib/demo/demo-bypass";
 import { demoLandingFrom, demoLandingPath } from "@/lib/demo/demo-landings";
 import { DEMO_ROLE_IDS, type DemoRoleId } from "@/lib/demo/demo-roles";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { runtimeMode } from "@/lib/platform/runtime-mode";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { publicSchedulePath } from "@/lib/public-site/public-routes";
 import { eventSource } from "@/lib/reports/funnel";
 import { nowDate } from "@/lib/time/clock";
@@ -44,8 +46,6 @@ import { nowDate } from "@/lib/time/clock";
 // from here would publish it as an unauthenticated endpoint taking a caller-supplied shop slug.
 import { createDemoEntryTiming } from "./demo-entry-timing";
 import { announceDemoEntry } from "./demo-instrumentation";
-
-const ENTERABLE_DEMO_ROLES: ReadonlySet<string> = new Set(DEMO_ROLE_IDS);
 
 /**
  * Everything `switchDemoRoleAction` will look at — the enterable roles plus `manager`, which the
@@ -112,7 +112,7 @@ const DEMO_UNAVAILABLE_PATH = "/sign-in?error=demo";
  * owner view it has always opened on.
  */
 function requestedDemoRole(raw: FormDataEntryValue | null): DemoRoleId {
-  return typeof raw === "string" && ENTERABLE_DEMO_ROLES.has(raw) ? (raw as DemoRoleId) : "owner";
+  return isOneOf(DEMO_ROLE_IDS, raw) ? raw : "owner";
 }
 
 const demoUnavailable = () => go(DEMO_UNAVAILABLE_PATH);
@@ -158,7 +158,7 @@ export const enterDemoAction = definePublicAction({
       } catch (err) {
         // Protected evidence leaves no safe slot to mint.
         if (err instanceof DemoSightingCleanupBlocked) break;
-        const isUniqueViolation = (err as { code?: string } | null)?.code === "23505";
+        const isUniqueViolation = fieldOf(err, "code") === "23505";
         if (attempt === 0 && isUniqueViolation) continue;
         throw err;
       }
@@ -343,11 +343,7 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
     // Look the target person up by their role *within this shop* rather than by
     // hardcoded seed emails, so role-switching works on any seeded demo tenant
     // (not just Blue Mantis). owner/manager both resolve to the shop's owner.
-    const lookupRole = (role === "owner" || role === "manager" ? "owner" : role) as
-      | "owner"
-      | "instructor"
-      | "divemaster"
-      | "captain";
+    const lookupRole = isOneOf(["instructor", "divemaster", "captain"], role) ? role : "owner";
     const targetEmail = await demoRoleEmail(db, shop.id, lookupRole);
 
     if (!targetEmail) {

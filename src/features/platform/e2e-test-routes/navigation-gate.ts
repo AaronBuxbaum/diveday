@@ -1,12 +1,13 @@
 type Gate = { promise: Promise<void>; release: () => void };
 
-type GateGlobal = typeof globalThis & { __divedayE2ENavigationGates?: Map<string, Gate> };
+declare global {
+  var __divedayE2ENavigationGates: Map<string, Gate> | undefined;
+}
 
 // Route handlers and server components can be compiled into different chunks.
 // One worker process owns one test database and this matching gate registry.
-const shared = globalThis as GateGlobal;
-const gates = shared.__divedayE2ENavigationGates ?? new Map<string, Gate>();
-shared.__divedayE2ENavigationGates = gates;
+const gates = globalThis.__divedayE2ENavigationGates ?? new Map<string, Gate>();
+globalThis.__divedayE2ENavigationGates = gates;
 
 export function armNavigationGate(tripId: string): boolean {
   if (gates.has(tripId)) return false;

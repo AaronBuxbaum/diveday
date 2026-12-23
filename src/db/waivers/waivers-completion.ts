@@ -306,7 +306,7 @@ export async function waiverLinkDoor(
       token,
       device: options.device,
     });
-    return { door: "counter", key: key as CounterWaiverKey, ownDevice: claim === "this_device" };
+    return { door: "counter", key, ownDevice: claim === "this_device" };
   }
   const release = await verifyCapability(db, { purpose: "release_link", token });
   if (!release) return null;
@@ -362,13 +362,13 @@ export async function claimCounterLink(
 }
 
 /** The key a live link makes, or null: the release must still be the one opened, on current terms while unsigned. */
-async function linkWaiverKey(
+async function linkWaiverKey<Kind extends LinkWaiverKey["kind"]>(
   db: DbExecutor,
-  kind: LinkWaiverKey["kind"],
+  kind: Kind,
   link: VerifiedCapability<LinkPurpose> & { purpose: LinkPurpose },
   token: string,
   now: Date,
-): Promise<LinkWaiverKey | null> {
+): Promise<(LinkWaiverKey & { readonly kind: Kind }) | null> {
   if (link.revokedAt || !link.expiresAt || link.expiresAt <= now) return null;
   const [record] = await db
     .select({
@@ -405,7 +405,7 @@ async function linkWaiverKey(
     )
       return null;
   }
-  const key: LinkWaiverKey = Object.freeze({
+  const key = Object.freeze({
     kind,
     purpose: link.purpose,
     shopId: link.shopId,

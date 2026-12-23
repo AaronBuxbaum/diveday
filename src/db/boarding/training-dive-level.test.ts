@@ -14,6 +14,7 @@ import {
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   markableTrainingDives,
+  markableTrainingDivesFor,
   seatWithinRoom,
   trainingDiveReachOn,
   trainingDiveRoom,
@@ -23,6 +24,7 @@ import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { otherShop } from "@/test/other-shop";
 import {
   type CharterContext,
   charterContext as charterContextFor,
@@ -250,6 +252,17 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .insert(tripDives)
       .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: siteA.id });
     expect(await markable()).toHaveLength(1);
+    const departure = { id: ctx.charter.id, startsAt: ctx.charter.startsAt };
+    const asked = [
+      { personId: ctx.owner, departure },
+      { personId: ctx.course.personId, departure },
+      { personId: ctx.course.personId, departure: { ...departure, id: ctx.course.tripId } },
+      { personId: ctx.course.personId, departure },
+    ];
+    const batched = await markableTrainingDivesFor(ctx.db, ctx.shop.id, asked);
+    expect(batched).toEqual([[], await markable(), [], await markable()]);
+    const { shop: other } = await otherShop(ctx.db);
+    expect((await markableTrainingDivesFor(ctx.db, other.id, asked)).flat()).toEqual([]);
     // Two planned dives on that one site: which one is the training dive? The
     // mark reaches only the default there, so the sale is offered
     // the course but reads the site's Open Water unlowered.

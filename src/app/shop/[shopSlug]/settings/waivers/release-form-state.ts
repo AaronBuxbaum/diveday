@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/platform/unknown-value";
 import {
   isShopQuestionId,
   isShopQuestionKind,
@@ -68,20 +69,19 @@ export function typedShopQuestions(raw: FormDataEntryValue | null): ShopQuestion
   const seen = new Set<string>();
   const questions: ShopQuestion[] = [];
   for (const entry of parsed.slice(0, SHOP_QUESTIONS_MAX)) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
-    const item = entry as Record<string, unknown>;
-    const id = isShopQuestionId(item.id) && !seen.has(item.id) ? item.id : newShopQuestionId();
+    if (!isRecord(entry) || Array.isArray(entry)) continue;
+    const id = isShopQuestionId(entry.id) && !seen.has(entry.id) ? entry.id : newShopQuestionId();
     seen.add(id);
-    const kind = isShopQuestionKind(item.kind) ? item.kind : "text";
+    const kind = isShopQuestionKind(entry.kind) ? entry.kind : "text";
     questions.push({
       id,
       kind,
-      prompt: typeof item.prompt === "string" ? item.prompt : "",
-      required: item.required === true,
+      prompt: typeof entry.prompt === "string" ? entry.prompt : "",
+      required: entry.required === true,
       ...(kind === "choice"
         ? {
-            options: Array.isArray(item.options)
-              ? item.options.filter((option): option is string => typeof option === "string")
+            options: Array.isArray(entry.options)
+              ? entry.options.filter((option): option is string => typeof option === "string")
               : [],
           }
         : {}),

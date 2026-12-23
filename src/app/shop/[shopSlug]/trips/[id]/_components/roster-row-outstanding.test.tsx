@@ -74,7 +74,7 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
     deskPrivateLines: [],
     textable: false,
   };
-  const signed = new Map([["o", signedWaiver]]) as WaiverByBooking;
+  const signed: WaiverByBooking = new Map([["o", signedWaiver]]);
 
   it.each([
     [false, "Payment: Deposit paid · Marked paid at the counter"],
@@ -85,7 +85,7 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
       const seat = seatFacts(entry("o", "Rene Marsh"), {
         readiness: new Map([
           ["o", { ...readinessRow("ready"), paymentStatus: "deposit_paid", paidOnlyExtras }],
-        ]) as ReadinessByBooking,
+        ]),
         waivers: signed,
         requiresPayment: true,
       });

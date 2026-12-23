@@ -74,6 +74,19 @@ function daysAcrossAYear({ shop, values }: Perspective): unknown[] {
   return [shop.id, seats, values.timeZone];
 }
 
+function paperCourseForm(perspective: Perspective): unknown[] {
+  const { values } = perspective;
+  return [
+    {
+      shopId: perspective.shop.id,
+      bookingId: values.bookingId,
+      formId: values.formId,
+      recordedByPersonId: values.recordedByPersonId,
+      paperCopyConfirmed: true,
+    },
+  ];
+}
+
 export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
   ["messages/notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
   [
@@ -121,6 +134,8 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
+  ["training/course-forms.ts:recordPaperCourseForm", paperCourseForm],
+  ["training/course-forms.ts:writePaperCourseForm", paperCourseForm],
   [
     "trips/trips-crew.ts:applyTripCrewChange",
     (p) => [

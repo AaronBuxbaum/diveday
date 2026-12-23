@@ -15,6 +15,7 @@ import {
   termsFor,
 } from "@/lib/money/billing/pricing-plans";
 import type { SubscriptionSnapshot } from "@/lib/money/billing/standing";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { type CalendarDate, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
@@ -110,7 +111,7 @@ export function holdsLiveSubscription(row: ShopSubscriptionRow | null): boolean 
 const ENDED_STATUSES = ["canceled", "incomplete_expired"] as const;
 
 function isEndedStatus(status: string): boolean {
-  return (ENDED_STATUSES as readonly string[]).includes(status);
+  return isOneOf(ENDED_STATUSES, status);
 }
 
 export type BillingEffectOutcome =
@@ -329,9 +330,7 @@ export async function setShopFreeTerm(
     })
     .returning();
   const live =
-    !!row?.stripeSubscriptionId &&
-    row.stripeStatus !== null &&
-    !(ENDED_STATUSES as readonly string[]).includes(row.stripeStatus);
+    !!row?.stripeSubscriptionId && row.stripeStatus !== null && !isEndedStatus(row.stripeStatus);
   return { status: "set", shopId: shop.id, hasLiveSubscription: live };
 }
 

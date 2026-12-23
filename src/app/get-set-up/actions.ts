@@ -10,8 +10,10 @@ import { definePublicAnswer } from "@/features/platform/public-action";
 import { countSetupRequestsSince, recordSetupRequest } from "@/features/reports/funnel";
 import { sendSetupRequestReceipt } from "@/features/shop-setup/setup-request-receipts";
 import { requestLocale } from "@/i18n/request";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { log } from "@/lib/platform/log";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { eventSource, SET_UP_SENT_PATH } from "@/lib/reports/funnel";
 import {
   parseSetupRequest,
@@ -19,7 +21,6 @@ import {
   SETUP_FIELDS,
   SETUP_HONEYPOT_FIELD,
   SETUP_REQUESTS_PER_HOUR,
-  type SetupCurrentSystem,
   type SetupField,
   type SetupRequestFormState,
   setupSentPath,
@@ -38,12 +39,10 @@ const setupForm = z.object({
 });
 
 function typed(form: FormData): Record<SetupField, string> {
-  return Object.fromEntries(
-    SETUP_FIELDS.map((field) => {
-      const value = form.get(field);
-      return [field, typeof value === "string" ? value.slice(0, ECHO_MAX) : ""];
-    }),
-  ) as Record<SetupField, string>;
+  return recordFrom(SETUP_FIELDS, (field) => {
+    const value = form.get(field);
+    return typeof value === "string" ? value.slice(0, ECHO_MAX) : "";
+  });
 }
 
 /**
@@ -65,14 +64,9 @@ export const submitSetupRequestAction = definePublicAnswer({
       log("setup_request.honeypot_tripped", "info");
       // The same address a person with that answer gets, so the page tells the
       // bot nothing about whether it was caught.
-      const answered = (SETUP_CURRENT_SYSTEMS as readonly string[]).includes(values.currentSystem);
       redirect(
-        answered
-          ? setupSentPath(
-              SET_UP_SENT_PATH,
-              values.currentSystem as SetupCurrentSystem,
-              values.currentSystemGuide,
-            )
+        isOneOf(SETUP_CURRENT_SYSTEMS, values.currentSystem)
+          ? setupSentPath(SET_UP_SENT_PATH, values.currentSystem, values.currentSystemGuide)
           : SET_UP_SENT_PATH,
       );
     }

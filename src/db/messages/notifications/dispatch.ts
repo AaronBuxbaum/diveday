@@ -22,11 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 import { nextDailyTickAtOrAfter } from "@/lib/time/cron-schedule";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { hasSailed } from "@/lib/trips/trips";
-import {
-  recordIndependentWaiverDelivery,
-  recordNotificationDelivery,
-  type TrackedNotification,
-} from "./delivery";
+import { recordIndependentWaiverDelivery, recordNotificationDelivery } from "./delivery";
 import { rearmLostFlySafePayload } from "./drain-checks";
 import { UNREADABLE_RETRY_MAX_ATTEMPTS } from "./drainable";
 import {
@@ -72,8 +68,8 @@ export async function dispatchQueuedRetry(
         {
           shopId: claimed.shopId,
           bookingId: claimed.bookingId,
-          expectedPersonId: claimed.recipientPersonId as string,
-          expectedTripId: claimed.recipientTripId as string,
+          expectedPersonId: claimed.recipientPersonId,
+          expectedTripId: claimed.recipientTripId,
           tripRevisionFence: notification.kind === "trip_rescheduled",
           shopMaterialFence: notification.kind === "trip_rescheduled",
           expectedEmail:
@@ -255,26 +251,28 @@ export async function dispatchQueuedRetry(
   }
   if (suppressed) return { delivery, suppressed, trackingSuppressed: false, trackingRecorded };
 
-  const tracked = "bookingId" in notification ? (notification as TrackedNotification) : null;
-  if (!tracked) return { delivery, suppressed, trackingSuppressed: false, trackingRecorded };
+  if (!("bookingId" in notification) || !notification.bookingId)
+    return { delivery, suppressed, trackingSuppressed: false, trackingRecorded };
+  if (!claimed.bookingId)
+    return { delivery, suppressed, trackingSuppressed: true, trackingRecorded };
+  const tracked = {
+    shopId: notification.shopId,
+    bookingId: notification.bookingId,
+    kind: notification.kind,
+  };
   try {
     const recorded = await withErasureCoordinatedBookingSend(
       db,
       {
         shopId: claimed.shopId,
-        bookingId: claimed.bookingId as string,
-        expectedPersonId: claimed.recipientPersonId as string,
-        expectedTripId: claimed.recipientTripId as string,
-        expectedEmail:
-          "to" in notification && notification.kind !== "fly_safe_correction"
-            ? notification.to
-            : undefined,
+        bookingId: claimed.bookingId,
+        expectedPersonId: claimed.recipientPersonId,
+        expectedTripId: claimed.recipientTripId,
+        expectedEmail: "to" in notification ? notification.to : undefined,
       },
       (tx) =>
         recordNotificationDelivery(tx, {
-          shopId: tracked.shopId,
-          bookingId: tracked.bookingId,
-          kind: tracked.kind,
+          ...tracked,
           delivery,
         }),
     );

@@ -554,8 +554,13 @@ export async function sendDueServiceReminders(
     }
 
     const phone = smsRecipient(person.phone);
-    const emailOk = Boolean(person.email && !person.courtesyEmailOptOutAt && origin);
-    if (!emailOk && !phone) {
+    const reach =
+      person.email && !person.courtesyEmailOptOutAt && origin
+        ? { by: "email" as const, to: person.email, origin }
+        : phone
+          ? { by: "phone" as const, to: phone }
+          : null;
+    if (!reach) {
       if (person.email && person.courtesyEmailOptOutAt) summary.optedOut += due.length;
       else summary.noContact += due.length;
       continue;
@@ -588,7 +593,7 @@ export async function sendDueServiceReminders(
       }
 
       let outcome: Delivered;
-      if (emailOk && person.email && origin) {
+      if (reach.by === "email") {
         const token = await issuePersonCourtesyEmailUnsubscribeToken(db, {
           shopId: shop.id,
           personId: person.id,
@@ -599,7 +604,7 @@ export async function sendDueServiceReminders(
             kind: "gear_service_due",
             noticeId: claimed.id,
             shopId: shop.id,
-            to: person.email,
+            to: reach.to,
             locale,
             diverName: person.fullName,
             shopName: shop.name,
@@ -618,7 +623,7 @@ export async function sendDueServiceReminders(
         );
         const { channel, delivery } = await sendCourtesyMessage(
           {
-            to: phone as string,
+            to: reach.to,
             body: gearServiceDueText(locale, {
               shopName: shop.name,
               piece: named,
@@ -703,7 +708,7 @@ export async function listWorkOrdersNeedingAttention(
         reason: "past_promise",
         status: row.status,
         subject,
-        since: row.promisedOn as CalendarDate,
+        since: row.promisedOn,
         fleetUnitId: row.personId ? null : row.gearItemId,
       });
       continue;
@@ -712,6 +717,7 @@ export async function listWorkOrdersNeedingAttention(
     // Only a customer collects: a shop unit that is done goes back on the wall.
     if (
       row.personId &&
+      readyOn &&
       workOrderIsUncollected({ status: row.status, readyOn, todayLocal: input.todayLocal })
     ) {
       out.push({
@@ -719,7 +725,7 @@ export async function listWorkOrdersNeedingAttention(
         reason: "uncollected",
         status: row.status,
         subject,
-        since: readyOn as CalendarDate,
+        since: readyOn,
         fleetUnitId: row.personId ? null : row.gearItemId,
       });
     }

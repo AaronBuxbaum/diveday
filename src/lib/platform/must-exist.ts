@@ -1,5 +1,5 @@
-export function mustExist<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`Expected ${what}, found nothing`);
+export function mustExist<T>(value: T | null | undefined, what: string): T {
+  if (value === undefined || value === null) throw new Error(`Expected ${what}, found nothing`);
   return value;
 }
 

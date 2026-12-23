@@ -305,6 +305,7 @@ export async function listRollCallGaps(
     // An empty boat has nobody to count, but a crew member recorded not back aboard still does.
     if (bookingIds.length === 0 && crewIds.length === 0) continue;
     const checkpoints = rollCallCheckpoints(trip.plannedDives);
+    const checkpointNames: readonly string[] = checkpoints;
     const days = daysByTrip.get(trip.id) ?? [];
     const dayStarts = dayStartsByTrip.get(trip.id) ?? [];
     const diverStanding = standingByDay(diverMarksByTrip.get(trip.id) ?? []);
@@ -332,7 +333,7 @@ export async function listRollCallGaps(
       for (const standing of [diverStanding.get(day), crewStanding.get(day)]) {
         for (const mark of standing?.values() ?? []) {
           if (mark.status === "cleared") continue;
-          const index = (checkpoints as readonly string[]).indexOf(mark.checkpoint);
+          const index = checkpointNames.indexOf(mark.checkpoint);
           if (index >= 0 && index < first) first = index;
         }
       }
@@ -544,6 +545,7 @@ function dayGaps(input: {
   const crewNotBackAboard = checkpoints.map(() => 0);
   let departureAwaiting = 0;
   // Kept to checkpoints someone started once the scan is done.
+  const afterDives = [...checkpoints.entries()].slice(1);
   const awaitingAt = new Map<string, number[]>();
   const crewAwaitingAt = new Map<string, number[]>();
   let dockOffBoat = 0;
@@ -558,14 +560,12 @@ function dayGaps(input: {
       dockOffBoat += 1;
     } else if (states[0] === undefined) departureAwaiting += 1;
     if (!inAfterDivePopulation(states) && !input.diverRisk(bookingId)) continue;
-    for (let dive = 1; dive < checkpoints.length; dive++) {
+    for (const [dive, checkpoint] of afterDives) {
       const state = states[dive];
       population[dive] = (population[dive] ?? 0) + 1;
-      const protectedMissing =
-        input.diverProtected(bookingId, checkpoints[dive] as string) === true;
+      const protectedMissing = input.diverProtected(bookingId, checkpoint) === true;
       if (state !== undefined || protectedMissing) recorded[dive] = (recorded[dive] ?? 0) + 1;
-      const seenLater =
-        !protectedMissing && input.diverSeenLater(bookingId, checkpoints[dive] as string);
+      const seenLater = !protectedMissing && input.diverSeenLater(bookingId, checkpoint);
       if (isAccountedForAfterDive(state) || seenLater) continue;
       // The latest checkpoint speaks: "not back" after dive 1 is settled by "back aboard" after a later dive.
       if (
@@ -587,21 +587,18 @@ function dayGaps(input: {
     // A crew-only head count is still a roll call.
     if (states.some((state) => state !== undefined)) anyEvent = true;
     if (!inAfterDivePopulation(states) && !input.crewRisk(personId)) continue;
-    const missingCrew = states.some(
-      (state, dive) =>
-        dive >= 1 &&
-        state === "not_boarded" &&
-        (input.crewProtected(personId, checkpoints[dive] as string) ||
-          !states.slice(dive + 1).includes("boarded")),
+    const missingCrew = afterDives.some(
+      ([dive, checkpoint]) =>
+        states[dive] === "not_boarded" &&
+        (input.crewProtected(personId, checkpoint) || !states.slice(dive + 1).includes("boarded")),
     );
-    for (let dive = 1; dive < checkpoints.length; dive++) {
+    for (const [dive, checkpoint] of afterDives) {
       const state = states[dive];
       crewPopulation[dive] = (crewPopulation[dive] ?? 0) + 1;
-      const protectedMissing = input.crewProtected(personId, checkpoints[dive] as string) === true;
+      const protectedMissing = input.crewProtected(personId, checkpoint) === true;
       if (state !== undefined || protectedMissing)
         crewRecorded[dive] = (crewRecorded[dive] ?? 0) + 1;
-      const seenLater =
-        !protectedMissing && input.crewSeenLater(personId, checkpoints[dive] as string);
+      const seenLater = !protectedMissing && input.crewSeenLater(personId, checkpoint);
       if (isAccountedForAfterDive(state) || seenLater) continue;
       // The latest checkpoint speaks for crew too.
       if (
@@ -623,8 +620,9 @@ function dayGaps(input: {
     if ((recorded[dive] ?? 0) > 0 || (crewRecorded[dive] ?? 0) > 0) latestMarkedDive = dive;
   }
   // Tells a count being taken from one left half done.
+  const latestMarked = checkpoints[latestMarkedDive];
   const latestMarkAt =
-    latestMarkedDive > 0 ? input.latestEventAt(checkpoints[latestMarkedDive] as string) : null;
+    latestMarkedDive > 0 && latestMarked !== undefined ? input.latestEventAt(latestMarked) : null;
 
   // An alert sent before this day ended was about an earlier day.
   const sinceDay = (at: Date | null) => (at && at >= window.endsAt ? at : null);

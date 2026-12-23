@@ -1,3 +1,5 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import { uuidParam } from "@/lib/platform/uuid";
 
 export const LINE_EDIT_REFUSAL_FIELDS = {
@@ -20,7 +22,6 @@ export function lineEditFeedback(
   if (readOnly || form !== "line-edit" || !lineId || !lines.some((line) => line.id === lineId))
     return undefined;
   if (notice === "line-saved") return { lineId, notice };
-  if (notice && Object.hasOwn(LINE_EDIT_REFUSAL_FIELDS, notice))
-    return { lineId, notice: notice as keyof typeof LINE_EDIT_REFUSAL_FIELDS };
+  if (isOneOf(keysOf(LINE_EDIT_REFUSAL_FIELDS), notice)) return { lineId, notice };
   return undefined;
 }

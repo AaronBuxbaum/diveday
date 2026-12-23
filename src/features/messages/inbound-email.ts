@@ -1,5 +1,6 @@
 import PostalMime, { addressParser, type Email, type PostalMimeOptions } from "postal-mime";
 import { log } from "@/lib/platform/log";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { C0_OR_DEL_RUNS, HAS_C0_OR_DEL } from "@/lib/text/control-characters";
 
 /**
@@ -297,7 +298,7 @@ export async function parseInboundEmail(raw: string | Uint8Array): Promise<Parse
     };
   } catch (error) {
     // The library's error code only (`EMAXPARTCOUNT` and kin), never the message's words.
-    const code = (error as { code?: unknown } | null)?.code;
+    const code = fieldOf(error, "code");
     log("email_inbound.unreadable", "warn", {
       reason: typeof code === "string" ? code : "parse_failed",
     });

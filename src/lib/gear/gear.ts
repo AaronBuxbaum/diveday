@@ -5,6 +5,7 @@
  */
 
 import { everyMember } from "@/lib/platform/every-member";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   type CalendarDate,
   calendarDateInTimezone,
@@ -186,7 +187,7 @@ const RENTAL_FIT_PIECES: Record<RentalItemKind, true> = {
 };
 
 const ONE_PER_DIVER_KINDS: ReadonlySet<GearItemKind> = new Set(
-  (Object.keys(RENTAL_FIT_PIECES) as RentalItemKind[]).flatMap((kind) =>
+  keysOf(RENTAL_FIT_PIECES).flatMap((kind) =>
     gearAssignmentNeeds({ kind, size: null }).map((need) => need.kind),
   ),
 );

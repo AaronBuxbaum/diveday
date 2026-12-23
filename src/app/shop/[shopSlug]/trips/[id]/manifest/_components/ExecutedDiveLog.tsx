@@ -10,6 +10,7 @@ import { controlClass, Field, FieldGrid, FormStatus, textareaClassFor } from "@/
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { ExecutedDive } from "@/db/schema";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { type DepthUnit, maxEnteredDepth, metersToFeet } from "@/lib/sites/depth-units";
 import { scopedId } from "@/lib/trips/element-id";
 import {
@@ -364,12 +365,11 @@ function ExecutedDiveForm({
               <select
                 name="planChangeReason"
                 value={actual.reason}
-                onChange={(event) =>
-                  changeSite({
-                    type: "reasonChosen",
-                    reason: event.target.value as PlanChangeReason | "",
-                  })
-                }
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (next === "" || isOneOf(PLAN_CHANGE_REASONS, next))
+                    changeSite({ type: "reasonChosen", reason: next });
+                }}
                 className={controlClass}
               >
                 <option value="">{labels.unknown}</option>

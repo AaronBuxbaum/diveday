@@ -1,4 +1,6 @@
 /** A shop-configured charge collected for a third party, such as a park. */
+import { isRecord } from "@/lib/platform/unknown-value";
+
 export type PassThroughFee = { name: string; amountCents: number };
 
 /**
@@ -7,11 +9,9 @@ export type PassThroughFee = { name: string; amountCents: number };
  * arbitrary line item or a negative charge.
  */
 export function parsePassThroughFee(value: unknown): PassThroughFee | null {
-  if (!value || typeof value !== "object") return null;
-  const candidate = value as { name?: unknown; amountCents?: unknown };
-  if (typeof candidate.name !== "string") return null;
-  const name = candidate.name.trim().slice(0, 120);
-  const amountCents = candidate.amountCents;
+  if (!isRecord(value) || typeof value.name !== "string") return null;
+  const name = value.name.trim().slice(0, 120);
+  const { amountCents } = value;
   if (!name || typeof amountCents !== "number" || !Number.isInteger(amountCents)) return null;
   if (amountCents <= 0 || amountCents > 1_000_000) return null;
   return { name, amountCents };

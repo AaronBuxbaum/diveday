@@ -178,11 +178,12 @@ export async function listUnattributedRefunds(
     shopId,
     seatRows.map(({ bookingId, checkoutId }) => ({
       bookingId,
+      // mutation-ok: the ids came from `held`, so each has its session
       checkout: { id: checkoutId, stripeSessionId: sessionOf.get(checkoutId) ?? "" },
     })),
   );
   const holdingSeats = seatRows.flatMap(({ bookingId, diverName, checkoutId }, index) => {
-    const heldCents = seatsHeld[index]?.heldCents ?? 0;
+    const heldCents = seatsHeld[index]?.heldCents ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
     return heldCents > 0 ? [{ checkoutId, seat: { bookingId, diverName, heldCents } }] : [];
   });
 

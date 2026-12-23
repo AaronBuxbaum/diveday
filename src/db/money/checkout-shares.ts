@@ -98,7 +98,7 @@ async function seatSharesOfCheckouts(
   shopId: string,
   pairs: readonly SeatOnCheckout[],
 ): Promise<(SeatShare | null)[]> {
-  if (pairs.length === 0) return [];
+  if (pairs.length === 0) return []; // mutation-ok: no pairs ask for no rows; this only saves the read
   const rows = await db
     .select({
       checkout: getViewSelectedFields(fareCheckouts),

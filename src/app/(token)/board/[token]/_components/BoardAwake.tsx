@@ -39,7 +39,8 @@ export function BoardAwake({
   }, [renderedAt]);
   useEffect(() => {
     let lock: WakeLockSentinelLike | null = null;
-    const wakeLock = (navigator as Navigator & { wakeLock?: WakeLockLike }).wakeLock;
+    const wakeLock: WakeLockLike | undefined =
+      "wakeLock" in navigator ? navigator.wakeLock : undefined;
     const hold = () => {
       if (!wakeLock || document.visibilityState !== "visible") return;
       void wakeLock

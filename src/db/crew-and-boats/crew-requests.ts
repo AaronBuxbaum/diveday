@@ -23,7 +23,6 @@ import {
   type AwayNoteReader,
   awayNoteFor,
   type CrewAssignmentRequest,
-  type CrewRequestState,
 } from "@/lib/crew-and-boats/crew-requests";
 import {
   inWaterCrewRole,
@@ -398,7 +397,7 @@ export async function listCrewAssignmentRequests(
             ? []
             : unverifiedRungs(credentials.get(request.personId) ?? [], divesOn.first),
       }),
-      state: (request.decision ?? "pending") as CrewRequestState,
+      state: request.decision ?? "pending",
       requestedAt: request.requestedAt,
     };
   });

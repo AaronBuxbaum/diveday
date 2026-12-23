@@ -120,6 +120,33 @@ export function agencyCheckMatchedText(
   return result.effect === "confirmed" ? copy.matchedConfirmed : copy.matched;
 }
 
+function verdictText(
+  verdict: Extract<AgencyCheckResult, { ok: true }>["verdict"],
+  listedCard: boolean | undefined,
+  copy: AgencyCheckCopy,
+  name: string,
+): string | null {
+  switch (verdict) {
+    case "level_unconfirmed":
+      return listedCard ? copy.cardUnconfirmed : copy.levelUnconfirmed;
+    case "limited_card":
+      return copy.limitedCard;
+    case "junior_under_15":
+      return copy.juniorUnder15;
+    case "namesake":
+      return copy.namesake;
+    case "no_record":
+      return copy.noRecord;
+    case "several_records":
+      return copy.severalRecords;
+    case "unreadable":
+      return fill(copy.notFoundOnPage, { name });
+    case "match":
+    case "undone":
+      return null;
+  }
+}
+
 /**
  * The sentence beside the card, or null when the card says it itself (a match certifies it; an Undo
  * puts it back).
@@ -141,25 +168,7 @@ export function agencyCheckOutcomeText(
   if (failure) return copy.unreadable;
   if (!result) return null;
   if (!result.ok) return result.reason === "not-undoable" ? copy.undoFailed : copy.invalid;
-  switch (result.verdict) {
-    case "level_unconfirmed":
-      return result.listedCard ? copy.cardUnconfirmed : copy.levelUnconfirmed;
-    case "limited_card":
-      return copy.limitedCard;
-    case "junior_under_15":
-      return copy.juniorUnder15;
-    case "namesake":
-      return copy.namesake;
-    case "no_record":
-      return copy.noRecord;
-    case "several_records":
-      return copy.severalRecords;
-    case "unreadable":
-      return fill(copy.notFoundOnPage, { name });
-    case "match":
-    case "undone":
-      return null;
-  }
+  return verdictText(result.verdict, "listedCard" in result && result.listedCard, copy, name);
 }
 
 /**
@@ -235,7 +244,6 @@ export function agencyCheckLastText(
     ? fill(copy.lastChecked, { when, name: last.byName })
     : fill(copy.lastCheckedNoName, { when });
   // The page's words are never kept, so a verdict that showed them says its sentence alone.
-  const result = { ok: true, verdict: last.verdict, evidence: "" } as AgencyCheckResult;
-  const said = agencyCheckOutcomeText(result, null, copy, name);
+  const said = verdictText(last.verdict, false, copy, name);
   return said ? `${who} ${said}` : who;
 }

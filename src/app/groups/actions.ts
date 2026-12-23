@@ -13,6 +13,7 @@ import { startGroupList } from "@/features/groups/group-list";
 import { definePublicAnswer } from "@/features/platform/public-action";
 import { requestLocale } from "@/i18n/request";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
+import { recordFrom } from "@/lib/platform/typed-record";
 
 export type GroupStartState = {
   errors?: Partial<Record<StartField, GroupFieldError>>;
@@ -21,12 +22,10 @@ export type GroupStartState = {
 };
 
 function typed(form: FormData): Record<StartField, string> {
-  return Object.fromEntries(
-    START_FIELDS.map((field) => {
-      const value = form.get(field);
-      return [field, typeof value === "string" ? value.slice(0, 400) : ""];
-    }),
-  ) as Record<StartField, string>;
+  return recordFrom(START_FIELDS, (field) => {
+    const value = form.get(field);
+    return typeof value === "string" ? value.slice(0, 400) : "";
+  });
 }
 
 /** Makes a trip leader's group list and emails them its link. */

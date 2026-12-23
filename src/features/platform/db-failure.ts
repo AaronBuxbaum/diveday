@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/platform/unknown-value";
+
 /**
  * Classify failures from the public-route existence lookup (ADR 20260912-the-public-namespace-refuses-at-the-edge): SQLSTATE class 22 alone is caller data; everything else alarms.
  * Assumes `publicRouteLookup` uses constant parameterized statements; re-check when its readers change. Logs only a validated code or `unknown`.
@@ -30,10 +32,10 @@ export function classifyDatabaseFailure(error: unknown): DatabaseFailure {
 function driverCode(error: unknown): string | null {
   let current = error;
   for (let hop = 0; hop < MAX_CAUSE_HOPS; hop += 1) {
-    if (typeof current !== "object" || current === null) return null;
-    const code = (current as { code?: unknown }).code;
+    if (!isRecord(current)) return null;
+    const { code, cause } = current;
     if (typeof code === "string") return code;
-    current = (current as { cause?: unknown }).cause;
+    current = cause;
   }
   return null;
 }

@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { CourseAdmissionRefusal } from "@/lib/training/course-admission";
 import { hasSailed } from "@/lib/trips/trips";
 
@@ -64,7 +65,7 @@ export const SEAT_WAITING_CONFLICTS = [
 export function isBoardingObservationConflict(
   value: string | null | undefined,
 ): value is BoardingObservationConflict {
-  return (BOARDING_OBSERVATION_CONFLICTS as readonly string[]).includes(value ?? "");
+  return isOneOf(BOARDING_OBSERVATION_CONFLICTS, value ?? "");
 }
 
 /** What the seat looks like when the allocation reads it under the departure's lock. */

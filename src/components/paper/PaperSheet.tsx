@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   PAPER_PASS_RECEIPT_PAPER,
   PRINT_SHEET_BOX_MM,
@@ -48,18 +48,16 @@ export function PaperSheet({
     <section
       className={sheetClass(paper, box.height === null)}
       lang={lang}
-      style={
-        {
-          // A packet's sheet is the paper's width at most: it prints inside
-          // whatever gutter its page keeps, and never wider than either paper.
-          width: box.height === null ? "100%" : `${box.width}mm`,
-          maxWidth: box.height === null ? `${box.width}mm` : undefined,
-          // A floor: a sheet that outgrows its paper takes a second page rather
-          // than losing a word. A packet's sheet has none; it runs as long as
-          // its roster.
-          minHeight: box.height === null ? undefined : `${box.height}mm`,
-        } as CSSProperties
-      }
+      style={{
+        // A packet's sheet is the paper's width at most: it prints inside
+        // whatever gutter its page keeps, and never wider than either paper.
+        width: box.height === null ? "100%" : `${box.width}mm`,
+        maxWidth: box.height === null ? `${box.width}mm` : undefined,
+        // A floor: a sheet that outgrows its paper takes a second page rather
+        // than losing a word. A packet's sheet has none; it runs as long as
+        // its roster.
+        minHeight: box.height === null ? undefined : `${box.height}mm`,
+      }}
     >
       <div className="paper-sheet-band">{band}</div>
       <div className="paper-sheet-body">{children}</div>

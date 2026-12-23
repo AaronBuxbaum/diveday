@@ -13,10 +13,10 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, textareaClassFor } from "@/components/ui/form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_IMAGE_MB } from "@/lib/platform/image-limits";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   DIVE_SITE_LANDMARK_KINDS,
   type DiveSiteLandmark,
-  type DiveSiteLandmarkKind,
   landmarkPhotoField,
   MAX_SITE_LANDMARKS,
 } from "@/lib/sites/dive-site-landmarks";
@@ -92,9 +92,10 @@ export function LandmarkEditor({ initialLandmarks }: { initialLandmarks: DiveSit
                 >
                   <select
                     value={landmark.kind}
-                    onChange={(event) =>
-                      update(index, { kind: event.target.value as DiveSiteLandmarkKind })
-                    }
+                    onChange={(event) => {
+                      const kind = event.target.value;
+                      if (isOneOf(DIVE_SITE_LANDMARK_KINDS, kind)) update(index, { kind });
+                    }}
                     className={controlClass}
                   >
                     {DIVE_SITE_LANDMARK_KINDS.map((kind) => (

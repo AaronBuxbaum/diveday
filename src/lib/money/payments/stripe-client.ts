@@ -1,5 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * **The one way this app talks to Stripe**: the official SDK (ADR
@@ -63,7 +64,7 @@ function plainHeaders(headers: RequestInit["headers"]): Record<string, string> {
 
 /** The same error, without the code that would earn it the SDK's one retry. */
 function notRetried(error: unknown): unknown {
-  const code = (error as { code?: unknown } | null)?.code;
+  const code = fieldOf(error, "code");
   if (typeof code !== "string" || !CONNECTION_CLOSED_CODES.has(code)) return error;
   const closed = new Error("The connection to Stripe closed before an answer", { cause: error });
   closed.name = error instanceof Error ? error.name : "Error";

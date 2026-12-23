@@ -11,8 +11,6 @@ import { WEB_VITAL_NAMES, type WebVitalName } from "@/lib/platform/observability
  * of server delivery.
  */
 
-const REPORTED = new Set<string>(WEB_VITAL_NAMES);
-
 export function WebVitals() {
   const values = useRef(new Map<WebVitalName, { id: string; value: number }>());
   const accepted = useRef(new Map<WebVitalName, { id: string; value: number }>());
@@ -20,10 +18,10 @@ export function WebVitals() {
   const navigationType = useRef<string | undefined>(undefined);
 
   useReportWebVitals((metric) => {
-    if (!REPORTED.has(metric.name)) return;
+    const name = WEB_VITAL_NAMES.find((known) => known === metric.name);
+    if (!name) return;
     // Last value wins: the browser re-reports INP and CLS as a visit degrades,
     // and the final figure is the one that describes the visit.
-    const name = metric.name as WebVitalName;
     const previous = accepted.current.get(name);
     if (previous && previous.id === metric.id && previous.value === metric.value) {
       values.current.delete(name);

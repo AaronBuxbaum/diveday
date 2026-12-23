@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { mustExist } from "@/lib/platform/must-exist";
 
 /**
@@ -164,8 +165,7 @@ const TRADE_NAMES = [
  * are re-picked rather than minted, so they are excluded from the count.
  */
 export const DEMO_NAME_COMBINATIONS =
-  (ADJECTIVES.length * NOUNS.length -
-    ADJECTIVES.filter((word) => (NOUNS as readonly string[]).includes(word)).length) *
+  (ADJECTIVES.length * NOUNS.length - ADJECTIVES.filter((word) => isOneOf(NOUNS, word)).length) *
   TRADE_NAMES.length;
 
 /** A cryptographically-random integer in [0, max). */

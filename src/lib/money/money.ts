@@ -15,6 +15,7 @@
  * `src/lib/money/payments/stripe-amounts.ts`.
  */
 
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 
 /**
@@ -57,7 +58,7 @@ export type ShopCurrency = (typeof SHOP_CURRENCIES)[number];
 export const DEFAULT_SHOP_CURRENCY: ShopCurrency = "usd";
 
 export function isShopCurrency(value: unknown): value is ShopCurrency {
-  return typeof value === "string" && (SHOP_CURRENCIES as readonly string[]).includes(value);
+  return isOneOf(SHOP_CURRENCIES, value);
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
+import { keysOf, recordFrom } from "@/lib/platform/typed-record";
 import type { CuratedTimeZone, CuratedTimezoneGroupKey } from "@/lib/time/timezones";
 
 /**
@@ -44,8 +45,6 @@ export function timezonePickerLabels(t: DiverTranslator) {
       asiaPacific: t("account.onboard.timezoneGroup.asiaPacific"),
       allZones: t("account.onboard.timezoneGroup.allZones"),
     } satisfies Record<CuratedTimezoneGroupKey | "allZones", string>,
-    zoneLabels: Object.fromEntries(
-      Object.entries(CURATED_TIMEZONE_KEYS).map(([zone, key]) => [zone, t(key)]),
-    ) as Record<CuratedTimeZone, string>,
+    zoneLabels: recordFrom(keysOf(CURATED_TIMEZONE_KEYS), (zone) => t(CURATED_TIMEZONE_KEYS[zone])),
   };
 }

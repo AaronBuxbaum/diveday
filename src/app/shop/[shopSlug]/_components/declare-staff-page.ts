@@ -1,3 +1,12 @@
+function passes<P, K extends keyof P>(
+  checks: { [Q in K]?: (value: P[Q]) => boolean },
+  route: P,
+  segment: K,
+): boolean {
+  const valid = checks[segment];
+  return !valid || valid(route[segment]);
+}
+
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import {
@@ -6,6 +15,7 @@ import {
   type ShopSurfaceGate,
   type ShopSurfaceOptions,
 } from "@/features/accounts/session";
+import { keysOf } from "@/lib/platform/typed-record";
 import { uuidParam } from "@/lib/platform/uuid";
 
 type ShopRouteParams = { shopSlug: string };
@@ -22,7 +32,7 @@ export type StaffPageBodyProps<
 > = {
   surface: ShopSurface;
   params: P;
-  searchParams: S;
+  searchParams: Partial<S>;
 };
 
 export type StaffPageBody<P extends ShopRouteParams, S extends object> = (
@@ -46,8 +56,8 @@ type SegmentChecks<P> = {
 export type StaffPageDeclaration<P> = RouteGate<P> & RowSegments<P> & SegmentChecks<P>;
 
 function gateFor<P>(gate: RouteGate<P>, route: P): ShopSurfaceOptions {
-  if (typeof gate.refusal !== "function") return gate as ShopSurfaceOptions;
-  return { allow: gate.allow as ShopSurfaceGate, refusal: gate.refusal(route) };
+  if (typeof gate.refusal !== "function") return gate;
+  return { allow: gate.allow, refusal: gate.refusal(route) };
 }
 
 type DeclarationArgument<P> = [UuidSegment<P>] extends [never]
@@ -58,14 +68,11 @@ export function staffPage<P extends ShopRouteParams, S extends object = SearchPa
   Body: StaffPageBody<P, S>,
   ...[declaration]: DeclarationArgument<P>
 ) {
-  const {
-    uuids = [],
-    segments = {},
-    ...gate
-  } = (declaration ?? {}) as StaffPageDeclaration<P> & {
+  const declared: RouteGate<P> & {
     uuids?: readonly UuidSegment<P>[];
-  };
-  const segmentChecks = Object.entries(segments) as [keyof P, (value: unknown) => boolean][];
+    segments?: SegmentChecks<P>["segments"];
+  } = declaration ?? {};
+  const { uuids = [], segments = {}, ...gate } = declared;
   return async function StaffRoute({
     params,
     searchParams,
@@ -75,12 +82,13 @@ export function staffPage<P extends ShopRouteParams, S extends object = SearchPa
   }) {
     const route = await params;
     for (const segment of uuids) {
-      if (!uuidParam(route[segment] as string)) notFound();
+      const value = route[segment];
+      if (!uuidParam(typeof value === "string" ? value : undefined)) notFound();
     }
-    for (const [segment, valid] of segmentChecks) {
-      if (!valid(route[segment])) notFound();
+    for (const segment of keysOf(segments)) {
+      if (!passes(segments, route, segment)) notFound();
     }
-    const surface = await requireShopSurface(route.shopSlug, gateFor(gate as RouteGate<P>, route));
-    return Body({ surface, params: route, searchParams: (await searchParams) ?? ({} as S) });
+    const surface = await requireShopSurface(route.shopSlug, gateFor(gate, route));
+    return Body({ surface, params: route, searchParams: (await searchParams) ?? {} });
   };
 }

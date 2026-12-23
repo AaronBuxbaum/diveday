@@ -1,6 +1,7 @@
 import { getShopOfflineErasureEpoch } from "@/db/shop-setup/shops";
 import { verifyRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
 import { STAFF_API_NO_STORE, staffApiRoute } from "@/features/platform/staff-api-route";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { uuidParam } from "@/lib/platform/uuid";
 
 /** Verify the session for the roster already delivered, without returning roster data. */
@@ -29,13 +30,7 @@ export const POST = staffApiRoute<{ tripId: string }>({
     } catch {
       return new Response(null, { status: 400, headers: STAFF_API_NO_STORE });
     }
-    const input = body as {
-      nonce?: unknown;
-      proof?: unknown;
-      renderId?: unknown;
-      checkpoint?: unknown;
-      readCompletedAt?: unknown;
-    } | null;
+    const input = isRecord(body) ? body : null;
     const erasureEpoch = await getShopOfflineErasureEpoch(db, shop.id);
     const valid =
       uuidParam(tripId) &&
