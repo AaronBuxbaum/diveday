@@ -12,7 +12,7 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
   type CancellationRefundOutcome,
   refundBookingOnCancellation,
@@ -149,7 +149,8 @@ export async function markOwedCancellationReturned(
       await clearCancellationRefundOwed(tx, input);
       return "nothing_held";
     }
-    await setBookingPayment(tx, {
+    await setSeatSource(tx, {
+      source: { from: "decision" },
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: "refunded",

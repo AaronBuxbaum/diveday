@@ -4,7 +4,6 @@ import "@/test/fake-analytics";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/money/payments";
 import {
   activityEvents,
   bookings,
@@ -17,6 +16,7 @@ import { declarationOf } from "@/features/platform/server-action";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,

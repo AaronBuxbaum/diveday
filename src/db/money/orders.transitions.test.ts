@@ -8,6 +8,7 @@ import type {
 } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { createOrder, markOrderVoidedByInvoiceId, refundOrder } from "./orders";
 import {
   connectedShop,
@@ -17,7 +18,7 @@ import {
   markOrderPaidByInvoiceId,
   orderContextFor,
 } from "./orders.test-support";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 const fileCtx = fileScopedShopContext();

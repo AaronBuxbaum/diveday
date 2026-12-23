@@ -13,7 +13,7 @@ import {
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { paymentEntries } from "./payments";
+import { type PaymentEntrySeed, paymentEntries } from "./payments";
 
 /**
  * **A departure's net is the month figure's own money**.
@@ -67,7 +67,10 @@ async function pay(
   shopId: string,
   bookingId: string,
   amountCents: number,
-  source: { provider?: string; providerRef?: string } = {},
+  source: Pick<
+    PaymentEntrySeed,
+    "provider" | "providerRef" | "receiptSource" | "manualHeldCents"
+  > = {},
 ): Promise<void> {
   await db.insert(bookingPaymentEvents).values(
     paymentEntries({
@@ -133,6 +136,7 @@ describe("each departure's net", () => {
       await pay(db, shop.id, bookingId, 16_200, {
         provider: "stripe",
         providerRef: "cs_ledger_party",
+        receiptSource: { checkoutId: party.id },
       });
     }
     // A deposit, since topped up: the current row holds both.
@@ -162,8 +166,9 @@ describe("each departure's net", () => {
     await pay(db, shop.id, deposit, 5_000, {
       provider: "stripe",
       providerRef: "cs_ledger_deposit",
+      receiptSource: { checkoutId: depositCheckout.id },
     });
-    await pay(db, shop.id, deposit, 5_000 + 10_000);
+    await pay(db, shop.id, deposit, 5_000 + 10_000, { manualHeldCents: 10_000 });
     // A staff mark with no checkout or order behind it.
     await pay(db, shop.id, manual, 7_500);
     // An invoice taken in cash at the counter for a seat, with no payment mirror.
@@ -180,23 +185,29 @@ describe("each departure's net", () => {
       finalizedAt: new Date("2026-06-23T15:00:00Z"),
       ...input,
     });
-    await db.insert(orders).values([
-      order({ bookingId: counterPaid, taxCents: 600 }),
-      // A Stripe invoice whose collected total is mirrored to the seat's payment.
-      order({
-        bookingId: invoiced,
-        collection: "stripe_invoice",
-        stripeAccountId: "acct_test",
-        stripeCustomerId: "cus_ledger",
-        stripeInvoiceId: "in_ledger",
-        taxCents: 500,
-      }),
-      // A rental at the counter: no booking, so no departure.
-      order({ totalCents: 4_000, amountPaidCents: 4_000, taxCents: 300 }),
-    ]);
+    const placed = await db
+      .insert(orders)
+      .values([
+        order({ bookingId: counterPaid, taxCents: 600 }),
+        // A Stripe invoice whose collected total is mirrored to the seat's payment.
+        order({
+          bookingId: invoiced,
+          collection: "stripe_invoice",
+          stripeAccountId: "acct_test",
+          stripeCustomerId: "cus_ledger",
+          stripeInvoiceId: "in_ledger",
+          taxCents: 500,
+        }),
+        // A rental at the counter: no booking, so no departure.
+        order({ totalCents: 4_000, amountPaidCents: 4_000, taxCents: 300 }),
+      ])
+      .returning({ id: orders.id, bookingId: orders.bookingId });
+    const invoice = placed.find((row) => row.bookingId === invoiced);
+    if (!invoice) throw new Error("failed to insert invoice");
     await pay(db, shop.id, invoiced, 9_000, {
       provider: "stripe",
       providerRef: "in_ledger",
+      receiptSource: { orderId: invoice.id },
     });
     await db.insert(importedPaymentHistory).values({
       shopId: shop.id,

@@ -4,7 +4,7 @@ import { lockDiverSession, readDiverSession } from "@/db/accounts/diver-sign-in"
 import { verifyBookingCapability } from "@/db/bookings/booking-capabilities";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import { lockTripCreditPerson, tripCreditBalance } from "@/db/money/trip-credit-ledger";
 import { boundLockWaits, isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import {
@@ -362,7 +362,8 @@ async function redeemWithAuthority(
         .onConflictDoNothing()
         .returning({ id: tripCreditEntries.id });
       if (!entry) return refused("changed");
-      const saved = await setBookingPayment(tx, {
+      const saved = await setSeatSource(tx, {
+        source: { from: "trip_credit" },
         shopId: input.shopId,
         bookingId: input.bookingId,
         status: "paid",

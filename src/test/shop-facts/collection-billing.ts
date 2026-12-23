@@ -3,7 +3,7 @@ import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
@@ -22,6 +22,7 @@ import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { addMonths } from "@/lib/time/calendar";
 import { DAY_MS } from "@/lib/time/clock";
 import { shopMonthBounds, utcToWallTime } from "@/lib/time/zoned";
+import { setBookingPayment } from "@/test/seat-payment";
 import { FactRefused } from "./refusal";
 
 export const COLLECTION_BILLING_CURRENCY = "jpy";

@@ -6,11 +6,7 @@ import {
   finishRefundedSettlementHolds,
   hasUndrawnSettlementHold,
 } from "@/db/money/payment-operations";
-import {
-  getBookingPayment,
-  setBookingPayment,
-  setBookingPaymentIfNotFinal,
-} from "@/db/money/payments";
+import { getBookingPayment, setBookingPaymentIfNotFinal, setSeatSource } from "@/db/money/payments";
 import { heldOnOtherSources } from "@/db/money/seat-checkouts";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
 import type { Order, OrderStatus, PaymentEventOperation } from "@/db/schema";
@@ -219,7 +215,8 @@ export async function applyOrderUpdate(
           orderId: updated.id,
         });
         const stillHeldCents = manualHeldCents + heldCents;
-        await setBookingPayment(tx, {
+        await setSeatSource(tx, {
+          source: { from: { orderId: updated.id }, gaveBack: reversedCents ?? 0 },
           shopId: updated.shopId,
           bookingId: updated.bookingId,
           status:

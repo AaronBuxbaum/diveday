@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { openGearReservation } from "@/db/gear/gear";
-import { setBookingPayment } from "@/db/money/payments";
 import {
   activityEvents,
   bookings,
@@ -22,6 +21,7 @@ import { issueWaiverRequest } from "@/db/waivers/waivers";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import { formBuddyTeam } from "./buddy-teams";
 import { recordRollCall } from "./manifests";

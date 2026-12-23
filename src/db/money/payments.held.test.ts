@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { setBookingPayment } from "@/test/seat-payment";
+import { sourcesDisagreeBecause } from "@/test/seat-source-check";
+import { getBookingPayment } from "./payments";
 
 const ctx = fileScopedShopContext();
 
@@ -42,6 +44,7 @@ describe("setBookingPayment amounts held by hand", () => {
   });
 
   it("honours an explicit zero held by hand", async () => {
+    sourcesDisagreeBecause("money taken by hand names none of it as held");
     const { db, shopId, bookingId } = await seat();
     await setBookingPayment(db, {
       shopId,

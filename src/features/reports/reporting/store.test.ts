@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { paymentEntries } from "@/db/money/payments";
+import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
   bookings,
@@ -109,7 +109,10 @@ async function pay(
   bookingId: string,
   status: PaymentStatus,
   amountCents: number,
-  source: { provider?: string; providerRef?: string } = {},
+  source: Pick<
+    PaymentEntrySeed,
+    "provider" | "providerRef" | "receiptSource" | "manualHeldCents"
+  > = {},
 ): Promise<void> {
   await db.insert(bookingPaymentEvents).values(
     paymentEntries({
@@ -118,8 +121,7 @@ async function pay(
       status,
       amountCents,
       currency: "usd" as const,
-      provider: source.provider,
-      providerRef: source.providerRef,
+      ...source,
     }),
   );
 }
@@ -184,6 +186,7 @@ async function makeDepositCheckout(
     {
       provider: "stripe",
       providerRef: checkout.stripeSessionId,
+      receiptSource: { checkoutId: checkout.id },
     },
   );
 }
@@ -276,6 +279,7 @@ describe("getMonthlyReport", () => {
     await pay(db, shop.id, booking, "paid", 19_800, {
       provider: "stripe",
       providerRef: "cs_taxed",
+      receiptSource: { checkoutId: checkout.id },
     });
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
@@ -319,7 +323,7 @@ describe("getMonthlyReport", () => {
       gearCents: 1_000,
       settledTotalCents: 6_300,
     });
-    await pay(db, shop.id, a1, "paid", 6_300 + 12_000);
+    await pay(db, shop.id, a1, "paid", 6_300 + 12_000, { manualHeldCents: 12_000 });
     await pay(db, shop.id, a2, "paid", 5_000);
     await pay(db, shop.id, bBookings[0], "paid", 20_000);
     await pay(db, shop.id, c0, "paid", 99_999);
@@ -391,7 +395,7 @@ describe("getMonthlyReport", () => {
       settledTotalCents: 7_700,
       taxCents: 700,
     });
-    await pay(db, shop.id, booking, "paid", 7_700 + 12_000);
+    await pay(db, shop.id, booking, "paid", 7_700 + 12_000, { manualHeldCents: 12_000 });
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
 
@@ -412,7 +416,7 @@ describe("getMonthlyReport", () => {
       settledTotalCents: 4_400,
       taxCents: 400,
     });
-    await pay(db, shop.id, booking, "paid", 4_400 + 12_000);
+    await pay(db, shop.id, booking, "paid", 4_400 + 12_000, { manualHeldCents: 12_000 });
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
 
@@ -426,7 +430,7 @@ describe("getMonthlyReport", () => {
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     const booking = await makeBooking(db, shop.id, trip, diver);
     await makeDepositCheckout(db, shop.id, trip, booking, 6_000, { passThroughCents: 500 });
-    await pay(db, shop.id, booking, "paid", 6_500 + 12_000);
+    await pay(db, shop.id, booking, "paid", 6_500 + 12_000, { manualHeldCents: 12_000 });
 
     const report = await getMonthlyReport(db, shop.id, JUNE_START, JULY_START);
     expect(report).toMatchObject({ revenueCents: 12_000 + 6_000, passThroughCents: 500 });

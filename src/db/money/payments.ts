@@ -19,11 +19,19 @@ import {
 } from "@/db/schema";
 import { groupSeatSettled } from "@/lib/bookings/group-holds";
 import type { ShopCurrency } from "@/lib/money/money";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import {
   isFinalPaymentStatus,
   paymentTransitionRefusal,
   receiptRefusedOnCancelledSeat,
 } from "@/lib/money/payment-transition";
+import {
+  lineWithoutReceipt,
+  type ReceiptSource,
+  receiptColumns,
+  type SeatSourceChange,
+  type SeatSourceLine,
+} from "@/lib/money/seat-source";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 import { recordCollectionBalance } from "./collection-ledger";
@@ -34,12 +42,13 @@ import {
 } from "./payment-operations";
 import { heldOnOtherSources, sourcesThatPaidSeat } from "./seat-checkouts";
 import { paidOnlyExtras, seatFareCovered } from "./seat-fare";
+import { seatSourceLine } from "./seat-sources";
 
 /**
  * Serializes every write to one booking's payment entries through a lock on
  * the always-existing `bookings` row: there is no current-state row to lock
  * (`booking_payments` is a view), and an append takes no lock that would stop
- * a concurrent append from reading the same "current" entry. Without this, a staff "waived" write (via `setBookingPayment`,
+ * a concurrent append from reading the same "current" entry. Without this, a staff "waived" write (via `setSeatSource`,
  * which trusts the caller and previously took no lock at all) could race a
  * webhook's first payment cascade (via `setBookingPaymentIfNotFinal`) and
  * regress the booking back to "paid" — the exact regression CR-004 exists to
@@ -105,8 +114,13 @@ export type SetPaymentInput = {
   operation?: PaymentEventOperation;
   /** Staff form version, checked under the source lock; null means no entry yet. */
   expectedPaymentEntryId?: string | null;
-  /** Native receipt source retained for operator reconciliation. */
-  receiptSource?: { checkoutId: string } | { orderId: string };
+};
+
+export type SeatSourceInput = SetPaymentInput & { source: SeatSourceChange };
+
+export type SeatReceiptInput = SetPaymentInput & {
+  amountCents: number;
+  receiptSource: ReceiptSource;
 };
 
 /**
@@ -187,9 +201,9 @@ async function currentPayment(
  * current state when nothing material changed. Null when the booking is not
  * this shop's.
  */
-export async function setBookingPayment(
+export async function setSeatSource(
   db: DbExecutor,
-  input: SetPaymentInput,
+  input: SeatSourceInput,
 ): Promise<BookingPayment | null> {
   return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx, booking) => {
     const { operation = "manual_mark" } = input;
@@ -259,11 +273,13 @@ export async function setBookingPayment(
         .set({ groupHoldUntil: null })
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
     }
-    if (!paymentStateChanged(previous, next)) return previous;
+    const source = await seatSourceLine(tx, next, input.source);
+    if (!source.moved && !paymentStateChanged(previous, next)) return previous;
     const [entry] = await tx
       .insert(bookingPaymentEvents)
       .values({
         ...next,
+        ...source.line,
         previousStatus: previous?.status ?? null,
         operation,
         occurredAt: now,
@@ -319,7 +335,7 @@ async function providerSourceWasApplied(tx: AppTransaction, input: SetPaymentInp
 /** Called only under the booking lock, with a known provider receipt. */
 async function holdUnallocatedSettlement(
   tx: AppTransaction,
-  input: SetPaymentInput,
+  input: SeatReceiptInput,
   reason: string,
 ) {
   const [held] = await tx
@@ -357,11 +373,11 @@ function stripeReceiptOnCancelledSeat(bookingStatus: string, input: SetPaymentIn
 
 async function paidWholeByAnotherSeatSource(
   tx: AppTransaction,
-  input: SetPaymentInput,
+  input: SeatReceiptInput,
   current: BookingPayment,
 ) {
   const paidBy =
-    current.status === "paid" && input.receiptSource
+    current.status === "paid"
       ? await sourcesThatPaidSeat(tx, input.shopId, input.bookingId)
       : { checkouts: [], invoiceIds: [] };
   return [
@@ -372,16 +388,15 @@ async function paidWholeByAnotherSeatSource(
 
 async function withOtherSourcesHeld(
   tx: AppTransaction,
-  receipt: SetPaymentInput,
-): Promise<SetPaymentInput> {
-  if (!receipt.receiptSource) return receipt;
+  receipt: SeatReceiptInput,
+): Promise<SeatReceiptInput> {
   const { heldCents } = await heldOnOtherSources(
     tx,
     receipt.shopId,
     receipt.bookingId,
     receipt.receiptSource,
   );
-  return { ...receipt, amountCents: (receipt.amountCents ?? 0) + heldCents }; // mutation-ok: a checkout's settlement always names its amount
+  return { ...receipt, amountCents: receipt.amountCents + heldCents };
 }
 
 async function statusTheFareAllows(
@@ -408,16 +423,16 @@ async function statusTheFareAllows(
 }
 
 /**
- * Same contract as {@link setBookingPayment}, but refuses to write a lesser
+ * Same contract as {@link setSeatSource}, but refuses to write a lesser
  * status (e.g. "paid") over one already in `FINAL_PAYMENT_STATUSES`. Which
  * status may follow which is decided by `paymentTransitionRefusal`
  * (`src/lib/money/payment-transition.ts`); this function only carries it out.
  * Provider-webhook reconciliation (checkout/order payment cascades) should
- * call this instead of `setBookingPayment` directly; ordinary staff writes —
+ * call this instead of `setSeatSource` directly; ordinary staff writes —
  * including the refund/waive writes that produce those final states in the
- * first place — go through `setBookingPayment`, which trusts the caller.
+ * first place — go through `setSeatSource`, which trusts the caller.
  *
- * Both this function and `setBookingPayment` take the *same* per-booking
+ * Both this function and `setSeatSource` take the *same* per-booking
  * lock (`withBookingPaymentLock`), so a staff refund/waive write and a
  * replayed/duplicate webhook cascade landing concurrently always serialize
  * against each other, regardless of which function either one calls or
@@ -429,7 +444,8 @@ async function statusTheFareAllows(
  * than regressing it. A new online receipt after a manual final state, or on a
  * cancelled seat, becomes a visible source reconciliation hold, not orphaned money.
  */
-export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: SetPaymentInput) {
+export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: SeatReceiptInput) {
+  const source = { from: input.receiptSource, holds: input.amountCents };
   return withBookingPaymentLock(db, input.shopId, input.bookingId, async (tx, booking) => {
     // Re-checked under the same lock that guards the write below, not from
     // an earlier unlocked read by the caller (Codex finding): a caller like
@@ -438,7 +454,7 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
     // that read and this lock would otherwise still let a provider-webhook
     // reconciliation write a phantom "paid" onto a seat that's already been
     // released. This refuses every status, holding a Stripe receipt for the
-    // desk; `setBookingPayment` refuses only a new receipt on a cancelled seat.
+    // desk; `setSeatSource` refuses only a new receipt on a cancelled seat.
     if (booking.status === "cancelled") {
       if (
         stripeReceiptOnCancelledSeat(booking.status, input) &&
@@ -491,13 +507,14 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
         ["paid", "deposit_paid", "partly_refunded"].includes(current.status) &&
         current.manualHeldCents > 0
       ) {
-        return setBookingPayment(tx, {
+        return setSeatSource(tx, {
           ...input,
+          source,
           status:
             current.status === "paid" || current.status === "partly_refunded"
               ? current.status
               : status,
-          amountCents: (input.amountCents ?? 0) + current.manualHeldCents,
+          amountCents: input.amountCents + current.manualHeldCents,
           manualHeldCents: current.manualHeldCents,
           method: current.method,
           provider: "mixed",
@@ -507,10 +524,11 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Set
     }
     const receipt = await withOtherSourcesHeld(tx, { ...input, status });
     const aDepositLeavesAPaidSeatPaid = current?.status === "paid" && status === "deposit_paid";
-    return setBookingPayment(
-      tx,
-      aDepositLeavesAPaidSeatPaid ? { ...receipt, status: "paid" } : receipt,
-    );
+    return setSeatSource(tx, {
+      ...receipt,
+      source,
+      status: aDepositLeavesAPaidSeatPaid ? "paid" : receipt.status,
+    });
   });
 }
 
@@ -609,22 +627,43 @@ export type PaymentEntrySeed = {
   method?: ManualPaymentMethod | null;
   recordedByPersonId?: string | null;
   operation?: PaymentEventOperation;
+  receiptSource?: ReceiptSource;
   /** When the state was reached; falls back to `createdAt`, then the clock. */
   updatedAt?: Date;
   createdAt?: Date;
 };
 
+const SOURCES_WITHOUT_RECEIPT = ["dive_package", "trip_credit"] as const;
+
+function seededLine(
+  seed: Pick<PaymentEntrySeed, "status" | "amountCents" | "manualHeldCents" | "provider">,
+  receipt: ReceiptSource | undefined,
+): SeatSourceLine {
+  const heldCents = isCapturedPaymentStatus(seed.status) ? (seed.amountCents ?? 0) : 0;
+  const byHandCents = seed.manualHeldCents ?? 0;
+  if (receipt) return { ...receiptColumns(receipt), sourceHeldCents: heldCents - byHandCents };
+  const from = SOURCES_WITHOUT_RECEIPT.find((kind) => kind === seed.provider);
+  if (!from && seed.provider && heldCents > 0)
+    throw new Error(`a ${seed.provider} payment names the checkout or order that holds it`);
+  return lineWithoutReceipt(from ?? (seed.provider ? "decision" : "hand"), {
+    status: seed.status,
+    amountCents: seed.amountCents ?? null,
+    manualHeldCents: seed.manualHeldCents ?? heldCents,
+  });
+}
+
 /**
  * Entry rows for demo data and tests that set a booking's payment state
- * directly, without the lock and comparison of {@link setBookingPayment}. Each
+ * directly, without the lock and comparison of {@link setSeatSource}. Each
  * seed becomes one first entry (no `previous_status`), stamped with the time
  * the state was reached. A Stripe payment reads as a settled checkout, anything
  * else as a manual mark.
  */
 export function paymentEntries(seeds: PaymentEntrySeed | readonly PaymentEntrySeed[]) {
   const list: readonly PaymentEntrySeed[] = Array.isArray(seeds) ? seeds : [seeds];
-  return list.map(({ updatedAt, createdAt, operation, ...seed }) => ({
+  return list.map(({ updatedAt, createdAt, operation, receiptSource, ...seed }) => ({
     ...seed,
+    ...seededLine(seed, receiptSource),
     previousStatus: null,
     operation: operation ?? (seed.provider === "stripe" ? "checkout_settled" : "manual_mark"),
     occurredAt: updatedAt ?? createdAt ?? nowDate(),

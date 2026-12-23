@@ -1,7 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/money/payments";
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
@@ -12,6 +11,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { ariaLabelsIn, hiddenInputNamesIn } from "@/test/jsx-inspect";
+import { setBookingPayment } from "@/test/seat-payment";
 
 // The queue's forms post to a Server Action module, which reaches for the
 // request scope; the queue itself only needs the function's identity.

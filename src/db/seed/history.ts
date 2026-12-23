@@ -316,7 +316,6 @@ export async function seedHistory(
       };
     })
     .filter((row): row is NonNullable<typeof row> => row !== null);
-  if (payments.length > 0) await db.insert(bookingPaymentEvents).values(paymentEntries(payments));
 
   // Signed releases for the divers who boarded, on paper at the desk (`withinDeskHours`).
   const signedName = await signingNames(db, shopId);
@@ -397,6 +396,7 @@ export async function seedHistory(
       date: plan.createdAt,
     });
   });
+  const orderIdByInvoice = new Map<string | null, string>();
   if (orderRows.length > 0) {
     const insertedOrders = await db
       .insert(orders)
@@ -437,7 +437,17 @@ export async function seedHistory(
         };
       }),
     );
+    for (const order of insertedOrders) orderIdByInvoice.set(order.stripeInvoiceId, order.id);
   }
+  if (payments.length > 0)
+    await db.insert(bookingPaymentEvents).values(
+      paymentEntries(
+        payments.map((payment) => {
+          const orderId = orderIdByInvoice.get(payment.providerRef);
+          return { ...payment, receiptSource: orderId ? { orderId } : undefined };
+        }),
+      ),
+    );
 
   await recordSeedTips(db, demoTipRows(shopId, plans, bookingRows));
 

@@ -162,7 +162,7 @@ describe("paying the rest of the fare before the trip", () => {
   it("is the figure the desk sees too, whatever gear was paid beside the deposit", async () => {
     await ctx.db
       .update(bookingPaymentEvents)
-      .set({ amountCents: DEPOSIT + 4_000 })
+      .set({ amountCents: DEPOSIT + 4_000, sourceHeldCents: DEPOSIT + 4_000 })
       .where(eq(bookingPaymentEvents.bookingId, seat));
     const facts = (await paymentMarkFactsForTrip(ctx.db, ctx.shop.id, ctx.reef.id)).get(seat);
     expect(facts?.balanceOwedCents).toBe(BALANCE);

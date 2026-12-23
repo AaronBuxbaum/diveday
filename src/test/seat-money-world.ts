@@ -48,6 +48,7 @@ import type { TestShop } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { signInAsPerson } from "@/test/harness";
 import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { heldBySource } from "@/test/seat-source-check";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 export const FARE_CENTS = 10_000;
@@ -333,6 +334,7 @@ export async function openMoneyWorld(
       return outcome.status;
     },
     books: (on: AppDb) => readBooks(on, world),
+    sources: (on: AppDb) => readSources(on, world),
   };
 }
 
@@ -415,6 +417,25 @@ async function readSeat(on: AppDb, world: WorldRows, name: SeatName): Promise<Se
     divesSpent: await countDivesSpentOnBooking(on, world.shopId, bookingId),
     mostHeldCents: Math.max(0, ...trail.map(heldBy)),
   };
+}
+
+export type SeatSources = Record<ChargeName | "hand" | "all", number>;
+
+async function readSources(on: AppDb, world: WorldRows) {
+  const sources: Partial<Record<SeatName, SeatSources>> = {};
+  for (const name of world.seatNames) {
+    const trail = await trailOf(on, world.shopId, world.seatIds[name]);
+    const held = heldBySource(trail.reverse());
+    const from = (source: string) => held.get(source) ?? 0;
+    sources[name] = {
+      deposit: from(world.chargeIds.deposit),
+      balance: from(world.chargeIds.balance),
+      invoice: from(world.chargeIds.invoice),
+      hand: from("hand"),
+      all: [...held.values()].reduce((sum, cents) => sum + cents, 0),
+    };
+  }
+  return sources;
 }
 
 async function readBooks(on: AppDb, world: WorldRows): Promise<MoneyBooks> {

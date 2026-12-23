@@ -7,11 +7,12 @@ import {
 } from "@/db/money/dive-packages";
 import { applyInvoicePaid, createOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { createTrip } from "@/db/trips/trips";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const ctx = fileScopedShopContext();
@@ -118,12 +119,13 @@ async function payForGearAtTheDesk() {
   expect(paid).toMatchObject({ ok: true });
 }
 
-async function payCash(amountCents = FARE) {
+async function payCash(amountCents = FARE, manualHeldCents = amountCents) {
   await setBookingPayment(ctx.db, {
     shopId: ctx.shop.id,
     bookingId: seat,
     status: "paid",
     amountCents,
+    manualHeldCents,
     currency: "usd",
     method: "cash",
   });
@@ -216,7 +218,7 @@ describe("a seat paid with a package and money when it comes back", () => {
     expect(elsewhere).toMatchObject({ ok: true });
     expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
     expect(await dives()).toEqual({ spent: 0, left: 0 });
-    await payCash(FARE + GEAR);
+    await payCash(FARE + GEAR, FARE);
     await buyPackage();
     await moveTo(await anotherDay());
     expect(await dives()).toEqual({ spent: 0, left: DIVES });

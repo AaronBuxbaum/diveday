@@ -1,6 +1,6 @@
 import { and, eq, sum } from "drizzle-orm";
 import { createBooking } from "@/db/bookings/bookings";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { markCheckoutPaidBySessionId } from "@/db/money/checkouts";
 import {
   applyInvoicePaid,
@@ -20,6 +20,7 @@ import {
 } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { recordStripeRefundFailure } from "@/features/money/refund-failures";
+import type { ShopCurrency } from "@/lib/money/money";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
@@ -78,7 +79,7 @@ const balanceInvoicing: InvoicingProvider = {
 };
 
 export async function openSeatCheckout(
-  db: AppDb,
+  db: DbExecutor,
   input: {
     shopId: string;
     tripId: string;
@@ -88,17 +89,26 @@ export async function openSeatCheckout(
     accountId: string;
     sessionId: string;
     paymentIntentId: string;
+    currency?: ShopCurrency;
+    settledAt?: Date;
   },
 ) {
+  const totalCents = input.cents * input.bookingIds.length;
+  const settled = input.settledAt && {
+    status: "completed" as const,
+    completedAt: input.settledAt,
+    settledTotalCents: totalCents,
+  };
   const [checkout] = await db
     .insert(checkoutsOfEitherPurpose)
     .values({
+      ...settled,
       expiresAt: new Date("2099-01-01T00:00:00Z"),
       shopId: input.shopId,
       tripId: input.tripId,
-      currency: "usd",
+      currency: input.currency ?? "usd",
       amountPerDiverCents: input.cents,
-      totalCents: input.cents * input.bookingIds.length,
+      totalCents,
       taxCents: 0,
       isDeposit: input.isDeposit,
       stripeAccountId: input.accountId,

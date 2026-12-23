@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { setBookingPayment } from "@/test/seat-payment";
+import { getBookingPayment } from "./payments";
 import { queueBookingRefundOnShopCancellation } from "./refunds";
 
 // One seeded database for the file and a rolled-back transaction per test

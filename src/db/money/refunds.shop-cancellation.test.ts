@@ -13,8 +13,9 @@ import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
-import { getBookingPayment, listBookingPaymentEvents, setBookingPayment } from "./payments";
+import { getBookingPayment, listBookingPaymentEvents } from "./payments";
 import {
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
@@ -238,6 +239,7 @@ describe("refundBookingOnShopCancellation", () => {
 
   it("hands a counter (non-Stripe) payment to staff and leaves the money where it is", async () => {
     const { db, shop, bookingId } = await paidBookingContext(48);
+    await setBookingPayment(db, { shopId: shop.id, bookingId, status: "unpaid", currency: "usd" });
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId,

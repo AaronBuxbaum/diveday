@@ -10,6 +10,7 @@ import { closePglite } from "@/db/platform/close-pglite";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { templateBytes as readTemplateBytes, type TemplateVariant } from "./db-template";
 import { openRollbackTransaction } from "./rollback-transaction";
+import { expectSeatSourcesToAddUp } from "./seat-source-check";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -314,10 +315,12 @@ function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb)
 
   afterEach(async () => {
     try {
-      await finish?.();
+      if (handle.db) await expectSeatSourcesToAddUp(handle.db);
     } finally {
+      const rollBack = finish;
       finish = undefined;
       handle.db = undefined as unknown as AppDb;
+      await rollBack?.();
     }
   });
 

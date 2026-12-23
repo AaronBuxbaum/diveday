@@ -9,6 +9,7 @@ import {
   fareCheckouts,
   orders,
 } from "@/db/schema";
+import { receiptColumns } from "@/lib/money/seat-source";
 
 /** Cash-like marks and the completed promo checkout, without counting a fare twice. */
 export async function seedBookingCollections(
@@ -39,6 +40,8 @@ export async function seedBookingCollections(
         operation: "checkout_settled",
         amountCents: checkout.settledTotalCents,
         manualHeldCents: 0,
+        ...receiptColumns({ checkoutId: checkout.id }),
+        sourceHeldCents: checkout.settledTotalCents,
         occurredAt: checkout.completedAt,
         createdAt: checkout.completedAt,
       })

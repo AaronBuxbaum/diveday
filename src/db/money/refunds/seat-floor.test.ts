@@ -5,7 +5,7 @@ import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-suppor
 import { applyInvoicePaid, createOrder } from "@/db/money/orders";
 import { fakeInvoicing } from "@/db/money/orders.test-support";
 import { markReconciliationHoldHandled } from "@/db/money/payment-operations";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { bookings, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
@@ -17,6 +17,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());

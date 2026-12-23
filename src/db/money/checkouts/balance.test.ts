@@ -9,7 +9,7 @@ import {
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
 import { createOrder } from "@/db/money/orders";
 import { fakeInvoicing } from "@/db/money/orders.test-support";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus } from "@/db/money/stripe-accounts";
 import {
   bookings,
@@ -22,6 +22,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());

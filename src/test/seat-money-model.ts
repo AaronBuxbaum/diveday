@@ -12,7 +12,9 @@ import {
   type PackageUse,
   REST_CENTS,
   type SeatName,
+  type SeatSources,
 } from "@/test/seat-money-world";
+import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 
 export type MoneyStep =
   | `pay ${ChargeName}`
@@ -59,11 +61,11 @@ const heldByShop = (tally: Tally) =>
 const seatsOf = (books: MoneyBooks) => Object.values(books.seats);
 const waiting = (books: MoneyBooks) => total(Object.values(books.waitingForDesk));
 
+const heldOffSeats = (books: MoneyBooks) =>
+  waiting(books) + books.returnedWithNoSeatCents - books.parkedRefundCents;
+
 const heldInBooks = (books: MoneyBooks) =>
-  total(seatsOf(books).map((seat) => seat.heldCents)) +
-  waiting(books) +
-  books.returnedWithNoSeatCents -
-  books.parkedRefundCents;
+  total(seatsOf(books).map((seat) => seat.heldCents)) + heldOffSeats(books);
 
 const capturedFor = (name: ChargeName, seats: number) =>
   name === "deposit" ? DEPOSIT_CENTS * seats : REST_CENTS;
@@ -233,6 +235,35 @@ function wrongIn(before: State, step: MoneyStep, { tally, books }: State): strin
   return wrong;
 }
 
+type Sources = Partial<Record<SeatName, SeatSources>>;
+
+const heldFrom = (sources: Sources, source: keyof SeatSources) =>
+  total(Object.values(sources).map((held) => held[source]));
+
+const heldBySources = (sources: Sources, books: MoneyBooks) =>
+  heldFrom(sources, "all") + heldOffSeats(books);
+
+function wrongInSources(sources: Sources, { tally, books }: State): string[] {
+  const wrong: string[] = [];
+  for (const [name, seat] of entriesOf(books.seats)) {
+    const held = sources[name]?.all ?? 0;
+    if (seat && held !== seat.heldCents)
+      wrong.push(`${name} holds ${seat.heldCents}, its sources hold ${held}`);
+  }
+  if (tally.returnedByHand > 0) return wrong;
+  for (const name of CHARGES) {
+    const onNoSeat =
+      name === "deposit" ? books.returnedWithNoSeatCents - books.parkedRefundCents : 0;
+    const held = heldFrom(sources, name) + (books.waitingForDesk[name] ?? 0) + onNoSeat;
+    if (held !== kept(tally.charges[name]))
+      wrong.push(`${name} holds ${kept(tally.charges[name])}, the seats' sources say ${held}`);
+  }
+  const cash = total(Object.values(tally.cash));
+  if (heldFrom(sources, "hand") !== cash)
+    wrong.push(`cash is ${cash}, the seats' sources say ${heldFrom(sources, "hand")}`);
+  return wrong;
+}
+
 export type FaultName =
   | "a desk invoice misses the seat"
   | "a desk invoice pays a seat its package paid"
@@ -301,7 +332,21 @@ async function openAt(ctx: { db: AppDb; shop: TestShop }, input: World) {
     const next: State = { tally, books: await world.books(on) };
     const wrong = wrongIn(state, step, next);
     const fault = wrong.length > 0 ? faultOf(state, step, next) : null;
-    return { next, taken, wrong, fault };
+    const sources = await world.sources(on);
+    const wrongSources = wrongInSources(sources, next);
+    if (wrong.length === 0 && wrongSources.length > 0)
+      throw new Error(`${step}: ${wrongSources.join("; ")}`);
+    const seatsDisagree = entriesOf(next.books.seats).some(
+      ([name, seat]) => seat?.heldCents !== sources[name]?.all,
+    );
+    return {
+      next,
+      taken,
+      wrong,
+      fault,
+      seatsDisagree,
+      sourcesSay: heldBySources(sources, next.books),
+    };
   };
   return { start, take };
 }
@@ -309,17 +354,22 @@ async function openAt(ctx: { db: AppDb; shop: TestShop }, input: World) {
 export async function replayMoney(
   ctx: { db: AppDb; shop: TestShop },
   input: World & { order: readonly MoneyStep[] },
-): Promise<{ fault: FaultName | null; wrong: string[] }> {
+): Promise<{ fault: FaultName | null; wrong: string[]; sourcesSay: number }> {
   const { start, take } = await openAt(ctx, input);
   let state = start;
+  let said = 0;
   for (const [at, step] of input.order.entries()) {
     if (!possible(state, step, input.order.length)) throw new Error(`cannot ${step} here`);
-    const { next, wrong, fault } = await take(ctx.db, state, step);
-    if (wrong.length > 0 && at === input.order.length - 1) return { fault, wrong };
+    const { next, wrong, fault, seatsDisagree, sourcesSay } = await take(ctx.db, state, step);
+    said = sourcesSay;
+    if (wrong.length > 0 && at === input.order.length - 1) {
+      if (seatsDisagree) sourcesDisagreeBecause(fault ?? "unnamed fault");
+      return { fault, wrong, sourcesSay };
+    }
     if (wrong.length > 0) throw new Error(`already wrong at ${step}: ${wrong.join("; ")}`);
     state = next;
   }
-  return { fault: null, wrong: [] };
+  return { fault: null, wrong: [], sourcesSay: said };
 }
 
 export async function walkMoney(

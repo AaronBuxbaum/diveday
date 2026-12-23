@@ -449,7 +449,7 @@ async function writeSeat(
   }
 
   // A prepaid dive spent on this seat in this transaction (ADR 20260822-a-package-is-entitlements-not-money),
-  // atomic via `consumed_at is null`, settled through `setBookingPayment` (no second path to paid).
+  // atomic via `consumed_at is null`, settled through `setSeatSource` (no second path to paid).
   // Never under an unconfirmed identity, or a stranger could drain a regular's package;
   // `settleConfirmedPackageCoverage` spends it once staff confirm.
   await settlePackageCoverage(tx, {

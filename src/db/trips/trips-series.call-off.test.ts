@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { crewNotices, peopleWithRemoved, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -9,6 +9,7 @@ import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { getTripBlowout } from "./blowouts";
 import {
   cancelFutureSeriesTrips,

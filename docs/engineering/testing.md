@@ -229,7 +229,7 @@ and is printed. Both run in about four seconds.
 `src/app/shop/[shopSlug]/trips/[id]/roster-payment-actions.model.test.ts` walks one $120 seat
 through the real roster payment action (seven hand marks, by an owner and by a captain) and the
 real webhook writer (`setBookingPaymentIfNotFinal`, an online charge and an online deposit), four
-moves deep: 281 states, 1,968 steps, 1,158 refused. A ledger kept beside the walk counts money in
+moves deep: 309 states, 2,125 steps, 1,386 refused. A ledger kept beside the walk counts money in
 and money back, and every step must keep the row's held money at or under what came in less what
 went back, never below zero, the manual part inside the whole; a captain never lands a write-off
 or lowers cash held; a hand mark lands only a hand status (or a part refund); a webhook never moves
@@ -249,7 +249,13 @@ the seats, plus payments waiting for the desk, plus failed refunds waiting for a
 not yet matched to one. Where the app disagrees the step carries a fault name, the walk stops there
 and the snapshot counts it; a mismatch with no name fails the walk and prints its order. Each named
 fault also has its shortest order as a case of its own, which fails once the fault is fixed: delete
-the case and the name in that change. The two files take about 100 seconds together.
+the case and the name in that change. Every step without a fault also checks what each payment is
+recorded as holding (`source_held_cents`) against the seat and the tally; each fault case records
+that sum as `sourcesSay`. The two files take about 100 seconds together.
+
+Every test on a file-scoped database ends with the same check over whatever it wrote
+(`src/test/seat-source-check.ts`): at each entry, a seat's payments must add up to its total. A test
+of a known fault says so with `sourcesDisagreeBecause`, which itself fails once they agree.
 
 `src/db/boarding/manifests/roll-call.model.test.ts` puts two guests (one cleared to board, one with
 an unsigned waiver) and one crew member on a boat that left ten minutes ago, and walks the real

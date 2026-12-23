@@ -544,16 +544,23 @@ describe("the money on two seats that share a deposit, whatever pays the rest", 
   }, 120_000);
 });
 
-const GROUP_FAULTS: readonly { fault: FaultName; order: readonly MoneyStep[]; wrong: string }[] = [
+const GROUP_FAULTS: readonly {
+  fault: FaultName;
+  order: readonly MoneyStep[];
+  wrong: string;
+  sourcesSay: number;
+}[] = [
   {
     fault: "a parked refund is taken off early",
     order: ["pay deposit", "refund deposit rest", "pay balance"],
     wrong: "shop holds 7000, app says 4000",
+    sourcesSay: 7_000,
   },
   {
     fault: "a repeated group refund is not parked",
     order: ["pay deposit", "refund deposit 2000", "refund of deposit fails", "refund deposit 2000"],
     wrong: "shop holds 4000, app says 6000",
+    sourcesSay: 6_000,
   },
   {
     fault: "a failed group refund stays listed after it is made again",
@@ -565,6 +572,7 @@ const GROUP_FAULTS: readonly { fault: FaultName; order: readonly MoneyStep[]; wr
       "refund deposit 2000",
     ],
     wrong: "shop holds 4000, app says 6000",
+    sourcesSay: 6_000,
   },
   {
     fault: "a parked refund outlives the money",
@@ -576,11 +584,16 @@ const GROUP_FAULTS: readonly { fault: FaultName; order: readonly MoneyStep[]; wr
       "refund deposit rest",
     ],
     wrong: "shop holds 0, app says -2000",
+    sourcesSay: -2_000,
   },
 ];
 
 describe("known faults in a group's money: a case fails here once its fault is fixed", () => {
-  it.each(GROUP_FAULTS)("$fault", async ({ fault, order, wrong }) => {
-    expect(await replayMoney(ctx, { seats: PAIR, order })).toEqual({ fault, wrong: [wrong] });
+  it.each(GROUP_FAULTS)("$fault", async ({ fault, order, wrong, sourcesSay }) => {
+    expect(await replayMoney(ctx, { seats: PAIR, order })).toEqual({
+      fault,
+      wrong: [wrong],
+      sourcesSay,
+    });
   });
 });

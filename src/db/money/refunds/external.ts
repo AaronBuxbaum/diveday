@@ -11,7 +11,7 @@ import {
   finishRefundedSettlementHolds,
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
-import { setBookingPayment } from "@/db/money/payments";
+import { setSeatSource } from "@/db/money/payments";
 import {
   providerOfMoneyHeld,
   seatHeldFromCheckout,
@@ -454,7 +454,8 @@ async function applyStripeChargeRefund(
       checkoutId: current.id,
     });
     const remaining = stripeRemaining + manualHeldCents;
-    await setBookingPayment(tx, {
+    await setSeatSource(tx, {
+      source: { from: { checkoutId: current.id }, gaveBack: delta },
       shopId: current.shopId,
       bookingId: seat.bookingId,
       // The same shape an order refund writes: a partial leaves what the shop

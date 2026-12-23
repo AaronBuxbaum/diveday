@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb, AppTransaction } from "@/db/client";
-import { getBookingPayment, setBookingPaymentIfNotFinal } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import {
   checkoutBookingsOfEitherPurpose,
@@ -12,6 +12,7 @@ import {
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
+import { settleReceipt } from "@/test/seat-payment";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
@@ -155,7 +156,7 @@ async function chargeOnline(
   door: Extract<Door, { kind: "online_charge" }>,
 ) {
   await inside.transaction((tx) =>
-    setBookingPaymentIfNotFinal(tx as AppTransaction, {
+    settleReceipt(tx as AppTransaction, {
       shopId: world.shopId,
       bookingId: world.bookingId,
       status: door.status,
@@ -329,10 +330,10 @@ describe("a seat's payment, checked in every state four moves deep", () => {
     expect(walked).toMatchInlineSnapshot(`
       {
         "mostHeldOnTheSeatCents": 29000,
-        "refused": 1344,
+        "refused": 1386,
         "seatPriceCents": 12000,
-        "states": 305,
-        "steps": 2074,
+        "states": 309,
+        "steps": 2125,
       }
     `);
   }, 60_000);

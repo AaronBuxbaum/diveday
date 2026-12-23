@@ -13,6 +13,7 @@ import {
   paymentOperationIntents,
 } from "@/db/schema";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import type { ReceiptSource } from "@/lib/money/seat-source";
 
 export type SeatCheckout = {
   id: string;
@@ -23,8 +24,6 @@ export type SeatCheckout = {
 };
 
 export type SeatSources = { checkouts: SeatCheckout[]; invoiceIds: string[] };
-
-export type ReceiptSource = { checkoutId: string } | { orderId: string };
 
 export type HeldElsewhere = { heldCents: number; refundedCents: number };
 
