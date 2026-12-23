@@ -32,7 +32,8 @@ export const GET = staffCallbackRoute({
     if (!shop || shop.isDemo || !realmId || !/^\d{1,32}$/.test(realmId)) {
       return land("failed");
     }
-    if (url.searchParams.get("error") || !url.searchParams.get("code")) {
+    const code = url.searchParams.get("code");
+    if (url.searchParams.get("error") || !code) {
       return land("failed");
     }
     const config = quickBooksConfigFromEnvironment();
@@ -40,7 +41,7 @@ export const GET = staffCallbackRoute({
     if (!config || !appHost) return land("not-configured");
     const result = await exchangeQuickBooksCode({
       config,
-      code: url.searchParams.get("code") as string,
+      code,
       redirectUri: integrationCallbackUrl(appHost, "quickbooks"),
     });
     if (result.status !== "connected") return land("failed");

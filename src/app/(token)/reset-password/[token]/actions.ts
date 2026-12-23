@@ -14,7 +14,7 @@ import { toDiverLocale } from "@/i18n/settings";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { publicAppUrl } from "@/lib/messages/notifications";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
-import { type PasswordConfirmErrorCode, passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
+import { passwordConfirmSchema } from "@/lib/shop-setup/onboarding";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -33,9 +33,7 @@ export const submitPasswordReset = defineTokenAction({
     const base = `/reset-password/${token}`;
     const parsed = passwordConfirmSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) {
-      const code: PasswordConfirmErrorCode | "invalid_input" =
-        (parsed.error.issues[0]?.message as PasswordConfirmErrorCode | undefined) ??
-        "invalid_input";
+      const code = parsed.error.issues[0]?.message ?? "invalid_input";
       return go(`${base}?error=${encodeURIComponent(code)}`);
     }
 

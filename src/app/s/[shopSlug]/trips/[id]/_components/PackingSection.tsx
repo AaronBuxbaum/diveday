@@ -41,7 +41,7 @@ function timelineStepKey(step: DockDayStep, diveMode: DiveMode): DiverMessageKey
     if (diveMode === "shore") return "trip.timeline.departureShore";
     if (diveMode === "pool") return "trip.timeline.departurePool";
   }
-  return `trip.timeline.${step}` as DiverMessageKey;
+  return `trip.timeline.${step}`;
 }
 
 function StepIcon({ step, className }: { step: DockDayStep; className: string }) {

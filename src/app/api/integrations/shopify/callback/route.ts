@@ -28,7 +28,8 @@ export const GET = staffCallbackRoute({
 
     const shop = await getShopById(db, session.user.shopId);
     if (!shop || shop.isDemo) return land("failed");
-    if (url.searchParams.get("error") || !url.searchParams.get("code")) {
+    const code = url.searchParams.get("code");
+    if (url.searchParams.get("error") || !code) {
       return land("failed");
     }
     const config = shopifyConfigFromEnvironment();
@@ -36,7 +37,7 @@ export const GET = staffCallbackRoute({
     const result = await exchangeShopifyCode({
       config,
       shopDomain: context.context.shopDomain,
-      code: url.searchParams.get("code") as string,
+      code,
     });
     if (result.status !== "connected") return land("failed");
     try {

@@ -10,6 +10,7 @@ import {
   COMPANY_POSTAL_ADDRESS,
 } from "@/features/public-site/company-identity";
 import { publicPageMetadata } from "@/features/public-site/page-metadata";
+import type { DiverMessageKeyUnder } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
 import { requestLocale, requestTranslator } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
@@ -97,7 +98,7 @@ async function PrivacyBody({ locale }: { locale: DiverLocale }) {
   "use cache";
   cacheLife("max");
   const t = diverTranslator(locale);
-  const p = (key: string) => t(`marketing.privacy.${key}` as Parameters<typeof t>[0]);
+  const p = (key: DiverMessageKeyUnder<"marketing.privacy">) => t(`marketing.privacy.${key}`);
 
   return (
     <LegalDocument

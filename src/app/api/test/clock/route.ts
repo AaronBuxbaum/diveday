@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { bringDemoBoatsAtSeaHome } from "@/db/seed/boat-at-sea";
 import { defineTestRoute } from "@/features/platform/e2e-test-routes";
 import { moveServerClock } from "@/features/platform/test-clock";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -16,8 +17,8 @@ export const GET = defineTestRoute(async () => {
 });
 
 export const POST = defineTestRoute(async (request) => {
-  const body = (await request.json().catch(() => null)) as { now?: unknown } | null;
-  const requested = typeof body?.now === "string" ? Date.parse(body.now) : Number.NaN;
+  const now = fieldOf(await request.json().catch(() => null), "now");
+  const requested = typeof now === "string" ? Date.parse(now) : Number.NaN;
   if (Number.isNaN(requested)) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }

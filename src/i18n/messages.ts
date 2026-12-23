@@ -116,3 +116,8 @@ export type DiverTranslator = ReturnType<typeof diverTranslator>;
  * key is a type error at the map rather than a fallback string at render.
  */
 export type DiverMessageKey = Parameters<DiverTranslator>[0];
+
+export type DiverMessageKeyUnder<
+  Prefix extends string,
+  Key = DiverMessageKey,
+> = Key extends `${Prefix}.${infer Rest}` ? Rest : never;

@@ -4,6 +4,7 @@ import { SectionCard, sectionCardClass } from "@/components/ui/card";
 import { StatusMark, type StatusMarkVariant } from "@/components/ui/StatusMark";
 import { BANNER_TITLE_CLASS } from "@/components/ui/typography";
 import type { PlatformComponent, PlatformStatus } from "@/features/platform/platform-status";
+import type { DiverMessageKeyUnder } from "@/i18n/messages";
 import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 
@@ -51,7 +52,7 @@ export function StatusReport({
   supportEmail: string;
 }) {
   const t = diverTranslator(locale);
-  const s = (key: string) => t(`marketing.status.${key}` as Parameters<typeof t>[0]);
+  const s = (key: DiverMessageKeyUnder<"marketing.status">) => t(`marketing.status.${key}`);
 
   return (
     <main className="flex-1">
