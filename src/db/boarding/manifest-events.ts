@@ -136,6 +136,7 @@ export async function connectAndListen(
 ): Promise<void> {
   const connectionString = readEnv("DATABASE_URL_UNPOOLED") || readEnv("DATABASE_URL");
   const dial =
+    // mutation-ok: a function is never falsy, so ?? and || pick the same dialer
     createClient ??
     (connectionString
       ? () => new Client({ connectionString: withExplicitSslMode(connectionString) })

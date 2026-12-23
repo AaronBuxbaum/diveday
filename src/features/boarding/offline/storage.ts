@@ -147,16 +147,16 @@ type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "
 
 function savedCopyIn(plaintext: ArrayBuffer): unknown {
   const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+  // mutation-ok: spreading null or a scalar still gives no snapshot, so the copy is refused either way
   return isRecord(saved) ? { checklistEvents: [], arrivalEvents: [], ...saved } : saved;
 }
 
+const COPY_QUEUES = ["events", "checklistEvents", "arrivalEvents"] as const;
+
 function isCopyQueues(value: unknown): value is CopyQueues {
   return (
-    isRecord(value) &&
-    isOfflineManifestPayload(value.snapshot) &&
-    Array.isArray(value.events) &&
-    Array.isArray(value.checklistEvents) &&
-    Array.isArray(value.arrivalEvents)
+    isOfflineManifestPayload(fieldOf(value, "snapshot")) &&
+    COPY_QUEUES.every((queue) => Array.isArray(fieldOf(value, queue)))
   );
 }
 

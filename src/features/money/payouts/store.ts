@@ -33,10 +33,6 @@ export type PayoutOutcome =
   /** No shop holds this connected account, or the one that did has disconnected it. */
   | { status: "not_found" };
 
-function isNeverArrived(status: string): boolean {
-  return isOneOf(NEVER_ARRIVED, status);
-}
-
 /**
  * Ordered by the event's `created` time; a late `paid` never overwrites a failure, since Stripe can
  * fail a payout after calling it paid. What it carried is asked later, from `after()`.
@@ -67,7 +63,8 @@ export async function recordStripePayout(
     .limit(1);
   if (existing && existing.stripeAccountId !== event.stripeAccountId) return { status: "stale" };
   const neverArrives = event.payout.status !== "paid";
-  if (existing && isNeverArrived(existing.status) && !neverArrives) return { status: "stale" };
+  if (existing && isOneOf(NEVER_ARRIVED, existing.status) && !neverArrives)
+    return { status: "stale" };
   if (existing && existing.lastEventAt > event.occurredAt) return { status: "stale" };
 
   const failed = event.payout.status === FAILED;

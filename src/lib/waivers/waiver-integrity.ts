@@ -227,6 +227,7 @@ function signedMetadata(record: WaiverSealedFields): { [key: string]: IntegrityV
     recordedByPersonId: record.recordedByPersonId,
     consentedAt: dateValue(record.consentedAt),
     signedAt: dateValue(record.signedAt),
+    // mutation-ok: answers are an object or absent, never falsy, so ?? and || agree
     medicalAnswers: record.medicalAnswers ?? null,
     medicalReviewRequired: record.medicalReviewRequired,
     // The guardian's half of a minor's release (ADR

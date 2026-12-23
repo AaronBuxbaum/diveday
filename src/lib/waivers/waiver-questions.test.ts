@@ -97,12 +97,18 @@ describe("parseShopQuestions", () => {
     ["a list in place of a question", [insured], "malformed"],
     ["a prompt that is not text", { ...dives, prompt: 3 }, "malformed"],
     ["options that are not a list", { ...heard, options: "A" }, "options_count"],
+    ["one option, whatever it holds", { ...heard, options: [3] }, "options_count"],
+    ["nine options, whatever they hold", { ...heard, options: Array(9).fill(3) }, "options_count"],
     ["an option that is not text", { ...heard, options: ["A", 3] }, "malformed"],
   ])("refuses %s and names its place", (_name, entry, reason) => {
     expect(parseShopQuestions([insured, entry])).toEqual({ ok: false, reason, index: 1 });
   });
 
   it("holds a choice to 2 to 8 distinct options of at most 80 characters", () => {
+    for (const count of [2, 8]) {
+      const options = Array.from({ length: count }, (_, i) => `Opt ${i}`);
+      expect(parseShopQuestions([{ ...heard, options }]).ok).toBe(true);
+    }
     expect(parseShopQuestions([{ ...heard, options: ["Only one"] }])).toMatchObject({
       reason: "options_count",
     });

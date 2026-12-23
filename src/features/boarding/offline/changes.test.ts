@@ -48,3 +48,17 @@ it("hears another page's change, reads an unfamiliar reason as unknown, and skip
   otherPage.close();
   stop();
 });
+
+it("knows its own broadcast from another page's", async () => {
+  const heard = vi.fn();
+  const stop = subscribeOfflineManifestChanges(heard);
+
+  announceManifestChange("trip-1", "record");
+  await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(2));
+
+  expect(heard.mock.calls.map(([, source]) => source.origin)).toEqual([
+    "same-document",
+    "same-context-broadcast",
+  ]);
+  stop();
+});

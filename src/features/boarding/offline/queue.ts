@@ -256,6 +256,7 @@ function syncResponse(body: unknown): OfflineSyncResponse | null {
 
 function syncResult(result: unknown): OfflineSyncResult[] {
   const clientEventId = fieldOf(result, "clientEventId");
+  // mutation-ok: an answer with no id matches no queued tap, kept or dropped
   if (typeof clientEventId !== "string") return [];
   const status = fieldOf(result, "status");
   const storedOccurredAt = fieldOf(result, "storedOccurredAt");

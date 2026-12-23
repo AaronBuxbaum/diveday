@@ -76,5 +76,6 @@ export function higherCertificationLevel(
 ): CertificationLevel | null {
   if (!a) return b ?? null;
   if (!b) return a;
+  // mutation-ok: two equal places are the same level, so either side is the answer
   return CERTIFICATION_LEVELS.indexOf(a) >= CERTIFICATION_LEVELS.indexOf(b) ? a : b;
 }

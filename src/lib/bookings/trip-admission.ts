@@ -219,6 +219,7 @@ const PARAM = "-";
 export function encodeTripAdmissionRefusal(refusal: TripAdmissionRefusal): string {
   return refusal
     .map(({ code, params: held }) => {
+      // mutation-ok: a code outside the table reads undefined from it either way
       const shape = isOneOf(keysOf(REFUSAL_CODES), code) ? REFUSAL_CODES[code] : undefined;
       // mutation-ok: a param is a non-empty code or absent, so ?? and || both give an empty string for absent
       const params = shape ? shape.params.map((name) => held?.[name] ?? "") : [];
