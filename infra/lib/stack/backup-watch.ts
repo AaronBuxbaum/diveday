@@ -211,7 +211,19 @@ async function checkDump(bucket, maxAgeDays) {
       "CodeBuild project's most recent build first; it is the only writer this bucket has. " +
       "See docs/engineering/backup-and-restore-runbook.md section 2c."
     );
+    return { newestDump: latest, dumpAgeDays: ageDays, dumpBytes: bytes };
   }
+  console.log(JSON.stringify({
+    _aws: {
+      Timestamp: Date.now(),
+      CloudWatchMetrics: [{
+        Namespace: "DiveDay/Backups",
+        Dimensions: [[]],
+        Metrics: [{ Name: "NewestDumpDay" }],
+      }],
+    },
+    NewestDumpDay: Date.parse(latest + "T00:00:00Z") / DAY_MS,
+  }));
   return { newestDump: latest, dumpAgeDays: ageDays, dumpBytes: bytes };
 }
 

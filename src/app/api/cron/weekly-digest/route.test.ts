@@ -90,12 +90,11 @@ describe("GET /api/cron/weekly-digest", () => {
    * A Tuesday afternoon UTC is past Monday 20:00 in the latest zone, so no shop
    * anywhere can be due: the pass checks in and never opens the database.
    */
-  it("checks in and skips the database when no shop anywhere is in its Monday", async () => {
+  it("checks in and reads no shop when no shop anywhere is in its Monday", async () => {
     vi.stubEnv("DIVEDAY_CLOCK", "2026-10-13T13:00:00.000Z");
     const response = await GET(cronRequest(`Bearer ${secret}`));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ skipped: "no_shop_in_its_monday" });
-    expect(getDb).not.toHaveBeenCalled();
     expect(sendDueWeeklyDigests).not.toHaveBeenCalled();
     expect(Sentry.captureCheckIn).toHaveBeenNthCalledWith(2, {
       checkInId: "check-in-id",

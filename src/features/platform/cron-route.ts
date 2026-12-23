@@ -1,9 +1,11 @@
 import { requireCronSecret } from "@/features/platform/cron-auth";
 import { flushLogs } from "@/features/platform/log-shipping";
+import { noteCronOk } from "@/features/platform/platform-health";
 import { sentry } from "@/features/platform/sentry-server";
 import { type ReadableEnvKey, readEnv } from "@/lib/platform/env";
 import { errorClassToken, errorCodeToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
+import { nowDate } from "@/lib/time/clock";
 
 export type CronSignals = {
   readonly complete: string | null;
@@ -124,6 +126,7 @@ export function cronRoute<Summary, Id extends string, Prepared = undefined>(
         log(signals.complete, "info", summary as Parameters<typeof log>[2]);
       }
       const ok = options.healthy ? options.healthy(summary) : true;
+      if (ok) await noteCronOk(id, nowDate());
       await sentry.captureCheckIn({ checkInId, monitorSlug, status: ok ? "ok" : "error" });
       return Response.json(summary, { status: ok ? 200 : (options.unhealthyStatus ?? 200) });
     } catch (error) {

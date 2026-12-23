@@ -45,6 +45,10 @@
       "schedule": "3 */6 * * *"
     },
     {
+      "path": "/api/cron/platform-health",
+      "schedule": "4 11 * * 1"
+    },
+    {
       "path": "/api/cron/founder-metrics",
       "schedule": "7 11 * * *"
     },

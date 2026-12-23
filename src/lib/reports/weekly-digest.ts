@@ -365,8 +365,8 @@ export const WEEKLY_DIGEST_SECTION_PATHS: Record<WeeklyDigestSectionKind, readon
 
 /**
  * Sunday to Tuesday UTC at `:04`, so each shop's Monday 08:00 is reached
- * (`isWeeklyDigestDue`); the claim check stops repeats, and the route skips the
- * database outside every zone's Monday (`weeklyDigestMayBeDueSomewhere`).
+ * (`isWeeklyDigestDue`); the claim check stops repeats, and the route reads no
+ * shop outside every zone's Monday (`weeklyDigestMayBeDueSomewhere`).
  */
 export const WEEKLY_DIGEST_CRON_CRONTAB = "4 */3 * * 0-2";
 

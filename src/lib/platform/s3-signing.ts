@@ -26,6 +26,7 @@ export type S3SignatureInput = {
   accessKeyId: string;
   secretAccessKey: string;
   region: string;
+  service?: "s3" | "monitoring";
   now: Date;
 };
 
@@ -44,7 +45,10 @@ function canonicalQueryString(url: URL): string {
 }
 
 /** Shared, deterministic S3 SigV4 mechanics. Callers retain their own policy and credential inputs. */
-export function signS3RequestHeaders(input: S3SignatureInput): Record<string, string> {
+export function signS3RequestHeaders({
+  service = "s3",
+  ...input
+}: S3SignatureInput): Record<string, string> {
   const dateTime = input.now
     .toISOString()
     .replace(/[-:]/g, "")
@@ -73,12 +77,12 @@ export function signS3RequestHeaders(input: S3SignatureInput): Record<string, st
     input.payloadSha256Hex,
   ].join("\n");
   const hashCanonical = createHash("sha256").update(canonicalRequest).digest("hex");
-  const scope = `${date}/${input.region}/s3/aws4_request`;
+  const scope = `${date}/${input.region}/${service}/aws4_request`;
   const stringToSign = ["AWS4-HMAC-SHA256", dateTime, scope, hashCanonical].join("\n");
   const hmac = (key: Buffer | string, data: string): Buffer =>
     createHmac("sha256", key).update(data).digest();
   const signingKey = hmac(
-    hmac(hmac(hmac(`AWS4${input.secretAccessKey}`, date), input.region), "s3"),
+    hmac(hmac(hmac(`AWS4${input.secretAccessKey}`, date), input.region), service),
     "aws4_request",
   );
   const signature = createHmac("sha256", signingKey).update(stringToSign).digest("hex");

@@ -13,7 +13,7 @@ belongs in another area.
 - Security: `content-security-policy.ts`, `security-headers.ts`, `csp-reports.ts`, `cron-auth.ts`,
   `cron-route.ts`, `webhook-route.ts` (`webhookRoute`, `webhookHandshakeRoute`), `beacon-route.ts` (`beaconRoute`), `token-route.ts` (`tokenRoute`), `capped-text.ts`, `webhook-events.ts`, `webhook-refusal.ts`, `sealed-secret-samples.ts`.
 - Observability: `sentry-server.ts`, `sentry-browser.ts`, `sentry-dsn.ts`, `log-shipping/`,
-  `health.ts`, `platform-status.ts`, `db-failure.ts`, `usage/`, `usage-alert-ledger.ts`.
+  `health.ts`, `platform-status.ts`, `platform-health/` (the `/platform` page), `db-failure.ts`, `usage/`, `usage-alert-ledger.ts`.
 - Caching, storage and network: `runtime-cache.ts`, `shops-cached.ts`, `shop-tick/`, `storage/`,
   `net/`, `address-lookup-aws.ts`.
 - The device: `device-text-size.ts`, `home-screen-install.ts`.

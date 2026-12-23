@@ -36,6 +36,7 @@ export const RESET_KEEPS: Readonly<Record<string, string>> = {
     "staff ceremonies survive schedule reset; purged accounts cascade them",
   account_sign_in_challenges:
     "stable staff pending sign-ins survive a schedule reset; purged accounts cascade them",
+  platform_signals: "DiveDay's own operations readings, with no shop and nothing to reset",
   weekly_digest_sends: "ON DELETE CASCADE from people clears a purged person's claims",
 };
 

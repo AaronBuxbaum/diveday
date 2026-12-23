@@ -1,6 +1,7 @@
 import { escapeHtml } from "@/lib/platform/html";
 import type { ShopMilestone } from "@/lib/reports/founder-metrics";
 import type { CalendarDate } from "@/lib/time/calendar-date";
+import { publicAppUrl } from "./app-url";
 import type { NotificationEmail } from "./email";
 
 export type FounderDigestEmailInput = {
@@ -166,9 +167,10 @@ export function founderDigestEmail(input: FounderDigestEmailInput): Notification
     )
     .join("");
 
+  const health = `${publicAppUrl() ?? ""}/platform`;
   return {
     subject: `DiveDay week of ${input.weekStart}: ${input.diveDays} dive ${input.diveDays === 1 ? "day" : "days"}`,
-    text: `Week of ${input.weekStart} to ${input.weekEnd}\n\n${text}\n`,
-    html: `<p>Week of ${escapeHtml(input.weekStart)} to ${escapeHtml(input.weekEnd)}</p>${html}`,
+    text: `Week of ${input.weekStart} to ${input.weekEnd}\n\n${text}\n\nPlatform health: ${health}\n`,
+    html: `<p>Week of ${escapeHtml(input.weekStart)} to ${escapeHtml(input.weekEnd)}</p>${html}<p><a href="${escapeHtml(health)}">Platform health</a></p>`,
   };
 }

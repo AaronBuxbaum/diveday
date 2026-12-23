@@ -43,6 +43,7 @@ export * from "./offline-manifests";
 export * from "./passkeys";
 export * from "./payments";
 export * from "./person-roles";
+export * from "./platform-health";
 export * from "./rate-limits";
 export * from "./recovery-activities";
 export * from "./retention";

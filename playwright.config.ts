@@ -130,6 +130,7 @@ const serverEnv = {
   SES_AWS_ACCESS_KEY_ID: "",
   SES_AWS_SECRET_ACCESS_KEY: "",
   SES_FROM_EMAIL: "",
+  FOUNDER_DIGEST_EMAIL: "dana@demo.invalid",
   SES_SNS_TOPIC_ARN: "",
   STRIPE_SECRET_KEY: "",
   STRIPE_CONNECT_CLIENT_ID: "",

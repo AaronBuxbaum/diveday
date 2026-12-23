@@ -286,6 +286,7 @@ describe("the dump watchdog, executed", () => {
   async function runWatchdog(
     listings: (input: ListInput) => Listing,
     onList: (input: ListInput) => void = () => {},
+    log: (line: string) => void = () => {},
   ): Promise<string[]> {
     const { source, env } = deployedWatchdog();
     const alarms: string[] = [];
@@ -333,7 +334,7 @@ describe("the dump watchdog, executed", () => {
       require_,
       moduleExports,
       { env },
-      { log: () => {} },
+      { log },
     );
     if (!moduleExports.handler) throw new Error("watchdog source exported no handler");
     await moduleExports.handler();
@@ -372,6 +373,29 @@ describe("the dump watchdog, executed", () => {
 
   it("says nothing about a recent dump of a plausible size", async () => {
     expect(await runWatchdog(bucketWithDump(1, 40 * 1024 * 1024))).toEqual([]);
+  });
+
+  it("logs the day of a sound dump as the metric /platform reads, and none for a bad one", async () => {
+    const dumpDays = async (daysAgo: number, bytes: number) => {
+      const lines: string[] = [];
+      await runWatchdog(bucketWithDump(daysAgo, bytes), undefined, (line) => lines.push(line));
+      return lines
+        .map((line) => JSON.parse(line))
+        .filter((line) => line._aws)
+        .map((line) => {
+          expect(line._aws.CloudWatchMetrics).toEqual([
+            {
+              Namespace: "DiveDay/Backups",
+              Dimensions: [[]],
+              Metrics: [{ Name: "NewestDumpDay" }],
+            },
+          ]);
+          return new Date(line.NewestDumpDay * 86_400_000).toISOString().slice(0, 10);
+        });
+    };
+    expect(await dumpDays(1, 50_000_000)).toEqual([runDate(1)]);
+    expect(await dumpDays(1, 0)).toEqual([]);
+    expect(await dumpDays(30, 50_000_000)).toEqual([]);
   });
 
   it("alarms on a recent dump that is too small to be one", async () => {

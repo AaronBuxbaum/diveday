@@ -233,6 +233,7 @@ export const LOG_SIGNALS: readonly LogSignal[] = [
       "cron_founder_metrics.scan_failed",
       "cron_integrations.scan_failed",
       "cron_platform_backup.census_failed",
+      "cron_platform_health.scan_failed",
       // Every shop cadence is a scan of the hourly shop tick (issue #2715); the
       // line names the scan, and a failure of the whole tick is its scan_failed too.
       "cron_shop_tick.scan_failed",

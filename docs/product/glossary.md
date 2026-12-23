@@ -371,6 +371,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Payment event
 - Per-trip crew role
 - Physician clearance
+- Platform health
 - Post-trip recap
 - Pre-departure checklist
 - Predicted conditions
