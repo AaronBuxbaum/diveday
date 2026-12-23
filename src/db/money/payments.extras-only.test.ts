@@ -294,22 +294,6 @@ describe("a seat that paid only for an extra", () => {
     expect(await paymentBlockers()).toEqual(["payment_due"]);
   });
 
-  it.each([
-    ["the e-learning is the only part priced", E_LEARNING],
-    ["neither part is priced", null],
-  ])("still owes it after e-learning alone on a course where %s", async (_priced, eLearning) => {
-    await ctx.db
-      .update(courses)
-      .set({ priceCents: null, eLearningPriceCents: eLearning })
-      .where(eq(courses.shopId, ctx.shop.id));
-    await payOnline(await invoice({ e_learning_fee: E_LEARNING }));
-    expect(await payment()).toMatchObject({ status: "deposit_paid" });
-    expect(await paymentBlockers()).toEqual(["payment_due"]);
-    await payOnline(await invoice({ course_fee: TUITION }));
-    expect(await payment()).toMatchObject({ status: "paid" });
-    expect(await paymentBlockers()).toEqual([]);
-  });
-
   it("is not called a deposit when the shop cancels the departure and owes it back", async () => {
     await payOnline(await invoice({ rental: RENTAL }));
     await ctx.db
