@@ -6,6 +6,7 @@ import { fakeCheckout } from "@/test/fakes";
 import {
   markCheckoutPaidBySessionId,
   markCheckoutPaymentFailedBySessionId,
+  recheckCollectionReview,
   recordCheckoutStripeCustomer,
   refreshCheckoutFromStripe,
   startBookingCheckout,
@@ -382,5 +383,46 @@ describe("recordCheckoutStripeCustomer", () => {
         stripeCustomerId: "cus_nobody",
       }),
     ).toBe(false);
+  });
+});
+
+describe("recheckCollectionReview", () => {
+  it("lifts a held checkout only once Stripe reads as settled", async () => {
+    const context = await checkoutContext({ fresh: true });
+    const { db, shop } = context;
+    const start = await startBookingCheckout(
+      db,
+      startInput(shop.id, context.reef.id, context.bookingIds),
+      fakeCheckout(),
+    );
+    if (!start.ok) throw new Error("checkout start failed");
+    const { id, stripeSessionId, totalCents } = start.checkout;
+    const taxWithNoTotal = { settledTotalCents: null, settledTaxCents: totalCents + 1 };
+    await markCheckoutPaidBySessionId(db, { stripeSessionId, ...taxWithNoTotal });
+    const held = async () =>
+      (
+        await db.select().from(checkoutsOfEitherPurpose).where(eq(checkoutsOfEitherPurpose.id, id))
+      )[0]?.collectionNeedsReview;
+    const recheck = (session: Parameters<typeof retrieved>[0]) =>
+      recheckCollectionReview(
+        db,
+        shop.id,
+        "usd",
+        fakeCheckout({ retrieveCheckoutSession: async () => retrieved(session) }),
+      );
+    expect(await held()).toBe(true);
+
+    expect(await recheck({ stripeStatus: "open", paymentStatus: "unpaid" })).toBe(1);
+    expect(await held()).toBe(true);
+
+    expect(
+      await recheck({
+        stripeStatus: "complete",
+        paymentStatus: "paid",
+        amountTotalCents: totalCents,
+        taxAmountCents: 0,
+      }),
+    ).toBe(0);
+    expect(await held()).toBe(false);
   });
 });
