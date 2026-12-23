@@ -268,7 +268,7 @@ export async function callStructured<S extends z.ZodType>(
         if (result.length > 40_000) return done(null, "invalid");
         messages = [
           ...messages,
-          { role: "assistant", content: message.content as Anthropic.ContentBlockParam[] },
+          { role: "assistant", content: message.content },
           {
             role: "user",
             content: [{ type: "tool_result", tool_use_id: block.id, content: result }],
@@ -282,10 +282,7 @@ export async function callStructured<S extends z.ZodType>(
         return done(value, outcome);
       }
       // A long server-tool turn pauses; sending the paused turn back resumes it.
-      messages = [
-        ...messages,
-        { role: "assistant", content: message.content as Anthropic.ContentBlockParam[] },
-      ];
+      messages = [...messages, { role: "assistant", content: message.content }];
     }
     return done(null, "truncated");
   } catch (error) {

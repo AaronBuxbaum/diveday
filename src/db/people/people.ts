@@ -403,9 +403,13 @@ export async function survivingPersonNames(
   for (const [id, to] of firstHop) {
     let at = to;
     const seen = new Set([id]);
-    while (pointing.has(at) && !seen.has(at)) {
+    for (
+      let next = pointing.get(at);
+      next !== undefined && !seen.has(at);
+      next = pointing.get(at)
+    ) {
       seen.add(at);
-      at = pointing.get(at) as string;
+      at = next;
     }
     const name = lastName.get(at);
     if (name !== undefined) names.set(id, name);

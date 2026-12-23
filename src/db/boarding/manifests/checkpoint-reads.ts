@@ -325,9 +325,13 @@ export async function seatRollCallRows(
   return (await seatRollCallProjection(db, shopId, tripIds)).rows;
 }
 
-async function seatRollCallProjection(db: DbExecutor, shopId: string, tripIds: readonly string[]) {
+async function seatRollCallProjection(
+  db: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<{ rows: AfterDiveRow[]; uncertain: Map<string, Set<string>> }> {
   const uncertain = new Map<string, Set<string>>();
-  if (tripIds.length === 0) return { rows: [] as AfterDiveRow[], uncertain };
+  if (tripIds.length === 0) return { rows: [], uncertain };
   const rows = await db
     .select({
       event: getViewSelectedFields(seatMarks),

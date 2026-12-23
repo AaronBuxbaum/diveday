@@ -8,6 +8,7 @@ import { segmentClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { localeEndonym } from "@/i18n/language-labels";
 import type { DiverLocale } from "@/i18n/settings";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   DEFAULT_EMBED_OPTIONS,
   EMBED_KINDS,
@@ -23,7 +24,7 @@ import {
 import { EmbedKindChoices } from "./EmbedKindChoices";
 import { SnippetField } from "./SnippetField";
 
-const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "reviews"]);
+const FRAMED = ["calendar", "grid", "departure", "courses", "reviews"] as const;
 
 /**
  * **The embed generator** (Harbor — ADR 20260901-diveday-reimagined, decision 2): the one place a
@@ -102,12 +103,12 @@ export function EmbedGenerator({
   const partnerUrl = partnerLinkUrl(origin, shopSlug, partner || "partner");
   // The preview frames this app on the host the staffer is on (`www.`), while `origin` is the
   // canonical apex the snippet must carry; an absolute apex URL is a frame-src violation.
-  const frameUrl = FRAMED.has(kind)
+  const frameUrl = isOneOf(FRAMED, kind)
     ? sameOriginPath(
         embedFrameUrl(
           origin,
           shopSlug,
-          kind as "calendar" | "grid" | "departure" | "courses" | "reviews",
+          kind,
           { ...DEFAULT_EMBED_OPTIONS, lang, show: show || null, look },
           look === "site" ? previewHost : {},
         ),
@@ -116,7 +117,7 @@ export function EmbedGenerator({
   const frameKey = `${kind}-${show}-${lang}-${look}`;
   const frameLoaded = loadedFrame === frameKey;
   // Every other preview is drawn at once; a framed widget waits for its load.
-  const previewDrawn = !FRAMED.has(kind) || frameLoaded;
+  const previewDrawn = !isOneOf(FRAMED, kind) || frameLoaded;
 
   // A same-origin frame can finish before this Client Component hydrates,
   // before React has attached its onLoad handler. Check once after hydration
@@ -277,7 +278,7 @@ export function EmbedGenerator({
                     previewDrawn ? "rounded-panel border border-border bg-surface-sunken p-3" : ""
                   }
                 >
-                  {FRAMED.has(kind) ? (
+                  {isOneOf(FRAMED, kind) ? (
                     // Under 28rem (a phone) the widget is not drawn small: it
                     // opens at full size in a tab of its own instead.
                     <>

@@ -115,19 +115,13 @@ const ImportMapping = z.object({
   columns: z.array(
     z.object({
       header: z.string(),
-      field: z.enum([NONE, ...ASSIST_MAPPABLE_FIELDS] as [
-        ImportField | typeof NONE,
-        ...(ImportField | typeof NONE)[],
-      ]),
+      field: z.enum([NONE, ...ASSIST_MAPPABLE_FIELDS]),
     }),
   ),
   levels: z.array(
     z.object({
       spelling: z.string(),
-      level: z.enum([NONE, ...IMPORT_LEVELS] as [
-        ImportLevel | typeof NONE,
-        ...(ImportLevel | typeof NONE)[],
-      ]),
+      level: z.enum([NONE, ...IMPORT_LEVELS]),
     }),
   ),
 });
@@ -182,10 +176,7 @@ export function importAssistFrom(
 
 /** An `ImportAssist` as it comes back from the browser on confirm: re-read, never trusted. */
 const ImportAssistInput = z.object({
-  headers: z.record(
-    z.string().max(200),
-    z.enum(ASSIST_MAPPABLE_FIELDS as [ImportField, ...ImportField[]]),
-  ),
+  headers: z.record(z.string().max(200), z.enum(ASSIST_MAPPABLE_FIELDS)),
   levels: z.record(z.string().max(SAMPLE_CELL_MAX), z.enum(IMPORT_LEVELS)),
 });
 

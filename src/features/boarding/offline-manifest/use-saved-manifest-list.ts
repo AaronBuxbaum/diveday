@@ -179,7 +179,7 @@ export function useSavedManifestList({
       );
       const merged = saved.map((envelope) => {
         const id = envelope.snapshot.manifests[0]?.trip.id;
-        return id && byId.has(id) ? (byId.get(id) as OfflineManifestEnvelope) : envelope;
+        return (id && byId.get(id)) || envelope;
       });
       setList(merged);
       setMessage(syncPaused ? syncPausedMessage : reconciledListMessage(merged, currentShopSlug));

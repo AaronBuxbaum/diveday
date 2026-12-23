@@ -6,16 +6,12 @@
  * that come out of here, and only when they have the shape of one.
  */
 
+import { fieldOf } from "@/lib/platform/unknown-value";
+
 /** A class name: an identifier, nothing a message could have been pasted into. */
 const CLASS_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 /** A driver or system code: `23505`, `ECONNRESET`, `UND_ERR_CONNECT_TIMEOUT`. */
 const CODE = /^[A-Z0-9_]{1,32}$/;
-
-function field(value: unknown, key: "name" | "code"): unknown {
-  return typeof value === "object" && value !== null
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
 
 /** The error's class, or `unknown_error` when it has none worth naming. */
 export function errorClassToken(error: unknown): string {
@@ -27,8 +23,8 @@ export function errorClassToken(error: unknown): string {
 export function errorCauseTokens(error: unknown): { causeName?: string; causeCode?: string } {
   const cause = error instanceof Error ? error.cause : undefined;
   if (cause === undefined || cause === null) return {};
-  const name = field(cause, "name");
-  const code = field(cause, "code");
+  const name = fieldOf(cause, "name");
+  const code = fieldOf(cause, "code");
   return {
     ...(typeof name === "string" && CLASS_NAME.test(name) ? { causeName: name } : {}),
     ...(typeof code === "string" && CODE.test(code) ? { causeCode: code } : {}),
@@ -48,7 +44,7 @@ export function thrownErrorToken(error: unknown): string {
  * shape of one; undefined when neither does.
  */
 export function errorCodeToken(error: unknown): string | undefined {
-  const own = field(error, "code");
+  const own = fieldOf(error, "code");
   if (typeof own === "string" && CODE.test(own)) return own;
   return errorCauseTokens(error).causeCode;
 }

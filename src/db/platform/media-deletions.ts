@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { diveSitePhotoStillHeld } from "@/db/sites/dive-site-photos";
 import { stuckBefore } from "@/lib/platform/attempts";
+import { mustExist } from "@/lib/platform/must-exist";
 import {
   type DeleteImageResult,
   deleteStoredImageTracked,
@@ -192,9 +193,7 @@ export async function queueAndAttemptMediaDeletion(
 }
 
 function defaultStaleBefore(): Date {
-  // The media window is never zero, so this is never null; a null here would
-  // retry deletes still in flight.
-  return stuckBefore("media_deletion", nowDate()) as Date;
+  return mustExist(stuckBefore("media_deletion", nowDate()), "the media deletion window");
 }
 
 /** Retry one attempt by id, scoped to the shop — the owner-visible "Retry" action. */

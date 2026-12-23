@@ -35,6 +35,7 @@ import {
   matchRestsOnNameAlone,
 } from "@/lib/people/diver-duplicates";
 import { normalizePersonName, personNamesMatch } from "@/lib/people/person-name";
+import { entriesOf, keysOf, recordFrom } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { hasReturned } from "@/lib/trips/trips";
 import { isStandingRefusal, isUnresolvedMedicalHold } from "@/lib/waivers/waivers";
@@ -130,7 +131,7 @@ async function holdsStaffRecord(db: DbExecutor, shopId: string, personIds: reado
       sql`, `,
     )}) and "purpose" in (${mergePurposes("refuse")}))`,
   ];
-  const result = await db.execute(
+  const result = await db.execute<Record<string, unknown>>(
     sql`select 1 from (${sql.join(arms, sql` union all `)}) as staff_record limit 1`,
   );
   return result.rows.length > 0;
@@ -616,10 +617,10 @@ async function countRows(
   shopId: string,
   personId: string,
 ): Promise<number> {
-  const result = await db.execute(
+  const result = await db.execute<{ n: number }>(
     sql`select count(*)::int as n from ${sql.raw(quotedTable(tableName))} where "shop_id" = ${shopId} and "person_id" = ${personId}`,
   );
-  return Number((result.rows[0] as { n?: number } | undefined)?.n ?? 0);
+  return Number(result.rows[0]?.n ?? 0);
 }
 
 async function mergeSide(
@@ -627,13 +628,12 @@ async function mergeSide(
   shopId: string,
   person: PersonRow,
 ): Promise<DiverMergeSide> {
-  const counts = {} as Record<DiverMergeCountGroup, number>;
-  // Sequential: one checked-out client inside a transaction never fans out
-  // (`scripts/check-db-concurrency.mjs`), and this runs on a preview page, once.
-  for (const [group, tables] of Object.entries(DIVER_MERGE_COUNT_GROUPS)) {
+  const counts = recordFrom(keysOf(DIVER_MERGE_COUNT_GROUPS), () => 0);
+  // Sequential: one checked-out client never fans out (`scripts/check-db-concurrency.mjs`).
+  for (const [group, tables] of entriesOf(DIVER_MERGE_COUNT_GROUPS)) {
     let total = 0;
     for (const tableName of tables) total += await countRows(db, tableName, shopId, person.id);
-    counts[group as DiverMergeCountGroup] = total;
+    counts[group] = total;
   }
   const [fit] = await db
     .select(rentalFitColumns)

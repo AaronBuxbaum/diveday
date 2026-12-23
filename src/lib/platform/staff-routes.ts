@@ -4,6 +4,8 @@
  * its parent only where the URL lies about it.
  */
 
+import { keysOf } from "@/lib/platform/typed-record";
+
 export type StaffRouteNode = {
   /** The parent below `[shopSlug]` when the URL's own is not it; `[name]` takes this page's params; `null` for none. */
   readonly parent?: string | null;
@@ -152,7 +154,7 @@ function matchKey(
   segments: readonly string[],
 ): { key: StaffRouteKey; params: Record<string, string> } | null {
   let best: { key: StaffRouteKey; params: Record<string, string> } | null = null;
-  for (const key of Object.keys(STAFF_ROUTES) as StaffRouteKey[]) {
+  for (const key of keysOf(STAFF_ROUTES)) {
     const params = bind(key, segments);
     if (params && (best === null || moreSpecific(key, best.key))) best = { key, params };
   }

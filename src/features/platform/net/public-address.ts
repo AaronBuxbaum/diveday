@@ -1,6 +1,7 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import type { LookupFunction } from "node:net";
 import { isIP } from "node:net";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /** Outbound requests for staff-typed URLs may reach public unicast only (SSRF). `publicOnlyLookup` is the socket's own resolver, so the checked address is the connected one and DNS rebinding cannot slip between check and connect. */
 
@@ -19,11 +20,7 @@ export class PrivateAddressError extends Error {
 }
 
 export function isPrivateAddressError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { code?: unknown }).code === PRIVATE_ADDRESS_ERROR_CODE
-  );
+  return fieldOf(error, "code") === PRIVATE_ADDRESS_ERROR_CODE;
 }
 
 /** `dns.lookup()` takes no `AbortSignal` and can hang past any request budget. */

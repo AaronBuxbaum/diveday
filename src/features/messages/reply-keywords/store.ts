@@ -254,7 +254,8 @@ export async function handleInboundReplyKeyword(
   if (!message) return "not_a_keyword";
   // The whole identity check, upstream of the parse: nothing about an
   // unattributed message is interpreted.
-  if (!message.personId) {
+  const { personId } = message;
+  if (!personId) {
     const parsed = parseReplyKeyword(message.body);
     return parsed.kind === "none" ? "not_a_keyword" : "unknown_sender";
   }
@@ -278,11 +279,7 @@ export async function handleInboundReplyKeyword(
     .select({ locale: people.locale, email: people.email, phone: people.phone })
     .from(people)
     .where(
-      and(
-        eq(people.id, message.personId),
-        eq(people.shopId, input.shopId),
-        isNull(people.anonymizedAt),
-      ),
+      and(eq(people.id, personId), eq(people.shopId, input.shopId), isNull(people.anonymizedAt)),
     )
     .limit(1);
   if (!shop || !person) return "unknown_sender";
@@ -298,7 +295,7 @@ export async function handleInboundReplyKeyword(
   const answer = async (reply: ReplyKeywordAnswer, marksAnswered: boolean) => {
     const sent = await sendStaffReply(db, {
       shopId: input.shopId,
-      personId: message.personId as string,
+      personId,
       messageId: message.id,
       body: (message.channel === "sms" ? replyKeywordSmsText : replyKeywordText)(
         { name: shop.name, timezone: shop.timezone, locale },
@@ -323,7 +320,7 @@ export async function handleInboundReplyKeyword(
   if (parsed.kind === "intent" && parsed.intent === "late") {
     return await handleLate(db, {
       shopId: input.shopId,
-      personId: message.personId,
+      personId,
       messageId: message.id,
       now,
       answer,
@@ -334,6 +331,7 @@ export async function handleInboundReplyKeyword(
       ? await handleMove(db, input.shopId, message.id, answer)
       : await handleCancelRequest(db, {
           shopId: input.shopId,
+          personId,
           message,
           now,
           answer,
@@ -342,14 +340,14 @@ export async function handleInboundReplyKeyword(
 
   if (!(await cancelPending(db, input.shopId, message, now))) return "not_a_keyword";
 
-  const candidates = await cancellableBookings(db, input.shopId, message.personId, now);
+  const candidates = await cancellableBookings(db, input.shopId, personId, now);
   const matched = candidates.find((booking) =>
     confirmationCodeMatches(
       parsed.code,
       {
         shopId: input.shopId,
         bookingId: booking.bookingId,
-        personId: message.personId as string,
+        personId,
         channel: message.channel,
         toAddress: message.fromAddress,
       },
@@ -470,13 +468,13 @@ async function handleCancelRequest(
   db: AppDb,
   input: {
     shopId: string;
+    personId: string;
     message: typeof inboundMessages.$inferSelect;
     now: Date;
     answer: KeywordAnswerer;
   },
 ): Promise<ReplyKeywordOutcome> {
-  const { shopId, message, now, answer } = input;
-  const personId = message.personId as string;
+  const { shopId, personId, message, now, answer } = input;
   const candidates = await cancellableBookings(db, shopId, personId, now);
   const [firstCandidate] = candidates;
   if (!firstCandidate) {

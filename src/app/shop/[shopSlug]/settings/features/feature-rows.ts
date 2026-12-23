@@ -1,5 +1,6 @@
 import type { AssistDarkReason } from "@/features/ai/claude";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-setup/shop-features";
 
 /** **The Features page's one list**: every on/off switch a shop owns, once. */
@@ -94,7 +95,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
 
 /** Whether `id` is one of the optional features in `shop-features.ts`. */
 export function isOptionalFeature(id: FeatureRowId): id is ShopFeature {
-  return (SHOP_FEATURES as readonly string[]).includes(id);
+  return isOneOf(SHOP_FEATURES, id);
 }
 
 /**

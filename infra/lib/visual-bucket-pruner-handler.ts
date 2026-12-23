@@ -173,11 +173,11 @@ export async function fetchCommits(
     });
 
     if (!res.ok) return [];
-    const data = (await res.json()) as CommitPayload[];
+    const data: unknown = await res.json();
     if (!Array.isArray(data)) return [];
 
     return data
-      .map((item) => ({
+      .map((item: CommitPayload | null) => ({
         sha: item?.sha ? item.sha.trim().toLowerCase() : "",
         parentSha: item?.parents?.[0]?.sha ? String(item.parents[0].sha).trim().toLowerCase() : "",
         committedAtMs: commitDateMs(item?.commit?.committer?.date ?? item?.commit?.author?.date),
@@ -471,6 +471,7 @@ export async function handler(event?: PrunerEvent): Promise<PrunerSummary> {
 
   const pruneResult = await pruneBucket(s3, bucket, keepShas);
   // A failed blob pass must not hide the snapshot prune that already happened.
+  const noErrors: string[] = [];
   const blobResult = await pruneBlobsInBucket(s3, bucket, keepShas, {
     dryRun: event?.dryRunBlobs === true,
   }).catch((error: unknown) => ({
@@ -478,7 +479,7 @@ export async function handler(event?: PrunerEvent): Promise<PrunerSummary> {
     referenced: 0,
     deletedCount: 0,
     wouldDeleteCount: 0,
-    errors: [] as string[],
+    errors: noErrors,
   }));
 
   const summary: PrunerSummary = {

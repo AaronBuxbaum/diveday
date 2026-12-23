@@ -35,7 +35,7 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 describePostgres("#4308 supported dual-role writes on real Postgres", () => {
   it("counts a dual-role human once while preserving role conflict and cancellation refusal", async () => {
     const { db } = await postgresTestDb();
-    const version = await db.execute(sql`select version() as version`);
+    const version = await db.execute<{ version: string }>(sql`select version() as version`);
     expect(version.rows[0]?.version).toContain("PostgreSQL");
     await seedDemo(db, "lean");
     const shop = await getShopBySlug(db, "blue-mantis");

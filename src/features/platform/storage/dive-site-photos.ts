@@ -3,6 +3,7 @@ import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
 import { MAX_SITE_IMAGES } from "@/features/sites/dive-sites";
 import { safeJson } from "@/lib/platform/safe-json";
 import { storeDiveSiteImage } from "@/lib/platform/storage";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import {
   type DiveSiteLandmark,
   landmarkPhotoField,
@@ -87,13 +88,8 @@ export async function uploadDiveSitePhotos(
   // Only rows the parser keeps, so a hand-made post cannot fill the bucket with orphans.
   let keptRows = 0;
   const uploadsLandmarkPhoto = rawLandmarks.map((entry) => {
-    const named =
-      typeof entry === "string"
-        ? entry.trim() !== ""
-        : typeof entry === "object" &&
-          entry !== null &&
-          typeof (entry as { name?: unknown }).name === "string" &&
-          (entry as { name: string }).name.trim() !== "";
+    const name = typeof entry === "string" ? entry : fieldOf(entry, "name");
+    const named = typeof name === "string" && name.trim() !== "";
     if (!named || keptRows >= MAX_SITE_LANDMARKS) return false;
     keptRows += 1;
     return typeof entry === "object";
@@ -134,7 +130,7 @@ export async function uploadDiveSitePhotos(
     rawLandmarks.map((entry, index) => {
       if (typeof entry !== "object" || entry === null) return entry;
       const uploaded = landmarkUploads[index];
-      const posted = (entry as { photoUrl?: unknown }).photoUrl;
+      const posted = fieldOf(entry, "photoUrl");
       const photoUrl =
         uploaded?.ok && uploaded.url
           ? uploaded.url
@@ -161,8 +157,8 @@ export async function uploadDiveSitePhotos(
       ),
       imageUrls: [
         ...keptGallery,
-        ...gallery.map((image) => (image.ok ? image.url : undefined)).filter((url) => Boolean(url)),
-      ] as string[],
+        ...gallery.flatMap((image) => (image.ok && image.url ? [image.url] : [])),
+      ],
     },
   };
 }
@@ -210,7 +206,7 @@ export function addedDiveSitePhotos(
     after.routeImageUrl,
     ...after.imageUrls,
     ...landmarkPhotoUrls(after.landmarks),
-  ].filter((url): url is string => Boolean(url) && !held.has(url as string));
+  ].flatMap((url) => (url && !held.has(url) ? [url] : []));
 }
 
 /** The deletion ledger retries what storage refuses. */

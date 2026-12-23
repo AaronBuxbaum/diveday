@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import {
@@ -51,7 +52,7 @@ export const OPEN_WORK_ORDER_STATUSES = [
 ] as const satisfies readonly WorkOrderStatus[];
 
 export function isWorkOrderStatus(value: string): value is WorkOrderStatus {
-  return (WORK_ORDER_STATUSES as readonly string[]).includes(value);
+  return isOneOf(WORK_ORDER_STATUSES, value);
 }
 
 export function isOpenWorkOrderStatus(status: WorkOrderStatus): boolean {
@@ -219,7 +220,7 @@ export const WORK_ORDER_OUTCOMES = ["done", "declined", "unserviceable", "condem
 export type WorkOrderOutcome = (typeof WORK_ORDER_OUTCOMES)[number];
 
 export function isWorkOrderOutcome(value: string): value is WorkOrderOutcome {
-  return (WORK_ORDER_OUTCOMES as readonly string[]).includes(value);
+  return isOneOf(WORK_ORDER_OUTCOMES, value);
 }
 
 /**
@@ -262,7 +263,7 @@ export type CustomerRegulatorServiceMonths = (typeof CUSTOMER_REGULATOR_SERVICE_
 export function isCustomerRegulatorServiceMonths(
   value: number,
 ): value is CustomerRegulatorServiceMonths {
-  return (CUSTOMER_REGULATOR_SERVICE_MONTHS as readonly number[]).includes(value);
+  return isOneOf(CUSTOMER_REGULATOR_SERVICE_MONTHS, value);
 }
 
 /**
@@ -314,8 +315,8 @@ export function suggestCareDueOn(input: {
  * when the gap is not a whole-month interval, which is then not carried.
  */
 export function wholeMonthsBetween(from: CalendarDate, to: CalendarDate): number | null {
-  const [fromYear, fromMonth] = from.split("-").map(Number) as [number, number];
-  const [toYear, toMonth] = to.split("-").map(Number) as [number, number];
+  const [fromYear = 0, fromMonth = 0] = from.split("-").map(Number);
+  const [toYear = 0, toMonth = 0] = to.split("-").map(Number);
   const months = (toYear - fromYear) * 12 + (toMonth - fromMonth);
   if (months <= 0) return null;
   return shiftCalendarDateMonths(from, months) === to ? months : null;

@@ -1,3 +1,4 @@
+import { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +10,7 @@ import {
   stripeWebhookEvents,
 } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
+import { instance } from "@/test/narrow";
 import { RETENTION_DAYS, type RetainedTable } from "./rules";
 import { PRUNE_ARMS, PRUNE_TIME_BUDGET_MS, pruneExpiredRecords } from "./store";
 
@@ -42,9 +44,13 @@ function webhookOutcome(summary: Awaited<ReturnType<typeof pruneExpiredRecords>>
   return outcome;
 }
 
+function pglite(): PGlite {
+  return instance(db.$client, PGlite);
+}
+
 /** Real SQL still executes; the query logger only observes admission boundaries. */
 function caller(observe: (query: string) => void): AppDb {
-  return drizzle({ client: db.$client, logger: { logQuery: observe } });
+  return drizzle({ client: pglite(), logger: { logQuery: observe } });
 }
 
 function batchTable(query: string): RetainedTable | undefined {
@@ -93,7 +99,7 @@ describe("pruneExpiredRecords under a time budget", () => {
         if (!refreshed && query.startsWith('delete from "stripe_webhook_events"')) {
           refreshed = true;
           changes.push(
-            db.$client.query("update stripe_webhook_events set occurred_at = $1 where id = $2", [
+            pglite().query("update stripe_webhook_events set occurred_at = $1 where id = $2", [
               NOW,
               "evt_backlog_0",
             ]),
@@ -143,7 +149,7 @@ describe("pruneExpiredRecords under a time budget", () => {
       caller((query) => {
         if (query.startsWith('delete from "notification_send_queue"')) {
           changes.push(
-            db.$client.query("update notification_send_queue set status = 'queued' where id = $1", [
+            pglite().query("update notification_send_queue set status = 'queued' where id = $1", [
               send.id,
             ]),
           );
@@ -202,7 +208,9 @@ describe("pruneExpiredRecords under a time budget", () => {
       expect(webhookOutcome(summary)).toMatchObject({ deleted: 2, capped: true, skipped: false });
       expect(summary.skippedTables).toEqual(TABLES.slice(1));
       expect(await db.select().from(stripeWebhookEvents)).toHaveLength(1);
-      const result = await db.execute(sql`select count(*)::int as count from demo_entries`);
+      const result = await db.execute<{ count: number }>(
+        sql`select count(*)::int as count from demo_entries`,
+      );
       expect(result.rows[0]).toMatchObject({ count: 1 });
       expect(await nextTable()).toBe("integration_events");
     },

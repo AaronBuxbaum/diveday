@@ -1,6 +1,7 @@
-import { type AnyColumn, and, gte, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import { type AnyColumn, and, gte, inArray, lt, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DbExecutor } from "@/db/client";
+import { allOf, anyOf } from "@/db/platform/conditions";
 import { asInteger, asJson, jsonInstant } from "@/db/platform/sql-values";
 import { type TripRows, tripScheduleDays } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
@@ -50,13 +51,13 @@ export async function meetingWindowsByTrip(
  * too. The rule `listShopDayDepartures` and `meetsOnShopDay` keep.
  */
 export function meetsOnShopDaySql(trip: TripRows, day: { from: Date; to: Date }): SQL {
-  return or(
-    and(gte(trip.startsAt, day.from), lt(trip.startsAt, day.to)),
+  return anyOf(
+    allOf(gte(trip.startsAt, day.from), lt(trip.startsAt, day.to)),
     inArray(
       trip.id,
       sql`(select ${tripScheduleDays.tripId} from ${tripScheduleDays} where ${tripScheduleDays.startsAt} >= ${day.from.toISOString()}::timestamptz and ${tripScheduleDays.startsAt} < ${day.to.toISOString()}::timestamptz)`,
     ),
-  ) as SQL;
+  );
 }
 
 export const asDayWindows = asJson(

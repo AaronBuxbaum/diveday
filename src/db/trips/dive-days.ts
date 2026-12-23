@@ -1,4 +1,5 @@
-import { and, eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { eq, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { allOf } from "@/db/platform/conditions";
 import { bookings, executedDives, type TripRows } from "@/db/schema";
 import { seatNotCancelled } from "./trips-queries";
 
@@ -30,7 +31,7 @@ import { seatNotCancelled } from "./trips-queries";
  * not exist, not a day to count.
  */
 export function seatCanBeDiveDay(trip: TripRows): SQL {
-  return and(ne(bookings.status, "no_show"), isNull(trip.deletedAt)) as SQL;
+  return allOf(ne(bookings.status, "no_show"), isNull(trip.deletedAt));
 }
 
 /**
@@ -45,18 +46,18 @@ export function seatCanBeDiveDay(trip: TripRows): SQL {
  * still one row per booking.
  */
 export function deskCountsDiveDay(trip: TripRows): SQL {
-  return and(
+  return allOf(
     seatNotCancelled,
     or(
       eq(trip.status, "scheduled"),
       sql`exists (select 1 from ${executedDives} where ${executedDives.tripId} = ${trip.id} and ${executedDives.shopId} = ${trip.shopId} and ${executedDives.deletedAt} is null)`,
     ),
-  ) as SQL;
+  );
 }
 
 /** The whole rule: a booking whose day counts as a dive day. */
 export function diveDay(trip: TripRows): SQL {
-  return and(seatCanBeDiveDay(trip), deskCountsDiveDay(trip)) as SQL;
+  return allOf(seatCanBeDiveDay(trip), deskCountsDiveDay(trip));
 }
 
 /**
@@ -72,9 +73,9 @@ export function diveDay(trip: TripRows): SQL {
  * seat's diver is still the one who dived.
  */
 export function numberedDiveDay(trip: TripRows): SQL {
-  return and(
+  return allOf(
     diveDay(trip),
     eq(bookings.participantType, "diver"),
     isNull(bookings.identityUnconfirmedAt),
-  ) as SQL;
+  );
 }

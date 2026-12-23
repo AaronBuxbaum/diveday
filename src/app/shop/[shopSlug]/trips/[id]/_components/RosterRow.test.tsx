@@ -11,13 +11,7 @@ import { renderStaff } from "@/test/staff-intl";
 import { aWaiverRecord } from "@/test/waiver-record";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import { rosterSeatWaiver, waiverControls } from "./roster-model";
-import type {
-  NitroxByBooking,
-  ReadinessByBooking,
-  RentalFitByBooking,
-  RosterEntry,
-  WaiverByBooking,
-} from "./types";
+import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
 
 afterEach(cleanup);
 
@@ -91,13 +85,13 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
     rows: {
       roster: [seat],
       readinessByBooking: new Map([["b-1", readinessRow]]),
-      waiverByBooking: new Map() as WaiverByBooking,
+      waiverByBooking: new Map(),
       textableBookings: new Set<string>(),
       helpRequestByBooking: new Map(),
       openOrderByBooking: new Map(),
       nextReminderAtByBooking: new Map(),
-      rentalFitByBooking: new Map() as RentalFitByBooking,
-      nitroxByBooking: new Map() as NitroxByBooking,
+      rentalFitByBooking: new Map(),
+      nitroxByBooking: new Map(),
       notesByBooking: new Map(),
     },
     actions: {

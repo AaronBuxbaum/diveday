@@ -35,8 +35,6 @@ const NEW_ORDER_WORDS = [
   "words.busy.sending",
 ] as const;
 
-type LineItemKind = (typeof LINE_ITEM_KINDS)[number]["value"];
-
 /** Billing location uses the same inset as the editable invoice rows. */
 const INSET_BOX_CLASS = "rounded-lg border border-border p-4";
 
@@ -121,7 +119,7 @@ export async function NewOrderPanel({
   const unitAmountDigits = currencyFractionDigits(currency);
   const unitAmountStep = unitAmountDigits === 0 ? "1" : `0.${"0".repeat(unitAmountDigits - 1)}1`;
   const lineDefaults = (bookingContext ? bookingInvoiceLines(bookingContext) : []).map((line) => ({
-    kind: line.kind as LineItemKind,
+    kind: line.kind,
     description:
       line.kind === "trip_fee"
         ? line.tripTitle

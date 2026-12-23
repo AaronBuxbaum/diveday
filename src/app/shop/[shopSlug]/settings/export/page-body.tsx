@@ -7,7 +7,9 @@ import { controlClass, Field } from "@/components/ui/form";
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import { loadShopExportCounts } from "@/db/export";
 import { requestLocale } from "@/i18n/request";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { keysOf } from "@/lib/platform/typed-record";
 import { addMonths, type MonthRef, monthKey, monthLabel } from "@/lib/time/calendar";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime } from "@/lib/time/zoned";
@@ -15,6 +17,11 @@ import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
 import { settingsPaneClass } from "../_components/settings-pane";
 import { DownloadAcknowledgmentLink } from "./DownloadAcknowledgmentLink";
 import { EXPORT_PURPOSE_KEYS } from "./file-index";
+
+function purposeText(t: StaffTranslator, file: string) {
+  const known = keysOf(EXPORT_PURPOSE_KEYS).find((candidate) => candidate === file);
+  return known ? t(EXPORT_PURPOSE_KEYS[known]) : null;
+}
 
 /**
  * **Export**, the first tab of Your data: download the whole shop as documented CSVs, one button
@@ -88,7 +95,7 @@ export async function DataOutSettingsPageBody({
                           ))}
                         </span>
                         <span className="mt-1 block text-sm text-muted">
-                          {t(EXPORT_PURPOSE_KEYS[family.file as keyof typeof EXPORT_PURPOSE_KEYS])}
+                          {purposeText(t, family.file)}
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm text-muted tabular-nums">

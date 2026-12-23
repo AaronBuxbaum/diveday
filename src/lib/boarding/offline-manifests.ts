@@ -1,5 +1,6 @@
 import { type DepthAdvisory, depthAdvisoryIn } from "@/lib/boarding/findings";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import type { DepartureEmergencyReference } from "@/lib/safety/emergency-reference";
 import type { CalendarDate } from "@/lib/time/calendar-date";
@@ -10,6 +11,7 @@ import { type ArrivalStatus, latestArrival } from "./arrival";
 import type { TrainingMarkCleared, TripManifest } from "./manifest-types";
 import { offlineStoredInstant } from "./offline-events";
 import { heldOfflineRollCallIds, offlineEventInCopy } from "./offline-manifest-events";
+import { isOfflineManifestPayload, offlineManifestSnapshotIssued } from "./offline-manifest-shapes";
 import { offlineMedicalAlert } from "./offline-medical-alerts";
 import type { PreDepartureCheckStatus } from "./pre-departure-check";
 import type { ReadinessBlocker, ReadinessBlockerCode } from "./readiness";
@@ -472,10 +474,7 @@ function countOfflineEvents(
   );
 }
 
-/**
- * `GET /api/offline-manifests/upcoming`'s answer, declared once so both readers fail `tsc` (including
- * `-p src/worker`) when the route's shape changes; a cast believes anything.
- */
+/** `GET /api/offline-manifests/upcoming`'s answer; both readers name its keys, so a changed route fails `tsc`. */
 export type OfflineManifestUpcomingResponse = {
   shop: OfflineManifestPayload["shop"];
   payloads: OfflineManifestPayload[];
@@ -512,20 +511,23 @@ export type OfflineManifestIdentity =
   | null;
 
 /**
- * The tenant slug from an unvalidated body, or null. A cast would yield `undefined` for `{}`, and
+ * The tenant slug from an unvalidated body, or null: `{}` has none, and
  * `purgeOfflineManifestsExceptShop("")` would purge every saved roster; "could not tell" is never a slug.
  */
 export function offlineManifestShopSlug(body: unknown): string | null {
   // Off the route's declared type, so a renamed key fails `tsc` here.
-  const { shop } = (body ?? {}) as Partial<OfflineManifestIdentityResponse>;
-  const slug: unknown = shop?.slug;
+  const shop = fieldOf(body, "shop" satisfies keyof OfflineManifestIdentityResponse);
+  const slug = fieldOf(shop, "slug" satisfies keyof OfflineManifestIdentityResponse["shop"]);
   return typeof slug === "string" && slug.length > 0 ? slug : null;
 }
 
 /** Who asked, from an unvalidated body; null runs no wipe-for-another-person round. */
 export function offlineManifestViewerPersonId(body: unknown): string | null {
-  const { viewer } = (body ?? {}) as Partial<OfflineManifestUpcomingResponse>;
-  const personId: unknown = viewer?.personId;
+  const viewer = fieldOf(body, "viewer" satisfies keyof OfflineManifestUpcomingResponse);
+  const personId = fieldOf(
+    viewer,
+    "personId" satisfies keyof OfflineManifestUpcomingResponse["viewer"],
+  );
   return typeof personId === "string" && personId.length > 0 ? personId : null;
 }
 
@@ -535,19 +537,20 @@ export function offlineManifestMayHoldMedicalAlertWords(
   tripId: string | undefined,
 ): boolean {
   if (!tripId) return false;
-  const { mayHoldMedicalAlertWords } = (body ?? {}) as Partial<OfflineManifestUpcomingResponse>;
-  if (typeof mayHoldMedicalAlertWords !== "object" || mayHoldMedicalAlertWords === null) {
-    return false;
-  }
+  const mayHoldMedicalAlertWords = fieldOf(
+    body,
+    "mayHoldMedicalAlertWords" satisfies keyof OfflineManifestUpcomingResponse,
+  );
+  if (!isRecord(mayHoldMedicalAlertWords)) return false;
   return (
     Object.hasOwn(mayHoldMedicalAlertWords, tripId) && mayHoldMedicalAlertWords[tripId] === true
   );
 }
 
-/** The board from an unvalidated body, or an empty array; each payload is checked on save. */
+/** The board from an unvalidated body, or an empty array; a payload with no shop or trip is left out. */
 export function offlineManifestPayloads(body: unknown): OfflineManifestPayload[] {
-  const { payloads } = (body ?? {}) as Partial<OfflineManifestUpcomingResponse>;
-  return Array.isArray(payloads) ? payloads : [];
+  const payloads = fieldOf(body, "payloads" satisfies keyof OfflineManifestUpcomingResponse);
+  return Array.isArray(payloads) ? payloads.filter(isOfflineManifestPayload) : [];
 }
 
 /** `navigator.onLine` is not an answer: a hung lookup would stall the purge and the reconcile. */
@@ -576,16 +579,19 @@ export async function fetchOfflineManifestIdentity(): Promise<OfflineManifestIde
       signal: controller.signal,
     });
     if (response.status === 401) {
-      const body = (await response
-        .json()
-        .catch(() => null)) as Partial<OfflineManifestSignedOutResponse> | null;
-      const words = body?.signIn;
+      const body: unknown = await response.json().catch(() => null);
+      const words = fieldOf(body, "signIn" satisfies keyof OfflineManifestSignedOutResponse);
+      const title = fieldOf(
+        words,
+        "title" satisfies keyof OfflineManifestSignedOutResponse["signIn"],
+      );
+      const text = fieldOf(
+        words,
+        "body" satisfies keyof OfflineManifestSignedOutResponse["signIn"],
+      );
       return {
         signedOut: true,
-        words:
-          typeof words?.title === "string" && typeof words.body === "string"
-            ? { title: words.title, body: words.body }
-            : null,
+        words: typeof title === "string" && typeof text === "string" ? { title, body: text } : null,
       };
     }
     if (!response.ok) return null;
@@ -614,14 +620,6 @@ export type OfflineManifestSnapshotResponse = { snapshotId: string; erasureEpoch
 
 /** Its 409: the page's rows are older than the server now holds. */
 export const OFFLINE_MANIFEST_STALE_READ = "stale_read";
-
-function offlineManifestSnapshotIssued(body: unknown): OfflineManifestSnapshotResponse | null {
-  if (!body || typeof body !== "object") return null;
-  const { snapshotId, erasureEpochToken } = body as Partial<OfflineManifestSnapshotResponse>;
-  return typeof snapshotId === "string" && typeof erasureEpochToken === "string"
-    ? { snapshotId, erasureEpochToken }
-    : null;
-}
 
 /**
  * Makes the page's payload a savable copy, issued under the erasure fence. `"stale_read"`: an erasure
@@ -796,7 +794,7 @@ export function serializeManifests({
         ...(includeBuddyTeams
           ? { buddyTeamNames: (diver.buddyTeam?.others ?? []).map((other) => other.fullName) }
           : {}),
-        email: null as null,
+        email: null,
         readiness: {
           status: diver.readiness.status,
           blockers: diver.readiness.blockers.map((blocker) => ({

@@ -1,4 +1,6 @@
 import type { Layer, Map as LeafletMap, MaplibreGL, MapOptions, ZoomPanOptions } from "leaflet";
+import type { StyleSpecification } from "maplibre-gl";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import {
   arcgisApiKey,
   BASEMAP_ATTRIBUTION,
@@ -64,7 +66,8 @@ export function createBasemapMap(
       // (Leaflet's own option, missing from its types) sets the exact center.
       const drift = map.project(map.getCenter(), zoom).distanceTo(map.project(center, zoom));
       if (holding && map.getZoom() === zoom && drift > 0 && drift <= 1) {
-        map.setView(center, zoom, { reset: true } as ZoomPanOptions);
+        const exact: ZoomPanOptions & { reset: boolean } = { reset: true };
+        map.setView(center, zoom, exact);
       }
     });
     observer.observe(container);
@@ -124,11 +127,8 @@ function addVectorLabels(
       // half-registered on the map and throws when the map is taken down.
       if (!style) return recover();
       if (!hasWebGL2()) return recover("WebGL2 is unavailable in this page");
-      const labels = maplibreGL({
-        style,
-        pane: "basemapLabels",
-        interactive: false,
-      } as Parameters<typeof maplibreGL>[0]);
+      const options = { style, pane: "basemapLabels", interactive: false };
+      const labels = maplibreGL(options);
       layer = labels;
       guardLateFrames(L, map, labels);
       labels.addTo(map);
@@ -202,24 +202,24 @@ function labelLayerModule() {
  * the answer, so a key Esri refuses is asked about once. Null when the answer
  * is not a style.
  */
-let labelStyleRead: { key: string; style: Promise<object | null> } | null = null;
+let labelStyleRead: { key: string; style: Promise<StyleSpecification | null> } | null = null;
 
-function labelStyle(key: string): Promise<object | null> {
+function labelStyle(key: string): Promise<StyleSpecification | null> {
   if (labelStyleRead?.key !== key) {
     labelStyleRead = { key, style: readLabelStyle(key) };
   }
   return labelStyleRead.style;
 }
 
-async function readLabelStyle(key: string): Promise<object | null> {
+async function readLabelStyle(key: string): Promise<StyleSpecification | null> {
   try {
     const response = await fetch(vectorLabelsStyleUrl(key));
     const body: unknown = await response.json();
     if (response.ok && isStyle(body)) return body;
     // The code and message only: the request URL carries the key.
-    const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+    const error = fieldOf(body, "error");
     console.warn(
-      `Esri refused the place-label style (${String(error?.code ?? response.status)} ${String(error?.message ?? "")}); drawing the raster labels.`,
+      `Esri refused the place-label style (${String(fieldOf(error, "code") ?? response.status)} ${String(fieldOf(error, "message") ?? "")}); drawing the raster labels.`,
     );
     return null;
   } catch {
@@ -228,12 +228,13 @@ async function readLabelStyle(key: string): Promise<object | null> {
   }
 }
 
-function isStyle(body: unknown): body is object {
+function isStyle(body: unknown): body is StyleSpecification {
   return (
-    typeof body === "object" &&
-    body !== null &&
+    isRecord(body) &&
     !("error" in body) &&
-    Array.isArray((body as { layers?: unknown }).layers)
+    body.version === 8 &&
+    isRecord(body.sources) &&
+    Array.isArray(body.layers)
   );
 }
 

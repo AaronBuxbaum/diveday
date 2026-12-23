@@ -284,17 +284,19 @@ async function persistCourseContent(input: {
     ["includes", value.includes],
     ["excludes", value.excludes],
     ...faqs.flatMap<[string, string]>((faq) =>
-      [faq.question, faq.answer].map((faqText) => ["faqsJson", faqText] as [string, string]),
+      [faq.question, faq.answer].map((faqText): [string, string] => ["faqsJson", faqText]),
     ),
     ...scheduleDays.flatMap<[string, string]>((day) =>
-      [day.title, ...day.items].map(
-        (scheduleText) => ["scheduleDaysJson", scheduleText] as [string, string],
-      ),
+      [day.title, ...day.items].map((scheduleText): [string, string] => [
+        "scheduleDaysJson",
+        scheduleText,
+      ]),
     ),
     ...learningMaterials.flatMap<[string, string]>((material) =>
-      [material.name, material.note ?? ""].map(
-        (materialText) => ["learningMaterialsJson", materialText] as [string, string],
-      ),
+      [material.name, material.note ?? ""].map((materialText): [string, string] => [
+        "learningMaterialsJson",
+        materialText,
+      ]),
     ),
   ];
   const broken = depthChecked.find(

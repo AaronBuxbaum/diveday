@@ -1,6 +1,7 @@
 import type { AnyColumn, SQL } from "drizzle-orm";
 import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 // The query helpers every db module reaches for. They live apart from
 // `client.ts` so that importing them does not import the module that opens,
@@ -85,9 +86,9 @@ export function isTransactionExecutor(db: DbExecutor): boolean {
 function* errorChain(error: unknown): Generator<Record<string, unknown>> {
   let current: unknown = error;
   for (let depth = 0; depth < 5 && current; depth++) {
-    if (typeof current !== "object") return;
-    yield current as Record<string, unknown>;
-    current = "cause" in current ? current.cause : undefined;
+    if (!isRecord(current)) return;
+    yield current;
+    current = current.cause;
   }
 }
 

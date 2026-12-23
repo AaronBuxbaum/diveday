@@ -5,6 +5,7 @@ import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { ErrorToast } from "@/components/Toast";
 import { byPlace } from "@/components/ui/by-place";
 import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "@/lib/platform/image-limits";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 export const IMAGE_ACCEPT = ALLOWED_IMAGE_CONTENT_TYPES.join(",");
 
@@ -38,12 +39,7 @@ export function describeImageProblem(
   copy: Pick<ImageFileInputCopy, "tooMany" | "wrongTypeSuffix" | "tooBigSuffix">,
 ): string | null {
   if (maxFiles && files.length > maxFiles && copy.tooMany) return copy.tooMany;
-  const badType = files.find(
-    (file) =>
-      !ALLOWED_IMAGE_CONTENT_TYPES.includes(
-        file.type as (typeof ALLOWED_IMAGE_CONTENT_TYPES)[number],
-      ),
-  );
+  const badType = files.find((file) => !isOneOf(ALLOWED_IMAGE_CONTENT_TYPES, file.type));
   if (badType) return `${badType.name}${copy.wrongTypeSuffix}`;
   const tooBig = files.find((file) => file.size > MAX_IMAGE_BYTES);
   if (tooBig) return `${tooBig.name}${copy.tooBigSuffix}`;

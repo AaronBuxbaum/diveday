@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
 import {
   boats,
@@ -116,9 +116,6 @@ export async function seedWeeklyRun(
     reliefs: readonly { personId: string; roles: readonly string[] }[];
   },
 ): Promise<void> {
-  // The schedule builder's doors take the app database; the seed runs on it
-  // or on one transaction, and both carry `transaction`.
-  const app = db as AppDb;
   const today = calendarDateInTimezone(nowDate(), DEMO_SHOP_TIMEZONE);
   const ahead = daysToNextSaturday(today);
   const firstRun = shiftCalendarDate(today, ahead);
@@ -134,7 +131,7 @@ export async function seedWeeklyRun(
         .where(eq(diveSites.shopId, shopId))
     ).map((site) => [site.name, site.id]),
   );
-  const created = await createTripSeries(app, {
+  const created = await createTripSeries(db, {
     shopId,
     title: DEMO_WEEKLY_RUN_TITLE,
     description: "The shop's regular Saturday boat: a shallow wreck, then the statue.",
@@ -272,7 +269,7 @@ export async function seedWeeklyRun(
       ),
     );
   for (const tripId of new Set([...calledOff, ...(survey ? [survey.id] : [])])) {
-    const outcome = await deleteTrip(app, shopId, tripId);
+    const outcome = await deleteTrip(db, shopId, tripId);
     if (!outcome.ok) throw new Error(`seed: a Saturday the run skips stayed (${outcome.reason})`);
   }
 }

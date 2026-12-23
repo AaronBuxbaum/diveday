@@ -9,7 +9,7 @@ import { markKindIs } from "@/db/boarding/roll-call-subject";
 import type { DbExecutor } from "@/db/client";
 import { rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
-import { seedRollCallEvidenceBatch } from "./roll-call-evidence-batch";
+import { seedRollCallEvidenceBatch, subjectOf } from "./roll-call-evidence-batch";
 
 /** A fixture names its subject kind or means a diver's seat; the row always stores it. */
 export type SeedRollCallEvidenceInput = Omit<
@@ -33,16 +33,13 @@ export async function seedRollCallEvidence(
   input: SeedRollCallEvidenceInput | readonly SeedRollCallEvidenceInput[],
   options: { observesPrevious: boolean } = { observesPrevious: false },
 ): Promise<(typeof rollCallEventsBothSubjects.$inferSelect)[]> {
-  if (Array.isArray(input))
+  if ("length" in input)
     return seedRollCallEvidenceBatch(db, input, options, (tx, value) =>
       seedRollCallEvidence(tx, value, options),
     );
   return db.transaction(async (tx) => {
-    const events: readonly SeedRollCallEvidenceInput[] = Array.isArray(input)
-      ? input
-      : [input as SeedRollCallEvidenceInput];
     const written: (typeof rollCallEventsBothSubjects.$inferSelect)[] = [];
-    for (const value of events) {
+    for (const value of [input]) {
       const kind = value.subjectKind ?? "seat";
       const checkpoint = value.checkpoint ?? "departure";
       const eventId = value.id ?? crypto.randomUUID();
@@ -59,11 +56,8 @@ export async function seedRollCallEvidence(
           ),
         )
         .for("no key update");
-      const validSubject =
-        kind === "crew"
-          ? !!value.crewPersonId && !value.bookingId
-          : !!value.bookingId && !value.crewPersonId;
-      if (!validSubject) {
+      const subject = subjectOf(value);
+      if (!subject) {
         // Preserve deliberate database-constraint fixtures. This row cannot
         // commit; supplying projection fields must not repair its bad subject.
         written.push(
@@ -82,14 +76,6 @@ export async function seedRollCallEvidence(
         );
         continue;
       }
-      const subject = {
-        shopId: value.shopId,
-        tripId: value.tripId,
-        checkpoint,
-        ...(kind === "crew"
-          ? { personId: value.crewPersonId as string }
-          : { bookingId: value.bookingId as string }),
-      };
       let observed = value.observedEvidenceIds ?? undefined;
       let retractsEventId = value.retractsEventId ?? undefined;
       if (observed === undefined && options.observesPrevious) {
@@ -107,9 +93,9 @@ export async function seedRollCallEvidence(
               eq(rollCallEventsBothSubjects.checkpoint, checkpoint),
               eq(rollCallEventsBothSubjects.meetingDay, day),
               markKindIs(rollCallEventsBothSubjects, kind),
-              kind === "crew"
-                ? eq(rollCallEventsBothSubjects.crewPersonId, value.crewPersonId as string)
-                : eq(rollCallEventsBothSubjects.bookingId, value.bookingId as string),
+              "bookingId" in subject
+                ? eq(rollCallEventsBothSubjects.bookingId, subject.bookingId)
+                : eq(rollCallEventsBothSubjects.crewPersonId, subject.personId),
             ),
           )
           .orderBy(...newestMarkFirst(rollCallEventsBothSubjects))

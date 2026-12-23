@@ -1,4 +1,5 @@
 import type { reEntryAsk } from "@/db/schema";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -77,7 +78,7 @@ export function isRefresherCourse(course: {
   isActive: boolean;
 }): boolean {
   if (!course.isActive || !course.sourceTemplateSlug) return false;
-  return (REFRESHER_TEMPLATE_SLUGS as readonly string[]).includes(course.sourceTemplateSlug);
+  return isOneOf(REFRESHER_TEMPLATE_SLUGS, course.sourceTemplateSlug);
 }
 
 /** How much notice a shop needs for any of the three asks to be worth making. */

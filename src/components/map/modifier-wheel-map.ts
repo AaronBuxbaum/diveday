@@ -1,4 +1,5 @@
 import type { Map as LeafletMap } from "leaflet";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { createBasemapMap } from "./leaflet-basemap";
 
 export function createInteractiveMap(
@@ -21,7 +22,7 @@ function enableModifierWheelZoom(map: LeafletMap, container: HTMLElement) {
   map.on("unload", () => {
     container.removeEventListener("wheel", onWheel, true);
     // Leaflet removes its listener but leaves its debounced zoom pending.
-    const wheel = map.scrollWheelZoom as typeof map.scrollWheelZoom & { _timer?: number };
-    window.clearTimeout(wheel._timer);
+    const timer = fieldOf(map.scrollWheelZoom, "_timer");
+    if (typeof timer === "number") window.clearTimeout(timer);
   });
 }

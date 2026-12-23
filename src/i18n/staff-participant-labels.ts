@@ -83,9 +83,9 @@ export function staffSoulsOnBoardLine(
  */
 export function staffPassengerCount(
   t: StaffTranslator,
-  summary: { totalDivers: number; byType?: unknown },
+  summary: { totalDivers: number; byType?: ParticipantCounts },
 ): number | string {
-  const byType = summary.byType as ParticipantCounts | undefined;
+  const { byType } = summary;
   return byType && hasNonDivers(byType)
     ? t("manifest.passengersWithSplit", {
         passengers: summary.totalDivers,

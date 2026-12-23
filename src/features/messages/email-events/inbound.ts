@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * The notification SES publishes when a receipt rule's S3 action has stored
@@ -89,7 +90,7 @@ export function parseSesInboundNotification(message: string, now: Date): SesInbo
   } catch {
     return { kind: "ignored", reason: "malformed" };
   }
-  const type = (parsedJson as { notificationType?: unknown } | null)?.notificationType;
+  const type = fieldOf(parsedJson, "notificationType");
   if (type !== "Received") return { kind: "ignored", reason: "not_received" };
   const parsed = receivedSchema.safeParse(parsedJson);
   if (!parsed.success) return { kind: "ignored", reason: "malformed" };

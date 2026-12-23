@@ -302,7 +302,7 @@ describe("the registry's erase fates", () => {
     const left = async (personId: string) => {
       const counts: Record<string, number> = {};
       for (const { table, column } of erasedPersonRowDeletes()) {
-        const found = await db.execute(
+        const found = await db.execute<{ n: number }>(
           sql`select count(*)::int as n from ${sql.identifier(table)} where ${sql.identifier(column)} = ${personId}`,
         );
         counts[`${table}.${column}`] = (found.rows[0] as { n: number }).n;

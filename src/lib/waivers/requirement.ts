@@ -29,7 +29,7 @@ export type Requirement = {
 /** The identity element of {@link unionRequirements}: demands nothing of anybody. */
 export const NO_REQUIREMENT: Requirement = Object.freeze({
   minimumCertificationLevel: null,
-  requiredSpecialties: Object.freeze([]) as readonly DiveSpecialty[],
+  requiredSpecialties: Object.freeze<DiveSpecialty[]>([]),
   requiresNitrox: false,
 });
 

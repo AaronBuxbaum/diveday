@@ -6,6 +6,27 @@ import type { RosterEntry } from "./types";
 /** The seats one after-dive count left out, on the record. */
 export type NotCountedAfterDiveGroup = { dive: number; entries: RosterEntry[] };
 
+export type RosterGroups = {
+  stillToClear: RosterEntry[];
+  ready: RosterEntry[];
+  here: RosterEntry[];
+  notHere: RosterEntry[];
+  turnedAway: RosterEntry[];
+  deskWorkOpen: boolean;
+  hereMeta: string | undefined;
+  blockedCount: number;
+  sharedFacts: { sentence: string; count: number }[];
+  sharedAdvisoryTexts: Set<string>;
+  sailed: RosterEntry[];
+  didNotSail: RosterEntry[];
+  joinedAtSite: RosterEntry[];
+  uncounted: RosterEntry[];
+  unrecorded: RosterEntry[];
+  unaccounted: RosterEntry[];
+  notCountedAfterDive: NotCountedAfterDiveGroup[];
+  sailedMeta: string | undefined;
+};
+
 /**
  * **The record's groups**, one seat at a time by its rung on the seat ladder
  * (`readSeatLadder`, src/features/bookings/seat-ladder.ts) and `seatSailed`, the rule the
@@ -32,7 +53,11 @@ export type NotCountedAfterDiveGroup = { dive: number; entries: RosterEntry[] };
  * Nothing is still to clear, nothing is blocked, and no shared advisory is
  * said: the dive is over (dive-domain rule: a record never asks for action).
  */
-export function recordGroups(t: StaffTranslator, roster: RosterEntry[], record: RosterRecord) {
+export function recordGroups(
+  t: StaffTranslator,
+  roster: RosterEntry[],
+  record: RosterRecord,
+): RosterGroups {
   const sailed: RosterEntry[] = [];
   const didNotSail: RosterEntry[] = [];
   const joinedAtSite: RosterEntry[] = [];
@@ -74,15 +99,15 @@ export function recordGroups(t: StaffTranslator, roster: RosterEntry[], record: 
     }
   }
   return {
-    stillToClear: [] as RosterEntry[],
-    ready: [] as RosterEntry[],
-    here: [] as RosterEntry[],
-    notHere: [] as RosterEntry[],
+    stillToClear: [],
+    ready: [],
+    here: [],
+    notHere: [],
     turnedAway,
     deskWorkOpen: false,
-    hereMeta: undefined as string | undefined,
+    hereMeta: undefined,
     blockedCount: 0,
-    sharedFacts: [] as { sentence: string; count: number }[],
+    sharedFacts: [],
     sharedAdvisoryTexts: new Set<string>(),
     sailed,
     didNotSail,

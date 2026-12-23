@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import {
   newShopQuestionId,
   promptHealthWord,
@@ -337,7 +338,10 @@ function QuestionRow({
         <Field label={copy.kindLabel}>
           <select
             value={row.kind}
-            onChange={(event) => onUpdate({ kind: event.target.value as ShopQuestionKind })}
+            onChange={(event) => {
+              const kind = event.target.value;
+              if (isOneOf(SHOP_QUESTION_KINDS, kind)) onUpdate({ kind });
+            }}
             className={controlClass}
           >
             {SHOP_QUESTION_KINDS.map((kind) => (

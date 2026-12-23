@@ -91,11 +91,49 @@ const REMEDY_KEYS: Readonly<Record<Exclude<FixRemedy, "send_waiver">, StaffMessa
   open: "trips.fixList.remedy.open",
 };
 
-/** `waiver_not_sent` → `trips.fixList.reason.waiverNotSent`. */
-function reasonKey(reason: FixReason): StaffMessageKey {
-  const camel = reason.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
-  return `trips.fixList.reason.${camel}` as StaffMessageKey;
-}
+const REASON_KEYS: Record<FixReason, StaffMessageKey> = {
+  requirements_not_configured: "trips.fixList.reason.requirementsNotConfigured",
+  identity_unconfirmed: "trips.fixList.reason.identityUnconfirmed",
+  waiver_not_sent: "trips.fixList.reason.waiverNotSent",
+  waiver_lapsed: "trips.fixList.reason.waiverLapsed",
+  waiver_runs_out: "trips.fixList.reason.waiverRunsOut",
+  waiver_pending: "trips.fixList.reason.waiverPending",
+  medical_review: "trips.fixList.reason.medicalReview",
+  medical_not_cleared: "trips.fixList.reason.medicalNotCleared",
+  waiver_seal_failed: "trips.fixList.reason.waiverSealFailed",
+  guardian_signature_missing: "trips.fixList.reason.guardianSignatureMissing",
+  course_form_unsigned: "trips.fixList.reason.courseFormUnsigned",
+  course_form_guardian_missing: "trips.fixList.reason.courseFormGuardianMissing",
+  training_mark_invalid: "trips.fixList.reason.trainingMarkInvalid",
+  certification_missing: "trips.fixList.reason.certificationMissing",
+  certification_pending: "trips.fixList.reason.certificationPending",
+  certification_self_declared: "trips.fixList.reason.certificationSelfDeclared",
+  certification_insufficient: "trips.fixList.reason.certificationInsufficient",
+  certification_in_training: "trips.fixList.reason.certificationInTraining",
+  certification_not_yet: "trips.fixList.reason.certificationNotYet",
+  specialty_missing: "trips.fixList.reason.specialtyMissing",
+  specialty_pending: "trips.fixList.reason.specialtyPending",
+  specialty_import_unconfirmed: "trips.fixList.reason.specialtyImportUnconfirmed",
+  nitrox_missing: "trips.fixList.reason.nitroxMissing",
+  nitrox_pending: "trips.fixList.reason.nitroxPending",
+  nitrox_self_declared: "trips.fixList.reason.nitroxSelfDeclared",
+  under_minimum_age: "trips.fixList.reason.underMinimumAge",
+  payment_due: "trips.fixList.reason.paymentDue",
+  payment_refunded: "trips.fixList.reason.paymentRefunded",
+  readiness_unavailable: "trips.fixList.reason.readinessUnavailable",
+  earlier_refusal: "trips.fixList.reason.earlierRefusal",
+  earlier_referral: "trips.fixList.reason.earlierReferral",
+  waiver_unsigned: "trips.fixList.reason.waiverUnsigned",
+  payment_unpaid: "trips.fixList.reason.paymentUnpaid",
+  contact_missing: "trips.fixList.reason.contactMissing",
+  depth: "trips.fixList.reason.depth",
+  drysuit: "trips.fixList.reason.drysuit",
+  fit_needed: "trips.fixList.reason.fitNeeded",
+  recency: "trips.fixList.reason.recency",
+  re_entry_ask: "trips.fixList.reason.reEntryAsk",
+  help_requested: "trips.fixList.reason.helpRequested",
+  more_holds: "trips.fixList.reason.moreHolds",
+};
 
 type Seat = {
   entry: RosterEntry;
@@ -407,7 +445,7 @@ export function guestFixRows(
     // Opened for signing, but no email or text could carry it: say so, not "sent".
     if (reason === "waiver_pending" && seat && !seat.reachable)
       return t("trips.fixList.reason.waiverNothingSent");
-    return t(reasonKey(reason));
+    return t(REASON_KEYS[reason]);
   };
 
   /** Every reason the guest has, worst first, each said once. */
