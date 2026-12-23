@@ -268,11 +268,11 @@ async function readPartySplit(
   const split = splitPartyPayment(
     input.amountCents,
     inOrder.map((seat) => {
-      const payment = payments.get(seat.id) ?? null;
+      const payment = payments.get(seat.id);
       return {
         bookingId: seat.id,
         owedCents: facts.get(seat.id)?.balanceOwedCents ?? null,
-        handMarkRefused: payment !== null && payment.provider !== null && !addsToHeldMoney(payment),
+        handMarkRefused: payment != null && payment.provider !== null && !addsToHeldMoney(payment),
       };
     }),
   );

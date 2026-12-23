@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { addPartySeat, createBooking } from "@/db/bookings/bookings";
 import { createOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { fakeInvoicing } from "@/db/money/orders.test-support";
-import { getBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { advanceClock } from "@/test/clock";
@@ -15,7 +15,7 @@ import { markPartyPaid, previewPartyPayment } from "./payment-marks";
 const ctx = fileScopedShopContext();
 const FARE = 12_000;
 
-it("still takes a party's payment when one of them already paid cash for a rental at the counter", async () => {
+async function aPartyOfTwo() {
   const { db, shop } = ctx;
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
     (t) => t.title === "Two-Tank Reef — Christ of the Abyss",
@@ -39,6 +39,11 @@ it("still takes a party's payment when one of them already paid cash for a renta
     seatName: "Ada Quinn",
   });
   if (!friend.ok) throw new Error("friend refused");
+  return { db, shop, trip, lead };
+}
+
+it("still takes a party's payment when one of them already paid cash for a rental at the counter", async () => {
+  const { db, shop, trip, lead } = await aPartyOfTwo();
   const [leadSeat] = await db.select().from(bookings).where(eq(bookings.id, lead.bookingId));
   if (!leadSeat) throw new Error("lead missing");
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
@@ -86,4 +91,25 @@ it("still takes a party's payment when one of them already paid cash for a renta
     amountCents: FARE + 1_500,
     manualHeldCents: FARE,
   });
+});
+
+it.each([
+  ["takes the whole fare for a seat marked back to unpaid", null, "split"],
+  ["refuses the party when a seat's trip credit was returned", "trip_credit_returned", "refused"],
+] as const)("%s", async (_name, provider, kind) => {
+  const { db, shop, trip, lead } = await aPartyOfTwo();
+  await setBookingPayment(db, {
+    shopId: shop.id,
+    bookingId: lead.bookingId,
+    status: "unpaid",
+    currency: "usd",
+    provider,
+  });
+  const preview = await previewPartyPayment(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    leadBookingId: lead.bookingId,
+    amountCents: 2 * FARE,
+  });
+  expect(preview.kind).toBe(kind);
 });
