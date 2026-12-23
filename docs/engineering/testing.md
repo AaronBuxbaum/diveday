@@ -827,6 +827,13 @@ suite uses it; seeding, money transitions, constraint failures and concurrency t
 fresh databases. The shared transaction opener rejects readiness immediately when BEGIN fails,
 retains the original cause, and waits for rollback before another case starts.
 
+Both take `committedBeforeTests`, which writes rows into the file's database once, before the first
+test: one minted demo shop or one issued preview that every case then reads or changes inside its
+own rolled-back transaction (`reap-demos-cascade.test.ts`, `demo.preview.test.ts`). A case about the
+mint itself still mints its own. A file whose cases need a demo to have been entered and are not
+about minting one fakes `mintDemoShop` to hand back the seeded shop
+(`demo.instrumentation.test.ts`).
+
 ### When a db-backed test suddenly takes twelve times as long
 
 `seededTestDb()` falls back to `initdb + migrate + seed` — about **8.5 seconds per test**, against a

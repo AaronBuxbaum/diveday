@@ -226,6 +226,7 @@ export function fileScopedShopContext(
      * transaction.
      */
     realShop?: boolean;
+    committedBeforeTests?: (db: AppDb) => Promise<void>;
   } = {},
 ) {
   let shop: Awaited<ReturnType<typeof getShopBySlug>>;
@@ -237,6 +238,7 @@ export function fileScopedShopContext(
         await closePglite(pgliteOf(db));
         throw new Error('seeded demo shop "blue-mantis" missing');
       }
+      await options.committedBeforeTests?.(db);
       return db;
     },
     options.realShop
@@ -281,8 +283,16 @@ export function theFileContext(): FileContext {
 }
 
 /** Empty counterpart for read-only projections, never transaction/locking subjects. */
-export function fileScopedEmptyContext() {
-  return registerFileContext(fileScopedDbContext(unseededTestDbWithoutTeardown));
+export function fileScopedEmptyContext(
+  options: { committedBeforeTests?: (db: AppDb) => Promise<void> } = {},
+) {
+  return registerFileContext(
+    fileScopedDbContext(async () => {
+      const db = await unseededTestDbWithoutTeardown();
+      await options.committedBeforeTests?.(db);
+      return db;
+    }),
+  );
 }
 
 function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb) => Promise<void>) {
