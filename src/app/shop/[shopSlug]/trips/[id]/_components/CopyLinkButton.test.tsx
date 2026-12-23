@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { rendersFlush } from "@/test/button-flush";
+import { instance } from "@/test/narrow";
 import { CopyLinkButton } from "./CopyLinkButton";
 
 afterEach(cleanup);
@@ -37,7 +38,9 @@ it("shows the link, selected, when the clipboard refuses", async () => {
   render(<CopyLinkButton path="/s/blue-mantis/trips/t1" {...labels} />);
   fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
   const field = await screen.findByRole("textbox", { name: "Copy failed" });
-  expect((field as HTMLInputElement).value).toBe("http://localhost:3000/s/blue-mantis/trips/t1");
+  expect(instance(field, HTMLInputElement).value).toBe(
+    "http://localhost:3000/s/blue-mantis/trips/t1",
+  );
   // Focus is set in a passive effect after the field commits, so wait for it.
   await waitFor(() => expect(document.activeElement).toBe(field));
 });

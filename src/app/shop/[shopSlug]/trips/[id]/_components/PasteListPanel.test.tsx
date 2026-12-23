@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { router } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import type { PasteListState } from "../paste-list-actions";
 import { PasteListPanel, withoutAddBand } from "./PasteListPanel";
@@ -87,7 +89,10 @@ describe("PasteListPanel", () => {
       screen.getByText("Everyone with an email or phone gets their ready link by email or text."),
     ).toBeTruthy();
     expect(screen.getByText("Phone left off: it isn’t a number")).toBeTruthy();
-    const who = screen.getByRole("combobox", { name: "Who Ana López is" }) as HTMLSelectElement;
+    const who = instance(
+      screen.getByRole("combobox", { name: "Who Ana López is" }),
+      HTMLSelectElement,
+    );
     expect(who.value).toBe(ON_FILE);
     expect(
       screen.getByRole("option", { name: "Ana López, on file (ana@example.com)" }),
@@ -117,11 +122,12 @@ describe("PasteListPanel", () => {
     const file = new File(["Name,Email\nAna López,ana@example.com"], "trip.csv", {
       type: "text/csv",
     });
-    const input = screen.getByLabelText("Choose a CSV file") as HTMLInputElement;
+    const input = instance(screen.getByLabelText("Choose a CSV file"), HTMLInputElement);
     await userEvent.upload(input, file);
     await waitFor(() =>
       expect(
-        (screen.getByLabelText("Names, emails, and phone numbers") as HTMLTextAreaElement).value,
+        instance(screen.getByLabelText("Names, emails, and phone numbers"), HTMLTextAreaElement)
+          .value,
       ).toContain("Ana López"),
     );
   });

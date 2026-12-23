@@ -4,20 +4,12 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
-import { seatWaiverStanding } from "@/lib/waivers/waivers";
-import { aReadinessRow } from "@/test/readiness-row";
 import { aRosterEntry } from "@/test/roster";
+import { aSeatReadiness } from "@/test/seat-readiness";
 import { renderStaff } from "@/test/staff-intl";
-import { aWaiverRecord } from "@/test/waiver-record";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
-import { rosterSeatWaiver, waiverControls } from "./roster-model";
-import type {
-  NitroxByBooking,
-  ReadinessByBooking,
-  RentalFitByBooking,
-  RosterEntry,
-  WaiverByBooking,
-} from "./types";
+import { waiversOf } from "./roster.test-support";
+import { waiverControls } from "./roster-model";
 
 afterEach(cleanup);
 
@@ -62,16 +54,11 @@ const seat = aRosterEntry({
   },
 });
 
-function contextFor(status: "ready" | "blocked"): RosterRowContext {
-  const readinessRow = aReadinessRow({
-    readiness: {
-      status,
-      blockers: status === "blocked" ? [{ code: "certification_missing", params: undefined }] : [],
-    },
-    paymentStatus: "paid",
-    paymentProvider: null,
-    advisories: [],
-  });
+const READY = [] as const;
+const BLOCKED = ["certification_missing"] as const;
+
+function contextFor(...seatFacts: Parameters<typeof aSeatReadiness>): RosterRowContext {
+  const readinessByBooking = new Map([["b-1", aSeatReadiness(...seatFacts)]]);
   return {
     t,
     trip: {
@@ -90,14 +77,14 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
     },
     rows: {
       roster: [seat],
-      readinessByBooking: new Map([["b-1", readinessRow]]),
-      waiverByBooking: new Map() as WaiverByBooking,
+      readinessByBooking,
+      waiverByBooking: waiversOf(readinessByBooking),
       textableBookings: new Set<string>(),
       helpRequestByBooking: new Map(),
       openOrderByBooking: new Map(),
       nextReminderAtByBooking: new Map(),
-      rentalFitByBooking: new Map() as RentalFitByBooking,
-      nitroxByBooking: new Map() as NitroxByBooking,
+      rentalFitByBooking: new Map(),
+      nitroxByBooking: new Map(),
       notesByBooking: new Map(),
     },
     actions: {
@@ -125,19 +112,12 @@ function contextFor(status: "ready" | "blocked"): RosterRowContext {
 
 describe("RosterRow", () => {
   it("lets staff record cash returned after the online part of a mixed payment was refunded", () => {
-    const context = contextFor("blocked");
+    const context = contextFor(BLOCKED, {
+      paymentStatus: "partly_refunded",
+      paymentProvider: "mixed",
+    });
     context.trip.mayWriteOffPayment = true;
     context.trip.requiresPayment = true;
-    context.rows.readinessByBooking = new Map([
-      [
-        "b-1",
-        {
-          ...context.rows.readinessByBooking.get("b-1"),
-          paymentStatus: "partly_refunded",
-          paymentProvider: "mixed",
-        },
-      ],
-    ]) as ReadinessByBooking;
     context.rows.paymentMarksByBooking = new Map([
       [
         "b-1",
@@ -166,11 +146,8 @@ describe("RosterRow", () => {
   });
 
   it("tells staff a deposit's amount was never recorded instead of naming the whole price", () => {
-    const context = contextFor("ready");
+    const context = contextFor(READY, { paymentStatus: "deposit_paid" });
     context.trip.requiresPayment = true;
-    context.rows.readinessByBooking = new Map([
-      ["b-1", { ...context.rows.readinessByBooking.get("b-1"), paymentStatus: "deposit_paid" }],
-    ]) as ReadinessByBooking;
     context.rows.paymentMarksByBooking = new Map([
       [
         "b-1",
@@ -200,7 +177,7 @@ describe("RosterRow", () => {
   it("draws one seat as a deep-linkable list item under its diver's name", () => {
     const { container } = renderStaff(
       <ul>
-        <RosterRow entry={seat} settled={false} context={contextFor("blocked")} />
+        <RosterRow entry={seat} settled={false} context={contextFor(BLOCKED)} />
       </ul>,
     );
     expect(container.querySelector("li#booking-b-1")).not.toBeNull();
@@ -210,7 +187,7 @@ describe("RosterRow", () => {
   it("wears the drawn mark when filed under a settled group", () => {
     const { container } = renderStaff(
       <ul>
-        <RosterRow entry={seat} settled context={contextFor("ready")} />
+        <RosterRow entry={seat} settled context={contextFor()} />
       </ul>,
     );
     expect(container.querySelector("#booking-b-1 summary svg")).not.toBeNull();
@@ -226,7 +203,7 @@ describe("RosterRow", () => {
         <RosterRow
           entry={seat}
           settled={false}
-          context={{ ...contextFor("blocked"), record: true }}
+          context={{ ...contextFor(BLOCKED), record: true }}
         />
       </ul>,
     );
@@ -237,7 +214,7 @@ describe("RosterRow", () => {
   it("outside the record, still says Blocked", () => {
     renderStaff(
       <ul>
-        <RosterRow entry={seat} settled={false} context={contextFor("blocked")} />
+        <RosterRow entry={seat} settled={false} context={contextFor(BLOCKED)} />
       </ul>,
     );
     expect(screen.getAllByText("Blocked").length).toBeGreaterThan(0);
@@ -250,7 +227,7 @@ describe("RosterRow", () => {
  */
 describe("RosterRow learning materials", () => {
   function courseContext(over: { open?: boolean } = {}): RosterRowContext {
-    const base = contextFor("ready");
+    const base = contextFor();
     return {
       ...base,
       trip: { ...base.trip, courseHasMaterials: true, courseMaterialsOpen: over.open ?? true },
@@ -263,7 +240,7 @@ describe("RosterRow learning materials", () => {
   }
   const withTick = (at: Date | null) => ({
     ...seat,
-    booking: { ...seat.booking, courseMaterialsDoneAt: at } as RosterEntry["booking"],
+    booking: { ...seat.booking, courseMaterialsDoneAt: at },
   });
   const doneField = (container: HTMLElement) =>
     container.querySelector<HTMLInputElement>('#booking-b-1 input[name="done"]')?.value;
@@ -366,7 +343,7 @@ describe("RosterRow learning materials", () => {
   });
 
   it("draws nothing for a course with no materials", () => {
-    const base = contextFor("ready");
+    const base = contextFor();
     const { container } = renderStaff(
       <ul>
         <RosterRow entry={withTick(null)} settled={false} context={base} />
@@ -388,14 +365,7 @@ describe("RosterRow party payment", () => {
   });
 
   function partyContext(options: { friendOwes?: number | null; friendProvider?: string | null }) {
-    const context = contextFor("ready");
-    const row = (provider: string | null) =>
-      aReadinessRow({
-        readiness: { status: "ready", blockers: [] },
-        paymentStatus: "unpaid",
-        paymentProvider: provider,
-        advisories: [],
-      });
+    const context = contextFor();
     const marks = (owed: number | null) => ({
       shopCurrency: "usd",
       balanceOwedCents: owed,
@@ -405,10 +375,17 @@ describe("RosterRow party payment", () => {
     });
     context.trip.requiresPayment = true;
     context.rows.roster = [seat, friend];
+    const friendRow = options.friendProvider
+      ? aSeatReadiness(READY, {
+          paymentStatus: "deposit_paid",
+          paymentProvider: options.friendProvider,
+        })
+      : aSeatReadiness(options.friendOwes === null ? READY : ["payment_due"]);
     context.rows.readinessByBooking = new Map([
-      ["b-1", row(null)],
-      ["b-2", row(options.friendProvider ?? null)],
+      ["b-1", aSeatReadiness(["payment_due"])],
+      ["b-2", friendRow],
     ]);
+    context.rows.waiverByBooking = waiversOf(context.rows.readinessByBooking);
     context.rows.paymentMarksByBooking = new Map([
       ["b-1", marks(12_000)],
       ["b-2", marks(options.friendOwes === undefined ? 12_000 : options.friendOwes)],
@@ -459,32 +436,7 @@ describe("RosterRow party payment", () => {
 
 describe("blockers and information", () => {
   it("preserves the send outcome when revalidation changes the waiver reason to pending", () => {
-    const waiverContext = (code: "waiver_not_sent" | "waiver_pending") => {
-      const context = contextFor("blocked");
-      const existing = context.rows.readinessByBooking.get("b-1");
-      if (!existing) throw new Error("missing readiness fixture");
-      const release = code === "waiver_pending" ? aWaiverRecord({ status: "pending" }) : null;
-      context.rows.readinessByBooking = new Map([
-        [
-          "b-1",
-          {
-            ...existing,
-            readiness: { ...existing.readiness, blockers: [{ code }] },
-            seatWaiver: rosterSeatWaiver(undefined, release),
-          },
-        ],
-      ]);
-      if (code === "waiver_pending")
-        context.rows.waiverByBooking = new Map([
-          [
-            "b-1",
-            {
-              waiver: { status: "pending" },
-            },
-          ],
-        ]) as WaiverByBooking;
-      return context;
-    };
+    const waiverContext = (code: "waiver_not_sent" | "waiver_pending") => contextFor([code]);
     const { rerender } = renderStaff(
       <RosterRow entry={seat} settled={false} context={waiverContext("waiver_not_sent")} />,
     );
@@ -494,33 +446,11 @@ describe("blockers and information", () => {
     expect(screen.getByRole("button", { name: "Copy link" })).toBeVisible();
   });
   it("says nothing could be sent when a waiver is open and no email or text reaches them", () => {
-    const context = contextFor("blocked");
-    const existing = context.rows.readinessByBooking.get("b-1");
-    if (!existing) throw new Error("missing readiness fixture");
-    const openRelease = aWaiverRecord({ status: "pending" });
-    context.rows.readinessByBooking = new Map([
-      [
-        "b-1",
-        {
-          ...existing,
-          readiness: { ...existing.readiness, blockers: [{ code: "waiver_pending" }] },
-          seatWaiver: seatWaiverStanding({
-            effective: openRelease,
-            own: openRelease,
-            releaseLapse: null,
-            guardianMissing: false,
-            ownLapsed: false,
-          }),
-        },
-      ],
-    ]);
+    const context = contextFor(["waiver_pending"]);
     const unreachable = {
       ...seat,
       person: { ...seat.person, email: null, phone: null },
     };
-    context.rows.waiverByBooking = new Map([
-      ["b-1", { waiver: { status: "pending" } }],
-    ]) as WaiverByBooking;
     renderStaff(<RosterRow entry={unreachable} settled={false} context={context} />);
     expect(screen.getByText(t("trips.roster.waiverNothingSent"))).toBeVisible();
     // Its control sends (and so hands over the link to copy); it never says "sent".
@@ -532,21 +462,7 @@ describe("blockers and information", () => {
     expect(screen.getByText(t("trips.roster.waiverSent"))).toBeVisible();
   });
   it("offers a solo seat nobody can reach the counter QR, and a reachable one none (issue 3984)", () => {
-    const unsent = () => {
-      const context = contextFor("blocked");
-      const existing = context.rows.readinessByBooking.get("b-1");
-      if (!existing) throw new Error("missing readiness fixture");
-      context.rows.readinessByBooking = new Map([
-        [
-          "b-1",
-          {
-            ...existing,
-            readiness: { ...existing.readiness, blockers: [{ code: "waiver_not_sent" }] },
-          },
-        ],
-      ]);
-      return context;
-    };
+    const unsent = () => contextFor(["waiver_not_sent"]);
     const unreachable = {
       ...seat,
       person: { ...seat.person, email: null, phone: null },
@@ -560,47 +476,14 @@ describe("blockers and information", () => {
     cleanup();
     // Referred at the counter: the way back to the queue, where the desk
     // prints the physician form, stays.
-    const referred = unsent();
-    const existing = referred.rows.readinessByBooking.get("b-1");
-    if (!existing) throw new Error("missing readiness fixture");
-    const referral = aWaiverRecord({
-      status: "medical_review",
-      completedAt: new Date("2026-08-28T10:00:00Z"),
-    });
-    referred.rows.readinessByBooking = new Map([
-      [
-        "b-1",
-        {
-          ...existing,
-          readiness: { ...existing.readiness, blockers: [{ code: "medical_review" }] },
-          seatWaiver: rosterSeatWaiver(undefined, referral),
-        },
-      ],
-    ]);
-    referred.rows.waiverByBooking = new Map([
-      [
-        "b-1",
-        { waiver: { status: "medical_review", completedAt: new Date("2026-08-28T10:00:00Z") } },
-      ],
-    ]) as WaiverByBooking;
+    const referred = contextFor(["medical_review"]);
     renderStaff(<RosterRow entry={unreachable} settled={false} context={referred} />);
     expect(
       screen.getByRole("link", { name: t("trips.partyWaiverQueue.counter") }).getAttribute("href"),
     ).toMatch(/\/party\/b-1\/waivers$/);
   });
   it("offers the counter QR to a number no text can reach, and none to one it can (issue 4039)", () => {
-    const context = contextFor("blocked");
-    const existing = context.rows.readinessByBooking.get("b-1");
-    if (!existing) throw new Error("missing readiness fixture");
-    context.rows.readinessByBooking = new Map([
-      [
-        "b-1",
-        {
-          ...existing,
-          readiness: { ...existing.readiness, blockers: [{ code: "waiver_not_sent" }] },
-        },
-      ],
-    ]);
+    const context = contextFor(["waiver_not_sent"]);
     const phoneOnly = {
       ...seat,
       person: {
@@ -622,7 +505,7 @@ describe("blockers and information", () => {
   it("keeps a certification remedy beside the blocker outside the guest-details fold", () => {
     const { container } = renderStaff(
       <ul>
-        <RosterRow entry={seat} settled={false} context={contextFor("blocked")} />
+        <RosterRow entry={seat} settled={false} context={contextFor(BLOCKED)} />
       </ul>,
     );
     const remedy = screen.getByRole("link", { name: t("trips.roster.reviewCertificationsLink") });
@@ -632,10 +515,7 @@ describe("blockers and information", () => {
     expect(screen.getByText(t("trips.roster.cannotBoard"))).toBeInTheDocument();
   });
   it("does not call missing optional contact information a boarding blocker", () => {
-    const context = contextFor("ready");
-    context.rows.waiverByBooking = new Map([
-      ["b-1", { waiver: { status: "completed", completedAt: new Date("2026-08-28T10:00:00Z") } }],
-    ]) as WaiverByBooking;
+    const context = contextFor();
     const contactMissing = {
       ...seat,
       person: { ...seat.person, emergencyContactName: null, emergencyContactPhone: null },
@@ -654,7 +534,7 @@ describe("blockers and information", () => {
 
 describe("compact arrivals (issue 3141)", () => {
   it("keeps an actual late-arrival line and the desk's tap outside the details", () => {
-    const context = contextFor("ready");
+    const context = contextFor();
     context.arrival = {
       controls: new Map([
         [

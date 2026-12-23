@@ -11,11 +11,12 @@ afterEach(cleanup);
  * `rowReasonList`'s whole input is one seat fact and the lines `rowReasonLines`
  * wrote, so it is built here as a literal: no seat, no chain.
  */
+const arrival: RosterArrival = { controls: new Map(), below: new Map(), boarded: new Set() };
 const lines: RowReasonListInput["reasonLines"] = [
   { key: "certification", text: "No certification on file", tone: "danger" },
   { key: "payment", text: "Not paid", tone: "warning" },
   { key: "recency", text: "Last dived over two years ago", tone: "warning" },
-] as RowReasonListInput["reasonLines"];
+];
 
 describe("rowReasonList, from one literal input", () => {
   it("says every line under the name off the desk", () => {
@@ -38,7 +39,7 @@ describe("rowReasonList, from one literal input", () => {
    */
   it("keeps payment and recency off the open row at the desk", () => {
     const { reasonList, deskPrivateLines } = rowReasonList({
-      arrival: {} as RosterArrival,
+      arrival,
       reasonLines: lines,
     });
     render(reasonList);

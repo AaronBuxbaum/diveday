@@ -1,5 +1,4 @@
 import { and, asc, eq, gt } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-next-server";
 import { trips, tripsWithDeleted } from "@/db/schema";
@@ -8,29 +7,14 @@ import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { onlyDrawn } from "@/test/element-of";
+import { type Element, everyElement } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { ManageTripPageBody } from "../page-body";
 import { TripRosterContent, type TripRosterContentContext } from "./TripRosterContent";
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-type Props = Record<string, unknown> & { children?: unknown };
-type Element = ReactElement<Props>;
-
-function everyElement(node: unknown, found: Element[] = []): Element[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) everyElement(child, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as Element;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
-  }
-  return found;
-}
 
 function named(node: unknown, name: string): Element[] {
   return everyElement(node).filter(
@@ -70,11 +54,7 @@ async function rosterContext(tripId: string): Promise<TripRosterContentContext> 
     params: { shopSlug: shop.slug, id: tripId },
     searchParams: { phase: "filling" },
   });
-  const rosters = everyElement(page).filter((element) => element.type === TripRosterContent);
-  expect(rosters).toHaveLength(1);
-  const context = rosters[0]?.props.context as TripRosterContentContext | undefined;
-  if (!context) throw new Error("the trip page drew no roster");
-  return context;
+  return onlyDrawn(page, TripRosterContent).props.context;
 }
 
 function fillCards(context: TripRosterContentContext): Element[] {
@@ -85,11 +65,11 @@ describe("the roster's unmet-demand panel", () => {
   it("balances its heading", async () => {
     const context = await rosterContext(await tripDaysAway());
     const t = staffTranslator(context.locale);
-    const demanded = {
+    const demanded: TripRosterContentContext = {
       ...context,
       soldElsewhere: false,
-      guests: { ...context.guests, demand: { unmetSeats: 3 } },
-    } as TripRosterContentContext;
+      guests: { ...context.guests, demand: { unmetSeats: 3, waitlistThreshold: 3 } },
+    };
     const headings = everyElement(TripRosterContent({ context: demanded })).filter(
       (element) =>
         element.type === "h2" && element.props.children === t("trips.guests.demandHeading"),

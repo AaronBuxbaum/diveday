@@ -2,9 +2,12 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { ReadinessRow } from "@/test/readiness-row";
+import { aBooking } from "@/test/roster";
+import { aRefusedRelease, aSeatReadiness } from "@/test/seat-readiness";
+import { entry, renderRoster, seatFacts } from "./roster.test-support";
 import { rowOutstanding } from "./roster-row-outstanding";
-import { entry, readinessRow, renderRoster, seatFacts, signedWaiver } from "./roster-test-fixtures";
-import type { ReadinessByBooking, WaiverByBooking } from "./types";
 
 afterEach(cleanup);
 
@@ -18,17 +21,14 @@ describe("unused package dives on the payment control", () => {
     options: { held?: boolean; dives?: number } = {},
   ) => {
     const seat = entry("k", "Rosa Regular");
+    const blockers: ReadinessBlockerCode[] = paymentStatus === "unpaid" ? ["payment_due"] : [];
     if (options.held) {
-      (seat.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-        "2026-10-01T12:00:00Z",
-      );
+      blockers.push("identity_unconfirmed");
+      seat.booking.identityUnconfirmedAt = new Date("2026-10-01T12:00:00Z");
     }
     return renderRoster({
       roster: [seat],
-      readiness: new Map([
-        ["k", { ...readinessRow("ready"), paymentStatus }],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["k", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["k", aSeatReadiness(blockers)]]),
       requiresPayment: true,
       packageDivesByBooking: new Map(options.dives === 0 ? [] : [["k", options.dives ?? 4]]),
     });
@@ -73,28 +73,24 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
     deskPrivateLines: [],
     textable: false,
   };
-  const signed = new Map([["o", signedWaiver]]) as WaiverByBooking;
 
   it("has no work for a ready seat on a trip that takes no payment", () => {
     const seat = seatFacts(entry("o", "Rene Marsh"), {
-      readiness: new Map([["o", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: signed,
+      readiness: new Map([["o", aSeatReadiness()]]),
     });
     expect(rowOutstanding({ ...seat, ...drawn }).hasWork).toBe(false);
   });
 
   it("keeps the party waiver entry on a fully signed seat", () => {
     const seat = seatFacts(entry("o", "Rene Marsh"), {
-      readiness: new Map([["o", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: signed,
+      readiness: new Map([["o", aSeatReadiness()]]),
     });
     expect(rowOutstanding({ ...seat, ...drawn, partyLeadId: "lead" }).hasWork).toBe(true);
   });
 
   it("has work once the trip takes payment, so the control stays put either way", () => {
     const seat = seatFacts(entry("o", "Rene Marsh"), {
-      readiness: new Map([["o", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: signed,
+      readiness: new Map([["o", aSeatReadiness()]]),
       requiresPayment: true,
     });
     expect(rowOutstanding({ ...seat, ...drawn }).hasWork).toBe(true);
@@ -102,50 +98,49 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
 
   it("has work when the desk set a line aside", () => {
     const seat = seatFacts(entry("o", "Rene Marsh"), {
-      readiness: new Map([["o", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: signed,
+      readiness: new Map([["o", aSeatReadiness()]]),
     });
-    const deskPrivateLines = [{ key: "recency", text: "Last dived long ago", tone: "warning" }];
-    expect(
-      rowOutstanding({ ...seat, ...drawn, deskPrivateLines } as Parameters<
-        typeof rowOutstanding
-      >[0]).hasWork,
-    ).toBe(true);
+    const deskPrivateLines: Parameters<typeof rowOutstanding>[0]["deskPrivateLines"] = [
+      { key: "recency", text: "Last dived long ago", tone: "warning" },
+    ];
+    expect(rowOutstanding({ ...seat, ...drawn, deskPrivateLines }).hasWork).toBe(true);
   });
 });
 
 describe("a seat a physician refused", () => {
-  const refused = (refusalRetired: boolean, participantType: "diver" | "rider" = "diver") =>
+  const seatOf = (readiness: ReadinessRow, participantType: "diver" | "rider" = "diver") =>
     renderRoster({
       roster: [entry("r", "Rae Quill", { participantType })],
-      readiness: new Map([
-        [
-          "r",
-          {
-            ...readinessRow("blocked", [{ code: "medical_not_cleared", params: undefined }]),
-            seatWaiver: {
-              standing: "medical_not_cleared",
-              control: refusalRetired ? "none" : "medical_not_cleared",
-              refusalRetired,
-            },
-          },
-        ],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", readiness]]),
     });
 
   it("offers any staffer the paper form, which clears the diver", () => {
-    refused(false);
+    seatOf(aSeatReadiness(["medical_not_cleared"]));
     expect(screen.getByRole("button", { name: "Mark signed on paper" })).toBeVisible();
   });
 
   it("offers it once, beside the fresh link, after the refusal is retired", () => {
-    refused(true);
+    seatOf(
+      aSeatReadiness(["medical_not_cleared"], {
+        waiver: aRefusedRelease({ supersededAt: new Date("2026-08-23T15:00:00Z") }),
+        bookingWaiver: null,
+      }),
+    );
     expect(screen.getAllByRole("button", { name: "Mark signed on paper" })).toHaveLength(1);
   });
 
   it("leaves it off a rider's seat, which boards on the release alone", () => {
-    refused(false, "rider");
+    const readiness = aSeatReadiness([], {
+      booking: aBooking({ participantType: "rider" }),
+      waiver: aRefusedRelease(),
+      riderMedicalHold: {
+        kind: "not_cleared",
+        at: new Date("2026-08-22T15:00:00Z"),
+        evaluatedOn: "2026-08-21",
+      },
+    });
+    expect(readiness.seatWaiver.standing).toBe("medical_not_cleared");
+    seatOf(readiness, "rider");
     expect(screen.queryByRole("button", { name: "Mark signed on paper" })).toBeNull();
   });
 });

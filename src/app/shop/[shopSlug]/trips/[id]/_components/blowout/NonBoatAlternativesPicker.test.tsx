@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { NonBoatAlternativesPicker } from "./NonBoatAlternativesPicker";
 
@@ -22,7 +24,7 @@ describe("non-boat alternative selection", () => {
     const { container } = renderStaff(<NonBoatAlternativesPicker options={options} />);
     fireEvent.click(screen.getByText(copy.title));
     const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes.every((box) => !(box as HTMLInputElement).checked)).toBe(true);
+    expect(checkboxes.every((box) => !instance(box, HTMLInputElement).checked)).toBe(true);
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
     fireEvent.click(checkboxes[2]);

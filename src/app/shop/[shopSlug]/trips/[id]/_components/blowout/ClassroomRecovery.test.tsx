@@ -49,41 +49,82 @@ it("identifies classroom capacity by its full Field accessible name", () => {
   expect(capacity).toHaveAttribute("max", "500");
 });
 
+const CALLED_AT = new Date("2099-07-20T18:00:00Z");
+
 function preparedOffer() {
   const startsAt = new Date("2099-07-22T09:00:00Z");
   const endsAt = new Date("2099-07-22T10:00:00Z");
-  // Only the read projection consumed by this component; no domain records are written.
-  const page = {
+  const page: Parameters<typeof ClassroomRecovery>[0]["page"] = {
     classroomCoordinators: [],
     classroomActivities: [
       {
         id: "classroom-id",
+        shopId: "shop-1",
+        blowoutId: "blowout-1",
         title: "Photography ashore",
         startsAt,
         endsAt,
         location: "Shop classroom",
         capacity: 8,
         confirmed: 0,
+        coordinatorPersonId: "staff-1",
         coordinatorName: "Dana",
+        createdByPersonId: "staff-1",
+        arrangementsConfirmedByPersonId: "staff-1",
+        arrangementsConfirmedAt: CALLED_AT,
         status: "scheduled",
         revision: 0,
+        createdAt: CALLED_AT,
+        deletedAt: null,
         conflicts: [],
         participants: [],
         offers: [
           {
+            id: "offer-1",
+            shopId: "shop-1",
+            activityId: "classroom-id",
             blowoutDiverId: "diver-id",
+            actorPersonId: "staff-1",
             snapshot: {
               title: "Photography ashore",
               startsAt: startsAt.toISOString(),
               endsAt: endsAt.toISOString(),
               location: "Shop classroom",
+              revision: 0,
             },
+            preparedAt: CALLED_AT,
           },
         ],
       },
     ],
-    blowout: { divers: [{ id: "diver-id", fullName: "Recovery Diver" }] },
-  } as unknown as React.ComponentProps<typeof ClassroomRecovery>["page"];
+    blowout: {
+      id: "blowout-1",
+      calledAt: CALLED_AT,
+      cause: "weather",
+      calledByName: "Dana",
+      divers: [
+        {
+          id: "diver-id",
+          bookingId: "booking-1",
+          personId: "person-1",
+          fullName: "Recovery Diver",
+          email: null,
+          phone: null,
+          messageStatus: "no_email",
+          notifiedAt: null,
+          textedAt: null,
+          paymentStatus: null,
+          offeredTrips: [],
+          rebooked: false,
+          recoveryEvents: [],
+          recoveryBookings: [],
+          recoveryActors: {},
+          replacementBookingId: null,
+          canRecordRecovery: false,
+        },
+      ],
+    },
+  };
   render(
     <ClassroomRecovery
       page={page}

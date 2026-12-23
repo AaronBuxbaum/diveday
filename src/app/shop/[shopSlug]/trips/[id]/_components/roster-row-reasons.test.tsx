@@ -4,18 +4,12 @@ import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { aSpecialtyCard } from "@/test/cards";
 import { aRentalFit } from "@/test/diver-profile";
-import { aReadinessRow, type ReadinessRow } from "@/test/readiness-row";
+import { instance } from "@/test/narrow";
+import type { ReadinessRow } from "@/test/readiness-row";
+import { aSeatReadiness } from "@/test/seat-readiness";
+import { entry, fixtures, renderRoster, seatFacts } from "./roster.test-support";
 import { rowReasonLines } from "./roster-row-reasons";
-import {
-  entry,
-  fixtures,
-  readinessRow,
-  renderRoster,
-  seatFacts,
-  signedRelease,
-  signedWaiver,
-} from "./roster-test-fixtures";
-import type { ReadinessByBooking, RentalFitByBooking, WaiverByBooking } from "./types";
+import type { RentalFitByBooking } from "./types";
 
 afterEach(cleanup);
 
@@ -41,15 +35,12 @@ describe("a diver in a drysuit with no drysuit card", () => {
     ]);
 
   const withCards = (cards: ReadinessRow["specialtyCertifications"]) =>
-    new Map([["d", aReadinessRow({ ...readinessRow("ready"), specialtyCertifications: cards })]]);
-
-  const waivers = new Map([["d", signedWaiver]]) as WaiverByBooking;
+    new Map([["d", aSeatReadiness([], { specialtyCertifications: cards })]]);
 
   it("names the gap, and says in the sentence that nothing is blocked", () => {
     renderRoster({
       roster: [diver],
       readiness: withCards([]),
-      waivers,
       rentalFit: drysuitFit(true),
     });
 
@@ -67,7 +58,6 @@ describe("a diver in a drysuit with no drysuit card", () => {
     renderRoster({
       roster: [diver],
       readiness: withCards([]),
-      waivers,
       rentalFit: drysuitFit(false, true),
     });
 
@@ -85,7 +75,6 @@ describe("a diver in a drysuit with no drysuit card", () => {
           reviewedByPersonId: "staff-1",
         }),
       ]),
-      waivers,
       rentalFit: drysuitFit(true),
     });
 
@@ -96,7 +85,6 @@ describe("a diver in a drysuit with no drysuit card", () => {
     renderRoster({
       roster: [diver],
       readiness: withCards([]),
-      waivers,
       rentalFit: drysuitFit(false),
     });
 
@@ -112,9 +100,10 @@ describe("the missing emergency contact line", () => {
   it("states the gap under the name and keeps the form behind the row", () => {
     renderRoster({
       ...fixtures,
-      roster: [entry("e", "Noor Haddad", { emergencyContactName: "", emergencyContactPhone: "" })],
-      readiness: new Map([["e", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["e", signedWaiver]]) as WaiverByBooking,
+      roster: [
+        entry("e", "Noor Haddad", { emergencyContactName: null, emergencyContactPhone: null }),
+      ],
+      readiness: new Map([["e", aSeatReadiness()]]),
     });
 
     expect(screen.getByText("Emergency contact · Not on file")).toBeVisible();
@@ -133,10 +122,8 @@ describe("the missing emergency contact line", () => {
  * that a previous waiver had a physician say no (with link)").
  */
 describe("an earlier physician refusal under a cleared release", () => {
-  const refusedRow = (status: "ready" | "blocked" = "ready") =>
-    aReadinessRow({
-      ...readinessRow(status),
-      ...signedRelease,
+  const refusedRow = (blockers: Parameters<typeof aSeatReadiness>[0] = []) =>
+    aSeatReadiness(blockers, {
       overriddenRefusal: {
         recordId: "w-refused",
         personId: "p-r",
@@ -147,8 +134,7 @@ describe("an earlier physician refusal under a cleared release", () => {
   it("reads the Ready seat as standing on its signed release", () => {
     const seat = seatFacts(entry("r", "Noor Haddad"), {
       ...fixtures,
-      readiness: new Map([["r", refusedRow()]]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", refusedRow()]]),
     });
     expect(seat.readiness?.status).toBe("ready");
     expect(seat.waiverStatus).toBe("signed");
@@ -158,14 +144,13 @@ describe("an earlier physician refusal under a cleared release", () => {
     renderRoster({
       ...fixtures,
       roster: [entry("r", "Noor Haddad")],
-      readiness: new Map([["r", refusedRow()]]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", refusedRow()]]),
     });
 
     const line = screen.getByText(/A physician did not clear this person on/);
     expect(line).toBeVisible();
     expect(line.textContent).toMatch(/Aug\s1, 2026 \(earlier waiver\)/);
-    const link = within(line.closest("li") as HTMLElement).getByRole("link", {
+    const link = within(instance(line.closest("li"), HTMLElement)).getByRole("link", {
       name: "View the physician’s decision",
     });
     expect(link).toHaveAttribute("href", "/shop/blue-mantis/divers/p-r/waivers/w-refused");
@@ -173,8 +158,7 @@ describe("an earlier physician refusal under a cleared release", () => {
 
   it("names the physician's evaluation day, not the day the answer was recorded", () => {
     const seat = seatFacts(entry("x", "Priya Sharma"), {
-      readiness: new Map([["x", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["x", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["x", aSeatReadiness()]]),
     });
     const { reasonLines } = rowReasonLines({
       ...seat,
@@ -196,14 +180,11 @@ describe("an earlier physician refusal under a cleared release", () => {
 
   it("says nothing on a held seat: the refusal is the matched person's history", () => {
     const held = entry("r", "Noor Haddad", { identityBookedAs: "Noor H." });
-    (held.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-      "2026-08-20T15:00:00Z",
-    );
+    held.booking.identityUnconfirmedAt = new Date("2026-08-20T15:00:00Z");
     renderRoster({
       ...fixtures,
       roster: [held],
-      readiness: new Map([["r", refusedRow("blocked")]]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", refusedRow(["identity_unconfirmed"])]]),
     });
     expect(screen.queryByText(/A physician did not clear this person on/)).toBeNull();
   });
@@ -214,10 +195,8 @@ describe("an earlier physician refusal under a cleared release", () => {
  * a link back** (amending H-20261007-after-physician-says-no).
  */
 describe("an unanswered referral under a cleared release", () => {
-  const referredRow = (status: "ready" | "blocked" = "ready") =>
-    aReadinessRow({
-      ...readinessRow(status),
-      ...signedRelease,
+  const referredRow = (blockers: Parameters<typeof aSeatReadiness>[0] = []) =>
+    aSeatReadiness(blockers, {
       overriddenReferralAt: new Date("2026-08-01T15:00:00Z"),
       overriddenReferral: {
         recordId: "w-referred",
@@ -230,8 +209,7 @@ describe("an unanswered referral under a cleared release", () => {
     renderRoster({
       ...fixtures,
       roster: [entry("r", "Noor Haddad")],
-      readiness: new Map([["r", referredRow()]]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", referredRow()]]),
     });
 
     // Ready, not blocked: the override stands.
@@ -243,7 +221,7 @@ describe("an unanswered referral under a cleared release", () => {
     const line = screen.getByText(/Referred to a physician on/);
     expect(line).toBeVisible();
     expect(line.textContent).toMatch(/Aug\s1; re-signed with no physician clearance on file/);
-    const link = within(line.closest("li") as HTMLElement).getByRole("link", {
+    const link = within(instance(line.closest("li"), HTMLElement)).getByRole("link", {
       name: "View the referral",
     });
     expect(link).toHaveAttribute("href", "/shop/blue-mantis/divers/p-r/waivers/w-referred");
@@ -251,14 +229,11 @@ describe("an unanswered referral under a cleared release", () => {
 
   it("says nothing on a held seat: the referral is the matched person's history", () => {
     const held = entry("r", "Noor Haddad", { identityBookedAs: "Noor H." });
-    (held.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-      "2026-08-20T15:00:00Z",
-    );
+    held.booking.identityUnconfirmedAt = new Date("2026-08-20T15:00:00Z");
     renderRoster({
       ...fixtures,
       roster: [held],
-      readiness: new Map([["r", referredRow("blocked")]]) as ReadinessByBooking,
-      waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["r", referredRow(["identity_unconfirmed"])]]),
     });
     expect(screen.queryByText(/Referred to a physician on/)).toBeNull();
   });
@@ -280,10 +255,7 @@ describe("rowReasonLines, from the seat's facts and six empty doors", () => {
 
   it("says a blocker as a danger line", () => {
     const seat = seatFacts(entry("x", "Asha Osei"), {
-      readiness: new Map([
-        ["x", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["x", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["x", aSeatReadiness(["certification_missing"])]]),
     });
     const { reasonLines } = rowReasonLines({ ...seat, ...notices });
     expect(reasonLines.length).toBeGreaterThan(0);
@@ -292,8 +264,7 @@ describe("rowReasonLines, from the seat's facts and six empty doors", () => {
 
   it("says nothing for a ready, paid, signed seat", () => {
     const seat = seatFacts(entry("x", "Rene Marsh"), {
-      readiness: new Map([["x", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map([["x", signedWaiver]]) as WaiverByBooking,
+      readiness: new Map([["x", aSeatReadiness()]]),
     });
     expect(rowReasonLines({ ...seat, ...notices }).reasonLines).toEqual([]);
   });
