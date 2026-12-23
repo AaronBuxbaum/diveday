@@ -24,9 +24,20 @@ function cronRequest(authorization?: string) {
   return new Request("http://localhost/api/cron/backup-export", { headers });
 }
 
-function dueShop(slug: string) {
+function dueShop(slug: string): BackupDueShop {
   return {
-    destination: { shopId: `shop-${slug}` } as BackupDueShop["destination"],
+    destination: {
+      shopId: `shop-${slug}`,
+      endpoint: "https://s3.example.com",
+      region: "auto",
+      bucket: "backups",
+      prefix: "",
+      accessKeyId: "AKIA_TEST",
+      secretAccessKeySealed: "sealed",
+      connectedAt: new Date("2026-06-01T12:00:00Z"),
+      verifiedAt: new Date("2026-06-01T12:00:00Z"),
+      updatedAt: new Date("2026-06-01T12:00:00Z"),
+    },
     shopSlug: slug,
     shopName: slug,
     shopLocale: "en-US",

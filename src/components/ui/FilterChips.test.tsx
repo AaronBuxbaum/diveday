@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computedStyle } from "@/test/browser-doubles";
 import { instance } from "@/test/narrow";
 import { FilterChips } from "./FilterChips";
 
@@ -145,11 +147,7 @@ describe("the current chip on a phone", () => {
     const original = window.getComputedStyle.bind(window);
     vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) =>
       isRow(el)
-        ? ({
-            direction,
-            paddingInlineStart: "16px",
-            paddingInlineEnd: "16px",
-          } as CSSStyleDeclaration)
+        ? computedStyle({ direction, paddingInlineStart: "16px", paddingInlineEnd: "16px" })
         : original(el, pseudo),
     );
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (

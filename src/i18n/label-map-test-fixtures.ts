@@ -1,3 +1,4 @@
+import { keysOf } from "@/test/keys";
 import type { DiverLocale } from "./settings";
 
 /** Everything one map's rows need to say, with the map's own code type erased. */
@@ -39,5 +40,5 @@ export function codeRows<Code extends string>(
  * type error here, not a row that silently goes unproven.
  */
 export function everyCodeOf<Code extends string>(present: Record<Code, true>): readonly Code[] {
-  return Object.keys(present) as Code[];
+  return keysOf(present);
 }

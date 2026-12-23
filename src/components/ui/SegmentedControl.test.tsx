@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { aResizeObserver } from "@/test/browser-doubles";
 import { instance } from "@/test/narrow";
 import { SegmentedControl } from "./SegmentedControl";
 import { SEGMENT_CORNER, segmentedGridTrackClass } from "./segmented";
@@ -208,16 +210,7 @@ describe("a track too narrow for one line", () => {
           : nav.style.width === "max-content"
             ? five.length * option
             : room;
-      return {
-        left: 0,
-        top: 0,
-        right: width,
-        bottom: 44,
-        x: 0,
-        y: 0,
-        width,
-        height: 44,
-      } as DOMRect;
+      return new DOMRect(0, 0, width, 44);
     };
     try {
       render(<SegmentedControl ariaLabel="Days" items={five} currentKey="Mon" />);
@@ -328,16 +321,16 @@ describe("the pill's measured box", () => {
     const originalDpr = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
     Element.prototype.getBoundingClientRect = function stubbed(this: Element) {
       const box = this.tagName === "NAV" ? NAV_BOX : OPTION_BOX;
-      return { ...box, right: 0, bottom: 0, x: box.left, y: box.top, toJSON: () => box } as DOMRect;
+      return new DOMRect(box.left, box.top, box.width, box.height);
     };
-    window.getComputedStyle = ((element: Element, pseudo?: string | null) => {
+    window.getComputedStyle = (element: Element, pseudo?: string | null) => {
       const style = originalStyle.call(window, element, pseudo);
       if (element.tagName !== "NAV") return style;
       for (const side of ["borderLeftWidth", "borderTopWidth"]) {
         Object.defineProperty(style, side, { configurable: true, value: `${trackBorder}px` });
       }
       return style;
-    }) as typeof window.getComputedStyle;
+    };
     const rounded = {
       configurable: true,
       get(this: Element) {
@@ -488,7 +481,7 @@ describe("the pill after layout settles", () => {
         this.tagName === "NAV"
           ? { left: 0, top: 0, width: 300, height: 52 }
           : { left: 10, top: 4, width, height: 44 };
-      return { ...box, right: 0, bottom: 0, x: box.left, y: box.top, toJSON: () => box } as DOMRect;
+      return new DOMRect(box.left, box.top, box.width, box.height);
     };
     try {
       render(<SegmentedControl ariaLabel="Trip" items={items} currentKey="guests" />);
@@ -499,7 +492,7 @@ describe("the pill after layout settles", () => {
 
       width = 61;
       act(() => {
-        for (const callback of callbacks) callback([], {} as ResizeObserver);
+        for (const callback of callbacks) callback([], aResizeObserver());
       });
       expect(pill.style.width).toBe("61px");
     } finally {
@@ -521,7 +514,7 @@ describe("the pill after layout settles", () => {
         this.tagName === "NAV"
           ? { left: 0, top: 0, width: 300, height: 52 }
           : { left: 10, top: 4, width, height: 44 };
-      return { ...box, right: 0, bottom: 0, x: box.left, y: box.top, toJSON: () => box } as DOMRect;
+      return new DOMRect(box.left, box.top, box.width, box.height);
     };
     try {
       render(<SegmentedControl ariaLabel="Trip" items={items} currentKey="guests" />);

@@ -1,10 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { mustExist } from "@/lib/platform/must-exist";
 import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
+import { keysOf } from "@/test/keys";
 import { DIVE_SITE_TEMPLATES } from "./dive-site-templates";
-import { type PhotoRecords, renderCredits } from "./photo-records";
-import ledger from "./photo-records.json";
+import { readPhotoRecords, renderCredits } from "./photo-records";
 import { FOLDERS, type PhotoFolder, refusal } from "./photo-rules";
 
 /**
@@ -14,7 +15,7 @@ import { FOLDERS, type PhotoFolder, refusal } from "./photo-rules";
  * Every rule here names the command that fixes it, because the person who
  * trips it is usually adding a species or a template and has not met the tool.
  */
-const records = ledger as unknown as PhotoRecords;
+const records = await readPhotoRecords();
 const PUBLIC = path.join(process.cwd(), "public");
 const FIX = "run `pnpm content:photos todo` and follow the loop in scripts/content-photos.ts";
 
@@ -36,7 +37,10 @@ describe("the photo ledger", () => {
 
   it("holds only photographs that clear today's rules, and that a person looked at", () => {
     const failures = Object.entries(records.photos).flatMap(([file, record]) => {
-      const folder = file.split("/")[0] as PhotoFolder;
+      const folder = mustExist(
+        keysOf(FOLDERS).find((name) => file.startsWith(`${name}/`)),
+        `the folder of ${file}`,
+      );
       const problem = refusal(
         {
           title: record.source,
@@ -77,7 +81,7 @@ describe("the photo ledger", () => {
   });
 
   it("keeps both folders' credit lists exactly as the ledger renders them", () => {
-    for (const folder of Object.keys(FOLDERS) as PhotoFolder[]) {
+    for (const folder of keysOf(FOLDERS)) {
       const readme = readFileSync(path.join(PUBLIC, folder, "README.md"), "utf8");
       expect(readme, `public/${folder}/README.md: run \`pnpm content:photos readme\``).toBe(
         renderCredits(readme, folder, records),

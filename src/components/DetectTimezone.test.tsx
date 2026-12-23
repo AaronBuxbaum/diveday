@@ -25,9 +25,12 @@ function picker(value = DEFAULT) {
 }
 
 function deviceZone(timeZone: string | undefined) {
-  vi.spyOn(Intl, "DateTimeFormat").mockReturnValue({
-    resolvedOptions: () => ({ timeZone }),
-  } as unknown as Intl.DateTimeFormat);
+  const format = new Intl.DateTimeFormat();
+  const resolved = format.resolvedOptions();
+  // @ts-expect-error some browsers report no zone at all, which the type does not allow
+  resolved.timeZone = timeZone;
+  vi.spyOn(format, "resolvedOptions").mockReturnValue(resolved);
+  vi.spyOn(Intl, "DateTimeFormat").mockReturnValue(format);
 }
 
 afterEach(() => {

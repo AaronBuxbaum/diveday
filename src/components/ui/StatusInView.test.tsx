@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCROLL_SETTLED_ATTRIBUTE } from "@/components/PreserveFormScroll";
+import { computedStyle } from "@/test/browser-doubles";
 import { FormStatus } from "./form";
 
 afterEach(cleanup);
@@ -33,7 +35,7 @@ function statusElement(container: HTMLElement): HTMLElement {
 function reveal(container: HTMLElement, box: { top: number; bottom: number }) {
   const status = statusElement(container);
   status.scrollIntoView = scrollIntoView;
-  status.getBoundingClientRect = () => ({ ...box, height: box.bottom - box.top }) as DOMRect;
+  status.getBoundingClientRect = () => new DOMRect(0, box.top, 0, box.bottom - box.top);
   // The effect waits one frame, because `PreserveFormScroll` restores the
   // submit-time position inside a frame of its own.
   vi.runAllTimers();
@@ -49,7 +51,7 @@ beforeEach(() => {
   // A 720px viewport, and a chrome bar's worth of it spent before the usable
   // part begins — `html { scroll-padding-top: var(--chrome-h) }`.
   vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(720);
-  vi.stubGlobal("getComputedStyle", () => ({ scrollPaddingTop: "56px" }) as CSSStyleDeclaration);
+  vi.stubGlobal("getComputedStyle", () => computedStyle({ scrollPaddingTop: "56px" }));
   // `PreserveFormScroll` has put the viewport where it is going. Without this
   // every test below would pass by exhausting the frame budget rather than by
   // the signal, which is a slower way of asserting nothing.
@@ -147,7 +149,7 @@ describe("an inline form outcome that lands where nobody can read it", () => {
     status.scrollIntoView = scrollIntoView;
     // On screen *now*, off screen once the restore has run — the exact trap.
     let box = { top: 138, bottom: 160 };
-    status.getBoundingClientRect = () => ({ ...box, height: box.bottom - box.top }) as DOMRect;
+    status.getBoundingClientRect = () => new DOMRect(0, box.top, 0, box.bottom - box.top);
 
     vi.advanceTimersByTime(0);
     expect(scrollIntoView, "measured before the restore had happened").not.toHaveBeenCalled();
@@ -178,7 +180,7 @@ describe("an inline form outcome that lands where nobody can read it", () => {
     let y = 0;
     vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
     let box = { top: 138, bottom: 160 };
-    status.getBoundingClientRect = () => ({ ...box, height: box.bottom - box.top }) as DOMRect;
+    status.getBoundingClientRect = () => new DOMRect(0, box.top, 0, box.bottom - box.top);
 
     // Still travelling: a different offset every frame.
     for (let frame = 0; frame < 4; frame += 1) {

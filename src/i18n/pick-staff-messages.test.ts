@@ -39,8 +39,8 @@ describe("pickStaffMessages", () => {
   });
 
   it("refuses a path the bundle does not hold", () => {
-    expect(() => pickStaffMessages(bundle, ["schedule.gone" as "schedule.week"])).toThrow(
-      'staff bundle has no "schedule.gone"',
-    );
+    // @ts-expect-error the path is one the bundle does not hold
+    const pick = () => pickStaffMessages(bundle, ["schedule.gone"]);
+    expect(pick).toThrow('staff bundle has no "schedule.gone"');
   });
 });

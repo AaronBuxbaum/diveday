@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
-import type { DiverLocale } from "@/i18n/settings";
+import { keysOf } from "@/test/keys";
 
 /**
  * **`/about` speaks as the company, and tells the Lonergan story within its
@@ -23,10 +23,7 @@ import type { DiverLocale } from "@/i18n/settings";
  * the `/onboard` door's does: a page that keeps a rule in English and loses it
  * in Spanish is not this design.
  */
-const LOCALES = Object.entries(DIVER_MESSAGES) as [
-  DiverLocale,
-  (typeof DIVER_MESSAGES)[DiverLocale],
-][];
+const LOCALES = keysOf(DIVER_MESSAGES).map((locale) => [locale, DIVER_MESSAGES[locale]] as const);
 
 /** Every published sentence of the page, flattened, so a rule can read the whole of it. */
 function sentencesOf(about: object) {

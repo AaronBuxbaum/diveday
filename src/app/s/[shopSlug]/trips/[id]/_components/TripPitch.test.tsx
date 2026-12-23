@@ -86,8 +86,7 @@ describe("TripPitch", () => {
     // note and how to spot it — so promoting a species to the grid must not cost it the only place
     // its prose is printed.
     const { container } = fullDay();
-    const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
-    if (!door) throw new Error("expected the pitch to render a door");
+    const door = instance(container.querySelector("[data-pitch-door-body]"), HTMLElement);
     for (const name of CREATURES.slice(0, 3)) {
       expect(within(door).getByText(name)).toBeInTheDocument();
     }
@@ -104,8 +103,7 @@ describe("TripPitch", () => {
 
   it("swallows all five beats rather than leaving one beside the tiles", () => {
     const { container } = fullDay();
-    const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
-    if (!door) throw new Error("expected the pitch to render a door");
+    const door = instance(container.querySelector("[data-pitch-door-body]"), HTMLElement);
     // The rest of the field guide, the shop's own site prose and the crew.
     for (const heading of ["Look for", "The site", "Who you’re diving with"]) {
       const inTheDoor = within(door).getAllByText(heading);
@@ -123,8 +121,7 @@ describe("TripPitch", () => {
   it("sets the crew line 24px under the beat above it, inside the door", () => {
     // The crew line brings no margin of its own, so the door sets its gap.
     const { container } = fullDay();
-    const door = container.querySelector("[data-pitch-door-body]") as HTMLElement | null;
-    if (!door) throw new Error("expected the pitch to render a door");
+    const door = instance(container.querySelector("[data-pitch-door-body]"), HTMLElement);
     const crew = within(door).getByText("Who you’re diving with").closest("section");
     expect(crew).toHaveClass("mt-6");
   });

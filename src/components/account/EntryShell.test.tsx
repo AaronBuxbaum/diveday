@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,6 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
+import { record } from "@/test/narrow";
 import { DOOR_GLYPH_IDS, type DoorGlyphId, EntryDone } from "./EntryShell";
 
 /**
@@ -214,11 +216,8 @@ describe("the dead-link law has two tiers", () => {
   it.each(ACCOUNT_TIER)("%s names no shop in either locale", (_page, keys) => {
     const [namespace, group] = keys.split(".");
     for (const locale of DIVER_LOCALES) {
-      const bundle = DIVER_MESSAGES[locale] as unknown as Record<
-        string,
-        Record<string, Record<string, string>>
-      >;
-      const messages = bundle[namespace]?.[group] ?? {};
+      const bundle = record(DIVER_MESSAGES[locale]);
+      const messages = record(record(bundle[namespace])[group]);
       for (const key of ["unavailableText"] as const) {
         expect(messages[key]).toBeTruthy();
         expect(messages[key]).not.toMatch(/\{\s*shop/i);

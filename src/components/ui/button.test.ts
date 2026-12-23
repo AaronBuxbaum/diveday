@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EDGE_PADDING, PADDED_SIZES, SIZES } from "@/test/button-sizes";
+import { keysOf } from "@/test/keys";
 import { type ButtonVariant, buttonClass, proseLinkClass, tapTargetLineClass } from "./button";
 
 /**
@@ -18,7 +19,7 @@ const EVERY_VARIANT: Record<ButtonVariant, true> = {
   link: true,
   bare: true,
 };
-const VARIANTS = Object.keys(EVERY_VARIANT) as ButtonVariant[];
+const VARIANTS = keysOf(EVERY_VARIANT);
 
 /** The variants that paint nothing of their own around their label, hover included. */
 const PAINTS_NOTHING = ["link", "bare"] as const satisfies readonly ButtonVariant[];
@@ -283,11 +284,10 @@ describe("buttonClass", () => {
     it("refuses outdent on a variant painted at rest, whose box is what the eye measures", () => {
       // @ts-expect-error — a bordered box's end is its border, not its word.
       buttonClass({ variant: "secondary", outdent: "block-end" });
-      const forced = "block-end" as unknown as undefined;
       for (const variant of PAINTED_AT_REST) {
-        expect(buttonClass({ variant, size: "sm", outdent: forced }), variant).toBe(
-          buttonClass({ variant, size: "sm" }),
-        );
+        // @ts-expect-error a caller that got past the type, on a variant that takes no outdent
+        const forced = buttonClass({ variant, size: "sm", outdent: "block-end" });
+        expect(forced, variant).toBe(buttonClass({ variant, size: "sm" }));
       }
       // A control that swaps between a box and a ghost (the team card's
       // Enable / Disable) passes it always; only the ghost takes it.
@@ -335,7 +335,8 @@ describe("buttonClass", () => {
     } as const;
 
     it("draws the state as the box's one border, never a ring outside it", () => {
-      for (const [edge, colour] of Object.entries(EDGES) as [keyof typeof EDGES, string][]) {
+      for (const edge of keysOf(EDGES)) {
+        const colour = EDGES[edge];
         const tokens = buttonClass({ variant: "secondary", edge }).split(" ");
         expect(tokens, edge).toContain("border-2");
         expect(tokens, edge).toContain(colour);
@@ -516,10 +517,10 @@ describe("buttonClass", () => {
       // @ts-expect-error — and on the default variant, which is `primary`.
       buttonClass({ flush: true });
       // What a caller that got past the type would pass.
-      const forced = true as boolean as false;
       for (const variant of PAINTED_AT_REST) {
         for (const size of PADDED_SIZES) {
-          const flushed = buttonClass({ variant, size, flush: forced });
+          // @ts-expect-error a caller that got past the type, on a painted variant
+          const flushed = buttonClass({ variant, size, flush: true });
           expect(flushed, `${variant}/${size}`).toBe(buttonClass({ variant, size }));
         }
       }

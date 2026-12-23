@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mustExist } from "@/lib/platform/must-exist";
 import { instance } from "@/test/narrow";
 import { HomeWalkthrough, type WalkBeat } from "./HomeWalkthrough";
 
@@ -204,17 +206,14 @@ describe("the homepage walkthrough", () => {
     mockMotion(true);
     const { container } = setup();
     const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
-    vi.spyOn(frame, "getBoundingClientRect").mockReturnValue({
-      left: 0,
-      width: 300,
-    } as DOMRect);
+    vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 0));
     fireEvent.click(screen.getByRole("button", { name: "Next step" }));
     expect(screen.getByText("Second")).toBeInTheDocument();
     const second = instance(
       container.querySelector('[data-walk-step="b"] [data-walk-frame]'),
       HTMLElement,
     );
-    vi.spyOn(second, "getBoundingClientRect").mockReturnValue({ left: 0, width: 300 } as DOMRect);
+    vi.spyOn(second, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 0));
     fireEvent.pointerDown(second, { clientX: 20 });
     fireEvent.pointerUp(second, { clientX: 21 });
     expect(screen.getByText("First")).toBeInTheDocument();
@@ -288,7 +287,10 @@ describe("the homepage walkthrough", () => {
 
   it("gives a beat with something to do first a longer first phase before its tap", () => {
     mockMotion(false);
-    const longBeats: WalkBeat[] = [{ ...(BEATS[0] as WalkBeat), lead: 5_000 }, ...BEATS.slice(1)];
+    const longBeats: WalkBeat[] = [
+      { ...mustExist(BEATS[0], "the first beat"), lead: 5_000 },
+      ...BEATS.slice(1),
+    ];
     const { container } = render(
       <HomeWalkthrough beats={longBeats} labels={LABELS}>
         <ol data-walk-list>

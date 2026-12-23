@@ -47,7 +47,7 @@ function renderInquiry(
   {
     askInterest = false,
     contactEmail = "hello@example.com",
-    contactPhone = "+1 305 555 0134" as string | null,
+    contactPhone = "+1 305 555 0134",
     collapsible = false,
     offerCharter = false,
   }: {

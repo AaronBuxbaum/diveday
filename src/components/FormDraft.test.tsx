@@ -353,7 +353,8 @@ describe("FormDraft", () => {
     const { unmount } = render(
       <form
         onSubmit={(event) => {
-          if (!event.defaultPrevented) submitted((event.nativeEvent as SubmitEvent).submitter);
+          if (!event.defaultPrevented)
+            submitted(instance(event.nativeEvent, SubmitEvent).submitter);
           event.preventDefault();
         }}
       >
