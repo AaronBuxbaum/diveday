@@ -2,6 +2,12 @@ import { exposeDeviceBody } from "./device-text-size-fixture";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { mintOnboardFormPath } from "./setup-link";
 
+declare global {
+  interface Window {
+    heldFrames: { held: FrameRequestCallback[]; release: () => void };
+  }
+}
+
 /**
  * **The nav is the shop's sections, by name, always on screen** (ADR 20261001-logbook): a sidebar
  * from `lg`, a tab bar below it. **A gated section is absent rather than shown and refused** (ADR
@@ -125,13 +131,12 @@ test.describe("owner", () => {
       await expect(
         page.getByRole("navigation", { name: "Principal", exact: true }),
       ).toHaveAttribute("data-hydrated", "true");
-      type HeldFrames = { held: FrameRequestCallback[]; release: () => void };
       await page.evaluate(() => {
         document.documentElement.style.fontSize = "200%";
         const original = window.requestAnimationFrame.bind(window);
         const held: FrameRequestCallback[] = [];
         window.requestAnimationFrame = (callback) => held.push(callback);
-        (window as unknown as { heldFrames: HeldFrames }).heldFrames = {
+        window.heldFrames = {
           held,
           release: () => {
             window.requestAnimationFrame = original;
@@ -145,9 +150,7 @@ test.describe("owner", () => {
       await inbox.focus();
       const tabbar = page.locator("[data-staff-tabbar]");
       await expect(tabbar).toHaveAttribute("data-staff-tab-scroll-state", "none");
-      await page.evaluate(() =>
-        (window as unknown as { heldFrames: HeldFrames }).heldFrames.release(),
-      );
+      await page.evaluate(() => window.heldFrames.release());
       await expect(tabbar).not.toHaveAttribute("data-staff-tab-scroll-state", "none");
       await expect(inbox).toBeFocused();
       await expect

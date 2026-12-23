@@ -6,6 +6,13 @@ import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { createRequestWindow, measurementNetworkPolicy } from "./network-policy";
 
+declare global {
+  interface Window {
+    __longTaskCosts?: number[];
+    __measurementStartedAt?: number;
+  }
+}
+
 signedInAsOwner();
 
 const routes = {
@@ -36,16 +43,13 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     await page.addInitScript(() => {
       const costs: number[] = [];
-      Object.assign(window, { __longTaskCosts: costs, __measurementStartedAt: 0 });
+      window.__longTaskCosts = costs;
+      window.__measurementStartedAt = 0;
       new PerformanceObserver((list) =>
-        (window as unknown as { __longTaskCosts: number[] }).__longTaskCosts.push(
+        window.__longTaskCosts?.push(
           ...list
             .getEntries()
-            .filter(
-              (entry) =>
-                entry.startTime >=
-                (window as unknown as { __measurementStartedAt: number }).__measurementStartedAt,
-            )
+            .filter((entry) => entry.startTime >= (window.__measurementStartedAt ?? 0))
             .map((entry) => entry.duration),
         ),
       ).observe({ type: "longtask", buffered: true });
@@ -60,11 +64,13 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
     // A paused request can be cancelled by the page (navigation, abort) before
     // our answer lands; Chrome then rejects with "Invalid InterceptionId". That
     // request is gone, so there is nothing left to answer.
-    const answer = (
-      method: "Fetch.failRequest" | "Fetch.fulfillRequest" | "Fetch.continueRequest",
-      params: object,
+    const answer = <
+      Method extends "Fetch.failRequest" | "Fetch.fulfillRequest" | "Fetch.continueRequest",
+    >(
+      method: Method,
+      params: Parameters<typeof cdp.send<Method>>[1],
     ) =>
-      cdp.send(method, params as never).catch((error: unknown) => {
+      cdp.send(method, params).catch((error: unknown) => {
         if (!/Invalid InterceptionId/.test(String(error))) throw error;
       });
     cdp.on("Fetch.requestPaused", async ({ requestId, request }) => {
@@ -197,12 +203,12 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
       );
       const elapsedMs = performance.now() - start;
       const browser = await page.evaluate(() => {
-        const boundary =
-          (window as unknown as { __measurementStartedAt?: number }).__measurementStartedAt ?? 0;
-        const resources = (
-          performance.getEntriesByType("resource") as PerformanceResourceTiming[]
-        ).filter((entry) => entry.startTime >= boundary);
-        const tasks = (window as unknown as { __longTaskCosts: number[] }).__longTaskCosts ?? [];
+        const boundary = window.__measurementStartedAt ?? 0;
+        const resources = performance
+          .getEntriesByType("resource")
+          .filter((entry) => entry instanceof PerformanceResourceTiming)
+          .filter((entry) => entry.startTime >= boundary);
+        const tasks = window.__longTaskCosts ?? [];
         return {
           inlineRscCarrierUtf8Bytes: new TextEncoder().encode(
             [...document.scripts]

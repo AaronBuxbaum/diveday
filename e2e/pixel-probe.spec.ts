@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
+import { z } from "zod";
 import {
   analyzeSnapshot,
   analyzeStates,
@@ -13,6 +14,7 @@ import { collectGeometry } from "../scripts/pixel-probe/collect.mjs";
 import { loadRaw, writeCrop } from "../scripts/pixel-probe/crop.mjs";
 import { probeViewport } from "../scripts/pixel-probe/probe.mjs";
 import { statePass } from "../scripts/pixel-probe/states.mjs";
+import { mustExist } from "../src/lib/platform/must-exist";
 import { expect, test } from "./fixtures";
 
 /**
@@ -119,14 +121,16 @@ function html(css: string, body: string): string {
   return `<!doctype html><html><head><style>${GLOBALS}${css}</style></head><body><main class="page">${body}</main></body></html>`;
 }
 
-type Probed = { i: number; cls: string; label: string };
-type Snapshot = { elements: Probed[] };
+const probed = z.looseObject({ i: z.number(), cls: z.string(), label: z.string() });
+const snapshotShape = z.looseObject({ elements: z.array(probed) });
+type Probed = z.output<typeof probed>;
+type Snapshot = z.output<typeof snapshotShape>;
 type Flag = ReturnType<typeof analyzeSnapshot>[number];
 
 async function snapshotOf(page: Page, doc: string): Promise<Snapshot> {
   await page.setViewportSize(PHONE);
   await page.setContent(doc);
-  return (await page.evaluate(collectGeometry, {})) as Snapshot;
+  return snapshotShape.parse(await page.evaluate(collectGeometry, {}));
 }
 
 /** The first collected element wearing `token` — so a twin cannot pass by rendering nothing. */
@@ -158,7 +162,7 @@ async function flagsStatic(page: Page, check: string, doc: string, target: strin
     hit,
     `${check} should flag .${target}; it raised: ${listed(flags).join(" | ")}`,
   ).toBeTruthy();
-  return hit as Flag;
+  return mustExist(hit, `a ${check} flag on .${target}`);
 }
 
 async function leavesStatic(page: Page, check: string, doc: string, target: string) {
@@ -209,7 +213,7 @@ async function flagsState(page: Page, check: string, doc: string, target: string
     hit,
     `${check} should flag .${target}; it raised: ${listed(flags).join(" | ")}`,
   ).toBeTruthy();
-  return hit as ReturnType<typeof analyzeStates>[number];
+  return mustExist(hit, `a ${check} flag on .${target}`);
 }
 
 async function leavesState(page: Page, check: string, doc: string, target: string) {

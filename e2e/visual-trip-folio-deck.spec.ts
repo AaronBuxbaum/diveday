@@ -1,6 +1,7 @@
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { focusReceiptSoItStays } from "./deck-receipt";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { offlineCopySaved, openCounterFor, openDeckPerson, openGuestFolio } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -84,10 +85,11 @@ for (const scheme of ["light", "dark"] as const) {
           request,
           privateShop,
         }) => {
-          const { operationalTrust: ready } = await seedFacts(
-            request,
-            [{ name: "operationalTrust", state: "capacity" }],
-            { slug: privateShop.slug },
+          const ready = factValue(
+            await seedFacts(request, [{ name: "operationalTrust", state: "capacity" }], {
+              slug: privateShop.slug,
+            }),
+            "operationalTrust",
           );
           const name = ready.seats[0].fullName;
           await page.goto(

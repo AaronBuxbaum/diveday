@@ -38,14 +38,14 @@ test.describe("Trip navigation readiness", () => {
       // existing check. This makes gate release independent of wall-clock speed.
       const checkpoint = Promise.withResolvers<"body" | "end">();
       const originalLocator = browserPage.locator.bind(browserPage);
-      browserPage.locator = ((
+      browserPage.locator = (
         selector: string,
         options?: Parameters<typeof browserPage.locator>[1],
       ) => {
         if (selector.startsWith(`${PAGE_BODY_PROBE}:visible,`)) checkpoint.resolve("body");
         if (selector.startsWith(`${SETTINGS_RAIL_PROBE}:not`)) checkpoint.resolve("end");
         return originalLocator(selector, options);
-      }) as typeof browserPage.locator;
+      };
       const navigation = settleStaffHydration(browserPage);
       void navigation.catch(() => undefined);
       const reached = await checkpoint.promise;

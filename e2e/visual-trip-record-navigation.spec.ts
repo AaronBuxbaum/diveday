@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -25,11 +26,12 @@ for (const scheme of ["light", "dark"] as const) {
         request,
         privateShop,
       }) => {
-        const { boatOnTheWater } = (await seedFacts(
-          request,
-          [{ name: "boatOnTheWater", state: "home" }],
-          { slug: privateShop.slug },
-        )) as { boatOnTheWater: { tripId: string } };
+        const boatOnTheWater = factValue(
+          await seedFacts(request, [{ name: "boatOnTheWater", state: "home" }], {
+            slug: privateShop.slug,
+          }),
+          "boatOnTheWater",
+        );
         await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}?phase=wrapped`);
         await expect(
           page.getByRole("link", { name: t("desk.lostFound.heading"), exact: true }),

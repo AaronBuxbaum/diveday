@@ -1,5 +1,6 @@
 /** A real recorded purchase with historical Square evidence, after disconnect. */
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   capture,
@@ -24,7 +25,7 @@ for (const scheme of ["light", "dark"] as const) {
       page,
       privateShop,
     }) => {
-      const fact = privateShop.values.disconnectedSquareReceipt as { orderId: string };
+      const fact = factValue(privateShop.values, "disconnectedSquareReceipt");
       await page.goto(`/shop/${privateShop.slug}/orders/${fact.orderId}`);
       await expect(
         page.getByRole("heading", { name: t("integrations.square.receiptTitle") }),

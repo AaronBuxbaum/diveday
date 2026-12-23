@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -77,9 +78,9 @@ test.describe("demo series", () => {
 
     // Widen the run: a third day joins it, and nothing that is already on the
     // board is disturbed.
-    const thirdDay = ["Mon", "Tue", "Thu"].find(
-      (day) => day !== startWeekday && day !== secondDay,
-    ) as string;
+    const thirdDay = text(
+      ["Mon", "Tue", "Thu"].find((day) => day !== startWeekday && day !== secondDay),
+    );
     await series.getByText(thirdDay, { exact: true }).click();
     await series.getByRole("button", { name: "Save the days" }).click();
     await expect(page.getByRole("status")).toContainText("Saved");

@@ -1,6 +1,15 @@
 import type { Page } from "@playwright/test";
+import { instance } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { e2eNow } from "./helpers";
+
+declare global {
+  interface Window {
+    __kbPrev?: HTMLElement | null;
+    __announced?: string[];
+    __announcer?: MutationObserver;
+  }
+}
 
 /**
  * One booking, seated end to end with Tab, Shift+Tab, Enter and typing only: no `click()`.
@@ -31,7 +40,7 @@ type FocusStop = {
  */
 async function beginWalk(page: Page): Promise<void> {
   await page.evaluate(() => {
-    (window as Window & { __kbPrev?: HTMLElement | null }).__kbPrev = null;
+    window.__kbPrev = null;
   });
 }
 
@@ -42,7 +51,7 @@ async function tab(page: Page, direction: "forward" | "back" = "forward"): Promi
   const stop = await snapshotFocus(page, direction);
   if (!stop) {
     const previous = await page.evaluate(() => {
-      const prev = (window as Window & { __kbPrev?: HTMLElement | null }).__kbPrev;
+      const prev = window.__kbPrev;
       if (!prev) return null;
       return (prev.getAttribute("aria-label") ?? prev.textContent ?? prev.tagName)
         .replace(/\s+/g, " ")
@@ -63,12 +72,12 @@ async function snapshotFocus(
   direction: "forward" | "back" = "forward",
 ): Promise<FocusStop | null> {
   return page.evaluate((direction) => {
-    const held = window as Window & { __kbPrev?: HTMLElement | null };
     const el = document.activeElement;
     if (!(el instanceof HTMLElement) || el === document.body) return null;
     const style = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
-    const prev = held.__kbPrev && el.ownerDocument.contains(held.__kbPrev) ? held.__kbPrev : null;
+    const prev =
+      window.__kbPrev && el.ownerDocument.contains(window.__kbPrev) ? window.__kbPrev : null;
     const followsPrevious =
       prev === null ||
       prev === el ||
@@ -78,7 +87,7 @@ async function snapshotFocus(
             ? Node.DOCUMENT_POSITION_FOLLOWING
             : Node.DOCUMENT_POSITION_PRECEDING),
       );
-    held.__kbPrev = el;
+    window.__kbPrev = el;
     // `closest`, not a document-wide `querySelector`: the question is whether
     // *this* element sits inside a modal, and the staff chrome can have more
     // than one dialog in the tree at a time.
@@ -144,7 +153,7 @@ async function tabUntil(
     try {
       stop = await tab(page, direction);
     } catch (error) {
-      throw new Error(`${where}: ${(error as Error).message}. Path was:\n${trail()}`);
+      throw new Error(`${where}: ${instance(error, Error).message}. Path was:\n${trail()}`);
     }
     expectUsableStop(stop, `${where} (stop ${i + 1})`);
     path.push(stop);
@@ -156,9 +165,8 @@ async function tabUntil(
 /** Record text that lands in a live region from now on: text already present is not an announcement. */
 async function recordAnnouncements(page: Page): Promise<void> {
   await page.evaluate(() => {
-    const store = window as Window & { __announced?: string[]; __announcer?: MutationObserver };
-    store.__announcer?.disconnect();
-    store.__announced = [];
+    window.__announcer?.disconnect();
+    window.__announced = [];
     const LIVE = '[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"]';
     // Looks up (a text change inside an existing region) and down (a route change grafting in a
     // wrapper whose descendant is the banner).
@@ -178,19 +186,19 @@ async function recordAnnouncements(page: Page): Promise<void> {
         for (const node of touched) {
           for (const region of regionsTouchedBy(node)) {
             const text = (region.textContent ?? "").replace(/\s+/g, " ").trim();
-            if (text) store.__announced?.push(text);
+            if (text) window.__announced?.push(text);
           }
         }
       }
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
-    store.__announcer = observer;
+    window.__announcer = observer;
   });
 }
 
 /** Everything a live region has received since `recordAnnouncements`. */
 async function announcements(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window as Window & { __announced?: string[] }).__announced ?? []);
+  return page.evaluate(() => window.__announced ?? []);
 }
 
 test("a booking can be seated with the keyboard alone, and says so out loud", async ({ page }) => {

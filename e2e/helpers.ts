@@ -4,6 +4,7 @@ import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { LOCALE_COOKIE } from "../src/i18n/locale-cookie";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { E2E_FROZEN_CLOCK, E2E_STRIPE_TEST_WEBHOOK_SECRET } from "./servers";
 
 const courseNeedsInstructorCopy = staffTranslator("en-US")("trips.crew.courseNeedsInstructor");
@@ -381,8 +382,7 @@ export async function openTripMore(page: Page): Promise<Locator> {
   await expect(card).toBeVisible();
   // At rest the destructive doors wait behind "Call it off…".
   const open = card.locator("summary[data-call-off-open]");
-  if (!(await open.evaluate((el) => (el.parentElement as HTMLDetailsElement).open)))
-    await open.click();
+  if (!(await open.evaluate((el) => el.closest("details")?.open))) await open.click();
   return card;
 }
 
@@ -691,8 +691,7 @@ export async function waiverRequestLinkAfterSend(page: Page, row: Locator): Prom
   if (!response.ok()) {
     throw new Error(`waiverRequestLink returned ${response.status()}: ${await response.text()}`);
   }
-  const { values } = await response.json();
-  return values.waiverRequestLink.path;
+  return factValue((await response.json()).values, "waiverRequestLink").path;
 }
 
 /**
@@ -1080,7 +1079,7 @@ export async function openCantFillASize(page: Page): Promise<void> {
  * disclosure's summary would be ambiguous, or the wrong one.
  */
 export async function openIfClosed(details: Locator): Promise<void> {
-  const isOpen = await details.evaluate((el) => (el as HTMLDetailsElement).open);
+  const isOpen = await details.evaluate((el) => el instanceof HTMLDetailsElement && el.open);
   if (!isOpen) await details.locator("> summary").click();
   await disclosureSettled(details);
 }

@@ -170,9 +170,12 @@ test("agency backtracking keeps edits through refusal, and all supported options
     await expect(level).toBeVisible();
     await expect(number).toBeVisible();
     expect(
-      await level
-        .locator("option")
-        .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
+      await level.locator("option").evaluateAll((options) =>
+        options.map((option) => {
+          if (!(option instanceof HTMLOptionElement)) throw new Error("not an option");
+          return option.value;
+        }),
+      ),
     ).toEqual(["", ...SELF_DECLARED_LEVELS]);
   }
   await agency.selectOption("padi");

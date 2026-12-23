@@ -13,6 +13,12 @@ import {
   rosterRow,
 } from "./helpers";
 
+declare global {
+  interface Window {
+    __agencyLookups?: number;
+  }
+}
+
 const matchedGUECopy = staffTranslator("en-US")("divers.certifications.agencyCheck.matched", {
   agency: "GUE",
 });
@@ -42,12 +48,11 @@ const DEPARTURE = /Two-Tank Reef — French Reef/;
 async function installFakeExtension(page: Page, answer: "match" | "captcha") {
   await installExtensionStandIn(page);
   await page.addInitScript((mode) => {
-    const counted = window as unknown as { __agencyLookups: number };
-    counted.__agencyLookups = 0;
+    window.__agencyLookups = 0;
     window.addEventListener("message", (event) => {
       const data = event.data;
       if (data?.source !== "diveday-page" || data.type !== "agency-check") return;
-      counted.__agencyLookups += 1;
+      window.__agencyLookups = (window.__agencyLookups ?? 0) + 1;
       const name = `${data.query.firstName} ${data.query.lastName}`;
       window.postMessage(
         {
@@ -66,8 +71,8 @@ async function installFakeExtension(page: Page, answer: "match" | "captcha") {
   }, answer);
 }
 
-function lookups(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { __agencyLookups: number }).__agencyLookups);
+function lookups(page: Page): Promise<number | undefined> {
+  return page.evaluate(() => window.__agencyLookups);
 }
 
 /**

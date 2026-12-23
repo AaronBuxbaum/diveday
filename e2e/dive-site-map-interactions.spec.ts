@@ -1,25 +1,25 @@
 import type { Page } from "@playwright/test";
+import { z } from "zod";
 import { DIVE_SITE_TEMPLATES } from "../src/content/dive-site-templates";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
 signedInAsOwner();
 const staff = staffTranslator("en-US");
 
+const cameraShape = z.object({ latitude: z.number(), longitude: z.number(), zoom: z.number() });
+type Camera = z.output<typeof cameraShape>;
+
 async function mapCamera(page: Page, view: "catalog" | "library") {
-  return page.evaluate((mapView) => {
+  const stored = await page.evaluate((mapView) => {
     const key = Object.keys(sessionStorage).find(
       (candidate) => candidate.startsWith("diveday:map:") && candidate.endsWith(`:${mapView}`),
     );
-    return key
-      ? (JSON.parse(sessionStorage.getItem(key) ?? "null") as {
-          latitude: number;
-          longitude: number;
-          zoom: number;
-        } | null)
-      : null;
+    return key ? sessionStorage.getItem(key) : null;
   }, view);
+  return stored === null ? null : cameraShape.parse(JSON.parse(stored));
 }
 
 const catalogCamera = (page: Page) => mapCamera(page, "catalog");
@@ -204,8 +204,6 @@ test("the dive center stays separate and identifies itself without opening a pop
   await expect(shop).toHaveCount(1);
 });
 
-type Camera = { latitude: number; longitude: number; zoom: number };
-
 /**
  * The map is ready to be read: Leaflet drew its controls and attribution, the
  * marker layer drew its pins or clusters, and no zoom animation is running.
@@ -288,7 +286,8 @@ async function zoomOutOnTheCatalog(page: Page) {
   await expect.poll(() => catalogCamera(page)).not.toBeNull();
   await waitForMarkerLayer(page);
   await expect.poll(() => markerPositions(page)).not.toEqual(overview);
-  const saved = (await catalogCamera(page)) as Camera;
+  const saved = await catalogCamera(page);
+  if (!saved) throw new Error("the catalog stored no camera");
   return { saved, markers: await markerPositions(page) };
 }
 
@@ -337,17 +336,15 @@ test("catalog pins load their briefing only after keyboard selection and keep th
   // The global overview intentionally contains clusters, not individual pins.
   // Restore this tab's supported camera to an isolated published fixture before
   // exercising the selected-only detail flow; cluster navigation is tested above.
-  const geocoded = DIVE_SITE_TEMPLATES.filter(
-    ({ briefing }) => briefing.forecastLatitude != null && briefing.forecastLongitude != null,
-  );
-  const target = geocoded.find(({ slug, briefing }) =>
+  const geocoded = DIVE_SITE_TEMPLATES.flatMap((template) => {
+    const { forecastLatitude: latitude, forecastLongitude: longitude } = template.briefing;
+    return latitude != null && longitude != null ? [{ ...template, latitude, longitude }] : [];
+  });
+  const target = geocoded.find(({ slug, latitude, longitude }) =>
     geocoded.every(
       (other) =>
         other.slug === slug ||
-        Math.hypot(
-          (other.briefing.forecastLatitude as number) - (briefing.forecastLatitude as number),
-          (other.briefing.forecastLongitude as number) - (briefing.forecastLongitude as number),
-        ) > 0.001,
+        Math.hypot(other.latitude - latitude, other.longitude - longitude) > 0.001,
     ),
   );
   if (!target) throw new Error("No isolated geocoded catalog fixture");
@@ -382,7 +379,7 @@ test("catalog pins load their briefing only after keyboard selection and keep th
   await pin.focus();
   await pin.press("Enter");
   const popup = page.locator(".leaflet-site-popup");
-  await expect(popup.getByRole("heading", { name: name as string, exact: true })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: text(name), exact: true })).toBeVisible();
   await expect(popup.locator(".leaflet-site-card__body")).toHaveAttribute("aria-busy", "false");
   await expect(popup.getByRole("status")).toHaveCount(0);
   const preview = popup.getByRole("link", { name: staff("diveSites.map.openSite") });

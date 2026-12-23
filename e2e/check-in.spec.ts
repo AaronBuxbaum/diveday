@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   counterPath,
@@ -206,10 +207,7 @@ test("the counter reads as an instrument at the tablet on the desk", async ({ pa
 // story: DESK-02
 test("a checked-in diver who is blocked again stays still to clear", async ({ page, request }) => {
   const seeded = await seedFacts(request, ["troublePanels", "checkedInBlocked"]);
-  const { checkedInBlocked } = seeded as {
-    checkedInBlocked?: { tripId: string; personName: string };
-  };
-  if (!checkedInBlocked) throw new Error("the fact made no checked-in blocked diver");
+  const checkedInBlocked = factValue(seeded, "checkedInBlocked");
   const { tripId, personName } = checkedInBlocked;
 
   await page.goto(counterPath("blue-mantis", tripId));

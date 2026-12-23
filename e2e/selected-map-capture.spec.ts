@@ -125,7 +125,7 @@ for (const [name, wait] of [
         Object.defineProperty(page, method, {
           configurable: true,
           value: (...args: unknown[]) => {
-            const work = Reflect.apply(originals[method], page, args) as Promise<unknown>;
+            const work: Promise<unknown> = Reflect.apply(originals[method], page, args);
             if (args[0] === mapIsReady) void work.then(sampled, () => undefined);
             return work;
           },

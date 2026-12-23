@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { factValue } from "./fact-values";
 import { seedFacts } from "./shop-facts";
 
 /**
@@ -15,6 +16,5 @@ export async function mintOnboardFormPath(
   page: Page,
   options: { headers?: Record<string, string> } = {},
 ): Promise<string> {
-  const { setupLink } = await seedFacts(page.request, ["setupLink"], options);
-  return (setupLink as { path: string }).path;
+  return factValue(await seedFacts(page.request, ["setupLink"], options), "setupLink").path;
 }

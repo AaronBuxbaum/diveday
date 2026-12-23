@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { choosePartySize } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -13,7 +14,7 @@ test("organizer holds a party without charging and sees the payment ledger", asy
   const values = await seedFacts(request, ["stripeAccount", "groupHoldLedger"], {
     slug: privateShop.slug,
   });
-  const fact = values.groupHoldLedger as { tripId: string };
+  const fact = factValue(values, "groupHoldLedger");
   await page.goto(`/s/${privateShop.slug}/trips/${fact.tripId}`);
   await choosePartySize(page, 2);
   await page.getByLabel("Name", { exact: true }).fill("New Organizer");
@@ -39,7 +40,7 @@ test("an expired unpaid organizer keeps a read-only ledger for paid companions",
   privateShop,
 }) => {
   const values = await seedFacts(request, ["expiredGroupHoldLedger"], { slug: privateShop.slug });
-  const fact = values.expiredGroupHoldLedger as { token: string };
+  const fact = factValue(values, "expiredGroupHoldLedger");
   await page.goto(`/ready/${fact.token}`);
   await expect(
     page.getByRole("heading", { name: t("seatClaim.expiredOrganizerHeading") }),

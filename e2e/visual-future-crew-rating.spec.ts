@@ -1,4 +1,5 @@
 import { formatCalendarDate } from "../src/lib/time/calendar-date";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -24,11 +25,12 @@ test.describe("light mode", () => {
     request,
     privateShop,
   }) => {
-    const { futureCrew } = (await seedFacts(request, ["futureCrew"], {
-      slug: privateShop.slug,
-    })) as {
-      futureCrew: { tripId: string; uncrewedTripId: string; issueDate: string };
-    };
+    const futureCrew = factValue(
+      await seedFacts(request, ["futureCrew"], {
+        slug: privateShop.slug,
+      }),
+      "futureCrew",
+    );
     const note = staffCopy("today.detail.ratingUnverified", { names: "Alex Future", count: 1 });
     await page.goto(`/shop/${privateShop.slug}`);
     await expect(page.getByText(note)).toBeVisible();

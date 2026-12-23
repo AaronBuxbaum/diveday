@@ -1,6 +1,7 @@
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   choosePartySize,
@@ -183,10 +184,7 @@ test("a namesake parent can co-sign on paper, on the staffer's own attestation",
   // Fischer, thirteen, with her release taken back out from under her. The
   // seat comes back by id because the queue addresses its departure that way.
   const seeded = await seedFacts(request, ["troublePanels", "blockedMinor"]);
-  const { blockedMinor } = seeded as {
-    blockedMinor?: { bookingId: string; tripId: string };
-  };
-  if (!blockedMinor) throw new Error("the fact found no seat for the demo's minor");
+  const blockedMinor = factValue(seeded, "blockedMinor");
 
   // Straight to her departure's Trip page — the counter while its arrivals
   // are open — which puts her row on screen in one render and keeps it there.

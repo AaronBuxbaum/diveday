@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openCounterFor, openRosterDetails, rosterRow } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -15,11 +16,12 @@ test.describe("private trip", () => {
     }) => {
       test.slow();
       await page.setViewportSize({ width, height: 844 });
-      const { boatOnTheWater } = (await seedFacts(
-        request,
-        [{ name: "boatOnTheWater", state: "home" }],
-        { slug: privateShop.slug },
-      )) as { boatOnTheWater: { tripId: string } };
+      const boatOnTheWater = factValue(
+        await seedFacts(request, [{ name: "boatOnTheWater", state: "home" }], {
+          slug: privateShop.slug,
+        }),
+        "boatOnTheWater",
+      );
       const trip = `/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}`;
       await page.goto(`${trip}?phase=ready`);
       await expect(
@@ -42,9 +44,10 @@ test.describe("existing sightings", () => {
   signedInAsOwner();
   test("Wrapped up opens the existing sightings tally", async ({ page, request }) => {
     test.slow();
-    const { returnedConservationRecap } = (await seedFacts(request, [
+    const returnedConservationRecap = factValue(
+      await seedFacts(request, ["returnedConservationRecap"]),
       "returnedConservationRecap",
-    ])) as { returnedConservationRecap: { tripId: string } };
+    );
     await page.goto(`/shop/blue-mantis/trips/${returnedConservationRecap.tripId}?phase=wrapped`);
     const sightings = page.getByRole("link", {
       name: t("trips.clock.wrapped.diveSightings", { dive: 1 }),

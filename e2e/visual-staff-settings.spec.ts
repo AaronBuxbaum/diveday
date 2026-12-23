@@ -1,5 +1,6 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "../src/lib/certifications/cert-check-extension";
+import { factValue } from "./fact-values";
 /** Visual captures: settings, orders, data export and import, and the team. */
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
@@ -674,10 +675,10 @@ for (const scheme of ["light", "dark"] as const) {
         await inviteSection.getByRole("button", { name: "Send invite" }).click();
         await expect(page.getByText("Invite sent")).toBeVisible();
 
-        const { accountToken } = await seedFacts(request, [
+        const values = await seedFacts(request, [
           { name: "accountToken", email, purpose: "invite" },
         ]);
-        const { token } = accountToken as { token: string };
+        const { token } = factValue(values, "accountToken");
 
         await page.goto(`/invite/${token}`);
         // Streams behind a loading.tsx: wait for the page's own h1.

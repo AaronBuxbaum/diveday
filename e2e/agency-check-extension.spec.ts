@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import https from "node:https";
-import type { AddressInfo } from "node:net";
 import path from "node:path";
-import { type BrowserContext, chromium, type Page } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { extensionManifest, stagedManifest, storedState } from "./agency-extension-shapes";
 import {
   type AgencyPages,
   divechekPage,
@@ -97,9 +97,11 @@ function redactedAddress(href: string): string {
 }
 
 /** The published manifest, read once: what the extension may open is what these pages answer for. */
-const publishedManifest = JSON.parse(
-  fs.readFileSync(path.resolve(__filename, "..", "..", "extension", "manifest.json"), "utf8"),
-) as { version: string; host_permissions: string[] };
+const publishedManifest = extensionManifest.parse(
+  JSON.parse(
+    fs.readFileSync(path.resolve(__filename, "..", "..", "extension", "manifest.json"), "utf8"),
+  ),
+);
 /** Every host the extension may open or be sent to (its manifest), and PADI's sign-in host. */
 const AGENCY_HOSTS = [
   ...publishedManifest.host_permissions.map((pattern) => new URL(pattern.replace(/\*$/, "")).host),
@@ -217,11 +219,7 @@ function stageExtension(
   fs.rmSync(targetDir, { recursive: true, force: true });
   fs.cpSync(sourceDir, targetDir, { recursive: true });
   const manifestPath = path.join(targetDir, "manifest.json");
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
-    content_scripts: { matches: string[] }[];
-    host_permissions: string[];
-    optional_host_permissions?: string[];
-  };
+  const manifest = stagedManifest.parse(JSON.parse(fs.readFileSync(manifestPath, "utf8")));
   for (const script of manifest.content_scripts) script.matches.push("http://127.0.0.1/shop/*");
   if (withheld.length > 0) {
     manifest.host_permissions = manifest.host_permissions.filter(
@@ -306,7 +304,9 @@ const test = base.extend<{
     for (const host of AGENCY_HOSTS) expect(ANSWERED_HOSTS, host).toContain(host);
     const executablePath = extensionCapableChromium();
     const agencies = await serveAgencyPages(agencyPages, testInfo.outputPath("agency-tls"));
-    const { port } = agencies.address() as AddressInfo;
+    const address = agencies.address();
+    if (!address || typeof address === "string") throw new Error("the agency server has no port");
+    const { port } = address;
     const context = await chromium.launchPersistentContext(testInfo.outputPath("profile"), {
       channel: "chromium",
       headless: true,
@@ -324,9 +324,9 @@ const test = base.extend<{
         "--no-proxy-server",
       ],
     });
-    const state = JSON.parse(fs.readFileSync(await staffStorageState("owner"), "utf8")) as {
-      cookies: Parameters<BrowserContext["addCookies"]>[0];
-    };
+    const state = storedState.parse(
+      JSON.parse(fs.readFileSync(await staffStorageState("owner"), "utf8")),
+    );
     await context.addCookies(state.cookies);
     // The extension's worker and each tab it opens, seen from the browser's side (#2878).
     context.on("serviceworker", (sw) => {
@@ -377,16 +377,13 @@ const test = base.extend<{
       context.serviceWorkers().find((sw) => sw.url().startsWith("chrome-extension://")) ?? null;
     const phases = current
       ? await current
-          .evaluate(
-            () =>
-              (globalThis as { DiveDayCheckPhases?: [number, string][] }).DiveDayCheckPhases ?? [],
-          )
-          .catch(() => [] as [number, string][])
+          .evaluate(() => globalThis.DiveDayCheckPhases ?? [])
+          .catch((): [number, string][] => [])
       : [];
     const events = [
       ...agencyPages.ledger,
       ...phases.map(([at, name]): [number, string] => [at, `worker:${name}`]),
-      ...(current === worker ? [] : [[Date.now(), "worker:restarted"] as [number, string]]),
+      ...(current === worker ? [] : [restarted(Date.now())]),
     ].sort(([a], [b]) => a - b);
     const start = events[0]?.[0] ?? 0;
     await testInfo.attach("extension-phases", {
@@ -398,12 +395,9 @@ const test = base.extend<{
 
 const extensionVersion = publishedManifest.version;
 
-/** The `chrome.*` call a test makes in the extension's own worker. */
-type ExtensionGlobals = {
-  chrome: {
-    runtime: { reload(): void };
-  };
-};
+function restarted(at: number): [number, string] {
+  return [at, "worker:restarted"];
+}
 
 /** A new diver with a pending SSI card, made on the diver pages; the page is on their record after. */
 async function diverWithPendingSsiCard(page: Page, prefix: string) {
@@ -880,9 +874,7 @@ test("an extension reloaded under an open page says to reload, and checks nothin
   const { cards } = await diverWithPendingCard(page, "naui", String(Date.now()));
   const worker = context.serviceWorkers().find((sw) => sw.url().startsWith("chrome-extension://"));
   // Chrome updating the extension: the page's content script is orphaned.
-  await worker
-    ?.evaluate(() => (globalThis as unknown as ExtensionGlobals).chrome.runtime.reload())
-    .catch(() => {});
+  await worker?.evaluate(() => globalThis.chrome.runtime.reload()).catch(() => {});
   agencyPages.requests.length = 0;
 
   await cards.getByRole("button", { name: "Check with NAUI" }).click();

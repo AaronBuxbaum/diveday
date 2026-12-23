@@ -1,6 +1,8 @@
 /** One physical person keeps passenger and crew evidence on screen and paper. */
+
 import { staffSoulsOnBoardLine } from "../src/i18n/participant-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { personPanel } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -26,17 +28,10 @@ test.describe("light mode", () => {
     privateShop,
   }) => {
     test.setTimeout(FLOW_TIMEOUT_MS);
-    const { dualRoleManifest } = await seedFacts(request, ["dualRoleManifest"], {
+    const values = await seedFacts(request, ["dualRoleManifest"], {
       slug: privateShop.slug,
     });
-    const fact = dualRoleManifest as {
-      tripId: string;
-      personId: string;
-      fullName: string;
-      passengers: number;
-      crew: number;
-      physicalTotal: number;
-    };
+    const fact = factValue(values, "dualRoleManifest");
     const t = staffTranslator("en-US");
     const href = `/shop/${privateShop.slug}/trips/${fact.tripId}/manifest`;
     await page.goto(href);
