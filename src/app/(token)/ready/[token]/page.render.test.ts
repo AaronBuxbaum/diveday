@@ -27,6 +27,7 @@ import { AfterState } from "./_components/AfterState";
 import { ChangedFacts } from "./_components/ChangedFacts";
 import { DiverReadinessPage } from "./_components/DiverReadinessPage";
 import { UnavailableReadyLink } from "./_components/ExpiredLink";
+import { OwnPhotoAndDays } from "./_components/OwnPhoto";
 import { PartyClaimPanel } from "./_components/PartyClaimPanel";
 import { PartySection, partyClaimSeats } from "./_components/PartySection";
 import { ReadyBookedShell } from "./_components/ReadyBookedShell";
@@ -365,10 +366,21 @@ describe("a held seat before the dive", () => {
     const page = await drawn(readyPage(token));
     expect(elementsOf(page, ReadyThreadPage)).toHaveLength(1);
     expect(elementsOf(page, ThreadSections)).toHaveLength(1);
-    for (const prep of [ThreadSpine, ThreadStatus, SignStepActions, ChangedFacts]) {
+    for (const prep of [
+      ThreadSpine,
+      ThreadStatus,
+      SignStepActions,
+      ChangedFacts,
+      OwnPhotoAndDays,
+    ]) {
       expect(elementsOf(page, prep)).toHaveLength(0);
     }
     expect(wordsIn(page)).toContain(t(READINESS_BLOCKERS.identity_unconfirmed.checklistKey));
+  });
+
+  it("is what keeps the matched diver's photo and days off, which a live seat does get", async () => {
+    const { token } = await seatBeforeTheDive();
+    expect(elementsOf(await drawn(readyPage(token)), OwnPhotoAndDays)).toHaveLength(1);
   });
 });
 
