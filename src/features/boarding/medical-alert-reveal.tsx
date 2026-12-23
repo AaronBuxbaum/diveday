@@ -239,7 +239,7 @@ function EmergencyRead({
       () => settle(mine, () => reportProblem("no_signal")),
       EMERGENCY_READ_TIMEOUT_MS,
     );
-    show().then(
+    void show().then(
       (result) => {
         // mutation-ok: a timer left running finds a newer attempt and is dropped
         clearTimeout(timer);

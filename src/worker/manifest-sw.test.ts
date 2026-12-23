@@ -716,6 +716,40 @@ describe("a navigation on a network that never answers", () => {
     expect(fetchMock.mock.calls.length).toBe(requestsBeforeHop);
   });
 
+  it("keeps the worker alive until the live offline shell is stored", async () => {
+    let finishPut!: () => void;
+    const stored: string[] = [];
+    vi.stubGlobal("caches", {
+      ...cacheStorage,
+      open: async () => ({
+        put: (key: string) =>
+          new Promise<void>((resolve) => {
+            finishPut = () => {
+              stored.push(key);
+              resolve();
+            };
+          }),
+      }),
+    });
+    fetchMock.mockImplementation(async () => new Response("live shell", { status: 200 }));
+    const waits: Promise<unknown>[] = [];
+    let responded: Promise<Response> | undefined;
+    listeners.get("fetch")?.({
+      request: { url: "https://dive.day/offline-manifest", method: "GET", mode: "navigate" },
+      respondWith: (promise: Promise<Response>) => {
+        responded = promise;
+      },
+      waitUntil: (promise: Promise<unknown>) => waits.push(promise),
+    });
+
+    expect(await (await responded)?.text()).toBe("live shell");
+    expect(waits).toHaveLength(1);
+    expect(await settledAfter(Promise.all(waits), 0)).toBe("still waiting");
+    finishPut();
+    await Promise.all(waits);
+    expect(stored).toEqual(["/offline-manifest"]);
+  });
+
   it("keeps waiting for a slow page when the device has nothing saved to show instead", async () => {
     shellSaved = false;
     let answer: (response: Response) => void = () => {};

@@ -124,7 +124,7 @@ function addVectorLabels(
     fallBack();
   };
 
-  Promise.all([labelLayerModule(), labelStyle(key)])
+  void Promise.all([labelLayerModule(), labelStyle(key)])
     .then(([{ maplibreGL }, style]) => {
       if (removed) return;
       // MapLibre needs WebGL2, and a layer that fails while being added stays

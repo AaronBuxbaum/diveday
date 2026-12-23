@@ -136,7 +136,10 @@ function MoveImpact({
   );
   useEffect(() => {
     let live = true;
-    ask(tripId, targetDate && targetTime ? { date: targetDate, startTime: targetTime } : null).then(
+    void ask(
+      tripId,
+      targetDate && targetTime ? { date: targetDate, startTime: targetTime } : null,
+    ).then(
       (result) => {
         // `live` is what makes the re-read safe: a staff member picking three dates in a row has
         // three requests in flight, and without this the slowest one wins whichever it was.
@@ -570,7 +573,7 @@ function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) 
   useEffect(() => {
     if (!isAddKey(open) || optionsRequested.current) return;
     optionsRequested.current = true;
-    loadOptions().then(setOptions, () => {
+    void loadOptions().then(setOptions, () => {
       optionsRequested.current = false;
     });
   }, [open, loadOptions]);
