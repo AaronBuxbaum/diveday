@@ -10,11 +10,17 @@ import {
 const ch = (code: number) => String.fromCharCode(code);
 
 const ORIGINALS: Record<string, RegExp> = {
-  HAS_C0_OR_DEL: /[\u0000-\u001f\u007f]/,
-  C0_OR_DEL_RUNS: /[\u0000-\u001f\u007f]+/g,
-  HAS_C0_SPACE_OR_DEL: /[\u0000-\u0020\u007f]/,
-  CONTROLS_EXCEPT_WHITESPACE: /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,
-  UNSAFE_IN_HEADER: /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\u200e\u200f]/g,
+  HAS_C0_OR_DEL: new RegExp("[\\u0000-\\u001f\\u007f]"),
+  C0_OR_DEL_RUNS: new RegExp("[\\u0000-\\u001f\\u007f]+", "g"),
+  HAS_C0_SPACE_OR_DEL: new RegExp("[\\u0000-\\u0020\\u007f]"),
+  CONTROLS_EXCEPT_WHITESPACE: new RegExp(
+    "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]",
+    "g",
+  ),
+  UNSAFE_IN_HEADER: new RegExp(
+    "[\\u0000-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069\\u200e\\u200f]",
+    "g",
+  ),
 };
 const SHARED: Record<string, RegExp> = {
   HAS_C0_OR_DEL,

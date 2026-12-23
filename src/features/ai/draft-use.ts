@@ -35,10 +35,10 @@ export function draftUse(draft: string, sent: string): DraftUse {
   for (const word of said) left.set(word, (left.get(word) ?? 0) + 1);
   let kept = 0;
   for (const word of drafted) {
-    const count = left.get(word) ?? 0;
-    if (count > 0) {
+    const unmatched = left.get(word) ?? 0;
+    if (unmatched > 0) {
       kept += 1;
-      left.set(word, count - 1);
+      left.set(word, unmatched - 1);
     }
   }
   return kept / drafted.length >= EDITED_FLOOR ? "edited" : "discarded";
