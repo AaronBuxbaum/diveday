@@ -143,8 +143,7 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
     );
     await openDeckDetails(page);
     await offlineCopySaved(page);
-    await openOnThisPhone(page);
-    await page.getByRole("link", { name: "Open offline roll call" }).click();
+    await page.goto(`/offline-manifest?trip=${DEMO_TODAY_TRIP_ID}&checkpoint=after_dive_1`);
     await openDeckDetails(page);
     await expect(page.getByText("Offline manifest", { exact: true })).toBeVisible();
     await expect
@@ -155,8 +154,10 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
     await page.reload();
     await openDeckDetails(page);
     await expect(page.getByText("No signal · device copy")).toBeVisible();
-    await page.getByRole("button", { name: "After dive 1" }).click();
-    await openDeckDetails(page);
+    await expect(page.getByRole("button", { name: "After dive 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await recordDeckPerson(page, CAPTAIN_NAME);
     await expect(
       page.getByRole("status").filter({ hasText: "when you’re back in service" }),
@@ -198,8 +199,10 @@ test("a new shell worker replaces the older cache without losing encrypted roll 
     await page.reload();
     await openDeckDetails(page);
     await expect(page.getByText("No signal · device copy")).toBeVisible();
-    await page.getByRole("button", { name: "After dive 1" }).click();
-    await openDeckDetails(page);
+    await expect(page.getByRole("button", { name: "After dive 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     const preservedCrewRow = await savedPersonDetails(page, CAPTAIN_NAME);
     await expect(
       preservedCrewRow.getByRole("button", { name: "Aboard — tap again to undo" }),

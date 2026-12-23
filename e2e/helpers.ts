@@ -1091,22 +1091,21 @@ export async function openIfClosed(details: Locator): Promise<void> {
  * `1` only once the arrival has run.
  */
 export async function disclosureSettled(details: Locator): Promise<void> {
-  await expect
-    .poll(() =>
-      details.evaluate((el) => {
-        const transitioning = el.getAnimations().some((animation) => {
-          const effect = animation.effect;
-          return (
-            effect instanceof KeyframeEffect &&
-            effect.pseudoElement === "::details-content" &&
-            animation.playState !== "finished" &&
-            animation.playState !== "idle"
-          );
-        });
-        return getComputedStyle(el, "::details-content").opacity === "1" && !transitioning;
-      }),
-    )
-    .toBe(true);
+  const arrived = () =>
+    details.evaluate((el) => {
+      const transitioning = el.getAnimations().some((animation) => {
+        const effect = animation.effect;
+        return (
+          effect instanceof KeyframeEffect &&
+          effect.pseudoElement === "::details-content" &&
+          animation.playState !== "finished" &&
+          animation.playState !== "idle"
+        );
+      });
+      return getComputedStyle(el, "::details-content").opacity === "1" && !transitioning;
+    });
+  const samplesWithinOneMotionBase = { intervals: [25] };
+  await expect.poll(arrived, samplesWithinOneMotionBase).toBe(true);
 }
 
 /**
