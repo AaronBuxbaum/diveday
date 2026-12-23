@@ -38,8 +38,8 @@ async function context() {
   return { db, shop, owner, captain, seat };
 }
 
-async function signIn(person: { personId: string; role: string }) {
-  await signInAsPerson(person.personId, { claims: { roles: [person.role as Role] } });
+async function signIn(person: { personId: string; role: Role }) {
+  await signInAsPerson(person.personId, { claims: { roles: [person.role] } });
 }
 
 function dealForm(tripId: string, recipient: string): FormData {

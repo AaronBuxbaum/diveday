@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -493,7 +494,7 @@ describe("POST /api/webhooks/stripe — a failed handle releases its claim", () 
 
     const tags = vi
       .mocked(Sentry.captureException)
-      .mock.calls.map(([, context]) => (context as { tags: Record<string, string> }).tags);
+      .mock.calls.map(([, context]) => record(record(context).tags));
     expect(tags).toContainEqual({
       stripe_event_id: "evt_sql",
       stripe_webhook_event_type: "invoice.paid",
@@ -542,9 +543,7 @@ describe("POST /api/webhooks/stripe — a failed handle releases its claim", () 
     expect(response.status).toBe(500);
     const stages = vi
       .mocked(Sentry.captureException)
-      .mock.calls.map(
-        ([, context]) => (context as { tags: Record<string, string> }).tags.stripe_webhook_stage,
-      );
+      .mock.calls.map(([, context]) => record(record(context).tags).stripe_webhook_stage);
     expect(stages).toEqual(expect.arrayContaining(["handler", "claim_release"]));
     const sent = vi.mocked(Sentry.captureException).mock.calls.map(([error]) => error);
     expect(sent).toEqual(expect.arrayContaining([boom, releaseBoom]));

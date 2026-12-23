@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
+import { drizzle } from "drizzle-orm/pglite";
 import type { AppDb } from "@/db/client";
+import { appDb } from "@/test/app-db";
 import { aBookingCheckout } from "@/test/stripe-money";
 
 export const secret = "whsec_test";
@@ -30,11 +32,12 @@ export function eventPayload(event: Record<string, unknown>) {
 
 const NO_ROWS = { from: () => NO_ROWS, where: () => NO_ROWS, limit: async () => [] };
 
-export const FAKE_DB: AppDb = {
-  fake: "db",
-  select: () => NO_ROWS,
-  transaction: <T>(run: (tx: unknown) => Promise<T>): Promise<T> => run(FAKE_DB),
-} as never;
+export const FAKE_DB: AppDb = appDb(
+  Object.assign(drizzle.mock(), {
+    select: () => NO_ROWS,
+    transaction: <T>(run: (tx: unknown) => Promise<T>): Promise<T> => run(FAKE_DB),
+  }),
+);
 
 export const PAID_CHECKOUT = aBookingCheckout({ id: "checkout_1", status: "completed" });
 

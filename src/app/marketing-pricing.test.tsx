@@ -1,5 +1,6 @@
-import { isValidElement, type ReactElement } from "react";
+import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { callComponent } from "@/test/element-of";
 import { requestWith } from "@/test/harness";
 
 /**
@@ -44,11 +45,10 @@ async function textOf(node: unknown): Promise<string> {
   if (node === null || node === undefined || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return (await Promise.all(node.map(textOf))).join(" ");
-  if (!isValidElement(node)) return "";
-  const element = node as ReactElement<Record<string, unknown>>;
+  if (!isValidElement<Record<string, unknown>>(node)) return "";
+  const element = node;
   if (typeof element.type === "function" && RENDERED.has(element.type.name)) {
-    const render = element.type as (props: unknown) => unknown;
-    return textOf(await render(element.props));
+    return textOf(await callComponent(element));
   }
   const parts: string[] = [];
   for (const [key, value] of Object.entries(element.props ?? {})) {

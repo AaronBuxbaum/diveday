@@ -1,7 +1,8 @@
-import type { PGlite } from "@electric-sql/pglite";
+import { PGlite } from "@electric-sql/pglite";
 import { and, asc, desc, eq, gt, lt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
 import "@/test/fake-next-server";
 import { readAfterTheDive } from "@/app/(token)/ready/[token]/_components/after-dive-reads";
@@ -36,7 +37,7 @@ import { phaseCountingDb, report } from "@/test/render-phases";
 async function timedSeededShop(options: { history?: boolean } = {}) {
   const { db: plain, shop } = await seededShopContext(options);
   const db = drizzle({
-    client: plain.$client as PGlite,
+    client: instance(plain.$client, PGlite),
     logger: queryTimingLogger,
   });
   return { db, plain, shop };
@@ -327,7 +328,7 @@ describe("what a diver's page sends", () => {
 describe("how many round trips a diver's page waits for, one after another", () => {
   it("reads /ready after the dive in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop({ history: true });
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const token = await readinessLinkForSeatAfterTheDive(plain, shop.id);
     await readyAfterTheDiveReads(db, token);
     expect(report("ready after the dive phases", phases())).toBeLessThanOrEqual(
@@ -337,7 +338,7 @@ describe("how many round trips a diver's page waits for, one after another", () 
 
   it("reads /ready before the dive in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const [token] = await readinessLinksForSeatsBeforeTheDive(plain, shop.id);
     await readyBeforeTheDiveReads(db, text(token));
     expect(report("ready before the dive phases", phases())).toBeLessThanOrEqual(
@@ -347,7 +348,7 @@ describe("how many round trips a diver's page waits for, one after another", () 
 
   it("reads /recap/[token] in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop({ history: true });
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     const token = await readinessLinkForSeatAfterTheDive(plain, shop.id);
     const capability = await verifyBookingCapability(plain, { token, purpose: "readiness" });
     if (!capability) throw new Error("the readiness link did not verify");
@@ -357,7 +358,7 @@ describe("how many round trips a diver's page waits for, one after another", () 
 
   it("reads the public schedule in a bounded number of phases", async () => {
     const { plain, shop } = await timedSeededShop();
-    const { db, phases } = phaseCountingDb(plain.$client as PGlite);
+    const { db, phases } = phaseCountingDb(instance(plain.$client, PGlite));
     await withRunningSeries(plain, shop.id);
     await publicSchedulePageReads(db, shop.slug);
     expect(report("public schedule phases", phases())).toBeLessThanOrEqual(

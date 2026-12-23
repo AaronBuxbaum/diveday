@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 
 vi.mock("next/og", () => ({
   ImageResponse: class ImageResponse {
@@ -26,12 +27,12 @@ import { GET } from "./route";
  */
 describe("the shared link card", () => {
   it("rasterizes at the size its metadata promises, and unblocks SVG first", async () => {
-    const response = (await GET()) as unknown as { options: unknown };
+    const response: unknown = await GET();
 
     // ADR 20260804-og-svg-rasterizer: skipping this severs the socket mid-stream rather than
     // returning an error, so it is asserted and not reviewed.
     expect(mocks.allowSvgRasterization).toHaveBeenCalledOnce();
-    expect(response.options).toEqual(LINK_CARD_SIZE);
+    expect(record(response).options).toEqual(LINK_CARD_SIZE);
     expect({
       width: sharedLinkCardImage.width,
       height: sharedLinkCardImage.height,

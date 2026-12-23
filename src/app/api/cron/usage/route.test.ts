@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { callArgs } from "@/test/mock-calls";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
@@ -211,9 +212,17 @@ describe("GET /api/cron/usage — what it cannot see", () => {
       }),
     );
     const response = await GET(cronRequest(`Bearer ${secret}`));
-    const body = (await response.json()) as {
-      evaluations: Array<{ ceilingId: string; level: string; reason?: string }>;
-    };
+    const body = z
+      .looseObject({
+        evaluations: z.array(
+          z.looseObject({
+            ceilingId: z.string(),
+            level: z.string(),
+            reason: z.string().optional(),
+          }),
+        ),
+      })
+      .parse(await response.json());
     const level = (id: string) =>
       body.evaluations.find((evaluation) => evaluation.ceilingId === id);
     expect(level("vercel_spend")?.level).toBe("not_configured");

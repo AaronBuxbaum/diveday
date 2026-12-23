@@ -5,6 +5,7 @@ import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { authApi } from "@/test/fake-sign-in";
 import { requestWith, signInAs, signOut } from "@/test/harness";
+import { instance, record } from "@/test/narrow";
 
 const ctx = fileScopedShopContext();
 
@@ -74,10 +75,8 @@ describe("switchDemoRoleAction", () => {
       .from(tripAssignments)
       .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, tripAssignments.personId))
       .where(and(eq(tripAssignments.tripId, id), eq(peopleWithRemoved.shopId, shopId)));
-    const signIn = authApi.signInDiveDayCredentials.mock.calls[0] as unknown as [
-      { body: { email: string } },
-    ];
-    expect(assigned.map(({ email }) => email)).toContain(signIn[0].body.email);
+    const signIn = record(authApi.signInDiveDayCredentials.mock.calls[0]?.[0]);
+    expect(assigned.map(({ email }) => email)).toContain(record(signIn.body).email);
   });
 
   it("falls back to Today when no scheduled departure remains", async () => {
@@ -112,10 +111,10 @@ describe("switchDemoRoleAction", () => {
 
   it("signs in without the browser's origin, so a host other than APP_HOST still works", async () => {
     await landing("instructor");
-    const [call] = authApi.signInDiveDayCredentials.mock.calls as unknown as [
-      [{ headers: Headers }],
-    ];
-    const { headers } = call[0];
+    const headers = instance(
+      record(authApi.signInDiveDayCredentials.mock.calls[0]?.[0]).headers,
+      Headers,
+    );
     expect(headers.has("origin")).toBe(false);
     expect(headers.has("sec-fetch-site")).toBe(false);
     expect(headers.get("x-forwarded-for")).toBe("203.0.113.9");

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 
@@ -65,7 +66,7 @@ describe("GET /api/health", () => {
   it("discloses only the short SHA, never the full commit", async () => {
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", SHA);
 
-    const body = (await (await GET()).json()) as { commit: string };
+    const body = z.looseObject({ commit: z.string() }).parse(await (await GET()).json());
 
     expect(body.commit).toHaveLength(7);
     expect(SHA.startsWith(body.commit)).toBe(true);

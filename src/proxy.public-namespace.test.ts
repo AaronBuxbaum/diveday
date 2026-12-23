@@ -11,14 +11,23 @@ import { request, run } from "./proxy.test-support";
 
 fileScopedShopContext();
 
-const existence = vi.hoisted(() => ({
-  answer: true as boolean,
-  throws: false,
-  throwsWith: null as unknown,
-  asked: [] as PublicRouteQuery[],
-  liveShops: null as Set<string> | null,
-  hiddenCourses: null as Set<string> | null,
-}));
+const existence = vi.hoisted(
+  (): {
+    answer: boolean;
+    throws: boolean;
+    throwsWith: unknown;
+    asked: PublicRouteQuery[];
+    liveShops: Set<string> | null;
+    hiddenCourses: Set<string> | null;
+  } => ({
+    answer: true,
+    throws: false,
+    throwsWith: null,
+    asked: [],
+    liveShops: null,
+    hiddenCourses: null,
+  }),
+);
 
 const preview = vi.hoisted(() => ({ throws: false }));
 

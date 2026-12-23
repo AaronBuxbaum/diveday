@@ -120,11 +120,9 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
       expect.objectContaining({ shopId: "shop-blue-mantis", trigger: "scheduled" }),
     );
     // The ride-along calendar labels arrive resolved, not as keys.
-    const input = vi.mocked(runShopBackup).mock.calls[0]?.[1] as {
-      icsLabels: { calendarName: string; day: (n: number) => string };
-    };
-    expect(input.icsLabels.calendarName).toContain("blue-mantis");
-    expect(input.icsLabels.day(2)).toMatch(/2/);
+    const input = vi.mocked(runShopBackup).mock.calls[0]?.[1];
+    expect(input?.icsLabels.calendarName).toContain("blue-mantis");
+    expect(input?.icsLabels.day(2)).toMatch(/2/);
 
     expect(summaryLine()).toEqual(
       expect.objectContaining({

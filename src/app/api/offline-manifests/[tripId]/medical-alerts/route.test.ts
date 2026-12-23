@@ -17,7 +17,6 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
-import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-medical-alerts";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";

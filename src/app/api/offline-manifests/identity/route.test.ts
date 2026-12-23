@@ -135,10 +135,8 @@ describe("GET /api/offline-manifests/identity", () => {
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
     for (const query of ["?identityOnly=0", "?identityOnly=false", "?payloads=1", "?full=1"]) {
-      const handler = GET as unknown as (request?: Request) => Promise<Response>;
-      const response = await handler(
-        new Request(`http://localhost/api/offline-manifests/identity${query}`),
-      );
+      const request = new Request(`http://localhost/api/offline-manifests/identity${query}`);
+      const response = await GET(request);
       expect(await response.json()).toEqual({ shop: { slug: "blue-mantis" } });
     }
   });

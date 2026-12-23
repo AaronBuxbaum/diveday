@@ -200,11 +200,9 @@ describe("GET /api/cron/platform-backup — the weekly pass", () => {
 
     await GET(cronRequest(`Bearer ${secret}`));
 
-    const input = vi.mocked(runPlatformBackup).mock.calls[0]?.[1] as {
-      icsLabels: { calendarName: string; day: (n: number) => string };
-    };
-    expect(input.icsLabels.calendarName).toContain("blue-mantis");
-    expect(input.icsLabels.day(2)).toMatch(/2/);
+    const input = vi.mocked(runPlatformBackup).mock.calls[0]?.[1];
+    expect(input?.icsLabels.calendarName).toContain("blue-mantis");
+    expect(input?.icsLabels.day(2)).toMatch(/2/);
   });
 
   // The invariant that makes this safe to run unattended.

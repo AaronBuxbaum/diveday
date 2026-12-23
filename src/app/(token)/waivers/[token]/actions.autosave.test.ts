@@ -32,7 +32,6 @@ let cookieJar: ReturnType<typeof requestWith>;
 
 import { closedCounterCode } from "@/db/waivers/waivers";
 import { checkRateLimit, rateLimitKey } from "@/lib/platform/rate-limit";
-import { text } from "@/test/narrow";
 import { autosaveWaiverDraftAction } from "./actions";
 
 async function counterSeat() {

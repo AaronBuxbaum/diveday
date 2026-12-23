@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 import { getDb } from "@/db/client";
+import { callable } from "@/test/callable";
+import { record } from "@/test/narrow";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
@@ -198,7 +200,7 @@ describe("checkout session events", () => {
     // one above. Drive it with the real payload minus that one field rather
     // than a hand-built stub, so the rest of the object stays honest.
     const raw = stripeEventFixture("checkout.session.completed");
-    const session = (raw.data as { object: Record<string, unknown> }).object;
+    const session = record(record(raw.data).object);
     delete session.amount_total;
     const body = JSON.stringify(raw);
 
@@ -396,7 +398,7 @@ describe("payout.paid summary, after the response (issue #2464)", () => {
     expect(summarizeStripePayout).not.toHaveBeenCalled();
     expect(after).toHaveBeenCalledTimes(1);
     const [task] = vi.mocked(after).mock.calls[0] ?? [];
-    await expect((task as () => Promise<void>)()).resolves.toBeUndefined();
+    await expect(callable(task)()).resolves.toBeUndefined();
     expect(summarizeStripePayout).toHaveBeenCalledWith(FAKE_DB, expect.anything(), {
       stripeAccountId: ACCOUNT,
       payoutId: "po_1QsAVmLkdIwHu7ixPayoutA",
@@ -450,11 +452,7 @@ describe("account events", () => {
     // connected account appears nowhere but the event's top-level `account`.
     // The fixture keeps that asymmetry, which is what makes this assertion
     // worth anything.
-    const body = (
-      stripeEventFixture("account.application.deauthorized").data as {
-        object: Record<string, unknown>;
-      }
-    ).object;
+    const body = record(record(stripeEventFixture("account.application.deauthorized").data).object);
     expect(body.object).toBe("application");
     expect(body.id).toMatch(/^ca_/);
 

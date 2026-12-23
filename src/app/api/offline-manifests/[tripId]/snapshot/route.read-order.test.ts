@@ -66,12 +66,12 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
       .where(and(eq(tripsWithDeleted.shopId, shop.id), eq(tripsWithDeleted.title, TITLE)))
       .limit(1);
     if (!trip) throw new Error("demo departure missing");
-    const identity = {
+    const identity: OfflineManifestPayload["shop"] = {
       slug: shop.slug,
       name: shop.name,
       timezone: shop.timezone,
       emergencyReference: { lines: [], vessel: "", shoreContact: "", plan: "" },
-    } as OfflineManifestPayload["shop"];
+    };
     // Earlier copies of this departure: the counter stands at 9.
     for (let issued = 0; issued < 9; issued += 1) {
       await nextOfflineManifestSnapshotRevision(db, shop.id, trip.id);
