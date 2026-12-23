@@ -59,7 +59,7 @@ it("keeps an unavailable observation for review and syncs the independent observ
       email: "synthetic@example.com",
       roles: ["owner"],
     },
-  } as DiveDaySession);
+  });
   const initial = await buildOfflineManifestCopies(db, shop, personId, [trip.id]);
   const payload = initial.payloads[0];
   if (!payload) throw new Error("snapshot missing");

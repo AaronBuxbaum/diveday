@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { upcomingResponse } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -136,7 +137,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
         email: "diver@example.com",
         roles: ["diver"],
       },
-    } as DiveDaySession);
+    });
 
     const response = await GET(causalRequest());
     expect(response.status).toBe(401);
@@ -151,13 +152,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
 
     const response = await GET(causalRequest());
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      payloads: Array<{
-        snapshotId: string;
-        erasureEpochToken: string;
-        manifests: Array<{ trip: { id: string; title: string } }>;
-      }>;
-    };
+    const body = upcomingResponse.parse(await response.json());
     const titles = body.payloads.map((payload) => payload.manifests[0]?.trip.title);
     const issued = body.payloads.find((payload) => payload.manifests.length > 0);
     expect(issued?.snapshotId).toMatch(/^[0-9a-f-]{36}$/i);
@@ -191,9 +186,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     );
     expect(expected.length).toBeGreaterThan(1);
 
-    const body = (await (await GET(causalRequest())).json()) as {
-      payloads: Array<{ manifests: Array<{ trip: { id: string } }> }>;
-    };
+    const body = upcomingResponse.parse(await (await GET(causalRequest())).json());
     expect(body.payloads.map((payload) => payload.manifests[0]?.trip.id)).toEqual(expected);
   });
 
@@ -216,9 +209,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
-    const body = (await response.json()) as {
-      payloads: Array<{ manifests: Array<{ trip: { title: string } }> }>;
-    };
+    const body = upcomingResponse.parse(await response.json());
     const titles = body.payloads.map((payload) => payload.manifests[0]?.trip.title);
     expect(titles).toContain("Mid-Charter Two-Tank");
   });
@@ -228,9 +219,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
-    const body = (await response.json()) as {
-      payloads: Array<{ shop: { slug: string } }>;
-    };
+    const body = upcomingResponse.parse(await response.json());
     for (const payload of body.payloads) {
       expect(payload.shop.slug).toBe("blue-mantis");
     }
@@ -247,7 +236,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
     const response = await GET(causalRequest());
-    const body = (await response.json()) as { shop: { slug: string } };
+    const body = upcomingResponse.parse(await response.json());
     expect(body.shop.slug).toBe("blue-mantis");
   });
 
@@ -391,15 +380,6 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
   const TITLE = "Two-Tank Reef — Molasses & French";
 
-  type Body = {
-    payloads: Array<{
-      manifests: Array<{
-        trip: { id: string; title: string };
-        divers: Array<{ bookingId: string; medicalAlert?: { text?: string } }>;
-      }>;
-    }>;
-  };
-
   /** Writes an alert onto one seat's standing release on the demo departure. */
   async function alertOnDemoSeat(db: AppDb, shopId: string) {
     const [trip] = await db
@@ -421,7 +401,7 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
   async function seatOnCopy(bookingId: string) {
     const response = await GET(causalRequest());
     expect(response.status).toBe(200);
-    const body = (await response.json()) as Body;
+    const body = upcomingResponse.parse(await response.json());
     const manifest = body.payloads
       .flatMap((payload) => payload.manifests)
       .find((candidate) => candidate.trip.title === TITLE);
@@ -460,7 +440,7 @@ describe("GET /api/offline-manifests/upcoming — the medical alert for the crew
     };
     // The owner, on every departure on the board.
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
-    const ownerBody = (await (await GET(causalRequest())).json()) as Body;
+    const ownerBody = upcomingResponse.parse(await (await GET(causalRequest())).json());
     for (const payload of ownerBody.payloads) {
       const id = payload.manifests[0]?.trip.id;
       expect(offlineManifestMayHoldMedicalAlertWords(ownerBody, id), id).toBe(true);
@@ -500,7 +480,7 @@ it("does not provide a fresh roster to a reader without the causal protocol", as
       email: "staff@demo.invalid",
       roles: ["owner"],
     },
-  } as DiveDaySession);
+  });
   const response = await GET(new Request("http://localhost/api/offline-manifests/upcoming"));
   expect(response.status).toBe(426);
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");

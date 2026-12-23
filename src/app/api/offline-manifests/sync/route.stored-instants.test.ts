@@ -42,7 +42,7 @@ describe("offline sync returns committed instants without inferring chronology",
         email: SEEDED_OWNER_EMAIL,
         roles: ["owner"],
       },
-    } as DiveDaySession);
+    });
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: booking.booking.id });
     if (!issued.ok) throw new Error("waiver setup failed");
     await completeWaiver(db, issued.key, {
@@ -133,7 +133,7 @@ describe("offline sync returns committed instants without inferring chronology",
             email: SEEDED_OWNER_EMAIL,
             roles: ["owner"],
           },
-        } as DiveDaySession);
+        });
         const crewId = (await getTripManifest(db, shop.id, reef.id, "after_dive_1"))?.crew[0]?.id;
         if (!crewId) throw new Error("seeded crew missing");
         const start = nowMs();

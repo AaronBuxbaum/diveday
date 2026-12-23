@@ -85,7 +85,7 @@ function staffSession(shop: { id: string; slug: string }, personId: string): Div
       email: "staff@example.com",
       roles: ["owner"],
     },
-  } as DiveDaySession;
+  };
 }
 
 describe("offline sync when the authenticated tenant changes in flight", () => {
