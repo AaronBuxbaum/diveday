@@ -12,6 +12,7 @@ import type { IssuedCard } from "@/features/certifications/agency-processing";
 import { REFERRAL_PAPERS } from "@/features/training/referral-student";
 import { READINESS_BLOCKERS } from "@/lib/boarding/readiness";
 import { isDiver, isHeldToMedical } from "@/lib/bookings/participant-types";
+import { paymentStanding } from "@/lib/money/payment-status";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatDateTimeTz, formatShortDate } from "@/lib/time/format";
 import { COURSE_FORMS_BLOCK_BOARDING } from "@/lib/training/course-forms";
@@ -78,6 +79,7 @@ export type RowOutstandingInput = Pick<
   | "courseProgress"
   | "elearningCode"
   | "paymentStatus"
+  | "paidOnlyExtras"
   | "paymentSource"
   | "paymentMark"
   | "waiverStatus"
@@ -141,6 +143,7 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
     requiresPayment,
     booking,
     paymentStatus,
+    paidOnlyExtras,
     markPaymentAction,
     mayWriteOffPayment,
     paymentSource,
@@ -160,12 +163,12 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
       <PaymentStatusControl
         bookingId={booking.id}
         summarizeStatus={!folio}
-        status={paymentStatus ?? "unpaid"}
+        status={paymentStanding(paymentStatus, paidOnlyExtras) ?? "unpaid"}
         action={markPaymentAction}
         allowedStatuses={
           mayWriteOffPayment ? PAYMENT_STATUSES_ALL : PAYMENT_STATUSES_RECORDING_ONLY
         }
-        sourceNote={paymentSource}
+        sourceNote={paidOnlyExtras ? null : paymentSource}
         mark={paymentMark}
         packageNote={packageNote}
         refundNote={

@@ -22,7 +22,7 @@ The mechanics behind [ADR 20261008-cert-check-extension](../architecture/decisio
 
 ### The extension and the app
 
-- **A Manifest V3 extension, `extension/` at the repo root**, plain scripts with no build step and no dependencies. Chrome and Edge first. Beyond `scripting`, its one permission is `storage`, for the session-only note of which DiveDay tab opened an SSI lookup or PADI's student page, so closing it brings that tab back with the card's next step in view. It holds host permissions for exactly the agencies it checks (SSI, NAUI, SDI, GUE, CMAS, and the PADI Pros' Site on both its hosts, `pro.padi.com` and `pros.padi.com`). Its content script runs only on DiveDay's staff pages (`https://www.dive.day/shop/*`), and the service worker answers only the top frame of one. A localhost pattern is for local testing and is never published, because Chrome ignores the port in a match pattern.
+- **A Manifest V3 extension, `extension/` at the repo root**, plain scripts with no build step and no dependencies. Chrome and Edge first. Beyond `scripting`, its one permission is `storage`, for the session-only note of which DiveDay tab opened an SSI lookup or an agency's student page, so closing it brings that tab back with the card's next step in view. It holds host permissions for exactly the agencies it checks (SSI, NAUI, SDI, GUE, CMAS, and the PADI Pros' Site on both its hosts, `pro.padi.com` and `pros.padi.com`). Its content script runs only on DiveDay's staff pages (`https://www.dive.day/shop/*`), and the service worker answers only the top frame of one. A localhost pattern is for local testing and is never published, because Chrome ignores the port in a match pattern.
 - **The extension carries words and decides nothing.** On a request it opens the agency's lookup page in a tab of a minimized window the extension keeps for lookups, so a "Check all" never flashes tabs across the staffer's own window, fills the form by what each box says about itself (`extension/fill.js`), waits for the answer to settle, hands the page's text back and closes the tab. If a box the lookup needs is missing it submits nothing.
 - **The app finds the extension by a marker**, `data-diveday-cert-check` on `<html>`, and talks to it with `window.postMessage`, which every browser's extensions share. `src/lib/certifications/cert-check-extension.ts` and `extension/protocol.js` are the two copies of the wire format, held together by a test.
 - **Settings says whether this browser has it**, in Bookings, with an "Add to Chrome" link once the Chrome Web Store listing exists (`EXTENSION_STORE_URL`).
@@ -37,7 +37,7 @@ The mechanics behind [ADR 20261008-cert-check-extension](../architecture/decisio
 
 ### SSI
 
-SSI's lookup requires the user to attest ownership or authorization. Extension 1.6.0 opens SSI in the foreground and waits up to two minutes for the staffer to reveal the form by accepting SSI's terms, then fills the known name and birth date together only when all known fields are visible and no existing values conflict. Editing a field stops the fill; the staffer reviews the terms and submits. The extension never accepts the attestation, submits, reads the result or certifies from SSI, and Check all excludes SSI. Other agencies retain the automatic check below. Since no copy was ever published, the app requires the current version (1.9.0) for every check, and the server refuses SSI page text outright (`isJudgedAgency`), so nothing posted can certify an SSI card.
+SSI's lookup requires the user to attest ownership or authorization. Extension 1.6.0 opens SSI in the foreground and waits up to two minutes for the staffer to reveal the form by accepting SSI's terms, then fills the known name and birth date together only when all known fields are visible and no existing values conflict. Editing a field stops the fill; the staffer reviews the terms and submits. The extension never accepts the attestation, submits, reads the result or certifies from SSI, and Check all excludes SSI. Other agencies retain the automatic check below. Since no copy was ever published, the app requires the current version (1.10.0) for every check, and the server refuses SSI page text outright (`isJudgedAgency`), so nothing posted can certify an SSI card.
 
 ### PADI eLearning
 
@@ -52,6 +52,12 @@ SSI's lookup requires the user to attest ownership or authorization. Extension 1
 - **It leaves a box empty rather than guess.** It fills one form, once, and only when exactly one first-name and one last-name box show. A box already holding something else stops it, because that form is another person's. A date box that does not say its order stays empty.
 - **When it is offered.** Behind the same "PADI checks (beta)" switch, and never for a seat whose diver is unconfirmed (`processingQuery`, `src/features/certifications/agency-processing.ts`).
 - **Never tried on the live site.** The address is from [PADI's pros' blog](https://www.padi.com/za/en/pros-blog/new-padi-student-management-portal); the boxes' labels are a best guess (#2259). A student already on PADI's roster has no form to fill, so the staffer opens them by hand.
+
+### Process with SSI
+
+- **The same path as PADI's**, on an SSI card: MySSI (`PROCESSING.ssi`, `extension/agencies.js`) opens in the staffer's own signed-in browser, and the student's name, birth date and email are filled in. No certification date is sent, since nothing published says SSI's student form asks for one. It presses nothing, reads nothing back and marks nothing sent.
+- **When it is offered.** Whenever the extension is here, as SSI's card check is, and never for a seat whose diver is unconfirmed.
+- **Never tried on the live site.** The address is a page of SSI's own site; that the student form opens from it, and the boxes' labels, are guesses. A form on a page of its own is not filled until the address is corrected ([extension/README.md](../../extension/README.md)).
 
 ### PADI DiveChek
 
@@ -117,6 +123,8 @@ To run the real-extension e2e locally: `pnpm e2e:build`, then
   the date format a Pro outside the US sees, where a signed-out tab lands, and the Pros' Site terms.
 - **Process with PADI:** the student portal's address when signed in, whether Add Student is a form
   on the page or a window from another site, its boxes' labels, and its date order.
+- **Process with SSI:** the address of MySSI's student form when signed in, whether it is a page of
+  its own, its boxes' labels, and its date order.
 - **Every agency:** the result's layout, and whether a real match reads as one.
 - **SDI:** its no-result wording, which only a person's browser gets to see.
 - **SSI:** verify the manual handoff in Chrome: the foreground page has the known name and birth
@@ -183,7 +191,7 @@ A screen-share, or the pilot alone with the Card checks row's **Details**: its s
 | 5. A common name, if the Pro knows one | "PADI lists more than one diver by this name." and nothing certified | [Reading a report](#reading-a-report) |
 | 6. The first real check on the test subject, then its Undo | Certified, then back to pending | [Reading a report](#reading-a-report) |
 | 7. The same for PADI eLearning on a student whose course is finished | Materials ticked, then Undo | `ELEARNING.padi` in `extension/agencies.js`, `PATTERNS.email` in `fill.js`, `judgeElearningPage` |
-| 8. Process with PADI on a test student certified on a course session: choose Add Student, look, **do not submit** | Name, birth date, email and certification date filled in, or left empty where the box does not say its date order | `PROCESSING.padi` in `extension/agencies.js`, `NAMES` in `fill-padi.js` |
+| 8. Process with PADI on a test student certified on a course session: choose Add Student, look, **do not submit** | Name, birth date, email and certification date filled in, or left empty where the box does not say its date order | `PROCESSING.padi` in `extension/agencies.js`, `PADI_STUDENT_LABELS` beside it |
 
 Then ask the Pro to open the Pros' Site's terms (its footer or terms link, while signed in) and
 paste the text. What to paste back, all into #2259 (the steps' outcomes arrive with **Send to DiveDay**): the address bar at each

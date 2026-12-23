@@ -191,7 +191,10 @@ export function atShopMoneyLine({ t, locale, currency, data, trip, partySeats }:
     (seat) => !seat.claimed && seat.seatHeld !== false && !seat.differentDeparture,
   );
   const partialPayment = ownGuests.some(
-    (seat) => seat.paymentStatus === "deposit_paid" || seat.paymentStatus === "partly_refunded",
+    (seat) =>
+      seat.paymentStatus === "deposit_paid" ||
+      seat.paymentStatus === "extras_paid" ||
+      seat.paymentStatus === "partly_refunded",
   );
   const types = [
     ...(data.owesAtShop ? [data.participantType] : []),

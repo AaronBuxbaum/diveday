@@ -11,8 +11,9 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { paidTowardFareCents } from "@/db/money/seat-fare";
+import { paidOnlyExtras, paidTowardFareCents } from "@/db/money/seat-fare";
 import { asBoolean } from "@/db/platform/sql-values";
+import type { BookingPayment } from "@/db/schema/index";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -48,6 +49,7 @@ export type PaymentMarkFacts = {
   balanceOwedCents: number | null;
   depositUnrecorded: boolean;
   balancePaid?: boolean;
+  paidOnlyExtras?: boolean;
   seatPriceCents: number | null;
   /** The last hand mark that recorded money, while it is the seat's current state. */
   mark: {
@@ -76,6 +78,7 @@ const markColumns = {
   paymentStatus: bookingPayments.status,
   paymentAmountCents: bookingPayments.amountCents,
   paidTowardFareCents,
+  paidOnlyExtras,
   paymentManualHeldCents: bookingPayments.manualHeldCents,
   paymentProvider: bookingPayments.provider,
   paymentCurrency: bookingPayments.currency,
@@ -102,6 +105,7 @@ type MarkRow = {
   paymentStatus: (typeof bookingPayments.$inferSelect)["status"] | null;
   paymentAmountCents: number | null;
   paidTowardFareCents: number | null;
+  paidOnlyExtras: boolean;
   paymentManualHeldCents?: number | null;
   paymentProvider?: string | null;
   paymentCurrency: string | null;
@@ -113,6 +117,7 @@ type MarkRow = {
 
 function markFacts(row: MarkRow): PaymentMarkFacts {
   return {
+    paidOnlyExtras: row.paidOnlyExtras,
     balancePaid: row.paymentStatus === "paid" && row.depositCameFirst === true,
     shopCurrency: row.shopCurrency,
     paymentEntryId: row.paymentEntryId ?? null,
@@ -124,7 +129,9 @@ function markFacts(row: MarkRow): PaymentMarkFacts {
         : row.paymentProvider === "stripe"
           ? row.paymentAmountCents
           : 0,
-    balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(row),
+    balanceOwedCents: seatBalanceOwedCentsFromJoinedRow(
+      row.paidOnlyExtras ? { ...row, paymentStatus: "deposit_paid" } : row,
+    ),
     depositUnrecorded: depositAmountUnrecorded({
       status: row.paymentStatus,
       amountCents: row.paymentAmountCents,
@@ -218,6 +225,8 @@ export type PartySplitRead =
   | { kind: "refused" }
   | { kind: "not_found" };
 
+type SeatPayments = Map<string, (BookingPayment & { paidOnlyExtras: boolean }) | null>;
+
 type PartyInput = { shopId: string; tripId: string; leadBookingId: string; amountCents: number };
 
 /**
@@ -230,7 +239,7 @@ async function readPartySplit(
   lock: boolean,
 ): Promise<
   | (Extract<PartySplitRead, { kind: "split" }> & {
-      payments: Map<string, Awaited<ReturnType<typeof getBookingPayment>>>;
+      payments: SeatPayments;
     })
   | Exclude<PartySplitRead, { kind: "split" }>
 > {
@@ -265,9 +274,13 @@ async function readPartySplit(
       .sort((a, b) => a.personName.localeCompare(b.personName, "en") || a.id.localeCompare(b.id)),
   ];
   const facts = await paymentMarkFactsForTrip(db, input.shopId, input.tripId);
-  const payments = new Map<string, Awaited<ReturnType<typeof getBookingPayment>>>();
+  const payments: SeatPayments = new Map();
   for (const seat of inOrder) {
-    payments.set(seat.id, await getBookingPayment(db, input.shopId, seat.id));
+    const payment = await getBookingPayment(db, input.shopId, seat.id);
+    payments.set(
+      seat.id,
+      payment && { ...payment, paidOnlyExtras: facts.get(seat.id)?.paidOnlyExtras ?? false }, // mutation-ok: every seat read here has facts
+    );
   }
   const split = splitPartyPayment(
     input.amountCents,
@@ -335,7 +348,7 @@ export async function markPartyPaid(
       const status = share.settles ? "paid" : "deposit_paid";
       // A party payment adds to a hand deposit; replacing it would erase cash the shop holds.
       const held =
-        current?.status === "deposit_paid"
+        current && addsToHeldMoney(current)
           ? heldAfterDepositReceipt(current, {
               kind: "money",
               amountCents: share.amountCents,
