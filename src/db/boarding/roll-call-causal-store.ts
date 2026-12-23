@@ -99,11 +99,7 @@ function projectCausalEvents(
 }
 
 function latestMark(marks: readonly CausalEvent[]): CausalEvent | undefined {
-  return marks.reduce<CausalEvent | undefined>(
-    // mutation-ok: two marks share a seq only when they are one mark read twice
-    (latest, mark) => (!latest || latest.seq < mark.seq ? mark : latest),
-    undefined,
-  );
+  return marks.toSorted((a, b) => b.seq - a.seq)[0];
 }
 
 /** Keep only eligible rows, replacing each day's latest row with the effective fold. */
