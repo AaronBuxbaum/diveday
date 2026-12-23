@@ -1,6 +1,7 @@
 import { lt, sql } from "drizzle-orm";
 import { type DbExecutor, getDb } from "@/db/client";
 import { rateLimitBuckets } from "@/db/schema";
+import { mustExist } from "@/lib/platform/must-exist";
 import type { RateLimitStore } from "@/lib/platform/rate-limit";
 
 /** A bucket idle this long has refilled past every configured window (15 min to 1 hour). */
@@ -42,7 +43,8 @@ export async function takeFromBucket(
   if (Math.floor(Math.random() * SWEEP_ONE_IN) === 0) {
     await db.delete(rateLimitBuckets).where(lt(rateLimitBuckets.updatedAt, now - IDLE_BUCKET_MS));
   }
-  return { allowed: row.allowed, tokens: row.tokens };
+  const { allowed, tokens } = mustExist(row, "the rate limit bucket just written");
+  return { allowed, tokens };
 }
 
 /** Gives one token back, refilled first and never past capacity. A key never seen stays unseen. */

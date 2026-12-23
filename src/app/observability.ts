@@ -94,10 +94,10 @@ export function redactEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
   delete request.env;
   const headers = request.headers;
   if (headers) {
-    for (const key of Object.keys(headers)) {
+    for (const [key, value] of Object.entries(headers)) {
       const name = key.toLowerCase();
       if (CREDENTIAL_HEADERS.has(name)) delete headers[key];
-      else if (name === "referer") headers[key] = redactCapabilityUrl(headers[key]);
+      else if (name === "referer") headers[key] = redactCapabilityUrl(value);
     }
   }
   return event;

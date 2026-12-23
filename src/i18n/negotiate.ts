@@ -1,3 +1,4 @@
+import { primaryLanguage } from "@/lib/text/primary-language";
 import { DIVER_LOCALES, type DiverLocale, isDiverLocale, toDiverLocale } from "./settings";
 
 /**
@@ -50,7 +51,7 @@ export function matchLocale(preferences: readonly Preference[]): DiverLocale | n
     if (tag === "*") continue;
     const primary = tag.split("-")[0]?.toLowerCase();
     if (!primary) continue;
-    const match = DIVER_LOCALES.find((locale) => locale.split("-")[0].toLowerCase() === primary);
+    const match = DIVER_LOCALES.find((locale) => primaryLanguage(locale).toLowerCase() === primary);
     if (match) return match;
   }
   return null;

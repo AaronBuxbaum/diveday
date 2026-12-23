@@ -69,11 +69,14 @@ export const moveChecklistItemAction = defineAction({
     const items = await listChecklistItems(ctx.db, ctx.shopId);
     const index = items.findIndex((item) => item.id === itemId);
     const swapWith = direction === "up" ? index - 1 : index + 1;
-    if (index === -1 || swapWith < 0 || swapWith >= items.length) {
+    const orderedIds = items.map((item) => item.id);
+    const movedId = orderedIds[index];
+    const displacedId = orderedIds[swapWith];
+    if (movedId === undefined || displacedId === undefined) {
       return land(back(ctx), "checklist-item-move-refused");
     }
-    const orderedIds = items.map((item) => item.id);
-    [orderedIds[index], orderedIds[swapWith]] = [orderedIds[swapWith], orderedIds[index]];
+    orderedIds[index] = displacedId;
+    orderedIds[swapWith] = movedId;
     await reorderChecklistItems(ctx.db, {
       shopId: ctx.shopId,
       personId: ctx.personId,

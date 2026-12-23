@@ -192,7 +192,8 @@ export function AddressSearch({
     } else if (event.key === "Enter" && active >= 0) {
       // Only when a row is highlighted — otherwise Enter belongs to the page.
       event.preventDefault();
-      commit(suggestions[active].address, "picking");
+      const highlighted = suggestions[active];
+      if (highlighted) commit(highlighted.address, "picking");
     } else if (event.key === "Escape") {
       setSuggestions([]);
       setActive(-1);

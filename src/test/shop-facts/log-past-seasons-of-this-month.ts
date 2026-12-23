@@ -3,6 +3,7 @@ import type { AppDb } from "@/db/client";
 import { diveSites, includingDeleted, tripSightings, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { HOUR_MS } from "@/lib/time/clock";
 
 /**
@@ -45,7 +46,7 @@ export async function logPastSeasonsOfThisMonth(
   const today = calendarDateInTimezone(now, timeZone);
   for (let season = 0; season < 8; season += 1) {
     // Midday on the 10th of this month, `season + 1` years back.
-    const [year, month] = today.split("-").map(Number);
+    const { year, month } = calendarDateParts(today);
     const startsAt = new Date(Date.UTC(year - season - 1, month - 1, 10, 15));
     const trip = await createTrip(db, {
       shopId,

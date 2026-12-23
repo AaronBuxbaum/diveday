@@ -60,6 +60,15 @@ export const phases = [
     // then call it. Biome's `noThenProperty` catches exactly this.
     andThen: { command: "pnpm", args: ["exec", "tsc", "--noEmit", "-p", "src/worker"] },
   },
+  {
+    label: "typecheck:product",
+    command: "pnpm",
+    args: ["exec", "tsc", "--noEmit", "-p", "tsconfig.product.json"],
+    andThen: {
+      command: "pnpm",
+      args: ["exec", "tsc", "--noEmit", "-p", "src/worker/tsconfig.product.json"],
+    },
+  },
   { label: "test", command: "pnpm", args: ["exec", "vitest", "run", "--reporter=dot"] },
 ];
 

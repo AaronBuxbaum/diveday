@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandStyle } from "@/components/BrandStyle";
 import { EarnedMoment } from "@/components/EarnedMoment";
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { THREAD_MEASURE_CLASS } from "@/components/thread/ThreadShell";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";

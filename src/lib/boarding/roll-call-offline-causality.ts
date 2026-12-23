@@ -1,9 +1,8 @@
-import {
-  heldOfflineRollCallIds,
-  type OfflineManifestSnapshot,
-  type OfflineRollCallEvent,
-  type OfflineRollCallResult,
-  offlineEventInCopy,
+import { heldOfflineRollCallIds, offlineEventInCopy } from "./offline-manifest-events";
+import type {
+  OfflineManifestSnapshot,
+  OfflineRollCallEvent,
+  OfflineRollCallResult,
 } from "./offline-manifests";
 import {
   causalScopeAllowsObservation,

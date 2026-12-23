@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { groupLabelClass } from "@/components/ui/group-label";
 import { diverTranslator } from "@/i18n/messages";
 import { NextBoatCard } from "./NextBoatCard";

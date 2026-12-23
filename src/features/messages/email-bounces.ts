@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { emailBounces, includingRemoved, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
+import { firstRow } from "@/lib/platform/must-exist";
 
 /**
  * Keep every bounce and complaint SES reported (`email_bounces`). A
@@ -91,10 +92,10 @@ export async function listEmailBounces(
     gte(emailBounces.occurredAt, range.startsAt),
     lt(emailBounces.occurredAt, range.endsAt),
   );
-  const [{ total }] = await db
-    .select({ total: sql<number>`count(*)::int` })
-    .from(emailBounces)
-    .where(inRange);
+  const { total } = firstRow(
+    await db.select({ total: sql<number>`count(*)::int` }).from(emailBounces).where(inRange),
+    "the count of bounces",
+  );
   const rows = await db
     .select({
       occurredAt: emailBounces.occurredAt,

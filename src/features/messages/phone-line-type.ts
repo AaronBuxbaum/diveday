@@ -58,9 +58,8 @@ export const LAGGING_NANP_AREA_CODES: Readonly<Record<string, readonly string[]>
  * NANP mobile from a landline anyway, so structure is all there is to check.
  */
 function inLaggingNanpArea(e164: string, country?: string): boolean {
-  const match = e164.match(/^\+1([2-9]\d{2})([2-9]\d{2})\d{4}$/);
-  if (!match || match[2].endsWith("11")) return false;
-  const [, area] = match;
+  const [, area, exchange] = e164.match(/^\+1([2-9]\d{2})([2-9]\d{2})\d{4}$/) ?? [];
+  if (!area || !exchange || exchange.endsWith("11")) return false;
   return Object.entries(LAGGING_NANP_AREA_CODES).some(
     ([code, areas]) => (country === undefined || code === country) && areas.includes(area),
   );

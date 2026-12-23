@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { countRefundToSeat } from "@/db/money/checkouts";
+import { countRefundToSeat } from "@/db/money/checkout-shares";
 import type { PaymentOperationIntent, PaymentOperationKind } from "@/db/schema";
 import { bookings, paymentOperationIntents } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";

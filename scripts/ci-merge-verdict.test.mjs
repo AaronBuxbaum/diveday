@@ -14,6 +14,7 @@ const CI_MERGE_VERDICT_SCRIPT = join(
 
 const jobs = [
   "repo-safeguards",
+  "reviews",
   "unit-tests",
   "unit-tests-docs",
   "build",
@@ -175,6 +176,19 @@ describe("CI merge verdict", () => {
     expect(ciMergeVerdict(needs, { ...context, safety: undefined })).toEqual([
       "coverage-floors: skipped",
     ]);
+  });
+  it("requires the reviews job on a pull request and lets a push to main skip it", () => {
+    const needs = green();
+    for (const result of ["skipped", "failure", "cancelled"]) {
+      needs.reviews.result = result;
+      expect(ciMergeVerdict(needs, { code: "true", db: "true", event: "pull_request" })).toEqual([
+        `reviews: ${result}`,
+      ]);
+    }
+    needs.reviews.result = "skipped";
+    expect(
+      ciMergeVerdict(needs, { code: "true", db: "true", event: "push", ref: "refs/heads/main" }),
+    ).toEqual([]);
   });
   it("lets the breakage drills skip only when no money or safety file moved, or off a pull request", () => {
     const needs = green();

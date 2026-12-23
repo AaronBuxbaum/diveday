@@ -128,7 +128,8 @@ export function PurchaseForm({
               remove={() => {
                 const remaining = rows.filter((entry) => entry.id !== row.id);
                 setRows(remaining);
-                setFocusTarget(remaining[Math.min(index, remaining.length - 1)].id);
+                const neighbour = remaining[Math.min(index, remaining.length - 1)];
+                if (neighbour) setFocusTarget(neighbour.id);
               }}
             />
           ))}

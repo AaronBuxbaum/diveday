@@ -6,7 +6,7 @@
  * | --- | --- |
  * | `send.ts` | the one send chokepoint, single and batch, with the shop's sender |
  * | `queue.ts` | the sealed retry queue a failed send lands in |
- * | `drain-checks.ts` | what the drain asks of a queued row before it sends again |
+ * | `drain-checks.ts`, `drainable.ts` | what the drain asks of a queued row before it sends again |
  * | `dispatch.ts` | sending one queued retry |
  * | `drain.ts` | the retry drain |
  * | `delivery.ts` | the delivery record of a tracked send |
@@ -22,10 +22,6 @@ export {
 export { recordNotificationDelivery, sendAndRecordNotification } from "./delivery";
 export { drainNotificationRetries } from "./drain";
 
-export { notificationProviderForDb, UNREADABLE_RETRY_MAX_ATTEMPTS } from "./queue";
+export { UNREADABLE_RETRY_MAX_ATTEMPTS } from "./drainable";
+export { notificationProviderForDb } from "./queue";
 export { sendNotification, sendNotificationBatch, shopSenderFor } from "./send";
-export {
-  currentSendActor,
-  scopedSendActor,
-  withSendActor,
-} from "./send-actor";

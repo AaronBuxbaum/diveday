@@ -1,6 +1,6 @@
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 
-type CourseEditorSectionDefinition = {
+export type CourseEditorSectionDefinition = {
   id: string;
   labelKey: StaffMessageKey;
 };

@@ -9,8 +9,6 @@ import {
 } from "@/db/bookings/date-request-offer-bookings";
 import type { DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
-import type { CreatePersonInput } from "@/db/people/people";
-import { storedPhone } from "@/db/people/person-phone";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { bookings, people, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
@@ -38,7 +36,7 @@ import {
   type TripRequirementReads,
   tripAdmissionFor,
 } from "./course-seats";
-import { type PendingDeclaration, writeWalkIn } from "./create";
+import type { PendingDeclaration } from "./create";
 import { expireGroupHoldsOnTrip } from "./holds";
 import { settlePackageCoverage } from "./packages";
 import {
@@ -47,6 +45,7 @@ import {
   type BookingOutcome,
   type BookingRequest,
 } from "./types";
+import { type PendingWalkIn, writeWalkIn } from "./walk-in";
 
 /**
  * Whether a counter name-prompt tap leaves identity in doubt (H-20260724-one-person-per-email): the typed name
@@ -76,27 +75,6 @@ async function nameMatchLeavesIdentityInDoubt(
     )
     .limit(1);
   return namesakes.length > 0;
-}
-
-/** The new person row for a booking with no email. */
-export async function noEmailPersonRow(
-  tx: DbExecutor,
-  req: BookingRequest,
-  pendingInsert: { fullName: string; phone?: string },
-): Promise<CreatePersonInput> {
-  return {
-    shopId: req.shopId,
-    fullName: pendingInsert.fullName,
-    email: null,
-    phone: await storedPhone(tx, req.shopId, pendingInsert.phone),
-    origin: bookingOrigin(req),
-    fields: "personId" in req ? undefined : req.freshPerson,
-  };
-}
-
-/** A seat the desk typed in is the counter's person; one a diver booked is the public's. */
-export function bookingOrigin(req: BookingRequest): "counter" | "public_booking" {
-  return req.actor === "staff" ? "counter" : "public_booking";
 }
 
 /** Whether the departure takes a seat from this actor; a rehearsal only from staff (ADR 20261012-rehearsal-departures). */
@@ -579,11 +557,3 @@ async function resolveBookingPerson(
   }
   return { ok: true, person, pendingInsert, identityUnconfirmed, identityClaim };
 }
-
-/** A walk-in's person row, written after the gates; `deliveryEmail` stays on the seat. */
-export type PendingWalkIn = {
-  fullName: string;
-  email: string | null;
-  phone?: string;
-  deliveryEmail?: string;
-};

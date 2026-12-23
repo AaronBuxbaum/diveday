@@ -3,6 +3,7 @@ import type { DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { tripConservation, trips } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
+import { mustExist } from "@/lib/platform/must-exist";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 
 /**
@@ -87,7 +88,7 @@ export async function seedConservation(db: DbExecutor, shopId: string, recorderI
     past.map((trip, i) => ({
       shopId,
       tripId: trip.id,
-      ...HISTORY[i],
+      ...mustExist(HISTORY[i], "a cleanup for this departure"),
       recordedByPersonId: recorderId,
       recordedAt: trip.endsAt,
       updatedAt: trip.endsAt,

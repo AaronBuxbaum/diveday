@@ -160,9 +160,9 @@ export const saveExecutedDiveAction = defineAnswer({
     if (!shop) return invalidDive();
     const dateOrNull = (value: string | undefined) => {
       if (!value) return null;
-      const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
-      if (!match) return null;
-      const wall = parseWallTime(match[1], match[2]);
+      const [, date, time] = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value) ?? [];
+      if (!date || !time) return null;
+      const wall = parseWallTime(date, time);
       return wall ? wallTimeToUtc(wall, shop.timezone) : null;
     };
     const enteredAt = dateOrNull(parsed.data.enteredAt);

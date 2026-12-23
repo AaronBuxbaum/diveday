@@ -60,7 +60,7 @@ export type PreviewDayTrip = {
 export type PreviewDayMove = { id: string; startsAt: Date; endsAt: Date };
 
 function minuteOf(time: string): number {
-  const [hour, minute] = time.split(":").map(Number);
+  const [hour = Number.NaN, minute = Number.NaN] = time.split(":").map(Number);
   return hour * 60 + minute;
 }
 
@@ -134,10 +134,12 @@ async function previewDressFor(db: DbExecutor, shopId: string) {
 export async function undressPreviewBoats(db: DbExecutor, shopId: string): Promise<void> {
   const dress = await previewDressFor(db, shopId);
   if (!dress) return;
-  for (const [index, name] of dress.boatNames.slice(0, PREVIEW_SAMPLE_BOATS.length).entries()) {
+  for (const [index, sampleName] of PREVIEW_SAMPLE_BOATS.entries()) {
+    const name = dress.boatNames[index];
+    if (name === undefined) break;
     await db
       .update(boats)
-      .set({ name: PREVIEW_SAMPLE_BOATS[index] })
+      .set({ name: sampleName })
       .where(and(eq(boats.shopId, shopId), eq(boats.name, name)));
   }
 }
@@ -184,11 +186,13 @@ export async function dressPreviewShop(
 ): Promise<void> {
   const dress = await previewDressFor(db, shopId);
   if (!dress) return;
-  for (const [index, name] of dress.boatNames.slice(0, PREVIEW_SAMPLE_BOATS.length).entries()) {
+  for (const [index, sampleName] of PREVIEW_SAMPLE_BOATS.entries()) {
+    const name = dress.boatNames[index];
+    if (name === undefined) break;
     await db
       .update(boats)
       .set({ name })
-      .where(and(eq(boats.shopId, shopId), eq(boats.name, PREVIEW_SAMPLE_BOATS[index])));
+      .where(and(eq(boats.shopId, shopId), eq(boats.name, sampleName)));
   }
   if (dress.departureTimes.length === 0) return;
 

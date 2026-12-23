@@ -9,6 +9,7 @@ import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { mustExist } from "@/lib/platform/must-exist";
 import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/records/import";
 import { importCorrectionCsv, mapImportColumns } from "@/lib/records/import-column-mapping";
 import { normalizeImportKey } from "@/lib/records/import-key";
@@ -71,6 +72,7 @@ function ExistingImportVisit({
   aliases?: Record<string, string>;
 }) {
   const t = useStaffTranslations();
+  const columnsFor = (type: string) => mustExist(columns[type], `the import columns of ${type}`);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [result, setResult] = useState<FileImportReview | null>(null);
   const [pending, startTransition] = useTransition();
@@ -110,11 +112,11 @@ function ExistingImportVisit({
           const mapping = (grid[0] ?? []).map(
             (header) =>
               aliases[normalizeImportKey(header)] ??
-              (columns[type].includes(normalizeImportKey(header))
+              (columnsFor(type).includes(normalizeImportKey(header))
                 ? normalizeImportKey(header)
                 : ""),
           );
-          const checked = mapImportColumns(csv, mapping, columns[type]);
+          const checked = mapImportColumns(csv, mapping, columnsFor(type));
           if ("error" in checked && checked.error !== "invalid_mapping")
             throw new Error(checked.error);
           return { file, grid, mapping, type };
@@ -156,7 +158,7 @@ function ExistingImportVisit({
               .map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","))
               .join("\r\n"),
             file.mapping,
-            columns[file.type],
+            columnsFor(file.type),
           )
         ),
     );
@@ -200,7 +202,7 @@ function ExistingImportVisit({
                   change(index, {
                     type,
                     mapping: (file.grid[0] ?? []).map((header) =>
-                      columns[type].includes(normalizeImportKey(header))
+                      columnsFor(type).includes(normalizeImportKey(header))
                         ? normalizeImportKey(header)
                         : "",
                     ),
@@ -228,7 +230,7 @@ function ExistingImportVisit({
                   }}
                 >
                   <option value="">{t("gear.import.existing.unmapped")}</option>
-                  {columns[file.type].map((field) => (
+                  {columnsFor(file.type).map((field) => (
                     <option key={field} value={field}>
                       {field}
                     </option>
