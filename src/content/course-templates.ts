@@ -3002,14 +3002,17 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
       groupSizeText: "Small groups — every scenario is run by every diver",
       minimumAge: 18,
       prerequisiteNote:
-        "Provide proof of SDI Advanced Adventure Diver certification, SDI Junior Advanced Adventure certification, or equivalent, or Open Water diver certification and 15 logged open-water dives. Provide proof of current First Response Adult and Child Emergency Care Provider and Oxygen Administration Provider (where local law permits) certification or equivalent. You will complete a medical questionnaire; some answers require a physician's sign-off before diving. We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is for adult-sized rescues.",
+        "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and 15 logged open-water dives. You also need current adult and child CPR and first aid and, where local law permits, oxygen provider certification (SDI First Response or equivalent). We can run them alongside if you need them. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive. We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is built for adult-sized rescues.",
       includes: [
         "SDI digital certification card",
         "Confined-water rescue skills sessions",
         "Open-water rescue scenarios",
         "Tanks, weights, and rescue equipment",
       ],
-      excludes: ["CPR and first-aid certification, if you need it", "Personal gear rental"],
+      excludes: [
+        "CPR, first-aid, and oxygen provider certification, if you need it",
+        "Personal gear rental",
+      ],
       scheduleDays: [
         {
           title: "Day one — self-rescue and recognition",
@@ -3036,7 +3039,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
         {
           question: "Do I need first-aid training first?",
           answer:
-            "You need current CPR and first-aid certification before the card is issued. If you do not hold one, tell us when you book and we will run it alongside the course.",
+            "You need current adult and child CPR and first aid, plus oxygen provider certification where local law permits. If you do not hold them, tell us when you book and we will run them alongside the course.",
         },
       ],
     },
@@ -3237,7 +3240,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
       groupSizeText: "Small groups, because depth shortens everyone's dive",
       minimumAge: 10,
       prerequisiteNote:
-        "SDI Open Water Scuba Diver or SDI Junior Open Water Scuba Diver or equivalent. At least 10 years old, and divers under 18 need a parent's or guardian's consent; junior depth limits apply: {depth12} at 10–11, and {depth18} at 12–14 ({depth21} on an advanced card), so their plan stops short of the deepest dives. Enriched-air training is strongly recommended for the deeper dives. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive.",
+        "SDI Open Water Scuba Diver, SDI Junior Open Water Scuba Diver, or equivalent. At least 10 years old, and divers under 18 need a parent's or guardian's consent; junior depth limits apply: {depth12} at 10–11, and {depth18} at 12–14 ({depth21} on an advanced card), so their plan stops short of the deepest dives. Enriched-air training is strongly recommended for the deeper dives. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive.",
       includes: [
         "SDI digital certification card",
         "Four progressively deeper training dives",

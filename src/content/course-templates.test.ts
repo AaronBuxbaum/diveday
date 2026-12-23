@@ -167,11 +167,17 @@ describe("SDI templates", () => {
   it("matches SDI's Rescue, Deep and Wreck prerequisite floors", () => {
     const rescue = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver");
     expect(rescue?.minimumCertificationLevel).toBe("open_water");
-    expect(rescue?.content.prerequisiteNote).toContain("SDI Advanced Adventure Diver certification, SDI Junior Advanced Adventure certification, or equivalent, or Open Water diver certification and 15 logged open-water dives");
-    expect(rescue?.content.prerequisiteNote).toContain("current First Response Adult and Child Emergency Care Provider and Oxygen Administration Provider (where local law permits) certification or equivalent");
+    expect(rescue?.content.prerequisiteNote).toContain(
+      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and 15 logged open-water dives",
+    );
+    expect(rescue?.content.prerequisiteNote).toContain(
+      "current adult and child CPR and first aid and, where local law permits, oxygen provider certification",
+    );
     const deep = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-deep-diver");
     expect(deep?.minimumCertificationLevel).toBe("open_water");
-    expect(deep?.content.prerequisiteNote).toContain("SDI Open Water Scuba Diver or SDI Junior Open Water Scuba Diver or equivalent");
+    expect(deep?.content.prerequisiteNote).toContain(
+      "SDI Open Water Scuba Diver, SDI Junior Open Water Scuba Diver, or equivalent",
+    );
     const wreck = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-wreck-diver");
     expect(wreck?.minimumCertificationLevel).toBe("open_water");
     expect(wreck?.content.prerequisiteNote).toContain("SDI Open Water Scuba Diver or equivalent");
@@ -205,7 +211,7 @@ describe("SDI templates", () => {
     const template = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver");
     expect(template?.content.minimumAge).toBe(18);
     expect(template?.content.prerequisiteNote).toContain(
-      "We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is for adult-sized rescues.",
+      "We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is built for adult-sized rescues.",
     );
   });
 
