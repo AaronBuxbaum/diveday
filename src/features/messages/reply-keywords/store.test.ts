@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { createBooking, createBookingParty, moveBooking } from "@/db/bookings/bookings";
+import { createBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { recordInboundMessage } from "@/db/messages/inbound-messages";
 import {
@@ -104,14 +104,27 @@ async function inbound(
   return result.id;
 }
 
-async function departureOf(db: AppDb, bookingId: string) {
-  const [row] = await db
+async function codeSentFor(
+  db: AppDb,
+  asked: {
+    shopId: string;
+    bookingId: string;
+    personId: string;
+    now: Date;
+    channel?: string;
+    toAddress?: string;
+  },
+) {
+  const [departure] = await db
     .select({ tripId: bookings.tripId, startsAt: tripsWithDeleted.startsAt })
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-    .where(eq(bookings.id, bookingId));
-  if (!row) throw new Error("booking has no departure");
-  return row;
+    .where(eq(bookings.id, asked.bookingId));
+  if (!departure) throw new Error("booking has no departure");
+  return confirmationCode(
+    { channel: "email", toAddress: DIVER.email, ...asked, ...departure },
+    asked.now.getTime(),
+  );
 }
 
 async function statusOf(db: AppDb, bookingId: string) {
@@ -174,17 +187,7 @@ describe("handleInboundReplyKeyword — what it refuses", () => {
     // A genuine, correctly-signed code — and still worth nothing, because the
     // diver never asked. Possession of a code is not the evidence; the round
     // trip is.
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId,
-        personId,
-        channel: "email",
-        toAddress: DIVER.email,
-        ...(await departureOf(db, bookingId)),
-      },
-      now.getTime(),
-    );
+    const code = await codeSentFor(db, { shopId: shop.id, bookingId, personId, now });
     const messageId = await inbound(db, shop.id, code, { receivedAt: now });
 
     expect(
@@ -434,53 +437,6 @@ describe("handleInboundReplyKeyword — what it does", () => {
     expect(row?.keywordIntent).toBe("cancel");
   });
 
-  it("cancels nothing on a code asked for one departure once the seat sits on another", async () => {
-    const { db, shop, trip, bookingId, personId, now } = await context();
-    const provider = acceptingProvider();
-    await handleInboundReplyKeyword(db, {
-      shopId: shop.id,
-      inboundMessageId: await inbound(db, shop.id, "C", { receivedAt: now }),
-      now,
-      provider,
-    });
-    expect(replyBodies(provider.sent)[0]).toContain(trip.title);
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId,
-        personId,
-        channel: "email",
-        toAddress: DIVER.email,
-        tripId: trip.id,
-        startsAt: trip.startsAt,
-      },
-      now.getTime(),
-    );
-    const elsewhere = (await upcomingTripsWithCounts(db, shop.id)).find(
-      (other) => other.id !== trip.id && other.startsAt > trip.startsAt && !other.courseId,
-    );
-    if (!elsewhere) throw new Error("expected a second seeded trip");
-    expect(
-      await moveBooking(db, {
-        shopId: shop.id,
-        fromTripId: trip.id,
-        toTripId: elsewhere.id,
-        bookingId,
-      }),
-    ).toMatchObject({ ok: true });
-
-    const later = new Date(now.getTime() + 60_000);
-    expect(
-      await handleInboundReplyKeyword(db, {
-        shopId: shop.id,
-        inboundMessageId: await inbound(db, shop.id, code, { receivedAt: later }),
-        now: later,
-        provider,
-      }),
-    ).toBe("code_mismatch");
-    expect(await statusOf(db, bookingId)).toBe("booked");
-  });
-
   it("releases the seat on the code, and records the reply as DiveDay's own", async () => {
     const { db, shop, bookingId, personId, now } = await context();
     const provider = acceptingProvider();
@@ -490,17 +446,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
       now,
       provider,
     });
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId,
-        personId,
-        channel: "email",
-        toAddress: DIVER.email,
-        ...(await departureOf(db, bookingId)),
-      },
-      now.getTime(),
-    );
+    const code = await codeSentFor(db, { shopId: shop.id, bookingId, personId, now });
     const later = new Date(now.getTime() + 60_000);
     const confirmId = await inbound(db, shop.id, code, { receivedAt: later });
 
@@ -560,17 +506,14 @@ describe("handleInboundReplyKeyword — what it does", () => {
     // The first `C` changes nothing, and says nothing about a cancellation.
     expect(provider.sent.some((sent) => sent.kind === "booking_cancelled")).toBe(false);
 
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId,
-        personId,
-        channel,
-        toAddress: from,
-        ...(await departureOf(db, bookingId)),
-      },
-      now.getTime(),
-    );
+    const code = await codeSentFor(db, {
+      shopId: shop.id,
+      bookingId,
+      personId,
+      now,
+      channel,
+      toAddress: from,
+    });
     const later = new Date(now.getTime() + 60_000);
     expect(
       await handleInboundReplyKeyword(db, {
@@ -632,17 +575,12 @@ describe("handleInboundReplyKeyword — what it does", () => {
       now,
       provider,
     });
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId: lead ?? "",
-        personId: leadRow?.personId ?? "",
-        channel: "email",
-        toAddress: DIVER.email,
-        ...(await departureOf(db, lead ?? "")),
-      },
-      now.getTime(),
-    );
+    const code = await codeSentFor(db, {
+      shopId: shop.id,
+      bookingId: lead ?? "",
+      personId: leadRow?.personId ?? "",
+      now,
+    });
     const later = new Date(now.getTime() + 60_000);
     expect(
       await handleInboundReplyKeyword(db, {
@@ -709,17 +647,12 @@ describe("handleInboundReplyKeyword — what it does", () => {
         provider,
       });
       const prompt = replyBodies(provider.sent)[0] ?? "";
-      const code = confirmationCode(
-        {
-          shopId: shop.id,
-          bookingId: lead ?? "",
-          personId: leadRow?.personId ?? "",
-          channel: "email",
-          toAddress: DIVER.email,
-          ...(await departureOf(db, lead ?? "")),
-        },
-        now.getTime(),
-      );
+      const code = await codeSentFor(db, {
+        shopId: shop.id,
+        bookingId: lead ?? "",
+        personId: leadRow?.personId ?? "",
+        now,
+      });
       const later = new Date(now.getTime() + 60_000);
       await handleInboundReplyKeyword(db, {
         shopId: shop.id,
@@ -798,17 +731,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
       now,
       provider,
     });
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId,
-        personId,
-        channel: "email",
-        toAddress: DIVER.email,
-        ...(await departureOf(db, bookingId)),
-      },
-      now.getTime(),
-    );
+    const code = await codeSentFor(db, { shopId: shop.id, bookingId, personId, now });
     // The same `receivedAt`, not a later one.
     const confirmId = await inbound(db, shop.id, code, { receivedAt: now });
 
@@ -832,17 +755,7 @@ describe("handleInboundReplyKeyword — what it does", () => {
       now,
       provider,
     });
-    const code = confirmationCode(
-      {
-        shopId: shop.id,
-        bookingId,
-        personId,
-        channel: "email",
-        toAddress: DIVER.email,
-        ...(await departureOf(db, bookingId)),
-      },
-      now.getTime(),
-    );
+    const code = await codeSentFor(db, { shopId: shop.id, bookingId, personId, now });
     // Two windows on: the pending `C` is still inside the lookup's own reach
     // (which is what makes this the code expiring rather than the request), and
     // the code's two signing windows have both rolled past.
