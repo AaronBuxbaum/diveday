@@ -114,10 +114,6 @@ export async function refundCancelledSeat(
 }
 
 /**
- * Staff send the whole captured amount back to the card. Clears the mark once Stripe confirms,
- * or when nothing is left to return.
- */
-/**
  * Whether the seat is still cancelled. A row read off a page loaded before the seat went back
  * on the boat is not owed, and its buttons move no money. The mark is not asked for: a cancelled
  * seat whose refund later failed holds money with no mark, and staff may still send it back.
@@ -140,6 +136,10 @@ async function seatStillCancelled(
   return seat !== undefined;
 }
 
+/**
+ * Staff send the whole captured amount back to the card. Clears the mark once Stripe confirms,
+ * or when nothing is left to return.
+ */
 export async function refundOwedCancellationByCard(
   db: AppDb,
   input: { shopId: string; bookingId: string },
