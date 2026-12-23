@@ -1,8 +1,10 @@
 // @vitest-environment node
+
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { cards, peopleWithRemoved } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
+import { causeChain } from "@/test/cause-chain";
 import { fileScopedShopContext } from "@/test/db";
 import { wholeCard, wholeCards } from "@/test/whole-card";
 import { readCertificationEvidence } from "./certification-evidence";
@@ -39,8 +41,10 @@ async function refusal(statement: () => Promise<unknown>): Promise<string | null
     });
     return null;
   } catch (error) {
-    const cause = (error as { cause?: { code?: string }; code?: string }).cause ?? error;
-    return (cause as { code?: string }).code ?? "unknown";
+    const code = causeChain(error)
+      .map((link) => link.code)
+      .find((value) => typeof value === "string");
+    return code ?? "unknown";
   }
 }
 

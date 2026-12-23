@@ -175,7 +175,7 @@ describe("diver record merge, a seat that is already over", () => {
         templateBody: template.body,
         status: "completed",
         signedName: "Maya Rivera",
-        signatureMethod: "typed",
+        signatureMethod: "typed_consent",
         consentedAt: signedAt,
         signedAt,
         completedAt: signedAt,

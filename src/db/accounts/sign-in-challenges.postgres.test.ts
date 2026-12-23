@@ -19,6 +19,7 @@ import { hashPassword } from "@/lib/accounts/password-hashing";
 import { createPendingHandle, hashPendingHandle } from "@/lib/accounts/pending-sign-in";
 import { totpCode } from "@/lib/accounts/totp";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { appDb } from "@/test/app-db";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { beginTotpEnrollment, disableTotp, enableTotp } from "./account-security";
 import { completePendingSignIn, startCredentialSignIn } from "./sign-in-challenges";
@@ -230,7 +231,7 @@ describePostgres("pending sign-in across independent Postgres backends", () => {
     try {
       const answer = await h.pg.connect().transaction(async (tx) => {
         await tx.execute(sql`set local lock_timeout = '25ms'`);
-        return setStaffAccountStatus(tx as unknown as AppDb, {
+        return setStaffAccountStatus(appDb(tx), {
           shopId: otherShop.id,
           personId: otherPerson.id,
           userAccountId: h.account.id,

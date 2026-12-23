@@ -5,6 +5,7 @@ import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
 import { bookings, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
+import { causeChain } from "@/test/cause-chain";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { createBookingParty } from "./bookings";
 import { lockSeat } from "./seat-locks";
@@ -42,14 +43,13 @@ async function seatOn(db: AppDb, shopId: string) {
  * transaction id, not on a relation, so the statement is what names the row.
  */
 async function waitingStatements(db: AppDb): Promise<string[]> {
-  const result = await db.execute(sql`
+  const result = await db.execute<{ query: string }>(sql`
     select query
       from pg_stat_activity
      where datname = current_database()
        and wait_event_type = 'Lock'
   `);
-  const rows = Array.isArray(result) ? result : (result as { rows: unknown[] }).rows;
-  return (rows as { query: string }[]).map((row) => row.query);
+  return result.rows.map((row) => row.query);
 }
 
 describePostgres("lockSeat on a real server", () => {
@@ -124,8 +124,7 @@ describePostgres("lockSeat on a real server", () => {
     const shared = await pg
       .connect()
       .execute(sql`select id from trips where id = ${tripId} for key share nowait`);
-    const rows = Array.isArray(shared) ? shared : (shared as { rows: unknown[] }).rows;
-    expect(rows).toHaveLength(1);
+    expect(shared.rows).toHaveLength(1);
     release();
     await holder;
   });
@@ -171,11 +170,7 @@ describePostgres("lockSeat on a real server", () => {
 
 /** The SQLSTATE under drizzle's wrapper. */
 function sqlState(error: unknown): string | undefined {
-  let current: unknown = error;
-  for (let hop = 0; hop < 5 && current; hop += 1) {
-    const code = (current as { code?: unknown }).code;
-    if (typeof code === "string") return code;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return undefined;
+  return causeChain(error)
+    .map(({ code }) => code)
+    .find((code) => typeof code === "string");
 }

@@ -1,18 +1,16 @@
-import { eq, getTableName } from "drizzle-orm";
-import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { eq } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { seededTestDb } from "@/test/db";
+import { schemaTablesByName } from "@/test/schema-tables";
 import { deleteShopRows, SHOP_DELETE_ORDER, shopRows, shopTable } from "./shop-rows";
 
 function schemaTables() {
-  return Object.values(schema).flatMap((value) => {
-    try {
-      return [{ name: getTableName(value as PgTable), config: getTableConfig(value as PgTable) }];
-    } catch {
-      return [];
-    }
-  });
+  return [...schemaTablesByName()].map(([name, table]) => ({
+    name,
+    config: getTableConfig(table),
+  }));
 }
 
 describe("SHOP_DELETE_ORDER", () => {

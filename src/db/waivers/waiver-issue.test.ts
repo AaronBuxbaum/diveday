@@ -50,7 +50,9 @@ import {
   waiverLinkDoor,
 } from "./waivers";
 
-const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
+const { sesSend } = vi.hoisted(() => ({
+  sesSend: vi.fn<(command: SendEmailCommand) => Promise<{ MessageId: string }>>(),
+}));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-sesv2")>();
   return {
@@ -141,7 +143,7 @@ describe("issueAndDeliverWaiver", () => {
 
     // The week-long release link went to the diver's address and nowhere else.
     expect(result.token).toBeNull();
-    const command = sesSend.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = sesSend.mock.calls[0]?.[0];
     const token = String(command.input.Content?.Simple?.Body?.Html?.Data).match(
       /\/waivers\/([A-Za-z0-9_-]+)/,
     )?.[1];
@@ -657,7 +659,7 @@ describe("issueAndDeliverWaiver", () => {
       const result = await issueAndDeliverWaiver(db, shop.id, bookingId);
 
       expect(result).toMatchObject({ ok: true, delivery: "sent" });
-      const command = sesSend.mock.calls.at(-1)?.[0] as SendEmailCommand | undefined;
+      const command = sesSend.mock.calls.at(-1)?.[0];
       const subject = command?.input.Content?.Simple?.Subject?.Data ?? "";
       const text = command?.input.Content?.Simple?.Body?.Text?.Data ?? "";
       expect(subject).toContain("Course forms to sign");

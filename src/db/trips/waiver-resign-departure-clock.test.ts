@@ -211,7 +211,7 @@ describe("a party panel", () => {
       .set({
         status: "completed",
         signedName: "Milo Member",
-        signatureMethod: "typed",
+        signatureMethod: "typed_consent",
         signedAt,
         consentedAt: signedAt,
         completedAt: signedAt,

@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
+import { appDb } from "@/test/app-db";
 import "@/test/harness";
 import { moveBooking } from "@/db/bookings/bookings";
 import {
@@ -688,7 +688,7 @@ describePostgres("witnessed offline projection", () => {
       release = resolve;
     });
     const intake = pg.connect().transaction(async (tx) => {
-      const txDb = tx as unknown as AppDb;
+      const txDb = appDb(tx);
       const outcome = await recordRollCall(txDb, {
         ...base,
         status: "boarded",

@@ -28,7 +28,9 @@ import {
  * on the readiness link the mail already carries, never as a waiver link.
  */
 
-const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
+const { sesSend } = vi.hoisted(() => ({
+  sesSend: vi.fn<(command: SendEmailCommand) => Promise<{ MessageId: string }>>(),
+}));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-sesv2")>();
   return {
@@ -122,7 +124,7 @@ describe("the join waiver follows the confirmation that carried it", () => {
 
 describe("resendConfirmationWithWaiver", () => {
   function sentBody(): string {
-    const command = sesSend.mock.calls.at(-1)?.[0] as SendEmailCommand | undefined;
+    const command = sesSend.mock.calls.at(-1)?.[0];
     const content = command?.input.Content?.Simple?.Body;
     return `${content?.Text?.Data ?? ""}${content?.Html?.Data ?? ""}`;
   }

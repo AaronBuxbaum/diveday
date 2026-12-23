@@ -4,9 +4,8 @@ import { fileScopedShopContext, seededShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-async function rows<T>(query: SQL): Promise<T[]> {
-  const result = (await ctx.db.execute(query)) as unknown as { rows?: T[] } | T[];
-  return Array.isArray(result) ? result : (result.rows ?? []);
+async function rows<T extends Record<string, unknown>>(query: SQL) {
+  return (await ctx.db.execute<T>(query)).rows;
 }
 
 async function liveCompletedRelease() {

@@ -72,8 +72,7 @@ describe("boat changes and retained departure safety evidence", () => {
     await editTrip(db, shop.id, trip.id, { ...edit, boatId: null });
     expect(await events()).toHaveLength(2);
     expect(
-      (await events()).find((event) => (event.params as { hasToBoat?: string }).hasToBoat === "no")
-        ?.params,
+      (await events()).find((event) => event.params?.hasToBoat === "no")?.params,
     ).toMatchObject({
       fromBoat: spare.name,
       toBoat: "",

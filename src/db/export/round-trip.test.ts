@@ -191,7 +191,7 @@ function survivingRows(bundle: Bundle, file: keyof typeof READ_BACK): string[] {
   const columns = header
     .map((name, index) => ({ name, index }))
     .filter(({ name }) =>
-      wanted === "all but ids" ? !MINTED.has(name) : (wanted as readonly string[]).includes(name),
+      wanted === "all but ids" ? !MINTED.has(name) : wanted.some((kept) => kept === name),
     );
   return rows
     .map((row: CsvValue[]) =>

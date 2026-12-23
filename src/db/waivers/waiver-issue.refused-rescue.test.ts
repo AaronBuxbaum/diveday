@@ -19,7 +19,9 @@ import { completeWaiver, waiverLinkDoor } from "./waivers-completion";
 import { recordMedicalEvaluation } from "./waivers-medical";
 import { issueWaiverRequest } from "./waivers-requests";
 
-const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
+const { sesSend } = vi.hoisted(() => ({
+  sesSend: vi.fn<(command: SendEmailCommand) => Promise<{ MessageId: string }>>(),
+}));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-sesv2")>();
   return {
@@ -146,7 +148,7 @@ describe("a refused diver rescuing an old release link", () => {
 
     sesSend.mockClear();
     const rescue = await emailFreshWaiverLink(db, oldToken);
-    const command = sesSend.mock.calls.at(-1)?.[0] as SendEmailCommand | undefined;
+    const command = sesSend.mock.calls.at(-1)?.[0];
     const token = tokenIn(String(command?.input.Content?.Simple?.Body?.Html?.Data ?? ""));
 
     let clearedToBoard = false;

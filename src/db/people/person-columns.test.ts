@@ -3,13 +3,14 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { schemaTablesByName } from "@/test/schema-tables";
 import { PERSON_COLUMNS, personColumnKey } from "./person-columns";
 
 const ctx = fileScopedShopContext();
 
 /** Every column in the schema that references `people`, as `table.column`. */
 async function referencesToPeople(): Promise<string[]> {
-  const byConstraint = await ctx.db.execute(sql`
+  const byConstraint = await ctx.db.execute<{ table_name: string; column_name: string }>(sql`
     select cl.relname as table_name, att.attname as column_name
     from pg_constraint con
     join pg_class cl on cl.oid = con.conrelid
@@ -20,7 +21,7 @@ async function referencesToPeople(): Promise<string[]> {
     join pg_attribute att on att.attrelid = con.conrelid and att.attnum = k.attnum
     where con.contype = 'f' and ref.relname = 'people' and target.attname = 'id' and ns.nspname = 'public'
   `);
-  const byName = await ctx.db.execute(sql`
+  const byName = await ctx.db.execute<{ table_name: string; column_name: string }>(sql`
     select table_name, column_name
     from information_schema.columns
     where table_schema = 'public' and column_name like '%person_id'
@@ -31,7 +32,7 @@ async function referencesToPeople(): Promise<string[]> {
   `);
   const pairs = new Set<string>();
   for (const row of [...byConstraint.rows, ...byName.rows]) {
-    const { table_name, column_name } = row as { table_name: string; column_name: string };
+    const { table_name, column_name } = row;
     pairs.add(`${table_name}.${column_name}`);
   }
   return [...pairs].sort();
@@ -72,15 +73,7 @@ describe("the person-column registry", () => {
   });
 
   it("names tables that exist", () => {
-    const tables = new Set(
-      Object.values(schema).flatMap((value) => {
-        try {
-          return [getTableConfig(value as Parameters<typeof getTableConfig>[0]).name];
-        } catch {
-          return [];
-        }
-      }),
-    );
+    const tables = schemaTablesByName();
     expect(PERSON_COLUMNS.filter((row) => !tables.has(row.table)).map(personColumnKey)).toEqual([]);
   });
 

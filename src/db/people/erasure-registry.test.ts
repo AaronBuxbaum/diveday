@@ -8,7 +8,7 @@ import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/recor
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNameOf } from "@/test/schema-tables";
+import { schemaTableNameOf, schemaTablesByName } from "@/test/schema-tables";
 import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
 import {
   ERASURE_DIR,
@@ -33,8 +33,8 @@ function sweepText(sweep: string): string {
     try {
       return readFileSync(file, "utf8");
     } catch (error) {
-      if (["ENOENT", "EISDIR"].includes((error as NodeJS.ErrnoException).code ?? ""))
-        return undefined;
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      if (code === "ENOENT" || code === "EISDIR") return undefined;
       throw error;
     }
   });
@@ -91,7 +91,7 @@ const NEVER_PLAIN_DELETED = [
 describe("the registry's erase fates", () => {
   const sweeps = new Set(
     [...readErasureSource().matchAll(/^(?:export )?async function (scrub\w+)\(/gm)].map(
-      (match) => match[1] as string,
+      (match) => match[1],
     ),
   );
 
@@ -171,13 +171,7 @@ describe("the registry's erase fates", () => {
     expect(
       plain
         .filter(({ table, column }) => {
-          const config = Object.values(schema).flatMap((value) => {
-            try {
-              return [getTableConfig(value as Parameters<typeof getTableConfig>[0])];
-            } catch {
-              return [];
-            }
-          });
+          const config = [...schemaTablesByName().values()].map((found) => getTableConfig(found));
           const columns =
             config.find((found) => found.name === table)?.columns.map((found) => found.name) ?? [];
           return !columns.includes("shop_id") || !columns.includes(column);
@@ -302,10 +296,10 @@ describe("the registry's erase fates", () => {
     const left = async (personId: string) => {
       const counts: Record<string, number> = {};
       for (const { table, column } of erasedPersonRowDeletes()) {
-        const found = await db.execute(
+        const found = await db.execute<{ n: number }>(
           sql`select count(*)::int as n from ${sql.identifier(table)} where ${sql.identifier(column)} = ${personId}`,
         );
-        counts[`${table}.${column}`] = (found.rows[0] as { n: number }).n;
+        counts[`${table}.${column}`] = found.rows[0].n;
       }
       return counts;
     };

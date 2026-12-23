@@ -515,10 +515,34 @@ describe("rehearsal coverage: a real rehearsal", () => {
 
   it("holds every message about it, whichever handle the message carries", async () => {
     const { db, shop, trip, bookingId } = await rehearsalWithASeat();
-    const about = (handle: Record<string, string>) =>
-      ({ kind: "trip_conditions_hold", shopId: shop.id, ...handle }) as never;
-    expect(await notificationHeldForRehearsal(db, about({ tripId: trip.id }))).toBe(true);
-    expect(await notificationHeldForRehearsal(db, about({ bookingId }))).toBe(true);
+    const message = {
+      shopId: shop.id,
+      to: "walk-up@example.com",
+      locale: "en-US" as const,
+      shopName: shop.name,
+      tripTitle: trip.title,
+      startsAt: trip.startsAt,
+      timezone: shop.timezone,
+    };
+    const conditionsHold = {
+      ...message,
+      kind: "trip_conditions_hold" as const,
+      seatId: "00000000-0000-4000-8000-000000000001",
+      tripId: trip.id,
+      diverName: "Walk Up",
+      tripUrl: "https://diveday.example/trip",
+      publishedAt: nowDate(),
+    };
+    expect(await notificationHeldForRehearsal(db, conditionsHold)).toBe(true);
+    expect(
+      await notificationHeldForRehearsal(db, {
+        ...message,
+        kind: "trip_recap",
+        bookingId,
+        recapUrl: "https://diveday.example/recap",
+        unsubscribeUrl: "https://diveday.example/stop",
+      }),
+    ).toBe(true);
     expect(
       await notificationHeldForRehearsal(db, {
         kind: "fly_safe_correction",
@@ -530,7 +554,7 @@ describe("rehearsal coverage: a real rehearsal", () => {
         tripTitle: trip.title,
         startsAt: trip.startsAt,
         timezone: shop.timezone,
-      } as never),
+      }),
     ).toBe(true);
     let providerCalled = false;
     await sendNotification(
@@ -557,10 +581,9 @@ describe("rehearsal coverage: a real rehearsal", () => {
     // Another shop's id for the same row reaches nothing.
     expect(
       await notificationHeldForRehearsal(db, {
-        kind: "trip_conditions_hold",
+        ...conditionsHold,
         shopId: "00000000-0000-0000-0000-000000000000",
-        tripId: trip.id,
-      } as never),
+      }),
     ).toBe(false);
   });
 

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { unseededTestDb } from "@/test/db";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 
@@ -223,8 +223,7 @@ const PROBES: readonly Probe[] = [
 
 /** One `select … as v`, as text. Throws rather than coercing a missing row. */
 async function scalar(db: DbExecutor, query: ReturnType<typeof sql>): Promise<string> {
-  const result = await db.execute(query);
-  const rows = (Array.isArray(result) ? result : (result.rows ?? [])) as { v: unknown }[];
+  const { rows } = await db.execute<{ v: unknown }>(query);
   const value = rows[0]?.v;
   if (value === undefined || value === null) throw new Error("probe returned no value");
   return String(value);
@@ -285,10 +284,9 @@ describe("what PGlite answers", () => {
 
 /** The five names, ordered by whatever expression the caller hands in. */
 async function orderedNames(db: DbExecutor, by: ReturnType<typeof sql>): Promise<string> {
-  const result = await db.execute(
+  const { rows } = await db.execute<{ v: string }>(
     sql`select string_agg(x, '|' order by ${by}) as v from (values ('Zoe'), ('Ángel'), ('Ana'), ('Ñuria'), ('Bea')) t(x)`,
   );
-  const rows = (Array.isArray(result) ? result : (result.rows ?? [])) as { v: string }[];
   return rows[0]?.v ?? "";
 }
 
@@ -299,7 +297,7 @@ async function orderedNames(db: DbExecutor, by: ReturnType<typeof sql>): Promise
 describePostgres("and where a real server answers differently", () => {
   it.each(PROBES.map((probe) => [probe.id, probe] as const))("%s", async (_id, probe) => {
     const { db } = await postgresTestDb();
-    const answer = await ask(db as AppDb, probe);
+    const answer = await ask(db, probe);
 
     if (probe.verdict === "agree") {
       expect(

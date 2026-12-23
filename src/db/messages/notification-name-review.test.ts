@@ -14,7 +14,10 @@ import { sendNotification } from "./notifications";
  */
 const ctx = fileScopedShopContext();
 
-function held(shopId: string, extra: Partial<Notification> = {}): Notification {
+function held(
+  shopId: string,
+  extra: Partial<Extract<Notification, { kind: "seat_already_held" }>> = {},
+): Notification {
   return {
     kind: "seat_already_held",
     heldBookingId: "00000000-0000-4000-8000-0000000000b1",
@@ -28,7 +31,7 @@ function held(shopId: string, extra: Partial<Notification> = {}): Notification {
     timezone: "America/New_York",
     requestedAt: nowDate(),
     ...extra,
-  } as Notification;
+  };
 }
 
 function recorder() {

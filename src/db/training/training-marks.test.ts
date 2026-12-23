@@ -64,7 +64,7 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
     const signed = await signCourseForm(ctx.db, {
       shopId: ctx.shop.id,
       bookingId: ctx.seat.id,
-      formVersionId: ctx.form.versionId as string,
+      formVersionId: ctx.form.versionId,
       signerName: ctx.course.fullName,
       agreed: true,
     });
@@ -115,7 +115,7 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
       await signCourseForm(ctx.db, {
         shopId: ctx.shop.id,
         bookingId: ctx.seat.id,
-        formVersionId: ctx.form.versionId as string,
+        formVersionId: ctx.form.versionId,
         signerName: ctx.course.fullName,
         agreed: true,
       }),
@@ -261,7 +261,7 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
       await signCourseForm(ctx.db, {
         shopId: ctx.shop.id,
         bookingId: ctx.seat.id,
-        formVersionId: ctx.form.versionId as string,
+        formVersionId: ctx.form.versionId,
         signerName: ctx.course.fullName,
         agreed: true,
       }),
@@ -359,7 +359,7 @@ describe("training marks — a training dive on a charter (in-memory PGlite)", (
       await signCourseForm(ctx.db, {
         shopId: ctx.shop.id,
         bookingId: ctx.seat.id,
-        formVersionId: ctx.form.versionId as string,
+        formVersionId: ctx.form.versionId,
         signerName: ctx.course.fullName,
         agreed: true,
       });

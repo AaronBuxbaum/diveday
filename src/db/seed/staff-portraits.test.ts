@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { staffDefs } from "./cast";
 
-const DEMO_STAFF_PORTRAITS = JSON.parse(
-  readFileSync("docs/design/staff-portraits.json", "utf8"),
-) as Record<string, { url: string; alt: string } | null>;
+const DEMO_STAFF_PORTRAITS = z
+  .record(z.string(), z.object({ url: z.string(), alt: z.string() }).nullable())
+  .parse(JSON.parse(readFileSync("docs/design/staff-portraits.json", "utf8")));
 
 describe("fictional demo staff portrait assets", () => {
   it("accounts for every stable cast key without identifying people by name", () => {
