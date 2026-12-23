@@ -1,4 +1,8 @@
-import { mintCapability, openCapability } from "@/db/accounts/capabilities";
+import {
+  mintCapability,
+  openCapability,
+  revokeSubjectCapabilities,
+} from "@/db/accounts/capabilities";
 import type { DbExecutor } from "@/db/client";
 import type { GroupList } from "@/db/schema";
 import { authSecret } from "@/lib/accounts/auth-secret";
@@ -57,6 +61,53 @@ export async function mintGroupLink(
     token: input.token,
   });
   return minted.token;
+}
+
+/**
+ * How much sooner the link handed over on the join page ends than the one
+ * mailed to the address. Nobody proved they read that inbox to get the handed
+ * link, so it is the lesser of the two, and the deadline is where a link says
+ * which it is: answers saved through a link close the diver's links that end
+ * sooner (`closeLesserDiverLinks`).
+ */
+const HANDED_LINK_ENDS_SOONER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A diver's two links from the shared join page: `mailed` goes to the address
+ * typed, `handed` to the browser that typed it, or null when the list is so
+ * near its end that only the mailed one is worth having.
+ */
+export async function mintJoinedDiverLinks(
+  db: DbExecutor,
+  input: { list: GroupList; diverId: string; now: Date },
+): Promise<{ mailed: string; handed: string | null }> {
+  const subject = { purpose: "group_diver" as const, shopId: null, subjectId: input.diverId };
+  const mailed = await mintCapability(db, {
+    ...subject,
+    expiresAt: groupLinkExpiry(input.list, "group_diver"),
+  });
+  const handedUntil = mailed.expiresAt
+    ? new Date(mailed.expiresAt.getTime() - HANDED_LINK_ENDS_SOONER_MS)
+    : null;
+  if (!handedUntil || handedUntil <= input.now) return { mailed: mailed.token, handed: null };
+  const handed = await mintCapability(db, { ...subject, expiresAt: handedUntil });
+  return { mailed: mailed.token, handed: handed.token };
+}
+
+/**
+ * The diver saved answers through `token`: every link of theirs that ends
+ * sooner stops opening, so whoever was handed one on the join page by typing
+ * this diver's address cannot read what the diver then wrote from their inbox.
+ * A save through the handed link closes nothing: the mailed one outlives it.
+ */
+export async function closeLesserDiverLinks(db: DbExecutor, token: string): Promise<void> {
+  const used = await openCapability(db, { purpose: "group_diver", token });
+  if (!used?.expiresAt) return;
+  await revokeSubjectCapabilities(db, {
+    purpose: "group_diver",
+    subjectId: used.subjectId,
+    endingBefore: used.expiresAt,
+  });
 }
 
 /** The subject a live link of this purpose names, or null for a dead or forged one. */
