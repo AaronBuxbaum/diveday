@@ -331,6 +331,12 @@
         "files": {
           "src/db/trips/trip-rescheduled.ts": "902 -> 903"
         }
+      },
+      {
+        "why": "main already holds this length; the count had not been banked",
+        "files": {
+          "e2e/visual-harness.ts": "1647 -> 1653"
+        }
       }
     ],
     ".github/workflows/ci.yml": 1394,
@@ -339,7 +345,7 @@
     "e2e/helpers.ts": 1227,
     "e2e/marketing.spec.ts": 1823,
     "e2e/visual-front-door.spec.ts": 990,
-    "e2e/visual-harness.ts": 1647,
+    "e2e/visual-harness.ts": 1653,
     "scripts/check-voice.mjs": 1386,
     "scripts/migrate-region.test.mjs": 1072,
     "scripts/pixel-probe/analyze.mjs": 2042,
@@ -445,10 +451,16 @@
         "files": {
           "src/app/(token)": "21245 -> 21304"
         }
+      },
+      {
+        "why": "the demo's test-card rule: only trips that require payment ask for a card, and the packages page names the card (#4338)",
+        "files": {
+          "src/app/s": "19225 -> 19240"
+        }
       }
     ],
     "src/app/(token)": 21382,
-    "src/app/s": 19225
+    "src/app/s": 19240
   },
   "type-casts": {
     "//": "Type casts per file. Written by `node scripts/check-type-casts.mjs --write`. Each number may only go down; see scripts/check-type-casts.mjs.",
