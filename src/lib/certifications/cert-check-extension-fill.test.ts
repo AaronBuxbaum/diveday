@@ -374,6 +374,37 @@ describe("fillAgencyForm", () => {
     expect(clicks).toEqual(["manual"]);
   });
 
+  it("sends CMAS's code without the birth date box's own Select date words", () => {
+    document.body.innerHTML = `<form>
+      <input aria-label="CMAS Code"><button id="by-code">Search by code</button>
+      <input aria-label="Given Name"><input aria-label="Family Name">
+      <input type="text" name="birthdate" value="Select date"><button id="manual">Manual Search</button>
+    </form>`;
+    const clicks = pressed();
+    expect(fillAgencyForm(lena, cmasSpec)).toEqual({ ok: true });
+    expect(value('[name="birthdate"]')).toBe("");
+    expect(clicks).toEqual(["by-code"]);
+  });
+
+  it("fills NAUI's birth date, which only its calendar may type into", () => {
+    document.body.innerHTML = `<div>
+      <input name="search_by_fname" placeholder="Enter first name">
+      <input name="search_by_lname" placeholder="Enter last name">
+      <input name="search_by_dob" placeholder="Enter date of birth" readonly>
+      <input type="submit" value="Search"></div>`;
+    expect(fillAgencyForm(lena, AGENCIES.naui)).toEqual({ ok: true });
+    expect(value('[name="search_by_dob"]')).toBe("04/12/1990");
+  });
+
+  it("leaves a read-only birth date alone on a signed-in page", () => {
+    window.history.replaceState(null, "", "/divechek");
+    document.body.innerHTML = `<form role="search">
+      <input name="first_name"><input name="last_name">
+      <input name="dob" value="01/02/1980" readonly><button>Run Report</button></form>`;
+    expect(fillAgencyForm(lena, AGENCIES.padi)).toEqual({ ok: false, missing: ["birthDate"] });
+    expect(value('[name="dob"]')).toBe("01/02/1980");
+  });
+
   /** Security review R4-3: a button inside a hidden block is not on the page. */
   it("never presses a button hidden by the block around it, on CMAS's manual search", () => {
     document.body.innerHTML = `

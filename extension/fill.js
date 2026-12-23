@@ -67,8 +67,15 @@ function fillAgencyForm(query, spec, signInPath) {
     return words(button.textContent || button.value || button.getAttribute("aria-label") || "");
   }
 
+  // NAUI's birth date is read-only to a keyboard: its calendar fills it. A
+  // signed-in page's read-only box shows a value and is never typed over.
+  function opensADatePicker(element) {
+    return spec.signIn !== true && PATTERNS.birthDate.test(describe(element));
+  }
+
   function visible(element) {
-    if (element.type === "hidden" || element.disabled || element.readOnly) return false;
+    if (element.type === "hidden" || element.disabled) return false;
+    if (element.readOnly && !opensADatePicker(element)) return false;
     // On the page as a person sees it: a block hidden around the element
     // hides it too.
     if (typeof element.checkVisibility === "function") {
@@ -415,6 +422,13 @@ function fillAgencyForm(query, spec, signInPath) {
   if (asksIfHuman) return { ok: false, missing: ["captcha"] };
 
   for (const entry of plan) setValue(entry.box, entry.value);
+  // CMAS's page holds both its searches in one form, and refuses a search by
+  // code whose untouched birth date still reads "Select date".
+  if (spec.either && form) {
+    for (const box of form.querySelectorAll('input[type="text"]')) {
+      if (typable(box) && !boxes.includes(box)) setValue(box, "");
+    }
+  }
   if (button) {
     button.click();
   } else {

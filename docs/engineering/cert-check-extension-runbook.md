@@ -108,8 +108,8 @@ To run the real-extension e2e locally: `pnpm e2e:build`, then
   search button's words (PADI's published instructions say "Run Report"), the result's layout (one
   row per card, or one name over several), whether the card number shows, how "Junior" is written,
   the date format a Pro outside the US sees, where a signed-out tab lands, and the Pros' Site terms.
-- **Every agency:** the no-result wording (only NAUI's, "No record was found.", has been seen),
-  the result's layout, whether a captcha appears, and whether a real match reads as one.
+- **Every agency:** the result's layout, and whether a real match reads as one.
+- **SDI:** its no-result wording, which only a person's browser gets to see.
 - **SSI:** verify the manual handoff in Chrome: the foreground page has the known name and birth
   date, its authorization checkbox remains untouched, no search is submitted, and the tab remains
   open. The staffer completes the lookup. The extension does not read the result.
@@ -135,6 +135,19 @@ Needs nobody else and no sign-in. Aaron can run it today.
    shape is logged as `agency_check.page_shape`, at most 30 a staffer and 120 a shop an hour.
 4. Press **Send to DiveDay**. One `cert_check.try_report` log line carries versions and each
    step's outcome and reason, with the shop off the session; no diver is in it.
+
+## Weekly canary
+
+Every Tuesday `.github/workflows/agency-canary.yml` runs Session 0's third step without a person:
+`pnpm exec tsx scripts/agency-canary.ts` loads `extension/` as published in a full Chromium and
+checks one made-up diver at NAUI, SDI, GUE and CMAS, once each. It fails, and opens one `ci-red`
+issue, when an agency answers anything but `no_record`, or when its form (address, boxes, a password
+box or a captcha) is not the one in `scripts/agency-canary-forms.json`. `--agency naui` runs one.
+
+SDI's site answers an automated browser's search with a bot check. The canary leaves it alone, says
+so in its log, and still compares SDI's form. The no-result wording seen live: NAUI's "No record was
+found.", CMAS's "No Results Found".
+
 ## Before the PADI session
 
 - [ ] The extension the pilot installs is at or above DiveDay's minimum version (Settings shows

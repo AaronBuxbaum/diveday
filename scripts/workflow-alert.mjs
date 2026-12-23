@@ -62,6 +62,25 @@ export const ALERTS = {
     prompt:
       "The nightly one-day simulation (`.github/workflows/simulate-day.yml`, which runs `pnpm simulate:day --no-build` after `pnpm e2e:build`) is red on main. Read the newest failed run linked in this issue's body and comments. If the failed step is `Rehearse a trip run beside another booking tool`, read its log and reproduce with `pnpm e2e:run e2e/paste-list.spec.ts e2e/sold-elsewhere.spec.ts` after `pnpm e2e:build`; done is those two specs passing. Otherwise download its `simulation` artifact and read `day.md` and the last screenshot, then `simulation-test-results` for Playwright's trace. Read `scripts/simulate-day/day.spec.ts` and `docs/engineering/testing.md` first. Decide whether the stopped state is a product regression (fix it, starting with a failing regression test) or an intended change the spec missed (update the spec's wait to the new role or heading, never a longer timeout). Done is `pnpm e2e:build && pnpm simulate:day --no-build` completing locally, plus `pnpm lint`, `pnpm typecheck` and `pnpm check:repo`. Close this issue in the PR that lands the fix.",
   },
+  "agency-canary": {
+    title: "Fix the weekly agency canary: a public lookup no longer answers the extension",
+    kind: "risk",
+    effort: "S",
+    touches: [
+      ".github/workflows/agency-canary.yml",
+      "scripts/agency-canary.ts",
+      "scripts/agency-canary-forms.json",
+      "extension/fill.js",
+      "src/lib/certifications/agency-check/wording.ts",
+    ],
+    noticed:
+      "The weekly `Agency canary` workflow failed on main. It loads the real extension in Chromium and checks one made-up diver at NAUI, SDI, GUE and CMAS, and it fails when an agency answers anything but no record, or when its form is not the recorded one. While it is red, a shop pressing Check with that agency may be told the page has changed or cannot be read. Each red week after this one adds a comment with its link; the first green week closes this issue.",
+    why: "It was found by the scheduled run, not by a change anyone was making. The agency redesigned its form or reworded its answer, or its site was down; the run log names the agency, says which, and prints the forms as they are now.",
+    proposed:
+      "Read the failed step's log. If the form changed and the extension still fills it, record the new form in `scripts/agency-canary-forms.json`. If the extension could not fill it, fix `extension/fill.js` with a failing test first in `src/lib/certifications/cert-check-extension-fill.test.ts`. If the answer read as unreadable, add the page's wording to a fixture and to the judge. Never try to get past a page asking whether we are a person.",
+    prompt:
+      "The weekly agency canary (`.github/workflows/agency-canary.yml`, which runs `pnpm exec tsx scripts/agency-canary.ts`) is red on main. Read the newest failed run linked in this issue's body and comments: its log names the agency and prints the forms as they are now. Read `scripts/agency-canary.ts`, `extension/README.md` and the Weekly canary section of `docs/engineering/cert-check-extension-runbook.md` first. Fix the filler or the judge with a failing test first, or record the changed form in `scripts/agency-canary-forms.json` when the extension still fills it. Run only that agency with `--agency <name>`, once, and never try to get past a bot check. Done is that command printing no record and the same form, plus `pnpm lint`, `pnpm typecheck` and `pnpm check:repo`. Close this issue in the PR that lands the fix.",
+  },
   "public-schedule-canary": {
     title: "Fix the hourly public schedule canary, which draws no trip",
     kind: "risk",
