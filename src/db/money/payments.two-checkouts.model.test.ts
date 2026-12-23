@@ -1,11 +1,14 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import type { PaymentStatus } from "@/db/schema";
-import { bookingPaymentEvents, bookings } from "@/db/schema";
+import { bookingPaymentEvents, bookings, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { walkAndChart } from "@/test/model-walk";
+import { type FaultName, type MoneyStep, replayMoney, walkMoney } from "@/test/seat-money-model";
+import { FARE_CENTS, openMoneyWorld, type PackageUse } from "@/test/seat-money-world";
 import {
   BALANCE_CENTS,
   type BalanceSource,
@@ -247,3 +250,294 @@ describe("the money on one seat paid by a deposit checkout and an order invoice,
     `);
   }, 120_000);
 });
+
+const ONE = ["ana"] as const;
+
+const EVERY_SOURCE: readonly MoneyStep[] = [
+  "pay deposit",
+  "pay deposit again",
+  "pay balance",
+  "pay invoice",
+  "pay invoice at the desk",
+  "refund deposit rest",
+  "refund of deposit fails",
+  "refund balance rest",
+  "refund of balance fails",
+  "refund invoice 2000",
+  "refund invoice rest",
+  "refund of invoice fails",
+  "cash 2000 from ana",
+  "cash 1000 back to ana",
+  "cancel ana",
+  "restore ana",
+  "return all to ana by hand",
+];
+
+const BESIDE_A_PACKAGE: readonly MoneyStep[] = [
+  "pay deposit",
+  "pay invoice",
+  "pay invoice at the desk",
+  "refund deposit rest",
+  "refund of deposit fails",
+  "cash 2000 from ana",
+  "cancel ana",
+  "restore ana",
+  "return all to ana by hand",
+];
+
+describe("the money on one seat, whatever paid it and in whatever order", () => {
+  it("adds up to what the shop holds after every step, but for the faults named below", async () => {
+    expect(
+      await walkMoney(ctx, { seats: ONE, steps: EVERY_SOURCE, maxDepth: 4 }),
+    ).toMatchInlineSnapshot(`
+      {
+        "faults": {
+          "a desk invoice misses the seat": 21,
+          "a failed refund is lost once something else pays the seat": 3,
+          "a repeated payment message lands a waiting payment twice": 2,
+          "a return by hand is dropped while a payment waits": 7,
+          "a waiting invoice is counted on the seat too": 2,
+          "a waiting invoice's refund rewrites the seat": 10,
+          "a waiting payment is still listed whole after its refund": 30,
+          "a waiting payment's failed refund is lost": 2,
+        },
+        "states": 438,
+        "steps": 800,
+      }
+    `);
+  }, 120_000);
+
+  it("adds up on a seat a dive package already covers", async () => {
+    expect(
+      await walkMoney(ctx, {
+        seats: ONE,
+        package: "covers the seat",
+        steps: BESIDE_A_PACKAGE,
+        maxDepth: 6,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "faults": {
+          "a desk invoice pays a seat its package paid": 2,
+          "a waiting payment is still listed whole after its refund": 6,
+        },
+        "states": 10,
+        "steps": 31,
+      }
+    `);
+  }, 120_000);
+
+  it("adds up for a diver who buys a dive package after booking", async () => {
+    expect(
+      await walkMoney(ctx, {
+        seats: ONE,
+        package: "bought after booking",
+        steps: BESIDE_A_PACKAGE,
+        maxDepth: 5,
+      }),
+    ).toMatchInlineSnapshot(`
+      {
+        "faults": {
+          "a desk invoice misses the seat": 5,
+          "a desk invoice pays a seat its package paid": 6,
+          "a failed refund is lost once something else pays the seat": 8,
+          "a return by hand is dropped while a payment waits": 10,
+          "a waiting payment is still listed whole after its refund": 6,
+          "a waiting payment's failed refund is lost": 3,
+        },
+        "states": 160,
+        "steps": 318,
+      }
+    `);
+  }, 120_000);
+});
+
+const SEAT_FAULTS: readonly {
+  fault: FaultName;
+  order: readonly MoneyStep[];
+  wrong: readonly string[];
+  package?: PackageUse;
+}[] = [
+  {
+    fault: "a desk invoice misses the seat",
+    order: ["pay deposit", "cash 2000 from ana", "pay invoice at the desk"],
+    wrong: ["shop holds 12000, app says 5000"],
+  },
+  {
+    fault: "a desk invoice misses the seat",
+    order: ["pay deposit", "refund deposit rest", "pay invoice at the desk"],
+    wrong: ["shop holds 7000, app says 0"],
+  },
+  {
+    fault: "a desk invoice pays a seat its package paid",
+    package: "covers the seat",
+    order: ["pay invoice at the desk"],
+    wrong: ["ana spent 2 dives and is paid by cash"],
+  },
+  {
+    fault: "a waiting payment is still listed whole after its refund",
+    order: ["pay invoice at the desk", "pay deposit", "refund deposit rest"],
+    wrong: ["shop holds 7000, app says 10000", "deposit holds 0, desk is asked about 3000"],
+  },
+  {
+    fault: "a waiting invoice's refund rewrites the seat",
+    order: ["cancel ana", "pay invoice", "refund invoice 2000"],
+    wrong: ["shop holds 5000, app says 12000", "invoice holds 5000, desk is asked about 7000"],
+  },
+  {
+    fault: "a waiting invoice's refund rewrites the seat",
+    order: ["cash 2000 from ana", "cancel ana", "pay invoice", "refund invoice rest"],
+    wrong: ["shop holds 2000, app says 0"],
+  },
+  {
+    fault: "a waiting invoice is counted on the seat too",
+    order: ["cancel ana", "pay invoice", "restore ana", "pay deposit"],
+    wrong: ["shop holds 10000, app says 17000"],
+  },
+  {
+    fault: "a repeated payment message lands a waiting payment twice",
+    order: ["cancel ana", "pay deposit", "restore ana", "pay deposit again"],
+    wrong: ["shop holds 3000, app says 6000"],
+  },
+  {
+    fault: "a waiting payment's failed refund is lost",
+    order: ["cancel ana", "pay deposit", "refund deposit rest", "refund of deposit fails"],
+    wrong: ["shop holds 3000, app says 0"],
+  },
+  {
+    fault: "a failed refund is lost once something else pays the seat",
+    order: ["pay deposit", "refund deposit rest", "cash 2000 from ana", "refund of deposit fails"],
+    wrong: ["shop holds 5000, app says 2000"],
+  },
+  {
+    fault: "a return by hand is dropped while a payment waits",
+    order: ["cash 2000 from ana", "cancel ana", "pay deposit", "return all to ana by hand"],
+    wrong: ["shop holds 3000, app says 5000"],
+  },
+  {
+    fault: "money handed back by hand is counted again",
+    order: [
+      "pay invoice",
+      "refund invoice 2000",
+      "cancel ana",
+      "return all to ana by hand",
+      "refund of invoice fails",
+    ],
+    wrong: ["shop holds 2000, app says 7000"],
+  },
+];
+
+describe("known faults in one seat's money: a case fails here once its fault is fixed", () => {
+  it.each(SEAT_FAULTS)("$fault: $order", async ({ fault, wrong, ...input }) => {
+    expect(await replayMoney(ctx, { seats: ONE, ...input })).toEqual({ fault, wrong });
+  });
+});
+
+describe("what a change to how seat money is stored must leave alone", () => {
+  const open = () => openMoneyWorld(ctx, { seats: ONE });
+  type World = Awaited<ReturnType<typeof open>>;
+  const seatOf = async (world: World) => (await world.books(ctx.db)).seats.ana;
+
+  it.each([
+    ["deposit_paid", async (world: World) => world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS)],
+    ["paid", async (world: World) => world.takeCash(ctx.db, "ana", "paid", FARE_CENTS)],
+    [
+      "partly_refunded",
+      async (world: World) => {
+        await world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS);
+        await world.chargeRefunded(ctx.db, "deposit", 1_000);
+      },
+    ],
+  ])("lets a %s seat board as far as money goes", async (status, pay) => {
+    const world = await open();
+    await requirePayment(world);
+    expect(await moneyBlockers(world)).toEqual(["payment_due"]);
+    await pay(world);
+    expect((await seatOf(world))?.status).toBe(status);
+    expect(await moneyBlockers(world)).toEqual([]);
+  });
+
+  it("keeps a paid seat paid when the trip's price goes up", async () => {
+    const world = await open();
+    await world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS);
+    await world.payOnline(ctx.db, "balance", BALANCE_CENTS);
+    await ctx.db
+      .update(tripsWithDeleted)
+      .set({ priceCents: FARE_CENTS * 2 })
+      .where(eq(tripsWithDeleted.id, world.tripId));
+    await world.payOnline(ctx.db, "balance", BALANCE_CENTS);
+    await world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS);
+    expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: FARE_CENTS });
+  });
+
+  it("reads paid, not partly refunded, once cash settles a refunded seat", async () => {
+    const world = await open();
+    await world.payOnline(ctx.db, "balance", BALANCE_CENTS);
+    await world.chargeRefunded(ctx.db, "balance", BALANCE_CENTS);
+    expect((await seatOf(world))?.status).toBe("refunded");
+    await world.takeCash(ctx.db, "ana", "paid", BALANCE_CENTS - 1_000);
+    expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: BALANCE_CENTS - 1_000 });
+  });
+
+  it.each([
+    [
+      "refunded",
+      async (world: World) => {
+        await world.payOnline(ctx.db, "balance", BALANCE_CENTS);
+        await world.chargeRefunded(ctx.db, "balance", BALANCE_CENTS);
+      },
+    ],
+    ["waived", async (world: World) => world.markWithNoMoney(ctx.db, "ana", "waived")],
+  ])("holds a late payment for the desk on a %s seat", async (status, end) => {
+    const world = await open();
+    await end(world);
+    await world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS);
+    const books = await world.books(ctx.db);
+    expect(books.seats.ana).toMatchObject({ status, heldCents: 0 });
+    expect(books.waitingForDesk).toEqual({ deposit: DEPOSIT_CENTS });
+  });
+
+  it("keeps earlier cash when a blank Paid mark writes off the rest", async () => {
+    const world = await open();
+    await world.takeCash(ctx.db, "ana", "deposit_paid", PART);
+    await world.markWithNoMoney(ctx.db, "ana", "paid");
+    expect(await seatOf(world)).toMatchObject({ status: "paid", heldCents: PART });
+  });
+
+  it("keeps a hand deposit with no amount unrecorded, never zero", async () => {
+    const world = await open();
+    await world.markWithNoMoney(ctx.db, "ana", "deposit_paid");
+    const [payment] = await ctx.db
+      .select({ status: bookingPaymentEvents.status, amount: bookingPaymentEvents.amountCents })
+      .from(bookingPaymentEvents)
+      .where(eq(bookingPaymentEvents.bookingId, world.seatIds.ana));
+    expect(payment).toEqual({ status: "deposit_paid", amount: null });
+  });
+
+  it("holds a second online payment for the desk on a partly refunded seat", async () => {
+    const world = await open();
+    await world.payOnline(ctx.db, "deposit", DEPOSIT_CENTS);
+    await world.chargeRefunded(ctx.db, "deposit", 1_000);
+    await world.payOnline(ctx.db, "balance", BALANCE_CENTS);
+    const books = await world.books(ctx.db);
+    expect(books.seats.ana).toMatchObject({ status: "partly_refunded", heldCents: PART });
+    expect(books.waitingForDesk).toEqual({ balance: BALANCE_CENTS });
+  });
+});
+
+async function requirePayment({ shopId, tripId }: { shopId: string; tripId: string }) {
+  await upsertTripRequirements(ctx.db, {
+    shopId,
+    tripId,
+    requiresWaiver: false,
+    minimumCertificationLevel: null,
+    requiredSpecialties: [],
+    requiresNitrox: false,
+    requiresPayment: true,
+  });
+}
+
+async function moneyBlockers(world: { shopId: string; seatIds: { ana: string } }) {
+  const readiness = await getBookingReadiness(ctx.db, world.shopId, world.seatIds.ana);
+  return readiness?.blockers.map(({ code }) => code).filter((code) => code.startsWith("payment"));
+}

@@ -238,6 +238,19 @@ refunded or waived seat) is pinned in the snapshot, as is the most money the sea
 step runs in a savepoint through `walkEveryState` (`src/test/model-walk.ts`), the walker the seat
 model uses too.
 
+The order money arrives in has its own walks, driven by `src/test/seat-money-model.ts` over the real
+writers in `src/test/seat-money-world.ts`: a deposit checkout, a balance checkout, an invoice paid
+online or at the desk, cash, a dive package, refunds that land or fail, cancel, put back and return
+by hand. `payments.two-checkouts.model.test.ts` (`src/db/money/`) walks one seat four moves deep (438
+states, 800 steps) and beside a dive package (10 states and 31 steps; 160 and 318);
+`payments.checkout.model.test.ts` walks two seats sharing a deposit (719 states, 1,350 steps). A
+plain tally of captures, refunds and cash says what the shop holds, and every step compares it with
+the seats, plus payments waiting for the desk, plus failed refunds waiting for a seat, less refunds
+not yet matched to one. Where the app disagrees the step carries a fault name, the walk stops there
+and the snapshot counts it; a mismatch with no name fails the walk and prints its order. Each named
+fault also has its shortest order as a case of its own, which fails once the fault is fixed: delete
+the case and the name in that change. The two files take about 100 seconds together.
+
 `src/db/boarding/manifests/roll-call.model.test.ts` puts two guests (one cleared to board, one with
 an unsigned waiver) and one crew member on a boat that left ten minutes ago, and walks the real
 rail writers (`recordRollCall`, `recordCrewRollCall`, their undo) and the desk's (`turnBookingAway`,

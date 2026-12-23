@@ -24,6 +24,7 @@ import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { walkEveryState } from "@/test/model-walk";
+import { type FaultName, type MoneyStep, replayMoney, walkMoney } from "@/test/seat-money-model";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { getBookingPayment } from "./payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
@@ -500,4 +501,86 @@ describe("the money on one seat paid through a Stripe checkout, in every reachab
       }
     `);
   }, 120_000);
+});
+
+const PAIR = ["ana", "ben"] as const;
+
+const GROUP_STEPS: readonly MoneyStep[] = [
+  "pay deposit",
+  "pay deposit again",
+  "pay balance",
+  "pay invoice",
+  "pay invoice at the desk",
+  "refund deposit 2000",
+  "refund deposit rest",
+  "refund of deposit fails",
+  "match refund to ana",
+  "match refund to ben",
+  "cash 2000 from ana",
+  "cash 7000 settles ben",
+  "cancel ana",
+  "cancel ben",
+  "restore ana",
+];
+
+describe("the money on two seats that share a deposit, whatever pays the rest", () => {
+  it("adds up to what the shop holds after every step, but for the faults named below", async () => {
+    expect(
+      await walkMoney(ctx, { seats: PAIR, steps: GROUP_STEPS, maxDepth: 4 }),
+    ).toMatchInlineSnapshot(`
+      {
+        "faults": {
+          "a desk invoice misses the seat": 17,
+          "a parked refund is taken off early": 27,
+          "a repeated group refund is not parked": 2,
+          "a repeated payment message lands a waiting payment twice": 2,
+          "a waiting invoice is counted on the seat too": 2,
+          "a waiting payment is still listed whole after its refund": 14,
+        },
+        "states": 719,
+        "steps": 1350,
+      }
+    `);
+  }, 120_000);
+});
+
+const GROUP_FAULTS: readonly { fault: FaultName; order: readonly MoneyStep[]; wrong: string }[] = [
+  {
+    fault: "a parked refund is taken off early",
+    order: ["pay deposit", "refund deposit rest", "pay balance"],
+    wrong: "shop holds 7000, app says 4000",
+  },
+  {
+    fault: "a repeated group refund is not parked",
+    order: ["pay deposit", "refund deposit 2000", "refund of deposit fails", "refund deposit 2000"],
+    wrong: "shop holds 4000, app says 6000",
+  },
+  {
+    fault: "a failed group refund stays listed after it is made again",
+    order: [
+      "cancel ana",
+      "pay deposit",
+      "refund deposit rest",
+      "refund of deposit fails",
+      "refund deposit 2000",
+    ],
+    wrong: "shop holds 4000, app says 6000",
+  },
+  {
+    fault: "a parked refund outlives the money",
+    order: [
+      "cancel ana",
+      "cancel ben",
+      "pay deposit",
+      "refund deposit 2000",
+      "refund deposit rest",
+    ],
+    wrong: "shop holds 0, app says -2000",
+  },
+];
+
+describe("known faults in a group's money: a case fails here once its fault is fixed", () => {
+  it.each(GROUP_FAULTS)("$fault", async ({ fault, order, wrong }) => {
+    expect(await replayMoney(ctx, { seats: PAIR, order })).toEqual({ fault, wrong: [wrong] });
+  });
 });
