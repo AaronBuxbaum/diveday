@@ -2,16 +2,17 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { countRefundToSeat } from "@/db/money/checkout-shares";
 import {
   cancelledSeatHoldWithMoney,
   drawDownCancelledSeatHold,
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
+import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
 import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
 import {
-  bookingPayments,
   bookings,
   checkoutBookingsOfEitherPurpose,
   includingDeleted,
@@ -20,7 +21,6 @@ import {
   peopleWithRemoved,
   tripsWithDeleted,
 } from "@/db/schema/index";
-import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
@@ -71,7 +71,7 @@ export async function listUnattributedRefunds(
       chargeId: paymentOperationIntents.stripeObjectId,
       refundedAt: paymentOperationIntents.startedAt,
       currency: fareCheckouts.currency,
-      sessionId: fareCheckouts.stripeSessionId,
+      stripeSessionId: fareCheckouts.stripeSessionId,
       tripId: fareCheckouts.tripId,
       tripTitle: tripsWithDeleted.title,
       tripStartsAt: tripsWithDeleted.startsAt,
@@ -111,9 +111,6 @@ export async function listUnattributedRefunds(
       checkoutId: checkoutBookingsOfEitherPurpose.checkoutId,
       bookingId: checkoutBookingsOfEitherPurpose.bookingId,
       diverName: peopleWithRemoved.fullName,
-      heldCents: bookingPayments.amountCents,
-      manualHeldCents: bookingPayments.manualHeldCents,
-      providerRef: bookingPayments.providerRef,
     })
     .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
@@ -130,16 +127,10 @@ export async function listUnattributedRefunds(
         eq(peopleWithRemoved.shopId, bookings.shopId),
       ),
     )
-    .innerJoin(
-      bookingPayments,
-      and(eq(bookingPayments.bookingId, bookings.id), eq(bookingPayments.shopId, bookings.shopId)),
-    )
     .where(
       and(
         eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
         inArray(checkoutBookingsOfEitherPurpose.checkoutId, checkoutIds),
-        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-        gt(bookingPayments.amountCents, 0),
       ),
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(bookings.id));
@@ -176,32 +167,38 @@ export async function listUnattributedRefunds(
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(paymentOperationIntents.id));
 
-  return held.map((row) => ({
-    intentId: row.intentId,
-    checkoutId: row.checkoutId,
-    amountCents: row.amountCents ?? 0,
-    currency: row.currency,
-    chargeId: row.chargeId,
-    refundedAt: row.refundedAt,
-    tripId: row.tripId,
-    tripTitle: row.tripTitle,
-    tripStartsAt: row.tripStartsAt,
-    seats: seatRows
-      .filter(
-        (seat) =>
-          seat.checkoutId === row.checkoutId &&
-          seat.providerRef === row.sessionId &&
-          (seat.heldCents ?? 0) > seat.manualHeldCents,
-      )
-      .map((seat) => ({
-        bookingId: seat.bookingId,
-        diverName: seat.diverName,
-        heldCents: Math.max(0, (seat.heldCents ?? 0) - seat.manualHeldCents),
-      })),
-    cancelledSeats: holdRows
-      .filter((hold) => hold.checkoutId === row.checkoutId)
-      .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),
-  }));
+  const seatsOf = async (row: (typeof held)[number]): Promise<UnattributedRefundSeat[]> => {
+    const seats: UnattributedRefundSeat[] = [];
+    for (const { bookingId, diverName, checkoutId } of seatRows) {
+      if (checkoutId !== row.checkoutId) continue;
+      const held = await seatHeldFromCheckout(db, shopId, bookingId, {
+        id: checkoutId,
+        stripeSessionId: row.stripeSessionId,
+      });
+      if (held && held.heldCents > 0)
+        seats.push({ bookingId, diverName, heldCents: held.heldCents });
+    }
+    return seats;
+  };
+
+  const refunds: UnattributedRefund[] = [];
+  for (const row of held)
+    refunds.push({
+      intentId: row.intentId,
+      checkoutId: row.checkoutId,
+      amountCents: row.amountCents ?? 0,
+      currency: row.currency,
+      chargeId: row.chargeId,
+      refundedAt: row.refundedAt,
+      tripId: row.tripId,
+      tripTitle: row.tripTitle,
+      tripStartsAt: row.tripStartsAt,
+      seats: await seatsOf(row),
+      cancelledSeats: holdRows
+        .filter((hold) => hold.checkoutId === row.checkoutId)
+        .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),
+    });
+  return refunds;
 }
 
 /** `not_found` covers an already fully matched refund, so a second tap never refunds a seat twice. */
@@ -261,7 +258,7 @@ export async function attributeUnattributedRefund(
     const takenCents =
       "holdId" in target
         ? await takeFromCancelledSeatHold(tx, shopId, target.holdId, refund)
-        : await takeFromSeat(tx, shopId, bookingId, checkout.stripeSessionId, refund);
+        : await takeFromSeat(tx, shopId, bookingId, checkout, refund);
     if (takenCents === null) return { status: "nothing_held" };
 
     const remainingCents = refund.amountCents - takenCents;
@@ -347,32 +344,17 @@ async function takeFromSeat(
   tx: AppTransaction,
   shopId: string,
   bookingId: string,
-  stripeSessionId: string,
+  checkout: { id: string; stripeSessionId: string },
   refund: HeldRefund,
 ): Promise<number | null> {
-  const [payment] = await tx
-    .select({
-      manualHeldCents: bookingPayments.manualHeldCents,
-      heldCents: sql<number>`${bookingPayments.amountCents} - ${bookingPayments.manualHeldCents}`,
-      method: bookingPayments.method,
-      currency: bookingPayments.currency,
-      provider: bookingPayments.provider,
-    })
-    .from(bookingPayments)
-    .where(
-      and(
-        eq(bookingPayments.shopId, shopId),
-        eq(bookingPayments.bookingId, bookingId),
-        eq(bookingPayments.providerRef, stripeSessionId),
-        inArray(bookingPayments.status, [...capturedPaymentStatuses]),
-        gt(bookingPayments.amountCents, bookingPayments.manualHeldCents),
-      ),
-    );
-  if (!payment) return null;
+  const held = await seatHeldFromCheckout(tx, shopId, bookingId, checkout);
+  if (!held || held.heldCents === 0) return null;
 
-  const { heldCents, manualHeldCents } = payment;
+  const { seat: payment, heldCents } = held;
+  const { manualHeldCents } = payment;
   const takenCents = Math.min(heldCents, refund.amountCents);
-  const keptCents = heldCents - takenCents + manualHeldCents;
+  const keptCents =
+    manualHeldCents + (await stripeHeldAfterRefund(tx, shopId, payment, checkout.id, takenCents));
   await setBookingPayment(tx, {
     shopId,
     bookingId,
@@ -384,8 +366,9 @@ async function takeFromSeat(
     method: payment.method,
     currency: payment.currency,
     provider: payment.provider === "mixed" ? "mixed" : "stripe",
-    providerRef: stripeSessionId,
+    providerRef: payment.providerRef,
     operation: "stripe_dashboard_refund",
   });
+  await countRefundToSeat(tx, { shopId, bookingId, checkoutId: checkout.id }, takenCents);
   return takenCents;
 }

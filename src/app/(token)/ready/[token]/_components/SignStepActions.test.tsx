@@ -24,7 +24,14 @@ afterEach(cleanup);
 
 function owed(code: ReadinessBlockerCode): DiverChecklistItem {
   const { category, checklistState } = READINESS_BLOCKERS[code];
-  return { category, state: checklistState, detailCode: code, code, actionable: [{ code }] };
+  return {
+    category,
+    state: checklistState,
+    detailCode: code,
+    code,
+    actionable: [{ code }],
+    blockers: [{ code }],
+  };
 }
 
 function renderStep(courseFormsOwed: boolean, item?: DiverChecklistItem) {

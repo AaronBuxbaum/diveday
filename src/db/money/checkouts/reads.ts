@@ -9,8 +9,6 @@ import {
   checkoutsOfEitherPurpose,
   fareCheckouts,
 } from "@/db/schema";
-import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
-import { taxAddedCents } from "@/lib/money/tax";
 
 /** The most recent checkout linked to any of these bookings. */
 export async function latestCheckoutForBookingIds(
@@ -92,29 +90,6 @@ export async function getLatestCheckoutForBooking(
   return latestCheckoutForBookingIds(db, shopId, [bookingId]);
 }
 
-/**
- * The most this checkout can have captured, for the branch where Stripe
- * reported no `amount_total` of its own (PAY-M3).
- *
- * `totalCents` is what DiveDay asked for and equals the sum of the per-booking
- * asks, so prorating against it just hands every booking its own ask back —
- * fine for an undiscounted session, wrong for a discounted one, where those
- * shares sum above what the single shared payment intent actually captured and
- * the first party member to cancel can drain more than their share of it.
- *
- * `discount_off_cents` is the whole answer: what the promotion took off *this*
- * session, recorded when the session was created from whichever promotion the
- * caller applied and however Stripe was told (a fixed coupon sparing the
- * pass-through fee, or the percent code over the gross). Never re-derived from
- * whatever deal happens to be live on the trip: that would discount full-price
- * divers on a promoted trip and under-refund people who owe nothing.
- *
- * Reads only rows, never Stripe: this runs inside the completion transaction.
- */
-export function attributableTotalCents(checkout: BookingCheckout): number {
-  return checkout.totalCents - (checkout.discountOffCents ?? 0);
-}
-
 /** The fare a deposit took, as a column beside a joined `bookings` and `booking_payments`; null when no deposit checkout took it. */
 export const depositFareCents = sql<
   number | null
@@ -123,61 +98,6 @@ export const depositFareCents = sql<
 export const paidTowardFareCents = sql<
   number | null
 >`coalesce(${depositFareCents}, ${bookingPayments.amountCents})`;
-
-type CheckoutSeatAsk = {
-  bookingId: string;
-  tripCents: number | null;
-  gearCents: number;
-  passThroughCents: number;
-};
-
-export function seatAsks(
-  checkout: Pick<BookingCheckout, "amountPerDiverCents">,
-  linked: CheckoutSeatAsk[],
-): SettlementShare[] {
-  return linked.map((row) => ({
-    key: row.bookingId,
-    askedCents:
-      (row.tripCents ?? checkout.amountPerDiverCents) + row.gearCents + row.passThroughCents,
-  }));
-}
-
-/** Stripe's settled total, else the most this session could have captured (PAY-M3). */
-export function capturedTotalCents(checkout: BookingCheckout): number {
-  return (
-    checkout.settledTotalCents ??
-    attributableTotalCents(checkout) + taxAddedCents(checkout, checkout.taxCents)
-  );
-}
-
-export async function heldForSeatByCheckout(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  checkoutId: string,
-): Promise<number> {
-  const seats = await db
-    .select({
-      checkout: getViewSelectedFields(fareCheckouts),
-      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
-      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
-      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
-    })
-    .from(checkoutBookingsOfEitherPurpose)
-    .innerJoin(fareCheckouts, eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId))
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
-      ),
-    );
-  const [first] = seats;
-  if (!first) return 0;
-  const capturedCents = capturedTotalCents(first.checkout);
-  const share = allocateSettledTotal(seatAsks(first.checkout, seats), capturedCents).get(bookingId);
-  return Math.min(share ?? 0, Math.max(0, capturedCents - first.checkout.refundedCents));
-}
 
 /**
  * Record the `cus_…` Stripe created for this session, once Stripe says one

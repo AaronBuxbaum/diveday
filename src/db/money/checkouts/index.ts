@@ -14,7 +14,6 @@ export type { StartCheckoutOutcome } from "./open";
 export {
   expirePendingCheckoutsForBooking,
   getLatestCheckoutForBooking,
-  heldForSeatByCheckout,
   paidTowardFareCents,
   recordCheckoutPaymentIntent,
   recordCheckoutStripeCustomer,

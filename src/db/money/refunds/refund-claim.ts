@@ -1,6 +1,7 @@
 import { and, eq, gte, sql } from "drizzle-orm";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
+import { countRefundToSeat } from "@/db/money/checkout-shares";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
 import {
   awaitingStripeReconciliation,
@@ -207,6 +208,7 @@ async function checkoutHasUnreconciledReversal(
 export async function countCheckoutRefund(
   tx: AppTransaction,
   plan: Pick<BookingRefundPlan, "providerRef" | "stripeAccountId" | "refundCents">,
+  bookingId: string,
 ): Promise<void> {
   const [counted] = await tx
     .update(checkoutsOfEitherPurpose)
@@ -227,6 +229,11 @@ export async function countCheckoutRefund(
   // counts it, keyed on the running total, so the `charge.refunded` webhook
   // that reports this same refund later finds nothing new to send.
   if (counted) {
+    await countRefundToSeat(
+      tx,
+      { shopId: counted.shopId, bookingId, checkoutId: counted.id },
+      plan.refundCents,
+    );
     await recordCheckoutCollection(tx, counted.shopId, counted.id);
     await enqueueCheckoutRefundEvent(tx, counted, plan.refundCents);
   }

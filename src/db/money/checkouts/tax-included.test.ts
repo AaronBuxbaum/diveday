@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
+import { attributableTotalCents, capturedTotalCents } from "@/db/money/checkout-shares";
 import {
   markCheckoutPaidBySessionId,
   retirePendingCheckoutIfRepriced,
@@ -17,7 +18,6 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { shopPricesIncludeTax } from "@/lib/money/tax";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
-import { attributableTotalCents, capturedTotalCents } from "./reads";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 const ASKED = REEF_PRICE_CENTS * 2;

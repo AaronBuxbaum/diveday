@@ -43,7 +43,8 @@ sets it, and the specific dollar amounts and hours a shop chooses are theirs, no
   - **The balance is the list price less the fare the deposit took** (`depositBalanceOf`). Gear, tax
     and the shop's fee paid beside a deposit never reduce it, on the diver's page or at the desk. Where that fare is not certain (no
     recorded amount, an invoice, a mixed payment, a package dive), no button shows and the desk
-    collects.
+    collects. Nor does it while an open invoice bills the seat's fare: the amount still shows, and
+    the desk collects it. An open invoice for anything else leaves the button.
   - **Two charges are refunded as two.** Stripe refuses a refund larger than its own charge, so
     `refundSeat` gives back one charge at a time, each with its own claim, key and entry. If the
     second fails the seat reads `partly_refunded` at what the shop still holds, and a retry takes

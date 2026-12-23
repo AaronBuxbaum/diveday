@@ -56,6 +56,7 @@ const EXPLICIT = [
   "src/test/shop-facts/read-the-waiver-request.ts",
   "src/lib/trips/trips.ts",
   "src/lib/accounts/authz.ts",
+  "src/db/money/checkout-shares.ts",
   "src/db/money/checkouts/balance.ts",
   "src/db/money/checkouts/open.ts",
   "src/db/money/checkouts/reads.ts",

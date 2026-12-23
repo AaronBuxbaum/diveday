@@ -26,6 +26,7 @@ function item(actionable: DiverChecklistItem["actionable"]): DiverChecklistItem 
     state: "action",
     detailCode: "certification_missing",
     actionable,
+    blockers: actionable,
   };
 }
 

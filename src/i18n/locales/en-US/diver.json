@@ -4400,6 +4400,10 @@
       "conditionsLabel": "Conditions:"
     },
     "reminderAction": {
+      "waiverNotSent": "Ask us for your waiver",
+      "medicalNotCleared": "Talk to us about your medical answers",
+      "guardianSignatureMissing": "Have a parent or guardian sign your waiver",
+      "courseFormGuardianMissing": "Have a parent or guardian sign your course forms",
       "waiverPending": "Sign your waiver",
       "waiverLapsed": "Your signed waiver has lapsed. Sign it again",
       "waiverRunsOut": "Your signed waiver runs out before the trip. Sign it again",
