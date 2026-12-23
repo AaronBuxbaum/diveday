@@ -461,7 +461,7 @@ export async function getTripDiveSitesPeek(
 }
 
 /** Ordered dive details for a trip, scoped through the owning shop. */
-export async function listTripDives(db: AppDb, shopId: string, tripId: string) {
+export async function listTripDives(db: DbExecutor, shopId: string, tripId: string) {
   return db
     .select({ dive: tripDives, diveSite: diveSites })
     .from(tripDives)
