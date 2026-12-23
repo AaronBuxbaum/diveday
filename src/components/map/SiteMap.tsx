@@ -64,6 +64,7 @@ type FittedOverview = {
   zoom: number;
 };
 
+// length-ok: over the limit when the rule was set
 export default function SiteMap({
   center,
   zoom = 11,

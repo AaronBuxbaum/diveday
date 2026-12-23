@@ -236,6 +236,7 @@ export function ExecutedDiveLog({
   );
 }
 
+// length-ok: over the limit when the rule was set
 function ExecutedDiveForm({
   diveNumber,
   plannedSite,

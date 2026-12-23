@@ -129,6 +129,7 @@ export type BookSpotSectionContext = {
  * this block states the booking total and preserves the itemized fees, gear, deposit and balance.
  * Nothing under the button but fine print.
  */
+// length-ok: over the limit when the rule was set
 export function BookSpotSection({ context }: { context: BookSpotSectionContext }) {
   const {
     trip,

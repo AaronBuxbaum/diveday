@@ -542,6 +542,7 @@ function paymentHistoryFrom(
   return paymentHistory;
 }
 
+// length-ok: over the limit when the rule was set
 export function prepareContactImport(
   text: string,
   /**

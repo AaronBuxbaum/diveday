@@ -56,6 +56,7 @@ const STATUS_KEY: Record<Exclude<BadgedStatus, "free_term">, StaffMessageKey> = 
  * **What this shop pays DiveDay, and the one button that changes it** (ADR
  * 20261007-subscription-billing).
  */
+// length-ok: over the limit when the rule was set
 export async function BillingSettingsPageBody({
   surface: { db, shop },
   searchParams: { notice },

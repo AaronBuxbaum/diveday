@@ -111,6 +111,7 @@ const HANDLES_DROPPED = {
   recipientTripId: null,
 } as const;
 
+// length-ok: over the limit when the rule was set
 async function drainRetry(
   db: AppDb,
   candidate: Awaited<ReturnType<typeof dueNotificationRetries>>[number],

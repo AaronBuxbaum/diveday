@@ -121,6 +121,7 @@ function physicianFlaggedPrompts(record: WaiverRecord): Set<string> | null {
 }
 
 /** Staff record a physician's answer; `docs/engineering/code-notes/db-waivers-waivers-medical.md`, "recordMedicalEvaluation". */
+// length-ok: over the limit when the rule was set
 export async function recordMedicalEvaluation(
   db: AppDb,
   input: {

@@ -281,6 +281,7 @@ async function seatsHoldingMoneyFrom(
   return holding;
 }
 
+// length-ok: over the limit when the rule was set
 async function applyStripeChargeRefund(
   db: DbExecutor,
   input: ExternalRefundInput,

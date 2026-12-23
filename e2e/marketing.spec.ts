@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { e2eBuildEnv } from "../scripts/e2e-build-env.mjs";
 import { heroPriceLine } from "../src/app/_components/hero-price-line";
 import { offerFigure } from "../src/app/(marketing)/pricing/faq";

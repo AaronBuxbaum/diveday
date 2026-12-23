@@ -8,6 +8,7 @@ import type { SightingResult } from "../actions";
 export type SeenSaidCopy = { label: string; add: string; adding: string };
 
 /** A catalog suggestion is optional: the crew can always record their own words. */
+// length-ok: over the limit when the rule was set
 export function SeenSaid({
   species,
   recordAction,

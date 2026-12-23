@@ -59,6 +59,7 @@ import { reviewedBy } from "./review";
  * scenarios — see `clock.ts`), and the only difference this scenario makes
  * to the fixture is the rows it adds itself.
  */
+// length-ok: over the limit when the rule was set
 export async function seedCertGates(
   db: DbExecutor,
   shopId: string,

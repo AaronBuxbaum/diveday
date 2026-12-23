@@ -70,6 +70,7 @@ export type FixListSection = {
  * the one button that fixes it; who is worth a minute; at Check-in who is still to come, each with
  * Check in; and everyone else folded into one line.
  */
+// length-ok: over the limit when the rule was set
 export function GuestFixList({
   sections,
   guests,

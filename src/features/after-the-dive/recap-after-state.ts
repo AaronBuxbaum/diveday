@@ -241,6 +241,7 @@ type RecapProfileDive = {
   samples: ProfileSample[];
 };
 
+// length-ok: over the limit when the rule was set
 export async function buildAfterStateProps(input: {
   db: AppDb;
   data: RecapPageData;

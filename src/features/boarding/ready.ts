@@ -164,6 +164,7 @@ async function bookedTicket(
   return { photoUrl, sighting: ticketSighting(sites, seen, now) };
 }
 
+// length-ok: over the limit when the rule was set
 export async function getReadyPageData(
   db: AppDb,
   bookingId: string,

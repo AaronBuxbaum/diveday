@@ -58,6 +58,7 @@ export interface OfflineManifestManagerCopy extends OfflineManifestSyncCopy {
 }
 
 /** The "On this phone" card. `data-offline-copy="settled"` marks the first save finished, for the visual suite. */
+// length-ok: over the limit when the rule was set
 export function OfflineManifestManager({
   payload,
   locale,

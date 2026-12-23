@@ -89,6 +89,7 @@ const issueTone: Record<"error" | "warning" | "info", string> = {
  * notices, the totals, the first rows, and the import button. Runs in the
  * browser off the wizard's state; it holds none of its own.
  */
+// length-ok: over the limit when the rule was set
 export function ImportPreview({
   prepared,
   outcomes,

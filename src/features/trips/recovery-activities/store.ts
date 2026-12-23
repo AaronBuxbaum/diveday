@@ -202,6 +202,7 @@ type TransitionInput = Context & { activityId: string; expectedRevision: number 
     | { kind: "cancel_activity" }
     | { kind: "capacity"; capacity: number }
   );
+// length-ok: over the limit when the rule was set
 export async function transitionRecoveryActivity(
   db: AppDb,
   input: TransitionInput,

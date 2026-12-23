@@ -83,6 +83,7 @@ export async function generateMetadata({
  * `/shop/[shopSlug]/courses`; this page used to be that page's other half, chosen by a session
  * check on a URL inside the staff namespace (ADR 20260803-public-shop-namespace).
  */
+// length-ok: over the limit when the rule was set
 export default async function PublicCoursesPage({
   params,
   searchParams,

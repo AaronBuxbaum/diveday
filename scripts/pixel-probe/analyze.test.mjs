@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import {

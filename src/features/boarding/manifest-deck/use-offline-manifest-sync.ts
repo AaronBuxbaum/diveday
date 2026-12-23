@@ -133,6 +133,7 @@ function useSavedAndCounters(
 }
 
 /** The save, the pending-event reconcile, and the four refresh triggers. The component keeps the render. */
+// length-ok: over the limit when the rule was set
 export function useOfflineManifestSync(
   payload: OfflineManifestPayload,
   copy: OfflineManifestSyncCopy,

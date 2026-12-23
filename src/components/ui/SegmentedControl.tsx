@@ -62,6 +62,7 @@ function columnsFor(nav: HTMLElement, count: number): number | null {
   return Math.ceil(count / Math.ceil(count / fit));
 }
 
+// length-ok: over the limit when the rule was set
 export function SegmentedControl({
   ariaLabel,
   items,

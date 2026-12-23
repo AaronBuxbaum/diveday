@@ -23,6 +23,7 @@ import {
 import type { PrepView } from "./prep-view";
 
 /** The rental kit to pull, by item or by diver. */
+// length-ok: over the limit when the rule was set
 export function PrepKitList({
   view,
   grouping,

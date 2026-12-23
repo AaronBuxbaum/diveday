@@ -60,6 +60,7 @@ const SAMPLE_URL = "https://dive.day/s/sample";
  * renderers, so what a shop sees here is what a diver receives. Nothing is
  * sent and nothing is read; the departure is two days after `now`.
  */
+// length-ok: over the limit when the rule was set
 function diverMessageGallery(
   shop: GalleryShop,
   locale: "en-US" | "es-ES",

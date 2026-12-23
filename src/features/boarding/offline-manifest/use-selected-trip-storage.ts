@@ -51,6 +51,7 @@ export function useSelectedTripPurgeState(
   return { tripPurgedRef, onTripPurged };
 }
 
+// length-ok: over the limit when the rule was set
 export function useSelectedTripStorage({
   tripId,
   verifiedTenantRevision,

@@ -75,6 +75,7 @@ function parseKind(value: string | undefined): GearItemKind | undefined {
  * gets the empty state and its one door — no groups, no kind chips, no earned line, and no header
  * action.
  */
+// length-ok: over the limit when the rule was set
 export async function GearRegisterPageBody({
   surface,
   params: { shopSlug },

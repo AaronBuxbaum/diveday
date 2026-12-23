@@ -144,6 +144,7 @@ function sizeBoxes(
   ].filter((size) => size !== false);
 }
 
+// length-ok: over the limit when the rule was set
 export function GearAndSizes({
   diver,
   shopSlug,

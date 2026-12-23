@@ -333,6 +333,7 @@ const checkerJoin = and(
  * as {@link certificationForAgencyCheck}, so nothing is offered that the
  * action would refuse. A diver with none is absent.
  */
+// length-ok: over the limit when the rule was set
 export async function listAgencyCheckableCards(
   db: AppDb,
   input: {

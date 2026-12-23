@@ -339,6 +339,7 @@ function DeckHome({
   );
 }
 
+// length-ok: over the limit when the rule was set
 export function DeckFlow({
   people,
   t,

@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 /**
  * Every column that references `people`, and what merge, erasure, export and the reap do with it. One row per
  * column; `person-columns.test.ts` fails on any FK to `people` or `%person_id` column without one.

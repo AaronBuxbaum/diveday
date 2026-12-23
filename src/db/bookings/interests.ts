@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";

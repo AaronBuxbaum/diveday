@@ -23,6 +23,7 @@ const blankRow = (): InvoiceRow => ({
 type EditorRow = InvoiceRow & { id: number };
 
 /** Each invoice line owns its controls; the subtotal sits beside the explicit Send action. */
+// length-ok: over the limit when the rule was set
 export function OrderEditor({
   defaults,
   bookingId,

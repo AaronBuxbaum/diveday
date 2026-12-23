@@ -200,6 +200,7 @@ export const saveDetailsSection = defineAction({
   },
 });
 
+// length-ok: over the limit when the rule was set
 async function saveDepartureDetails(
   ctx: ActionContext,
   tripId: string,

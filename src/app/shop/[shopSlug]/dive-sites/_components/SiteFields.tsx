@@ -103,6 +103,7 @@ type SectionParts = {
  * 20260813-dive-site-briefings-are-the-shops-own-words). The section names are
  * chrome on the shop's own editor, never copy that reaches a diver.
  */
+// length-ok: over the limit when the rule was set
 export function SiteFields({
   t,
   depthUnit,

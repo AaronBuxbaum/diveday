@@ -45,6 +45,7 @@ export const BLOWOUT_NOTICES: Record<string, { tone: "success" | "danger"; key: 
   };
 
 /** The blow-out, a state of its departure (`?blowout=1`), in one of two modes. */
+// length-ok: over the limit when the rule was set
 export async function BlowoutPageBody({
   shopSlug,
   tripId,

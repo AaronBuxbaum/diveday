@@ -91,6 +91,7 @@ import { WhatsNextRow } from "./WhatsNextRow";
  */
 export type { AfterStateProps };
 
+// length-ok: over the limit when the rule was set
 export function AfterState({
   context,
 }: {

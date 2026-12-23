@@ -196,6 +196,7 @@ function pause(ms: number): Promise<void> {
  * "Check all" leaves on each row it certified. There is no Undo for a whole
  * departure, so one wrong tap can never uncertify a boat.
  */
+// length-ok: over the limit when the rule was set
 export function AgencyCheckHost({
   action,
   addListedAction,

@@ -24,6 +24,7 @@ type Confirmation = {
 };
 
 /** A held observation is evidence, not a live mark. Every live mark requires an explicit choice. */
+// length-ok: over the limit when the rule was set
 export function ReviewObservation({
   event,
   controls,

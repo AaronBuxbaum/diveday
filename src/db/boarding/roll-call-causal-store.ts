@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { and, asc, count, eq, inArray, or, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
@@ -247,6 +248,7 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
 }
 
 /** Keep invalidated positive evidence visible as an unresolved count, not an older answer. */
+// length-ok: over the limit when the rule was set
 export async function rollCallProjectionForDb<T extends { event: CausalEvent; day: number }>(
   db: DbExecutor,
   rows: readonly T[],
@@ -578,6 +580,7 @@ export async function refreshCausalRollCall(db: DbExecutor, subject: RollCallCau
 }
 
 /** Server-side manifest reads share one scoped event set; raw rows stay local. */
+// length-ok: over the limit when the rule was set
 export async function manifestRollCallReads(db: DbExecutor, shopId: string, tripId: string) {
   const loaded = await db
     .select({ event: rollCallEventsBothSubjects, recorder: peopleWithRemoved.fullName })

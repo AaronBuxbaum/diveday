@@ -29,6 +29,7 @@ import {
  * size the diver already committed to renting. Reuses `quoteRentalFit` so this estimate and the
  * checkout charge agree exactly (docs ADR 20260801-checkout-upsells-rental-gear).
  */
+// length-ok: over the limit when the rule was set
 export function BookingGearFields({
   index,
   showDiverLabel,

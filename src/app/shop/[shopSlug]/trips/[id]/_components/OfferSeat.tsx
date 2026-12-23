@@ -40,6 +40,7 @@ export type OfferSeatResult = { interestId: string; delivery: string };
 type Fallback = { interest: OfferSeatInterest; mailto: string | null; message: string };
 
 /** One held `seat_offer` send for the supplied interests, with Undo. */
+// length-ok: over the limit when the rule was set
 export function OfferSeat({
   formId,
   tripId,

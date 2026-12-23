@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { createHmac } from "node:crypto";
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";

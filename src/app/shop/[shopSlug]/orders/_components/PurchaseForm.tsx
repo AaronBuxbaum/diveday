@@ -34,6 +34,7 @@ const METHODS = ["cash", "card_machine", "bank_transfer", "other"] as const;
 const WALK_IN = "walk-in";
 
 /** A due amount and an already-received receipt are distinct, with one preserved item draft. */
+// length-ok: over the limit when the rule was set
 export function PurchaseForm({
   attemptId,
   currency,

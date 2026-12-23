@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 /** Waivers, the bearer's side: token, draft, guardian co-signature, emergency contact, completion. Import via `./waivers`. */
 
 import { and, desc, eq, getTableColumns, gt, isNotNull, isNull, sql } from "drizzle-orm";

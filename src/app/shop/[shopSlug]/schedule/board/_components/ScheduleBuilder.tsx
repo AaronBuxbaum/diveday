@@ -464,6 +464,7 @@ export function ScheduleBuilder({ context }: { context: ScheduleBuilderContext }
   return <ScheduleBuilderVisit key={useRouter().bfcacheId} context={context} />;
 }
 
+// length-ok: over the limit when the rule was set
 function ScheduleBuilderVisit({ context }: { context: ScheduleBuilderContext }) {
   const t = useStaffTranslations();
   const {

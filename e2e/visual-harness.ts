@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {

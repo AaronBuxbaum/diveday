@@ -164,6 +164,7 @@ export async function getYearToDate(
  *
  * Why, at length: `docs/engineering/code-notes/features-reports-reporting-year.md`, "getShopYear".
  */
+// length-ok: over the limit when the rule was set
 export async function getShopYear(
   db: DbExecutor,
   shopId: string,

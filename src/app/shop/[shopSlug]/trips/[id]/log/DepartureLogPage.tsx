@@ -39,6 +39,7 @@ import { WaiverLine, waiverHeaderText } from "./_components/WaiverLine";
 import { matchesWaiverHeader, sharedWaiverHeader } from "./_components/waiver-evidence";
 
 /** Recorded departure evidence, shared by the staff screen and its printable sheet. */
+// length-ok: over the limit when the rule was set
 export async function DepartureLogPage({
   params,
   print = false,

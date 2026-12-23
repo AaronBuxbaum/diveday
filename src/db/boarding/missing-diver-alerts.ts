@@ -116,6 +116,7 @@ export type MissingDiverAlertSummary = {
   allClearsRetried: number;
 };
 
+// length-ok: over the limit when the rule was set
 export async function sendMissingDiverAlerts(
   db: AppDb,
   input: {

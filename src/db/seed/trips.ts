@@ -292,6 +292,7 @@ type SeedTripsContext = {
  * course session with its instructor, and one where the divemaster is rostered
  * as the instructor.
  */
+// length-ok: over the limit when the rule was set
 export async function seedTrips(db: DbExecutor, shopId: string, ctx: SeedTripsContext) {
   const {
     boatByName,

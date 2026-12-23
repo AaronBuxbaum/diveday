@@ -53,6 +53,7 @@ export type ConversationAssist = {
  * **The conversation** — what this diver wrote to the shop and what the shop wrote back, in one
  * column, oldest first (ADR 20260907-two-way-inbox).
  */
+// length-ok: over the limit when the rule was set
 export function ConversationSection({
   entries,
   diverName,

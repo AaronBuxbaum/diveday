@@ -76,6 +76,7 @@ export function CrewSection(props: ComponentProps<typeof TripCrewSection>) {
   return <TripCrewSection key={props.tripId} {...props} />;
 }
 
+// length-ok: over the limit when the rule was set
 function TripCrewSection({
   tripId,
   staff,

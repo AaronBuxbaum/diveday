@@ -99,6 +99,7 @@ export type HelpRequestRowFace = {
   closed: boolean;
 };
 
+// length-ok: over the limit when the rule was set
 export function HelpRequestControl({
   requestId,
   revision,

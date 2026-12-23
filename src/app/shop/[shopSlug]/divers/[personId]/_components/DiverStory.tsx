@@ -95,6 +95,7 @@ export type DiverStoryActs =
   | { offersInvoice: false; canManageOrders?: never }
   | { offersInvoice: true; canManageOrders: boolean };
 
+// length-ok: over the limit when the rule was set
 export function DiverStory({
   diver,
   shop,

@@ -52,6 +52,7 @@ const ASSIGNMENT_WORDS = [
 ] as const;
 
 /** Which tagged unit each renting diver takes, and the set going out and coming home. */
+// length-ok: over the limit when the rule was set
 export function PrepAssignments({ view }: { view: PrepView }) {
   const { prep, t, locale, timeZone, shopSlug, tripId, idPrefix, cancelled, sailed, home } = view;
   const { assignmentRows, loadOut, proposals } = prep;

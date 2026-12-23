@@ -399,6 +399,7 @@ function seatRemedyControl(
 }
 
 /** **The guest list's sections and rows** for `GuestFixList`, by phase. */
+// length-ok: over the limit when the rule was set
 export function guestFixRows(
   context: RosterRowContext,
   {

@@ -23,6 +23,7 @@ import styles from "./RegisterForm.module.css";
  * **The counter's QR, as a form**. A diver who has not booked anything types their name in, and the
  * shop has a person, a self-declared card and a set of sizes before they walk through the door.
  */
+// length-ok: over the limit when the rule was set
 export function RegisterForm({
   action,
   shopName,

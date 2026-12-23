@@ -73,6 +73,7 @@ export const MINTED_DEMO_BRAND: Partial<typeof shops.$inferInsert> = {
 };
 
 /** Seed the canonical demo in a named shape (`SEED_SHAPES`); the stable half survives a reset. */
+// length-ok: over the limit when the rule was set
 export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> {
   const [shop] = await db
     .insert(shops)

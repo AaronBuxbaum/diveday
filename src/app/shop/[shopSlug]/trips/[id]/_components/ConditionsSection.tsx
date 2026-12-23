@@ -22,6 +22,7 @@ import {
 import { formatDateTimeTz, formatTime } from "@/lib/time/format";
 import type { Trip } from "./types";
 
+// length-ok: over the limit when the rule was set
 export function ConditionsSection({
   saveAction,
   status,

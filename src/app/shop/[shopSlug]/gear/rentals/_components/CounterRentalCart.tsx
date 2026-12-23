@@ -121,6 +121,7 @@ type CounterRentalCartProps = {
 };
 
 /** **Rent out's gear, bill and payment**, as one client island inside the page's form. */
+// length-ok: over the limit when the rule was set
 export function CounterRentalCart({
   groups,
   coreKinds,

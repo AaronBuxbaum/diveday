@@ -43,6 +43,7 @@ type Block = {
   linkLabel: string;
 };
 
+// length-ok: over the limit when the rule was set
 function blockFor(
   section: WeeklyDigestEmailSection,
   input: WeeklyDigestEmailInput,

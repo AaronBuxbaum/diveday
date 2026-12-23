@@ -32,6 +32,7 @@ import type { DiverProfile } from "./shared";
  * **Contact details, as the record's first file group** (ADR 20261001-logbook, decision 2: one page
  * shape, at most one primary action).
  */
+// length-ok: over the limit when the rule was set
 export function DiverDetailsGroup({
   diver,
   personId,

@@ -70,6 +70,7 @@ export type PaymentMarkDefaults = {
  * safety state, and a wrong guess simply corrects on the server response — so
  * unlike boarding (never optimistic) the instant feedback is safe here.
  */
+// length-ok: over the limit when the rule was set
 export function PaymentStatusControl({
   bookingId,
   status,

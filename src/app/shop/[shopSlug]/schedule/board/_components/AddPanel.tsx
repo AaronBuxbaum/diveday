@@ -148,6 +148,7 @@ function AddPanelTimingFields({
  * remount it (and its uncontrolled `<input>`s) on any parent re-render,
  * silently discarding whatever a staff member had typed.
  */
+// length-ok: over the limit when the rule was set
 export function AddPanel({
   builder,
   dateIso,

@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { factValue } from "./fact-values";

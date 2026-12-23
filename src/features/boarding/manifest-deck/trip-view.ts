@@ -40,6 +40,7 @@ export function liveManifestHref(
  * What the saved copy says at this checkpoint: every count, seat and crew reading, derived from the copy
  * and the checkpoint alone. Pure. Null when the copy carries no manifest.
  */
+// length-ok: over the limit when the rule was set
 export function offlineTripView(envelope: OfflineManifestEnvelope, checkpoint: RollCallCheckpoint) {
   const manifest =
     envelope.snapshot.manifests.find((entry) => entry.checkpoint === checkpoint) ??

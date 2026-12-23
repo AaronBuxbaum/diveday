@@ -213,6 +213,7 @@ export async function sendDueRecaps(
   return sendRecaps(db, options);
 }
 
+// length-ok: over the limit when the rule was set
 async function sendRecaps(
   db: AppDb,
   options: SendDueRecapsOptions,

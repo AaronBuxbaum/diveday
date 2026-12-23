@@ -19,6 +19,7 @@ import {
 } from "@/lib/sites/dive-site-route";
 
 /** Draw a route on the site's terrain view. */
+// length-ok: over the limit when the rule was set
 export function RouteEditor({
   initialPoints,
   initialLabel,

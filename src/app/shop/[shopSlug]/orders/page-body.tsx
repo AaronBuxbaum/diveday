@@ -44,6 +44,7 @@ const TOOLBAR_WORDS = ["orders.index.filters", "orders.index.pagination.total"] 
 
 /** The day ledger groups orders with the date, count and currency-specific
  * subtotal in each header; imported history remains a separate disclosure. */
+// length-ok: over the limit when the rule was set
 export async function OrdersIndexPageBody({
   surface: { session, db, shop },
   params: { shopSlug },

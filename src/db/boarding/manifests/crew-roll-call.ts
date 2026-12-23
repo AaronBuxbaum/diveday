@@ -234,6 +234,7 @@ async function earlyCrewReplay(tx: DbExecutor, input: CrewRollCallInput) {
     : replayed;
 }
 
+// length-ok: over the limit when the rule was set
 export async function recordCrewRollCall(
   db: AppDb,
   posted: CrewRollCallInput,

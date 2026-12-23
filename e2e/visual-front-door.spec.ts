@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 /** Visual captures: the front door: marketing, pricing, sign-in and its notices, onboarding, the legal and switching pages, the feature pages, and a freshly set-up shop. */
 import type { Page } from "@playwright/test";
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";

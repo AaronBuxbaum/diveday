@@ -68,6 +68,7 @@ export type TripPageRequest = {
 };
 
 /** **Everything the public trip page reads after the shop**, sent as one wave. */
+// length-ok: over the limit when the rule was set
 export async function readTripPage(
   db: AppDb,
   shop: Shop,

@@ -321,6 +321,7 @@ function blockerCoded(
  * diver is on no departure at all — in which case every row here is
  * record-level and none of them is danger, because nothing is being blocked.
  */
+// length-ok: over the limit when the rule was set
 export function buildDiverStatus(
   diver: DiverProfile,
   readiness: ReadinessResult | null,

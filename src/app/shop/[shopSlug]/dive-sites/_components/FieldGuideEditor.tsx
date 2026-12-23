@@ -41,6 +41,7 @@ export type FieldGuideCatalogEntry = {
  * without a line of ARIA, and it degrades to a plain text box before hydration
  * — where "type a name and press Add" still works.
  */
+// length-ok: over the limit when the rule was set
 export function FieldGuideEditor({
   initialSlugs,
   catalog,

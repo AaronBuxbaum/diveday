@@ -54,6 +54,7 @@ function featureArmCopy(t: DiverTranslator, key: FeaturePageKey, offer: PlanTerm
  * steps; everything in it; the questions shops ask; the close; and last the pages a reader asks
  * about next.
  */
+// length-ok: over the limit when the rule was set
 export async function FeaturePageBody({
   slug,
   locale,

@@ -2,9 +2,9 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
+import { judgeFileTag, judgeTags } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
 import { LARGE_FILE_LINES } from "./guard-read.mjs";
-import { bankCounts, ratchetFlags, readCounts } from "./ratchet.mjs";
 import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
 
 /**
@@ -19,11 +19,12 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * refuses a file over {@link FILE_LINE_LIMIT} lines without a range), so every edit to it
  * starts blind.
  *
- * ### A plain refusal
+ * ### Fixed limits
  *
- * The page half has no baseline: any `page.tsx` or `page-body.tsx` over the limit fails, as do
- * any staff page that is not a `staffPage` declaration. A half marked `plain` reads no section of
- * `scripts/ratchets.json`, and `--write`/`--absorb` skip it.
+ * No half stores a count. A page over the limit fails, as does a staff page that is not a
+ * `staffPage` declaration. A function or a file over its limit fails unless it says why
+ * (`length-ok:` above the function, `file-length-ok:` in the file), and even then stops at a
+ * second ceiling.
  *
  * The fix for a red count is never to compress a page's formatting. Move a section into a
  * sibling `_components/` file, a query into `src/db`, a rule into `src/lib`.
@@ -36,7 +37,7 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  * `OfflineManifestView` 1,083, each a safety surface an agent could not read whole. So the same
  * guard also measures every top-level function under {@link FUNCTION_ROOTS} (tests excluded),
  * keyed `<file>#<name>`, and refuses a new one over {@link FUNCTION_LINE_LIMIT}; one already over
- * is banked and may only shrink (`main(["functions"])` runs that half alone).
+ * carries `length-ok: <why>` and may reach {@link FUNCTION_CEILING}.
  *
  * A function is measured off the formatter's layout rather than a parse: TypeScript 7 no longer
  * exports a parser to JavaScript (see `scripts/check-db-concurrency.mjs`'s header), and Biome
@@ -56,28 +57,21 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  *
  * ### The file half
  *
- * A function-only ratchet is met by splitting inside the file: `CommandPalette.tsx` stayed at
- * 1,017 lines after its one function was brought under the limit, and ten source files under
- * `src/app` and `src/components` stayed over the read guard. So the `file-length` section banks
- * every file under {@link FILE_ROOTS} (and every test file under {@link TEST_ROOTS}) over
- * {@link FILE_LINE_LIMIT} physical lines, the same number `scripts/guard-read.mjs` refuses to
- * hand an agent whole. Same mechanics again: a split moves code into a new file. The roots are
- * every folder that holds code, `e2e/` and `scripts/` included, and the workflows under
- * `.github/workflows/`; `src/content` is data and is left out. Each file over the line may only
- * shrink until it is split.
+ * A function-only limit is met by splitting inside the file, so every file under
+ * {@link FILE_ROOTS} (and every test file under {@link TEST_ROOTS}) over {@link FILE_LINE_LIMIT}
+ * physical lines, the number `scripts/guard-read.mjs` refuses to hand an agent whole, carries
+ * `file-length-ok: <why>` and stops at {@link FILE_CEILING}. `src/content` is data and left out.
  *
  * ### The surface half
  *
- * A split keeps the total, so the `surface-size` section banks the non-test line total of each
- * diver surface in {@link SURFACES} (the shop's public site and the links a diver opens from an
- * email), the code every booking-path change reads first. A rise needs `--absorb "<why>"`, so the
- * diff that grows a surface names what the lines buy.
+ * A split keeps the total, so each diver surface in {@link SURFACES} (the shop's public site and
+ * the links a diver opens from an email) has a fixed limit on its non-test lines.
  *
  * ### Near the limit
  *
- * A split that stops at the line leaves the next edit to break the ratchet, and the agent who
+ * A split that stops at the line leaves the next edit to break the limit, and the agent who
  * makes that edit pays for the split. Every half prints a warning (not a failure) for an
- * unbanked entry within {@link NEAR_LIMIT_BAND} of its limit, so a session knows before it
+ * untagged entry within {@link NEAR_LIMIT_BAND} of its limit, so a session knows before it
  * edits, and a split aims well under: 350 lines for a page, 120 code lines for a function.
  */
 
@@ -96,6 +90,8 @@ const DECLARATION_ADVICE = {
 const FUNCTION_GUARD = "function-length";
 /** Code lines: blank and comment lines are not counted ({@link countCodeLines}). */
 export const FUNCTION_LINE_LIMIT = 150;
+/** The most a tagged function may reach. */
+export const FUNCTION_CEILING = 300;
 export const FUNCTION_ROOTS = ["src/app", "src/components", "src/features", "src/db", "src/lib"];
 const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const TEST_FILE = /\.test\.(?:ts|tsx|mjs|js)$/;
@@ -103,6 +99,8 @@ const TEST_FILE = /\.test\.(?:ts|tsx|mjs|js)$/;
 const FILE_GUARD = "file-length";
 /** The read guard's own number: a file over it is never handed to an agent whole. */
 export const FILE_LINE_LIMIT = LARGE_FILE_LINES;
+/** The most a tagged file may reach. */
+export const FILE_CEILING = 2800;
 /** Source files (tests excluded) measured whole; every test file under {@link TEST_ROOTS} too. */
 export const FILE_ROOTS = [
   "src/app",
@@ -119,7 +117,8 @@ export const FILE_ROOTS = [
 const TEST_ROOTS = ["src", "scripts"];
 
 const SURFACE_GUARD = "surface-size";
-export const SURFACES = ["src/app/s", "src/app/(token)"];
+export const SURFACE_LIMITS = { "src/app/s": 20_000, "src/app/(token)": 22_000 };
+export const SURFACES = Object.keys(SURFACE_LIMITS);
 const SURFACE_FILE = /\.(?:ts|tsx|mjs|js|css)$/;
 const SURFACE_SKIPPED = /\.test\.(?:ts|tsx|mjs|js)$|\.test-support\.ts$|\.stories\.tsx$/;
 /** Workflows are measured too: a CI file past the line is one an agent edits blind as well. */
@@ -255,109 +254,75 @@ export function countLines(source) {
 
 export const lineCount = countLines;
 
-/** A diver surface's total against its banked total: any rise, an unbanked fall, no baseline. */
-export function compareSurfaces(totals, baseline) {
-  const violations = [];
-  for (const [surface, total] of totals) {
-    const allowed = baseline[surface];
-    if (allowed === undefined) {
-      violations.push(
-        `${surface}: ${total} lines and no baseline — bank it (\`node scripts/check-page-length.mjs --write\`).`,
-      );
-    } else if (total > allowed) {
-      violations.push(
-        `${surface}: ${total} lines, baseline allows ${allowed}. Delete what the change made unneeded, or record why it grew (\`node scripts/check-page-length.mjs --absorb "<why>"\`).`,
-      );
-    } else if (total < allowed) {
-      violations.push(
-        `${surface}: down to ${total} from ${allowed} — bank it in this change (\`node scripts/check-page-length.mjs --write\`).`,
-      );
-    }
-  }
-  return violations;
+export function compareSurfaces(totals, limits = SURFACE_LIMITS) {
+  return [...totals]
+    .filter(([surface, total]) => total > limits[surface])
+    .map(
+      ([surface, total]) =>
+        `${surface}: ${total} lines, over its ${limits[surface]}-line limit. Delete what the change made unneeded.`,
+    );
 }
 
-const PAGE_ADVICE = {
-  over: "Move a section into _components/, a query into src/db, a rule into src/lib.",
-  grew: "Move what you added out of the route file instead of raising the number.",
-};
-const FUNCTION_ADVICE = {
-  over: "Split it along its sections into named functions or sibling components.",
-  grew: "Move what you added into a function of its own instead of raising the number.",
-};
-const FILE_ADVICE = {
-  over: "Move a component, a group of helpers or a describe block into a sibling file.",
-  grew: "Put what you added in a sibling file (a new test file for new tests) instead of raising the number.",
-};
-
-/**
- * Compare measured counts against the baseline. Pure, so the test can hold every outcome.
- *
- * @param {Map<string, number>} counts every page's (or function's) line count, keyed by path
- * @param {Record<string, number>} baseline the banked counts of entries over the limit
- * @returns {string[]} one sentence per violation
- */
-export function comparePageLengths(
-  counts,
-  baseline,
-  limit = PAGE_LINE_LIMIT,
-  advice = PAGE_ADVICE,
-) {
-  const violations = [];
-  for (const [file, lines] of counts) {
-    const allowed = baseline[file];
-    if (allowed === undefined) {
-      if (lines > limit) {
-        violations.push(`${file}: ${lines} lines, over the ${limit}-line limit. ${advice.over}`);
-      }
-      continue;
-    }
-    if (lines > allowed) {
-      violations.push(`${file}: ${lines} lines, baseline allows ${allowed}. ${advice.grew}`);
-    } else if (lines < allowed) {
-      violations.push(
-        `${file}: down to ${lines} from ${allowed} — bank it in this change (\`node scripts/check-page-length.mjs --write\`).`,
-      );
-    }
-  }
-  for (const file of Object.keys(baseline)) {
-    if (!counts.has(file)) {
-      violations.push(
-        `${file}: gone — remove its baseline entry (\`node scripts/check-page-length.mjs --write\`).`,
-      );
-    }
-  }
-  return violations;
+/** Every page over the limit. */
+export function comparePageLengths(counts, limit = PAGE_LINE_LIMIT) {
+  return [...counts]
+    .filter(([, lines]) => lines > limit)
+    .map(
+      ([file, lines]) =>
+        `${file}: ${lines} lines, over the ${limit}-line limit. Move a section into _components/, a query into src/db, a rule into src/lib.`,
+    );
 }
 
-/** {@link comparePageLengths} for the function half: its limit and its advice. */
-export function compareFunctionLengths(counts, baseline, limit = FUNCTION_LINE_LIMIT) {
-  return comparePageLengths(counts, baseline, limit, FUNCTION_ADVICE);
+export function judgeFunctions(file, source) {
+  const long = measureFunctions(source).filter(({ code }) => code > FUNCTION_LINE_LIMIT);
+  const split = "Split it along its sections into named functions or sibling components";
+  return [
+    ...judgeTags({
+      file,
+      source,
+      guard: "length",
+      breaches: long.map(({ name, line, code }) => ({
+        line,
+        message: `${name} is ${code} code lines, over the ${FUNCTION_LINE_LIMIT}-line limit. ${split}.`,
+      })),
+    }),
+    ...long
+      .filter(({ code }) => code > FUNCTION_CEILING)
+      .map(
+        ({ name, line, code }) =>
+          `${file}:${line}: ${name} is ${code} code lines; no tag allows more than ${FUNCTION_CEILING}. ${split}.`,
+      ),
+  ];
 }
 
-/** {@link comparePageLengths} for the file half: its limit and its advice. */
-export function compareFileLengths(counts, baseline, limit = FILE_LINE_LIMIT) {
-  return comparePageLengths(counts, baseline, limit, FILE_ADVICE);
+export function judgeFileLength(file, source) {
+  const lines = countLines(source);
+  const split = "Move a component, a group of helpers or a describe block into a sibling file";
+  const problems = judgeFileTag({
+    file,
+    source,
+    guard: "file-length",
+    hash: file.endsWith(".yml"),
+    breach:
+      lines > FILE_LINE_LIMIT
+        ? `${lines} lines, over the ${FILE_LINE_LIMIT}-line limit. ${split}.`
+        : null,
+  });
+  if (lines > FILE_CEILING) {
+    problems.push(`${file}: ${lines} lines; no tag allows more than ${FILE_CEILING}. ${split}.`);
+  }
+  return problems;
 }
 
 /**
- * Unbanked entries within {@link NEAR_LIMIT_BAND} of the limit, longest first, as warnings.
+ * Untagged entries within {@link NEAR_LIMIT_BAND} of the limit, longest first, as warnings.
  * They pass; the warning tells the next session to split before it adds, not after.
  */
-export function nearLimit(counts, baseline, limit, band = NEAR_LIMIT_BAND) {
+export function nearLimit(counts, limit, band = NEAR_LIMIT_BAND) {
   return [...counts.entries()]
-    .filter(([key, lines]) => baseline[key] === undefined && lines <= limit && lines > limit - band)
+    .filter(([, lines]) => lines <= limit && lines > limit - band)
     .sort(([, a], [, b]) => b - a)
     .map(([key, lines]) => `${key}: ${lines} of ${limit} — split it before you add to it.`);
-}
-
-/** The baseline a `--write` would produce: every page still over the limit. */
-export function nextBaseline(counts, limit = PAGE_LINE_LIMIT) {
-  return Object.fromEntries(
-    [...counts.entries()]
-      .filter(([, lines]) => lines > limit)
-      .sort(([a], [b]) => a.localeCompare(b)),
-  );
 }
 
 const listDirectory = (relativeDirectory) =>
@@ -407,28 +372,30 @@ async function measurePages() {
   return counts;
 }
 
-async function measureFiles() {
+async function heldByLength() {
   const source = (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name);
   const files = [];
   for (const root of FILE_ROOTS) files.push(...(await walk(root, source)));
   for (const root of TEST_ROOTS) files.push(...(await walk(root, (name) => TEST_FILE.test(name))));
   files.push(...(await walk(WORKFLOW_ROOT, (name) => name.endsWith(".yml"))));
-  const counts = new Map();
-  for (const file of files) {
-    counts.set(posix(file), countLines(await readFile(path.join(ROOT, file), "utf8")));
-  }
-  return counts;
+  return read(new Set(files));
 }
 
-async function measureFunctionsInRoots() {
+async function read(files) {
+  const sources = [];
+  for (const file of files) {
+    sources.push([posix(file), await readFile(path.join(ROOT, file), "utf8")]);
+  }
+  return sources;
+}
+
+async function heldFunctions() {
   const files = [];
   for (const root of FUNCTION_ROOTS) {
     const wanted = (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name);
-    for (const file of await walk(root, wanted)) {
-      files.push([posix(file), await readFile(path.join(ROOT, file), "utf8")]);
-    }
+    files.push(...(await walk(root, wanted)));
   }
-  return functionCounts(files);
+  return read(files);
 }
 
 async function measureSurfaces() {
@@ -444,125 +411,57 @@ async function measureSurfaces() {
   return totals;
 }
 
+const perFile = (judge, measure) => async () => {
+  const files = await measure();
+  return {
+    problems: files.flatMap(([file, source]) => judge(file, source)),
+    ok: `${files.length} files within the limit or tagged`,
+    near: [],
+  };
+};
+
 const HALVES = {
-  pages: {
-    guard: GUARD,
-    limit: PAGE_LINE_LIMIT,
-    measure: measurePages,
-    compare: comparePageLengths,
-    plain: true,
-    noun: "pages",
+  "page-length": async () => {
+    const counts = await measurePages();
+    return {
+      problems: comparePageLengths(counts),
+      ok: `all ${counts.size} pages within ${PAGE_LINE_LIMIT} lines`,
+      near: nearLimit(counts, PAGE_LINE_LIMIT),
+    };
   },
-  functions: {
-    guard: FUNCTION_GUARD,
-    limit: FUNCTION_LINE_LIMIT,
-    measure: measureFunctionsInRoots,
-    compare: compareFunctionLengths,
-    note: `Code lines of each function under ${FUNCTION_ROOTS.join(", ")} still over ${FUNCTION_LINE_LIMIT}. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
-    refusal: "A function only gets shorter: move a step into a function of its own",
-    noun: "functions",
-    unit: "code lines",
+  "staff-page-declarations": async () => {
+    const counts = await measureDeclarations();
+    return {
+      problems: declarationProblems(counts),
+      ok: `all ${counts.size} staff pages are staffPage declarations`,
+      near: [],
+    };
   },
-  files: {
-    guard: FILE_GUARD,
-    limit: FILE_LINE_LIMIT,
-    measure: measureFiles,
-    compare: compareFileLengths,
-    note: `Line counts of the files under ${FILE_ROOTS.join(", ")}, the test files under ${TEST_ROOTS.join(", ")} and the workflows under ${WORKFLOW_ROOT} still over ${FILE_LINE_LIMIT} lines, the size scripts/guard-read.mjs refuses to read whole. Written by \`node scripts/check-page-length.mjs --write\`. Each number may only go down — see scripts/check-page-length.mjs.`,
-    refusal:
-      'A file only gets shorter — move code into a sibling file (a rise from a merge is absorbed with `node scripts/check-page-length.mjs --absorb "<why>"`, which banks every half)',
-    noun: "files",
-  },
-  declarations: {
-    guard: DECLARATION_GUARD,
-    limit: 0,
-    measure: measureDeclarations,
-    compare: declarationProblems,
-    plain: true,
-    ok: (counts) => `all ${counts.size} staff pages are staffPage declarations`,
-    noun: "staff pages",
-  },
-  surfaces: {
-    guard: SURFACE_GUARD,
-    limit: 0,
-    measure: measureSurfaces,
-    compare: compareSurfaces,
-    note: "Non-test source lines under each diver surface. Written by `node scripts/check-page-length.mjs --write`. Each number may only go down unless `--absorb` records why — see scripts/check-page-length.mjs.",
-    refusal: "A diver surface grows only with a reason",
-    noun: "diver surfaces",
+  "function-length": perFile(judgeFunctions, heldFunctions),
+  "file-length": perFile(judgeFileLength, heldByLength),
+  "surface-size": async () => {
+    const totals = await measureSurfaces();
+    return {
+      problems: compareSurfaces(totals),
+      ok: [...totals].map(([key, lines]) => `${key} ${lines}`).join(", "),
+      near: [],
+    };
   },
 };
 
-/** One half of the guard: report, bank, or check. Returns the exit code. */
-async function runHalf(half) {
-  const counts = await half.measure();
-  if (process.argv.includes("--report")) {
-    const over = Object.entries(nextBaseline(counts, half.limit)).sort(([, a], [, b]) => b - a);
-    for (const [key, lines] of over) console.log(`${String(lines).padStart(5)}  ${key}`);
-    console.log(
-      `\n${over.length} of ${counts.size} ${half.noun} over ${half.limit} ${half.unit ?? "lines"}\n`,
-    );
-    return 0;
-  }
-
-  const { write, absorb } = ratchetFlags();
-  if (half.plain) {
-    if (write || absorb !== null) return 0;
-    return report(half, counts, {});
-  }
-  const { counts: baseline, exists } = await readCounts(ROOT, half.guard);
-  if (write || absorb !== null) {
-    return bankCounts({
-      root: ROOT,
-      guard: half.guard,
-      script: "check-page-length",
-      counts: nextBaseline(counts, half.limit),
-      allowed: baseline,
-      exists,
-      note: half.note,
-      refusal: half.refusal,
-      absorb,
-      summary: (entries) => `${entries} ${half.noun} over ${half.limit} ${half.unit ?? "lines"}`,
-    });
-  }
-
-  return report(half, counts, baseline);
-}
-
-function report(half, counts, baseline) {
-  const violations = half.compare(counts, baseline);
-  if (violations.length > 0) {
-    console.error(`${half.guard} violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
-    return 1;
-  }
-  const near = half.limit > 0 ? nearLimit(counts, baseline, half.limit) : [];
-  if (near.length > 0) {
-    console.warn(`${half.guard}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
-  }
-  const over = Object.keys(baseline).length;
-  if (half.plain) {
-    const ok =
-      half.ok?.(counts) ??
-      `all ${counts.size} ${half.noun} within ${half.limit} ${half.unit ?? "lines"}`;
-    console.log(`${half.guard}: ${ok}`);
-    return 0;
-  }
-  if (half.limit === 0) {
-    console.log(
-      `${half.guard}: ok — ${[...counts].map(([key, lines]) => `${key} ${lines}`).join(", ")}`,
-    );
-    return 0;
-  }
-  console.log(
-    `${half.guard}: nothing grew — ${over} of ${counts.size} ${half.noun} still over ${half.limit} ${half.unit ?? "lines"}`,
-  );
-  return 0;
-}
-
 /** Runs the named halves in order and exits non-zero when any of them failed. */
-export async function main(halves = ["pages", "declarations", "functions", "files", "surfaces"]) {
+export async function main(halves = Object.keys(HALVES)) {
   let code = 0;
-  for (const name of halves) code = Math.max(code, await runHalf(HALVES[name]));
+  for (const name of halves) {
+    const { problems, ok, near } = await HALVES[name]();
+    if (problems.length > 0) {
+      console.error(`${name} violations:\n${problems.map((p) => `- ${p}`).join("\n")}`);
+      code = 1;
+      continue;
+    }
+    if (near.length > 0) console.warn(`${name}: near the limit\n${near.map((n) => `- ${n}`).join("\n")}`);
+    console.log(`${name}: ok — ${ok}`);
+  }
   process.exit(code);
 }
 

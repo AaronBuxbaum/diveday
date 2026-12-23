@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";

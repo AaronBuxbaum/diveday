@@ -146,6 +146,7 @@ export function schedulePathOf(url: string): string {
   }
 }
 
+// length-ok: over the limit when the rule was set
 export function FirstRunChecklist({
   shopSlug,
   scheduleUrl,

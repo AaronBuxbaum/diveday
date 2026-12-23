@@ -112,6 +112,7 @@ function latestRow(rows: readonly EvidenceRow[]): EvidenceRow | undefined {
  * then retain SQL refresh for existing evidence or scopes not proven fresh.
  * Live crew taps never use this fixture-only path.
  */
+// length-ok: over the limit when the rule was set
 export async function seedRollCallEvidenceBatch(
   db: DbExecutor,
   events: readonly SeedRollCallEvidenceInput[],

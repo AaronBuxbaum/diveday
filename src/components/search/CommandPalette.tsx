@@ -113,6 +113,7 @@ export type CommandPaletteCopy = {
 };
 
 /** What the palette offers for this query, group by group. Pure; memoised per query. */
+// length-ok: over the limit when the rule was set
 function paletteGroups({
   results,
   searchSucceeded,
@@ -388,6 +389,7 @@ function gotoItems({
  * Global search for the front desk (⌘K / Ctrl-K). A hand-rolled combobox;
  * results are shop-scoped server-side and debounced. A diver opens as a sheet over the day.
  */
+// length-ok: over the limit when the rule was set
 export function CommandPalette({
   shopSlug,
   boatBoardingHref,

@@ -218,6 +218,7 @@ const tabClass =
  * `data-staff-chrome` lets the live manifest hide it with the bar, because a
  * roll call owns the whole phone.
  */
+// length-ok: over the limit when the rule was set
 export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
   const hydratedKey = useHydratedKey();
   const pathname = usePathname() ?? "";

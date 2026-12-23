@@ -40,6 +40,7 @@ import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
  * Called through `useTransition`, not `<form action>`, so the required-field
  * guards run first; `submitRequest` is bound by the page.
  */
+// length-ok: over the limit when the rule was set
 export function DateRequestForm({
   submitRequest,
   askInterest = false,

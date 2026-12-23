@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import {
   and,
   asc,
@@ -1305,6 +1306,7 @@ type SeriesDetails = {
  * Copy one date's details onto every future still-scheduled sibling; date, crew, roster and status stay.
  * Seats stop at each hull's certificate (H-20261009-certificate-caps-seats); a sibling holding more is skipped.
  */
+// length-ok: over the limit when the rule was set
 export async function applyDetailsToFutureSeries(
   db: AppDb,
   { shopId, seriesId, sourceTripId, now = nowDate(), actorPersonId = null }: SeriesDetails,

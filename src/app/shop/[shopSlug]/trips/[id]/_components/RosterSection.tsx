@@ -76,6 +76,7 @@ function RosterSeatGroup({
  * beneath them. One grouped ledger whose bands own the state words (ADR
  * 20260827-the-departure-is-two-working-surfaces, slice 5d).
  */
+// length-ok: over the limit when the rule was set
 export function RosterSection({
   trip,
   rows,

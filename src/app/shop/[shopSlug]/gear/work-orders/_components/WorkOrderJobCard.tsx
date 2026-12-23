@@ -32,6 +32,7 @@ export type JobCardWorkOrder = Pick<
  * **The job**: problem, promise date, technician, bench notes, and customer line save atomically in
  * one form.
  */
+// length-ok: over the limit when the rule was set
 export function WorkOrderJobCard({
   workOrder,
   unit,

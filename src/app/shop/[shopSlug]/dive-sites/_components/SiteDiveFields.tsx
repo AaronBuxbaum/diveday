@@ -9,6 +9,7 @@ import type { SiteFieldValues } from "./SiteFields";
  * The dive section: difficulty, snorkeling, depth, bottom time, current and the plan — the facts a
  * briefing states and a planner reads, depth entered in the shop's own unit and stored in metres.
  */
+// length-ok: over the limit when the rule was set
 export function SiteDiveFields({
   t,
   depthUnit,

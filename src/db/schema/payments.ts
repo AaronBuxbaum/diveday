@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { eq, sql } from "drizzle-orm";
 import {
   bigserial,

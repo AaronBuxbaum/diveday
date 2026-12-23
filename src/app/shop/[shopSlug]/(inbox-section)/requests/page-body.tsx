@@ -63,6 +63,7 @@ import {
  * exist. Never the wait list, which answers "tell me when a seat frees", and
  * never the last-minute deal list.
  */
+// length-ok: over the limit when the rule was set
 export async function RequestsPageBody({
   surface: { session, db, shop },
   params: { shopSlug },

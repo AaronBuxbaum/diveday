@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { and, asc, eq, getViewSelectedFields, inArray } from "drizzle-orm";
 import { mintCapability } from "@/db/accounts/capabilities";
 import {
@@ -605,6 +606,7 @@ export async function issueAndDeliverWaiver(
  * (`waiver_link`, to the end of the shop's day); email and text mint a week-long `release_link` that never comes
  * back. A send never closes a link already out (ux-over-hardening); one reaching nobody withdraws only itself.
  */
+// length-ok: over the limit when the rule was set
 export async function issueAndDeliverPersonWaiver(
   db: AppDb,
   shopId: string,

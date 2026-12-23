@@ -74,6 +74,7 @@ const ADDRESS_TARGET =
  * in four is tappable is a promise the surface cannot keep, and the row's own
  * acts — mailing them, seating them — have to stay reachable either way.
  */
+// length-ok: over the limit when the rule was set
 export function RequestLedgerRow({
   request,
   locale,

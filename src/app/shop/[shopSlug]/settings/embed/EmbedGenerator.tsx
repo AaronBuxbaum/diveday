@@ -37,6 +37,7 @@ function sameOriginPath(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
+// length-ok: over the limit when the rule was set
 export function EmbedGenerator({
   origin,
   shopSlug,

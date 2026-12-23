@@ -574,6 +574,7 @@ function namesCheckpoint(value: string): value is RollCallCheckpoint {
   return /^(departure|after_dive_\d+)$/.test(value);
 }
 
+// length-ok: over the limit when the rule was set
 export function useSavedManifest(t: OfflineManifestTranslator) {
   const searchParams = useSearchParams();
   const tripId = useMemo(() => searchParams.get("trip") ?? "", [searchParams]);

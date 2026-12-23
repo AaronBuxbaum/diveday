@@ -20,6 +20,7 @@ import { at } from "./today-shared";
 type ClockTrip = { id: string; title: string; startsAt: Date; boatId: string | null };
 
 /** Who is not accounted for: blocked divers aboard, open roll calls, crew on two boats. Pushed first because they lead. */
+// length-ok: over the limit when the rule was set
 export function pushRollCallRows(actions: TodayAction[], ctx: TodayRowsContext): void {
   const { shopSlug, timeZone, locale, t, now } = ctx;
   const { rollCallGaps, crewClashState, boatsOut } = ctx.wave;

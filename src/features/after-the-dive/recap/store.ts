@@ -245,6 +245,7 @@ export async function getRecapPageData(
 }
 
 /** Read before the gate answers and discarded when closed; Stripe is asked only once open. */
+// length-ok: over the limit when the rule was set
 async function loadRecapPageData(
   db: AppDb,
   row: RecapRow,

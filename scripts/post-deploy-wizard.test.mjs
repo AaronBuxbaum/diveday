@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";

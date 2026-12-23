@@ -197,6 +197,7 @@ async function boardedAtDeparture(
   return newest?.event.status === "boarded";
 }
 
+// length-ok: over the limit when the rule was set
 async function changeParticipantType(
   db: AppDb,
   input: SetParticipantTypeInput,

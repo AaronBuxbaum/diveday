@@ -453,6 +453,7 @@ async function writeSeats(
  * counts at the dock and after dive 1, dive 1's log, and dive 2's count as far
  * as it has got, the last pair still to surface.
  */
+// length-ok: over the limit when the rule was set
 async function writeTheRecord(
   db: DbExecutor,
   shopId: string,

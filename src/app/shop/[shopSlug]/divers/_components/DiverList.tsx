@@ -68,6 +68,7 @@ export type RosterRow = {
  * thousands of records without shipping them all to the browser. Pages are
  * `?page=` links, so back/forward and sharing keep working.
  */
+// length-ok: over the limit when the rule was set
 export function DiverList({
   rows,
   total,

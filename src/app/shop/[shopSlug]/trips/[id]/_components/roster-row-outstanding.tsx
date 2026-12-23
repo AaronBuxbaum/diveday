@@ -192,6 +192,7 @@ function paymentRemedyFor(seat: RowOutstandingInput, folio: boolean) {
   ) : null;
 }
 
+// length-ok: over the limit when the rule was set
 export function rowOutstanding(
   seat: RowOutstandingInput,
   { folio = false }: { folio?: boolean } = {},

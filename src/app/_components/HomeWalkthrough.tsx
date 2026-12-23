@@ -53,6 +53,7 @@ const HOLD_AFTER_MS = 4200;
  * (`STEPS` in `src/app/(marketing)/page.tsx`) and changes nothing about it: with no script, or
  * before this one runs, the reader has the full list.
  */
+// length-ok: over the limit when the rule was set
 export function HomeWalkthrough({
   beats,
   labels,

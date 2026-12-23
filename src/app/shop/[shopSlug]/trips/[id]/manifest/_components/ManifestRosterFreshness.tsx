@@ -32,6 +32,7 @@ function withinDeadline(start: ReadStarted | null, limit: number): boolean {
 }
 
 /** Confirms the rendered roster, independently of the age of the offline copy. */
+// length-ok: over the limit when the rule was set
 export function ManifestRosterFreshness({
   renderToken,
   renderProof,

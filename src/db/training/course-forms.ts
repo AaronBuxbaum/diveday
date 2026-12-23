@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";

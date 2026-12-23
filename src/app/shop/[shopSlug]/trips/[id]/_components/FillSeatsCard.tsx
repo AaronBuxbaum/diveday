@@ -49,6 +49,7 @@ const ROW_LINK = QUIET_ACTION;
  * card. An interest reserves nothing and is never ranked by fit (ADR
  * 20260813-wait-list-is-a-lead-list): each group keeps the order people asked in.
  */
+// length-ok: over the limit when the rule was set
 export function FillSeatsCard({
   heading,
   groups,

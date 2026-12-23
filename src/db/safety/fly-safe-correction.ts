@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { createHash } from "node:crypto";
 import {
   and,
@@ -706,6 +707,7 @@ async function sendFlySafeCorrectionUnderFence(
  * a duplicate. The corrected timestamp is written only after acceptance or
  * confirmed queue persistence, and a token fences a superseded worker.
  */
+// length-ok: over the limit when the rule was set
 export async function sendFlySafeCorrections(
   db: AppDb,
   input: {

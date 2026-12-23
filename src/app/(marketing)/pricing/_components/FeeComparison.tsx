@@ -39,6 +39,7 @@ const START_CENTS = 3_000_000;
  * fee and a column per system, every percent taken off the whole amount, and FareHarbor's OTA fee
  * on the 37% of it counted as through online travel agencies (footnoted, with its source).
  */
+// length-ok: over the limit when the rule was set
 export function FeeComparison({
   labels,
   locale,

@@ -352,6 +352,7 @@ function DifferentPeopleWarning({
  * record kept on the right; a field the two disagree on is a choice (the kept record's value
  * preselected), a field they agree on or only one holds is shown and carried.
  */
+// length-ok: over the limit when the rule was set
 export function MergePreview({
   preview,
   shopSlug,

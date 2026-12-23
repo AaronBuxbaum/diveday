@@ -35,6 +35,7 @@ function minuteStep(totalMinutes: number): number {
  * `unit` picks the depth axis: feet for a diver's report in a US shop, meters for the staff import,
  * which asks for meters.
  */
+// length-ok: over the limit when the rule was set
 export function DiveProfileChart({
   samples: allSamples,
   unit,

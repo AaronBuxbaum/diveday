@@ -52,6 +52,7 @@ function CheckpointBoxes({ labels }: { labels: readonly string[] }) {
  * the row words of `offlineDiverRowFacts`. Expiry holds at print time: every print asks the clock first.
  * It never prints a medical alert's words; that is the recorded medical-alerts packet's job.
  */
+// length-ok: over the limit when the rule was set
 export function OfflineManifestSheet({
   view,
   controls,

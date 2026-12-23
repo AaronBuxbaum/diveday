@@ -311,6 +311,7 @@ export async function recordRollCall(
 }
 
 /** `recordRollCall`'s one transaction. */
+// length-ok: over the limit when the rule was set
 async function writeRollCall(
   tx: AppTransaction,
   input: Parameters<typeof recordRollCall>[1],

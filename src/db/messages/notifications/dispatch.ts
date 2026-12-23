@@ -34,6 +34,7 @@ import {
 } from "./queue";
 import { withShopSender } from "./send";
 
+// length-ok: over the limit when the rule was set
 export async function dispatchQueuedRetry(
   db: AppDb,
   {

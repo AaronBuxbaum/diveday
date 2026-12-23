@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import type { MedicalAnswers, WaiverRecord as StoredWaiverRecord } from "@/db/schema";
 import {
   type GuardianSignature,

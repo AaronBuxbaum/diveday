@@ -72,6 +72,7 @@ function ReadyMark() {
  * mark (what the seat still needs, then what is true about it, then notes, then the seat's own
  * actions).
  */
+// length-ok: over the limit when the rule was set
 export function RosterRow({
   entry,
   settled: settledRow,

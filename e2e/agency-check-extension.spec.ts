@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import https from "node:https";

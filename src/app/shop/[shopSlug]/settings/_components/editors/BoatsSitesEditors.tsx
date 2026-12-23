@@ -85,6 +85,7 @@ const DOCK_DAY_FIELD_KEYS: Record<
  * consent box, drawn for the address on file (`shoreAlertConsentFor`), who
  * recorded it and when, and whether the address has confirmed itself yet.
  */
+// length-ok: over the limit when the rule was set
 export function EmergencyReferenceForm({
   shop,
   t,

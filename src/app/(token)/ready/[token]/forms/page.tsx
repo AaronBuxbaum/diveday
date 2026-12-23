@@ -61,6 +61,7 @@ const ERRORS: Record<string, DiverMessageKey> = {
  * must be the student's, an agreement box, and for a minor a guardian's card
  * carrying the Sign button, so nobody signs above words they have not reached.
  */
+// length-ok: over the limit when the rule was set
 export default async function CourseFormsPage({
   params,
   searchParams,

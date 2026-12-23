@@ -38,6 +38,7 @@ import { RentalSizeFields, type RentalSizeValues } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
 /** The diver's rental-fit capture — the action of `/ready`'s "Gear and setup" checklist row. */
+// length-ok: over the limit when the rule was set
 export function RentalFitForm({
   action,
   rentalFit,

@@ -204,6 +204,7 @@ type RedeemAuthority =
   | { kind: "readiness"; token: string }
   | { kind: "diver_session"; token: string };
 
+// length-ok: over the limit when the rule was set
 async function redeemWithAuthority(
   db: AppDb,
   input: Scope & { bookingId: string; expectedFareCents: number },

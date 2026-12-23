@@ -26,6 +26,7 @@ function countItems(items: string[]): number {
  * Real per-day controls instead of one textarea round-tripped through an implicit "Day 1 —
  * 8:15am–5:30pm" formatting convention.
  */
+// length-ok: over the limit when the rule was set
 export function DayByDayEditor({
   initialDays,
   storageKey,

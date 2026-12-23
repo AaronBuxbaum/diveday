@@ -290,6 +290,7 @@ function ListCard({
  * nine. A reader with motion sees it rewound before first paint and played
  * once it is on screen, each line on its own beat (`SCRIPT`).
  */
+// length-ok: over the limit when the rule was set
 export function MarketingGroupChat({ labels }: { labels: GroupChatLabels }) {
   const last = CHAT_FRAMES.length - 1;
   // `null` is the finished chat, which is what the server sends.

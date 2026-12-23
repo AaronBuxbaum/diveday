@@ -56,6 +56,7 @@ interface DemoBannerProps {
   dismissStarts: (shopSlug: string) => Promise<void>;
 }
 
+// length-ok: over the limit when the rule was set
 export function DemoBanner({
   currentRole,
   currentName,

@@ -11,6 +11,7 @@ import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 const INPUT_GAP_MS = 60_000;
 
 /** Input renews only this session. Background reads never do. */
+// length-ok: over the limit when the rule was set
 export function StaffActivity({
   sessionId,
   copy,

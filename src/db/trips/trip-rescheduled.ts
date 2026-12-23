@@ -1,3 +1,4 @@
+// file-length-ok: over the limit when the rule was set
 import { and, eq, getViewSelectedFields, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { bookingAddress, bookingRecipient } from "@/db/bookings/booking-address";
@@ -174,6 +175,7 @@ async function clearDiversTold(
  * recorded time back, so no form can put words like "It was 6am" into a
  * diver's inbox; with no record of a move, there is nothing to hold.
  */
+// length-ok: over the limit when the rule was set
 export async function holdRescheduleNotice(
   db: AppDb,
   input: {

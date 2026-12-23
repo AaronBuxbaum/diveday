@@ -86,6 +86,7 @@ function crewSubjectsAtClose(
 }
 
 /** Backwards-looking, like `listRollCallGaps`. */
+// length-ok: over the limit when the rule was set
 async function dayTrips(
   db: AppDb,
   shopId: string,

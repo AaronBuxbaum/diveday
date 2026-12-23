@@ -57,6 +57,7 @@ export const instant = true;
 export { scheduleMetadata as generateMetadata } from "./_components/schedule-metadata";
 
 /** The public, embeddable dive schedule and root of a shop's diver namespace. */
+// length-ok: over the limit when the rule was set
 export default async function SchedulePage({
   params,
   searchParams,

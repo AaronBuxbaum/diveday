@@ -229,6 +229,7 @@ export function IncidentsLine({
  * closed), opening in place to its log once its count has begun; then the incident reports,
  * no-shows and turn-aways.
  */
+// length-ok: over the limit when the rule was set
 export function WhatHappenedCard({
   standing,
   depth,

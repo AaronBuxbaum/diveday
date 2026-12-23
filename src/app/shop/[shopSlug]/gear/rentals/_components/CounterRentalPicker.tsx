@@ -12,6 +12,7 @@ function lookupText(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+// length-ok: over the limit when the rule was set
 export function CounterRentalPicker({
   groups,
   pickedIds,

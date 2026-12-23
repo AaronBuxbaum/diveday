@@ -224,6 +224,7 @@ function deckRollCallFacts(
   };
 }
 
+// length-ok: over the limit when the rule was set
 export function DeckRollCall({
   view,
   controls,

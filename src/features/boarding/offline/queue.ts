@@ -376,6 +376,7 @@ async function discardSyncReceiptNotes(
   });
 }
 
+// length-ok: over the limit when the rule was set
 export async function syncOfflineManifest(
   tripId: string,
   expectedShopSlug?: string,

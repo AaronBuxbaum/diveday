@@ -103,6 +103,7 @@ async function checkoutSeats(
  * Hosted Stripe Checkout for committed seats (ADR 20260721-checkout-at-booking): a failure only degrades to
  * pay-later. Fails closed on ambiguity; reuses an open checkout covering these bookings.
  */
+// length-ok: over the limit when the rule was set
 export async function startBookingCheckout(
   db: AppDb,
   input: StartCheckoutInput,

@@ -39,6 +39,7 @@ export type RowIdentityInput = Pick<
   | "identityUnconfirmed"
 >;
 
+// length-ok: over the limit when the rule was set
 export function rowIdentity(seat: RowIdentityInput) {
   const {
     booking,
