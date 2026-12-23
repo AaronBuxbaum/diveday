@@ -7,6 +7,7 @@ import { demoRoleEmail } from "@/db/people/people";
 import {
   boardingObservations,
   bookings,
+  type DemoPreview,
   demoPreviews,
   peopleWithRemoved,
   personRoles,
@@ -27,7 +28,12 @@ import "@/test/fake-request-ip";
 /** Any real brand colour; the canonical demo's own, so no hex is typed here. */
 const BLUE = text(DEMO_SHOP_BRAND.brandColor);
 
-const ctx = fileScopedShopContext();
+let issuedNow: DemoPreview;
+const ctx = fileScopedShopContext({
+  committedBeforeTests: async (db) => {
+    issuedNow = await issuePreview(db, PROSPECT, NOW);
+  },
+});
 
 /**
  * **A prospect's preview link, from the tap to the founder's inbox** (ADR 20261116-demo-previews).
@@ -114,7 +120,7 @@ describe("enterPreviewAction", () => {
     ).toEqual([observation]);
   });
   it("opens a preview built today without rebuilding its history", async () => {
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
     const [shop] = await ctx.db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
     const before = await ctx.db
       .select({ id: bookings.id })
@@ -131,7 +137,7 @@ describe("enterPreviewAction", () => {
   });
 
   it("signs the visitor in as the preview shop's owner, lands on Today, and counts one open", async () => {
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
 
     const landing = await enter(preview.id);
 
@@ -151,7 +157,7 @@ describe("enterPreviewAction", () => {
   });
 
   it("enters without counting for a browser the founder marked as his own", async () => {
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
     requestWith({ cookies: { [QUIET_DEMO_COOKIE]: quietDemoToken() ?? "" } });
 
     expect(await enter(preview.id)).toBe(`/shop/${preview.shopSlug}`);
@@ -167,7 +173,7 @@ describe("enterPreviewAction", () => {
   });
 
   it("refuses a preview whose shop is no longer a demo", async () => {
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
     await ctx.db.update(shops).set({ isDemo: false }).where(eq(shops.slug, preview.shopSlug));
 
     expect(await enter(preview.id)).toBe(`/preview/${preview.id}`);
@@ -176,7 +182,7 @@ describe("enterPreviewAction", () => {
 
   it("refuses when a later demo has drawn the preview's slug", async () => {
     // The reaper took the preview's shop and a stranger's demo drew its slug.
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
     await ctx.db
       .update(demoPreviews)
       .set({ demoShopId: "3f2504e0-4f89-41d3-9a0c-0305e82c3301" })
@@ -196,7 +202,7 @@ describe("enterPreviewAction", () => {
 
   it("looks nothing up for a throttled caller", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({ allowed: false, retryAfterMs: 1000 });
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
     vi.mocked(getDb).mockClear();
 
     expect(await enter(preview.id)).toBe("/sign-in?error=demo");
@@ -205,7 +211,7 @@ describe("enterPreviewAction", () => {
 });
 
 it("reports demo unavailable when every eviction candidate has a sighting", async () => {
-  const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+  const preview = issuedNow;
   const [shop] = await ctx.db.select().from(shops).where(eq(shops.slug, preview.shopSlug));
   const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.shopId, shop.id));
   const [staff] = await ctx.db
@@ -245,7 +251,7 @@ it("reports demo unavailable when every eviction candidate has a sighting", asyn
 
 describe("announcePreviewActivity", () => {
   it("mails the founder once, on the first real use, with the counts beside it", async () => {
-    const preview = await issuePreview(ctx.db, PROSPECT, NOW);
+    const preview = issuedNow;
     await enter(preview.id);
 
     await announcePreviewActivity(preview.demoShopId);
