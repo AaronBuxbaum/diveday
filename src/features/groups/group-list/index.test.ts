@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Notification } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import {
   addDiversAsLeader,
@@ -22,6 +23,21 @@ import { GROUP_LIST_MAX_DIVERS, type GroupDiverAnswerInput } from "./store";
  * to the boat. Mail is returned, never sent, so nothing here leaves the test.
  */
 const ctx = fileScopedShopContext();
+
+// The mail provider is the edge: what would have been mailed is kept here.
+const mailed = vi.hoisted((): { to: string; url: string }[] => []);
+vi.mock("@/lib/messages/notifications", async (original) => ({
+  ...(await original<typeof import("@/lib/messages/notifications")>()),
+  notify: async (mail: Notification) => {
+    if (mail.kind === "group_list" && "url" in mail) mailed.push({ to: mail.to, url: mail.url });
+    return { status: "sent" };
+  },
+}));
+
+const inboxLink = (to: string) =>
+  new URL(mailed.findLast((mail) => mail.to === to)?.url ?? "https://none.example/x").pathname
+    .split("/")
+    .at(-1) ?? "";
 
 const ANSWERS: GroupDiverAnswerInput = {
   fullName: "Ana Ruiz",
@@ -161,6 +177,44 @@ describe("a group list", () => {
     if (!early?.diverToken || !real?.diverToken) throw new Error("join refused");
     expect(await readDiverAnswers(db, early.diverToken)).toBeNull();
     expect(await readDiverAnswers(db, real.diverToken)).not.toBeNull();
+  });
+
+  it("closes the link handed to whoever typed a diver's address once that diver answers from their inbox", async () => {
+    const { db } = ctx;
+    const { leader, join } = await started("maya.inbox-wins@example.com");
+    await addDiversAsLeader(db, leader, "Ana Ruiz, ana.inbox@example.com");
+    // Someone else on the trip types Ana's address into the shared link first.
+    const early = await joinAsDiver(db, {
+      token: join,
+      fullName: "Not Ana",
+      email: "ana.inbox@example.com",
+      locale: "en-US",
+    });
+    if (!early?.diverToken) throw new Error("join refused");
+    await early.send();
+    const fromInbox = inboxLink("ana.inbox@example.com");
+
+    // Ana opens the link in her mail and answers.
+    expect(await recordDiverAnswers(db, fromInbox, ANSWERS)).not.toBeNull();
+
+    expect(await readDiverAnswers(db, early.diverToken)).toBeNull();
+    expect((await readDiverAnswers(db, fromInbox))?.diver.cardNumber).toBe(ANSWERS.cardNumber);
+  });
+
+  it("keeps a diver's mailed link working after they answer on the page they joined from", async () => {
+    const { db } = ctx;
+    const { join } = await started("maya.same-sitting@example.com");
+    const joined = await joinAsDiver(db, {
+      token: join,
+      fullName: "Ana Ruiz",
+      email: "ana.sitting@example.com",
+      locale: "en-US",
+    });
+    if (!joined?.diverToken) throw new Error("join refused");
+    await joined.send();
+    await recordDiverAnswers(db, joined.diverToken, ANSWERS);
+    expect(await readDiverAnswers(db, joined.diverToken)).not.toBeNull();
+    expect(await readDiverAnswers(db, inboxLink("ana.sitting@example.com"))).not.toBeNull();
   });
 
   it("takes nobody new past a boat's worth of divers", async () => {

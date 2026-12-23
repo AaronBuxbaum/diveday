@@ -7,7 +7,7 @@ import { aDeckPayload, aDeckView } from "@/test/deck-view";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { aManifestCrewMember } from "@/test/manifest";
 import { DeckRollCall } from "./DeckRollCall";
-import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, notBackAt } from "./diver-roll-call.test-support";
 
 beforeAll(loadLiveDeckWords);
 afterEach(cleanup);

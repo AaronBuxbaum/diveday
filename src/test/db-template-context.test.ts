@@ -1,5 +1,4 @@
 import { expect, it, vi } from "vitest";
-import type { TestProject } from "vitest/node";
 
 const ensure = vi.hoisted(() => vi.fn());
 const fingerprint = vi.hoisted(() => vi.fn());
@@ -11,7 +10,7 @@ it("publishes a validated initial generation and rehashes watch edits without st
   const provide = vi.fn();
   const onTestsRerun = vi.fn();
   ensure.mockResolvedValueOnce("first");
-  await setup({ provide, onTestsRerun } as unknown as TestProject);
+  await setup({ provide, onTestsRerun });
   expect(provide).toHaveBeenLastCalledWith("divedayTemplateGeneration", "first");
   expect(onTestsRerun).toHaveBeenCalledOnce();
   let finish!: (identity: string) => void;

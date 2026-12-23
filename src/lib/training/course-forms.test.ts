@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
 import { readinessBlockerText } from "@/i18n/readiness-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -10,6 +9,7 @@ import {
 import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import type { GuardianSigner } from "@/lib/people/guardian";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   COURSE_FORMS_BLOCK_BOARDING,
   type CourseFormSignature,
@@ -122,15 +122,15 @@ describe("outstandingCourseForms — which forms an enrollment still owes", () =
   });
 
   it("reads an unknown date of birth as an adult (H-20260724-certification-levels-agency-rules's fail-open)", () => {
-    expect(
-      owed([signed()], { dateOfBirth: null, minorDeclared: false, timezone: "UTC" } as never),
-    ).toEqual([]);
+    expect(owed([signed()], { dateOfBirth: null, minorDeclared: false, timezone: "UTC" })).toEqual(
+      [],
+    );
   });
 
   it("asks for the guardian on a seat its booker marked Under 18 with no date on file", () => {
-    expect(
-      owed([signed()], { dateOfBirth: null, minorDeclared: true, timezone: "UTC" } as never),
-    ).toEqual(["form-release"]);
+    expect(owed([signed()], { dateOfBirth: null, minorDeclared: true, timezone: "UTC" })).toEqual([
+      "form-release",
+    ]);
   });
 
   it("clears a form signed at the version a started session began with", () => {
@@ -348,11 +348,11 @@ describe("calculateReadiness — course forms", () => {
     requiresWaiver: true,
     requiredSpecialties: [],
   });
-  const waiver = {
+  const waiver = aWaiverRecord({
     status: "completed",
     signedAt: now,
     completedAt: now,
-  } as WaiverRecord;
+  });
   const base = {
     participantType: "diver" as const,
     requirement,
@@ -409,7 +409,7 @@ describe("calculateReadiness — course forms", () => {
     const result = calculateReadiness({
       ...base,
       // The release itself is co-signed, so the only blocker is the form's.
-      waiver: { ...waiver, guardianSignedAt: now } as WaiverRecord,
+      waiver: aWaiverRecord({ ...waiver, guardianSignedAt: now }),
       dateOfBirth: minor.dateOfBirth,
       courseForms: courseForms([signed()], [release]),
     });
@@ -425,7 +425,7 @@ describe("calculateReadiness — course forms", () => {
     const turning = "2008-10-08";
     const result = calculateReadiness({
       ...base,
-      waiver: { ...waiver, guardianSignedAt: now } as WaiverRecord,
+      waiver: aWaiverRecord({ ...waiver, guardianSignedAt: now }),
       dateOfBirth: turning,
       courseForms: courseForms(
         [signed({ signedAt: new Date("2026-10-08T01:00:00.000Z") })],
@@ -440,7 +440,7 @@ describe("calculateReadiness — course forms", () => {
   it("asks for forms even on a departure whose waiver is switched off", () => {
     const result = calculateReadiness({
       ...base,
-      requirement: { ...requirement, requiresWaiver: false } as TripRequirement,
+      requirement: aTripRequirement({ ...requirement, requiresWaiver: false }),
       courseForms: courseForms([], [release]),
     });
     expect(result.blockers.map((blocker) => blocker.code)).toEqual(["course_form_unsigned"]);

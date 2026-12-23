@@ -11,6 +11,7 @@ import {
 import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 
@@ -58,11 +59,7 @@ describe("crew credential evidence on live boarding marks", () => {
           eq(rollCallEventsBothSubjects.crewPersonId, staff.person.id),
         ),
       );
-    const observed = event as unknown as {
-      credentialSnapshot: unknown;
-      credentialSnapshotStartedAt: Date | null;
-      credentialSnapshotCapturedAt: Date | null;
-    };
+    const observed = mustExist(event, "the crew roll call");
     expect(observed.credentialSnapshot).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: "other", issuedAt: "2024-01-01", renewsAt: "2026-07-20" }),

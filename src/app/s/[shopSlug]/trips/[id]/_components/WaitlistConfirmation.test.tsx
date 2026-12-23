@@ -30,7 +30,7 @@ function confirmation(top: number, bottom: number) {
   const rendered = renderDiver(<WaitlistConfirmation firstName="Astra" shopSlug="reef-shop" />);
   const heading = screen.getByRole("heading", { name: "You’re on the wait list, Astra" });
   const status = screen.getByRole("status");
-  status.getBoundingClientRect = () => ({ top, bottom, height: bottom - top }) as DOMRect;
+  status.getBoundingClientRect = () => new DOMRect(0, top, 0, bottom - top);
   const reveal = vi.fn();
   status.scrollIntoView = reveal;
   return { ...rendered, heading, status, reveal };

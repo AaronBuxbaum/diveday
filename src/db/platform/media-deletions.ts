@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import {
   includingRemoved,
   type MediaDeletionAttempt,
@@ -66,17 +67,18 @@ export async function queueMediaDeletion(
         if (seen.has(personId) || seen.size === 256)
           throw new Error("media_deletion_subject_chain_invalid");
         seen.add(personId);
-        const [subject] = await tx
-          .select({
-            anonymizedAt: peopleWithRemoved.anonymizedAt,
-            mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
-          })
-          .from(includingRemoved(peopleWithRemoved))
-          .where(
-            and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)),
-          )
-          // diveday:allow-update-lock: the shared merge fence precedes the subject lock, matching erasure.
-          .for("update");
+        const at: string = personId;
+        const [subject] = await freshEachTurn(
+          tx
+            .select({
+              anonymizedAt: peopleWithRemoved.anonymizedAt,
+              mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId,
+            })
+            .from(includingRemoved(peopleWithRemoved))
+            .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, input.shopId)))
+            // diveday:allow-update-lock: the shared merge fence precedes the subject lock, matching erasure.
+            .for("update"),
+        );
         if (!subject) throw new Error("media_deletion_subject_not_found");
         if (subject.mergedIntoPersonId) {
           personId = subject.mergedIntoPersonId;
@@ -149,20 +151,19 @@ export async function resolveMediaDeletion(
  */
 async function attemptMediaDeletion(
   db: AppDb,
-  attempt: MediaDeletionAttempt,
+  queued: MediaDeletionAttempt,
   deleteFn: DeleteFn,
 ): Promise<boolean> {
-  if (attempt.kind === "dive_site_photo" && (await diveSitePhotoStillHeld(db, attempt.url))) {
+  if (queued.kind === "dive_site_photo" && (await diveSitePhotoStillHeld(db, queued.url))) {
     // Machinery, not a record anyone points at: the decision it held was withdrawn.
-    await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.id, attempt.id));
+    await db.delete(mediaDeletionAttempts).where(eq(mediaDeletionAttempts.id, queued.id));
     return false;
   }
-  const [current] = await db
+  const [attempt] = await db
     .select()
     .from(mediaDeletionAttempts)
-    .where(eq(mediaDeletionAttempts.id, attempt.id));
-  if (!current) return false;
-  attempt = current;
+    .where(eq(mediaDeletionAttempts.id, queued.id));
+  if (!attempt) return false;
   const result = await (attempt.purgeVersions
     ? deleteFn(attempt.url, true)
     : deleteFn(attempt.url));

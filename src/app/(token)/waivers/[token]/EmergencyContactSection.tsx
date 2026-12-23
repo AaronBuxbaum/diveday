@@ -30,7 +30,7 @@ export function EmergencyContactSection({
           often changed since they booked. `recordBookingEmergencyContact`
           never lets a blank overwrite a stored value, so re-showing the
           fields can only ever improve what the crew has. */}
-        {emergencyContact?.name && emergencyContact?.phone ? (
+        {emergencyContact?.name && emergencyContact.phone ? (
           <p className="mt-2 text-sm text-muted">
             {/* The number is set whole: it broke after "+1-305-555-" at 390
               (K-257). A `nowrap` span, never non-breaking hyphens, so a

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { FieldErrorFocus } from "@/components/ui/FieldErrorFocus";
+import { instance } from "@/test/narrow";
 import { EditorSection, sectionPreview } from "./EditorSection";
 
 afterEach(cleanup);
@@ -135,7 +136,7 @@ describe("an editor section on a phone", () => {
     expect(body("pitch")).not.toHaveClass("max-lg:hidden");
     expect(body("pricing")).toHaveClass("max-lg:hidden");
     // Folded, not gone: the value is in the DOM and posts with Save.
-    const form = document.querySelector("form") as HTMLFormElement;
+    const form = instance(document.querySelector("form"), HTMLFormElement);
     expect(new FormData(form).get("price")).toBe("450");
   });
 
@@ -242,7 +243,7 @@ describe("an editor section on a phone", () => {
   it("opens a folded section the browser refuses a required field in", () => {
     render(<Form />);
     act(() => {
-      (document.querySelector("form") as HTMLFormElement).checkValidity();
+      instance(document.querySelector("form"), HTMLFormElement).checkValidity();
     });
     expect(body("faq")).not.toHaveClass("max-lg:hidden");
     expect(header(/Questions/)).toHaveAttribute("aria-expanded", "true");
@@ -282,7 +283,7 @@ describe("an editor section on a phone", () => {
     expect(header(/The pitch/)).not.toHaveTextContent("Unsaved");
     // Still a 48px target with the tag in it.
     expect(header(/Pricing/)).toHaveClass("min-h-12");
-    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    fireEvent.submit(instance(document.querySelector("form"), HTMLFormElement));
     expect(header(/Pricing/)).not.toHaveTextContent("Unsaved");
   });
 });

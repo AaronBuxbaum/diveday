@@ -6,6 +6,7 @@ import type { WeekGap, WeekPerson } from "@/features/crew-and-boats/staffing-wee
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CrewAssignmentRequest } from "@/lib/crew-and-boats/crew-requests";
 import { rendersFlush } from "@/test/button-flush";
+import { instance } from "@/test/narrow";
 import { weekTailRowClass } from "./StaffingWeek";
 import { KEIKO, renderWeek, THURSDAY, WORDS } from "./staffing-week-test-fixtures";
 
@@ -76,7 +77,7 @@ describe("StaffingWeek", () => {
     // The gap row is absent rather than empty: seven blank cells under
     // "Needs crew" is the page saying nothing at the volume of something.
     expect(
-      within(container.querySelector("table") as HTMLElement).queryByText("Needs crew"),
+      within(instance(container.querySelector("table"), HTMLElement)).queryByText("Needs crew"),
     ).toBeNull();
     expect(screen.queryByRole("link", { name: /^Assign crew to/ })).toBeNull();
   });
@@ -495,7 +496,7 @@ describe("StaffingWeek geometry", () => {
     const rows = [...branches(container).grid.querySelectorAll("tr")];
     expect(rows).toHaveLength(3);
     // The gap row leads the people: a boat short of crew is the week's news.
-    expect(within(rows[1] as HTMLElement).getByText("Needs crew")).toBeVisible();
+    expect(within(instance(rows[1], HTMLElement)).getByText("Needs crew")).toBeVisible();
     for (const row of rows) {
       expect(row.firstElementChild).toHaveClass("pe-2");
       expect(row.firstElementChild).not.toHaveClass("px-2");
@@ -680,7 +681,7 @@ describe("StaffingWeek geometry", () => {
       gaps: [GAP],
     });
     const { grid, list } = branches(container);
-    const lineOf = (words: HTMLElement) => words.parentElement as HTMLElement;
+    const lineOf = (words: HTMLElement) => instance(words.parentElement, HTMLElement);
     const chipLines = [
       ...within(grid)
         .getAllByText(/^Also scheduled on /)
@@ -688,7 +689,7 @@ describe("StaffingWeek geometry", () => {
       ...within(grid)
         .getAllByText(/^Away /)
         .map(lineOf),
-      grid.querySelector<HTMLElement>(".bg-warning-tint > span") as HTMLElement,
+      instance(grid.querySelector<HTMLElement>(".bg-warning-tint > span"), HTMLElement),
     ];
     const listLines = within(list)
       .getAllByText(/^Also scheduled on /)

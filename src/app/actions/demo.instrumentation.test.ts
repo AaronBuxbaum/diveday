@@ -10,6 +10,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { runAfterCallbacks } from "@/test/fake-next-server";
 import { authApi } from "@/test/fake-sign-in";
 import { requestWith } from "@/test/harness";
+import { record, text } from "@/test/narrow";
 import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
@@ -165,7 +166,7 @@ describe("enterDemoAction instrumentation", () => {
       source: "home-hero",
     });
     // The alert names the very shop the visitor was just sent to.
-    expect(landing).toContain((notification as { shopSlug: string }).shopSlug);
+    expect(landing).toContain(text(record(notification).shopSlug));
 
     // The security property of this path, pinned as an exact key set rather than a spot check: a
     // future field carrying an IP, a user agent, a referrer, or the generated demo-owner email

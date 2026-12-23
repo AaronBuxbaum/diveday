@@ -77,10 +77,9 @@ export const addCardAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: cardForm,
-  run: async (ctx, fields, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, fields, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const card = fields.card;
     const identifier = cardNumberSchema.safeParse(fields.identifier);
     const agency = agencySchema.safeParse(fields.agency);
@@ -139,9 +138,8 @@ export const recordJuniorStatusAction = defineAction({
 export const reviewAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff } = context;
     // Give an implausible entered number a field-specific refusal before the
     // generic missing-sighting response; attach it to this card's form.
@@ -200,9 +198,8 @@ export const reviewSpecialtyAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: cardForm,
-  run: async (ctx, fields, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
+  run: async (ctx, fields, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff } = context;
     // Give an implausible nitrox number a field-specific refusal; verification
     // opens the gas-fill gate.
@@ -242,10 +239,9 @@ export const reviewSpecialtyAction = defineAction({
 export const clearNoCertificationAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const cleared = await clearNoCertificationDeclaration(db, {
       shopId: staff.user.shopId,
       personId,
@@ -265,10 +261,9 @@ export const recordDrysuitExperienceAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: drysuitExperienceForm,
-  run: async (ctx, { note }, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, { note }, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const outcome = await recordDrysuitExperienceSeen(db, {
       shopId: staff.user.shopId,
       personId,
@@ -299,10 +294,9 @@ function drysuitRecordNotice(outcome: RecordDrysuitExperienceOutcome) {
 export const clearDrysuitExperienceAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const outcome = await clearDrysuitExperienceSeen(db, {
       shopId: staff.user.shopId,
       personId,
@@ -324,10 +318,9 @@ export const clearDrysuitExperienceAction = defineAction({
 export const deleteCertificationAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const certificationId = cardIdFromForm(ctx.form);
     const deleted = certificationId
       ? await deleteCertification(db, {
@@ -362,10 +355,9 @@ export const deleteSpecialtyAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: cardForm,
-  run: async (ctx, fields, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, fields, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
+    const { base, db, staff, personId } = context;
     const certificationId = cardIdFromForm(ctx.form);
     const cardType = fields.cardType === "nitrox" ? "nitrox" : "specialty";
     const deleted = certificationId
@@ -432,9 +424,8 @@ export const markCertifiedAction = defineAnswer({
   bound: diverBound,
   input: cardForm,
   takes: "state",
-  run: async (ctx, fields, personId): Promise<MarkCertifiedResult> => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-cards");
-    personId = context.personId;
+  run: async (ctx, fields, rawPersonId): Promise<MarkCertifiedResult> => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-cards");
     const { base, db, staff } = context;
     const certificationId = cardIdFromForm(ctx.form);
     const cardType = cardTypeSchema.safeParse(fields.cardType);

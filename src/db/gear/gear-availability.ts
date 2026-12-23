@@ -2,6 +2,7 @@
  * Gear: which units are free to hand out, open service concerns, and what a
  * trip has assigned. Imported through the `./gear` barrel.
  */
+
 import {
   and,
   asc,
@@ -19,6 +20,7 @@ import {
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
+import { asBoolean } from "@/db/platform/sql-values";
 import { bookings, gearItems, gearReservations, gearServiceEvents, shops } from "@/db/schema";
 import {
   type GearItemKind,
@@ -211,7 +213,9 @@ export async function listAvailableGearUnits(
       nitroxDesignated: gearItems.nitroxDesignated,
       thicknessMm: gearItems.thicknessMm,
       status: gearItems.status,
-      reserved: options.includeUnavailable ? exists(reservedForWindow) : sql<boolean>`false`,
+      reserved: options.includeUnavailable
+        ? exists(reservedForWindow)
+        : sql`false`.mapWith(asBoolean),
     })
     .from(gearItems)
     .where(

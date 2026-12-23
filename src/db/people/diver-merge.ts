@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { canPerson } from "@/db/accounts/authz";
 import { retireRecapLinks } from "@/db/after-the-dive/recap-links";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
@@ -104,7 +104,7 @@ export type DiverMergeWarning =
   | "declined_clearance";
 
 export type DiverMergeResult =
-  | { ok: true; survivorId: string; mergedPersonId: string }
+  | { ok: true; survivorId: string }
   | {
       ok: false;
       reason: DiverMergeRefusal;
@@ -641,7 +641,7 @@ async function mergeSide(
     .where(and(eq(rentalFitProfiles.shopId, shopId), eq(rentalFitProfiles.personId, person.id)))
     .limit(1);
   const [medical] = await db
-    .select({ n: sql<number>`count(*)::int` })
+    .select({ n: count() })
     .from(waiverRecords)
     .where(
       and(
@@ -670,7 +670,7 @@ async function mergeSide(
         }
       : null,
     counts,
-    medicalAnswers: Number(medical?.n ?? 0),
+    medicalAnswers: medical?.n ?? 0,
     medical: await medicalFlags(db, shopId, person.id),
     createdAt: person.createdAt,
   };
@@ -866,7 +866,7 @@ export async function mergeDiverRecords(input: {
           emergencyContactName: contactFrom.emergencyContactName,
           emergencyContactPhone: contactFrom.emergencyContactPhone,
           dateOfBirth,
-          // A merged record is no single booking's: `seatPersonIsThisBookings` stays shut.
+          // A merged record is no single booking's: `seatsWithTheirOwnPerson` stays shut.
           createdByBookingId: null,
           // A staffer's "18 or older" (H-20261007-held-seat-split-into) travels with its author, only while no date answers it.
           ...(dateOfBirth
@@ -1017,7 +1017,7 @@ export async function mergeDiverRecords(input: {
         await retireRecapLinks(tx, { shopId: input.shopId, personId: source.id });
       }
 
-      return { ok: true, survivorId: survivor.id, mergedPersonId: source.id };
+      return { ok: true, survivorId: survivor.id };
     });
   } catch (error) {
     // A unique collision rolls back the whole merge and becomes a refusal.

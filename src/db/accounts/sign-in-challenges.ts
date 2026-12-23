@@ -85,8 +85,8 @@ export async function startCredentialSignIn<T>(
   await cancelPendingSignIn(db, input.previousHandle);
   let proof: { hashedPassword: string | null; passwordMatches: boolean } | undefined;
   // Refused passwords never lock an account: known and unknown attempts retain the decoy policy.
-  const checked = await verifyCredentials(db, input.email, input.password, (observed) => {
-    proof = observed;
+  const checked = await verifyCredentials(db, input.email, input.password, (seen) => {
+    proof = seen;
   });
   if (!checked || !proof) return { status: "invalid" as const };
   const observed = proof;

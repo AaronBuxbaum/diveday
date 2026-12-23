@@ -4,7 +4,6 @@ import {
   CERTIFICATION_LEVELS,
   isCertificationLevel,
   REQUIRABLE_CERTIFICATION_LEVELS,
-  type RequirableCertificationLevel,
 } from "./certification-levels";
 
 describe("the certification ladder leaf", () => {
@@ -41,7 +40,7 @@ describe("the certification ladder leaf", () => {
       "rescue",
     ]);
     const professional: string[] = ["divemaster", "instructor"];
-    for (const level of REQUIRABLE_CERTIFICATION_LEVELS as readonly RequirableCertificationLevel[]) {
+    for (const level of REQUIRABLE_CERTIFICATION_LEVELS) {
       expect(professional).not.toContain(level);
     }
   });

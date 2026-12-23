@@ -379,7 +379,6 @@ export type TrainingMarkRosterSeat = {
     /** A seat-level mark cannot identify one dive on a multi-dive departure. */
     siteAttributionUnknown?: boolean;
     markedAt: Date;
-    markedByName: string | null;
   } | null;
   /** The diver's course seats a mark may name; empty when there are none, or a mark is set. */
   options: TrainingEnrollmentOption[];
@@ -555,9 +554,6 @@ export async function trainingMarksForRoster(
               seatWithinRoom(room.get(aboardKey(trip.id, enrollment.tripId)), seat.bookingId),
             ...(siteAttributionUnknown ? { siteAttributionUnknown: true } : {}),
             markedAt: seat.trainingMarkedAt,
-            markedByName: seat.trainingMarkedByPersonId
-              ? (nameById.get(seat.trainingMarkedByPersonId) ?? null)
-              : null,
           }
         : null;
     const options = offerable.includes(seat) ? (optionsByPerson.get(seat.personId) ?? []) : [];

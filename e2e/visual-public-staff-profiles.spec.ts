@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 /** Explicitly opted-in assigned instructor; pictures remain empty without a storage provider. */
 import { expect, test } from "./fixtures";
 import {
@@ -20,12 +21,7 @@ for (const surface of ["shopfront", "trip", "course"] as const) {
     page,
     privateShop,
   }) => {
-    const fact = privateShop.values.publicStaffProfile as {
-      tripId: string;
-      courseSlug: string;
-      firstName: string;
-      description: string;
-    };
+    const fact = factValue(privateShop.values, "publicStaffProfile");
     const base = `/s/${privateShop.slug}`;
     const path =
       surface === "trip"

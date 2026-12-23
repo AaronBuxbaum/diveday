@@ -14,6 +14,7 @@ import {
 import type { DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
@@ -279,7 +280,10 @@ export async function lastMinuteDealOutcomes(
       db
         .select({
           dealId: checkoutsOfEitherPurpose.dealId,
-          cents: sql<string>`coalesce(sum(greatest(coalesce(${checkoutsOfEitherPurpose.settledTotalCents}, ${checkoutsOfEitherPurpose.totalCents}) - coalesce(${checkoutsOfEitherPurpose.taxCents}, 0), 0)), 0)`,
+          cents:
+            sql`coalesce(sum(greatest(coalesce(${checkoutsOfEitherPurpose.settledTotalCents}, ${checkoutsOfEitherPurpose.totalCents}) - coalesce(${checkoutsOfEitherPurpose.taxCents}, 0), 0)), 0)`.mapWith(
+              asInteger,
+            ),
         })
         .from(checkoutsOfEitherPurpose)
         .where(
@@ -292,13 +296,14 @@ export async function lastMinuteDealOutcomes(
         .groupBy(checkoutsOfEitherPurpose.dealId),
   ]);
   const outcomes = new Map<string, DealOutcome>();
-  for (const row of seatRows) {
-    if (row.dealId) outcomes.set(row.dealId, { seats: Number(row.seats), seatsCents: 0 });
+  for (const { dealId, seats } of seatRows) {
+    if (!dealId) continue; // mutation-ok: the query asks for named deals only
+    outcomes.set(dealId, { seats, seatsCents: 0 });
   }
   for (const row of moneyRows) {
     if (!row.dealId) continue;
     const seen = outcomes.get(row.dealId) ?? { seats: 0, seatsCents: 0 };
-    outcomes.set(row.dealId, { ...seen, seatsCents: Number(row.cents) });
+    outcomes.set(row.dealId, { ...seen, seatsCents: row.cents });
   }
   return outcomes;
 }

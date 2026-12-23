@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { buttonClass } from "./button";
 import {
   ChoiceFieldset,
@@ -311,7 +312,7 @@ describe("DateField", () => {
     );
     expect(screen.getByLabelText("At")).not.toHaveAttribute("data-empty");
 
-    const on = screen.getByLabelText("On") as HTMLInputElement;
+    const on = instance(screen.getByLabelText("On"), HTMLInputElement);
     fireEvent.input(on, { target: { value: "" } });
     expect(on).toHaveAttribute("data-empty");
     on.form?.reset();

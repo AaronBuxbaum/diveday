@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lt, or, sql } fro
 import type { AppDb } from "@/db/client";
 import { personSearchMatch } from "@/db/people/person-search";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { asInstant } from "@/db/platform/sql-values";
 import {
   bookings,
   cards,
@@ -99,14 +100,16 @@ export function isDiverSort(value: string | undefined): value is DiverSort {
  * is only ever asked of the page (or the bounded export), never the table.
  */
 function lastDivedAtSql(shopId: string, now: Date) {
-  return sql<Date | string | null>`greatest(
+  return sql`greatest(
     (select max(${tripsWithDeleted.startsAt}) from ${bookings}
       inner join ${tripsWithDeleted} on ${tripsWithDeleted.id} = ${bookings.tripId} and ${tripsWithDeleted.shopId} = ${bookings.shopId}
       where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${peopleWithRemoved.id}
         and ${tripsWithDeleted.startsAt} < ${now.toISOString()}::timestamptz and ${diveDay(tripsWithDeleted)}),
     (select max((${priorVisits.visitedOn} + time '12:00')::timestamp at time zone 'UTC') from ${priorVisits}
       where ${priorVisits.shopId} = ${shopId} and ${priorVisits.personId} = ${peopleWithRemoved.id})
-  )`;
+  )`
+    .mapWith(asInstant)
+    .nullable();
 }
 
 /**
@@ -117,7 +120,7 @@ function lastDivedAtSql(shopId: string, now: Date) {
  * `lastDivedAtSql`, so it is only asked inside the roster's own WHERE.
  */
 function diveDayCountSql(shopId: string, timeZone: string, now: Date) {
-  return sql<number>`(select count(*) from (
+  return sql`(select count(*) from (
     select (${tripsWithDeleted.startsAt} at time zone ${timeZone})::date as day from ${bookings}
       inner join ${tripsWithDeleted} on ${tripsWithDeleted.id} = ${bookings.tripId} and ${tripsWithDeleted.shopId} = ${bookings.shopId}
       where ${bookings.shopId} = ${shopId} and ${bookings.personId} = ${peopleWithRemoved.id}
@@ -317,9 +320,9 @@ export async function listDiverSummaries(
   // roster-wide in one click, so what used to be incidental is systemic
   // (`security-reviewer` finding).
   return {
-    divers: page.rows.map(({ person, lastDivedAt: last }) => ({
-      ...person,
-      lastDivedAt: last === null ? null : new Date(last),
+    divers: page.rows.map((row) => ({
+      ...row.person,
+      lastDivedAt: row.lastDivedAt,
       dateOfBirth: null,
       diveInsurance: null,
       emergencyContactName: null,

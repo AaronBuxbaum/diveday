@@ -120,7 +120,7 @@ async function signedRelease(
       templateBody: template.body,
       status: "completed",
       signedName,
-      signatureMethod: "typed",
+      signatureMethod: "typed_consent",
       consentedAt: signedAt,
       signedAt,
       completedAt: signedAt,

@@ -389,9 +389,10 @@ async function trackLineCount(page: import("@playwright/test").Page, ariaLabel: 
   const nav = page.getByRole("navigation", { name: ariaLabel });
   await nav.waitFor();
   return nav.evaluate((element) => {
-    const tops = [...element.querySelectorAll("[data-key]")].map(
-      (option) => (option as HTMLElement).offsetTop,
-    );
+    const tops = [...element.querySelectorAll("[data-key]")].map((option) => {
+      if (!(option instanceof HTMLElement)) throw new Error("not an HTML element");
+      return option.offsetTop;
+    });
     if (tops.length === 0) throw new Error("the track rendered no options");
     return new Set(tops).size;
   });
@@ -509,10 +510,10 @@ test.describe("the printed trip packet", () => {
         visible,
       );
       // Named, not counted, so a failure says which control.
-      return found.map(
-        (element) =>
-          `${element.tagName.toLowerCase()}: ${(element.textContent ?? "").trim().slice(0, 30) || (element as HTMLInputElement).name || "(unnamed)"}`,
-      );
+      return found.map((element) => {
+        const fieldName = element.getAttribute("name");
+        return `${element.tagName.toLowerCase()}: ${(element.textContent ?? "").trim().slice(0, 30) || fieldName || "(unnamed)"}`;
+      });
     });
     expect(controls).toEqual([]);
 

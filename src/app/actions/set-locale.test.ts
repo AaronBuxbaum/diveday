@@ -17,7 +17,8 @@ describe("setLocaleAction", () => {
 
   it.each(["xx-XX", "", 7])("stores nothing for %s", async (locale) => {
     const jar = requestWith({});
-    await setLocaleAction(locale as string);
+    // @ts-expect-error a posted value is not always a string, so one row here is a number
+    await setLocaleAction(locale);
     expect(jar.get(LOCALE_COOKIE)).toBeUndefined();
     expect(revalidatePath).not.toHaveBeenCalled();
   });

@@ -1,5 +1,6 @@
 import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
 import type { Notification } from "@/lib/messages/notifications/kinds";
+import { instance, text } from "@/test/narrow";
 import { WAIVER_RECORDS_HAND_FILLED } from "./hand-filled-waivers";
 import type { HandFill, Perspective } from "./plan";
 
@@ -20,19 +21,19 @@ import type { HandFill, Perspective } from "./plan";
 /** A booking confirmation from the caller's shop about shop A's booking, to shop A's diver. */
 function confirmation(perspective: Perspective): Notification {
   const { values } = perspective;
-  const now = values.now as Date;
+  const now = instance(values.now, Date);
   return {
     kind: "booking_confirmation",
-    bookingId: values.bookingId as string,
+    bookingId: text(values.bookingId),
     shopId: perspective.shop.id,
-    to: values.email as string,
+    to: text(values.email),
     locale: "en-US",
     diverName: "Swept",
     shopName: "Swept",
     tripTitle: "Swept",
     startsAt: now,
     endsAt: now,
-    timezone: values.timeZone as string,
+    timezone: text(values.timeZone),
   };
 }
 
@@ -45,15 +46,15 @@ const textDelivered: DepartureCallTexter = async () => ({
 /** The caller's shop texting shop A's blow-out seat. */
 function blowoutSeat(perspective: Perspective): unknown[] {
   const { values } = perspective;
-  const now = values.now as Date;
+  const now = instance(values.now, Date);
   const summary = { sent: 0, queued: 0, failed: 0, noEmail: 0, texted: 0 };
   return [
     textDelivered,
     summary,
     {
       shopId: perspective.shop.id,
-      blowoutDiverId: values.blowoutDiverId as string,
-      phone: values.phone as string,
+      blowoutDiverId: text(values.blowoutDiverId),
+      phone: text(values.phone),
       locale: "en-US",
       trip: { title: "Swept", startsAt: now },
       url: "https://example.com/swept",
@@ -87,6 +88,23 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     (perspective) => [confirmation(perspective)],
   ],
   ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
+  [
+    "bookings/held-party.ts:partFromEarlierParty",
+    (p) => [p.shop.id, [p.values.reopenedLeadBookingId]],
+  ],
+  [
+    "safety/fly-safe-plan.ts:readUnconfirmedFlySafe",
+    (p) => [
+      {
+        shop: p.shop,
+        participantType: "diver",
+        detail: {
+          shop: { timezone: p.values.timeZone },
+          trip: { id: p.values.tripId, startsAt: p.values.startsAt },
+        },
+      },
+    ],
+  ],
   ["training/course-forms.ts:recordPaperCourseForm", paperCourseForm],
   ["training/course-forms.ts:writePaperCourseForm", paperCourseForm],
   [
@@ -109,6 +127,14 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   ["money/checkouts/balance.ts:depositBalanceOf", (p) => [p.shop.id, p.values.depositBookingId]],
+  [
+    "money/checkouts/balance.ts:depositBalancesFor",
+    (p) => [p.shop.id, [p.values.depositBookingId]],
+  ],
+  [
+    "accounts/authz.ts:tripsPersonReadsMedicalAlertsOn",
+    (p) => [{ shopId: p.shop.id, personId: p.values.targetOwnerId, tripIds: [p.values.tripId] }],
+  ],
   [
     "money/checkouts/balance.ts:startBalanceCheckout",
     (p) => [
@@ -147,6 +173,13 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
+    "money/checkout-shares.ts:sharesNotReturnedToSeats",
+    (p) => [
+      p.shop.id,
+      [{ bookingId: p.values.checkoutBookingId, checkoutId: p.values.checkoutId }],
+    ],
+  ],
+  [
     "money/checkout-shares.ts:countRefundToSeat",
     (p) => [
       {
@@ -176,6 +209,18 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       p.shop.id,
       p.values.checkoutBookingId,
       { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+    ],
+  ],
+  [
+    "money/seat-checkouts.ts:seatsHeldFromCheckouts",
+    (p) => [
+      p.shop.id,
+      [
+        {
+          bookingId: p.values.checkoutBookingId,
+          checkout: { id: p.values.checkoutId, stripeSessionId: "cs_swept" },
+        },
+      ],
     ],
   ],
   ...WAIVER_RECORDS_HAND_FILLED,

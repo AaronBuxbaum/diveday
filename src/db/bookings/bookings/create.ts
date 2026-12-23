@@ -244,12 +244,13 @@ export async function addPartySeat(
 }
 
 class PartyBookingError extends Error {
-  constructor(
-    /** The whole refusal, not just its code — `trip_prerequisite` carries detail. */
-    public readonly refusal: BookingRefusal,
-    public readonly index: number,
-  ) {
+  /** The whole refusal, not just its code — `trip_prerequisite` carries detail. */
+  readonly refusal: BookingRefusal;
+  readonly index: number;
+  constructor(refusal: BookingRefusal, index: number) {
     super(refusal.reason);
+    this.refusal = refusal;
+    this.index = index;
   }
 }
 

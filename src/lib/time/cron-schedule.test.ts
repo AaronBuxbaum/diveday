@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { BOOKKEEPER_CRON_CRONTAB } from "@/features/money/bookkeeper/rules";
 import { DIETARY_RETENTION_CRONTAB } from "@/features/records/retention/rules";
 import { notificationIsQueueable } from "@/lib/messages/notifications/kind-policy";
-import type { Notification } from "@/lib/messages/notifications/kinds";
 import { PRICING_CLOSE_CRONTAB } from "@/lib/money/billing/pricing-plans";
 import { WEEKLY_DIGEST_CRON_CRONTAB } from "@/lib/reports/weekly-digest";
 import { WAIVER_SEAL_CHECK_CRONTAB } from "@/lib/waivers/waiver-integrity";
+import { sampleNotification } from "@/test/notification-samples";
 import {
   DAILY_TICK_CRONTAB,
   DAILY_TICK_INTERVAL_MS,
@@ -181,7 +181,7 @@ describe("the daily tick", () => {
    */
   it("keeps the kinds the shop tick retries itself off the daily queue", () => {
     for (const kind of ["trip_reminder_7d", "trip_reminder_24h", "trip_recap"] as const) {
-      expect(notificationIsQueueable({ kind } as Notification)).toBe(false);
+      expect(notificationIsQueueable(sampleNotification(kind))).toBe(false);
     }
   });
 });

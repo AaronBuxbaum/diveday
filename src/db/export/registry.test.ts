@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { and, eq, getTableName, inArray } from "drizzle-orm";
+import { and, eq, getTableColumns, getTableName, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   assertDiverBookingRead,
@@ -11,7 +11,6 @@ import {
   personColumnKey,
 } from "@/db/people/person-columns";
 import { addDiverNote } from "@/db/platform/operations";
-import * as schema from "@/db/schema";
 import {
   bookings,
   cards,
@@ -25,7 +24,8 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNameOf } from "@/test/schema-tables";
+import { instance } from "@/test/narrow";
+import { schemaTableOf } from "@/test/schema-tables";
 import { stripCommentsAndStrings } from "@/test/substrate-fixtures/db/erasure-source.test-support";
 import { loadDiverExportBundleInput } from ".";
 import { diverOwnRows } from "./scoped-read";
@@ -33,14 +33,13 @@ import { EXPORT_TABLES, type ExportTableRead } from "./tables";
 
 const ctx = fileScopedShopContext();
 
+const exportReads: ExportTableRead[] = Object.values(EXPORT_TABLES);
+
 /** `table.column` (database names) for an identifier and a property, or null. */
 function columnKeyOf(identifier: string, property: string): string | null {
-  const table = schemaTableNameOf(identifier);
-  if (!table) return null;
-  const column = (schema as unknown as Record<string, Record<string, { name?: unknown }>>)[
-    identifier
-  ]?.[property]?.name;
-  return typeof column === "string" ? `${table}.${column}` : null;
+  const table = schemaTableOf(identifier);
+  const column = table && getTableColumns(table)[property];
+  return column ? `${getTableName(table)}.${column.name}` : null;
 }
 
 /** The diver loader's body, comments and strings stripped. */
@@ -59,8 +58,7 @@ function loaderBody(): string {
  */
 function loaderReadsByPersonId(): string[] {
   return [...loaderBody().matchAll(/\bdiverOwnRows\(\s*(\w+)\.(\w+)\s*,\s*personId\s*\)/g)].map(
-    (match) =>
-      columnKeyOf(match[1] as string, match[2] as string) ?? `${match[1]}.${match[2]} (unknown)`,
+    (match) => columnKeyOf(match[1], match[2]) ?? `${match[1]}.${match[2]} (unknown)`,
   );
 }
 
@@ -80,9 +78,8 @@ function loaderRawReadsByPersonId(): string[] {
 
 /** Every column the read list takes a diver's rows by, as `table.column`. */
 function readListPersonColumns(): string[] {
-  return Object.values(EXPORT_TABLES as Record<string, ExportTableRead>).flatMap(
-    ({ table, scope }) =>
-      scope.personColumn ? [`${getTableName(table)}.${scope.personColumn.name}`] : [],
+  return exportReads.flatMap(({ table, scope }) =>
+    scope.personColumn ? [`${getTableName(table)}.${scope.personColumn.name}`] : [],
   );
 }
 
@@ -103,7 +100,7 @@ describe("the registry's export fates", () => {
       try {
         fate = exportFate(row);
       } catch (error) {
-        wrong.push(`${key}: ${(error as Error).message}`);
+        wrong.push(`${key}: ${instance(error, Error).message}`);
         continue;
       }
       if (
@@ -297,8 +294,8 @@ describe("the registry's export fates", () => {
 describe("what a diver's bundle names (#3880)", () => {
   /** Gap 1: a read by the diver's bookings is outside the person registry, so it states its own fate. */
   it("states a fate for every booking-keyed read, and reads nothing by booking that has none", () => {
-    const byBooking = Object.values(EXPORT_TABLES as Record<string, ExportTableRead>).flatMap(
-      ({ table, scope }) => (scope.bookingColumn ? [getTableName(table)] : []),
+    const byBooking = exportReads.flatMap(({ table, scope }) =>
+      scope.bookingColumn ? [getTableName(table)] : [],
     );
     expect(byBooking.length).toBeGreaterThan(3);
     expect(byBooking.filter((table) => !(table in BOOKING_EXPORT_READS))).toEqual([]);

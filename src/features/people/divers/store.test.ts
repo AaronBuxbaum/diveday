@@ -1795,7 +1795,6 @@ describe("diver erasure", () => {
       alreadyAnonymized: true,
       queuedMediaDeletions: 0,
       owedMediaDeletions: first.queuedMediaDeletions,
-      dischargedProcessorErasures: 0,
       owedProcessorErasures: 0,
     });
 
@@ -2405,7 +2404,6 @@ describe("diver erasure", () => {
       );
       expect(result).toMatchObject({
         ok: true,
-        dischargedProcessorErasures: 1,
         owedProcessorErasures: 1,
       });
       // Aimed at the account the order itself was created on.
@@ -2487,7 +2485,6 @@ describe("diver erasure", () => {
       );
       expect(result).toMatchObject({
         ok: true,
-        dischargedProcessorErasures: 0,
         owedProcessorErasures: 2,
       });
 
@@ -2518,7 +2515,6 @@ describe("diver erasure", () => {
       );
       expect(result).toMatchObject({
         ok: true,
-        dischargedProcessorErasures: 0,
         owedProcessorErasures: 0,
       });
       expect(provider.deleteCustomer).not.toHaveBeenCalled();

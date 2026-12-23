@@ -113,7 +113,8 @@ describe("dive participation notes (in-memory PGlite)", () => {
       await recordDiveParticipation(db, {
         ...base,
         diveNumber: 1,
-        participation: "maybe" as never,
+        // @ts-expect-error an answer the form never offers
+        participation: "maybe",
       }),
     ).toEqual({ ok: false, reason: "invalid" });
     expect((await diveParticipationForTrip(db, shop.id, reef.id)).get(bookingId)).toBeUndefined();

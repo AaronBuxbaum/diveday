@@ -1,60 +1,14 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import {
   consumeEntitlementsForBooking,
   releaseEntitlementsForBooking,
-  spendableDivesForTrip,
 } from "@/db/money/dive-packages";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
-import { seatFareCovered } from "@/db/money/seat-fare";
 import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
-import {
-  type BookingPayment,
-  bookingPaymentEvents,
-  bookingPayments,
-  bookings,
-  includingDeleted,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
-import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
-
-async function packageWasPayingForSeat(tx: DbExecutor, shopId: string, bookingId: string) {
-  const [last] = await tx
-    .select({ operation: bookingPaymentEvents.operation })
-    .from(bookingPaymentEvents)
-    .where(
-      and(
-        eq(bookingPaymentEvents.shopId, shopId),
-        eq(bookingPaymentEvents.bookingId, bookingId),
-        inArray(bookingPaymentEvents.operation, ["package_consumed", "package_released"]),
-      ),
-    )
-    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq));
-  return last?.operation === "package_consumed";
-}
-
-async function divesToSpendBesideMoney(
-  tx: DbExecutor,
-  input: {
-    shopId: string;
-    personId: string;
-    bookingId: string;
-    trip: { courseId: string | null; plannedDives: number };
-    divesGivenBack?: number;
-  },
-  seat: BookingPayment,
-): Promise<number> {
-  const { shopId, personId, bookingId, trip } = input;
-  if (input.divesGivenBack === 0) return 0;
-  if (await packageWasPayingForSeat(tx, shopId, bookingId)) return trip.plannedDives;
-  if (input.divesGivenBack !== undefined) return input.divesGivenBack;
-  const spendable = await spendableDivesForTrip(tx, shopId, [personId], trip);
-  const divesLeft = spendable.get(personId) ?? 0; // mutation-ok: a diver with no dives spends none on either path
-  if (divesLeft >= trip.plannedDives) return 0;
-  return (await seatFareCovered(tx, { shopId, bookingId, seat })) ? 0 : trip.plannedDives;
-}
 
 export async function settlePackageCoverage(
   tx: DbExecutor,
@@ -75,25 +29,18 @@ export async function settlePackageCoverage(
      * partner along to ride must not find two of their own dives gone.
      */
     participantType: ParticipantType;
-    divesGivenBack?: number;
   },
 ) {
   if (input.identityUnconfirmed || !isDiver(input.participantType) || input.trip.isRehearsal) {
     return [];
   }
-  const held = await getBookingPayment(tx, input.shopId, input.bookingId);
-  const besideMoney =
-    held && isCapturedPaymentStatus(held.status)
-      ? await divesToSpendBesideMoney(tx, input, held)
-      : undefined;
   const spent = await consumeEntitlementsForBooking(tx, {
     shopId: input.shopId,
     personId: input.personId,
     bookingId: input.bookingId,
     trip: input.trip,
-    atMost: besideMoney,
   });
-  if (besideMoney === undefined && spent.length === input.trip.plannedDives) {
+  if (spent.length === input.trip.plannedDives) {
     await setBookingPayment(tx, {
       shopId: input.shopId,
       bookingId: input.bookingId,

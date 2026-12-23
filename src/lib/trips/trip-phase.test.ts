@@ -15,6 +15,8 @@ const ZONE = "America/New_York";
 const startsAt = new Date("2026-07-21T11:00:00.000Z");
 const endsAt = new Date("2026-07-21T16:00:00.000Z");
 
+type StageReading = { stage: TripStage; recordedAt: Date };
+
 function phaseAt(
   now: string,
   stage: TripStage | null = null,
@@ -233,11 +235,11 @@ describe("a night boat across midnight", () => {
   const nightStarts = new Date("2026-07-22T00:00:00.000Z");
   const nightEnds = new Date("2026-07-22T03:30:00.000Z");
   // Tapped Underway at 21:00 local.
-  const underway = {
-    stage: "underway" as TripStage,
+  const underway: StageReading = {
+    stage: "underway",
     recordedAt: new Date("2026-07-22T01:00:00.000Z"),
   };
-  const at = (now: string, stage: typeof underway | null) => ({
+  const at = (now: string, stage: StageReading | null) => ({
     startsAt: nightStarts,
     endsAt: nightEnds,
     now: new Date(now),
@@ -284,8 +286,8 @@ describe("a night boat back after midnight, Home never tapped", () => {
   const nightStarts = new Date("2026-07-22T02:00:00.000Z");
   const nightEnds = new Date("2026-07-22T06:00:00.000Z");
   // Tapped Underway at 22:10 local.
-  const underway = {
-    stage: "underway" as TripStage,
+  const underway: StageReading = {
+    stage: "underway",
     recordedAt: new Date("2026-07-22T02:10:00.000Z"),
   };
   const at = (now: string) => ({
@@ -311,8 +313,8 @@ describe("a night boat back after midnight, Home never tapped", () => {
   // The crew's word beats the clock: a boat that says "Heading in" at 02:40,
   // after its scheduled return, is still at sea at 03:00. Its word holds to
   // the end of the day it was said on.
-  const lateHeadingIn = {
-    stage: "heading_in" as TripStage,
+  const lateHeadingIn: StageReading = {
+    stage: "heading_in",
     recordedAt: new Date("2026-07-22T06:40:00.000Z"),
   };
   const lateAt = (now: string) => ({ ...at(now), stage: lateHeadingIn });
@@ -353,8 +355,8 @@ describe("a departure with a diver not back aboard", () => {
   // The night boat: 22:00 to 02:00 local, last tap Underway at 22:10, read at 03:00.
   const nightStarts = new Date("2026-07-22T02:00:00.000Z");
   const nightEnds = new Date("2026-07-22T06:00:00.000Z");
-  const underway = {
-    stage: "underway" as TripStage,
+  const underway: StageReading = {
+    stage: "underway",
     recordedAt: new Date("2026-07-22T02:10:00.000Z"),
   };
   const at = (
@@ -393,8 +395,8 @@ describe("a departure with a diver not back aboard", () => {
   });
 
   it("is finished once the crew say Home, whoever is unaccounted for", () => {
-    const home = {
-      stage: "home" as TripStage,
+    const home: StageReading = {
+      stage: "home",
       recordedAt: new Date("2026-07-22T05:30:00.000Z"),
     };
     expect(departureStage(at(THREE_AM, { stage: home, unaccountedFor: true })).finished).toBe(true);
@@ -403,8 +405,8 @@ describe("a departure with a diver not back aboard", () => {
   it("is not finished by a Home from an earlier day of a course, which is only the crew tying up", () => {
     const courseStarts = new Date("2026-07-21T11:00:00.000Z");
     const courseEnds = new Date("2026-07-23T16:00:00.000Z");
-    const dayOneHome = {
-      stage: "home" as TripStage,
+    const dayOneHome: StageReading = {
+      stage: "home",
       recordedAt: new Date("2026-07-21T21:00:00.000Z"),
     };
     const input = {
@@ -632,7 +634,10 @@ describe("a three-night 22:00 to 02:00 run", () => {
   });
 
   it("finishes the run on a Home tap in the last window, before midnight", () => {
-    const home = { stage: "home" as const, recordedAt: new Date("2026-07-24T03:30:00.000Z") };
+    const home: StageReading = {
+      stage: "home" as const,
+      recordedAt: new Date("2026-07-24T03:30:00.000Z"),
+    };
     expect(
       tripPhaseOf({
         ...run,
@@ -644,7 +649,10 @@ describe("a three-night 22:00 to 02:00 run", () => {
   });
 
   it("does not finish the run on a night-one Home tap", () => {
-    const home = { stage: "home" as const, recordedAt: new Date("2026-07-22T05:30:00.000Z") };
+    const home: StageReading = {
+      stage: "home" as const,
+      recordedAt: new Date("2026-07-22T05:30:00.000Z"),
+    };
     expect(
       tripPhaseOf({
         ...run,

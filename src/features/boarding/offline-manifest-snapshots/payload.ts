@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { canPersonReadMedicalAlertOnTrip } from "@/db/accounts/authz";
+import { tripsPersonReadsMedicalAlertsOn } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { getTripManifests } from "@/db/boarding/manifests";
 import {
@@ -66,12 +66,7 @@ export async function buildOfflineManifestCopies(
         const snapshot = await nextOfflineManifestSnapshotWithWindows(tx, shop.id, tripId);
         if (snapshot === null) return null;
         const { revision: snapshotRevision } = snapshot;
-        const meetingWindows = snapshot.meetingWindows.length
-          ? snapshot.meetingWindows.map((day) => ({
-              startsAt: new Date(day.startsAt),
-              endsAt: new Date(day.endsAt),
-            }))
-          : undefined;
+        const meetingWindows = snapshot.meetingWindows.length ? snapshot.meetingWindows : undefined;
         const snapshotId = randomUUID();
         const witnessEnabled = offlineRollCallWitnessEnabled();
         // Generations before the roster: a witness may go stale, a stale roster never looks current.
@@ -217,16 +212,15 @@ export async function buildOfflineManifestCopies(
 
   const served = payloads.filter((payload): payload is OfflineManifestPayload => payload !== null);
   // Read live per departure, so a refresh drops words this viewer may no longer hold.
-  const mayHoldMedicalAlertWords: Record<string, boolean> = {};
-  for (const payload of served) {
-    const tripId = payload.manifests[0]?.trip.id;
-    if (!tripId) continue;
-    mayHoldMedicalAlertWords[tripId] = await canPersonReadMedicalAlertOnTrip(db, {
-      shopId: shop.id,
-      personId: user.personId,
-      tripId,
-    });
-  }
+  const servedTripIds = served.flatMap((payload) => payload.manifests[0]?.trip.id ?? []);
+  const readable = await tripsPersonReadsMedicalAlertsOn(db, {
+    shopId: shop.id,
+    personId: user.personId,
+    tripIds: servedTripIds,
+  });
+  const mayHoldMedicalAlertWords = Object.fromEntries(
+    servedTripIds.map((tripId) => [tripId, readable.has(tripId)]),
+  );
 
   const body: OfflineManifestUpcomingResponse = {
     // Always returned, even with no trips: the server-verified identity a caller uses to purge other shops'

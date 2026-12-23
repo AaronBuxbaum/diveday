@@ -1,4 +1,3 @@
-import type { LookupAddress } from "node:dns";
 import { describe, expect, it, vi } from "vitest";
 import {
   isPrivateAddressError,
@@ -103,7 +102,7 @@ describe("publicOnlyLookup", () => {
     ];
     const result = await runLookup(async () => answers, { all: true });
     expect(result.error).toBeNull();
-    expect(result.address as LookupAddress[]).toEqual(answers);
+    expect(result.address).toEqual(answers);
   });
 
   it("hands back the first answer as (address, family) without `all`", async () => {

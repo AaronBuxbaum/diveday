@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
+
 import { afterEach, describe, expect, it } from "vitest";
+import { mustExist } from "@/lib/platform/must-exist";
+import { callable } from "@/test/callable";
+import { loadExtensionScripts } from "@/test/extension-scripts";
 import {
   agencyCheckReportContext,
   PAGE_SHAPE_MAX_BYTES,
@@ -16,27 +20,19 @@ import {
  * name, no date and no number on the page ever reaches the report, whatever
  * the page puts where.
  */
-async function loadExtensionScript(file: string): Promise<void> {
-  await import(/* @vite-ignore */ new URL(`../../../extension/${file}`, import.meta.url).href);
-}
-await loadExtensionScript("protocol.js");
-await loadExtensionScript("shape.js");
-const extension = (
-  globalThis as unknown as {
-    DiveDayCertCheck: {
-      describePageShape: (vocabulary: string[], scrub: string[]) => unknown;
-      PAGE_SHAPE_WORDS: string[];
-    };
-  }
-).DiveDayCertCheck;
+const extension = await loadExtensionScripts("protocol.js", "shape.js");
 
 const ADA = ["Ada", "Lovelace"];
 
-function shapeOf(html: string, path = "/", title = "", scrub = ADA) {
+function reportOf(html: string, path = "/", title = "", scrub = ADA) {
   window.history.replaceState({}, "", path);
   document.title = title;
   document.body.innerHTML = html;
-  return extension.describePageShape(extension.PAGE_SHAPE_WORDS, scrub) as PageShape;
+  return callable(extension.describePageShape)(extension.PAGE_SHAPE_WORDS, scrub);
+}
+
+function shapeOf(...page: Parameters<typeof reportOf>): PageShape {
+  return mustExist(parsePageShape(reportOf(...page)) ?? undefined, "a report the server accepts");
 }
 
 /** Every word the report carries, as one lowercase string. */
@@ -80,7 +76,7 @@ describe("the extension's copy of the report's words", () => {
 
 describe("describePageShape", () => {
   it("names a lookup form by its labels, types and button, so a renamed box shows", () => {
-    const shape = shapeOf(
+    const shape = reportOf(
       `<h1>DiveChek</h1>
       <form>
         <label>First Name <input name="first_name"></label>

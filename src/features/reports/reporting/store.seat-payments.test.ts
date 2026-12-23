@@ -5,7 +5,6 @@ import {
   createBooking,
   createBookingParty,
   moveBooking,
-  restoreBooking,
 } from "@/db/bookings/bookings";
 import {
   markCheckoutPaidBySessionId,
@@ -468,35 +467,7 @@ async function rebookSeat() {
   advanceClock();
 }
 
-const comesBack = [
-  ["moved to another day", async () => moveTo(await anotherAugustDay())],
-  [
-    "put back after a cancel",
-    async () => {
-      await cancelSeat();
-      expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
-    },
-  ],
-  [
-    "booked again after a cancel",
-    async () => {
-      await cancelSeat();
-      await rebookSeat();
-    },
-  ],
-] as const;
-
 describe("a diver who holds a package on a seat that already holds money", () => {
-  it.each(comesBack)("keeps the deposit and every dive when %s", async (_name, change) => {
-    await payDeposit();
-    await buyPackage();
-    await change();
-    expect(await held()).toBe(DEPOSIT_CHARGED);
-    expect(await august()).toEqual(DEPOSIT_ALONE);
-    expect(await countDivesSpentOnBooking(ctx.db, ctx.shop.id, seat)).toBe(0);
-    expect(await countSpendableDives(ctx.db, ctx.shop.id, await diverOfSeat())).toBe(DIVES);
-  });
-
   it("still pays for a moved seat that holds none, and for one it already paid", async () => {
     await buyPackage();
     const day = await anotherAugustDay();

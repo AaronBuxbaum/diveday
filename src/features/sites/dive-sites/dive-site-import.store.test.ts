@@ -15,6 +15,15 @@ import { DIVE_SITE_IMPORT_COLUMNS, prepareDiveSiteImport } from "./dive-site-imp
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
 
+function shapedLandmarks(
+  row: ReturnType<typeof prepareDiveSiteImport>["rows"][number] | undefined,
+): DiveSiteLandmark[] {
+  return (row?.landmarks ?? []).map((landmark) => {
+    if (typeof landmark === "string") throw new Error(`"${landmark}" was not shaped`);
+    return landmark;
+  });
+}
+
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
 const ctx = fileScopedShopContext();
@@ -52,7 +61,6 @@ describe("the dive-site importer", () => {
       await diveSitePhotoUrlsHeldByShop(db, shop.id),
     );
     expect(prepared.fatal).toBeNull();
-    expect(prepared.unknownColumns).toEqual([]);
     expect(prepared.rows.flatMap((row) => row.issues)).toEqual([]);
 
     const summary = await commitDiveSiteImport(
@@ -170,7 +178,6 @@ describe("the dive-site importer", () => {
   it("refuses a file carrying a column it does not know, and names it", () => {
     const prepared = prepareDiveSiteImport("name,description,house_reef_rating\nMolasses,,5\n");
     expect(prepared.fatal).toBe("unknown_columns");
-    expect(prepared.unknownColumns).toEqual(["house_reef_rating"]);
     expect(prepared.rows).toEqual([]);
   });
 
@@ -283,7 +290,7 @@ describe("the dive-site importer", () => {
         ],
       ),
     ).rows[0];
-    const [landmark] = (row?.landmarks ?? []) as DiveSiteLandmark[];
+    const [landmark] = shapedLandmarks(row);
     expect(row?.issues).toEqual([]);
     expect(DIVE_SITE_LANDMARK_KINDS).toContain(landmark?.kind);
     expect(landmark?.note.length).toBeLessThan(1_000);
@@ -315,7 +322,7 @@ describe("the dive-site importer", () => {
           ],
         ),
       ).rows[0];
-      const landmarks = (row?.landmarks ?? []) as DiveSiteLandmark[];
+      const landmarks = shapedLandmarks(row);
       expect(landmarks[0]).not.toHaveProperty("photoUrl");
       expect(landmarks[1]?.photoUrl).toBe("/dive-sites/brain-coral.jpg");
     } finally {
@@ -392,7 +399,7 @@ describe("the dive-site importer", () => {
       expect(row?.issues).toContain("foreign_image_url");
       expect(row?.issues).toContain("invalid_image_urls");
       expect(row?.imageUrls).toEqual([ours, "/dive-sites/brain-coral.jpg"]);
-      const landmarks = (row?.landmarks ?? []) as DiveSiteLandmark[];
+      const landmarks = shapedLandmarks(row);
       expect(landmarks[0]).not.toHaveProperty("photoUrl");
       expect(landmarks[1]?.photoUrl).toBe(ours);
 

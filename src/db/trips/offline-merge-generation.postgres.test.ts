@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { appDb } from "@/test/app-db";
 import "@/test/harness";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
-import type { AppDb } from "@/db/client";
 import { getDiverMergePreview, mergeDiverRecords } from "@/db/people/diver-merge";
 import { bookings, peopleWithRemoved, personRoles, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
@@ -102,7 +102,7 @@ describePostgres("offline evidence across diver merge", () => {
         const result =
           order === "merge first"
             ? await mergeDiverRecords({ ...mergeInput, db: tx })
-            : await recordRollCall(tx as unknown as AppDb, input);
+            : await recordRollCall(appDb(tx), input);
         entered();
         await gate;
         return result;

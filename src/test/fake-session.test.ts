@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
+import type { ShopSurfaceOptions } from "@/features/accounts/session";
 import {
   isLiveShopStaff,
   requireShopSurface,
@@ -16,6 +17,7 @@ import {
 } from "@/test/fake-session";
 import { NotFound, redirectedTo, signInAs, signOut } from "@/test/harness";
 import { unreachableDb } from "@/test/staff-session";
+import { EMPTY_DB, SENTINEL_DB } from "./sentinel-db";
 
 const ctx = fileScopedShopContext();
 
@@ -92,27 +94,29 @@ describe("the fake staff gate", () => {
 
 describe("the fake shop surface", () => {
   it("hands over the made-up shop on its own slug, and 404s on another", async () => {
-    const handle = { db: "handle" };
-    vi.mocked(getDb).mockResolvedValue(handle as never);
+    vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
     signInAtFakeGate("crew", { shop: { timezone: "Pacific/Honolulu" } });
     const surface = await requireShopSurface(MADE_UP_SHOP.slug);
-    expect(surface.db).toBe(handle);
+    expect(surface.db).toBe(SENTINEL_DB);
     expect(surface.shop).toMatchObject({ id: MADE_UP_SHOP.id, timezone: "Pacific/Honolulu" });
     expect(surface.clock.timeZone).toBe("Pacific/Honolulu");
     await expect(requireShopSurface("another-shop")).rejects.toBeInstanceOf(NotFound);
   });
 
   it("runs the surface's own check and bounces a refusal with its notice", async () => {
-    vi.mocked(getDb).mockResolvedValue({} as never);
+    vi.mocked(getDb).mockResolvedValue(EMPTY_DB);
     signInAtFakeGate("owner");
-    const refusal = { notice: "not-authorized", landing: ["orders"] } as const;
+    const refusal: ShopSurfaceOptions["refusal"] = {
+      notice: "not-authorized",
+      landing: ["orders"],
+    };
     expect(
       await redirectedTo(() =>
-        requireShopSurface(MADE_UP_SHOP.slug, { allow: async () => false, refusal } as never),
+        requireShopSurface(MADE_UP_SHOP.slug, { allow: async () => false, refusal }),
       ),
     ).toBe(`/shop/${MADE_UP_SHOP.slug}/orders?notice=not-authorized`);
     await expect(
-      requireShopSurface(MADE_UP_SHOP.slug, { allow: async () => true, refusal } as never),
+      requireShopSurface(MADE_UP_SHOP.slug, { allow: async () => true, refusal }),
     ).resolves.toMatchObject({ shop: { id: MADE_UP_SHOP.id } });
   });
 
@@ -122,8 +126,8 @@ describe("the fake shop surface", () => {
     await expect(
       requireShopSurface(MADE_UP_SHOP.slug, {
         allow: "manageShopSettings",
-        refusal: { notice: "not-authorized" },
-      } as never),
+        refusal: { notice: "not-authorized", landing: ["orders"] },
+      }),
     ).rejects.toThrow("the live permission check ran");
   });
 });
@@ -131,11 +135,11 @@ describe("the fake shop surface", () => {
 describe("the fake live-staff check", () => {
   it("answers for the made-up staff member of the made-up shop only", async () => {
     const session = signInAtFakeGate("divemaster");
-    expect(await isLiveShopStaff({} as never, MADE_UP_SHOP.id, session)).toBe(true);
-    expect(await isLiveShopStaff({} as never, "another-shop", session)).toBe(false);
-    expect(await isLiveShopStaff({} as never, MADE_UP_SHOP.id, null)).toBe(false);
+    expect(await isLiveShopStaff(EMPTY_DB, MADE_UP_SHOP.id, session)).toBe(true);
+    expect(await isLiveShopStaff(EMPTY_DB, "another-shop", session)).toBe(false);
+    expect(await isLiveShopStaff(EMPTY_DB, MADE_UP_SHOP.id, null)).toBe(false);
     const diver = signInAtFakeGate("diver");
-    expect(await isLiveShopStaff({} as never, MADE_UP_SHOP.id, diver)).toBe(false);
+    expect(await isLiveShopStaff(EMPTY_DB, MADE_UP_SHOP.id, diver)).toBe(false);
   });
 });
 

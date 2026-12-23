@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-i18n-request";
 import "@/test/harness";
@@ -40,7 +41,7 @@ async function aDeparture(meetingPoint: { label: string; address: string } | nul
 
 async function fetchIcs(shopSlug: string, tripId: string) {
   const response = await GET(
-    new Request(`https://diveday.example/s/${shopSlug}/trips/${tripId}/calendar`) as never,
+    new NextRequest(`https://diveday.example/s/${shopSlug}/trips/${tripId}/calendar`),
     { params: Promise.resolve({ shopSlug, id: tripId }) },
   );
   expect(response.status).toBe(200);
@@ -180,7 +181,7 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
       .set({ isRehearsal: true, isPrivate: true, priceCents: null })
       .where(eq(tripsWithDeleted.id, tripId));
     const response = await GET(
-      new Request(`https://diveday.example/s/${shop.slug}/trips/${tripId}/calendar`) as never,
+      new NextRequest(`https://diveday.example/s/${shop.slug}/trips/${tripId}/calendar`),
       { params: Promise.resolve({ shopSlug: shop.slug, id: tripId }) },
     );
     expect(response.status).toBe(404);
@@ -189,7 +190,7 @@ describe("GET /s/[shopSlug]/trips/[id]/calendar", () => {
   it("answers 404 to an id that is no uuid", async () => {
     const { shop } = ctx;
     const response = await GET(
-      new Request(`https://diveday.example/s/${shop.slug}/trips/junk/calendar`) as never,
+      new NextRequest(`https://diveday.example/s/${shop.slug}/trips/junk/calendar`),
       { params: Promise.resolve({ shopSlug: shop.slug, id: "junk" }) },
     );
     expect(response.status).toBe(404);

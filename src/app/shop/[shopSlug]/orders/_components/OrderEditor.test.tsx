@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { keptTypedKey } from "@/components/kept-typed-scope";
 import { nowMs } from "@/lib/time/clock";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { invoiceTargetKey } from "../_lib/order-form";
 import { INVOICE_FORM, retainInvoice } from "../_lib/retained-invoice";
@@ -130,7 +131,7 @@ describe("invoice line editing", () => {
     expect(screen.getByLabelText("Billing address")).toHaveValue("12 Test Street");
     fillItem(20, "Corrected last item", "25");
     fireEvent.submit(screen.getByRole("form", { name: "Invoice" }));
-    (screen.getByRole("form", { name: "Invoice" }) as HTMLFormElement).reset();
+    instance(screen.getByRole("form", { name: "Invoice" }), HTMLFormElement).reset();
     await act(() => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined))));
     expect(within(item(20)).getByLabelText("Description")).toHaveValue("Corrected last item");
     expect(screen.getByLabelText("Order note")).toHaveValue("Typed note");
@@ -188,7 +189,9 @@ describe("invoice line editing", () => {
     view.rerender(<Harness bookingId={bookingA} customerId={customerA} defaults={[...a]} />);
     expect(within(item(1)).getByLabelText("Description")).toHaveValue("Edited A");
     view.rerender(<Harness bookingId={bookingB} customerId={customerB} defaults={b} />);
-    const payload = new FormData(screen.getByRole("form", { name: "Invoice" }) as HTMLFormElement);
+    const payload = new FormData(
+      instance(screen.getByRole("form", { name: "Invoice" }), HTMLFormElement),
+    );
     expect(payload.get("bookingId")).toBe(bookingB);
     expect(payload.get("personId")).toBe(customerB);
     expect(payload.get("description-0")).toBe("Booking B");
@@ -216,7 +219,9 @@ describe("invoice line editing", () => {
         defaults={[{ ...defaults[0], description: "Booking B" }]}
       />,
     );
-    const payload = new FormData(screen.getByRole("form", { name: "Invoice" }) as HTMLFormElement);
+    const payload = new FormData(
+      instance(screen.getByRole("form", { name: "Invoice" }), HTMLFormElement),
+    );
     expect(payload.get("bookingId")).toBe(bookingB);
     expect(payload.get("personId")).toBe(customerB);
     expect(payload.get("description-0")).toBe("Booking B");

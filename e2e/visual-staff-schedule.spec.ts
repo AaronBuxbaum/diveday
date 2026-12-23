@@ -2,6 +2,8 @@
 import type { Page, Request, Route } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { weekStartOf } from "../src/lib/crew-and-boats/week-board";
+import { mustExist } from "../src/lib/platform/must-exist";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addDiverFormPath,
@@ -177,7 +179,7 @@ for (const scheme of ["light", "dark"] as const) {
         for (const title of new Set(titles.filter(Boolean))) {
           const row = page
             .getByRole("listitem")
-            .filter({ hasText: title as string })
+            .filter({ hasText: mustExist(title, "a row title") })
             .first();
           const text = (await row.textContent()) ?? "";
           if (!/(?:^|\D)[1-9]\d* of \d+/.test(text) || text.includes("Sailed")) continue;
@@ -453,12 +455,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "moveBlocked"]);
-        const { moveBlocked } = seeded as {
-          moveBlocked?: { tripId: string; title: string };
-        };
-        if (!moveBlocked) {
-          throw new Error("the fact found no upcoming departure to count heads on");
-        }
+        const moveBlocked = factValue(seeded, "moveBlocked");
 
         // Anchored: "Move <title>" is a substring of "Move, copy, or remove <title>", and re-clicking that shuts
         // the panel. The seed's title is escaped.
@@ -490,10 +487,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
         const seeded = await seedFacts(request, ["troublePanels", "mixedBoat"]);
-        const { mixedBoat } = seeded as {
-          mixedBoat?: { tripId: string; snorkeler: string; rider: string };
-        };
-        if (!mixedBoat) throw new Error("the fact found no departure to mix");
+        const mixedBoat = factValue(seeded, "mixedBoat");
 
         await page.goto(`/shop/blue-mantis/trips/${mixedBoat.tripId}`);
         const rider = await rosterRow(page, mixedBoat.rider);

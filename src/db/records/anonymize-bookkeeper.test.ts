@@ -4,7 +4,7 @@ import { seededShopContext } from "@/test/db";
 
 vi.mock("@/features/money/bookkeeper/store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/money/bookkeeper/store")>();
-  return { ...actual, tellOwnersAboutBookkeeper: vi.fn(async () => 1) };
+  return { ...actual, tellOwnersAboutBookkeeper: vi.fn(async () => {}) };
 });
 
 const { anonymizeDiver } = await import("@/features/records/anonymize");

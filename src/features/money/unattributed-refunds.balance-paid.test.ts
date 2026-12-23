@@ -45,7 +45,7 @@ function stripe(stripeSessionId: string) {
 
 beforeEach(async () => {
   ctx = await checkoutContext();
-  [pat, sam] = ctx.bookingIds as [string, string];
+  [pat, sam] = ctx.bookingIds;
   await ctx.db
     .update(tripsWithDeleted)
     .set({ depositCents: DEPOSIT })

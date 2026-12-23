@@ -191,7 +191,7 @@ function survivingRows(bundle: Bundle, file: keyof typeof READ_BACK): string[] {
   const columns = header
     .map((name, index) => ({ name, index }))
     .filter(({ name }) =>
-      wanted === "all but ids" ? !MINTED.has(name) : (wanted as readonly string[]).includes(name),
+      wanted === "all but ids" ? !MINTED.has(name) : wanted.some((kept) => kept === name),
     );
   return rows
     .map((row: CsvValue[]) =>
@@ -242,7 +242,6 @@ describe("a shop exported and read straight back (#3889)", () => {
 
     const sites = prepareDiveSiteImport(csvOf(source, "dive_sites.csv"));
     expect(sites.fatal).toBeNull();
-    expect(sites.unknownColumns).toEqual([]);
     const creatures = prepareDiveSiteCreaturesImport(csvOf(source, "dive_site_creatures.csv"));
     const library = await commitDiveSiteImport(
       target.db,

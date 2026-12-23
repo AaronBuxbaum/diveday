@@ -2,6 +2,9 @@
 import { createRequire } from "node:module";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { callable } from "@/test/callable";
+import { record } from "@/test/narrow";
 
 const toDataURL = vi.fn(async (_value: string, _options: object) => "data:image/png;base64,AAAA");
 /** A version 2 symbol: 25 modules a side, what a short storefront link makes. */
@@ -49,12 +52,12 @@ describe("a code on a sheet", () => {
   it("renders a code whose outer four modules are white on every side", async () => {
     const actual = await vi.importActual<{ default: typeof import("qrcode") }>("qrcode");
     const require = createRequire(createRequire(import.meta.url).resolve("qrcode"));
-    const { PNG } = require("pngjs") as {
-      PNG: { sync: { read: (buffer: Buffer) => { width: number; height: number; data: Buffer } } };
-    };
+    const sync: unknown = Reflect.get(require("pngjs").PNG, "sync");
+    const read = callable(record(sync).read);
+    const image = z.object({ width: z.number(), height: z.number(), data: z.instanceof(Buffer) });
     for (const value of ["https://a.b/s/c", "0b6f1f3e-5a51-4a0e-9d7e-2f0c7b7f4a11"]) {
       const url = await actual.default.toDataURL(value, SHEET_CODE_OPTIONS);
-      const png = PNG.sync.read(Buffer.from(url.split(",")[1] ?? "", "base64"));
+      const png = image.parse(read(Buffer.from(url.split(",")[1] ?? "", "base64")));
       const modules = actual.default.create(value).modules.size + 2 * QUIET_ZONE_MODULES;
       const quiet = Math.floor((png.width / modules) * QUIET_ZONE_MODULES);
       const dark = (x: number, y: number) => (png.data[(y * png.width + x) * 4] ?? 255) < 128;

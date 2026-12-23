@@ -2,17 +2,16 @@ import { globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import {
-  type Column,
+  Column,
+  getTableColumns,
   getTableName,
   getViewSelectedFields,
   is,
   isTable,
-  type SQL,
   sql,
   type Table,
-  ViewBaseConfig,
 } from "drizzle-orm";
-import { PgView } from "drizzle-orm/pg-core";
+import { getViewConfig, PgView } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
@@ -36,17 +35,19 @@ type SearchedColumn = { file: string; table: string; column: string };
 // Next already ships Babel's TypeScript parser for its own tooling. This
 // test-only adapter deliberately fails if that parser contract disappears.
 type SourceNode = { type: string; [key: string]: unknown };
-const { parse } = createRequire(import.meta.url)("next/dist/compiled/babel/parser") as {
-  parse(source: string, options: { sourceType: string; plugins: string[] }): SourceNode;
-};
-function sourceNode(value: unknown): SourceNode | undefined {
-  return value !== null &&
-    typeof value === "object" &&
-    "type" in value &&
-    typeof value.type === "string"
-    ? (value as SourceNode)
-    : undefined;
+const {
+  parse,
+}: { parse(source: string, options: { sourceType: string; plugins: string[] }): unknown } =
+  createRequire(import.meta.url)("next/dist/compiled/babel/parser");
+function isSourceNode(value: unknown): value is SourceNode {
+  return (
+    value !== null && typeof value === "object" && "type" in value && typeof value.type === "string"
+  );
 }
+function sourceNode(value: unknown): SourceNode | undefined {
+  return isSourceNode(value) ? value : undefined;
+}
+const schemaExports = new Map<string, unknown>(Object.entries(schema));
 function identifier(value: unknown): string | undefined {
   const node = sourceNode(value);
   return node?.type === "Identifier" && typeof node.name === "string" ? node.name : undefined;
@@ -65,16 +66,15 @@ function searchable(value: unknown): value is Table | PgView {
 }
 function tableUnder(source: Table | PgView): Table {
   if (isTable(source)) return source;
-  const config = (source as unknown as { [ViewBaseConfig]: { name: string; query?: SQL } })[
-    ViewBaseConfig
-  ];
+  const config = getViewConfig(source);
   const table = config.query?.queryChunks.find((chunk) => isTable(chunk));
   if (!isTable(table)) throw new Error(`view ${config.name} reads no table`);
   return table;
 }
 function columnsInSource(source: string, file: string): SearchedColumn[] {
   if (!/\bilike\b/.test(source)) return [];
-  const parsed = parse(source, { sourceType: "module", plugins: ["typescript"] });
+  const parsed = sourceNode(parse(source, { sourceType: "module", plugins: ["typescript"] }));
+  if (!parsed) throw new Error(`${file}: the parser returned no syntax tree`);
   const ilikeNames = new Set(["ilike"]);
   const aliases = new Map<string, string>();
   walk(parsed, (node) => {
@@ -83,16 +83,17 @@ function columnsInSource(source: string, file: string): SearchedColumn[] {
     const local = identifier(node.local);
     if (!original || !local) return;
     if (original === "ilike") ilikeNames.add(local);
-    if (searchable((schema as Record<string, unknown>)[original])) aliases.set(local, original);
+    if (searchable(schemaExports.get(original))) aliases.set(local, original);
   });
   walk(parsed, (node) => {
     if (node.type !== "TSTypeQuery") return;
     const typed = identifier(node.exprName);
-    if (!typed || !searchable((schema as Record<string, unknown>)[typed])) return;
+    if (!typed || !searchable(schemaExports.get(typed))) return;
     walk(parsed, (param) => {
       const name = identifier(param);
-      if (!name || !param.typeAnnotation || aliases.has(name)) return;
-      walk(param.typeAnnotation as SourceNode, (inner) => {
+      const annotation = sourceNode(param.typeAnnotation);
+      if (!name || !annotation || aliases.has(name)) return;
+      walk(annotation, (inner) => {
         if (inner === node) aliases.set(name, typed);
       });
     });
@@ -117,11 +118,12 @@ function columnsInSource(source: string, file: string): SearchedColumn[] {
     const columnName = arm ? identifier(arm.property) : undefined;
     if (!tableName || !columnName) throw new Error(`${file}: unaudited ilike expression`);
     const tableRef = aliases.get(tableName) ?? tableName;
-    const source = (schema as Record<string, unknown>)[tableRef];
+    const source = schemaExports.get(tableRef);
     if (!searchable(source)) throw new Error(`${file}: ilike on unknown table ${tableRef}`);
-    const columns = is(source, PgView) ? getViewSelectedFields(source) : source;
-    const column = (columns as unknown as Record<string, Column | undefined>)[columnName];
-    if (!column?.name) throw new Error(`${file}: ilike on unknown column ${columnName}`);
+    const columns = is(source, PgView) ? getViewSelectedFields(source) : getTableColumns(source);
+    const column = new Map<string, unknown>(Object.entries(columns)).get(columnName);
+    if (!is(column, Column) || !column.name)
+      throw new Error(`${file}: ilike on unknown column ${columnName}`);
     found.push({ file, table: getTableName(tableUnder(source)), column: column.name });
   });
   return found;
@@ -137,15 +139,11 @@ function searchedColumns(): SearchedColumn[] {
 /** `table.column` pairs carrying a `gin_trgm_ops` index, read from the live database. */
 async function trigramIndexed(): Promise<Set<string>> {
   const db = await unseededTestDb();
-  const result = await db.execute<{ tablename: string; indexdef: string }>(sql`
+  const { rows } = await db.execute<{ tablename: string; indexdef: string }>(sql`
     select tablename, indexdef
       from pg_indexes
      where schemaname = 'public' and indexdef like '%gin_trgm_ops%'
   `);
-  const rows = (Array.isArray(result) ? result : (result.rows ?? [])) as {
-    tablename: string;
-    indexdef: string;
-  }[];
   const indexed = new Set<string>();
   for (const row of rows) {
     for (const [, column] of row.indexdef.matchAll(/"?(\w+)"?\s+gin_trgm_ops/g)) {
@@ -222,26 +220,22 @@ describe("leading-wildcard ILIKE search is indexed (DATA-L6)", () => {
 describe("the accent-blind name search expression", () => {
   it("is backed by a committed trigram index", async () => {
     const db = await unseededTestDb();
-    const result = await db.execute<{ indexdef: string }>(
+    const { rows } = await db.execute<{ indexdef: string }>(
       sql`select indexdef from pg_indexes where indexname = 'people_full_name_trgm_idx'`,
     );
-    const [row] = (Array.isArray(result) ? result : (result.rows ?? [])) as { indexdef: string }[];
+    const [row] = rows;
     expect(row?.indexdef).toContain("gin");
     expect(row?.indexdef).toContain("immutable_unaccent(full_name) gin_trgm_ops");
   });
 
   it("finds an accented name from a plain query and a plain name from an accented one", async () => {
     const db = await unseededTestDb();
-    const result = await db.execute<{ plain: boolean; accented: boolean; other: boolean }>(sql`
+    const { rows } = await db.execute<{ plain: boolean; accented: boolean; other: boolean }>(sql`
       select immutable_unaccent('José Muñoz') ilike immutable_unaccent('%jose munoz%') as plain,
              immutable_unaccent('Jose Munoz') ilike immutable_unaccent('%MUÑOZ%') as accented,
              immutable_unaccent('Joseph Moon') ilike immutable_unaccent('%muñoz%') as other
     `);
-    const [row] = (Array.isArray(result) ? result : (result.rows ?? [])) as {
-      plain: boolean;
-      accented: boolean;
-      other: boolean;
-    }[];
+    const [row] = rows;
     expect(row).toEqual({ plain: true, accented: true, other: false });
   });
 });
@@ -272,11 +266,11 @@ describe("the accent-blind name search expression", () => {
 describe("the phone-digits search expression", () => {
   it("is backed by a committed index", async () => {
     const db = await unseededTestDb();
-    const result = await db.execute<{ indexdef: string }>(
+    const { rows } = await db.execute<{ indexdef: string }>(
       sql`select indexdef from pg_indexes where indexname = 'people_phone_digits_trgm_idx'`,
     );
     // Same unwrap the sweep above uses — the driver returns either shape.
-    const [row] = (Array.isArray(result) ? result : (result.rows ?? [])) as { indexdef: string }[];
+    const [row] = rows;
     expect(row?.indexdef).toBeTruthy();
     // GIN, not btree: a btree cannot serve `like '%digits%'` any better here
     // than it can on the raw column.

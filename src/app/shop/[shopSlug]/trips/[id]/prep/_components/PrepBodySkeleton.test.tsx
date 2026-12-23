@@ -7,7 +7,7 @@ import { TripPageHeaderSkeleton } from "../../_components/TripPageHeader";
 import TripPrepLoading from "../loading";
 import { PrepBodySkeleton } from "./PrepBodySkeleton";
 import { PrepTanks } from "./PrepTanks";
-import { prepFor, t, viewOf } from "./prep-test-fixtures";
+import { prepFor, t, viewOf } from "./prep.test-support";
 
 afterEach(cleanup);
 

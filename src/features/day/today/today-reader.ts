@@ -581,15 +581,15 @@ export async function getTodayWork(
     crewedSessions = inWindow
       .filter((trip) => trip.course && crewed.has(trip.id))
       .map((trip) => {
-        const rows = readinessByTrip.get(trip.id) ?? [];
+        const departureRows = readinessByTrip.get(trip.id) ?? [];
         return {
           tripId: trip.id,
           title: trip.title,
           courseTitle: trip.course?.title ?? null,
           startsAt: trip.startsAt,
           booked: trip.booked,
-          ready: rows.filter((row) => row.readiness.status === "ready").length,
-          blocked: rows.filter((row) => row.readiness.status === "blocked").length,
+          ready: departureRows.filter((row) => row.readiness.status === "ready").length,
+          blocked: departureRows.filter((row) => row.readiness.status === "blocked").length,
           away: crewAway.get(trip.id)?.find((entry) => entry.personId === personId)?.blocks ?? [],
           coverAsked:
             wave.courseCrewCounts

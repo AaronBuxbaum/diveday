@@ -3,6 +3,8 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { PrepPiece } from "@/lib/trips/dive-prep";
+import { instance } from "@/test/narrow";
+import { t } from "./prep.test-support";
 import {
   careLine,
   diveRecencyLine,
@@ -13,14 +15,21 @@ import {
   suitMismatchLine,
   unitLine,
 } from "./prep-lines";
-import { t } from "./prep-test-fixtures";
 
 /** The words every section of the packing list shares, pinned where they are made. */
 
 afterEach(cleanup);
 
-const piece = (rest: Partial<PrepPiece>): PrepPiece =>
-  ({ kind: "bcd", size: null, ...rest }) as PrepPiece;
+const piece = (rest: Partial<PrepPiece>): PrepPiece => ({
+  kind: "bcd",
+  size: null,
+  fitAtCheckIn: false,
+  drysuitWeightCheck: false,
+  drysuitFinFit: false,
+  drysuitGloves: false,
+  notOffered: false,
+  ...rest,
+});
 
 describe("unitLine", () => {
   it("says a unit's label and size, then its care, in the picker's order", () => {
@@ -86,7 +95,7 @@ describe("diverNames", () => {
         ])}
       </p>,
     );
-    const cell = container.firstElementChild as HTMLElement;
+    const cell = instance(container.firstElementChild, HTMLElement);
     expect([...cell.children].map((name) => name.textContent)).toEqual([
       "Carmen Ruiz,",
       "Grace Mensah",

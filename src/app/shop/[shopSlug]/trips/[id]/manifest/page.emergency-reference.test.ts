@@ -4,6 +4,8 @@ import "@/test/fake-next-server";
 import { EmergencyReferenceCard } from "@/components/EmergencyReferenceCard";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { childElements, onlyDrawn } from "@/test/element-of";
+import { elementsOf } from "@/test/server-tree";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
 import { DeckRollCall } from "./_components/DeckRollCall";
 import { ManifestPaper } from "./_components/ManifestPaper";
@@ -12,7 +14,7 @@ import {
   PrintedKitBlanks,
   PrintedMissingProcedure,
 } from "./_components/PrintedBoatProcedure";
-import { type Context, type Element, elementsOf, expand, manifestPage } from "./page.test-support";
+import { type Context, expand, manifestPage } from "./page.test-support";
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
@@ -35,19 +37,13 @@ async function crewedTripDaysAway(ctx: Context): Promise<string> {
 
 async function drawnManifest() {
   const page = await manifestPage(ctx, await crewedTripDaysAway(ctx));
-  const view = elementsOf(page, DeckRollCall)[0]?.props.view as {
-    emergencyReference: unknown;
-  };
-  expect(view).toBeDefined();
-  const paper = elementsOf(page, BoatTabPaper);
-  expect(paper).toHaveLength(1);
-  const deck = elementsOf(page, DeckRollCall);
-  expect(deck).toHaveLength(1);
+  const deck = onlyDrawn(page, DeckRollCall);
+  const paper = onlyDrawn(page, BoatTabPaper);
   return {
     page,
-    view,
-    deck: deck[0] as Element,
-    sheet: expand(paper[0], new Set([BoatTabPaper, ManifestPaper])),
+    view: deck.props.view,
+    deck,
+    sheet: expand(paper, new Set([BoatTabPaper, ManifestPaper])),
     drawn: expand(page, new Set([BoatTabPaper, ManifestPaper, PrintedBoatPaper])),
   };
 }
@@ -71,12 +67,14 @@ describe("the manifest's emergency reference", () => {
     expect(elementsOf(page, PrintedKitBlanks)).toHaveLength(0);
     expect(elementsOf(drawn, PrintedMissingProcedure)).toHaveLength(1);
     expect(elementsOf(drawn, PrintedKitBlanks)).toHaveLength(1);
-    const [paper] = elementsOf(sheet, PrintedBoatPaper);
-    const block = PrintedBoatPaper(paper?.props as Parameters<typeof PrintedBoatPaper>[0]);
+    const block = PrintedBoatPaper(onlyDrawn(sheet, PrintedBoatPaper).props);
     expect(block.props.className).toBe("break-inside-avoid");
-    const order = (block.props.children as Element[]).map((child) => child.type);
-    expect(order).toEqual([PrintedMissingProcedure, EmergencyReferenceCard, PrintedKitBlanks]);
-    const card = (block.props.children as Element[])[1];
-    expect(String(card?.props.headingId)).toMatch(/emergency-reference-print-heading$/);
+    const children = childElements(block);
+    expect(children.map((child) => child.type)).toEqual([
+      PrintedMissingProcedure,
+      EmergencyReferenceCard,
+      PrintedKitBlanks,
+    ]);
+    expect(String(children[1]?.props.headingId)).toMatch(/emergency-reference-print-heading$/);
   });
 });

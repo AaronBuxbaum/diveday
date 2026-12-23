@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 import { ManifestDeviceSettings } from "./ManifestDeviceSettings";
 
 vi.mock("../../../../push-device-actions", () => ({

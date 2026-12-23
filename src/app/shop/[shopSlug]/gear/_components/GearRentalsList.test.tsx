@@ -6,6 +6,7 @@ import { groupGearRentals } from "@/features/gear/gear-rentals/rules";
 import type { GearRentalsPage, GearRentalUnit } from "@/features/gear/gear-rentals/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { CounterRentalWaiverStanding } from "@/lib/gear/counter-rentals";
+import { instance } from "@/test/narrow";
 import { GearRentalsList } from "./GearRentalsList";
 
 afterEach(cleanup);
@@ -136,7 +137,7 @@ describe("GearRentalsList", () => {
     expect(overdue.closest("span.text-warning-strong")).not.toBeNull();
     const fine = screen.getByRole("link", { name: "BCD #fine" }).closest("li");
     expect(fine).not.toBeNull();
-    expect(within(fine as HTMLElement).getByText("Out")).toBeInTheDocument();
+    expect(within(instance(fine, HTMLElement)).getByText("Out")).toBeInTheDocument();
   });
 
   it("shows the money word the diver record would, and nothing when nothing was raised", () => {
@@ -165,7 +166,7 @@ describe("GearRentalsList", () => {
     expect(screen.getByText("Paid")).toBeInTheDocument();
     expect(screen.getByText("Unpaid")).toBeInTheDocument();
     const quiet = screen.getByRole("link", { name: "Rental ticket for Quiet Diver" }).closest("li");
-    expect(within(quiet as HTMLElement).queryByText(/Paid|Unpaid|Open/)).toBeNull();
+    expect(within(instance(quiet, HTMLElement)).queryByText(/Paid|Unpaid|Open/)).toBeNull();
   });
 });
 

@@ -147,7 +147,7 @@ function play(from: number, to: number, card: CardState): Frame[] {
     if (next === undefined) break;
     const typing: Typist[] = [];
     for (const dot of dots
-      .filter((dot) => dot.start <= at && at < dot.end)
+      .filter((reply) => reply.start <= at && at < reply.end)
       .sort((a, b) => a.start - b.start)) {
       if (!typing.some((who) => who.from === dot.who.from)) typing.push(dot.who);
     }

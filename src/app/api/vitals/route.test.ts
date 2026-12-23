@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestWith } from "@/test/harness";
+import { record, text } from "@/test/narrow";
 import { POST } from "./route";
 
 /** The beacon endpoint is public, unauthenticated, and writes to a paid log stream. */
@@ -14,7 +15,7 @@ function beacon(body: unknown): Request {
 function loggedLines(): Record<string, unknown>[] {
   return vi
     .mocked(console.log)
-    .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>)
+    .mock.calls.map((call) => record(JSON.parse(text(call[0]))))
     .filter((line) => line.event === "web_vital.reported");
 }
 

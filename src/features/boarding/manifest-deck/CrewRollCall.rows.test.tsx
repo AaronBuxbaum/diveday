@@ -11,6 +11,7 @@ import type {
   OfflineRollCallEvent,
   OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
+import { instance } from "@/test/narrow";
 import { DeckCrewRows } from "./CrewRollCall";
 import { type OfflineTripView, offlineTripView } from "./trip-view";
 
@@ -73,7 +74,7 @@ const saved = (patch: Partial<OfflineRollCallResult> = {}): OfflineRollCallResul
 
 function draw(view: OfflineTripView, ctx = controls()) {
   const { container } = render(<DeckCrewRows view={view} controls={ctx} />);
-  const section = container.querySelector("section") as HTMLElement;
+  const section = instance(container.querySelector("section"), HTMLElement);
   const row = container.querySelector("li");
   return { section, row, ctx };
 }
@@ -93,7 +94,7 @@ describe("DeckCrewRows: the section's voice", () => {
     expect(row).toHaveAttribute("data-print-critical", "");
     expect(row).toHaveClass(...ROLL_CALL_ROW_TONE.notBackAboard.split(" "));
     expect(
-      within(row as HTMLElement).getByRole("heading", { level: 3 }).nextElementSibling,
+      within(instance(row, HTMLElement)).getByRole("heading", { level: 3 }).nextElementSibling,
     ).toHaveClass("text-danger");
     // No aboard tap beside the alarm: the mark says it, the panel takes it back.
     expect(screen.queryByRole("button", { name: "Mark aboard" })).toBeNull();
@@ -119,7 +120,7 @@ describe("DeckCrewRows: the section's voice", () => {
     expect(heading()).not.toHaveClass("text-danger");
     expect(row).toHaveClass(...ROLL_CALL_ROW_TONE.awaiting.split(" "));
     expect(
-      within(row as HTMLElement).getByRole("heading", { level: 3 }).nextElementSibling,
+      within(instance(row, HTMLElement)).getByRole("heading", { level: 3 }).nextElementSibling,
     ).toHaveClass("text-ink");
   });
 

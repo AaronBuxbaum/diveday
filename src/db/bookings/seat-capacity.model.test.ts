@@ -206,8 +206,7 @@ async function realState(db: AppDb, world: World, ids: BookingIds): Promise<Stat
 
 async function walkSeats(doors: Doors, chart?: string) {
   const { db, shop } = ctx;
-  const tripIds = {} as Record<TripKey, string>;
-  for (const key of TRIP_KEYS) {
+  const departure = async (key: TripKey) => {
     const trip = await createTrip(db, {
       shopId: shop.id,
       title: `Model departure ${key}`,
@@ -220,8 +219,9 @@ async function walkSeats(doors: Doors, chart?: string) {
       .update(tripsWithDeleted)
       .set({ diverCapacity: LIMITS[key].diverCapacity })
       .where(eq(tripsWithDeleted.id, trip.id));
-    tripIds[key] = trip.id;
-  }
+    return trip.id;
+  };
+  const tripIds: Record<TripKey, string> = { a: await departure("a"), b: await departure("b") };
   const [staff] = await listStaff(db, shop.id);
   if (!staff) throw new Error("the seeded shop has no staff");
   const world: World = { shopId: shop.id, staffPersonId: staff.person.id, tripIds };

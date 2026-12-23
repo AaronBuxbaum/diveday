@@ -1,4 +1,3 @@
-import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -11,11 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * `{ hostname: "*.cloudfront.net" }` beside the derived list would leave
  * `src/lib/platform/storage/index.test.ts` passing and `pnpm check:repo` silent.
  *
- * So this reads the config object itself. It is the only test that does, and
- * the import is by absolute path because the file sits outside the `@/` alias.
+ * So this reads the config object itself. It is the only test that does.
  */
-const CONFIG = path.join(process.cwd(), "next.config.ts");
-
 type ImageConfig = {
   images?: {
     remotePatterns?: {
@@ -37,14 +33,14 @@ async function loadConfig(
 ): Promise<ImageConfig> {
   vi.resetModules();
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
-  const module = await import(CONFIG);
-  return (await module.default(phase)) as ImageConfig;
+  const module = await import("../../next.config");
+  return module.default(phase);
 }
 
 async function loadPreviewFlag(env: Record<string, string>): Promise<boolean> {
   vi.resetModules();
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
-  const module = (await import(CONFIG)) as { isVercelPreviewBuild: boolean };
+  const module = await import("../../next.config");
   return module.isVercelPreviewBuild;
 }
 

@@ -7,7 +7,8 @@ import { buildExportTables, EXPORT_TABLES, type ExportTableRead } from "./tables
 
 describe("the export table list", () => {
   it("declares a total order for every table except the two the loader reorders", () => {
-    const unordered = Object.entries(EXPORT_TABLES as Record<string, ExportTableRead>)
+    const reads: Record<string, ExportTableRead> = EXPORT_TABLES;
+    const unordered = Object.entries(reads)
       .filter(([, entry]) => entry.order.length === 0)
       .map(([key]) => key)
       .sort();

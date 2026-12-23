@@ -119,7 +119,7 @@ export const saveDayOfDetailsFromReady = defineTokenAction({
         writes.push(
           recordRentalFitNote(ctx.db, {
             shopId,
-            personId: data.person.id,
+            personId: diver.personId,
             note: answers.note,
           }).then(Boolean),
         );

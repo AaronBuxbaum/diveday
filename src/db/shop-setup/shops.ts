@@ -2,6 +2,7 @@ import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from 
 import { cache } from "react";
 import { withdrawUnspentCapabilities } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   courses,
   divePackages,
@@ -68,8 +69,8 @@ export async function listShopsForSitemap(db: AppDb) {
     .select({
       slug: shops.slug,
       name: shops.name,
-      packages: sql<boolean>`${shops.divePackagesEnabled} and ${exists(packagesOnSale)}`,
-      reviews: sql<boolean>`${shops.reviewsEnabled} and ${exists(publishedReviews)}`,
+      packages: sql`${shops.divePackagesEnabled} and ${exists(packagesOnSale)}`.mapWith(asBoolean),
+      reviews: sql`${shops.reviewsEnabled} and ${exists(publishedReviews)}`.mapWith(asBoolean),
       morningReport: shops.morningReportEnabled,
     })
     .from(shops)

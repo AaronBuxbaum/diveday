@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controls, view } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
+import { anOfflineRollCallEvent } from "@/test/offline-manifest";
 import type { OfflineTripControls } from "./controls";
 import { RECEIPT_MS } from "./DeckFlow";
 import { DeckRollCall } from "./DeckRollCall";
@@ -91,6 +93,7 @@ describe("moving on after a receipt", () => {
       { status: "cleared", retractsClientEventId: "priya-event" },
     ]);
     expect(person()).toBe("Priya Shah");
+    expect(deckScreen()).toBe("person");
     expect(document.querySelector("[data-deck-receipt]")).toBeNull();
   });
 });
@@ -114,11 +117,12 @@ describe("a tap DiveDay refuses later", () => {
     await tap("Record Priya Shah aboard");
     await pass(wait);
     expect(document.querySelector("[data-deck-receipt]")).toHaveTextContent("Priya Shah");
-    const refused = {
+    const refused = anOfflineRollCallEvent({
       clientEventId: "priya-event",
+      bookingId: "b-priya",
       syncStatus: "rejected",
       rejectionReason: "not_ready",
-    } as OfflineRollCallEvent;
+    });
     rerender(deck([refused]));
     expect(document.querySelector("[data-deck-receipt]")).toBeNull();
     expect(deckScreen()).toBe("person");

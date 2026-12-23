@@ -130,7 +130,7 @@ describe("physician medical clearance: retiring a refusal", () => {
         actorPersonId: owner.id,
         now: later,
       });
-      expect(fresh).toMatchObject({ ok: true, reused: false });
+      expect(fresh).toMatchObject({ ok: true });
       const stillPending = await getBookingReadiness(db, shop.id, booking.id);
       expect(stillPending?.blockers).toContainEqual(
         expect.objectContaining({ code: "medical_not_cleared" }),

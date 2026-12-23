@@ -182,7 +182,9 @@ export function rowIdentity(seat: RowIdentityInput) {
       bookedAs={booking.identityBookedAs}
       words={identityCheckWords(t, person.fullName)}
       splitAction={splitIdentityAction}
-      asksDateOfBirth={splitAsksDateOfBirth || sameNameSeats.some((seat) => seat.asksDateOfBirth)}
+      asksDateOfBirth={
+        splitAsksDateOfBirth || sameNameSeats.some((namesake) => namesake.asksDateOfBirth)
+      }
       maxDateOfBirth={maxPlausibleBirthDate()}
       sameNameSeats={
         sameNameSeats.length > 0 && booking.identityBookedAs
@@ -191,17 +193,17 @@ export function rowIdentity(seat: RowIdentityInput) {
                 count: sameNameSeats.length,
                 bookedAs: booking.identityBookedAs,
                 departures: cachedListFormat(locale, { type: "conjunction" }).format(
-                  sameNameSeats.map((seat) =>
+                  sameNameSeats.map((namesake) =>
                     t("shared.identityCheck.sameNameDeparture", {
-                      date: formatShortDate(seat.startsAt, locale, shopTimezone),
+                      date: formatShortDate(namesake.startsAt, locale, shopTimezone),
                       // The time too, so a same-day morning and afternoon run can be told apart.
-                      time: formatTimeTz(seat.startsAt, locale, shopTimezone),
-                      trip: seat.tripTitle,
+                      time: formatTimeTz(namesake.startsAt, locale, shopTimezone),
+                      trip: namesake.tripTitle,
                     }),
                   ),
                 ),
               }),
-              bookingIds: sameNameSeats.map((seat) => seat.bookingId),
+              bookingIds: sameNameSeats.map((namesake) => namesake.bookingId),
             }
           : undefined
       }

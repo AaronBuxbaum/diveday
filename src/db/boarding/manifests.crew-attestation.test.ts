@@ -75,7 +75,6 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     expect(manifest?.crew.length).toBeGreaterThan(0);
     expect(manifest?.completeness).toMatchObject({
       complete: false,
-      diversAccountedFor: true,
       crewAccountedFor: false,
       reason: "crew_awaiting",
     });
@@ -86,7 +85,6 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       (await getTripManifest(db, shop.id, reef.id, "after_dive_1"))?.completeness,
     ).toMatchObject({
       complete: true,
-      diversAccountedFor: true,
       crewAccountedFor: true,
       reason: null,
     });
@@ -140,7 +138,6 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     expect(manifest?.crew).toEqual([]);
     expect(manifest?.completeness).toMatchObject({
       complete: false,
-      diversAccountedFor: true,
       crewAccountedFor: false,
       reason: "crew_none_assigned",
       crewReason: "crew_none_assigned",

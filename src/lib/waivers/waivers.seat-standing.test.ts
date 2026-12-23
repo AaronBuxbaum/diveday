@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { guardianSignatureMissing } from "@/lib/people/guardian";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   bookingRecordLapsed,
   effectiveWaiverForBooking,
@@ -28,7 +29,7 @@ const MINOR = { dateOfBirth: "2012-01-01", minorDeclared: false, timezone: "UTC"
 
 function record(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
   const signedAt = new Date(NOW.getTime() - DAY);
-  return {
+  return aWaiverRecord({
     id: "record-1",
     bookingId: "booking-1",
     personId: "person-1",
@@ -43,7 +44,7 @@ function record(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
     medicalClearedAt: null,
     medicalClearanceDeclinedAt: null,
     ...overrides,
-  } as WaiverRecord;
+  });
 }
 
 /** The seat's reading, assembled the way `listTripsReadiness` assembles it. */

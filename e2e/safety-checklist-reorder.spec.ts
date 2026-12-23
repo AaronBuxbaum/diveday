@@ -18,8 +18,7 @@ async function shownLabels(page: Page): Promise<string[]> {
   const all = await rows(page).allInnerTexts();
   return all
     .map((text) => text.trim())
-    .filter((text) => LABELS.some((label) => text.includes(label)))
-    .map((text) => LABELS.find((label) => text.includes(label)) as string);
+    .flatMap((text) => LABELS.find((label) => text.includes(label)) ?? []);
 }
 
 /** Three lines added through the form, in order, on the page the shop's checklist opens at. */

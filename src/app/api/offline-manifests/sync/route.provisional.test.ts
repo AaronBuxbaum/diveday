@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { mustExist } from "@/lib/platform/must-exist";
 import "@/test/harness";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -106,8 +107,7 @@ it("issues a signed snapshot witness for a represented seat", async () => {
   const saved = (await buildOfflineManifestCopies(db, shop, staffPersonId, [trip.id])).payloads[0];
   if (!saved?.snapshotId) throw new Error("snapshot missing");
   expect(saved).toHaveProperty("rollCallWitnesses");
-  const witnesses = (saved as typeof saved & { rollCallWitnesses: Record<string, string> })
-    .rollCallWitnesses;
+  const witnesses = mustExist(saved.rollCallWitnesses, "the copy's witnesses");
   const token = witnesses[`seat:${booking.id}:after_dive_1`];
   expect(
     verifyRollCallWitness(token, {

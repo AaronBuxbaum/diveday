@@ -113,8 +113,17 @@ it("includes all yearly figures and links the lists that have entries", () => {
     month({
       boatsBack: 1,
       rollCallsClosed: 2,
-      openRollCalls: [{}] as SafetyMonth["openRollCalls"],
-      noCrewDepartures: [{}] as SafetyMonth["noCrewDepartures"],
+      openRollCalls: [
+        {
+          tripId: "t1",
+          title: "Reef",
+          startsAt: new Date("2026-09-01T12:00:00Z"),
+          closure: "open",
+        },
+      ],
+      noCrewDepartures: [
+        { tripId: "t2", title: "Wreck", startsAt: new Date("2026-09-02T12:00:00Z") },
+      ],
     }),
   );
   expect(figures.map((figure) => figure.key)).toEqual([

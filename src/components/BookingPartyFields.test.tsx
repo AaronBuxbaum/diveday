@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SMS_CONSENT_ONCE_FILLED } from "@/components/SmsConsentNote";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
@@ -12,6 +13,7 @@ import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support"
 import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { renderDiver } from "@/test/intl";
+import { instance } from "@/test/narrow";
 import { BookingPartyFields } from "./BookingPartyFields";
 
 const getTrustedServerTime = vi.fn(async () => nowDate().getTime());
@@ -73,7 +75,7 @@ describe("BookingPartyFields", () => {
     expect(boxes.map((box) => box.getAttribute("name"))).toEqual(["minor-0", "minor-1"]);
     expect(screen.queryByText("A parent or guardian signs the waiver too.")).toBeNull();
 
-    fireEvent.click(boxes[1] as HTMLElement);
+    fireEvent.click(instance(boxes[1], HTMLElement));
     expect(boxes[1]).toBeChecked();
     expect(boxes[0]).not.toBeChecked();
     expect(screen.getByText("A parent or guardian signs the waiver too.")).toBeInTheDocument();
@@ -82,7 +84,10 @@ describe("BookingPartyFields", () => {
   it("asks 'Under 18' last in each diver's block, after the email box", () => {
     renderDiver(<BookingPartyFields maxPartySize={2} />);
     fireEvent.click(screen.getByRole("radio", { name: "2 people" }));
-    const under18 = screen.getAllByRole("checkbox", { name: /^Under 18/ })[1] as HTMLElement;
+    const under18 = instance(
+      screen.getAllByRole("checkbox", { name: /^Under 18/ })[1],
+      HTMLElement,
+    );
     const leadEmail = screen.getByRole("checkbox", { name: /use the main contact’s email/i });
     expect(
       leadEmail.compareDocumentPosition(under18) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -495,6 +500,37 @@ describe("the age beside Under 18 (issue #4897)", () => {
     typeAge("8");
     expect(screen.getByText(/The shop will be in touch/)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /^age/i })).toBeValid();
+  });
+
+  it("keeps a kind of seat chosen before the page was ready", async () => {
+    const onTypesChange = vi.fn();
+    const form = (
+      <DiverIntlProvider
+        locale="en-US"
+        timeZone="America/New_York"
+        namespaces={["party", "participants"]}
+      >
+        <BookingPartyFields
+          maxPartySize={1}
+          onTypesChange={onTypesChange}
+          participantChoices={[
+            { type: "diver", label: "Diving" },
+            { type: "snorkeler", label: "Snorkeling" },
+          ]}
+        />
+      </DiverIntlProvider>
+    );
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(form);
+    const joiningAs = () => screen.getByRole("combobox", { name: /joining as/i });
+    fireEvent.change(joiningAs(), { target: { value: "snorkeler" } });
+    const root = await act(async () => hydrateRoot(container, form));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Pat" } });
+    expect(joiningAs()).toHaveValue("snorkeler");
+    expect(onTypesChange).toHaveBeenLastCalledWith(["snorkeler"]);
+    await act(async () => root.unmount());
+    container.remove();
   });
 
   describe("by kind of seat", () => {

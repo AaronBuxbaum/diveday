@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { moveSeatRefusalFor } from "./move-seat-refusal";
+import { entry } from "./roster.test-support";
 import type { SeatMove } from "./roster-model";
-import { entry } from "./roster-test-fixtures";
 
 const bookingId = "11111111-1111-4111-8111-111111111111";
 const seat = entry(bookingId, "Guest");

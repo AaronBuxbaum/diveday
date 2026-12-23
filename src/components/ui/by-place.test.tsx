@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { anElement } from "@/test/element-of";
 import { byPlace, placeholders } from "./by-place";
 
 describe("byPlace", () => {
@@ -21,7 +22,7 @@ describe("byPlace", () => {
 
   it("keys every item, so React warns about none", () => {
     const nodes = byPlace(["a", "b"], (item) => <i>{item}</i>);
-    expect(nodes.map((node) => (node as { key: string }).key)).toEqual(["0", "1"]);
+    expect(nodes.map((node) => anElement(node).key)).toEqual(["0", "1"]);
   });
 });
 

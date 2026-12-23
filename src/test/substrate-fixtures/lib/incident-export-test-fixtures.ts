@@ -2,10 +2,12 @@ import type { Certification, WaiverRecord } from "@/db/schema/index";
 import type { ManifestCrewMember, TripManifest } from "@/lib/boarding/manifest-types";
 import { buildTripManifest, rollCallCheckpoints } from "@/lib/boarding/manifests";
 import type { IncidentExportInput } from "@/lib/safety/incident-export";
+import { aCertification } from "@/test/cards";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
+import { aWaiverRecord } from "@/test/waiver-record";
 
 /** A manifest crew member with no emergency contact on file — the ordinary state. */
 export const manifestCrew = (
@@ -64,7 +66,7 @@ export function manifestsFor(
 }
 
 export function completedWaiver(overrides: Partial<WaiverRecord> = {}): WaiverRecord {
-  return {
+  return aWaiverRecord({
     status: "completed",
     templateTitle: "Diving Release",
     templateVersion: 3,
@@ -76,14 +78,14 @@ export function completedWaiver(overrides: Partial<WaiverRecord> = {}): WaiverRe
     medicalAnswers: {
       questionnaireId: "rstc",
       questionnaireVersion: 1,
-      responses: { heartCondition: "MEDICAL-ANSWER-NEVER-EXPORTED" },
+      responses: { "MEDICAL-ANSWER-NEVER-EXPORTED": true },
     },
     ...overrides,
-  } as WaiverRecord;
+  });
 }
 
 export function verifiedCard(overrides: Partial<Certification> = {}): Certification {
-  return {
+  return aCertification({
     agency: "padi",
     level: "advanced_open_water",
     identifier: "AB-1234",
@@ -91,7 +93,7 @@ export function verifiedCard(overrides: Partial<Certification> = {}): Certificat
     reviewedAt: new Date("2026-07-20T09:00:00.000Z"),
     importedAt: null,
     ...overrides,
-  } as Certification;
+  });
 }
 
 export function baseInput(overrides: Partial<IncidentExportInput> = {}): IncidentExportInput {

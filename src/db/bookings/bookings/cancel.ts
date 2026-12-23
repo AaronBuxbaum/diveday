@@ -5,6 +5,7 @@ import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { leadMayActForParty } from "@/db/bookings/held-party";
 import { lockSeat, lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
@@ -280,6 +281,7 @@ export async function selfCancelBooking(
           tripId: bookings.tripId,
           personId: bookings.personId,
           partyLeadBookingId: bookings.partyLeadBookingId,
+          identityUnconfirmedAt: bookings.identityUnconfirmedAt,
         })
         .from(bookings)
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId))),
@@ -339,7 +341,13 @@ export async function selfCancelBooking(
       personId: row.personId,
     });
     // Only a lead has party seats: a member's own cancel never reaches another seat.
-    if (!input.withUnclaimedParty || row.partyLeadBookingId !== null) return { ok: true };
+    if (
+      !input.withUnclaimedParty ||
+      row.partyLeadBookingId !== null ||
+      row.identityUnconfirmedAt !== null
+    ) {
+      return { ok: true };
+    }
     const party = await cancelUnclaimedPartySeats(tx, {
       shopId: input.shopId,
       leadBookingId: input.bookingId,
@@ -396,7 +404,7 @@ export function partySeatGoesWithLead(seat: {
  * How many party seats a lead's cancel would take with it, and how many it
  * would leave booked, read without changing anything. Zero and zero for a
  * booking that is not a lead (a member's own cancel never reaches another
- * seat) or that has no party. The same selection as
+ * seat), whose identity is held, or that has no party. The same selection as
  * `cancelUnclaimedPartySeats`: this shop, this lead, the lead's own departure,
  * not already canceled.
  */
@@ -407,7 +415,7 @@ export async function previewPartyCancel(
   const [lead] = await db
     .select({ tripId: bookings.tripId, partyLeadBookingId: bookings.partyLeadBookingId })
     .from(bookings)
-    .where(and(eq(bookings.id, input.leadBookingId), eq(bookings.shopId, input.shopId)))
+    .where(leadMayActForParty(input.shopId, input.leadBookingId))
     .limit(1);
   if (!lead || lead.partyLeadBookingId !== null) return { goes: 0, stays: 0 };
   const seats = await db

@@ -1,21 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
+import type { GearSource } from "@/features/gear/gear-source";
 import type { DiverMessageKey } from "@/i18n/messages";
-import {
-  type offeredRentableItems,
-  type RentableItemKind,
-  type SuitChoice,
-  suitFlags,
-} from "@/lib/gear/rentals";
-
-/**
- * **The first question of the gear step: is the diver bringing their own gear?** The default stays
- * "I need everything", which is right for a diver who needs gear.
- */
-export type GearSource = "own" | "some" | "everything";
 
 const GEAR_SOURCES: readonly GearSource[] = ["own", "some", "everything"];
 
@@ -51,48 +39,4 @@ export function GearSourceChoice({
       </div>
     </ChoiceFieldset>
   );
-}
-
-/** Which answer the ticks and the suit amount to, and what each answer sets. */
-export function useGearSource({
-  ticked,
-  fee,
-  suitOptions,
-  storedSuit,
-  tickedKinds,
-  suit,
-}: {
-  ticked: ReturnType<typeof offeredRentableItems>;
-  fee: ReadonlySet<RentableItemKind>;
-  suitOptions: readonly SuitChoice[];
-  storedSuit: SuitChoice;
-  tickedKinds: ReadonlySet<RentableItemKind>;
-  suit: SuitChoice;
-}) {
-  const everythingKinds = new Set(
-    ticked.filter((item) => item.defaultRented && !fee.has(item.kind)).map((item) => item.kind),
-  );
-  const ownSuit: SuitChoice = suitOptions.includes("own_wetsuit") ? "own_wetsuit" : storedSuit;
-  const rentedSuit: SuitChoice =
-    suitOptions.find((choice) => choice === "rents_wetsuit" || choice === "rents_drysuit") ??
-    storedSuit;
-  const sourceOf = (kinds: ReadonlySet<RentableItemKind>, chosenSuit: SuitChoice): GearSource => {
-    const suitRents = suitFlags(chosenSuit).rentsWetsuit || suitFlags(chosenSuit).rentsDrysuit;
-    if (kinds.size === 0 && !suitRents) return "own";
-    const allTicked = [...everythingKinds].every((kind) => kinds.has(kind));
-    return allTicked && (suitRents || suitOptions.length === 0) ? "everything" : "some";
-  };
-  const [source, setSource] = useState<GearSource>(() => sourceOf(tickedKinds, suit));
-  return {
-    source,
-    setSource,
-    sourceOf,
-    /** The ticks and suit an answer sets, or null for "Some of it". */
-    apply: (answer: GearSource) =>
-      answer === "own"
-        ? { kinds: new Set<RentableItemKind>(), suit: ownSuit }
-        : answer === "everything"
-          ? { kinds: new Set<RentableItemKind>(everythingKinds), suit: rentedSuit }
-          : null,
-  };
 }

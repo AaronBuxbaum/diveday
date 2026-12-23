@@ -3,10 +3,14 @@ import { describe, expect, it } from "vitest";
 import "@/test/fake-next-server";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
+import { LiveDeck } from "@/features/boarding/manifest-deck/LiveDeck";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { drawnOf, elementOf, onlyDrawn } from "@/test/element-of";
+import { elementsOf } from "@/test/server-tree";
 import { redirectedTo } from "@/test/staff-session";
 import { TripPacket } from "../_components/packet/TripPacket";
 import { BoatTabPaper } from "./_components/BoatTabPaper";
@@ -15,14 +19,7 @@ import { DeckCountPanel } from "./_components/DeckCount";
 import { DeckRollCall } from "./_components/DeckRollCall";
 import { DockDesk } from "./_components/DockDesk";
 import { ManifestPaper } from "./_components/ManifestPaper";
-import {
-  type Context,
-  type Element,
-  elementsOf,
-  expand,
-  manifestPage,
-  ownerSurface,
-} from "./page.test-support";
+import { type Context, expand, manifestPage, ownerSurface } from "./page.test-support";
 
 const ctx = fileScopedShopContext();
 
@@ -60,15 +57,6 @@ async function holdSeat(ctx: Context, bookingId: string, bookedAs: string) {
 
 const PAPER = new Set<unknown>([BoatTabPaper, ManifestPaper]);
 
-type Seat = {
-  bookingId: string;
-  fullName: string;
-  email: string | null;
-  emergencyContactName: string | null;
-  emergencyContactPhone: string | null;
-  identityWithheld?: boolean;
-};
-
 async function packetPaper(tripId: string) {
   const surface = await ownerSurface(ctx);
   const sheets = await TripPacket({
@@ -81,12 +69,6 @@ async function packetPaper(tripId: string) {
   });
   if (!sheets) throw new Error("the packet found no departure");
   return expand(sheets(null), PAPER);
-}
-
-function one(tree: unknown, type: unknown): Element {
-  const found = elementsOf(tree, type);
-  expect(found).toHaveLength(1);
-  return found[0] as Element;
 }
 
 async function heldSeatOn(tripId: string) {
@@ -107,17 +89,15 @@ describe("the dock desk's seat list", () => {
     const tripId = await crewedTripDaysAway(ctx);
     const held = await heldSeatOn(tripId);
     const page = await manifestPage(ctx, tripId);
-    const desks = elementsOf(expand(page, PAPER), DockDesk);
+    const desks = drawnOf(expand(page, PAPER), DockDesk);
     expect(desks.map((desk) => desk.props.paper === true)).toEqual([true, false]);
-    const packet = one(await packetPaper(tripId), DockDesk);
+    const packet = onlyDrawn(await packetPaper(tripId), DockDesk);
     expect(packet.props.paper).toBe(true);
 
-    const view = one(page, DeckRollCall).props.view as {
-      departureManifest: { divers: Seat[] };
-    };
+    const { view } = onlyDrawn(page, DeckRollCall).props;
     const raw = view.departureManifest.divers.filter((seat) => seat.bookingId === held.bookingId);
     expect(raw).toHaveLength(1);
-    const matched = raw[0] as Seat;
+    const matched = firstRow(raw, "the held seat");
     expect(matched.identityWithheld).not.toBe(true);
     const particulars = [
       matched.email,
@@ -127,7 +107,7 @@ describe("the dock desk's seat list", () => {
     expect(particulars.length).toBeGreaterThan(0);
 
     for (const desk of [...desks, packet]) {
-      const seats = desk.props.seats as Seat[];
+      const { seats } = desk.props;
       expect(seats.map((seat) => seat.bookingId).sort()).toEqual(
         view.departureManifest.divers.map((seat) => seat.bookingId).sort(),
       );
@@ -142,9 +122,9 @@ describe("the dock desk's seat list", () => {
       });
       const shown = JSON.stringify(mine[0]);
       for (const value of particulars) expect(shown).not.toContain(value);
-      for (const seat of seats) {
-        expect(withholdHeldSeatParticulars(seat as never)).toEqual(seat);
-      }
+      expect(seats).toEqual(
+        view.departureManifest.divers.map((seat) => withholdHeldSeatParticulars(seat)),
+      );
     }
   });
 });
@@ -163,12 +143,9 @@ describe("a stale checkpoint in the URL", () => {
   });
 });
 
-function liveDeckOf(deck: Element) {
-  const drawn = DeckRollCall(deck.props as Parameters<typeof DeckRollCall>[0]) as Element;
-  const live = drawn.props.live as { closed: boolean; people: Record<string, unknown> };
-  const { manifest } = deck.props.view as {
-    manifest: { divers: { bookingId: string }[]; crew: { id: string }[] };
-  };
+function liveDeckOf(deck: ReturnType<typeof onlyDrawn<Parameters<typeof DeckRollCall>[0]>>) {
+  const { live } = elementOf(DeckRollCall(deck.props), LiveDeck).props;
+  const { manifest } = deck.props.view;
   return {
     closed: live.closed,
     people: Object.keys(live.people).sort(),
@@ -182,8 +159,8 @@ function liveDeckOf(deck: Element) {
 async function rollCallFaces(tripId: string) {
   const page = await manifestPage(ctx, tripId);
   const screen = expand(page, PAPER);
-  const deck = one(page, DeckRollCall);
-  const view = deck.props.view as { cancelled: unknown };
+  const deck = onlyDrawn(page, DeckRollCall);
+  const { view } = deck.props;
   const packet = await packetPaper(tripId);
   return {
     viewCancelled: view.cancelled,

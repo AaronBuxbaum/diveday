@@ -271,7 +271,7 @@ describe("laterCheckpointMissing (issue #4067)", () => {
       fullName,
       rollCall: { state: "not_boarded" as const },
     })),
-    crew: [] as { id: string; fullName: string }[],
+    crew: [],
   });
 
   it("names who is not back aboard at a later count the printed sheet predates", () => {
@@ -305,7 +305,7 @@ describe("laterCheckpointMissing (issue #4067)", () => {
     ) => ({
       ...at(cp, counts),
       divers,
-      crew: [] as { id: string; fullName: string }[],
+      crew: [],
     });
     // After dive 3 is half counted: Meera tapped aboard, Theo not marked yet.
     const half = [

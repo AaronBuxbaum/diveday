@@ -60,10 +60,10 @@ export const GET = staffCallbackRoute({
         },
       });
     } catch (error) {
-      const code = error instanceof Error ? error.message : "failed";
+      const reason = error instanceof Error ? error.message : "failed";
       return land(
-        code === "encryption_key_unset" || code === "encryption_key_invalid"
-          ? code.replaceAll("_", "-")
+        reason === "encryption_key_unset" || reason === "encryption_key_invalid"
+          ? reason.replaceAll("_", "-")
           : "failed",
       );
     }

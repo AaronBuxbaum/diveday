@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { BulkOffer, type BulkOfferBatch } from "./BulkOffer";
 import { offerSeatCopy } from "./offer-seat-copy";
 import "@/test/client-navigation";
@@ -82,7 +84,7 @@ describe("BulkOffer", () => {
     expect(held.hold).not.toHaveBeenCalled();
     await send("Send 2 offers");
     expect(held.hold).toHaveBeenCalledTimes(1);
-    const sent = held.hold.mock.calls[0]?.[0] as FormData;
+    const sent = instance(held.hold.mock.calls[0]?.[0], FormData);
     expect(sent.get("holdKind")).toBe("seat_offer");
     expect(sent.get("tripId")).toBe("trip-1");
     expect(sent.getAll("interestId")).toEqual(["a", "b"]);
@@ -134,7 +136,7 @@ describe("BulkOffer", () => {
     expect(screen.getByText(first.names)).toBeVisible();
     expect(screen.queryByText(second.names)).toBeNull();
     await send("Send 2 offers");
-    const sent = held.hold.mock.calls[0]?.[0] as FormData;
+    const sent = instance(held.hold.mock.calls[0]?.[0], FormData);
     expect(sent.getAll("interestId")).toEqual(["a", "b"]);
     // Spent, the next batch is one deliberate press away, named before it is sent.
     fireEvent.click(screen.getByRole("button", { name: "Offer the next in line" }));

@@ -246,7 +246,7 @@ describe("an Undo is an endpoint, so every field of it is refused when it is wro
     ],
   ])("refuses an offer with %s as no such page", async (_label, fields) => {
     await context();
-    await expect(undoAction(form(fields as Record<string, string>))).rejects.toThrow("NOT_FOUND");
+    await expect(undoAction(form(fields))).rejects.toThrow("NOT_FOUND");
   });
 
   it("refuses to restore a removed diver for a role the removal itself refuses", async () => {

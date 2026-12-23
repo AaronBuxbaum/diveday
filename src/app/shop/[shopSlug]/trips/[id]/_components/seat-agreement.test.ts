@@ -9,7 +9,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import { aRosterEntry } from "@/test/roster";
 import { groupRoster, waiverControls } from "./roster-model";
-import type { ReadinessByBooking, RosterEntry, WaiverByBooking } from "./types";
+import type { RosterEntry } from "./types";
 
 /**
  * **The record, the seat ladder and the recap agree on every seat**. For every combination of what
@@ -94,8 +94,8 @@ describe("record, seat ladder and recap agree", () => {
       // The record reads the roster alone: readiness and waivers are the open departure's.
       rows: {
         roster: [seat(id, c.noShow)],
-        readinessByBooking: new Map() as ReadinessByBooking,
-        waiverByBooking: new Map() as WaiverByBooking,
+        readinessByBooking: new Map(),
+        waiverByBooking: new Map(),
       },
       requiresPayment: true,
       arrival: undefined,

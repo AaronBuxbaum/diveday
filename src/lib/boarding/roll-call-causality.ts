@@ -74,7 +74,6 @@ export type RollCallProjection = {
   frontier: string[];
   orderingUnknown: boolean;
   /** A conflict cannot close a checkpoint even when its risk status is aboard. */
-  accountedFor: boolean;
 };
 
 function causalEvidenceFrontier(
@@ -179,11 +178,6 @@ export function foldRollCallEvidence(
     conflict,
     frontier: frontier.map((item) => item.id).sort(),
     orderingUnknown: conflict && frontier.some((item) => item.observed === undefined),
-    accountedFor:
-      !conflict &&
-      status !== null &&
-      status !== "cleared" &&
-      (checkpoint === "departure" || status === "boarded"),
   };
 }
 
@@ -232,14 +226,14 @@ export function offlineRollCallReplayOrder<T extends QueuedRollCallEvent>(
   const ordered: T[] = [];
   while (remaining.length) {
     const pendingIds = new Set(
-      remaining.map((event) => clientRollCallEvidenceId(event.clientEventId)),
+      remaining.map((queued) => clientRollCallEvidenceId(queued.clientEventId)),
     );
     const index = remaining.findIndex(
-      (event) => !queuedRollCallDependencies(event).some((id) => pendingIds.has(id.toLowerCase())),
+      (candidate) =>
+        !queuedRollCallDependencies(candidate).some((id) => pendingIds.has(id.toLowerCase())),
     );
     if (index < 0) break;
-    const [event] = remaining.splice(index, 1);
-    if (event) ordered.push(event);
+    ordered.push(...remaining.splice(index, 1));
   }
   return { ordered, unordered: remaining };
 }

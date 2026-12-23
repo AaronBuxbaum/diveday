@@ -12,6 +12,7 @@ import {
   type NotificationDelivery,
   type NotificationProvider,
   type NotificationSender,
+  notificationKindPolicy,
   notificationProviderSignal,
   notificationTripTitle,
   notify,
@@ -22,7 +23,7 @@ import { nextDailyTickAtOrAfter } from "@/lib/time/cron-schedule";
 import { meetingPointForMessage, meetingPointOfRows } from "@/lib/trips/meeting-point";
 import { hasSailed } from "@/lib/trips/trips";
 import { recordIndependentWaiverDelivery, recordNotificationDelivery } from "./delivery";
-import { rearmLostFlySafePayload, SENT_ONLY_BEFORE_DEPARTURE } from "./drain-checks";
+import { rearmLostFlySafePayload } from "./drain-checks";
 import { UNREADABLE_RETRY_MAX_ATTEMPTS } from "./drainable";
 import {
   logSendAbandoned,
@@ -85,7 +86,7 @@ export async function dispatchQueuedRetry(
           }
           // A message about the run-up that waited for a retry is moot once the
           // boat has left: "see you Saturday" on Sunday is noise (notifications-02).
-          if (SENT_ONLY_BEFORE_DEPARTURE.has(notification.kind)) {
+          if (notificationKindPolicy(notification).onlyBeforeDeparture) {
             const tripId = claimed.recipientTripId;
             const [current] = tripId
               ? await tx

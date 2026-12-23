@@ -1,17 +1,18 @@
 import { sql } from "drizzle-orm";
+import { instance, text } from "@/test/narrow";
 import type { HandFill, Perspective } from "./plan";
 
 const at = (key: string) => `waivers/waiver-records.ts:${key}`;
 
 const valuesOf = ({ values }: Perspective) => ({
-  now: values.now as Date,
-  personId: values.personId as string,
-  templateId: values.templateId as string,
+  now: instance(values.now, Date),
+  personId: text(values.personId),
+  templateId: text(values.templateId),
 });
 
 const recordOf = (perspective: Perspective) => ({
   shopId: perspective.shop.id,
-  waiverRecordId: perspective.values.waiverRecordId as string,
+  waiverRecordId: text(perspective.values.waiverRecordId),
 });
 
 const templateCopy = (perspective: Perspective) => ({

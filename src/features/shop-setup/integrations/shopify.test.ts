@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   buildShopifyCatalog,
   normalizeShopifyDomain,
   shopifyAuthorizationUrl,
   shopifyProductSetVariables,
 } from "./shopify";
+
+const productSet = z.object({
+  variants: z.array(z.object({ price: z.number() })),
+  descriptionHtml: z.string(),
+});
 
 describe("Shopify integration", () => {
   it("accepts only canonical myshopify domains", () => {
@@ -56,13 +62,8 @@ describe("Shopify integration", () => {
       "gid://shopify/Product/1",
     );
     expect(variables.identifier).toEqual({ id: "gid://shopify/Product/1" });
-    expect(
-      (variables.productSet as { variants: Array<{ price: number }>; descriptionHtml: string })
-        .variants[0]?.price,
-    ).toBe(5000);
-    expect((variables.productSet as { descriptionHtml: string }).descriptionHtml).toContain(
-      "&lt;unsafe&gt;",
-    );
+    expect(productSet.parse(variables.productSet).variants[0]?.price).toBe(5000);
+    expect(productSet.parse(variables.productSet).descriptionHtml).toContain("&lt;unsafe&gt;");
   });
 
   it("escapes ampersands, brackets, quotes and apostrophes inside the paragraph", () => {
@@ -77,7 +78,7 @@ describe("Shopify integration", () => {
       "usd",
       null,
     );
-    expect((variables.productSet as { descriptionHtml: string }).descriptionHtml).toBe(
+    expect(productSet.parse(variables.productSet).descriptionHtml).toBe(
       "<p>Fish &amp; &quot;chips&quot; &lt;b&gt;it&#39;s&lt;/b&gt;</p>",
     );
   });

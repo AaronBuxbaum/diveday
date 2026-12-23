@@ -17,13 +17,14 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
 
 // Wrappers that call the real function until a test queues a fault, so the
 // best-effort catch blocks of `seatConsequences` run against a real seat.
-const { mailFaults } = vi.hoisted(() => ({
-  mailFaults: {
-    confirmation: [] as unknown[],
-    waiverOnJoin: [] as unknown[],
-    courseSeat: [] as unknown[],
-  },
-}));
+const { mailFaults } = vi.hoisted(() => {
+  const mailFaults: Record<"confirmation" | "waiverOnJoin" | "courseSeat", unknown[]> = {
+    confirmation: [],
+    waiverOnJoin: [],
+    courseSeat: [],
+  };
+  return { mailFaults };
+});
 vi.mock("./notifications", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./notifications")>();
   return {

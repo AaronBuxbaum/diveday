@@ -6,6 +6,7 @@
  */
 import { staffPassengerCount } from "../src/i18n/participant-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   manifestRow,
@@ -158,8 +159,7 @@ for (const scheme of ["light", "dark"] as const) {
           request,
         }) => {
           const seeded = await seedFacts(request, ["troublePanels", "mixedBoat"]);
-          const { mixedBoat } = seeded as { mixedBoat?: { tripId: string } };
-          if (!mixedBoat) throw new Error("the fact found no departure to mix");
+          const mixedBoat = factValue(seeded, "mixedBoat");
 
           const copy = staffTranslator(SPANISH);
           await page.goto(`/shop/blue-mantis/trips/${mixedBoat.tripId}/log`);

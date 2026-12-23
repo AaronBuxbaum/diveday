@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useSupersededRound } from "./use-superseded-round";
 
-function tab({ slug = "blue-mantis" as string | null, round = 4 as number | null } = {}) {
+function tab({ slug = "blue-mantis", round = 4 }: { slug?: string | null; round?: number } = {}) {
   const spies = { invalidateTenantLookup: vi.fn(), verifyAgain: vi.fn() };
   const { result } = renderHook(() =>
     useSupersededRound({

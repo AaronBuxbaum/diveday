@@ -46,7 +46,7 @@ export const saveCertificationFromReady = defineTokenAction({
       // form: a bearer of this token can only ever file a card against its own
       // booking's diver.
       shopId: ctx.data.shop.id,
-      personId: ctx.data.person.id,
+      personId: ctx.personId,
       agency: parsed.data.agency,
       level: parsed.data.level,
       identifier: parsed.data.identifier,
@@ -81,7 +81,7 @@ export const showCertificationAtCheckInFromReady = defineTokenAction({
     const outcome = await ctx.db.transaction((tx) =>
       recordSelfDeclaredCards(tx, {
         shopId: ctx.data.shop.id,
-        personId: ctx.data.person.id,
+        personId: ctx.personId,
         agency: parsed.data.agency,
         level: parsed.data.level,
       }),
@@ -121,7 +121,7 @@ export const saveSpecialtyFromReady = defineTokenAction({
     const created = await createSpecialtyCertification(ctx.db, {
       // Shop and person come from the verified capability, never the form.
       shopId: ctx.data.shop.id,
-      personId: ctx.data.person.id,
+      personId: ctx.personId,
       agency: parsed.data.agency,
       specialty: parsed.data.specialty,
       identifier: parsed.data.identifier,
@@ -154,7 +154,7 @@ export const saveNitroxCertificationFromReady = defineTokenAction({
 
     const created = await createNitroxCertification(ctx.db, {
       shopId: ctx.data.shop.id,
-      personId: ctx.data.person.id,
+      personId: ctx.personId,
       agency: parsed.data.agency,
       identifier: parsed.data.identifier,
       selfDeclaredAt: nowDate(),
@@ -194,7 +194,7 @@ export const declareNoCertificationFromReady = defineTokenAction({
       recordSelfDeclaredCards(tx, {
         // Shop and person from the verified capability, never the form.
         shopId: ctx.data.shop.id,
-        personId: ctx.data.person.id,
+        personId: ctx.personId,
         noCertification: true,
       }),
     );

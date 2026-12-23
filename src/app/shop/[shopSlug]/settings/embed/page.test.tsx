@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shops } from "@/db/schema";
@@ -14,6 +13,7 @@ const ctx = fileScopedShopContext();
 // `requestLocale` reads `next/headers`' `headers()`, which only resolves inside a real Next request
 // scope — absent here since the page is invoked directly.
 
+import { drawnOf } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
 import { EmbedGenerator } from "./EmbedGenerator";
 import EmbedSettingsPage from "./page";
@@ -33,24 +33,6 @@ async function seededContext() {
  * `EmbedSettingsPage` builds (the raw `snippet` string) without going through
  * HTML serialization, which would otherwise entity-escape the `&` separators
  * in the UTM query string and make substring assertions fragile. */
-function findElements<P>(
-  node: unknown,
-  component: unknown,
-  found: ReactElement<P>[] = [],
-): ReactElement<P>[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) findElements(child, component, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as ReactElement<P & { children?: unknown }>;
-    if (element.type === component) found.push(element as unknown as ReactElement<P>);
-    findElements(element.props?.children, component, found);
-  }
-  return found;
-}
-
 describe("EmbedSettingsPage", () => {
   it("hands the generator the origin, the shop, its departures and its kinds", async () => {
     const { shop, personId } = await seededContext();
@@ -59,12 +41,7 @@ describe("EmbedSettingsPage", () => {
     process.env.APP_HOST = "http://localhost:3000";
     try {
       const element = await EmbedSettingsPage({ params: Promise.resolve({ shopSlug: shop.slug }) });
-      const [generator] = findElements<{
-        origin: string;
-        shopSlug: string;
-        kinds: readonly string[];
-        trips: { id: string; label: string }[];
-      }>(element, EmbedGenerator);
+      const [generator] = drawnOf(element, EmbedGenerator);
       expect(generator).toBeDefined();
       expect(generator?.props.origin).toBe("http://localhost:3000");
       expect(generator?.props.shopSlug).toBe(shop.slug);
@@ -88,7 +65,7 @@ describe("EmbedSettingsPage", () => {
     process.env.APP_HOST = "http://localhost:3000";
     try {
       const element = await EmbedSettingsPage({ params: Promise.resolve({ shopSlug: shop.slug }) });
-      const [generator] = findElements<{ kinds: readonly string[] }>(element, EmbedGenerator);
+      const [generator] = drawnOf(element, EmbedGenerator);
       expect(generator?.props.kinds).not.toContain("partner");
       expect(generator?.props.kinds).toContain("calendar");
     } finally {

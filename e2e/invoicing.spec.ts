@@ -304,7 +304,8 @@ test.describe("as owner", () => {
     await page
       .locator("form", { has: page.locator('input[name="description-19"]') })
       .evaluate((form) => {
-        (form as HTMLFormElement).noValidate = true;
+        if (!(form instanceof HTMLFormElement)) throw new Error("not a form");
+        form.noValidate = true;
       });
     const invalidLanding = page.waitForURL(/notice=invalid/);
     await page.getByRole("button", { name: staffCopy("orders.new.submit") }).click();
@@ -374,9 +375,17 @@ test.describe("as owner", () => {
       (url) => url.searchParams.get("bookingId") === targetB.searchParams.get("bookingId"),
     );
     await page.evaluate((url) => {
-      const router = (window as unknown as { next?: { router?: { push: (url: string) => void } } })
-        .next?.router;
-      if (!router) throw new Error("installed Next App Router debugger facade unavailable");
+      const facade: unknown = Reflect.get(window, "next");
+      const router =
+        typeof facade === "object" && facade && "router" in facade ? facade.router : undefined;
+      if (
+        typeof router !== "object" ||
+        !router ||
+        !("push" in router) ||
+        typeof router.push !== "function"
+      ) {
+        throw new Error("installed Next App Router debugger facade unavailable");
+      }
       router.push(url);
     }, urls[1]);
     await navigated;

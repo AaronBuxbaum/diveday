@@ -14,6 +14,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { type OffsetPage, offsetPage, PAGE_SIZE } from "@/db/platform/paging";
+import { asBoolean, asText } from "@/db/platform/sql-values";
 import {
   bookings,
   courses,
@@ -114,12 +115,12 @@ const dateInterestColumns = {
   charterQuoteCents: interests.charterQuoteCents,
   charterQuoteCurrency: interests.charterQuoteCurrency,
   charterQuotedAt: interests.charterQuotedAt,
-  replyUnsettled: sql<boolean>`exists (
+  replyUnsettled: sql`exists (
     select 1 from ${interestReplies}
     where ${interestReplies.shopId} = ${interests.shopId}
       and ${interestReplies.interestId} = ${interests.id}
       and ${interestReplies.status} = 'pending'
-  )`,
+  )`.mapWith(asBoolean),
 };
 
 /** A date interest is only ever closed `booked`, `done` or `replied`; `unsubscribed` is an anytime interest's. */
@@ -165,7 +166,7 @@ async function withRosterLinks<T extends { personId: string | null; email: strin
   // One read for the page. Oldest first, so the first id kept per address is
   // the record the shop has used longest.
   const matches = await db
-    .select({ id: people.id, email: sql<string>`lower(${people.email})` })
+    .select({ id: people.id, email: sql`lower(${people.email})`.mapWith(asText) })
     .from(people)
     .where(
       and(

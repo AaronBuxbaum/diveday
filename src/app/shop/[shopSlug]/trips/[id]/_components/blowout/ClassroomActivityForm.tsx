@@ -46,8 +46,8 @@ export function ClassroomActivityForm({
               attempt.current = crypto.randomUUID();
               if (resetOnSuccess) form.reset();
             }
-          } catch (error) {
-            unstable_rethrow(error);
+          } catch (submitError) {
+            unstable_rethrow(submitError);
             // The request may have committed. Keep both draft and durable attempt for a safe retry.
             setError(retryLabel);
           }

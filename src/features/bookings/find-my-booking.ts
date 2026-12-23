@@ -80,7 +80,7 @@ export async function sendFindMyBookingLinks(
   }
 
   // Decide first, spend second; every mint re-checks under a row lock.
-  const candidates = [];
+  const candidates: typeof rows = [];
   for (const row of rows) {
     // A lead-typed address on a minor's seat cannot prove a guardian.
     if (seatAddressIsLeadTyped(row)) continue;
@@ -157,7 +157,7 @@ export async function sendFindMyBookingLinks(
           );
         },
       ).catch(() => null);
-      if (!result || result === null) continue;
+      if (!result) continue;
       // Best-effort trail line, never why a sent link looks unsent.
       if (result?.status === "sent") {
         await recordTripActivity(db, {

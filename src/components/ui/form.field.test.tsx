@@ -384,7 +384,7 @@ describe("StickyFormActions", () => {
     const rect = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function (this: HTMLElement) {
-        return { height: this.hasAttribute("data-sticky-actions") ? height : 0 } as DOMRect;
+        return new DOMRect(0, 0, 0, this.hasAttribute("data-sticky-actions") ? height : 0);
       });
     const root = document.documentElement;
     try {

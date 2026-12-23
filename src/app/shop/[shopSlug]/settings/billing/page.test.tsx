@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Badge } from "@/components/ui/badge";
 import { SectionCard } from "@/components/ui/card";
@@ -16,6 +15,7 @@ const ctx = fileScopedShopContext();
 // Same mocking shape as ../whatsapp/page.test.tsx: the page is invoked
 // directly, so the db handle, better-auth and request headers are stubbed.
 
+import { mustExist } from "@/lib/platform/must-exist";
 import { signInAsPerson } from "@/test/harness";
 import { openBillingPortalAction, startBillingCheckoutAction } from "./actions";
 import BillingSettingsPage from "./page";
@@ -52,7 +52,7 @@ async function render(
   const forms = findElements<{ action?: unknown }>(tree, "form");
   const lines = findElements<{ children?: unknown }>(tree, "p").map((p) => p.props.children);
   return {
-    card: card as ReactElement<{ description?: unknown; actions?: unknown }>,
+    card: mustExist(card, "the billing card"),
     forms,
     lines,
     tree,

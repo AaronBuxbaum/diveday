@@ -1,12 +1,13 @@
 import type { GearItemKind } from "@/lib/gear/gear";
 import { rentalFitCompleteness, SIZED_RENTAL_KINDS, toRentableKinds } from "@/lib/gear/rentals";
+import { everyMember } from "@/lib/platform/every-member";
 import type { PrepPiece, RentalFit, RentalItemKind, StatedSizeKind } from "./dive-prep";
 
 /**
  * Fixed packing order: core kit, then add-ons. Exhaustive by type: a missing
  * kind would sort first (`indexOf` is -1).
  */
-export const KIND_ORDER = [
+export const KIND_ORDER = everyMember<RentalItemKind>()([
   "bcd",
   "regulator",
   "wetsuit",
@@ -22,11 +23,7 @@ export const KIND_ORDER = [
   "smb",
   // Last: the only piece whose absence changes nothing in the water.
   "gopro",
-] as const satisfies readonly RentalItemKind[];
-
-type KindWithNoPackingPosition = Exclude<RentalItemKind, (typeof KIND_ORDER)[number]>;
-/** Add the kind to `KIND_ORDER` above; this line is what fails if you don't. */
-const _everyKindHasAPackingPosition: Record<KindWithNoPackingPosition, never> = {};
+]);
 
 /** Kit with no size to record, derived from `SIZED_RENTAL_KINDS` so the two lists cannot disagree. */
 const SIZED = new Set<string>(SIZED_RENTAL_KINDS);

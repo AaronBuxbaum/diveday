@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { invoicingProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { record } from "@/test/narrow";
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 
 /** The `stripe_api.request_threw` lines a case wrote, parsed. */
 function threwLines(spy: { mock: { calls: unknown[][] } }): Array<Record<string, unknown>> {
   return spy.mock.calls
-    .map((call) => JSON.parse(String(call[0])) as Record<string, unknown>)
+    .map((call) => record(JSON.parse(String(call[0]))))
     .filter((line) => line.event === "stripe_api.request_threw");
 }
 
-function providerWith(env: Record<string, string | undefined>, fetchImpl: unknown) {
-  return invoicingProviderFromEnvironment(env, fetchImpl as typeof fetch);
+function providerWith(env: Record<string, string | undefined>, fetchImpl: typeof fetch) {
+  return invoicingProviderFromEnvironment(env, fetchImpl);
 }
 
 const request = {

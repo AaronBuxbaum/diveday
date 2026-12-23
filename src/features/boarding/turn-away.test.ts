@@ -156,7 +156,7 @@ describe("turnBookingAway", () => {
       },
     ]);
     // Exactly three names on the line: no answer, no card detail rides along.
-    expect(Object.keys(trail[0]?.params as object).sort()).toEqual(["actor", "diver", "reason"]);
+    expect(Object.keys(trail[0]?.params).sort()).toEqual(["actor", "diver", "reason"]);
     // Not a check-in: the arrival trail is untouched. And no money moved.
     expect(
       await db

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { isValidElement, type ReactElement } from "react";
 import { ImportedHistoryTable } from "@/app/shop/[shopSlug]/orders/_components/ImportedHistoryTable";
 import { ImageFileInput } from "@/components/ImageFileInput";
 import { RemovablePhoto } from "@/components/RemovablePhoto";
@@ -20,6 +20,12 @@ import { ChoicePill, ChoiceRow } from "@/components/ui/form";
  * walk is three places for one to drift.
  */
 
+type Drawn = Record<string, unknown> & { children?: unknown };
+
+function isElementOf<P>(node: unknown, component: unknown): node is ReactElement<P> {
+  return isValidElement(node) && node.type === component;
+}
+
 /** Every element whose `type` matches `component`, in render order. */
 export function findElements<P>(
   node: unknown,
@@ -31,11 +37,8 @@ export function findElements<P>(
     for (const child of node) findElements(child, component, found);
     return found;
   }
-  if ("type" in node && "props" in node) {
-    const element = node as ReactElement<P & { children?: unknown }>;
-    if (element.type === component) found.push(element as unknown as ReactElement<P>);
-    findElements(element.props?.children, component, found);
-  }
+  if (isElementOf<P>(node, component)) found.push(node);
+  if (isValidElement<Drawn>(node)) findElements(node.props?.children, component, found);
   return found;
 }
 
@@ -46,8 +49,8 @@ export function hrefsIn(node: unknown, found: string[] = []): string[] {
     for (const child of node) hrefsIn(child, found);
     return found;
   }
-  if ("props" in node) {
-    const element = node as ReactElement<{ href?: unknown; children?: unknown }>;
+  if (isValidElement<Drawn>(node)) {
+    const element = node;
     if (typeof element.props?.href === "string") found.push(element.props.href);
     hrefsIn(element.props?.children, found);
   }
@@ -61,8 +64,8 @@ export function selectNamesIn(node: unknown, found: string[] = []): string[] {
     for (const child of node) selectNamesIn(child, found);
     return found;
   }
-  if ("type" in node && "props" in node) {
-    const element = node as ReactElement<{ name?: unknown; children?: unknown }>;
+  if (isValidElement<Drawn>(node)) {
+    const element = node;
     if (element.type === "select" && typeof element.props?.name === "string") {
       found.push(element.props.name);
     }
@@ -81,8 +84,8 @@ export function ariaLabelsIn(node: unknown, found: string[] = []): string[] {
     for (const child of node) ariaLabelsIn(child, found);
     return found;
   }
-  if ("props" in node) {
-    const element = node as ReactElement<{ "aria-label"?: unknown; children?: unknown }>;
+  if (isValidElement<Drawn>(node)) {
+    const element = node;
     const label = element.props?.["aria-label"];
     if (typeof label === "string") found.push(label);
     ariaLabelsIn(element.props?.children, found);
@@ -107,8 +110,8 @@ export function inputNamesIn(node: unknown, found: string[] = []): string[] {
     for (const child of node) inputNamesIn(child, found);
     return found;
   }
-  if ("type" in node && "props" in node) {
-    const element = node as ReactElement<{ name?: unknown; children?: unknown }>;
+  if (isValidElement<Drawn>(node)) {
+    const element = node;
     const rendersAnInput =
       element.type === "input" ||
       element.type === ChoiceRow ||
@@ -129,8 +132,8 @@ export function hiddenInputNamesIn(node: unknown, found: string[] = []): string[
     for (const child of node) hiddenInputNamesIn(child, found);
     return found;
   }
-  if ("type" in node && "props" in node) {
-    const element = node as ReactElement<{ type?: unknown; name?: unknown; children?: unknown }>;
+  if (isValidElement<Drawn>(node)) {
+    const element = node;
     if (
       element.type === "input" &&
       element.props?.type === "hidden" &&

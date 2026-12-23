@@ -22,6 +22,9 @@ const fileCtx = fileScopedShopContext();
 /** Stripe as the gift needs it: an invoice raised, and a refund accepted. */
 function fakeInvoicing(): InvoicingProvider {
   let counter = 0;
+  const unexpected = (call: string): never => {
+    throw new Error(`a gift must not reach Stripe's ${call}`);
+  };
   return {
     async createInvoice(request: CreateInvoiceRequest) {
       counter += 1;
@@ -43,7 +46,11 @@ function fakeInvoicing(): InvoicingProvider {
     async refundInvoice() {
       return { status: "refunded", refundId: "re_gift" };
     },
-  } as Partial<InvoicingProvider> as InvoicingProvider;
+    voidInvoice: () => unexpected("voidInvoice"),
+    markInvoicePaidOutOfBand: () => unexpected("markInvoicePaidOutOfBand"),
+    resendInvoice: () => unexpected("resendInvoice"),
+    retrieveInvoice: () => unexpected("retrieveInvoice"),
+  };
 }
 
 function invoiceIdOf(order: { stripeInvoiceId: string | null }): string {

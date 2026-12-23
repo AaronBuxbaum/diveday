@@ -12,7 +12,7 @@ import {
   refundBookingOnShopCancellation,
   shopCancellationPaymentStory,
 } from "@/db/money/refunds";
-import { queryAll } from "@/db/platform/query-helpers";
+import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
 import type { BlowoutCause, BlowoutMessageStatus } from "@/db/schema";
 import {
   bookings,
@@ -554,16 +554,18 @@ async function sendPendingBlowoutMessages(
               input.checkout,
             );
       // The diver's other active seats — never offer a boat they're already on.
-      const activeSeats = await db
-        .select({ tripId: bookings.tripId })
-        .from(bookings)
-        .where(
-          and(
-            eq(bookings.shopId, input.shopId),
-            eq(bookings.personId, row.diver.personId),
-            seatNotCancelled,
+      const activeSeats = await freshEachTurn(
+        db
+          .select({ tripId: bookings.tripId })
+          .from(bookings)
+          .where(
+            and(
+              eq(bookings.shopId, input.shopId),
+              eq(bookings.personId, row.diver.personId),
+              seatNotCancelled,
+            ),
           ),
-        );
+      );
       const [evidence, courseSeats] = await queryAll(db, [
         // The same rows the booking gate reads.
         () => readCertificationEvidence(db, input.shopId, row.diver.personId),

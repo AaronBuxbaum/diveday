@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { Map as LeafletMap } from "leaflet";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { aResizeObserver } from "@/test/browser-doubles";
 import SiteMap, { type MapPin } from "./SiteMap";
 
 afterEach(() => {
@@ -104,7 +106,7 @@ describe("SiteMap popup resize behavior", () => {
     // normal animation settle before checking its final position.
     allowAnimatedPan = true;
     dimensions.width = 391;
-    resizeCallbacks[0]?.([], {} as ResizeObserver);
+    resizeCallbacks[0]?.([], aResizeObserver());
     expect(panBy.mock.calls.at(-1)?.[1]?.animate).not.toBe(false);
     await waitFor(() => expect(popupRight()).toBeLessThanOrEqual(dimensions.width), {
       timeout: 500,

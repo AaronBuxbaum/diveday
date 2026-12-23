@@ -206,7 +206,6 @@ describe("reviewLastMinuteRecipients", () => {
 
     expect(review.total).toBe(5);
     expect(review.below).toBe(1);
-    expect(review.notSaid).toBe(2);
   });
 
   it("counts a stated 'I hold no card' as below the bar, and never as silence", () => {
@@ -219,7 +218,6 @@ describe("reviewLastMinuteRecipients", () => {
     // on — and lifted to the top of the capped preview like anyone else who
     // should give a staffer pause. Nothing here filters or reorders the mail.
     expect(review.below).toBe(1);
-    expect(review.notSaid).toBe(1);
     expect(review.shown[0]?.recipient.name).toBe("Dee");
     expect(review.shown[0]?.belowRequirement).toBe(true);
   });
@@ -230,7 +228,6 @@ describe("reviewLastMinuteRecipients", () => {
     // A departure that asks for nothing has nothing for anybody to be under —
     // the answer still renders on the row, and it is still not a refusal.
     expect(review.below).toBe(0);
-    expect(review.notSaid).toBe(0);
     expect(review.shown[0]?.belowRequirement).toBe(false);
   });
 
@@ -277,7 +274,6 @@ describe("reviewLastMinuteRecipients", () => {
     // no bar has nothing for a level to be under, and "0 below" would invite
     // the reader to imagine a bar that isn't there.
     expect(review.below).toBe(0);
-    expect(review.notSaid).toBe(1);
     expect(review.total).toBe(2);
   });
 
@@ -288,7 +284,6 @@ describe("reviewLastMinuteRecipients", () => {
     );
 
     expect(review.below).toBe(0);
-    expect(review.notSaid).toBe(0);
     expect(review.hidden).toBe(0);
   });
 

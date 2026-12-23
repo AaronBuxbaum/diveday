@@ -403,7 +403,7 @@ describe("today's work queue (in-memory PGlite)", () => {
    * divers the card's sentence can still be about, so it stopped claiming a
    * gate stands in front of someone already on the boat.
    */
-  it("splits the blocked count into those aboard and those still ashore", async () => {
+  it("counts the blocked divers who are already aboard", async () => {
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
@@ -416,10 +416,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const before = await getTodayWork(db, unfilteredToday(shop));
     const departure = before.departures.find((row) => row.tripId === reef.id);
     if (!departure) throw new Error("reef departure missing from today’s board");
-    // Nobody aboard yet: every blocked diver is genuinely still ashore, which
-    // is the state the original sentence was written for and must not change.
     expect(departure.blockedAboard).toBe(0);
-    expect(departure.blockedAshore).toBe(departure.blocked);
 
     // Board one of them. Readiness gates the departure checkpoint, so this
     // takes a signed waiver first — and the diver stays `blocked` on some other
@@ -445,29 +442,13 @@ describe("today's work queue (in-memory PGlite)", () => {
     const after = await getTodayWork(db, unfilteredToday(shop));
     const boardedDeparture = after.departures.find((row) => row.tripId === reef.id);
     if (!boardedDeparture) throw new Error("reef departure missing after roll call");
-    // Either the waiver was this diver's only blocker (they are now ready, and
-    // the blocked total drops) or it was not (they are aboard *and* blocked).
-    // Both are legitimate; what must never happen is a blocked diver aboard
-    // still being counted as one who cannot board yet.
-    expect(boardedDeparture.blockedAboard + boardedDeparture.blockedAshore).toBe(
-      boardedDeparture.blocked,
+    const [stillBlocked] = (await listTripReadiness(db, shop.id, reef.id)).filter(
+      (row) => row.booking.id === blockedEntry.booking.id && row.readiness.status === "blocked",
     );
-    expect(boardedDeparture.blockedAshore).toBeLessThan(departure.blockedAshore);
+    expect(boardedDeparture.blockedAboard).toBe(stillBlocked ? 1 : 0);
   });
 
-  /**
-   * A diver the crew marked `not_boarded` at departure never left the dock —
-   * but **only once the boat has actually gone.**
-   *
-   * The control says "Mark not boarded", and at 07:05 on a 07:30 boat that
-   * reads as "isn't aboard yet", not "isn't coming". Dropping them from the
-   * card on the tap alone took the prompt off the front desk 25 minutes before
-   * it stopped being fixable. This
-   * asserts both sides of the hour-long departure buffer, which is what the
-   * original version of this test missed: it drove an *upcoming* trip while its
-   * own docstring said "a boat that has sailed without them".
-   */
-  it("keeps a not-boarded diver's blocker on the card until the boat has gone", async () => {
+  it("never counts a blocked diver marked not boarded as one who is aboard", async () => {
     const { db, shop } = ctx;
     const trips = await upcomingTripsWithCounts(db, shop.id);
     const reef = trips.find((trip) => trip.title.startsWith("Two-Tank Reef — Molasses"));
@@ -480,7 +461,7 @@ describe("today's work queue (in-memory PGlite)", () => {
     const before = await getTodayWork(db, unfilteredToday(shop));
     const wasDeparture = before.departures.find((row) => row.tripId === reef.id);
     if (!wasDeparture) throw new Error("reef departure missing from today’s board");
-    expect(wasDeparture.blockedAshore).toBeGreaterThan(0);
+    expect(wasDeparture.blocked).toBeGreaterThan(0);
 
     await recordRollCall(db, {
       shopId: shop.id,
@@ -490,23 +471,12 @@ describe("today's work queue (in-memory PGlite)", () => {
       status: "not_boarded",
     });
 
-    // Still at the dock: the blocker stays on the card, because a diver marked
-    // not boarded before the lines are off is still someone the desk can chase.
     const atDock = await getTodayWork(db, unfilteredToday(shop));
     const stillHere = atDock.departures.find((row) => row.tripId === reef.id);
     if (!stillHere) throw new Error("reef departure missing after roll call");
-    expect(stillHere.blockedAshore).toBe(wasDeparture.blockedAshore);
-
     expect(stillHere.blockedAboard).toBe(0);
-    // Still on the roster, still blocked — the counts line is unchanged.
     expect(stillHere.blocked).toBe(wasDeparture.blocked);
 
-    // **And an hour past departure the card is gone entirely**, which is the
-    // part worth pinning: the board's own window ends at the same buffer the
-    // rule above uses, so "the boat has sailed" is a state this surface never
-    // renders. The gate stays because it states the rule correctly for whoever
-    // widens that window — but nobody should go looking for the silenced case
-    // on this card, because there isn't one.
     const sailed = new Date(reef.startsAt.getTime() + 61 * 60 * 1000);
     const after = await getTodayWork(db, unfilteredToday(shop, sailed));
     expect(after.departures.find((row) => row.tripId === reef.id)).toBeUndefined();

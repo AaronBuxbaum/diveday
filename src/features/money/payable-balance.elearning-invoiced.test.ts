@@ -9,6 +9,7 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -19,7 +20,7 @@ const DEPOSIT = 10_000;
 
 it("does not ask a student online for the e-learning the desk has already invoiced", async () => {
   const ctx = await checkoutContext();
-  const seat = ctx.bookingIds[0] as string;
+  const seat = text(ctx.bookingIds[0]);
   const [course] = await ctx.db.select().from(courses).where(eq(courses.shopId, ctx.shop.id));
   if (!course) throw new Error("no course");
   await ctx.db

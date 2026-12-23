@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverMergePreview, DiverMergeSide } from "@/db/people/diver-merge";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { MergePreview } from "./MergePreview";
 
 vi.mock("../../record-actions", () => ({
@@ -120,7 +121,7 @@ describe("the merge preview", () => {
     renderPreview(preview());
     const bookings = screen.getByRole("rowheader", { name: "Bookings" }).closest("tr");
     expect(
-      within(bookings as HTMLElement)
+      within(instance(bookings, HTMLElement))
         .getAllByRole("cell")
         .map((c) => c.textContent),
     ).toEqual(["2", "0"]);
@@ -149,7 +150,7 @@ describe("the merge preview", () => {
     );
     const commit = container.querySelector("#merge");
     expect(commit).not.toBeNull();
-    expect(within(commit as HTMLElement).getByText("keeper@example.com")).toBeVisible();
+    expect(within(instance(commit, HTMLElement)).getByText("keeper@example.com")).toBeVisible();
     expect(commit).toHaveTextContent("4 bookings");
   });
 

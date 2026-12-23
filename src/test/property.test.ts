@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { instance } from "./narrow";
 import { checkProperty, settingsFromEnv } from "./property";
 
 describe("checkProperty", () => {
@@ -29,7 +30,7 @@ describe("checkProperty", () => {
         file: "src/lib/example.properties.test.ts",
       });
     } catch (error) {
-      message = (error as Error).message;
+      message = instance(error, Error).message;
     }
     expect(message).toContain("Counterexample: [10]");
     expect(message).toContain("FC_SEED=7 pnpm test src/lib/example.properties.test.ts");

@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import { diveRecencyText } from "@/i18n/readiness-labels";
 import type { PrepGrouping } from "@/lib/trips/dive-prep";
+import { instance } from "@/test/narrow";
 import { PrepKitList } from "./PrepKitList";
-import { KIT_PHONE_ROW_CLASS } from "./prep-lines";
 import {
   diverLinks,
   everyPanelPrep,
@@ -16,7 +16,8 @@ import {
   tokens,
   viewOf,
   withSeats,
-} from "./prep-test-fixtures";
+} from "./prep.test-support";
+import { KIT_PHONE_ROW_CLASS } from "./prep-lines";
 
 afterEach(cleanup);
 
@@ -124,9 +125,12 @@ describe("the packing list's geometry", () => {
 
   it("hangs a kit piece's wrapped detail under the detail, not under the piece (K-148)", () => {
     const { container } = renderKitList(everyPanelPrep(), { grouping: "diver" });
-    const row = diverLinks(container)
-      .filter((link) => link.textContent === "Carmen Ruiz")[1]
-      .closest("tr") as HTMLElement;
+    const row = instance(
+      diverLinks(container)
+        .filter((link) => link.textContent === "Carmen Ruiz")[1]
+        .closest("tr"),
+      HTMLElement,
+    );
     const pieces = row.querySelectorAll("td:nth-child(2) li");
     expect(pieces.length).toBeGreaterThan(1);
     for (const piece of pieces) {
@@ -144,7 +148,7 @@ describe("the packing list's geometry", () => {
       for (const row of rows) {
         expect(tokens(row), grouping).toContain("items-baseline");
         expect(tokens(row), grouping).not.toContain("items-start");
-        const count = row.lastElementChild as HTMLElement;
+        const count = instance(row.lastElementChild, HTMLElement);
         expect(tokens(count), grouping).toContain("tabular-nums");
       }
       unmount();

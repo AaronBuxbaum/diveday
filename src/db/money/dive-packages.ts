@@ -12,7 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { queryAll } from "@/db/platform/query-helpers";
+import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
 import {
   divePackageEntitlements,
   divePackages,
@@ -415,11 +415,12 @@ export async function countDivesSpentOnBooking(
  */
 export async function packageDivesForBooking(
   db: DbExecutor,
-  input: { shopId: string; personId: string; bookingId: string; timeZone: string },
+  input: { shopId: string; personId: string | null; bookingId: string; timeZone: string },
   now = nowDate(),
 ): Promise<{ left: number; usedHere: number; groups: PackageDiveGroup[] }> {
+  const { personId } = input;
   const [held, usedHere] = await queryAll(db, [
-    () => listSpendableEntitlements(db, input.shopId, input.personId),
+    async () => (personId ? listSpendableEntitlements(db, input.shopId, personId) : []),
     () => countDivesSpentOnBooking(db, input.shopId, input.bookingId),
   ]);
   const groups = packageDiveGroups(held, input.timeZone, now);
@@ -434,7 +435,6 @@ export async function consumeEntitlementsForBooking(
     personId: string;
     bookingId: string;
     trip: { courseId: string | null; plannedDives: number };
-    atMost?: number;
     now?: Date;
   },
 ) {
@@ -451,8 +451,7 @@ export async function consumeEntitlementsForBooking(
     );
   const countToConsume = Math.max(
     0,
-    Math.min(Math.trunc(input.trip.plannedDives), input.atMost ?? Number.POSITIVE_INFINITY) -
-      Number(already?.total ?? 0),
+    Math.trunc(input.trip.plannedDives) - Number(already?.total ?? 0),
   );
   for (let index = 0; index < countToConsume; index += 1) {
     const held = await listSpendableEntitlements(tx, input.shopId, input.personId);
@@ -551,26 +550,30 @@ export async function grantPackageEntitlementsForPaidOrder(
         eq(orderLineItems.kind, "dive_package"),
       ),
     );
-  const granted = [];
+  const packageIds = lines.flatMap((line) => line.packageId ?? []);
+  const packages = packageIds.length
+    ? await db
+        .select()
+        .from(divePackages)
+        .where(and(inArray(divePackages.id, packageIds), eq(divePackages.shopId, input.shopId)))
+    : [];
+  const granted: Awaited<ReturnType<typeof grantPackageEntitlements>> = [];
   for (const line of lines) {
-    if (!line.packageId) continue;
-    const [pkg] = await db
-      .select()
-      .from(divePackages)
-      .where(and(eq(divePackages.id, line.packageId), eq(divePackages.shopId, input.shopId)))
-      .limit(1);
+    const pkg = packages.find((row) => row.id === line.packageId);
     if (!pkg) continue;
-    const [existing] = await db
-      .select({ id: divePackageEntitlements.id })
-      .from(divePackageEntitlements)
-      .where(
-        and(
-          eq(divePackageEntitlements.shopId, input.shopId),
-          eq(divePackageEntitlements.orderId, input.orderId),
-          eq(divePackageEntitlements.packageId, pkg.id),
-        ),
-      )
-      .limit(1);
+    const [existing] = await freshEachTurn(
+      db
+        .select({ id: divePackageEntitlements.id })
+        .from(divePackageEntitlements)
+        .where(
+          and(
+            eq(divePackageEntitlements.shopId, input.shopId),
+            eq(divePackageEntitlements.orderId, input.orderId),
+            eq(divePackageEntitlements.packageId, pkg.id),
+          ),
+        )
+        .limit(1),
+    );
     if (existing) continue;
     granted.push(
       ...(await grantPackageEntitlements(db, {

@@ -1,5 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { freshEachTurn, inLongList } from "@/db/platform/query-helpers";
 import { gearItems, gearServiceEvents, people, priorGearAssignments } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import type { PreparedGearImport } from "./rules";
@@ -11,6 +12,17 @@ export async function commitGearImport(
   importedByPersonId: string,
 ) {
   return db.transaction(async (tx) => {
+    const emails = prepared.rows.flatMap((row) => row.personEmail || []);
+    const names = prepared.rows.flatMap((row) => (row.personEmail ? [] : row.personName || []));
+    const divers = await tx
+      .select({ id: people.id, email: people.email, fullName: people.fullName })
+      .from(people)
+      .where(
+        and(
+          eq(people.shopId, shopId),
+          or(inLongList(people.email, emails), inLongList(people.fullName, names)),
+        ),
+      );
     const rowResults: { rowNumber: number; issues: string[] }[] = [];
     let unitsCreated = 0;
     let unitsMatched = 0;
@@ -24,29 +36,33 @@ export async function commitGearImport(
       const result = { rowNumber: row.rowNumber, issues: [...row.issues] };
       rowResults.push(result);
       if (unitIssues.length > 0 || !row.label) continue;
-      let [item] = await tx
-        .select()
-        .from(gearItems)
-        .where(
-          and(
-            eq(gearItems.shopId, shopId),
-            isNull(gearItems.deletedAt),
-            eq(gearItems.label, row.label),
-          ),
-        )
-        .limit(1);
-      if (!item && row.serialNumber) {
-        [item] = await tx
+      let [item] = await freshEachTurn(
+        tx
           .select()
           .from(gearItems)
           .where(
             and(
               eq(gearItems.shopId, shopId),
               isNull(gearItems.deletedAt),
-              eq(gearItems.serialNumber, row.serialNumber),
+              eq(gearItems.label, row.label),
             ),
           )
-          .limit(1);
+          .limit(1),
+      );
+      if (!item && row.serialNumber) {
+        [item] = await freshEachTurn(
+          tx
+            .select()
+            .from(gearItems)
+            .where(
+              and(
+                eq(gearItems.shopId, shopId),
+                isNull(gearItems.deletedAt),
+                eq(gearItems.serialNumber, row.serialNumber),
+              ),
+            )
+            .limit(1),
+        );
       }
       if (!item) {
         [item] = await tx
@@ -78,22 +94,24 @@ export async function commitGearImport(
           .returning();
       }
       if (item && row.servicedOn && row.serviceKind) {
-        const existing = await tx
-          .select({ id: gearServiceEvents.id })
-          .from(gearServiceEvents)
-          .where(
-            and(
-              eq(gearServiceEvents.shopId, shopId),
-              eq(gearServiceEvents.gearItemId, item.id),
-              eq(gearServiceEvents.kind, row.serviceKind),
-              eq(gearServiceEvents.servicedOn, row.servicedOn),
-              row.nextDueOn
-                ? eq(gearServiceEvents.nextDueOn, row.nextDueOn)
-                : isNull(gearServiceEvents.nextDueOn),
-              row.note ? eq(gearServiceEvents.note, row.note) : isNull(gearServiceEvents.note),
-            ),
-          )
-          .limit(1);
+        const existing = await freshEachTurn(
+          tx
+            .select({ id: gearServiceEvents.id })
+            .from(gearServiceEvents)
+            .where(
+              and(
+                eq(gearServiceEvents.shopId, shopId),
+                eq(gearServiceEvents.gearItemId, item.id),
+                eq(gearServiceEvents.kind, row.serviceKind),
+                eq(gearServiceEvents.servicedOn, row.servicedOn),
+                row.nextDueOn
+                  ? eq(gearServiceEvents.nextDueOn, row.nextDueOn)
+                  : isNull(gearServiceEvents.nextDueOn),
+                row.note ? eq(gearServiceEvents.note, row.note) : isNull(gearServiceEvents.note),
+              ),
+            )
+            .limit(1),
+        );
         if (existing.length) {
           eventsSkipped++;
           result.issues.push("service_already_recorded");
@@ -112,21 +130,9 @@ export async function commitGearImport(
         }
       }
       if (item && (row.personEmail || row.personName || row.assignedFrom || row.assignedUntil)) {
-        const person = row.personEmail
-          ? (
-              await tx
-                .select({ id: people.id })
-                .from(people)
-                .where(and(eq(people.shopId, shopId), eq(people.email, row.personEmail)))
-                .limit(1)
-            )[0]
-          : (
-              await tx
-                .select({ id: people.id })
-                .from(people)
-                .where(and(eq(people.shopId, shopId), eq(people.fullName, row.personName ?? "")))
-                .limit(1)
-            )[0];
+        const person = divers.find((diver) =>
+          row.personEmail ? diver.email === row.personEmail : diver.fullName === row.personName,
+        );
         if (
           !person ||
           !row.assignedFrom ||

@@ -20,7 +20,8 @@ export function lineEditFeedback(
 ): LineEditFeedback | undefined {
   const lineId = uuidParam(rawLineId);
   if (readOnly || form !== "line-edit" || !lineId || !lines.some((line) => line.id === lineId))
-    return;
+    return undefined;
   if (notice === "line-saved") return { lineId, notice };
   if (isOneOf(keysOf(LINE_EDIT_REFUSAL_FIELDS), notice)) return { lineId, notice };
+  return undefined;
 }

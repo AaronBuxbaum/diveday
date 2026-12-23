@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { anElement } from "@/test/element-of";
 import "@/test/fake-i18n-request";
 import "@/test/harness";
 import { MIGRATION_GUIDE_SLUGS } from "@/lib/public-site/migration-guides";
@@ -20,7 +21,7 @@ afterEach(cleanup);
 const TERM_COLUMN = /^sm:grid-cols-\[([^\]_]+)_1fr\]$/;
 
 async function termColumns(page: unknown): Promise<string[]> {
-  const { container } = render((await drawn(page)) as ReactNode);
+  const { container } = render(anElement(await drawn(page)));
   return [...container.querySelectorAll("[class]")].flatMap((element) =>
     [...element.classList].flatMap((name) => name.match(TERM_COLUMN)?.[1] ?? []),
   );

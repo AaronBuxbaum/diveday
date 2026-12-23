@@ -107,7 +107,7 @@ function ExistingImportVisit({
         files.length > (kind === "gear" ? 1 : 2) ||
         files.some((file) => file.size > MAX_IMPORT_BYTES)
       )
-        throw new Error();
+        throw new Error("import_selection_too_large");
       const next = await Promise.all(
         files.map(async (file) => {
           const csv = await file.text();
@@ -355,7 +355,7 @@ function ExistingImportVisit({
             >
               {pending
                 ? t("words.busy.importing")
-                : `${t("gear.import.existing.submit")} (${result.rows?.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0) ?? 0})`}
+                : `${t("gear.import.existing.submit")} (${result.rows.reduce((sum, rows) => sum + rows.filter((row) => row.outcome !== "skip" && (kind === "gear" || row.outcome !== "duplicate")).length, 0)})`}
             </button>
           ) : null}
         </div>

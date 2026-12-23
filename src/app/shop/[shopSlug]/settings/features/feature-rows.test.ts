@@ -18,12 +18,13 @@ describe("the Features page rows", () => {
     const t = staffTranslator(locale);
     const keys = FEATURE_ROWS.flatMap((row) => [
       row.headingKey,
-      ...((SHOP_FEATURES as readonly string[]).includes(row.id)
-        ? [`settings.main.features.${row.id}.label`, `settings.main.features.${row.id}.description`]
-        : []),
+      ...SHOP_FEATURES.filter((feature) => feature === row.id).flatMap((feature) => [
+        `settings.main.features.${feature}.label` as const,
+        `settings.main.features.${feature}.description` as const,
+      ]),
     ]);
     for (const key of keys) {
-      const words = t(key as Parameters<typeof t>[0]);
+      const words = t(key);
       expect(words, key).not.toBe(key);
       expect(words.trim().length, key).toBeGreaterThan(0);
     }

@@ -16,7 +16,11 @@ import { OrdersAddPanel } from "./orders/_components/OrdersAddPanel";
  */
 const ctx = fileScopedShopContext();
 
+import { isValidElement } from "react";
+import { callable } from "@/test/callable";
+import { callComponent } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
+import type { Props } from "@/test/server-tree";
 
 const SHOP_SLUG = "blue-mantis";
 
@@ -36,20 +40,15 @@ async function signInOwner() {
   await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
 }
 
-type IndexPage = (props: {
-  params: Promise<{ shopSlug: string }>;
-  searchParams: Promise<Record<string, string>>;
-}) => Promise<unknown>;
-
 /** The wrappers that draw the shared shell, called so the shell itself is in the tree. */
 const WRAPPERS = new Set<unknown>([OrdersAddPanel, RegisterRentOutPanel]);
 
 function expandWrappers(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(expandWrappers);
-  if (node === null || typeof node !== "object" || !("props" in node)) return node;
-  const element = node as { type: unknown; props: Record<string, unknown> };
+  if (!isValidElement<Props>(node)) return node;
+  const element = node;
   if (WRAPPERS.has(element.type)) {
-    return expandWrappers((element.type as (props: unknown) => unknown)(element.props));
+    return expandWrappers(callComponent(element));
   }
   return {
     ...element,
@@ -59,7 +58,7 @@ function expandWrappers(node: unknown): unknown {
 
 async function indexTree(load: () => Promise<{ default: unknown }>, add?: string) {
   await signInOwner();
-  const Page = (await load()).default as IndexPage;
+  const Page = callable((await load()).default);
   return expandWrappers(
     await Page({
       params: Promise.resolve({ shopSlug: SHOP_SLUG }),
@@ -83,8 +82,8 @@ function everyHref(node: unknown, found: string[] = [], seen = new Set<unknown>(
     for (const child of node) everyHref(child, found, seen);
     return found;
   }
-  if (!("props" in node)) return found;
-  const props = (node as { props: Record<string, unknown> }).props ?? {};
+  if (!isValidElement<Props>(node)) return found;
+  const props = node.props;
   if (typeof props.href === "string") found.push(props.href);
   for (const value of Object.values(props)) everyHref(value, found, seen);
   return found;

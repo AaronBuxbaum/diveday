@@ -189,7 +189,7 @@ describe("callDayBlowout — one weather call for several departures", () => {
     const boarded = await recordRollCall(ctx.db, {
       shopId: ctx.shop.id,
       tripId: ctx.trip.id,
-      bookingId: ctx.bookingIds[0] as string,
+      bookingId: ctx.bookingIds[0],
       recordedByPersonId: ctx.ownerId,
       status: "not_boarded",
     });
@@ -348,7 +348,7 @@ describe("listDayBlowoutDepartures", () => {
     await recordRollCall(ctx.db, {
       shopId: ctx.shop.id,
       tripId: ctx.trip.id,
-      bookingId: ctx.bookingIds[0] as string,
+      bookingId: ctx.bookingIds[0],
       recordedByPersonId: ctx.ownerId,
       status: "not_boarded",
     });

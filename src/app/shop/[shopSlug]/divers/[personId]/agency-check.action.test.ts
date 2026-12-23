@@ -25,6 +25,7 @@ const ctx = fileScopedShopContext();
 
 import { refresh } from "next/cache";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { text } from "@/test/narrow";
 import { addAgencyListedCardsAction, agencyCheckAction } from "./agency-check-actions";
 
 const NAUI_PAGE = "Verify Diver Certification\nLena Ortiz\n1990-04-12\nAdvanced Scuba Diver";
@@ -502,7 +503,7 @@ describe("addAgencyListedCardsAction", () => {
     expect(specialties[0]?.specialty).toBe("deep");
 
     // The staffer's one tap certifies it and keeps the agency's words.
-    const nitroxId = nitrox[0]?.id as string;
+    const nitroxId = text(nitrox[0]?.id);
     const confirmed = await reviewNitroxCertification(db, {
       shopId: shop.id,
       certificationId: nitroxId,
@@ -621,7 +622,7 @@ describe("addAgencyListedCardsAction", () => {
     for (const row of [...before.nitrox, ...before.specialties]) {
       expect(row.listedFromCertificationId).toBe(card.id);
     }
-    const nitroxId = before.nitrox[0]?.id as string;
+    const nitroxId = text(before.nitrox[0]?.id);
     await reviewNitroxCertification(db, {
       shopId: shop.id,
       certificationId: nitroxId,
@@ -714,7 +715,7 @@ describe("addAgencyListedCardsAction", () => {
     expect(nitrox[0]?.identifier).toBeNull();
     expect(specialties[0]?.identifier).toBe("778899");
 
-    const nitroxId = nitrox[0]?.id as string;
+    const nitroxId = text(nitrox[0]?.id);
     expect(
       await reviewNitroxCertification(db, {
         shopId: shop.id,

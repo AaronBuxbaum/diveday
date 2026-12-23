@@ -127,9 +127,9 @@ export function RegisterForm({
               className={controlClass}
             >
               <option value="">{t("register.agencyNone")}</option>
-              {SELF_DECLARED_AGENCIES.map((agency) => (
-                <option key={agency} value={agency}>
-                  {t(`common.certification.agencies.${agency}`)}
+              {SELF_DECLARED_AGENCIES.map((agencyOption) => (
+                <option key={agencyOption} value={agencyOption}>
+                  {t(`common.certification.agencies.${agencyOption}`)}
                 </option>
               ))}
             </select>
@@ -147,9 +147,9 @@ export function RegisterForm({
               className={controlClass}
             >
               <option value="">{t("register.levelPlaceholder")}</option>
-              {SELF_DECLARED_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {t(`course.certificationLevels.${level}`)}
+              {SELF_DECLARED_LEVELS.map((levelOption) => (
+                <option key={levelOption} value={levelOption}>
+                  {t(`course.certificationLevels.${levelOption}`)}
                 </option>
               ))}
             </select>

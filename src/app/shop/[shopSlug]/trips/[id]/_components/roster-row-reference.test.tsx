@@ -2,9 +2,9 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { aSeatReadiness } from "@/test/seat-readiness";
+import { entry, seatFacts } from "./roster.test-support";
 import { rowReference } from "./roster-row-reference";
-import { entry, readinessRow, seatFacts, signedWaiver } from "./roster-test-fixtures";
-import type { ReadinessByBooking, WaiverByBooking } from "./types";
 
 afterEach(cleanup);
 
@@ -14,8 +14,7 @@ afterEach(cleanup);
  */
 describe("rowReference, from the seat's facts and one drawn block", () => {
   const options = {
-    readiness: new Map([["r", readinessRow("ready")]]) as ReadinessByBooking,
-    waivers: new Map([["r", signedWaiver]]) as WaiverByBooking,
+    readiness: new Map([["r", aSeatReadiness()]]),
   };
   const block = <p data-testid="emergency-block">Emergency contact</p>;
   const heldBlock = <p data-testid="held-emergency-block">Emergency contact for this seat</p>;
@@ -33,10 +32,10 @@ describe("rowReference, from the seat's facts and one drawn block", () => {
   /** A held seat's details are the matched person's, so the block is withheld. */
   it("withholds it on a seat whose identity is not yet confirmed", () => {
     const held = entry("r", "Rene Marsh");
-    (held.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-      "2026-10-01T12:00:00Z",
-    );
-    const seat = seatFacts(held, options);
+    held.booking.identityUnconfirmedAt = new Date("2026-10-01T12:00:00Z");
+    const seat = seatFacts(held, {
+      readiness: new Map([["r", aSeatReadiness(["identity_unconfirmed"])]]),
+    });
     render(
       rowReference({ ...seat, emergencyContactBlock: block, heldEmergencyContactBlock: heldBlock })
         .reference,

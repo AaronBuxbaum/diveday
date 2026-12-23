@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import { type AnyColumn, and, count, eq, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { rollCallEventsBothSubjects } from "@/db/schema";
 import type { RollCallSubjectKind } from "@/lib/boarding/roll-call";
 
@@ -21,12 +22,12 @@ export function markKindIs(table: MarksTable, kind: RollCallSubjectKind) {
  * present on every seat row: project it with this from `seatMarks`.
  */
 export function markBookingId(table: MarksTable) {
-  return sql<string>`${table.bookingId}`;
+  return sql`${table.bookingId}`.mapWith(asText);
 }
 
 /** A crew mark's person, typed as present: the crew half of {@link markBookingId}. */
 export function markCrewPersonId(table: MarksTable) {
-  return sql<string>`${table.crewPersonId}`;
+  return sql`${table.crewPersonId}`.mapWith(asText);
 }
 
 /**

@@ -9,10 +9,13 @@ function payload(bytes: number): string {
 
 const LARGE = payload(812_000);
 
-function image(data: string, mediaType = "image/jpeg"): Anthropic.ContentBlockParam {
+function image(
+  data: string,
+  mediaType: Anthropic.Base64ImageSource["media_type"] = "image/jpeg",
+): Anthropic.ImageBlockParam {
   return {
     type: "image",
-    source: { type: "base64", media_type: mediaType, data } as Anthropic.Base64ImageSource,
+    source: { type: "base64", media_type: mediaType, data },
   };
 }
 
@@ -47,7 +50,7 @@ describe("renderContent", () => {
       { type: "document", source: { type: "file", file_id: "file_123" } },
       {
         type: "document",
-        source: { type: "content", content: [image(LARGE) as Anthropic.ImageBlockParam] },
+        source: { type: "content", content: [image(LARGE)] },
       },
       { type: "text", text: "Only the number." },
     ];
@@ -70,10 +73,11 @@ describe("renderContent", () => {
   });
 
   it("never prints a block it does not know, or a media type it cannot trust", () => {
-    const blocks = [
+    const blocks: Anthropic.ContentBlockParam[] = [
       { type: "tool_result", tool_use_id: "toolu_1", content: [image(LARGE)] },
+      // @ts-expect-error a media type no image can have, with a payload inside it
       image(LARGE, `image/jpeg ${LARGE}`),
-    ] as Anthropic.ContentBlockParam[];
+    ];
     const rendered = renderContent(blocks);
     expect(rendered).toBe("[tool_result block, not kept]\n\n[image: unknown, 812 KB, not kept]");
     expect(rendered).not.toContain("QUJD");

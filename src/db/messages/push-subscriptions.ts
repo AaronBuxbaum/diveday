@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
+import { countWhere } from "@/db/platform/sql-values";
 import {
   includingRemoved,
   people,
@@ -82,8 +83,8 @@ export async function recordPushDevice(
   if (!existing) {
     const [counts] = await db
       .select({
-        forShop: sql<number>`count(*)::int`,
-        forPerson: sql<number>`count(*) filter (where ${pushSubscriptions.personId} = ${input.personId})::int`,
+        forShop: count(),
+        forPerson: countWhere(eq(pushSubscriptions.personId, input.personId)),
       })
       .from(pushSubscriptions)
       .where(eq(pushSubscriptions.shopId, input.shopId));

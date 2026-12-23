@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { acknowledgeCrewAway } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { createPerson } from "@/db/people/people";
+import { asBoolean } from "@/db/platform/sql-values";
 import { crewAvailabilityBlocks, tripAssignments, tripScheduleDays } from "@/db/schema";
 import { crewAwayByTrip } from "@/features/crew-and-boats/crew-away";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
@@ -57,7 +58,10 @@ describePostgres("meeting-day saves on real PostgreSQL", () => {
     const aligned = async () => {
       const [row] = await pg.db
         .select({
-          value: sql<boolean>`date_trunc('milliseconds', ${tripScheduleDays.startsAt}) = ${tripScheduleDays.startsAt}`,
+          value:
+            sql`date_trunc('milliseconds', ${tripScheduleDays.startsAt}) = ${tripScheduleDays.startsAt}`.mapWith(
+              asBoolean,
+            ),
         })
         .from(tripScheduleDays)
         .where(and(eq(tripScheduleDays.tripId, trip.id), eq(tripScheduleDays.dayNumber, 2)));

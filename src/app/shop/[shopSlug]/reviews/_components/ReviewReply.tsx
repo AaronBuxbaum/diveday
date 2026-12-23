@@ -159,7 +159,7 @@ function statusWords(state: NonNullable<ReviewReplyResult>, t: StaffTranslator):
       return t("reviews.reply.tooLong", { max: MAX_REVIEW_REPLY_LENGTH });
     case "not-answerable":
       return t("reviews.reply.notAnswerable");
-    default:
+    case "error":
       return t("reviews.notice.error");
   }
 }

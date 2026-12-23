@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { syncReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -67,9 +68,7 @@ type Event = {
 async function send(event: Event) {
   const response = await POST(postRequest({ events: [event] }));
   expect(response.status).toBe(200);
-  const body = (await response.json()) as {
-    results: { clientEventId: string; status: string; reason?: string }[];
-  };
+  const body = syncReceipt.parse(await response.json());
   expect(body.results).toHaveLength(1);
   return body.results[0];
 }

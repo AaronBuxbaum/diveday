@@ -3,10 +3,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
-import type { GearServiceState } from "@/lib/gear/gear";
 import { PrepAssignments } from "./PrepAssignments";
+import { diver, prepFor, t, viewOf } from "./prep.test-support";
 import { assignmentRowIsSettled } from "./prep-lines";
-import { diver, prepFor, t, viewOf } from "./prep-test-fixtures";
 
 afterEach(cleanup);
 
@@ -33,7 +32,7 @@ const unit = (
   checkedOutAt: null,
   status: "in_service",
   serviceNote: null,
-  serviceState: { state: "no_clock" } as GearServiceState,
+  serviceState: { state: "no_clock" },
   serviceConcern: false,
   thicknessMm: null,
   ...extra,

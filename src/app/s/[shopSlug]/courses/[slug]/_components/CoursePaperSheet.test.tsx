@@ -4,6 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Course } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
+import { aCourse } from "@/test/trip";
 import type { PaperShop } from "../../../_components/PublicPaperSheet";
 import { CourseAdmission } from "./CourseHero";
 import { CoursePaperSheet } from "./CoursePaperSheet";
@@ -26,7 +27,7 @@ const SHOP: PaperShop = {
 };
 
 function course(overrides: Partial<Course> = {}): Course {
-  return {
+  return aCourse({
     slug: "open-water",
     title: "Open Water Diver",
     agency: "padi",
@@ -46,7 +47,7 @@ function course(overrides: Partial<Course> = {}): Course {
       { question: "Can I fly after?", answer: "Wait at least 18 hours." },
     ],
     ...overrides,
-  } as unknown as Course;
+  });
 }
 
 const SESSIONS: CourseSession[] = [

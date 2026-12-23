@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { type CalendarDate, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
+import { keysOf } from "@/lib/platform/typed-record";
+import { shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import {
   benchReturnConcerns,
   GEAR_KIND_ORDER,
@@ -9,6 +10,7 @@ import {
   GEAR_SERVICE_DUE_SOON_DIVES,
   GEAR_SERVICE_KINDS_FOR,
   type GearRegisterGroupName,
+  type GearReturnOutcome,
   type GearServiceClock,
   type GearServiceKind,
   gearAssignmentNeeds,
@@ -139,7 +141,7 @@ describe("gearServiceState", () => {
         [{ kind: "hydro_test", servicedOn: "2021-08-01", nextDueOn: "2026-08-01" }],
         today,
       ),
-    ).toEqual({ state: "overdue", kind: "hydro_test", nextDueOn: "2026-08-01", daysOverdue: 19 });
+    ).toEqual({ state: "overdue", kind: "hydro_test", nextDueOn: "2026-08-01" });
   });
 
   it("lets the most urgent of independent clocks win — a lapsed VIP outranks a healthy hydro", () => {
@@ -226,7 +228,7 @@ describe("gearServiceState", () => {
         ],
         today,
       ),
-    ).toMatchObject({ state: "overdue", daysOverdue: 80 });
+    ).toMatchObject({ state: "overdue" });
   });
 
   it("ignores a dive interval on a unit whose dives were never counted", () => {
@@ -466,7 +468,6 @@ describe("gearServiceIsDue", () => {
         state: "overdue",
         kind: "visual_inspection",
         nextDueOn: "2026-07-01",
-        daysOverdue: 50,
       }),
     ).toBe(true);
     expect(
@@ -578,10 +579,13 @@ describe("groupUnitsForSize", () => {
 
 describe("pickDisplayReservation", () => {
   const today = "2026-08-20";
-  const open = (from: string, until: string) => ({
+  const open = (
+    from: string,
+    until: string,
+  ): Parameters<typeof pickDisplayReservation>[0][number] => ({
     reservedFrom: from,
     reservedUntil: until,
-    returnedAt: null as Date | null,
+    returnedAt: null,
   });
 
   it("returns null when every reservation is settled", () => {
@@ -699,10 +703,10 @@ describe("serviceConcernClearingKinds", () => {
   });
 
   it("lets a note clear only a kind whose form offers nothing else", () => {
-    for (const [kind, offered] of Object.entries(GEAR_SERVICE_KINDS_FOR)) {
-      const clearing = serviceConcernClearingKinds(kind as keyof typeof GEAR_SERVICE_KINDS_FOR);
+    for (const kind of keysOf(GEAR_SERVICE_KINDS_FOR)) {
+      const clearing = serviceConcernClearingKinds(kind);
       expect(clearing.includes("note")).toBe(
-        offered.every((offeredKind) => offeredKind === "note"),
+        GEAR_SERVICE_KINDS_FOR[kind].every((offeredKind) => offeredKind === "note"),
       );
     }
   });
@@ -741,8 +745,12 @@ describe("gear kinds a diver takes one of", () => {
  */
 describe("benchReturnConcerns", () => {
   const TZ = "America/New_York";
-  const concern = (note: string | null, returnedAt: string, outcome = "service_concern") => ({
-    returnOutcome: outcome as "service_concern" | "all_good" | "fit_adjusted",
+  const concern = (
+    note: string | null,
+    returnedAt: string,
+    outcome: GearReturnOutcome = "service_concern",
+  ) => ({
+    returnOutcome: outcome,
     returnNote: note,
     returnedAt: new Date(returnedAt),
   });
@@ -849,20 +857,17 @@ describe("parseWetsuitThicknessMm", () => {
 });
 
 describe("o2CleanStanding (issue #2719)", () => {
-  const today = "2026-10-24" as CalendarDate;
+  const today = "2026-10-24";
   const clean = (servicedOn: string, nextDueOn: string | null): GearServiceClock => ({
     kind: "o2_clean",
-    servicedOn: servicedOn as CalendarDate,
-    nextDueOn: nextDueOn as CalendarDate | null,
+    servicedOn: servicedOn,
+    nextDueOn: nextDueOn,
   });
 
   it("is never with no O2-clean record at all, whatever else the tank holds", () => {
     expect(o2CleanStanding([], today)).toBe("never");
     expect(
-      o2CleanStanding(
-        [{ kind: "hydro_test", servicedOn: "2026-01-01" as CalendarDate, nextDueOn: null }],
-        today,
-      ),
+      o2CleanStanding([{ kind: "hydro_test", servicedOn: "2026-01-01", nextDueOn: null }], today),
     ).toBe("never");
   });
 

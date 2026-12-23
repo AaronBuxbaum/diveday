@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { instance } from "@/test/narrow";
 import { EmergencyContactSection } from "./EmergencyContactSection";
 import { WAIVER_FIELD_ERROR } from "./waiver-fields";
 
@@ -13,7 +14,9 @@ describe("EmergencyContactSection", () => {
   it("asks for a contact when nothing is on file", () => {
     render(<EmergencyContactSection emergencyContact={null} namedFieldError={undefined} t={t} />);
     expect(screen.getByText(t("waiver.emergencyContactDescription"))).toBeTruthy();
-    expect((document.getElementById("emergencyContactName") as HTMLInputElement).value).toBe("");
+    expect(instance(document.getElementById("emergencyContactName"), HTMLInputElement).value).toBe(
+      "",
+    );
   });
 
   it("names the contact on file, number whole, and keeps the boxes editable", () => {
@@ -25,7 +28,7 @@ describe("EmergencyContactSection", () => {
       />,
     );
     expect(container.querySelector(".whitespace-nowrap")?.textContent).toBe("+1-305-555-0231");
-    expect((document.getElementById("emergencyContactPhone") as HTMLInputElement).value).toBe(
+    expect(instance(document.getElementById("emergencyContactPhone"), HTMLInputElement).value).toBe(
       "+1-305-555-0231",
     );
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
-import { diver, t } from "./diver-roll-call-test-fixtures";
-import { tripManifest } from "./manifest-page-test-fixtures";
+import { diver, t } from "./diver-roll-call.test-support";
+import { tripManifest } from "./manifest-page.test-support";
 import { offlineManifestPayload } from "./offline-payload";
 
 describe("offlineManifestPayload", () => {

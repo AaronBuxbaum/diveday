@@ -5,6 +5,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { recordHelpRequest } from "@/features/messages/help-requests/store";
 import { fileScopedShopContext } from "@/test/db";
+import { record } from "@/test/narrow";
 import { markBookingRunningLate } from "./running-late";
 
 // Mocked at the transport boundary: who is pushed, and the words, are real.
@@ -48,7 +49,7 @@ async function seatAndOwnerPhone() {
 }
 
 const pushedBodies = () =>
-  vi.mocked(sendWebPush).mock.calls.map(([, payload]) => (payload as { body: string }).body);
+  vi.mocked(sendWebPush).mock.calls.map(([, payload]) => record(payload).body);
 
 describe("pingCrewAboutDiver", () => {
   it("pushes the crew when a diver asks for help finding the group, once", async () => {

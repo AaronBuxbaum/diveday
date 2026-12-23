@@ -120,7 +120,8 @@ describe("course preparation follow-up ownership", () => {
       await claimCourseFollowup(db, {
         ...input,
         expectedRevision: 1,
-        intent: "invalid" as "release",
+        // @ts-expect-error an intent the form never posts
+        intent: "invalid",
       }),
     ).toEqual({ ok: false, reason: "unavailable" });
   });

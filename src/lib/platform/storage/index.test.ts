@@ -640,7 +640,7 @@ describe("readS3Object", () => {
     expect(init.cache).toBe("no-store");
     // Signed as the uploader credential — never a presigned URL, which would
     // outlive the permission check that minted it.
-    expect((init.headers as Record<string, string>).authorization).toContain("AWS4-HMAC-SHA256");
+    expect(new Headers(init.headers).get("authorization")).toContain("AWS4-HMAC-SHA256");
   });
 
   /**

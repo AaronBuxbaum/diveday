@@ -1,4 +1,4 @@
-import { type MutableRefObject, useCallback, useEffect } from "react";
+import { type RefObject, useCallback, useEffect } from "react";
 import {
   listOfflineManifests,
   subscribeOfflineManifestChanges,
@@ -50,7 +50,7 @@ export function useTripPendingManifestInventory({
   tripId: string;
   tenantSlugRef: { current: string | null };
   verifiedTenantRevision: number;
-  inventoryReadyRef: MutableRefObject<boolean>;
+  inventoryReadyRef: RefObject<boolean>;
   setList: (saved: OfflineManifestEnvelope[]) => void;
   setMessage: (update: (message: string) => string) => void;
   onInventoryReady: (saved: OfflineManifestEnvelope[]) => void;

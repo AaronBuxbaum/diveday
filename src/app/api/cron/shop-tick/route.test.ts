@@ -166,7 +166,7 @@ const ALL_SCANS = [
 function lastCheckInStatus() {
   const calls = vi.mocked(Sentry.captureCheckIn).mock.calls;
   const last = calls.at(-1);
-  return (last?.[0] as { status: string } | undefined)?.status;
+  return last?.[0].status;
 }
 
 beforeEach(() => {

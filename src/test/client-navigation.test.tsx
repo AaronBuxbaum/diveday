@@ -22,7 +22,8 @@ describe("the client navigation hooks", () => {
   it("hand out search params that cannot be changed in place", () => {
     navigateTo("/offline-manifest", "trip=trip-1");
     const { result } = renderHook(useLocation);
-    expect(() => (result.current.search as unknown as URLSearchParams).set("trip", "x")).toThrow();
+    // @ts-expect-error writing to read-only search params is the mistake under test
+    expect(() => result.current.search.set("trip", "x")).toThrow();
   });
 
   it("keep the same search params across renders until the next navigation", () => {

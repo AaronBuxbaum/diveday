@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { diver } from "./diver-roll-call-test-fixtures";
-import { tripManifest } from "./manifest-page-test-fixtures";
+import { diver } from "./diver-roll-call.test-support";
+import { tripManifest } from "./manifest-page.test-support";
 import { openCheckpoint } from "./open-checkpoint";
 
 const departure = tripManifest({ checkpoint: "departure" });

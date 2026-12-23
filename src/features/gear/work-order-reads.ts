@@ -101,9 +101,8 @@ export type WorkOrderDetail = {
   personName: string | null;
   gearItemLabel: string | null;
   gearItemKind: GearItemKind | null;
-  /** A shop unit's register status now, and the note a packer reads. */
+  /** A shop unit's register status now. */
   gearItemStatus: GearItemStatus | null;
-  gearItemServiceNote: string | null;
   technicianName: string | null;
   pieces: CustomerGearItem[];
   /** The Work done record's checks, once recorded. */
@@ -137,7 +136,6 @@ export async function getWorkOrderDetail(
       gearItemLabel: gearItems.label,
       gearItemKind: gearItems.kind,
       gearItemStatus: gearItems.status,
-      gearItemServiceNote: gearItems.serviceNote,
       technicianName: technician.fullName,
     })
     .from(workOrders)
@@ -236,7 +234,6 @@ export async function getWorkOrderDetail(
     gearItemLabel: row.gearItemLabel,
     gearItemKind: row.gearItemKind,
     gearItemStatus: row.gearItemStatus,
-    gearItemServiceNote: row.gearItemServiceNote,
     technicianName: row.technicianName,
     pieces: pieces.map((piece) => piece.item),
     care,

@@ -31,6 +31,7 @@ export {
   courseStudentSeatCap,
   tripAdmissionFor,
   tripCourseCrewCounts,
+  tripCourseCrewCountsFor,
 } from "./course-seats";
 export {
   addPartySeat,

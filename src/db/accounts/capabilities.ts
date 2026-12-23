@@ -8,6 +8,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   ne,
   or,
   type SQL,
@@ -257,7 +258,12 @@ async function lockForSupersede(
         .where(eq(peopleWithRemoved.id, subjectId))
         .for("no key update");
       return;
-    default:
+    case "interest":
+    case "shop_address":
+    case "setup_request":
+    case "waiver_record":
+    case "group_list":
+    case "group_list_diver":
       throw new Error(`${purpose} supersedes per subject, which has no row to lock`);
   }
 }
@@ -588,7 +594,13 @@ export async function revokePersonCapabilities(
  */
 export async function revokeSubjectCapabilities(
   db: DbExecutor,
-  input: { purpose: CapabilityPurpose; subjectId: string; now?: Date },
+  input: {
+    purpose: CapabilityPurpose;
+    subjectId: string;
+    now?: Date;
+    /** Only the links that end before this: a shorter-lived link than the one being used. */
+    endingBefore?: Date;
+  },
 ): Promise<void> {
   if (CAPABILITY_POLICY[input.purpose].scope !== "platform") {
     throw new Error(`${input.purpose} is a shop purpose`);
@@ -602,6 +614,7 @@ export async function revokeSubjectCapabilities(
         isNull(capabilities.shopId),
         isNull(capabilities.revokedAt),
         eq(subjectColumn(input.purpose), input.subjectId),
+        input.endingBefore ? lt(capabilities.expiresAt, input.endingBefore) : undefined,
       ),
     );
 }

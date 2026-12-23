@@ -29,8 +29,12 @@ const EXPIRED = t("shared.offlineManifest.single.record.expiredCannotRecord");
 
 function recorders({
   expired = false,
-  checkpoint = "after_dive_1" as "departure" | "after_dive_1",
-  envelope = savedCopy() as OfflineManifestEnvelope,
+  checkpoint = "after_dive_1",
+  envelope = savedCopy(),
+}: {
+  expired?: boolean;
+  checkpoint?: OfflineRollCallEvent["checkpoint"];
+  envelope?: OfflineManifestEnvelope;
 } = {}) {
   const spies = {
     setNoteDrafts: vi.fn(),
@@ -80,7 +84,7 @@ function rollCallEvent(clientEventId: string, syncStatus: OfflineRollCallEvent["
 }
 
 function afterTap(events: OfflineRollCallEvent[]) {
-  const next = savedCopy() as OfflineManifestEnvelope;
+  const next = savedCopy();
   next.events = events;
   return next;
 }
@@ -199,7 +203,7 @@ describe("a checklist tap", () => {
   });
 
   it("takes back the tick it names when cleared, and names nothing when checking", async () => {
-    const envelope = savedCopy() as OfflineManifestEnvelope;
+    const envelope = savedCopy();
     envelope.checklistEvents = [checked];
     appendCheck.mockResolvedValue(envelope);
     const { taps } = recorders({ envelope });
@@ -221,7 +225,7 @@ describe("a checklist tap", () => {
 
   it("saves, syncs with signal, and frees only its own item", async () => {
     vi.stubGlobal("navigator", { onLine: true });
-    const next = savedCopy() as OfflineManifestEnvelope;
+    const next = savedCopy();
     appendCheck.mockResolvedValue(next);
     const { taps, spies } = recorders();
     await taps.recordChecklistCheck("item-1", "checked");
@@ -235,7 +239,7 @@ describe("a checklist tap", () => {
   });
 
   it("does not sync with no signal", async () => {
-    appendCheck.mockResolvedValue(savedCopy() as OfflineManifestEnvelope);
+    appendCheck.mockResolvedValue(savedCopy());
     const { taps, spies } = recorders();
     await taps.recordChecklistCheck("item-1", "checked");
     expect(spies.reconcile).not.toHaveBeenCalled();
@@ -274,7 +278,7 @@ describe("a counter tap", () => {
   });
 
   it("takes back the arrival it names when cleared, and names nothing when arriving", async () => {
-    const envelope = savedCopy() as OfflineManifestEnvelope;
+    const envelope = savedCopy();
     envelope.arrivalEvents = [arrived];
     appendArrival.mockResolvedValue(envelope);
     const { taps } = recorders({ envelope });
@@ -294,7 +298,7 @@ describe("a counter tap", () => {
 
   it("saves, syncs with signal, and frees only its own seat", async () => {
     vi.stubGlobal("navigator", { onLine: true });
-    const next = savedCopy() as OfflineManifestEnvelope;
+    const next = savedCopy();
     appendArrival.mockResolvedValue(next);
     const { taps, spies } = recorders();
     await taps.recordArrival("b-priya", "arrived");
@@ -308,7 +312,7 @@ describe("a counter tap", () => {
   });
 
   it("does not sync with no signal", async () => {
-    appendArrival.mockResolvedValue(savedCopy() as OfflineManifestEnvelope);
+    appendArrival.mockResolvedValue(savedCopy());
     const { taps, spies } = recorders();
     await taps.recordArrival("b-priya", "arrived");
     expect(spies.reconcile).not.toHaveBeenCalled();

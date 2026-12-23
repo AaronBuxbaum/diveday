@@ -12,6 +12,7 @@ vi.mock("@/features/records/backup-export", async (importOriginal) => {
 import * as Sentry from "@sentry/nextjs";
 import { listShopsDueForBackup, runShopBackup } from "@/features/records/backup-export";
 import type { BackupDueShop } from "@/features/records/backup-export/delivery-store";
+import { record, text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -23,9 +24,20 @@ function cronRequest(authorization?: string) {
   return new Request("http://localhost/api/cron/backup-export", { headers });
 }
 
-function dueShop(slug: string) {
+function dueShop(slug: string): BackupDueShop {
   return {
-    destination: { shopId: `shop-${slug}` } as BackupDueShop["destination"],
+    destination: {
+      shopId: `shop-${slug}`,
+      endpoint: "https://s3.example.com",
+      region: "auto",
+      bucket: "backups",
+      prefix: "",
+      accessKeyId: "AKIA_TEST",
+      secretAccessKeySealed: "sealed",
+      connectedAt: new Date("2026-06-01T12:00:00Z"),
+      verifiedAt: new Date("2026-06-01T12:00:00Z"),
+      updatedAt: new Date("2026-06-01T12:00:00Z"),
+    },
     shopSlug: slug,
     shopName: slug,
     shopLocale: "en-US",
@@ -35,7 +47,7 @@ function dueShop(slug: string) {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 beforeEach(() => {
@@ -119,11 +131,9 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
       expect.objectContaining({ shopId: "shop-blue-mantis", trigger: "scheduled" }),
     );
     // The ride-along calendar labels arrive resolved, not as keys.
-    const input = vi.mocked(runShopBackup).mock.calls[0]?.[1] as {
-      icsLabels: { calendarName: string; day: (n: number) => string };
-    };
-    expect(input.icsLabels.calendarName).toContain("blue-mantis");
-    expect(input.icsLabels.day(2)).toMatch(/2/);
+    const input = vi.mocked(runShopBackup).mock.calls[0]?.[1];
+    expect(input?.icsLabels.calendarName).toContain("blue-mantis");
+    expect(input?.icsLabels.day(2)).toMatch(/2/);
 
     expect(summaryLine()).toEqual(
       expect.objectContaining({
@@ -184,7 +194,7 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
     // alarms even though the pass itself answers 200. Ids and codes only.
     const errorLines = vi
       .mocked(console.error)
-      .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>);
+      .mock.calls.map((call) => record(JSON.parse(text(call[0]))));
     expect(errorLines).toContainEqual(
       expect.objectContaining({
         event: "cron_backup_export.delivery_failed",

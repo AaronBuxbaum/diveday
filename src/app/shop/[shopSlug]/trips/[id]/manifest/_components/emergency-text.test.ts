@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { aManifestCrewMember } from "@/test/manifest";
 import {
   departureCaptain,
   type EmergencyTextFacts,
@@ -21,7 +22,7 @@ const facts: EmergencyTextFacts = {
 };
 
 function crew(fullName: string, roles: string[]): TripManifest["crew"][number] {
-  return { id: fullName, fullName, roles } as TripManifest["crew"][number];
+  return aManifestCrewMember({ id: fullName, fullName, roles });
 }
 
 describe("emergencyTextBody", () => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { CustomerPicker } from "./CustomerPicker";
 
@@ -24,7 +25,7 @@ it("lists nobody and asks nothing until something is typed", () => {
   expect(search).not.toHaveBeenCalled();
   expect(hidden()).toHaveValue("");
   // Nobody chosen: the send is refused on the box itself.
-  expect((screen.getByLabelText("Customer") as HTMLInputElement).validationMessage).toBe(
+  expect(instance(screen.getByLabelText("Customer"), HTMLInputElement).validationMessage).toBe(
     "Choose a customer",
   );
 });

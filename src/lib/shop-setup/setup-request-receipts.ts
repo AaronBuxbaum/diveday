@@ -53,6 +53,8 @@ export function setupReceiptOutcome(delivery: NotificationDelivery): SetupReceip
     case "provider_unavailable":
     case "send_exception":
       return { status: "unknown", errorCode: delivery.errorCode };
+    case undefined:
+      break;
   }
   if (delivery.httpStatus === 429) return { status: "failed", errorCode: "throttled" };
   if (delivery.retryable || (delivery.httpStatus !== undefined && delivery.httpStatus >= 500)) {

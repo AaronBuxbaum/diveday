@@ -13,6 +13,7 @@ export type SiteBriefing = {
   diveSite: Awaited<ReturnType<typeof getDiveSiteBySlug>> | null;
   creatures: (MarineLifeCard & { id: string })[];
 };
+type DiveSiteOfDay = NonNullable<SiteBriefing["diveSite"]>;
 
 /**
  * The shop's chosen species for these sites, in plan order, deduplicated
@@ -86,7 +87,7 @@ export function TripLookFor({ briefings, locale }: { briefings: SiteBriefing[]; 
 /** The day's sites the shop actually drew a route for, once each. */
 export function routeSitesFor(briefings: readonly SiteBriefing[]) {
   const seen = new Set<string>();
-  const sites = [];
+  const sites: DiveSiteOfDay[] = [];
   for (const { diveSite } of briefings) {
     if (!diveSite || seen.has(diveSite.id) || !canDrawRoute(diveSite)) continue;
     seen.add(diveSite.id);
@@ -151,7 +152,14 @@ function SitePassage({ children }: { children: React.ReactNode }) {
  */
 export function siteNotePassagesFor(briefings: readonly SiteBriefing[]) {
   const seen = new Set<string>();
-  const sites = [];
+  const sites: {
+    site: DiveSiteOfDay;
+    landmarks: ReturnType<typeof parseDiveSiteLandmarks>;
+    lookFor: {
+      summary: DiveSiteOfDay["marineLifeDescription"] | null;
+      highlights: DiveSiteOfDay["marineLife"] | null;
+    };
+  }[] = [];
   for (const { diveSite, creatures } of briefings) {
     if (!diveSite || seen.has(diveSite.id)) continue;
     seen.add(diveSite.id);

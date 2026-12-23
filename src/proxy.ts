@@ -111,9 +111,9 @@ async function authGateResponse(req: NextRequest): Promise<Response | undefined>
 
 /** Build the complete upstream header set passed to NextResponse.next/rewrite. */
 function requestHeaders(req: NextRequest, overrides: Record<string, string>): Headers {
-  const requestHeaders = new Headers(req.headers);
-  for (const [name, value] of Object.entries(overrides)) requestHeaders.set(name, value);
-  return requestHeaders;
+  const nextHeaders = new Headers(req.headers);
+  for (const [name, value] of Object.entries(overrides)) nextHeaders.set(name, value);
+  return nextHeaders;
 }
 
 /** `/shop/<slug>/settings/whatsapp`, the one route that loads Meta's SDK. */

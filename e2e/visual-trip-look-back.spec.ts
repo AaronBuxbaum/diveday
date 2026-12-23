@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -24,11 +25,12 @@ for (const scheme of ["light", "dark"] as const) {
         request,
         privateShop,
       }) => {
-        const { boatOnTheWater } = (await seedFacts(
-          request,
-          [{ name: "boatOnTheWater", state: "unfinished" }],
-          { slug: privateShop.slug },
-        )) as { boatOnTheWater: { tripId: string } };
+        const boatOnTheWater = factValue(
+          await seedFacts(request, [{ name: "boatOnTheWater", state: "unfinished" }], {
+            slug: privateShop.slug,
+          }),
+          "boatOnTheWater",
+        );
         await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}?phase=checkin`);
         await expect(
           page.getByRole("link", {
@@ -59,11 +61,12 @@ for (const scheme of ["light", "dark"] as const) {
         request,
         privateShop,
       }) => {
-        const { boatOnTheWater } = (await seedFacts(
-          request,
-          [{ name: "boatOnTheWater", state: "skipped" }],
-          { slug: privateShop.slug },
-        )) as { boatOnTheWater: { tripId: string } };
+        const boatOnTheWater = factValue(
+          await seedFacts(request, [{ name: "boatOnTheWater", state: "skipped" }], {
+            slug: privateShop.slug,
+          }),
+          "boatOnTheWater",
+        );
         await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}?phase=wrapped`);
         const notMade = staffCopy("trips.clock.wrapped.notMadeAction", { dive: 2 });
         await page.getByRole("button", { name: notMade }).click();
@@ -88,11 +91,12 @@ for (const scheme of ["light", "dark"] as const) {
           request,
           privateShop,
         }) => {
-          const { boatOnTheWater } = (await seedFacts(
-            request,
-            [{ name: "boatOnTheWater", state: "recorded" }],
-            { slug: privateShop.slug },
-          )) as { boatOnTheWater: { tripId: string } };
+          const boatOnTheWater = factValue(
+            await seedFacts(request, [{ name: "boatOnTheWater", state: "recorded" }], {
+              slug: privateShop.slug,
+            }),
+            "boatOnTheWater",
+          );
           await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}?phase=wrapped`);
           const what = page.getByRole("region", {
             name: staffCopy("trips.clock.wrapped.whatHappened"),

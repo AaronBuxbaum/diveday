@@ -14,7 +14,9 @@ import { TEST_FROZEN_CLOCK } from "./frozen-clock";
  * disagreeing on "today" outside the one real calendar day the frozen instant
  * falls on. Freeze it here too, to the same instant.
  */
-export default async function globalSetup(project: TestProject): Promise<void> {
+export default async function globalSetup(
+  project: Pick<TestProject, "provide" | "onTestsRerun">,
+): Promise<void> {
   Object.assign(process.env, {
     DATABASE_URL: "",
     DATABASE_URL_UNPOOLED: "",

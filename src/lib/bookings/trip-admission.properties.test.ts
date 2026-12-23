@@ -5,7 +5,6 @@
  */
 import fc from "fast-check";
 import { describe, expect } from "vitest";
-import type { TripRequirement } from "@/db/schema";
 import { calculateReadiness, type ReadinessBlocker } from "@/lib/boarding/readiness";
 import {
   arbCertification,
@@ -18,6 +17,7 @@ import {
   PROPERTY_NOW,
   property,
 } from "@/test/property";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { PARTICIPANT_TYPES } from "./participant-types";
 import { decideTripAdmission } from "./trip-admission";
 
@@ -94,11 +94,11 @@ describe("decideTripAdmission against calculateReadiness", () => {
         timezone: "UTC",
         now: PROPERTY_NOW,
         requirement: requirement
-          ? ({
+          ? aTripRequirement({
               ...requirement,
               requiresWaiver: facts.trip?.requiresWaiver ?? false,
               requiresPayment: false,
-            } as TripRequirement)
+            })
           : null,
         siteRequirement: facts.site,
         waiver: null,

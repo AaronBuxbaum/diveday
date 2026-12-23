@@ -8,6 +8,7 @@ import {
   syncOfflineManifest,
 } from "@/features/boarding/offline";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
 
@@ -425,7 +426,7 @@ describe("OfflineManifestView — the counter's harder readings", () => {
 
     const counter = screen.getByRole("region", { name: "At the counter" });
     const name = within(counter).getByText("Priya Shah");
-    const line = name.nextElementSibling as HTMLElement;
+    const line = instance(name.nextElementSibling, HTMLElement);
     expect(line).toHaveClass("text-danger");
     expect(line.textContent).not.toBe("");
     expect(line).not.toHaveTextContent("when saved");

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { appDb } from "@/test/app-db";
 import "@/test/harness";
 import { getTripManifest, recordCrewRollCall } from "@/db/boarding/manifests";
-import type { AppDb } from "@/db/client";
 import { boats } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
@@ -68,7 +68,7 @@ describePostgres("offline crew count after a boat replacement", () => {
         release = resolve;
       });
       const first = pg.connect().transaction(async (tx) => {
-        const db = tx as unknown as AppDb;
+        const db = appDb(tx);
         const result =
           order === "boat first"
             ? await editTripSection(db, shop.id, trip.id, { boatId: replacement.id })

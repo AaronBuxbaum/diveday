@@ -72,7 +72,9 @@ export function closeoutDepartureDetailText(
     }
     case "not_departed":
       return t("closeout.departures.detail.notDeparted", { time });
-    default:
+    case "all_home":
+    case "count_open":
+    case "unreconciled":
       return t("closeout.departures.detail.allHome");
   }
 }

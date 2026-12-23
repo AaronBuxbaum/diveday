@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import type { DbExecutor } from "@/db/client";
@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { listCourseSeatsInTraining } from "@/db/training/certifications-in-training";
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
-import { onShopTrip, type ShopTrip } from "@/db/trips/trip-of-shop";
+import { type ShopTrip, tripOwnedBy } from "@/db/trips/trip-of-shop";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import type { BookingActor } from "@/lib/bookings/booking-gates";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
@@ -63,23 +63,42 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
  * not lose a sale on Saturday morning; it sees the gap, worded, on the
  * surfaces where it can fix the record.
  */
-export async function tripCourseCrewCounts(
+export async function tripCourseCrewCounts(tx: DbExecutor, trip: ShopTrip): Promise<CourseCrew> {
+  const { shopId, tripId } = trip;
+  const crews = await tripCourseCrewCountsFor(tx, shopId, [tripId]);
+  return crews.get(tripId) ?? NO_COURSE_SESSION.crew; // mutation-ok: a crew is an object, so ?? and || agree
+}
+
+export async function tripCourseCrewCountsFor(
   tx: DbExecutor,
-  trip: ShopTrip,
-): Promise<{ instructorCount: number; assistantCount: number }> {
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<Map<string, CourseCrew>> {
+  if (tripIds.length === 0) return new Map();
   // Every assignment, not only those whose holder has an in-water role: the
   // per-trip role is read off the assignment row, so a `left join` keeps a
   // rostered captain visible to the rule that decides they count for nothing.
   const crew = await tx
     .select({
+      tripId: tripAssignments.tripId,
       personId: tripAssignments.personId,
       tripRole: tripAssignments.tripRole,
       role: personRoles.role,
     })
     .from(tripAssignments)
     .leftJoin(personRoles, eq(personRoles.personId, tripAssignments.personId))
-    .where(onShopTrip(tripAssignments.tripId, trip));
-  return countInWaterCrew(groupCrewAssignments(crew));
+    .where(
+      and(
+        inArray(tripAssignments.tripId, [...tripIds]),
+        tripOwnedBy(tripAssignments.tripId, shopId),
+      ),
+    );
+  return new Map(
+    [...Map.groupBy(crew, (row) => row.tripId)].map(([tripId, assigned]) => [
+      tripId,
+      countInWaterCrew(groupCrewAssignments(assigned)),
+    ]),
+  );
 }
 
 /**
@@ -148,7 +167,7 @@ export async function readCourseSession(
 }
 
 export type TripRequirementReads = [
-  Awaited<ReturnType<typeof getTripRequirements>>,
+  Awaited<ReturnType<typeof getTripRequirements>> | null,
   Awaited<ReturnType<typeof getTripSiteRequirement>>,
 ];
 

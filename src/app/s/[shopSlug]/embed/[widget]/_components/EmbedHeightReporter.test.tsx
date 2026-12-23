@@ -14,7 +14,12 @@ beforeEach(() => {
   postMessage.mockReset();
   observe.mockReset();
   // Framed: the parent is the shop's page, not this window.
-  vi.spyOn(window, "parent", "get").mockReturnValue({ postMessage } as unknown as Window);
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const parent = frame.contentWindow;
+  if (!parent) throw new Error("the frame has no window");
+  vi.spyOn(parent, "postMessage").mockImplementation(postMessage);
+  vi.spyOn(window, "parent", "get").mockReturnValue(parent);
   vi.stubGlobal(
     "ResizeObserver",
     class {

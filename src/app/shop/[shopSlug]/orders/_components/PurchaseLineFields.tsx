@@ -1,7 +1,7 @@
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, controlClass, Field, FieldGrid } from "@/components/ui/form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
-import type { PurchaseRow } from "./purchase-form-types";
+import type { PurchaseRow } from "./purchase-rows";
 
 const KINDS = ["merchandise", "rental", "other", "pass_through_fee"] as const;
 
@@ -19,11 +19,7 @@ export function PurchaseLineFields({
   index: number;
   currency: string;
   step: string;
-  change: (
-    id: number,
-    key: "kind" | "description" | "quantity" | "unitAmount",
-    value: string,
-  ) => void;
+  change: (change: Partial<Omit<PurchaseRow, "id">>) => void;
   remove: () => void;
   removable: boolean;
   descriptionRef: (node: HTMLInputElement | null) => void;
@@ -45,7 +41,7 @@ export function PurchaseLineFields({
             maxLength={200}
             className={controlClass}
             value={row.description}
-            onChange={(event) => change(row.id, "description", event.target.value)}
+            onChange={(event) => change({ description: event.target.value })}
           />
         </Field>
         <Field label={t("orders.new.lineItemKindLabel")}>
@@ -53,7 +49,7 @@ export function PurchaseLineFields({
             name={`kind-${index}`}
             className={controlClass}
             value={row.kind}
-            onChange={(event) => change(row.id, "kind", event.target.value)}
+            onChange={(event) => change({ kind: event.target.value })}
           >
             {KINDS.map((value) => (
               <option key={value} value={value}>
@@ -72,7 +68,7 @@ export function PurchaseLineFields({
             required
             className={controlClass}
             value={row.quantity}
-            onChange={(event) => change(row.id, "quantity", event.target.value)}
+            onChange={(event) => change({ quantity: event.target.value })}
           />
         </Field>
         <Field label={t("orders.new.unitPriceLabel", { currency: currency.toUpperCase() })}>
@@ -86,7 +82,7 @@ export function PurchaseLineFields({
             required
             className={controlClass}
             value={row.unitAmount}
-            onChange={(event) => change(row.id, "unitAmount", event.target.value)}
+            onChange={(event) => change({ unitAmount: event.target.value })}
           />
         </Field>
       </FieldGrid>

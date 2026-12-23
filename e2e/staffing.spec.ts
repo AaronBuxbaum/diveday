@@ -1,6 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { weekStartOf } from "@/lib/crew-and-boats/week-board";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   createTrip,
@@ -426,10 +427,7 @@ test.describe("approving a divemaster onto an intro session over its ratio", () 
   }) => {
     test.setTimeout(60_000);
     const seeded = await seedFacts(request, ["troublePanels", "introOverRatio"]);
-    const { introOverRatio } = seeded as {
-      introOverRatio?: { tripId: string; title: string; asker: string; date: string };
-    };
-    if (!introOverRatio) throw new Error("the fact found no intro session to crowd");
+    const introOverRatio = factValue(seeded, "introOverRatio");
     const { title, asker, date } = introOverRatio;
     const sessionWeek = `${STAFFING}?week=${date}`;
     const asked = `${asker} asked`;

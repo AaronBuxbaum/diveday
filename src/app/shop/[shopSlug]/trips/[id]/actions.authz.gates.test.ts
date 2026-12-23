@@ -427,7 +427,7 @@ async function outcomeAs(staffer: Staffer, run: () => Promise<unknown>): Promise
   let outcome = "";
   await ctx.db
     .transaction(async (tx) => {
-      const inside = tx as unknown as Awaited<ReturnType<typeof getDb>>;
+      const inside = Object.assign(tx, { $client: ctx.db.$client });
       vi.mocked(getDb).mockResolvedValue(inside);
       await signInAsPerson(staffer.personId, { db: inside, claims: { roles: ["captain"] } });
       try {

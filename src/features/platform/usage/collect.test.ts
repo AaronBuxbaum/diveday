@@ -46,11 +46,11 @@ describe("collectUsageSamples", () => {
   });
 
   it("keeps one provider's outage from costing the other its reading", async () => {
-    const fetcher = (async (input: RequestInfo | URL) => {
+    const fetcher: typeof fetch = async (input) => {
       const url = String(input);
       if (url.includes("neon.tech")) throw new Error("neon is down");
       return new Response('{"BilledCost": 12}', { status: 200 });
-    }) as typeof fetch;
+    };
 
     const samples = await collectUsageSamples({
       env: {

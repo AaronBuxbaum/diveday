@@ -5,11 +5,11 @@ import {
   forgetRevealedMedicalAlerts,
   type MedicalAlertResult,
 } from "@/features/boarding/medical-alert-reveal";
-import type { TripManifest } from "@/lib/boarding/manifest-types";
+import { aManifestCrewMember } from "@/test/manifest";
 import { DiverRollCall } from "./DiverRollCall";
 import { DiverRowPanel } from "./DiverRowPanel";
 import { DiverRowPrint } from "./DiverRowPrint";
-import { diver, diverContext, renderList, t } from "./diver-roll-call-test-fixtures";
+import { diver, diverContext, renderList, t } from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
 
 afterEach(() => {
@@ -21,7 +21,7 @@ const ALERT = "Bee-sting allergy. EpiPen in the blue dry bag.";
 const UNREADABLE = t("manifest.medicalAlertReaders");
 // Named on the crew list, yet not named as a reader: a crew member who
 // rostered themselves cannot read it (H-20261023-medical-alert-for-the amendment).
-const CREW = [{ fullName: "Keiko Tanaka" }] as TripManifest["crew"];
+const CREW = [aManifestCrewMember({ fullName: "Keiko Tanaka" })];
 
 type BindShow = (bookingId: string) => () => Promise<MedicalAlertResult>;
 

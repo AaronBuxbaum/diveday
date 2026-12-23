@@ -30,6 +30,7 @@ export {
   getTripRequirements,
   getTripSiteRequirement,
   tripRequirementSummaries,
+  tripRequirementsFor,
   upsertTripRequirements,
 } from "./requirements";
 export {

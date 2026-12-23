@@ -3,6 +3,7 @@ import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certif
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
 import { movableSameNameSeats } from "@/db/bookings/bookings";
+import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
@@ -73,7 +74,7 @@ export async function otherSameNamePeople(
         eq(people.shopId, shopId),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
-        inArray(sql<string>`lower(trim(${people.fullName}))`, keys),
+        inArray(sql`lower(trim(${people.fullName}))`, keys),
       ),
     )
     .orderBy(asc(people.createdAt), asc(people.fullName), asc(people.id));
@@ -400,6 +401,7 @@ async function repointInTransaction(
     return { refused: "medical_hold" };
   }
 
+  await partFromEarlierParty(tx, input.shopId, seatIds);
   // Moves the seat and nothing about who it is: the hold stays, with the
   // name it was booked under and how it was matched.
   await tx

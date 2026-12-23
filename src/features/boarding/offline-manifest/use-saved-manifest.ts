@@ -1,7 +1,7 @@
 import { useSearchParams } from "next/navigation";
 import {
   type Dispatch,
-  type MutableRefObject,
+  type RefObject,
   type SetStateAction,
   useCallback,
   useEffect,
@@ -270,7 +270,7 @@ function useDiscardedRefresh(setDiscarded: Dispatch<SetStateAction<DiscardedOffl
 
 function useManifestStatusMessages(
   t: OfflineManifestTranslator,
-  verifiedTenantSlugRef: MutableRefObject<string | null>,
+  verifiedTenantSlugRef: RefObject<string | null>,
 ) {
   const initialMessageForList = useCallback(
     (saved: OfflineManifestEnvelope[]) =>
@@ -323,7 +323,7 @@ function useSelectedTripInventoryStatus({
   tenantSlugRef: { current: string | null };
   verifiedTenantRevision: number;
   verifiedTenantSlugRef: { current: string | null };
-  lastTripSyncRef: MutableRefObject<TripSyncResult | null>;
+  lastTripSyncRef: RefObject<TripSyncResult | null>;
   setList: (saved: OfflineManifestEnvelope[]) => void;
   setMessage: (message: string | ((message: string) => string)) => void;
   t: OfflineManifestTranslator;
@@ -368,7 +368,7 @@ function selectedTripInventoryIsReady(inventoryReadyRef: { current: boolean }) {
 }
 
 function beginTripSyncAttempt(
-  ref: MutableRefObject<TripSyncResult | null>,
+  ref: RefObject<TripSyncResult | null>,
   resolveTenant: () => Promise<string | null>,
   signedOutRef: { current: boolean },
   setMessage: Dispatch<SetStateAction<string>>,
@@ -397,15 +397,15 @@ function useOnTenantVerified({
   listRef,
   setVerifiedTenantRevision,
 }: {
-  envelopeRef: MutableRefObject<OfflineManifestEnvelope | null>;
+  envelopeRef: RefObject<OfflineManifestEnvelope | null>;
   t: OfflineManifestTranslator;
   tripId: string;
   tripNoticeForEnvelope: (saved: OfflineManifestEnvelope | null) => string | null;
   setTenantChangePending: Dispatch<SetStateAction<boolean>>;
-  verifiedTenantSlugRef: MutableRefObject<string | null>;
+  verifiedTenantSlugRef: RefObject<string | null>;
   setMessage: Dispatch<SetStateAction<string>>;
   initialMessageForList: (saved: OfflineManifestEnvelope[]) => string;
-  listRef: MutableRefObject<OfflineManifestEnvelope[] | null>;
+  listRef: RefObject<OfflineManifestEnvelope[] | null>;
   setVerifiedTenantRevision: Dispatch<SetStateAction<number>>;
 }) {
   return useCallback(
@@ -465,10 +465,10 @@ function useReconcileOnce({
 }: {
   tripId: string;
   t: OfflineManifestTranslator;
-  lastTripSyncRef: MutableRefObject<TripSyncResult | null>;
-  selectedTripStorageRef: MutableRefObject<SelectedTripStorageState>;
-  verifiedTenantSlugRef: MutableRefObject<string | null>;
-  listRef: MutableRefObject<OfflineManifestEnvelope[] | null>;
+  lastTripSyncRef: RefObject<TripSyncResult | null>;
+  selectedTripStorageRef: RefObject<SelectedTripStorageState>;
+  verifiedTenantSlugRef: RefObject<string | null>;
+  listRef: RefObject<OfflineManifestEnvelope[] | null>;
   tripInventoryReadyRef: { current: boolean };
   handleTenantChanged: () => void;
   verifyAgain: () => void;

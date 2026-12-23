@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   getBookingPayment,
   listBookingPaymentEvents,
   setBookingPayment,
 } from "@/db/money/payments";
-import type { CancellationRefundOutcome, ShopCancellationRefundOutcome } from "@/db/money/refunds";
+import type * as Refunds from "@/db/money/refunds";
 import { bookings } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips-crew-reads";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -18,8 +18,8 @@ import { fileScopedShopContext } from "@/test/db";
  * outcome is reached on purpose; the mark itself is read from the seat.
  */
 const refunds = vi.hoisted(() => ({
-  onCancellation: vi.fn(),
-  onShopCancellation: vi.fn(),
+  onCancellation: vi.fn<typeof Refunds.refundBookingOnCancellation>(),
+  onShopCancellation: vi.fn<typeof Refunds.refundBookingOnShopCancellation>(),
 }));
 vi.mock("@/db/money/refunds", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/db/money/refunds")>();
@@ -82,7 +82,7 @@ async function owedMark(db: AppDb, shopId: string, bookingId: string) {
 }
 
 describe("owedAfterCancelReasonOf", () => {
-  it.each([
+  it.each<[Refunds.CancellationRefundOutcome, string | null]>([
     [{ status: "manual", reason: "not_stripe" }, "counter_payment"],
     [{ status: "manual", reason: "not_connected" }, "card_not_sent"],
     [{ status: "manual", reason: "not_refundable" }, "card_not_sent"],
@@ -96,7 +96,7 @@ describe("owedAfterCancelReasonOf", () => {
     [{ status: "credit_returned" }, null],
     [{ status: "in_progress" }, null],
   ])("%o is held as %s", (outcome, reason) => {
-    expect(owedAfterCancelReasonOf(outcome as CancellationRefundOutcome)).toBe(reason);
+    expect(owedAfterCancelReasonOf(outcome)).toBe(reason);
   });
 });
 
@@ -140,29 +140,31 @@ describe("refundCancelledSeat", () => {
 });
 
 describe("refundOwedCancellationByCard", () => {
-  it.each(["refunded", "already_refunded", "unpaid", "credit_returned", "dive_returned"] as const)(
-    "clears the mark on %s",
-    async (status) => {
-      const { db, shop } = ctx;
-      const bookingId = await seat(db, shop.id);
-      await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
-      refunds.onShopCancellation.mockResolvedValueOnce({
-        status,
-        amountCents: 100,
-      } as ShopCancellationRefundOutcome);
-      await refundOwedCancellationByCard(db, { shopId: shop.id, bookingId });
-      expect(refunds.onShopCancellation).toHaveBeenCalledWith(
-        db,
-        { shopId: shop.id, bookingId, owedAfterCancel: true },
-        undefined,
-      );
-      expect(await owedAt(db, shop.id, bookingId)).toBeNull();
-    },
-  );
+  it.each<Refunds.ShopCancellationRefundOutcome>([
+    { status: "refunded", amountCents: 100 },
+    { status: "already_refunded" },
+    { status: "unpaid" },
+    { status: "credit_returned" },
+    { status: "dive_returned" },
+  ])("clears the mark on $status", async (outcome) => {
+    const { db, shop } = ctx;
+    const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
+    await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
+    refunds.onShopCancellation.mockResolvedValueOnce(outcome);
+    await refundOwedCancellationByCard(db, { shopId: shop.id, bookingId });
+    expect(refunds.onShopCancellation).toHaveBeenCalledWith(
+      db,
+      { shopId: shop.id, bookingId, owedAfterCancel: true },
+      undefined,
+    );
+    expect(await owedAt(db, shop.id, bookingId)).toBeNull();
+  });
 
   it("keeps the mark when the card refund fails", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     refunds.onShopCancellation.mockResolvedValueOnce({ status: "failed" });
     await refundOwedCancellationByCard(db, { shopId: shop.id, bookingId });
@@ -174,6 +176,7 @@ describe("markOwedCancellationReturned", () => {
   it("clears a seat that holds no money, and says so", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
@@ -198,6 +201,7 @@ describe("markOwedCancellationReturned", () => {
       currency: "usd",
       amountCents: 5000,
     });
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
@@ -226,6 +230,7 @@ describe("clearCancellationRefundOwed", () => {
   it("answers true when it cleared the shop's own seat", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     expect(await clearCancellationRefundOwed(db, { shopId: shop.id, bookingId })).toBe(true);
     expect(await owedMark(db, shop.id, bookingId)).toBeNull();

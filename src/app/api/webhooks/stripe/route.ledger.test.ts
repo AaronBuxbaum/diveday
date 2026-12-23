@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FAKE_DB } from "@/test/webhook-db";
 import "@/test/fake-sentry";
 import { getDb } from "@/db/client";
 import "@/test/harness";
@@ -6,7 +7,6 @@ import { nowMs } from "@/lib/time/clock";
 import {
   CLOSED_CHECKOUT,
   eventPayload,
-  FAKE_DB,
   PAID_CHECKOUT,
   secret,
   signedHeader,
@@ -70,6 +70,7 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
   await import("@/features/platform/webhook-events");
 
 import * as Sentry from "@sentry/nextjs";
+import { text } from "@/test/narrow";
 import { POST } from "./route";
 
 beforeEach(() => {
@@ -309,7 +310,7 @@ describe("POST /api/webhooks/stripe — structured logging", () => {
   }
 
   function loggedLines(calls: unknown[][]) {
-    return calls.map((call) => JSON.parse(call[0] as string));
+    return calls.map((call) => JSON.parse(text(call[0])));
   }
 
   beforeEach(() => {

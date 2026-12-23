@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import type { BookingCheckout } from "@/db/schema";
 import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { anOrder } from "@/test/diver-money";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { aBookingCheckout, aPaymentDispute, aShopStripeAccount } from "@/test/stripe-money";
 import type { StripeWebhookEvent } from "./webhook";
 
@@ -44,7 +44,7 @@ const { tellOwnersPaymentsRestricted } = await import("@/features/money/stripe-r
 const { dispatchIntegrationsAfterResponse } = await import("@/features/shop-setup/integrations");
 const events = await import("./stripe-events");
 
-const db = {} as AppDb;
+const db = SENTINEL_DB;
 const lookup: PaymentSourceLookup = {
   findSource: async () => {
     throw new Error("no handler under test asks Stripe about a payment source");

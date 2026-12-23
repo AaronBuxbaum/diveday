@@ -637,7 +637,7 @@ describe("an attestation racing the automatic attempt", () => {
     });
     if (!obligation) throw new Error("obligation missing");
     const provider: CustomerProvider = {
-      deleteCustomer: vi.fn(async () => {
+      deleteCustomer: vi.fn<CustomerProvider["deleteCustomer"]>(async () => {
         await dischargeProcessorErasure(db, {
           shopId: shop.id,
           obligationId: obligation.id,
@@ -665,13 +665,13 @@ describe("an attestation racing the automatic attempt", () => {
     });
     if (!obligation) throw new Error("obligation missing");
     const provider: CustomerProvider = {
-      deleteCustomer: vi.fn(async () => {
+      deleteCustomer: vi.fn<CustomerProvider["deleteCustomer"]>(async () => {
         await dischargeProcessorErasure(db, {
           shopId: shop.id,
           obligationId: obligation.id,
           actorPersonId: ownerId,
         });
-        return { status: "failed", error: "boom" } as never;
+        return { status: "failed", error: "boom" };
       }),
     };
 

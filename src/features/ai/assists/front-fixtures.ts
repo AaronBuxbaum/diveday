@@ -14,7 +14,7 @@ import { ASSIST_MAPPABLE_FIELDS } from "@/lib/records/import";
  */
 
 function content(request: ClaudeRequest): string {
-  const first = (request.messages as { content: unknown }[])[0]?.content;
+  const first = request.messages[0]?.content;
   if (typeof first === "string") return first;
   return JSON.stringify(first ?? "");
 }

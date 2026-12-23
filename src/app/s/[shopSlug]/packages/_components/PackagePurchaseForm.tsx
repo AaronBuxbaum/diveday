@@ -30,12 +30,14 @@ export function PackagePurchaseForm({
   offers,
   scopeDescriptionId,
   today,
+  testModeHint,
 }: {
   shopSlug: string;
   offers: readonly PackageOffer[];
   scopeDescriptionId?: string;
   /** Today in the shop's zone: the gift email's earliest and default date. */
   today: string;
+  testModeHint?: string;
 }) {
   const t = useTranslations();
   const tankNoteId = useId();
@@ -181,6 +183,7 @@ export function PackagePurchaseForm({
         <SubmitButton pendingLabel={t("packages.buying")} className={buttonClass({})}>
           {t("packages.buy", { amount: selected.priceText })}
         </SubmitButton>
+        {testModeHint ? <p className="text-sm text-muted">{testModeHint}</p> : null}
         <p className="text-sm text-muted">
           {giving ? t("packages.gift.afterPaying") : t("packages.afterPaying")}
         </p>

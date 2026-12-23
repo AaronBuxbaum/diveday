@@ -2,7 +2,9 @@
  * Gear: what every gear module shares — the live-rows filters for units and
  * reservations, and the holder of a reservation. Imported by the `gear-*` siblings only.
  */
+
 import { and, isNull, sql } from "drizzle-orm";
+import { asText } from "@/db/platform/sql-values";
 import { bookings, gearItems, gearReservations } from "@/db/schema";
 
 /**
@@ -35,4 +37,4 @@ export const openGearReservation = () =>
  * counter rental is never invisible. Trip-scoped reads stay booking-only.
  */
 export const reservationHolder = () =>
-  sql<string>`coalesce(${bookings.personId}, ${gearReservations.personId})`;
+  sql`coalesce(${bookings.personId}, ${gearReservations.personId})`.mapWith(asText);

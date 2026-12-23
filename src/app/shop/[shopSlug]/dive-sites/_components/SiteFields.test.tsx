@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TideStationEcho } from "@/features/sites/tide-stations";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { DepthUnit } from "@/lib/sites/depth-units";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { SiteFields, type SiteFieldValues } from "./SiteFields";
 import { FAR } from "./site-fields-test-fixtures";
@@ -46,7 +47,7 @@ describe("SiteFields — help under the control (K-418)", () => {
 
   it("puts the NOAA station's help under the box, with its link", () => {
     renderFields(null);
-    const input = document.querySelector('input[name="tideStationId"]') as HTMLInputElement;
+    const input = instance(document.querySelector('input[name="tideStationId"]'), HTMLInputElement);
     const caption = input.labels?.[0];
     expect(caption?.textContent).toBe(`NOAA tide station ${t("diveSites.form.optionalHint")}`);
     expect(caption?.querySelector("a")).toBeNull();
@@ -67,7 +68,10 @@ describe("SiteFields — help under the control (K-418)", () => {
 
   it("puts the conservation note's sentence under its box", () => {
     renderFields(null);
-    const box = document.querySelector('textarea[name="conservationNote"]') as HTMLTextAreaElement;
+    const box = instance(
+      document.querySelector('textarea[name="conservationNote"]'),
+      HTMLTextAreaElement,
+    );
     expect(box.labels?.[0]?.textContent).toBe(
       `Conservation note ${t("diveSites.form.optionalHint")}`,
     );
@@ -90,7 +94,7 @@ describe("SiteFields — help under the control (K-418)", () => {
       ],
     ] as const;
     for (const [name, label, sentence] of fields) {
-      const box = document.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+      const box = instance(document.querySelector(`input[name="${name}"]`), HTMLInputElement);
       expect(box.labels?.[0]?.textContent).toBe(`${t(label)} ${t("diveSites.form.optionalHint")}`);
       expect(describedBy(box)?.textContent).toBe(t(sentence));
       expect(t(sentence)).not.toMatch(/^\(|\)$/);

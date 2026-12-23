@@ -2,6 +2,7 @@ import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, openIfClosed, tripPathByTitle } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -31,9 +32,10 @@ test("staff record and correct measured conservation actions after a departure",
   page,
   request,
 }) => {
-  const { returnedConservationRecap } = (await seedFacts(request, [
+  const returnedConservationRecap = factValue(
+    await seedFacts(request, ["returnedConservationRecap"]),
     "returnedConservationRecap",
-  ])) as { returnedConservationRecap: { tripId: string } };
+  );
   // The record is kept under Wrapped up's More, which its own hash opens.
   await page.goto(
     `/shop/blue-mantis/trips/${returnedConservationRecap.tripId}?phase=wrapped#conservation`,
@@ -73,9 +75,10 @@ test("a corrected conservation record can be restored with Undo and deleted agai
   page,
   request,
 }) => {
-  const {
-    returnedConservationRecap: { tripId },
-  } = await seedFacts(request, ["returnedConservationRecap"]);
+  const { tripId } = factValue(
+    await seedFacts(request, ["returnedConservationRecap"]),
+    "returnedConservationRecap",
+  );
   await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=wrapped#conservation`);
   const item = page
     .locator("li")
@@ -106,9 +109,10 @@ test("staff record lionfish as whole counts and the diver recap names the remova
   page,
   request,
 }) => {
-  const {
-    returnedConservationRecap: { tripId },
-  } = await seedFacts(request, ["returnedConservationRecap"]);
+  const { tripId } = factValue(
+    await seedFacts(request, ["returnedConservationRecap"]),
+    "returnedConservationRecap",
+  );
   await page.goto(`/shop/blue-mantis/trips/${tripId}?phase=wrapped#conservation`);
   const add = page.locator("#conservation-add");
   await add.locator("summary").click();

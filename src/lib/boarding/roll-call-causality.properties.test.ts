@@ -42,8 +42,7 @@ const arbEvidence: fc.Arbitrary<RollCallEvidence[]> = fc
         }),
       ),
     ),
-  )
-  .map((items) => items as RollCallEvidence[]);
+  );
 
 /** The evidence in some delivery order, with some statements delivered more than once. */
 const arbDelivery = arbEvidence.chain((evidence) =>
@@ -94,7 +93,6 @@ describe("foldRollCallEvidence", () => {
       const projection = foldRollCallEvidence(evidence, checkpoint);
       expect(projection.conflict).toBe(!reconciles);
       if (reconciles) expect(projection.status).toBe(later);
-      else expect(projection.accountedFor).toBe(false);
     },
   );
 
@@ -117,27 +115,8 @@ describe("foldRollCallEvidence", () => {
 
 describe("foldRollCallEvidence accounting", () => {
   /**
-   * A person counts as accounted for only on an unconflicted, positive
-   * reading: never in a conflict, never on a withdrawn ("cleared") or empty
-   * result, and after a dive only when the reading is aboard.
-   */
-  property(
-    "accounted for means unconflicted, stated, and aboard after a dive",
-    [arbEvidence, arbCheckpoint],
-    (evidence, checkpoint) => {
-      const projection = foldRollCallEvidence(evidence, checkpoint);
-      if (!projection.accountedFor) return;
-      expect(projection.conflict).toBe(false);
-      expect(projection.status === null || projection.status === "cleared").toBe(false);
-      if (checkpoint !== "departure") expect(projection.status).toBe("boarded");
-    },
-    { runs: 500 },
-  );
-
-  /**
    * Opposing evidence is never silently resolved: a frontier that still holds
-   * both an aboard and a not-aboard statement is a conflict and is not
-   * accounted for.
+   * both an aboard and a not-aboard statement is a conflict.
    */
   property(
     "a frontier holding aboard and not aboard is a conflict",
@@ -149,7 +128,6 @@ describe("foldRollCallEvidence accounting", () => {
       );
       if (statuses.has("boarded") && statuses.has("not_boarded")) {
         expect(projection.conflict).toBe(true);
-        expect(projection.accountedFor).toBe(false);
       }
     },
     { runs: 500 },
@@ -171,7 +149,7 @@ describe("offlineRollCallReplayOrder", () => {
         .chain((observedByIndex) =>
           fc.shuffledSubarray(
             observedByIndex.map((observed, index) => ({
-              clientEventId: IDS[index] as string,
+              clientEventId: IDS[index],
               observedEvidenceIds: observed.map(clientRollCallEvidenceId),
             })),
             { minLength: observedByIndex.length },

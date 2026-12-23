@@ -13,6 +13,7 @@ const ctx = fileScopedShopContext();
 // outside Next's request scope, so the three things that only exist inside one
 // (the db handle, better-auth, and request headers) are stubbed and nothing else.
 
+import { elementOf, onlyDrawn } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
 import ImportPage from "./page";
 
@@ -91,18 +92,18 @@ describe("the import tabs", () => {
     const { ImportKindTabs } = await import("./ImportKindTabs");
     const { SectionTabs } = await import("@/components/SectionTabs");
     const tree = await renderImport();
-    const [kind] = elementsOf(tree, ImportKindTabs) as ReactElement<{
-      base: string;
-      current: string;
-    }>[];
-    expect(kind?.props.current).toBe("divers");
+    const kind = onlyDrawn(tree, ImportKindTabs);
+    expect(kind.props.current).toBe("divers");
     // The strip itself, rendered: one tab per kind of file.
-    const strip = ImportKindTabs({
-      t: staffTranslator("en-US"),
-      base: kind?.props.base ?? "",
-      current: "divers",
-    }) as ReactElement<{ tabs: { id: string; href: string }[] }>;
-    expect(strip.type).toBe(SectionTabs);
+    const strip = elementOf(
+      ImportKindTabs({
+        t: staffTranslator("en-US"),
+        base: kind.props.base,
+        current: "divers",
+      }),
+      SectionTabs,
+    );
+    if (strip.props.pending) throw new Error("the strip is still loading");
     expect(strip.props.tabs.map((tab) => tab.href)).toEqual([
       "/shop/blue-mantis/settings/import",
       "/shop/blue-mantis/settings/import?what=gear",
@@ -132,11 +133,7 @@ describe("the import tabs", () => {
 describe("the system a file came from", () => {
   async function sourceSystem(from?: string) {
     const { ImportWizard } = await import("./ImportWizard");
-    const [wizard] = elementsOf(await renderImport(undefined, from), ImportWizard) as ReactElement<{
-      sourceSystem?: string;
-      timeZone: string;
-    }>[];
-    return wizard?.props;
+    return onlyDrawn(await renderImport(undefined, from), ImportWizard).props;
   }
 
   it("names the guide's system", async () => {

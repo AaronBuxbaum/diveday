@@ -18,6 +18,7 @@ import {
 import type { AppDb, DbExecutor } from "@/db/client";
 import { offsetPage, PAGE_SIZE } from "@/db/platform/paging";
 import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { asText, countWhere } from "@/db/platform/sql-values";
 import {
   bookings,
   type DiveSiteFitTone,
@@ -65,6 +66,7 @@ import { briefingInUnit, SITE_PROSE_FIELDS, siteProseInUnit } from "@/lib/sites/
 import type { TidePreference } from "@/lib/sites/tides";
 import { nowDate } from "@/lib/time/clock";
 import { serviceWindowCoversInstant, serviceWindowFrom } from "@/lib/trips/service-window";
+import { globalDiveSiteMapFields } from "./global-dive-site-map-fields";
 
 export type DiveSiteInput = {
   shopId: string;
@@ -276,9 +278,10 @@ export async function listDiveSiteMapRows(
       locationName: diveSites.locationName,
       latitude: diveSites.forecastLatitude,
       longitude: diveSites.forecastLongitude,
-      description: sql<
-        string | null
-      >`substring(coalesce(nullif(${diveSites.description}, ''), ${diveSites.currentNote}) from 1 for 360)`,
+      description:
+        sql`substring(coalesce(nullif(${diveSites.description}, ''), ${diveSites.currentNote}) from 1 for 360)`
+          .mapWith(asText)
+          .nullable(),
       difficultyLevel: diveSites.difficultyLevel,
       depthMinMeters: diveSites.depthMinMeters,
       maxDepthMeters: diveSites.maxDepthMeters,
@@ -729,13 +732,13 @@ export async function listGlobalDiveSiteTemplates(
     countRows: async () => {
       const [counted] = await db
         .select({
-          total: sql<number>`count(*) filter (where ${matching})`.mapWith(Number),
+          total: countWhere(matching),
           // Versions are immutable, so the map revision hashes identities from the scan the pager already runs.
-          mapRevision: sql<string>`md5(coalesce(string_agg(
+          mapRevision: sql`md5(coalesce(string_agg(
             ${globalDiveSites.id}::text || ':' || ${globalDiveSites.slug} || ':' ||
             ${globalDiveSites.currentVersion}::text || ':' || ${globalDiveSiteVersions.id}::text,
             ',' order by ${globalDiveSites.id}
-          ), ''))`,
+          ), ''))`.mapWith(asText),
         })
         .from(globalDiveSites)
         .innerJoin(globalDiveSiteVersions, currentVersionJoin);
@@ -746,7 +749,7 @@ export async function listGlobalDiveSiteTemplates(
     fetchRows: async (offset, limit) => {
       const order = shopCoordinates
         ? asc(
-            sql<number>`((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) + ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude})`,
+            sql`((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLatitude')::numeric - ${shopCoordinates.latitude}) + ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude}) * ((${globalDiveSiteVersions.briefing}->>'forecastLongitude')::numeric - ${shopCoordinates.longitude})`,
           )
         : asc(globalDiveSites.slug);
 
@@ -806,22 +809,7 @@ export async function listGlobalDiveSiteMapRows(
 ) {
   const briefing = globalDiveSiteVersions.briefing;
   return db
-    .select({
-      templateId: globalDiveSites.id,
-      slug: globalDiveSites.slug,
-      name: sql<string>`${briefing}->>'name'`,
-      locationName: sql<string | null>`${briefing}->>'locationName'`,
-      latitude: sql<number>`(${briefing}->>'forecastLatitude')::double precision`,
-      longitude: sql<number>`(${briefing}->>'forecastLongitude')::double precision`,
-      description: sql<
-        string | null
-      >`substring(coalesce(nullif(${briefing}->>'description', ''), ${briefing}->>'currentNote') from 1 for 360)`,
-      difficultyLevel: sql<DiveSiteDifficulty | null>`${briefing}->>'difficultyLevel'`,
-      difficulty: sql<string | null>`${briefing}->>'difficulty'`,
-      depthMinMeters: sql<number | null>`(${briefing}->>'depthMinMeters')::double precision`,
-      maxDepthMeters: sql<number | null>`(${briefing}->>'maxDepthMeters')::double precision`,
-      depthRange: sql<string | null>`${briefing}->>'depthRange'`,
-    })
+    .select(globalDiveSiteMapFields)
     .from(globalDiveSites)
     .innerJoin(
       globalDiveSiteVersions,
@@ -1303,40 +1291,34 @@ export async function convertImportedSiteProseToUnit(
   // Inside the caller's transaction this nests as a savepoint.
   return db.transaction(async (tx) => {
     const sites = await tx
-      .select()
+      .select({ site: diveSites, sourceBriefing: globalDiveSiteVersions.briefing })
       .from(diveSites)
+      .leftJoin(
+        globalDiveSiteVersions,
+        and(
+          eq(globalDiveSiteVersions.globalDiveSiteId, diveSites.sourceTemplateId),
+          eq(globalDiveSiteVersions.version, diveSites.sourceTemplateVersion),
+        ),
+      )
       .where(and(eq(diveSites.shopId, shopId), isNull(diveSites.deletedAt)))
       .orderBy(diveSites.name)
-      .for("update");
+      .for("update", { of: diveSites });
     let converted = 0;
     const leftAloneNames: string[] = [];
     // A site the conversion cannot vouch for (hand-written, or its source
     // version is gone) is left whole; it is named when it says a measure.
-    const namesMeasure = (site: (typeof sites)[number]) =>
+    const namesMeasure = (site: (typeof sites)[number]["site"]) =>
       [
         ...SITE_PROSE_FIELDS.map((field) => site[field]),
         ...parseDiveSiteLandmarks(site.landmarks).map((l) => l.note),
       ].some((text) => typeof text === "string" && siteProseInUnit(text, to) !== text);
-    for (const site of sites) {
-      const [source] =
-        site.sourceTemplateId && site.sourceTemplateVersion != null
-          ? await tx
-              .select({ briefing: globalDiveSiteVersions.briefing })
-              .from(globalDiveSiteVersions)
-              .where(
-                and(
-                  eq(globalDiveSiteVersions.globalDiveSiteId, site.sourceTemplateId),
-                  eq(globalDiveSiteVersions.version, site.sourceTemplateVersion),
-                ),
-              )
-              .limit(1)
-          : [];
-      if (!source) {
+    for (const { site, sourceBriefing } of sites) {
+      if (!sourceBriefing) {
         if (namesMeasure(site)) leftAloneNames.push(site.name);
         continue;
       }
-      const before = briefingInUnit(source.briefing, from);
-      const after = briefingInUnit(source.briefing, to);
+      const before = briefingInUnit(sourceBriefing, from);
+      const after = briefingInUnit(sourceBriefing, to);
       const proseOf = (briefing: typeof before) => ({
         fields: SITE_PROSE_FIELDS.map((field) => briefing[field] ?? null),
         notes: (briefing.landmarks ?? []).map((landmark) => landmark.note),

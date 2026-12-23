@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { trainingAllocationPlan } from "@/features/training/training-allocation-plan";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { TrainingPlanContent } from "./TrainingPlanContent";
 
 afterEach(cleanup);
@@ -76,7 +78,7 @@ it("names the plan, explains each affected assignment, and ties the reasons to i
       name: t("trips.trainingPlan.instructor", { name }),
     });
     expect(select.getAttribute("aria-describedby")).toBeTruthy();
-    expect(within(select.closest("form") as HTMLElement).getByText(text)).toBeTruthy();
+    expect(within(instance(select.closest("form"), HTMLElement)).getByText(text)).toBeTruthy();
   };
   describe("Rae", t("trips.trainingPlan.chooseInstructor"));
   describe("Maya", t("trips.trainingPlan.chooseInstructor"));

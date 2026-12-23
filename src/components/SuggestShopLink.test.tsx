@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { SuggestShopLink } from "./SuggestShopLink";
 
 afterEach(cleanup);
@@ -34,8 +35,8 @@ function mount({ slugValue = "", fieldError }: { slugValue?: string; fieldError?
   );
 }
 
-const nameBox = () => document.getElementById("shop-name") as HTMLInputElement;
-const slugBox = () => document.getElementById("shop-slug") as HTMLInputElement;
+const nameBox = () => instance(document.getElementById("shop-name"), HTMLInputElement);
+const slugBox = () => instance(document.getElementById("shop-slug"), HTMLInputElement);
 const hint = () => screen.getByTestId("hint");
 function inputById(id: string): HTMLInputElement {
   const input = document.getElementById(id);

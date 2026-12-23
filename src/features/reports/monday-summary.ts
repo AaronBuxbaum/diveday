@@ -105,7 +105,7 @@ export function mondayRead(
 
 export function mondayReadFixture(request: { messages: unknown }): unknown {
   const text = JSON.stringify(request.messages);
-  const sentences = [];
+  const sentences: MondaySentence[] = [];
   if (text.includes("this_week.departures")) {
     sentences.push({
       section: "this_week",

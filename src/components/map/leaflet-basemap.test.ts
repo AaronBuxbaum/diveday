@@ -1,24 +1,29 @@
 // @vitest-environment jsdom
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BASEMAP_IMAGERY_URL, BASEMAP_LABELS_URL, vectorLabelsStyleUrl } from "@/lib/sites/basemap";
+import { aResizeObserver } from "@/test/browser-doubles";
+import { callable } from "@/test/callable";
+import { instance, text } from "@/test/narrow";
 import { createBasemapMap, __resetForTests as forgetLabelStyle } from "./leaflet-basemap";
 
 /** The vector label layer, faked: jsdom has no WebGL for MapLibre to draw with. */
-const vectorLabels = vi.hoisted(() => ({
-  options: [] as Record<string, unknown>[],
-  errorHandlers: [] as (() => void)[],
-}));
+const vectorLabels = vi.hoisted(
+  (): { options: Record<string, unknown>[]; errorHandlers: (() => void)[] } => ({
+    options: [],
+    errorHandlers: [],
+  }),
+);
 vi.mock("@maplibre/maplibre-gl-leaflet", async () => {
   const L = await import("leaflet");
   return {
     maplibreGL: (options: Record<string, unknown>) => {
       vectorLabels.options.push(options);
-      const layer = new L.Layer() as L.Layer & { _transitionEnd(): void };
-      return Object.assign(layer, {
+      const layer = Object.assign(new L.Layer(), {
         // The real layer redraws a frame after Leaflet's `resize`, reading its map then.
-        getEvents: () => ({ resize: () => layer._transitionEnd() }),
+        getEvents: (): Record<string, () => void> => ({ resize: () => layer._transitionEnd() }),
         _transitionEnd() {
-          L.Util.requestAnimFrame(() => (layer as unknown as { _map: L.Map })._map.getZoom());
+          L.Util.requestAnimFrame(() => instance(Reflect.get(layer, "_map"), L.Map).getZoom());
         },
         onAdd: () => layer,
         onRemove: () => layer,
@@ -26,6 +31,7 @@ vi.mock("@maplibre/maplibre-gl-leaflet", async () => {
           on: (_event: string, handler: () => void) => vectorLabels.errorHandlers.push(handler),
         }),
       });
+      return layer;
     },
   };
 });
@@ -37,12 +43,10 @@ const answer = (status: number, body: unknown) => {
   return fetchStyle;
 };
 /** jsdom has no WebGL; the vector cases pretend the browser does. */
-const withWebGL2 = () =>
-  vi
-    .spyOn(HTMLCanvasElement.prototype, "getContext")
-    .mockImplementation((kind: string) =>
-      kind === "webgl2" ? ({} as WebGL2RenderingContext) : null,
-    );
+const withWebGL2 = () => {
+  const canvas: { getContext(kind: string): object | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas, "getContext").mockImplementation((kind) => (kind === "webgl2" ? {} : null));
+};
 const STYLE = { version: 8, sources: {}, layers: [{ id: "place-names", type: "symbol" }] };
 
 afterEach(() => {
@@ -57,7 +61,7 @@ afterEach(() => {
 const tileUrls = (L: typeof import("leaflet"), map: import("leaflet").Map) => {
   const urls: string[] = [];
   map.eachLayer((layer) => {
-    if (layer instanceof L.TileLayer) urls.push((layer as unknown as { _url: string })._url);
+    if (layer instanceof L.TileLayer) urls.push(text(Reflect.get(layer, "_url")));
   });
   return urls;
 };
@@ -85,13 +89,9 @@ describe("createBasemapMap", () => {
     const tiles: HTMLImageElement[] = [];
     map.eachLayer((layer) => {
       if (layer instanceof L.TileLayer) {
-        const tileLayer = layer as unknown as {
-          createTile(
-            coords: { x: number; y: number; z: number },
-            done: () => void,
-          ): HTMLImageElement;
-        };
-        tiles.push(tileLayer.createTile({ x: 0, y: 0, z: 0 }, () => {}));
+        const createTile = callable(Reflect.get(layer, "createTile"));
+        const tile = createTile.call(layer, { x: 0, y: 0, z: 0 }, () => {});
+        tiles.push(instance(tile, HTMLImageElement));
       }
     });
     expect(tiles).toHaveLength(2);
@@ -129,7 +129,7 @@ describe("createBasemapMap", () => {
     // A resize is answered in the same frame, and its move ends at once: a
     // moveend 200ms later is the pin jumping into place after the paint.
     const invalidate = vi.spyOn(map, "invalidateSize");
-    observed[0]?.callback([], {} as ResizeObserver);
+    observed[0]?.callback([], aResizeObserver());
     expect(invalidate).toHaveBeenCalledWith({ pan: true, animate: false, debounceMoveend: false });
 
     map.remove();
@@ -208,8 +208,7 @@ describe("createBasemapMap", () => {
     answer(200, STYLE);
     withWebGL2();
     const frames: (() => void)[] = [];
-    vi.spyOn(L.Util, "requestAnimFrame").mockImplementation(((frame: () => void) =>
-      frames.push(frame)) as never);
+    vi.spyOn(L.Util, "requestAnimFrame").mockImplementation((frame) => frames.push(() => frame(0)));
     const container = document.createElement("div");
     document.body.append(container);
     const map = createBasemapMap(L, container, { center: [25, -80], zoom: 10 });

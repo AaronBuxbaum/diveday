@@ -20,7 +20,7 @@ describe("buildCast", () => {
 
   it("finds by name, not position", () => {
     const [first, ...rest] = rows;
-    const cast = buildCast([...rest, first as (typeof rows)[number]]);
+    const cast = buildCast([...rest, first]);
     expect(cast.priya.id).toBe("p0");
     expect(cast.slot(0)?.id).toBe("p1");
   });

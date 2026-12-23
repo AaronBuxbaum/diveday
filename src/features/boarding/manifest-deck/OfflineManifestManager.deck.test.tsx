@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineManifestManagerCopy } from "@/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-copy";
@@ -7,8 +8,10 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { DeckFlow } from "./DeckFlow";
 import { OfflineManifestManager } from "./OfflineManifestManager";
+import type { useOfflineManifestSync } from "./use-offline-manifest-sync";
 
-const sync = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
+type SyncState = ReturnType<typeof useOfflineManifestSync>;
+const sync = vi.hoisted((): { state: SyncState | null } => ({ state: null }));
 vi.mock("./use-offline-manifest-sync", () => ({ useOfflineManifestSync: () => sync.state }));
 afterEach(cleanup);
 

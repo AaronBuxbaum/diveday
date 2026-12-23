@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 import { cache } from "react";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import {
   bookings,
   courses,
@@ -228,7 +229,9 @@ export async function tripCrewSpokenLanguages(
   tripId: string,
 ): Promise<string[]> {
   const rows = await db
-    .selectDistinct({ language: sql<string>`jsonb_array_elements_text(${people.spokenLanguages})` })
+    .selectDistinct({
+      language: sql`jsonb_array_elements_text(${people.spokenLanguages})`.mapWith(asText),
+    })
     .from(tripAssignments)
     .innerJoin(trips, eq(trips.id, tripAssignments.tripId))
     .innerJoin(people, eq(people.id, tripAssignments.personId))
@@ -293,8 +296,19 @@ export async function tripPublicCrew(
   shopId: string,
   tripId: string,
 ): Promise<PublicCrewMember[]> {
+  return (await publicCrewByTrip(db, shopId, [tripId])).get(tripId) ?? [];
+}
+
+export async function publicCrewByTrip(
+  db: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<Map<string, PublicCrewMember[]>> {
+  const byTrip = new Map<string, PublicCrewMember[]>();
+  if (tripIds.length === 0) return byTrip;
   const rows = await db
     .selectDistinct({
+      tripId: tripAssignments.tripId,
       personId: people.id,
       // Nothing below reads this, and it still has to be selected: this is a
       // `SELECT DISTINCT`, and Postgres refuses an ORDER BY expression that is
@@ -312,7 +326,7 @@ export async function tripPublicCrew(
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
     .where(
       and(
-        eq(tripAssignments.tripId, tripId),
+        inArray(tripAssignments.tripId, [...tripIds]),
         eq(trips.shopId, shopId),
         eq(people.shopId, shopId),
         isNotNull(people.crewPublicConsentAt),
@@ -328,18 +342,18 @@ export async function tripPublicCrew(
   // and it would quietly restore the surname bug for any row that reached it.
   // Dropping the member is also the safe direction if the pairing were ever
   // broken: a missing name renders one fewer person, never the wrong one.
-  return rows.flatMap((row) =>
-    row.publicName === null
-      ? []
-      : [
-          {
-            personId: row.personId,
-            firstName: row.publicName,
-            tripRole: row.tripRole,
-            languages: row.languages,
-          },
-        ],
-  );
+  for (const row of rows) {
+    if (row.publicName === null) continue;
+    const crew = byTrip.get(row.tripId) ?? [];
+    crew.push({
+      personId: row.personId,
+      firstName: row.publicName,
+      tripRole: row.tripRole,
+      languages: row.languages,
+    });
+    byTrip.set(row.tripId, crew);
+  }
+  return byTrip;
 }
 
 /**
@@ -447,7 +461,7 @@ export async function getTripDiveSitesPeek(
 }
 
 /** Ordered dive details for a trip, scoped through the owning shop. */
-export async function listTripDives(db: AppDb, shopId: string, tripId: string) {
+export async function listTripDives(db: DbExecutor, shopId: string, tripId: string) {
   return db
     .select({ dive: tripDives, diveSite: diveSites })
     .from(tripDives)

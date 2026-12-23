@@ -127,7 +127,6 @@ export function diverDepthLimit(
   if (age !== null && age < JUNIOR_AGE_END) reasons.add("junior_limits");
   if (age === null && verified.length === 0) reasons.add("junior_limits");
   for (const card of cards) {
-    if (!card.agency) continue;
     if (card.juniorStatus == null) reasons.add("card_status");
     if (
       age === null ||

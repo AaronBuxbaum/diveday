@@ -154,8 +154,9 @@ describe("staff-recorded signatures", () => {
     );
     expect(staffRecorded.length).toBeGreaterThan(0);
     const outside = staffRecorded
-      .filter((record) => record.signedAt && record.signedAt.getTime() >= nowMs() - 21 * DAY_MS)
-      .map((record) => record.signedAt as Date)
+      .flatMap(({ signedAt }) =>
+        signedAt && signedAt.getTime() >= nowMs() - 21 * DAY_MS ? [signedAt] : [],
+      )
       .filter((signedAt) => {
         const { hour } = utcToWallTime(signedAt, DEMO_SHOP_TIMEZONE);
         return hour < 8 || hour >= 18;

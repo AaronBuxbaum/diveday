@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/components/ui/badge";
+import type { DealStatus } from "@/db/schema";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import type { PromoLedgerGroup } from "@/lib/money/promo-codes";
 
@@ -70,7 +71,8 @@ export const GROUP_KEYS: Record<PromoLedgerGroup, StaffMessageKey> = {
  * moving the window word to a heading. The row's own acts — Try again, Delete
  * — sit beside every one of these and say what to do about it.
  */
-export const STATUS_BADGES: Record<string, { tone: BadgeTone; key: StaffMessageKey }> = {
+export const STATUS_BADGES: Record<DealStatus, { tone: BadgeTone; key: StaffMessageKey } | null> = {
+  active: null,
   failed: { tone: "neutral", key: "promos.status.failed" },
   pending: { tone: "neutral", key: "promos.status.pending" },
   disabled: { tone: "neutral", key: "promos.status.disabled" },

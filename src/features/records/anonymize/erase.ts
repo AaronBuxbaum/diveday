@@ -21,6 +21,7 @@ import {
   queueMediaDeletion,
   retryMediaDeletion,
 } from "@/db/platform/media-deletions";
+import { asText } from "@/db/platform/sql-values";
 import { crewMarks } from "@/db/schema";
 import type { ProcessorErasureObligation } from "@/db/schema/index";
 import {
@@ -108,8 +109,6 @@ export type AnonymizeDiverResult =
       alreadyAnonymized: boolean;
       queuedMediaDeletions: number;
       owedMediaDeletions: number;
-      /** Stripe customer objects this call deleted (or found already deleted). */
-      dischargedProcessorErasures: number;
       /**
        * Owed after this call: an invoice snapshot only Stripe's data-deletion request clears, or a failed
        * customer delete awaiting retry.
@@ -317,7 +316,7 @@ export async function anonymizeDiver(
       ),
     );
   owedMediaDeletions += uncertainPrivatePhotos.length;
-  const { discharged, stillOwed } = await attemptProcessorErasures(
+  const { stillOwed } = await attemptProcessorErasures(
     db,
     outcome.raisedProcessorErasures,
     options.customerProvider ?? customerProviderFromEnvironment(),
@@ -343,7 +342,6 @@ export async function anonymizeDiver(
     alreadyAnonymized: outcome.alreadyAnonymized,
     queuedMediaDeletions: outcome.queuedMediaDeletions,
     owedMediaDeletions,
-    dischargedProcessorErasures: discharged,
     owedProcessorErasures: stillOwed,
   };
 }
@@ -388,7 +386,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
 
   // Before the waiver sweep nulls `guardian_email`.
   const guardianRows = await tx
-    .selectDistinct({ address: sql<string>`lower(${waiverRecords.guardianEmail})` })
+    .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
     .from(waiverRecords)
     .where(
       and(
@@ -404,7 +402,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
       ? []
       : [
           ...(await tx
-            .selectDistinct({ address: sql<string>`lower(${waiverRecords.guardianEmail})` })
+            .selectDistinct({ address: sql`lower(${waiverRecords.guardianEmail})`.mapWith(asText) })
             .from(waiverRecords)
             .where(
               and(
@@ -414,7 +412,7 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
               ),
             )),
           ...(await tx
-            .selectDistinct({ address: sql<string>`lower(${people.email})` })
+            .selectDistinct({ address: sql`lower(${people.email})`.mapWith(asText) })
             .from(people)
             .where(
               and(

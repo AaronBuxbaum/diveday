@@ -5,10 +5,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import type { GearServiceState } from "@/lib/gear/gear";
 import { rendersFlush } from "@/test/button-flush";
+import { instance } from "@/test/narrow";
 import { PrepAssignments } from "./PrepAssignments";
-import { diver, everyPanelPrep, prepFor, t, tokens, viewOf } from "./prep-test-fixtures";
+import { diver, everyPanelPrep, prepFor, t, tokens, viewOf } from "./prep.test-support";
 
 afterEach(cleanup);
+
+type FreeUnit = TripPrep["freeByKind"] extends Map<string, (infer Unit)[]> ? Unit : never;
 
 function renderAssignments(
   prep: TripPrep,
@@ -31,12 +34,12 @@ describe("proposed units on the Gear tab", () => {
     options: { proposedState?: GearServiceState; otherConcern?: boolean } = {},
   ): TripPrep {
     const base = prepFor();
-    const unit = (id: string, label: string, size: string | null) => ({
+    const unit = (id: string, label: string, size: string | null): FreeUnit => ({
       id,
-      kind: "bcd" as const,
+      kind: "bcd",
       label,
       size,
-      serviceState: { state: "no_clock" } as GearServiceState,
+      serviceState: { state: "no_clock" },
       serviceConcern: false,
       nitroxDesignated: null,
       thicknessMm: null,
@@ -164,12 +167,12 @@ describe("proposed units on the Gear tab", () => {
 describe("a diver flagged for a staff fit on the Gear tab", () => {
   function flaggedPrep(): TripPrep {
     const base = prepFor();
-    const unit = {
+    const unit: FreeUnit = {
       id: "r1",
-      kind: "regulator" as const,
+      kind: "regulator",
       label: "Reg #1",
       size: null,
-      serviceState: { state: "no_clock" } as GearServiceState,
+      serviceState: { state: "no_clock" },
       serviceConcern: false,
       nitroxDesignated: null,
       thicknessMm: null,
@@ -204,7 +207,7 @@ describe("a diver flagged for a staff fit on the Gear tab", () => {
     fireEvent.click(within(container).getByRole("button", { name: t("gear.prep.proposal.pick") }));
     const [picker, ...others] = within(container).getAllByRole("combobox");
     expect(others).toHaveLength(0);
-    expect((picker as HTMLSelectElement).value).toBe("");
+    expect(instance(picker, HTMLSelectElement).value).toBe("");
     expect(within(container).getByRole("option", { name: "Reg #1" })).toBeTruthy();
     expect(within(container).queryByText(/^Proposed:/)).toBeNull();
     expect(within(container).queryByRole("button", { name: /proposed/ })).toBeNull();
@@ -277,7 +280,6 @@ describe("an assigned unit that needs care", () => {
           state: "overdue",
           kind: "service",
           nextDueOn: "2026-07-01",
-          daysOverdue: 20,
         },
         serviceConcern: true,
       }),

@@ -1,6 +1,7 @@
 /** Visual captures: a departure: the Trip surface, the deal panel, the manifest, the departure log, incidents and the prep list. */
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   addGuestForm,
@@ -216,10 +217,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "crewClash"]);
-        const { crewClash } = seeded as {
-          crewClash?: { tripId: string; otherTitle: string; date: string };
-        };
-        if (!crewClash) throw new Error("the fact found no two departures to clash");
+        const crewClash = factValue(seeded, "crewClash");
 
         await page.goto(`/shop/blue-mantis/trips/${crewClash.tripId}`);
         await openTripAbout(page);
@@ -499,8 +497,7 @@ for (const scheme of ["light", "dark"] as const) {
       /** **A rehearsal says so above the departure** (ADR 20261012-rehearsal-departures), through the opt-in `rehearsal` state. */
       test(`a rehearsal's trip page carries its banner (${scheme})`, async ({ page, request }) => {
         const seeded = await seedFacts(request, ["troublePanels", "rehearsal"]);
-        const { rehearsal } = seeded as { rehearsal?: { tripId: string } };
-        if (!rehearsal) throw new Error("the fact could not put a rehearsal on");
+        const rehearsal = factValue(seeded, "rehearsal");
         await page.goto(`/shop/blue-mantis/trips/${rehearsal.tripId}`);
         await page.locator("[data-rehearsal-banner]").waitFor();
         await page.locator("[data-trip-phases]").waitFor();
@@ -550,8 +547,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "crewClash"]);
-        const { crewClash } = seeded as { crewClash?: { tripId: string } };
-        if (!crewClash) throw new Error("the fact found no two departures to clash");
+        const crewClash = factValue(seeded, "crewClash");
         await page.goto(`/shop/blue-mantis/trips/${crewClash.tripId}?view=edit`);
         const crew = await openTripAboutRow(page, "Crew");
         const clashingName = await crew
@@ -591,8 +587,7 @@ for (const scheme of ["light", "dark"] as const) {
        */
       test(`a manifest counts a blocked diver aboard (${scheme})`, async ({ page, request }) => {
         const seeded = await seedFacts(request, ["troublePanels", "blockedAboard"]);
-        const { blockedAboard } = seeded as { blockedAboard?: { tripId: string } };
-        if (!blockedAboard) throw new Error("the fact boarded nobody to block");
+        const blockedAboard = factValue(seeded, "blockedAboard");
         const confirmed = liveRosterConfirmation(page);
         await page.goto(`/shop/blue-mantis/trips/${blockedAboard.tripId}/manifest`);
         await page.getByRole("button", { name: "Review reports", exact: true }).click();
@@ -784,8 +779,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "droppedRental"]);
-        const { droppedRental } = seeded as { droppedRental?: { fullName: string } };
-        if (!droppedRental) throw new Error("the fact found no fit to contradict");
+        factValue(seeded, "droppedRental");
 
         await openReefTrip(page);
         await openTripTab(page, "Prep");
@@ -818,10 +812,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "unitsNeedingCare"]);
-        const { unitsNeedingCare } = seeded as {
-          unitsNeedingCare?: { tripId: string };
-        };
-        if (!unitsNeedingCare) throw new Error("the fact assigned no units to flag");
+        const unitsNeedingCare = factValue(seeded, "unitsNeedingCare");
         await page.goto(`/shop/blue-mantis/trips/${unitsNeedingCare.tripId}/prep`);
         await page.getByRole("heading", { name: "Rental assignments" }).waitFor();
         // The labels themselves: the right route in the calm state catches nothing.

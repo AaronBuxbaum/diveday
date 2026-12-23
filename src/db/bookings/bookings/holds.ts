@@ -1,6 +1,7 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import { bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
@@ -51,20 +52,22 @@ export async function expireGroupHolds(
   let expired = 0;
   let after: { shopId: string; tripId: string } | undefined;
   for (;;) {
-    const due: { shopId: string; tripId: string }[] = await db
-      .selectDistinct({ shopId: bookings.shopId, tripId: bookings.tripId })
-      .from(bookings)
-      .where(
-        and(
-          seatHeld,
-          lte(bookings.groupHoldUntil, now),
-          after
-            ? sql`(${bookings.shopId}, ${bookings.tripId}) > (${after.shopId}, ${after.tripId})`
-            : undefined,
-        ),
-      )
-      .orderBy(asc(bookings.shopId), asc(bookings.tripId))
-      .limit(pageSize);
+    const due: { shopId: string; tripId: string }[] = await freshEachTurn(
+      db
+        .selectDistinct({ shopId: bookings.shopId, tripId: bookings.tripId })
+        .from(bookings)
+        .where(
+          and(
+            seatHeld,
+            lte(bookings.groupHoldUntil, now),
+            after
+              ? sql`(${bookings.shopId}, ${bookings.tripId}) > (${after.shopId}, ${after.tripId})`
+              : undefined,
+          ),
+        )
+        .orderBy(asc(bookings.shopId), asc(bookings.tripId))
+        .limit(pageSize),
+    );
     for (const trip of due) {
       expired += await db.transaction(async (tx) => {
         await boundLockWaits(tx);

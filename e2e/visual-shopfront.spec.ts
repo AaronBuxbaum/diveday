@@ -1,6 +1,7 @@
 /** Visual captures: a shop's public pages: the schedule, embeds, trip, course and dive-site pages. */
 import { diverTranslator } from "../src/i18n/messages";
 import { cancelEmbeddedDeparture } from "./embed-departure-helpers";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import { bookASeatAndOpenThread, choosePartySize } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -395,8 +396,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "mixedBoat"]);
-        const { mixedBoat } = seeded as { mixedBoat?: { tripId: string } };
-        if (!mixedBoat) throw new Error("the fact found no departure to mix");
+        const mixedBoat = factValue(seeded, "mixedBoat");
         await page.goto(`/s/blue-mantis/trips/${mixedBoat.tripId}`);
         await expect(page.getByLabel("People", { exact: true })).toHaveAttribute(
           "data-hydrated",

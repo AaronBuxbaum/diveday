@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TrainingMarkRosterSeat } from "@/db/training/training-marks";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { TrainingMarkControl } from "./TrainingMarkControl";
 
 afterEach(cleanup);
@@ -50,7 +51,10 @@ describe("a training mark on a charter seat's row (issue #2275)", () => {
       ],
       clearedWithFormsOwed: null,
     });
-    const select = screen.getByRole("combobox", { name: "Counts toward" }) as HTMLSelectElement;
+    const select = instance(
+      screen.getByRole("combobox", { name: "Counts toward" }),
+      HTMLSelectElement,
+    );
     expect([...select.options].map((option) => option.value)).toEqual([ENROLLMENT]);
     expect(select.options[0]?.textContent).toContain("Advanced Open Water");
     expect(screen.getByRole("button", { name: "Mark as training dive" })).toBeTruthy();
