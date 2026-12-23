@@ -448,6 +448,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     materialsPending,
     readiness,
     paymentStatus,
+    paidOnlyExtras: seatRow?.paidOnlyExtras ?? false,
     paymentSource,
     paymentMark,
     partyPay,

@@ -704,6 +704,7 @@
     "paymentOverPrice": "{amount} por encima del precio de la plaza.",
     "paymentBalanceOwed": "Saldo pendiente: {amount}",
     "paymentDepositUnrecorded": "Importe del depósito sin registrar",
+    "paymentExtrasPaid": "Extras pagados",
     "paymentMethodLabel": "Forma de pago",
     "paymentMethodCash": "Efectivo",
     "paymentMethodCard": "Tarjeta",

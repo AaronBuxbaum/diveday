@@ -1,16 +1,19 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { fareTakenByCheckouts } from "@/db/money/checkout-shares";
+import { checkoutHoldsMoneyForSeat, fareTakenByCheckouts } from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
 import type { BookingPayment } from "@/db/schema";
 import {
+  bookingPaymentEvents,
   bookingPayments,
   bookings,
   courses,
+  divePackageEntitlements,
   includingDeleted,
   orderLineItems,
   orders,
   paymentOperationIntents,
+  tripCreditEntries,
   tripsWithDeleted,
 } from "@/db/schema";
 import { seatListPriceCents } from "@/lib/money/deposits";
@@ -41,6 +44,24 @@ export const fareHeldCents = sql<
 export const paidTowardFareCents = sql<
   number | null
 >`coalesce(${fareHeldCents}, ${bookingPayments.amountCents})`;
+
+const TOWARD_FARE_LINE_KINDS: SQL = sql.raw("('trip_fee', 'course_fee', 'deposit')");
+
+const invoiceHoldsMoney = sql`${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} in ('paid', 'partly_refunded') and ${orders.amountPaidCents} > 0`;
+
+const hasLineTowardFare = sql`exists (select 1 from ${orderLineItems} where ${orderLineItems.shopId} = ${orders.shopId} and ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ${TOWARD_FARE_LINE_KINDS} and ${orderLineItems.quantity} * ${orderLineItems.unitAmountCents} > 0)`;
+
+const extrasInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and not ${hasLineTowardFare})`;
+
+const fareInvoiceHoldsMoney = sql`exists (select 1 from ${orders} where ${invoiceHoldsMoney} and ${hasLineTowardFare})`;
+
+const packageDiveCoversSeat = sql`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`;
+
+const tripCreditCoversSeat = sql`exists (select 1 from ${tripCreditEntries} where ${tripCreditEntries.shopId} = ${bookings.shopId} and ${tripCreditEntries.bookingId} = ${bookings.id} and ${tripCreditEntries.kind} = 'redeem' and not exists (select 1 from trip_credit_entries restored where restored.shop_id = ${tripCreditEntries.shopId} and restored.restores_entry_id = ${tripCreditEntries.id}))`;
+
+const staffClearedSeatWithoutMoney = sql`coalesce((select ${bookingPaymentEvents.status} in ('paid', 'deposit_paid', 'waived') and ${bookingPaymentEvents.manualHeldCents} = 0 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${bookings.shopId} and ${bookingPaymentEvents.bookingId} = ${bookings.id} and ${bookingPaymentEvents.operation} = 'manual_mark' order by ${bookingPaymentEvents.occurredAt} desc, ${bookingPaymentEvents.seq} desc limit 1), false)`;
+
+export const paidOnlyExtras = sql<boolean>`(case when ${bookingPayments.status} in ('deposit_paid', 'partly_refunded') and ${bookingPayments.provider} is not null and ${bookingPayments.manualHeldCents} = 0 then ${extrasInvoiceHoldsMoney} and not ${fareInvoiceHoldsMoney} and not ${checkoutHoldsMoneyForSeat} and not ${packageDiveCoversSeat} and not ${tripCreditCoversSeat} and not ${staffClearedSeatWithoutMoney} else false end)`;
 
 type SeatMoney = Pick<BookingPayment, "status" | "provider" | "amountCents" | "manualHeldCents">;
 
@@ -78,6 +99,8 @@ export async function seatFareCovered(
     )
     .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
   const listCents = row ? seatListPriceCents(row.trip, row.course, row.participantType) : null;
-  if (!row || listCents === null) return null;
-  return byHandCents + (row.receiptsCents ?? 0) >= listCents;
+  if (!row) return null;
+  const heldCents = byHandCents + (row.receiptsCents ?? 0);
+  if (listCents === null) return heldCents > 0 ? null : false;
+  return heldCents >= listCents;
 }
