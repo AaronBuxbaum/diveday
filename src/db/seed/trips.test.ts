@@ -137,8 +137,8 @@ describe("seeded charters share their crew", () => {
 
     const crewOf = (title: string) =>
       new Set(rows.filter((row) => row.title === title).map((row) => row.personId));
-    const mover = crewOf(titles[0] as string);
-    const host = crewOf(titles[1] as string);
+    const mover = crewOf(titles[0]);
+    const host = crewOf(titles[1]);
     // The wreck charter also carries the assistant instructor in the water;
     // the Christ of the Abyss day is the DOM-M3 charter and does not.
     expect(mover.size).toBe(3);

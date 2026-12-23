@@ -3,6 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { bookings, cards, peopleWithRemoved } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
+import { unreachableDb } from "@/test/staff-session";
 import { countShopScoped, readScoped } from "./scoped-read";
 
 /**
@@ -66,11 +67,7 @@ describe("the export read list", () => {
       [],
     );
 
-    const noQuery = {
-      select: () => {
-        throw new Error("an empty booking list must not reach the database");
-      },
-    } as unknown as typeof db;
+    const noQuery = unreachableDb("an empty booking list must not reach the database");
     expect(await readScoped(noQuery, "bookingPaymentEvents", diver(shop.id, []))).toEqual([]);
   });
 

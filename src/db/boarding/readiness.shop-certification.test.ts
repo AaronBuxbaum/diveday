@@ -92,13 +92,14 @@ describe("issueShopCertification (issue #717)", () => {
     expect(certification?.reviewedAt).not.toBeNull();
   });
 
-  it("takes the course's own agency, mapped through the enum, not left as free text", async () => {
+  it.each([
+    [" PADI ", "padi"],
+    ["Scuba Educators International", "other"],
+  ])("files a course agency typed as %j under %j", async (typed, filed) => {
     const { db, shop, trip, instructorId, personId } = await courseSessionWithBooking();
-    // The seed's own courses are typed lowercase "padi" already; prove the
-    // mapping survives a shop's messier spelling too.
     await db
       .update(courses)
-      .set({ agency: " PADI " })
+      .set({ agency: typed })
       .where(eq(courses.id, trip.courseId ?? ""));
 
     const certification = await issueShopCertification(db, {
@@ -109,7 +110,7 @@ describe("issueShopCertification (issue #717)", () => {
       issuedByPersonId: instructorId,
     });
 
-    expect(certification?.agency).toBe("padi");
+    expect(certification?.agency).toBe(filed);
   });
 
   it("refuses a person who isn't actually booked on this session", async () => {

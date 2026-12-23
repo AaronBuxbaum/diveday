@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
+import { record, text } from "@/test/narrow";
 import { stripeResponse } from "@/test/substrate-fixtures/lib/payments/__fixtures__/stripe-response";
 import { connectProviderFromEnvironment, stripeConnectCallbackUrl } from "./connect";
 
 /** The `stripe_api.request_threw` lines a case wrote, parsed. */
 function threwLines(spy: { mock: { calls: unknown[][] } }): Array<Record<string, unknown>> {
   return spy.mock.calls
-    .map((call) => JSON.parse(String(call[0])) as Record<string, unknown>)
+    .map((call) => record(JSON.parse(String(call[0]))))
     .filter((line) => line.event === "stripe_api.request_threw");
 }
 
-function providerWith(env: Record<string, string | undefined>, fetchImpl: unknown) {
-  return connectProviderFromEnvironment(env, fetchImpl as typeof fetch);
+function providerWith(env: Record<string, string | undefined>, fetchImpl: typeof fetch) {
+  return connectProviderFromEnvironment(env, fetchImpl);
 }
 
 const configuredEnv = { STRIPE_SECRET_KEY: "sk_test", STRIPE_CONNECT_CLIENT_ID: "ca_test" };
@@ -36,7 +37,7 @@ describe("stripe connect provider", () => {
     const provider = providerWith(configuredEnv, vi.fn());
     const url = provider.authorizeUrl({ redirectUri: "https://shop.example/cb", state: "abc123" });
     expect(url).not.toBeNull();
-    const parsed = new URL(url as string);
+    const parsed = new URL(text(url));
     expect(parsed.origin + parsed.pathname).toBe("https://connect.stripe.com/oauth/authorize");
     expect(parsed.searchParams.get("client_id")).toBe("ca_test");
     expect(parsed.searchParams.get("redirect_uri")).toBe("https://shop.example/cb");

@@ -9,7 +9,7 @@ const t = staffTranslator("en-US");
 describe("OrderMeta", () => {
   function metaText(
     createdBy: { name: string | null; online: boolean },
-    rentalTicketId = null as string | null,
+    rentalTicketId: string | null = null,
   ) {
     return renderToStaticMarkup(
       OrderMeta({
@@ -44,11 +44,17 @@ describe("OrderMeta", () => {
 });
 
 describe("OrderDisputeBanner", () => {
-  const dispute = {
+  const dispute: OpenPaymentDispute = {
+    id: "d-1",
     amountCents: 5_000,
     currency: "usd",
+    status: "needs_response",
     evidenceDueBy: new Date("2026-10-17T12:00:00Z"),
-  } as OpenPaymentDispute;
+    orderId: "o-1",
+    tripId: null,
+    tripTitle: null,
+    personName: "Priya Sharma",
+  };
 
   it("names the amount and the evidence deadline", () => {
     const html = renderToStaticMarkup(

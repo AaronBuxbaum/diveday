@@ -46,15 +46,14 @@ const personSchema = z.object({
 export const savePersonAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
+  run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(
       ctx,
-      personId,
+      rawPersonId,
       "not-authorized-details",
       "details",
     );
-    personId = context.personId;
-    const { base, db, staff } = context;
+    const { base, db, staff, personId } = context;
     const parsed = personSchema.safeParse(Object.fromEntries(ctx.form));
     // `&form=` is how a code half a dozen actions emit finds its way back to the form that emitted
     // it, instead of into a banner at the top of a 6,400px page (`resolveDiverNotice`).
@@ -100,10 +99,14 @@ export const replyToDiverAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: replyForm,
-  run: async (ctx, form, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-reply", "reply");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, form, rawPersonId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      rawPersonId,
+      "not-authorized-reply",
+      "reply",
+    );
+    const { base, db, staff, personId } = context;
     // A posted id is caller-controlled: narrowed before it reaches a `uuid` comparison, and
     // answered with the same "no such message" a wrong-record or wrong-tenant id gets.
     const messageId = uuidParam(form.messageId);
@@ -150,10 +153,14 @@ const reopenForm = z.object({ messageId: text(), message: z.enum(WHATSAPP_REOPEN
 export const reopenWhatsAppAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-reply", "reply");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      rawPersonId,
+      "not-authorized-reply",
+      "reply",
+    );
+    const { base, db, staff, personId } = context;
     const parsed = reopenForm.safeParse(Object.fromEntries(ctx.form));
     const messageId = parsed.success ? uuidParam(parsed.data.messageId) : null;
     if (!parsed.success || !messageId) {

@@ -1,18 +1,22 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { RentableItemKind } from "@/lib/gear/rentals";
 import { aShop } from "@/test/shop";
+import { aCourse, aTrip } from "@/test/trip";
 import { TripBookingFacts } from "./TripBookingFacts";
 import type { Shop, Trip } from "./types";
 
 afterEach(cleanup);
+const RENTALS: RentableItemKind[] = ["bcd", "regulator", "wetsuit", "mask", "fins", "weights"];
 const shop = aShop({
   name: "Reef Divers",
   timezone: "America/New_York",
   currency: "usd",
   packingList: ["Towel"],
   briefingMinutes: 15,
-  rentalItems: ["bcd", "regulator", "wetsuit", "mask", "fins", "weights"],
+  rentalItems: RENTALS,
   rentalPricing: {
     setCents: 4500,
     perItemCents: { bcd: 1500, regulator: 1500, wetsuit: 1000, mask: 500, fins: 500, weights: 500 },
@@ -24,13 +28,13 @@ const shop = aShop({
   addressPostalCode: null,
   addressCountry: null,
 });
-const trip = {
+const trip = aTrip({
   startsAt: new Date("2026-11-20T14:00:00Z"),
-  course: null,
+  endsAt: new Date("2026-11-20T18:00:00Z"),
   meetingPointLabel: "North dock",
   meetingPointAddress: "34 Marina Road",
   cancellationWindowHours: 24,
-} as Trip;
+});
 function show(s: Shop = shop, t: Trip = trip) {
   return render(<TripBookingFacts shop={s} trip={t} locale="en-US" />);
 }
@@ -52,7 +56,7 @@ describe("TripBookingFacts", () => {
     expect(screen.queryByText("12 Shop Street")).not.toBeInTheDocument();
   });
   it("states course inclusions without selling the included set again", () => {
-    show(shop, { ...trip, course: { includedRentalKinds: shop.rentalItems } } as Trip);
+    show(shop, { ...trip, course: aCourse({ includedRentalKinds: RENTALS }) });
     expect(screen.getByText("Scuba unit (BCD, regulator, tank, weights)")).toBeInTheDocument();
     expect(screen.getByText("Mask")).toBeInTheDocument();
     expect(screen.queryByText(/Rental gear from/)).not.toBeInTheDocument();
@@ -60,29 +64,29 @@ describe("TripBookingFacts", () => {
   });
   // #4896: the $5 left is the GoPro; it must not read as a hidden gear charge.
   it("calls what is left to price on a course extras, not rental gear", () => {
-    const core = ["bcd", "regulator", "wetsuit", "mask", "fins", "weights"];
+    const core: RentableItemKind[] = ["bcd", "regulator", "wetsuit", "mask", "fins", "weights"];
     show(
       {
         ...shop,
         rentalItems: [...core, "gopro"],
         rentalPricing: { setCents: 4500, perItemCents: { gopro: 2000 }, nitroxCents: null },
       },
-      { ...trip, course: { includedRentalKinds: core } } as Trip,
+      { ...trip, course: aCourse({ includedRentalKinds: core }) },
     );
     expect(screen.getByText("Optional extras from $20.00")).toBeInTheDocument();
     expect(screen.queryByText(/Rental gear from/)).not.toBeInTheDocument();
   });
   it("says nothing about rentals on a course when no extra is priced", () => {
-    show(shop, { ...trip, course: { includedRentalKinds: shop.rentalItems } } as Trip);
+    show(shop, { ...trip, course: aCourse({ includedRentalKinds: RENTALS }) });
     expect(screen.queryByText(/Rental gear from|Optional extras/)).not.toBeInTheDocument();
   });
   it("keeps Rental gear from on a course whose fee leaves a core kind out", () => {
-    show(shop, { ...trip, course: { includedRentalKinds: ["mask"] } } as Trip);
+    show(shop, { ...trip, course: aCourse({ includedRentalKinds: ["mask"] }) });
     expect(screen.getByText(/Rental gear from/)).toBeInTheDocument();
     expect(screen.queryByText(/Optional extras/)).not.toBeInTheDocument();
   });
   it("keeps the shop's bring list on a course as on a charter", () => {
-    show(shop, { ...trip, course: { includedRentalKinds: shop.rentalItems } } as Trip);
+    show(shop, { ...trip, course: aCourse({ includedRentalKinds: RENTALS }) });
     expect(screen.getByText("Towel")).toBeInTheDocument();
     cleanup();
     show();
@@ -91,8 +95,8 @@ describe("TripBookingFacts", () => {
   it("names included personal kit as provided before booking without selling it as a rental", () => {
     show(shop, {
       ...trip,
-      course: { includedRentalKinds: shop.rentalItems, includedPersonalGear: ["snorkel", "boots"] },
-    } as Trip);
+      course: aCourse({ includedRentalKinds: RENTALS, includedPersonalGear: ["snorkel", "boots"] }),
+    });
     const provided = screen.getByText("We provide").closest("div");
     if (!provided) throw new Error("packing sections missing");
     for (const item of ["Snorkel", "Boots"]) {

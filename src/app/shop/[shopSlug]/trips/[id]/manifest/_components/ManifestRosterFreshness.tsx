@@ -59,9 +59,11 @@ export function ManifestRosterFreshness({
 }) {
   const router = useRouter();
   const drawnWithThePage = !useHydrated();
-  const [firstCheckHeld] = useState(drawnWithThePage);
-  const [firstCheckDeadline] = useState(() => performance.now() + READ_DEADLINE_MS);
-  const firstCheckOverdue = useDeadlinePassed(firstCheckDeadline);
+  const [firstCheck] = useState(() => ({
+    held: drawnWithThePage,
+    deadline: performance.now() + READ_DEADLINE_MS,
+  }));
+  const firstCheckOverdue = useDeadlinePassed(firstCheck.deadline);
   const [firstCheckAnswered, setFirstCheckAnswered] = useState(false);
   const online = useOnline();
   const [requestToken, setRequestToken] = useState<string | null>(null);
@@ -308,7 +310,7 @@ export function ManifestRosterFreshness({
     confirmedHistory.generation === sessionInvalidationGeneration()
       ? confirmedHistory.label
       : "";
-  const checkingQuietly = firstCheckHeld && online && !firstCheckAnswered && !firstCheckOverdue;
+  const checkingQuietly = firstCheck.held && online && !firstCheckAnswered && !firstCheckOverdue;
   const freshness =
     confirmed && historicalLabel ? "confirmed" : checkingQuietly ? "checking" : "unconfirmed";
   if (compact && freshness !== "unconfirmed")

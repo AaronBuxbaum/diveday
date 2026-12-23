@@ -1,5 +1,6 @@
 /** Organizer payment ledgers before and after unpaid holds expire. */
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -31,7 +32,7 @@ for (const scheme of ["light", "dark"] as const) {
         const values = await seedFacts(request, ["stripeAccount", name], {
           slug: privateShop.slug,
         });
-        const fact = values[name] as { token: string };
+        const fact = factValue(values, name);
         await page.goto(`/ready/${fact.token}`);
         await expect(
           page.getByText(t("seatClaim.paidSummary", { paid: 1, total: 3 })),

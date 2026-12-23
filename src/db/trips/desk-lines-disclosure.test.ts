@@ -8,7 +8,7 @@ import {
   recordDeskLine,
 } from "@/db/platform/operations";
 import { activityEvents, bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
-import { DESK_ONLY_CODES, type DeskOnlyCode } from "@/lib/records/activity";
+import { DESK_ONLY_CODES } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
 import { listTripChangeEvents } from "./trip-change-events";
 
@@ -52,7 +52,7 @@ async function deskLinesAboutOneDiver() {
   for (const code of DESK_ONLY_CODES) {
     await recordDeskLine(db, {
       ...line,
-      code: code as DeskOnlyCode,
+      code,
       subjectPersonId: seat.personId,
       actorPersonId: desk.id,
     });
@@ -83,7 +83,7 @@ describe("desk lines never reach a diver-facing read", () => {
   it("keeps them off the diver's own change ledger", async () => {
     const { db, shop, seat } = await deskLinesAboutOneDiver();
     const ledger = await listTripChangeEvents(db, shop.id, seat.tripId);
-    const kinds = ledger.map((event) => event.kind as string);
+    const kinds = ledger.map((event): string => event.kind);
     for (const code of DESK_ONLY_CODES) {
       expect(kinds).not.toContain(code);
       expect(kinds).not.toContain(code.replace(/^desk_/, ""));

@@ -15,10 +15,12 @@ import "@/test/fake-request-ip";
  */
 const ctx = fileScopedShopContext();
 
-const { mail, heldSeatFails } = vi.hoisted(() => ({
-  mail: { current: null as null | ReturnType<typeof import("@/test/fakes").fakeEmail> },
-  heldSeatFails: { current: false },
-}));
+const { mail, heldSeatFails } = vi.hoisted(
+  (): {
+    mail: { current: null | ReturnType<typeof import("@/test/fakes").fakeEmail> };
+    heldSeatFails: { current: boolean };
+  } => ({ mail: { current: null }, heldSeatFails: { current: false } }),
+);
 
 vi.mock("@/lib/platform/log", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/platform/log")>()),

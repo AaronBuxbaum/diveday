@@ -79,7 +79,7 @@ describe("tripCrewNotes", () => {
     const notes = tripCrewNotes({
       crew: crew({
         unverifiedCrew: [{ personId: "p1", fullName: "Alex" }],
-        ratioGap: { code: "under_target", divers: 1, divemasterCount: 0, needed: 1, shortBy: 1 },
+        ratioGap: { code: "under_target", divers: 1, divemasterCount: 0, needed: 1 },
       }),
       diversPerDivemaster: 6,
       locale: "en-US",
@@ -93,7 +93,7 @@ describe("tripCrewNotes", () => {
   it("states the total the shop's target wants, not the shortfall", () => {
     const notes = tripCrewNotes({
       crew: crew({
-        ratioGap: { code: "under_target", divers: 12, divemasterCount: 0, needed: 2, shortBy: 2 },
+        ratioGap: { code: "under_target", divers: 12, divemasterCount: 0, needed: 2 },
       }),
       diversPerDivemaster: 6,
       locale: "en-US",

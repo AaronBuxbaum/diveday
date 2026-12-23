@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import {
   CapacityField,
@@ -160,7 +161,7 @@ describe("PatternCrew and PatternNote", () => {
   it("say nothing without a pattern or a crew", () => {
     const { container } = renderStaff(
       <>
-        <PatternCrew crew={[]} setCrew={vi.fn()} crewNames="" />
+        <PatternCrew crew={[]} removeCrew={vi.fn()} crewNames="" />
         <PatternNote pattern={null} weekdayNames={[]} startBlank={vi.fn()} />
       </>,
     );
@@ -168,15 +169,19 @@ describe("PatternCrew and PatternNote", () => {
   });
 
   it("posts each usual crew member and lets one be removed", () => {
-    const setCrew = vi.fn();
+    const removeCrew = vi.fn();
     const { container } = renderStaff(
-      <PatternCrew crew={[{ id: "p1", name: "Keiko" }]} setCrew={setCrew} crewNames="Keiko" />,
+      <PatternCrew
+        crew={[{ id: "p1", name: "Keiko" }]}
+        removeCrew={removeCrew}
+        crewNames="Keiko"
+      />,
     );
     expect(container.querySelector('input[name="crewPersonIds"]')?.getAttribute("value")).toBe(
       "p1",
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove: Keiko" }));
-    expect(setCrew).toHaveBeenCalledTimes(1);
+    expect(removeCrew.mock.calls).toEqual([["p1"]]);
   });
 });
 
@@ -239,8 +244,7 @@ describe("DayKindSelects", () => {
         selectedBoatId=""
         setSelectedBoatId={vi.fn()}
         setCapacity={vi.fn()}
-        lensId=""
-        setLensId={vi.fn()}
+        defaultLensId={undefined}
       />,
     );
     const mode = container.querySelector<HTMLInputElement>('input[name="diveMode"]');
@@ -259,11 +263,10 @@ describe("DayKindSelects", () => {
         selectedBoatId=""
         setSelectedBoatId={vi.fn()}
         setCapacity={setCapacity}
-        lensId=""
-        setLensId={vi.fn()}
+        defaultLensId={undefined}
       />,
     );
-    const boat = container.querySelector('select[name="boatId"]') as HTMLSelectElement;
+    const boat = instance(container.querySelector('select[name="boatId"]'), HTMLSelectElement);
     fireEvent.change(boat, { target: { value: "b1" } });
     expect(setCapacity).toHaveBeenCalledWith(14);
     expect(container.querySelector('select[name="lensId"]')).not.toBeNull();

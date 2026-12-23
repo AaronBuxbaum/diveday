@@ -1,10 +1,10 @@
 import { and, eq, getTableName, isNull } from "drizzle-orm";
+import type { PgTable, PgTransactionConfig } from "drizzle-orm/pg-core";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { EXPORT_TABLES, type ExportTableRead } from "@/db/export/tables";
 import { erasedPersonRowDeletes } from "@/db/people/person-columns";
-import * as schema from "@/db/schema";
 import {
   bookings,
   people,
@@ -18,7 +18,7 @@ import { passContentHash } from "@/features/boarding/wallet-pass";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNameOf } from "@/test/schema-tables";
+import { schemaTableNameOf, schemaTablesByName } from "@/test/schema-tables";
 import { ERASURE_KEEPS } from "@/test/substrate-fixtures/db/erasure-coverage-keeps.test-support";
 import { OUTSIDE_CLOSURE_REASONS } from "@/test/substrate-fixtures/db/erasure-outside-closure-classification.test-support";
 import { PROCESSOR_OBJECT_COLUMNS } from "@/test/substrate-fixtures/db/erasure-processor-columns.test-support";
@@ -94,16 +94,9 @@ type TableFacts = { references: string[]; columns: ColumnFacts[]; foreignKeys: F
 
 function schemaTables(): Map<string, TableFacts> {
   const tables = new Map<string, TableFacts>();
-  for (const value of Object.values(schema)) {
-    // `getTableConfig` throws on everything in the schema that is not a table —
-    // the enums and the views — which is how they are skipped.
-    let config: ReturnType<typeof getTableConfig>;
-    try {
-      config = getTableConfig(value as Parameters<typeof getTableConfig>[0]);
-    } catch {
-      continue;
-    }
-    tables.set(getTableName(value as Parameters<typeof getTableName>[0]), {
+  for (const [name, table] of schemaTablesByName()) {
+    const config = getTableConfig(table);
+    tables.set(name, {
       references: config.foreignKeys.map((key) => getTableName(key.reference().foreignTable)),
       columns: config.columns.map((column) => ({
         name: column.name,
@@ -112,7 +105,7 @@ function schemaTables(): Map<string, TableFacts> {
       foreignKeys: config.foreignKeys.map((key) => ({
         target: getTableName(key.reference().foreignTable),
         columns: key.reference().columns.map((column) => column.name),
-        onDelete: (key as unknown as { onDelete?: string }).onDelete ?? "no action",
+        onDelete: key.onDelete ?? "no action",
       })),
     });
   }
@@ -161,7 +154,7 @@ function erasureWriteSites(): { written: Set<string>; unresolved: string[] } {
   const written = new Set<string>();
   const unresolved: string[] = [];
   for (const match of source.matchAll(/\.(?:update|delete)\(\s*([A-Za-z][A-Za-z0-9_]*)\s*\)/g)) {
-    const identifier = match[1] as string;
+    const identifier = match[1];
     if (identifier === REGISTRY_WRITE && inRegistryDeleteFunction(source, match.index ?? 0))
       continue;
     const name = schemaTableNameOf(identifier);
@@ -239,7 +232,7 @@ function erasureTargetLiterals(): Set<string> {
   for (const match of source.matchAll(/target:\s*"([a-z_]+)"/g)) {
     const at = match.index;
     if (at === undefined || !masked.startsWith("target:", at)) continue;
-    literals.add(match[1] as string);
+    literals.add(match[1]);
   }
   return literals;
 }
@@ -325,6 +318,10 @@ async function recordWrittenTables(
   work: (recorder: AppDb) => Promise<unknown>,
 ): Promise<Set<string>> {
   const written = new Set<string>();
+  const noted = (table: PgTable) => {
+    written.add(getTableName(table));
+    return table;
+  };
   const wrap = <T extends DbExecutor>(target: T): T =>
     new Proxy(target, {
       get(inner, property, receiver) {
@@ -334,17 +331,14 @@ async function recordWrittenTables(
         // the claim below would have been vacuous. A future helper that inserts
         // a row carrying the diver's data would have been invisible to the
         // static read *and* to this test.
-        if (property === "update" || property === "delete" || property === "insert") {
-          return (table: Parameters<AppDb["delete"]>[0]) => {
-            written.add(getTableName(table));
-            // One call shape: the three signatures no longer unify (drizzle-kit rc.5).
-            const write = (inner as unknown as Record<string, (t: unknown) => unknown>)[property];
-            return write.call(inner, table);
-          };
-        }
+        if (property === "insert") return (table: PgTable) => inner.insert(noted(table));
+        if (property === "update") return (table: PgTable) => inner.update(noted(table));
+        if (property === "delete") return (table: PgTable) => inner.delete(noted(table));
         if (property === "transaction") {
-          return (callback: (tx: AppTransaction) => Promise<unknown>, ...rest: unknown[]) =>
-            inner.transaction((tx) => callback(wrap(tx)), ...(rest as []));
+          return (
+            callback: (tx: AppTransaction) => Promise<unknown>,
+            config?: PgTransactionConfig,
+          ) => inner.transaction((tx) => callback(wrap(tx)), config);
         }
         const value = Reflect.get(inner, property, receiver);
         return typeof value === "function" ? value.bind(inner) : value;
@@ -355,6 +349,7 @@ async function recordWrittenTables(
 }
 
 describe("erasure coverage", () => {
+  const exportReads: ExportTableRead[] = Object.values(EXPORT_TABLES);
   const tables = schemaTables();
 
   it("enumerates enough tables to be worth asserting on", () => {
@@ -388,7 +383,7 @@ describe("erasure coverage", () => {
    */
   it("decides every table a diver's own export reads as theirs", () => {
     const { written } = erasureWriteSites();
-    const diverScoped = Object.values(EXPORT_TABLES as Record<string, ExportTableRead>)
+    const diverScoped = exportReads
       .filter(({ scope }) => scope.personColumn || scope.bookingColumn)
       .map(({ table }) => getTableName(table));
     expect(diverScoped.length).toBeGreaterThan(15);
@@ -403,9 +398,7 @@ describe("erasure coverage", () => {
 
   it("scopes a diver's export reads only through a foreign key to people or bookings", () => {
     const misdeclared: string[] = [];
-    for (const { table, scope } of Object.values(
-      EXPORT_TABLES as Record<string, ExportTableRead>,
-    )) {
+    for (const { table, scope } of exportReads) {
       const name = getTableName(table);
       const facts = tables.get(name);
       for (const [column, target] of [
@@ -418,7 +411,7 @@ describe("erasure coverage", () => {
         );
         if (!keyed) misdeclared.push(`${name}.${column.name} references no ${target}`);
       }
-      const ownColumn = getTableConfig(table).columns.includes(scope.shopColumn as never);
+      const ownColumn = getTableConfig(table).columns.some((column) => column === scope.shopColumn);
       if (!ownColumn || scope.shopColumn.name !== "shop_id") {
         misdeclared.push(`${name} is shop-scoped by ${scope.shopColumn.name}`);
       }

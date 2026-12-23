@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { passesGate } from "@/features/accounts/person-gate";
 import type { ShopSurfaceOptions } from "@/features/accounts/session";
 import { fileScopedShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -26,7 +27,7 @@ vi.mock("@/features/accounts/session", () => ({
 const PAGES = import.meta.glob<{ default: (props: unknown) => Promise<unknown> }>("./**/page.tsx");
 
 function paramsFor(page: string) {
-  const segments = [...page.matchAll(/\[(\w+)\]/g)].map((match) => match[1] as string);
+  const segments = [...page.matchAll(/\[(\w+)\]/g)].map((match) => text(match[1]));
   return Object.fromEntries([
     ["shopSlug", ctx.shop.slug],
     ...segments.map((name) => [name, crypto.randomUUID()]),

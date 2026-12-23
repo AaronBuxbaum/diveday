@@ -107,10 +107,7 @@ describe("party booking, trip-level checks", () => {
 
   it("counts seats already sold before the party's first", async () => {
     const trip = await departure({ capacity: 4 });
-    const alone = await createBooking(
-      ctx.db,
-      seats(trip.id, 1, "public", "solo")[0] as BookingRequest,
-    );
+    const alone = await createBooking(ctx.db, seats(trip.id, 1, "public", "solo")[0]);
     expect(alone.ok).toBe(true);
     const outcome = await createBookingParty(ctx.db, seats(trip.id, 4));
     expect(outcome).toEqual({ ok: false, reason: "trip_full", failedIndex: 3 });

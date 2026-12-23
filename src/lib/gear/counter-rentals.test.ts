@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Certification, SpecialtyCertification } from "@/db/schema";
+import { aCertification } from "@/test/cards";
+import { aMedicalWaiverMark } from "@/test/manifest";
+import { aSpecialtyCertification } from "@/test/reviewed-cards";
 import {
   COUNTER_RENTAL_MAX_DAYS,
   checkCounterRentalWindow,
@@ -110,26 +113,11 @@ describe("counterRentalLineCents", () => {
 });
 
 function card(overrides: Partial<Certification> = {}): Certification {
-  return {
-    kind: "level",
-    level: "open_water",
-    specialty: null,
-    status: "verified",
-    selfDeclaredAt: null,
-    ...overrides,
-  } as Certification;
+  return aCertification({ status: "verified", ...overrides });
 }
 
 function specialty(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
-  return {
-    kind: "specialty",
-    level: null,
-    specialty: "drysuit",
-    status: "verified",
-    importedAt: null,
-    reviewedAt: null,
-    ...overrides,
-  } as SpecialtyCertification;
+  return aSpecialtyCertification({ specialty: "drysuit", status: "verified", ...overrides });
 }
 
 const NO_CARDS = { certifications: [], specialtyCertifications: [] };
@@ -251,7 +239,7 @@ describe("counterRentalWaiverStanding", () => {
       counterRentalWaiverStanding(
         {
           ...signed,
-          medical: {
+          medical: aMedicalWaiverMark({
             at: new Date("2026-09-01T15:00:00Z"),
             overriddenRefusal: {
               recordId: "r-1",
@@ -261,7 +249,7 @@ describe("counterRentalWaiverStanding", () => {
             },
             overriddenReferral: null,
             overriddenReferralAt: new Date("2026-07-20T15:00:00Z"),
-          } as never,
+          }),
         },
         "America/New_York",
       ),

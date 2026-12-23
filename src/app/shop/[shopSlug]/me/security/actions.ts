@@ -92,7 +92,6 @@ export const verifyFactorManagementPasswordAction = defineAction({
 export const beginTotpEnrollmentAction = defineAction({
   gate: "staff",
   run: async (ctx) => {
-    const _formData = ctx.form;
     const { db, accountId, session } = await securityContext(ctx);
     const binding = factorBinding(accountId, session);
     const started = binding ? await beginProtectedTotpEnrollment(db, binding) : null;
@@ -235,7 +234,6 @@ export const revokeSessionAction = defineAction({
 export const revokeAllSessionsAction = defineAction({
   gate: "staff",
   run: async (ctx) => {
-    const _formData = ctx.form;
     const { db, accountId } = await securityContext(ctx);
     await revokeAllAccountSessions(db, accountId);
     return land("/sign-in?session=ended");

@@ -46,18 +46,18 @@ export async function resolvePaymentReceipt(
   },
 ): Promise<PaymentReceipt> {
   const receipt = async (
-    settled: Awaited<ReturnType<typeof getBookingPayment>>,
+    paid: Awaited<ReturnType<typeof getBookingPayment>>,
   ): Promise<PaymentReceipt> => {
-    if (settled?.status !== "paid" && settled?.status !== "deposit_paid") return null;
-    const isDeposit = settled.status === "deposit_paid";
-    if (settled.provider === "trip_credit") {
-      const credit = settled.providerRef
-        ? await tripCreditReceipt(db, { shopId, bookingId, entryId: settled.providerRef })
+    if (paid?.status !== "paid" && paid?.status !== "deposit_paid") return null;
+    const isDeposit = paid.status === "deposit_paid";
+    if (paid.provider === "trip_credit") {
+      const credit = paid.providerRef
+        ? await tripCreditReceipt(db, { shopId, bookingId, entryId: paid.providerRef })
         : null;
-      return credit && credit.currency === settled.currency
+      return credit && credit.currency === paid.currency
         ? {
             amountCents: 0,
-            currency: settled.currency,
+            currency: paid.currency,
             isDeposit: false,
             balanceDueCents: 0,
             balancePayableHere: false,
@@ -73,12 +73,12 @@ export async function resolvePaymentReceipt(
         (await depositBalanceOf(db, shopId, bookingId))?.balanceCents)
       : undefined;
     return {
-      amountCents: settled.amountCents ?? null,
-      currency: settled.currency,
+      amountCents: paid.amountCents ?? null,
+      currency: paid.currency,
       isDeposit,
       balanceDueCents:
         isDeposit && fullPriceCents !== null
-          ? (known ?? Math.max(0, fullPriceCents - (settled.amountCents ?? 0)))
+          ? (known ?? Math.max(0, fullPriceCents - (paid.amountCents ?? 0)))
           : 0,
       balancePayableHere: isDeposit && loaded.payableBalanceCents !== null,
     };

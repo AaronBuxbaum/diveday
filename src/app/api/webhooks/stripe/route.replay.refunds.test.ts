@@ -53,6 +53,7 @@ import { paymentOperationIntents } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listOpenPaymentDisputes } from "@/features/money/payment-disputes";
+import { text } from "@/test/narrow";
 import { POST } from "./route";
 
 type Db = AppDb;
@@ -579,7 +580,7 @@ describe("charge.refunded hostile sequences (real handlers, real db)", () => {
     let asked = 0;
     const outcome = await refundBookingOnShopCancellation(
       db,
-      { shopId: shop.id, bookingId: bookingIds[0] as string },
+      { shopId: shop.id, bookingId: text(bookingIds[0]) },
       fakeCheckout({
         async refundCheckoutSession() {
           asked += 1;

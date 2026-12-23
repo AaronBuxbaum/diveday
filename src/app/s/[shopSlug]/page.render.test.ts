@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render } from "@testing-library/react";
 import { getDb } from "@/db/client";
+import { anElement, callComponent } from "@/test/element-of";
 import "@/test/harness";
 import { and, asc, eq, gt } from "drizzle-orm";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-next-server";
 import { shops, trips } from "@/db/schema";
@@ -98,7 +99,7 @@ describe("the public schedule's Our year panel", () => {
     expect(positionOf(elements, ShopfrontCounts)).toBeGreaterThan(
       positionOf(elements, ScheduleReviewsSection),
     );
-    const sections = (ShopfrontCounts as (props: object) => ReactNode)(counts?.props ?? {});
+    const sections = callComponent(anElement(counts));
     expect(elementsOf(sections, OurYearSection).map((section) => section.props.shop)).toEqual([
       counts?.props.shop,
     ]);
@@ -111,14 +112,15 @@ describe("the public schedule's Our year panel", () => {
     for (const section of [ShopfrontCounts, OurYearSection, SafetyRecordSection]) {
       vi.mocked(section).mockClear();
     }
-    render(
-      (await drawn(
+    const embedded = anElement(
+      await drawn(
         EmbeddedSchedulePage({
           params: Promise.resolve({ shopSlug: ctx.shop.slug }),
           searchParams: Promise.resolve({}),
         }),
-      )) as ReactNode,
+      ),
     );
+    render(embedded);
     expect(ShopfrontCounts).not.toHaveBeenCalled();
     expect(OurYearSection).not.toHaveBeenCalled();
     expect(SafetyRecordSection).not.toHaveBeenCalled();
@@ -133,7 +135,7 @@ describe("the public pages with sightings switched off", () => {
       (element) => element.type === ScheduleShelves && element.props.only !== "courses",
     );
     expect(shelves).toHaveLength(1);
-    const drawnShelves = (ScheduleShelves as (props: object) => ReactNode)(shelves[0]?.props ?? {});
+    const drawnShelves = callComponent(anElement(shelves[0]));
     const [month] = elementsOf(drawnShelves, MonthSightingsSection);
     expect(month?.props.shop).toBe(shelves[0]?.props.shop);
 

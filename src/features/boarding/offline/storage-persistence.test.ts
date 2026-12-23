@@ -97,6 +97,27 @@ describe("asking to keep the saved boats", () => {
     expect(persist).toHaveBeenCalledTimes(1);
   });
 
+  it("asks again on the next page when the first page left before the browser answered", async () => {
+    const leftUnanswered = vi.fn(() => new Promise<boolean>(() => {}));
+    vi.stubGlobal("navigator", { ...globalThis.navigator, storage: { persist: leftUnanswered } });
+    await saveOfflineManifest(payload());
+    await vi.waitFor(() => expect(leftUnanswered).toHaveBeenCalledOnce());
+
+    vi.resetModules();
+    const nextPage = {
+      ...(await import("./blob-store")),
+      ...(await import("./storage")),
+      ...(await import("./storage-persistence")),
+    };
+    nextPage.setOfflineBlobStore(store);
+    const persist = stubPersist(false);
+    await nextPage.saveOfflineManifest(payload());
+    await vi.waitFor(async () =>
+      expect(await nextPage.offlineStoragePersistence()).toBe("refused"),
+    );
+    expect(persist).toHaveBeenCalledOnce();
+  });
+
   it("records nothing where the browser cannot ask, such as the service worker", async () => {
     vi.stubGlobal("navigator", { ...globalThis.navigator, storage: undefined });
     await saveOfflineManifest(payload());

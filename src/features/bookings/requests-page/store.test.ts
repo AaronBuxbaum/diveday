@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { getRequestsPage } from "./store";
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ vi.mock("@/db/bookings/interest-dates", () => ({
   listOpenDateInterests: vi.fn(async () => ({ rows: [], total: 0 })),
   listDeparturesOnDates: mocks.departures,
 }));
-const db = {} as AppDb;
+const db = SENTINEL_DB;
 const shop = {
   id: "shop",
   timezone: "America/New_York",

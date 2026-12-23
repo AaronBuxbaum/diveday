@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asBoolean, asDecimal, countWhere } from "@/db/platform/sql-values";
 import {
   bookings,
   cards,
@@ -100,7 +101,7 @@ async function readRepeat(db: DbExecutor, shopId: string, inWindow: ReturnType<t
   const [row] = await db
     .select({
       divers: count(),
-      repeat: sql<number>`count(*) filter (where ${perDiver.departures} > 1)`.mapWith(Number),
+      repeat: countWhere(sql`${perDiver.departures} > 1`),
     })
     .from(perDiver);
   return { divers: row?.divers ?? 0, repeat: row?.repeat ?? 0 };
@@ -176,7 +177,7 @@ async function readCourseFunnel(
     .from(courses)
     .where(and(eq(courses.shopId, shopId), inArray(courses.id, [...ids])));
   const pick = (rows: { courseId: string | null; n: number }[], id: string) =>
-    Number(rows.find((row) => row.courseId === id)?.n ?? 0);
+    rows.find((row) => row.courseId === id)?.n ?? 0;
   return titles
     .map(({ id, title }) => ({
       courseId: id,
@@ -197,11 +198,10 @@ async function readMedical(
   const [cleared] = await db
     .select({
       cleared: count(),
-      medianHours: sql<
-        number | null
-      >`percentile_cont(0.5) within group (order by extract(epoch from ${waiverRecords.medicalClearedAt} - ${waiverRecords.signedAt}) / 3600.0)`.mapWith(
-        (value) => (value === null ? null : Number(value)),
-      ),
+      medianHours:
+        sql`percentile_cont(0.5) within group (order by extract(epoch from ${waiverRecords.medicalClearedAt} - ${waiverRecords.signedAt}) / 3600.0)`
+          .mapWith(asDecimal)
+          .nullable(),
     })
     .from(waiverRecords)
     .where(
@@ -250,14 +250,15 @@ async function readSeatWaivers(
   inWindow: ReturnType<typeof and>,
   timeZone: string,
 ): Promise<SeatWaiverRows> {
-  const waiverBy = (cutoff: ReturnType<typeof sql>) => sql<boolean>`exists (
+  const waiverBy = (cutoff: ReturnType<typeof sql>) =>
+    sql`exists (
     select 1 from ${waiverRecords}
     where ${waiverRecords.shopId} = ${shopId}
       and ${waiverRecords.personId} = ${bookings.personId}
       and ${waiverRecords.status} = 'completed'
       and ${waiverRecords.supersededAt} is null
       and ${waiverRecords.signedAt} <= ${cutoff}
-  )`;
+  )`.mapWith(asBoolean);
   const dayStart = sql`(date_trunc('day', ${tripsWithDeleted.startsAt} at time zone ${timeZone}) at time zone ${timeZone})`;
   // The strict "before the day" is a signature at or before the day's first instant minus a tick.
   const beforeDay = sql`(${dayStart} - interval '1 microsecond')`;
@@ -281,20 +282,18 @@ async function readSeatWaivers(
   const [seats] = await db
     .select({
       seats: count(),
-      signedByDeparture: sql<number>`count(*) filter (where ${perSeat.byDeparture})`.mapWith(
-        Number,
-      ),
+      signedByDeparture: countWhere(sql`${perSeat.byDeparture}`),
     })
     .from(perSeat);
   const perTrip = db
-    .select({ ready: sql<boolean>`bool_and(${perSeat.beforeDay})`.as("ready") })
+    .select({ ready: sql`bool_and(${perSeat.beforeDay})`.mapWith(asBoolean).as("ready") })
     .from(perSeat)
     .groupBy(perSeat.tripId)
     .as("per_trip");
   const [departures] = await db
     .select({
       departures: count(),
-      ready: sql<number>`count(*) filter (where ${perTrip.ready})`.mapWith(Number),
+      ready: countWhere(sql`${perTrip.ready}`),
     })
     .from(perTrip);
   return {

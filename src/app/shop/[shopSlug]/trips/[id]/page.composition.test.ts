@@ -1,5 +1,5 @@
 import { and, asc, eq, gt } from "drizzle-orm";
-import type { ReactElement } from "react";
+import { isValidElement } from "react";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-next-server";
 import { trips, tripsWithDeleted } from "@/db/schema";
@@ -8,7 +8,9 @@ import { shopClock } from "@/features/day/shop-clock";
 import { nowDate } from "@/lib/time/clock";
 import { CLOCK_PHASES } from "@/lib/trips/trip-clock";
 import { fileScopedShopContext } from "@/test/db";
+import { anElement, elementOf, onlyDrawn } from "@/test/element-of";
 import { findElements } from "@/test/jsx-inspect";
+import { type Element, elementsOf, everyElement, type Props } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
 import { CheckInPhase } from "./_components/phases/CheckInPhase";
 import { EditTrip } from "./_components/phases/EditTrip";
@@ -23,8 +25,6 @@ import { ManageTripPageBody } from "./page-body";
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-type Props = Record<string, unknown> & { children?: unknown };
 
 const PANELS = {
   filling: FillingPhase,
@@ -81,34 +81,13 @@ async function cancel(tripId: string) {
     .where(eq(tripsWithDeleted.id, tripId));
 }
 
-function stack(tree: unknown): ReactElement<Props>[] {
+function stack(tree: unknown): Element[] {
   const [page] = findElements<Props>(tree, "div");
   expect(page).toBeDefined();
   const children = page?.props.children;
-  return (Array.isArray(children) ? children : [children]).filter(
-    (child): child is ReactElement<Props> =>
-      child !== null && typeof child === "object" && "type" in child,
+  return (Array.isArray(children) ? children : [children]).filter((child) =>
+    isValidElement<Props>(child),
   );
-}
-
-function everyElement(node: unknown, found: ReactElement<Props>[] = []): ReactElement<Props>[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) everyElement(child, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as ReactElement<Props>;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
-  }
-  return found;
-}
-
-function only<P>(tree: unknown, component: unknown): ReactElement<P> {
-  const found = everyElement(tree).filter((element) => element.type === component);
-  expect(found).toHaveLength(1);
-  return found[0] as unknown as ReactElement<P>;
 }
 
 describe("the trip page as The Clock", () => {
@@ -126,16 +105,16 @@ describe("the trip page as The Clock", () => {
       const [header, heading] = stack(tree);
       expect(header?.type, name).toBe(TripHeader);
       expect(heading?.type, name).toBe(PhaseHeading);
-      const strip = heading?.props.strip as ReactElement<Props>;
+      const strip = anElement(heading?.props.strip);
       expect(strip.type, name).toBe(TripPhaseStrip);
-      const drawn = PhaseHeading(heading?.props as Parameters<typeof PhaseHeading>[0]);
+      const drawn = PhaseHeading(elementOf(heading, PhaseHeading).props);
       if (name === "edit") {
         expect(heading?.props.showDetails, name).toBe(true);
         expect(drawn, name).toBeNull();
       } else {
         expect(heading?.props.showDetails, name).toBe(false);
-        const first = (drawn as ReactElement<Props>).props.children as unknown[];
-        expect(first[0], name).toBe(strip);
+        const { children } = anElement(drawn).props;
+        expect(Array.isArray(children) && children[0], name).toBe(strip);
         expect(findElements(drawn, TripPhaseStrip), name).toHaveLength(1);
       }
     }
@@ -149,17 +128,17 @@ describe("the trip page as The Clock", () => {
         .filter(([, panel]) => everyElement(tree).some((element) => element.type === panel))
         .map(([panel]) => panel);
       expect(drawn, name).toEqual([name]);
-      only(tree, PANELS[name]);
+      expect(elementsOf(tree, PANELS[name]), name).toHaveLength(1);
     }
   });
 
   it("keeps the Roll call door on a cancelled trip", async () => {
     const tripId = await tripDaysAway();
     const doors = async () => {
-      const out: Record<string, unknown> = {};
+      const out: Record<string, { place: unknown; quiet: unknown[] }> = {};
       for (const [name, search] of VIEWS) {
-        const header = only<Props>(await tripPage(tripId, search), TripHeader);
-        const drawn = TripHeader(header.props as Parameters<typeof TripHeader>[0]);
+        const header = onlyDrawn(await tripPage(tripId, search), TripHeader);
+        const drawn = TripHeader(header.props);
         const quiet = everyElement(drawn).filter(
           (element) => element.props["data-roll-call-door"] !== undefined,
         );
@@ -167,7 +146,7 @@ describe("the trip page as The Clock", () => {
       }
       return out;
     };
-    const open = (await doors()) as Record<string, { place: string }>;
+    const open = await doors();
     expect(open.filling?.place).toBe("more");
     expect(open.ready?.place).toBe("more");
     await cancel(tripId);

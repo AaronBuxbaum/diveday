@@ -6,6 +6,7 @@ import type {
   seedOperationalTrust,
 } from "../src/test/shop-facts/operational-trust";
 import { deckReceipt } from "./deck-receipt";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   manifestRow,
@@ -28,9 +29,12 @@ async function seed(
   slug: string,
   state: OperationalState,
 ): Promise<State> {
-  const { operationalTrust } = await seedFacts(request, [{ name: "operationalTrust", state }], {
-    slug,
-  });
+  const operationalTrust = factValue(
+    await seedFacts(request, [{ name: "operationalTrust", state }], {
+      slug,
+    }),
+    "operationalTrust",
+  );
   return operationalTrust;
 }
 

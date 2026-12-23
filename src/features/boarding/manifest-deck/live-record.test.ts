@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -10,7 +11,6 @@ import {
 } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { requestBackgroundFlush } from "@/lib/boarding/background-flush";
-import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { callArgs } from "@/test/mock-calls";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { type LiveTap, liveObservedEvidence, liveRollCallForm, recordLiveTap } from "./live-record";
@@ -253,7 +253,7 @@ describe("a tap made while earlier ones wait", () => {
     const sent: string[][] = [];
     server.use(
       http.post("*/api/offline-manifests/sync", async ({ request }) => {
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = offlineSyncRequest(await request.json());
         sent.push(body.events.map((event) => event.clientEventId));
         return HttpResponse.json(
           withRefreshedSyncFrame(

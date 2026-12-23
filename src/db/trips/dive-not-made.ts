@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import { boatHasLeft } from "@/db/boarding/aboard-at-sea";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordTripActivity } from "@/db/platform/operations";
+import { asJson } from "@/db/platform/sql-values";
 import {
   diveNotMadeEvents,
   executedDives,
@@ -315,7 +317,7 @@ export async function diveNotMadeStanding(
  * the roll call; the log is weighed here, and either wins over the record.
  */
 export function standingNotMadeDivesOf(trip: TripRows) {
-  return sql<{ day: number; dive: number }[] | null>`(
+  return sql`(
     select json_agg(json_build_object('day', newest.meeting_day, 'dive', newest.dive_number))
     from (
       select distinct on (${diveNotMadeEvents.meetingDay}, ${diveNotMadeEvents.diveNumber})
@@ -335,5 +337,7 @@ export function standingNotMadeDivesOf(trip: TripRows) {
           and ${executedDives.diveNumber} = newest.dive_number
           and ${liveLog()}
       )
-  )`;
+  )`
+    .mapWith(asJson(z.array(z.object({ day: z.number().int(), dive: z.number().int() }))))
+    .nullable();
 }

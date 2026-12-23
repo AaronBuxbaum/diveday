@@ -9,13 +9,14 @@ vi.mock("@/features/messages/unsubscribe", () => ({ unsubscribeByToken: vi.fn() 
 
 import { unsubscribeByToken } from "@/features/messages/unsubscribe";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { instance } from "@/test/narrow";
 import { confirmUnsubscribe } from "./actions";
 
 async function landing(): Promise<string> {
   try {
     await confirmUnsubscribe("tok");
   } catch (error) {
-    return (error as Error).message.replace("REDIRECT:", "");
+    return instance(error, Error).message.replace("REDIRECT:", "");
   }
   throw new Error("returned without redirecting");
 }

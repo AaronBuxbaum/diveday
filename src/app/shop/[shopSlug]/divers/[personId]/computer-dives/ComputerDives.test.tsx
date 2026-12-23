@@ -7,6 +7,7 @@ import { staffMessagesFor } from "@/i18n/staff-messages";
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
 import { ComputerDives } from "./ComputerDives";
 import "@/test/client-navigation";
+import { instance, text } from "@/test/narrow";
 
 const actions = vi.hoisted(() => ({
   previewAction: vi.fn(),
@@ -109,13 +110,13 @@ describe("computer file review", () => {
     expect(screen.queryByRole("button", { name: copy.cancel })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: copy.retry }));
     expect(actions.commitAction).toHaveBeenCalledTimes(2);
-    const first = actions.commitAction.mock.calls[0][1] as FormData;
-    const retry = actions.commitAction.mock.calls[1][1] as FormData;
+    const first = instance(actions.commitAction.mock.calls[0][1], FormData);
+    const retry = instance(actions.commitAction.mock.calls[1][1], FormData);
     expect(retry.get("requestKey")).toBe(first.get("requestKey"));
     expect(first.get("confirmedPersonId")).toBe(personId);
     expect(first.getAll("selected")).toEqual(["fixture-key"]);
     expect(first.get("timeOffsets")).toBe('{"fixture-key":null}');
-    expect((first.get("files") as File).name).toBe("computer.csv");
+    expect(instance(first.get("files"), File).name).toBe("computer.csv");
   });
   it("keeps exact duplicates disabled while presenting possible duplicates for selection", async () => {
     actions.previewAction.mockResolvedValue({
@@ -227,7 +228,7 @@ it("shows the FIT UTC instant and unknown local clock without offering to reinte
   await user.click(screen.getByRole("checkbox", { name: copy.confirmZone }));
   await user.click(screen.getByRole("checkbox", { name: new RegExp(copy.confirmTarget) }));
   await user.click(screen.getByRole("button", { name: copy.commit }));
-  expect((actions.commitAction.mock.calls[0][1] as FormData).get("timeOffsets")).toBe(
+  expect(instance(actions.commitAction.mock.calls[0][1], FormData).get("timeOffsets")).toBe(
     '{"fixture-key":null}',
   );
 });
@@ -263,14 +264,16 @@ it("labels online sources beta and preserves the chosen manual source through re
   await openPreview(user);
   expect(screen.getByLabelText(copy.provider)).toBeDisabled();
   expect(
-    JSON.parse((actions.previewAction.mock.calls[0][1] as FormData).get("importOptions") as string),
+    JSON.parse(
+      text(instance(actions.previewAction.mock.calls[0][1], FormData).get("importOptions")),
+    ),
   ).toEqual({ provider: "padi" });
   await user.click(screen.getByRole("checkbox", { name: copy.confirmZone }));
   await user.click(screen.getByRole("checkbox", { name: new RegExp(copy.confirmTarget) }));
   await user.click(screen.getByRole("button", { name: copy.commit }));
   await screen.findByRole("button", { name: copy.retry });
   await user.click(screen.getByRole("button", { name: copy.retry }));
-  expect((actions.commitAction.mock.calls[1][1] as FormData).get("importOptions")).toBe(
+  expect(instance(actions.commitAction.mock.calls[1][1], FormData).get("importOptions")).toBe(
     '{"provider":"padi"}',
   );
   await user.click(screen.getByRole("button", { name: copy.importMore }));
@@ -393,7 +396,9 @@ it("requires explicit CSV dates and units, escapes headers, and freezes the exac
     },
   };
   expect(
-    JSON.parse((actions.previewAction.mock.calls[0][1] as FormData).get("importOptions") as string),
+    JSON.parse(
+      text(instance(actions.previewAction.mock.calls[0][1], FormData).get("importOptions")),
+    ),
   ).toEqual(mapping);
   expect(screen.getByLabelText(copy.mapping.depthUnit)).toBeDisabled();
   expect(screen.getByRole("checkbox", { name: copy.mapCsv })).toBeDisabled();
@@ -401,7 +406,9 @@ it("requires explicit CSV dates and units, escapes headers, and freezes the exac
   await user.click(screen.getByRole("checkbox", { name: new RegExp(copy.confirmTarget) }));
   await user.click(screen.getByRole("button", { name: copy.commit }));
   expect(
-    JSON.parse((actions.commitAction.mock.calls[0][1] as FormData).get("importOptions") as string),
+    JSON.parse(
+      text(instance(actions.commitAction.mock.calls[0][1], FormData).get("importOptions")),
+    ),
   ).toEqual(mapping);
   await screen.findByRole("button", { name: copy.retry });
   await user.click(screen.getByRole("button", { name: copy.importMore }));

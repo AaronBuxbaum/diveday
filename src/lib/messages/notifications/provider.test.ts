@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Notification } from "./kinds";
+import { sampleNotification } from "@/test/notification-samples";
 import { disabledNotificationProvider, reservedTestRecipientDelivery } from "./provider";
 
 /**
@@ -61,7 +61,7 @@ describe("reservedTestRecipientDelivery", () => {
 
 describe("disabledNotificationProvider", () => {
   it("answers not_configured instead of throwing, whatever it is handed", async () => {
-    const notification = { kind: "password_changed" } as unknown as Notification;
+    const notification = sampleNotification("password_changed");
     await expect(disabledNotificationProvider.send(notification)).resolves.toEqual({
       status: "not_configured",
     });

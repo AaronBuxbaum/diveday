@@ -3,25 +3,29 @@ import {
   baseInput,
   completedWaiver,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
-import { buildIncidentExport, type IncidentExportInput } from "./incident-export";
+import { buildIncidentExport } from "./incident-export";
+import type { IncidentExecutedDive } from "./incident-export-document";
 
 describe("buildIncidentExport surface intervals", () => {
-  const dive = (diveNumber: number, enteredAt: string | null, exitedAt: string | null) => ({
-    id: `d${diveNumber}`,
+  const dive = (
+    diveNumber: number,
+    enteredAt: string | null,
+    exitedAt: string | null,
+  ): IncidentExecutedDive => ({
     diveNumber,
     actualSiteName: null,
-    enteredAt: enteredAt ? new Date(enteredAt) : null,
-    exitedAt: exitedAt ? new Date(exitedAt) : null,
+    enteredAt,
+    exitedAt,
     maxDepthMeters: null,
     observedConditions: null,
     notRecorded: [],
     recordedByName: "Captain Sol",
   });
 
-  const intervals = (executedDives: ReturnType<typeof dive>[]) =>
-    buildIncidentExport(
-      baseInput({ executedDives } as Partial<IncidentExportInput>),
-    ).executedDives.map((entry) => entry.surfaceIntervalMinutes);
+  const intervals = (executedDives: IncidentExecutedDive[]) =>
+    buildIncidentExport(baseInput({ executedDives })).executedDives.map(
+      (entry) => entry.surfaceIntervalMinutes,
+    );
 
   it("states the interval between two consecutive recorded dives", () => {
     expect(

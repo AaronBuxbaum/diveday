@@ -95,9 +95,10 @@ describe("requireDemoTenant (issue #2751)", () => {
       { id: "real", isDemo: false },
       null,
       undefined,
-      { id: "odd", isDemo: "true" as unknown as boolean },
-      { id: "odd", isDemo: 1 as unknown as boolean },
+      { id: "odd", isDemo: "true" },
+      { id: "odd", isDemo: 1 },
     ]) {
+      // @ts-expect-error two of these flags are truthy but not true
       const tenant = await requireDemoTenant(req("Bearer s3cr3t"), async () => found);
       expect(tenant.ok).toBe(false);
       if (!tenant.ok) await expectRefusal(tenant.response);

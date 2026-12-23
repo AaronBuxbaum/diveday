@@ -1,6 +1,7 @@
-import { type AddressInfo, createServer } from "node:net";
+import { createServer } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResolvedAddress } from "@/features/platform/net/public-address";
+import { portOf } from "@/test/server-port";
 import { ingestImageUrl } from "./ingest-url";
 
 const PUBLIC_ADDR = [{ address: "93.184.216.34", family: 4 }];
@@ -117,7 +118,7 @@ describe("ingestImageUrl — SSRF defenses", () => {
       socket.destroy();
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const { port } = server.address() as AddressInfo;
+    const port = portOf(server);
     try {
       const lookup = vi
         .fn<(hostname: string) => Promise<ResolvedAddress[]>>()

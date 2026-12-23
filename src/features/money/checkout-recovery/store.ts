@@ -23,7 +23,7 @@ import {
   recordCheckoutStripeCustomer,
 } from "@/db/money/checkouts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
-import { unshownOrder } from "@/db/platform/query-helpers";
+import { freshEachTurn, unshownOrder } from "@/db/platform/query-helpers";
 import { fareCheckouts } from "@/db/schema";
 import {
   bookingPayments,
@@ -246,44 +246,47 @@ export async function sendDueCheckoutRecoveries(
 
     // Re-checked just before sending: each Stripe lookup takes real time, and the batch-start
     // snapshots may be stale by this checkout's turn.
-    const [freshTrip] = await db
-      .select({ status: trips.status })
-      .from(trips)
-      .where(eq(trips.id, trip.id))
-      .limit(1);
+    const [freshTrip] = await freshEachTurn(
+      // mutation-ok: an id names one row
+      db.select({ status: trips.status }).from(trips).where(eq(trips.id, trip.id)).limit(1),
+    );
     if (freshTrip?.status !== "scheduled") {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
       summary.cancelled += 1;
       continue;
     }
-    const [freshlyCancelled] = await db
-      .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(bookings, eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId))
-      .where(and(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id), not(seatHeld)))
-      .limit(1);
+    const [freshlyCancelled] = await freshEachTurn(
+      db
+        .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+        .from(checkoutBookingsOfEitherPurpose)
+        .innerJoin(bookings, eq(bookings.id, checkoutBookingsOfEitherPurpose.bookingId))
+        .where(and(eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id), not(seatHeld)))
+        .limit(1), // mutation-ok: only the first row is read
+    );
     if (freshlyCancelled) {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
       summary.cancelled += 1;
       continue;
     }
-    const [freshlySettled] = await db
-      .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
-      .from(checkoutBookingsOfEitherPurpose)
-      .innerJoin(
-        bookingPayments,
-        and(
-          eq(bookingPayments.shopId, checkoutBookingsOfEitherPurpose.shopId),
-          eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
-        ),
-      )
-      .where(
-        and(
-          eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
-          ne(bookingPayments.status, "unpaid"),
-        ),
-      )
-      .limit(1);
+    const [freshlySettled] = await freshEachTurn(
+      db
+        .select({ checkoutId: checkoutBookingsOfEitherPurpose.checkoutId })
+        .from(checkoutBookingsOfEitherPurpose)
+        .innerJoin(
+          bookingPayments,
+          and(
+            eq(bookingPayments.shopId, checkoutBookingsOfEitherPurpose.shopId),
+            eq(bookingPayments.bookingId, checkoutBookingsOfEitherPurpose.bookingId),
+          ),
+        )
+        .where(
+          and(
+            eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
+            ne(bookingPayments.status, "unpaid"),
+          ),
+        )
+        .limit(1), // mutation-ok: only the first row is read
+    );
     if (freshlySettled) {
       await markCheckoutExpiredBySessionId(db, checkout.stripeSessionId);
       summary.settled += 1;

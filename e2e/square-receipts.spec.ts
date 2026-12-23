@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 
 const t = staffTranslator("en-US");
@@ -8,10 +9,7 @@ test("deletes only a disconnected Square receipt link, keeping the paid purchase
   page,
   privateShop,
 }) => {
-  const fact = privateShop.values.disconnectedSquareReceipt as {
-    orderId: string;
-    paymentId: string;
-  };
+  const fact = factValue(privateShop.values, "disconnectedSquareReceipt");
   await page.goto(`/shop/${privateShop.slug}/orders/${fact.orderId}`);
   await expect(page.getByText(fact.paymentId, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: t("integrations.square.recheck") })).toBeDisabled();

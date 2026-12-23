@@ -9,14 +9,24 @@ afterEach(cleanup);
 function promo(over: Partial<TripLastMinutePromo> = {}): TripLastMinutePromo {
   return {
     id: "promo-1",
+    shopId: "shop-1",
+    tripId: "trip-1",
     code: "SAVE25-A1B2",
-    status: "active",
-    recipientCount: 12,
+    description: null,
     discountPercent: 25,
     discountAmountCents: null,
+    scope: "all",
+    status: "active",
+    startsAt: null,
+    expiresAt: new Date("2026-10-24T12:00:00Z"),
+    maxRedemptions: 4,
+    stripeCouponId: "coupon-1",
+    stripePromotionCodeId: "promo_1",
+    recipientCount: 12,
+    createdByPersonId: "staff-1",
     createdAt: new Date("2026-10-20T15:00:00Z"),
     ...over,
-  } as TripLastMinutePromo;
+  };
 }
 
 function renderSection(props: Partial<Parameters<typeof LastMinuteDealSection>[0]> = {}) {

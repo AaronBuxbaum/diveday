@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { DiverFileGroupDisclosure } from "./DiverFileGroupDisclosure";
 
 afterEach(cleanup);
@@ -34,7 +35,7 @@ describe("DiverFileGroupDisclosure", () => {
     expect(details).toHaveAttribute("open");
     rerender(group(false));
     expect(details).toHaveAttribute("open");
-    (details as HTMLDetailsElement).open = false;
+    instance(details, HTMLDetailsElement).open = false;
     fireEvent(details, new Event("toggle"));
     expect(details).not.toHaveAttribute("open");
   });
@@ -255,9 +256,12 @@ describe("a deep link into a group", () => {
       </DiverFileGroupDisclosure>,
     );
 
-    const details = screen.getByTestId("diver-file-group-certifications") as HTMLDetailsElement;
+    const details = instance(
+      screen.getByTestId("diver-file-group-certifications"),
+      HTMLDetailsElement,
+    );
     expect(details.open).toBe(true);
-    const target = document.getElementById("card-awaiting") as HTMLElement;
+    const target = instance(document.getElementById("card-awaiting"), HTMLElement);
 
     // Two frames with the body still skipped: no scroll yet, another frame asked for.
     runFrame();

@@ -8,6 +8,7 @@ import type { DiverFilter, DiverSort } from "@/features/people/divers/roster";
 
 // The list drives the URL as you type, so it reaches for the app router.
 
+import type { ComponentProps } from "react";
 import { navigateTo, router } from "@/test/client-navigation";
 import { renderStaff } from "@/test/staff-intl";
 import { DiverList, type RosterRow } from "./DiverList";
@@ -33,19 +34,29 @@ function rosterRow(overrides: Partial<RosterRow> = {}): RosterRow {
 
 function renderList({
   query = "",
-  filter = "all" as DiverFilter,
-  sort = "name" as DiverSort,
-  importHref = "/shop/blue-mantis/settings/import" as string | null,
-  rows = [] as RosterRow[],
+  filter = "all",
+  sort = "name",
+  importHref = "/shop/blue-mantis/settings/import",
+  rows = [],
   // Annotated because `total`'s default reads `rows`, and an inferred
   // parameter type that refers to a sibling parameter is circular to tsc.
-  total = rows.length as number,
+  total = rows.length,
   // Owner/manager by default — the only staffer the Deleted view exists for.
   canRestore = true,
-  quickAddAction = (() => {}) as ((formData: FormData) => void) | null,
+  quickAddAction = () => {},
   // Null by default so no existing test's markup shifts; the pager arrives as
   // a rendered element in production too (it is a Server Component).
-  pager = null as ReactNode,
+  pager = null,
+}: {
+  query?: string;
+  filter?: DiverFilter;
+  sort?: DiverSort;
+  importHref?: string | null;
+  rows?: RosterRow[];
+  total?: number;
+  canRestore?: boolean;
+  quickAddAction?: ((formData: FormData) => void) | null;
+  pager?: ReactNode;
 } = {}) {
   return renderStaff(
     <DiverList
@@ -580,11 +591,11 @@ describe("DiverList removed view", () => {
   it("does not resurrect a cleared search when the previous search's render lands late", () => {
     vi.useFakeTimers();
     try {
-      const props = {
+      const props: Omit<ComponentProps<typeof DiverList>, "query" | "sort"> = {
         rows: [],
         total: 0,
         shopSlug: "blue-mantis",
-        filter: "needs_attention" as DiverFilter,
+        filter: "needs_attention",
         importHref: null,
         canRestore: false,
       };

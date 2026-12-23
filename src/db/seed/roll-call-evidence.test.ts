@@ -16,6 +16,7 @@ import {
   foldRollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
+import { text } from "@/test/narrow";
 import { countingShopContext } from "@/test/query-count";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
@@ -60,7 +61,7 @@ describe("fixture evidence authorship", () => {
       const [row] = await tx
         .select()
         .from(rollCallEventsBothSubjects)
-        .where(eq(rollCallEventsBothSubjects.id, input.id as string));
+        .where(eq(rollCallEventsBothSubjects.id, text(input.id)));
       const { seq: _seq, ...stored } = row;
       return stored;
     };

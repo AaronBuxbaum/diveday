@@ -1,8 +1,7 @@
-import { getTableColumns, getTableName } from "drizzle-orm";
+import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import * as schema from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { schemaTableNames } from "@/test/schema-tables";
+import { schemaTableNames, schemaTablesByName } from "@/test/schema-tables";
 import {
   EXCLUDED_COLUMNS,
   SHOP_SCOPED,
@@ -57,15 +56,9 @@ describe("schema coverage", () => {
     const exportedTables = new Set(EXPORTED_TABLES);
 
     const undecided: Record<string, string[]> = {};
-    for (const value of Object.values(schema)) {
-      let name: string;
-      try {
-        name = getTableName(value as Parameters<typeof getTableName>[0]);
-      } catch {
-        continue;
-      }
+    for (const [name, table] of schemaTablesByName()) {
       if (!exportedTables.has(name)) continue;
-      const missing = Object.values(getTableColumns(value as Parameters<typeof getTableColumns>[0]))
+      const missing = Object.values(getTableColumns(table))
         .map((column) => column.name)
         .filter((column) => !exportedColumns.has(column))
         .filter((column) => column !== SHOP_SCOPED)

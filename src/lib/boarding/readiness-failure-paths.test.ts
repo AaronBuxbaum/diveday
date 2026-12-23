@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
 import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import {
   calculateReadiness,
   paymentGateIsUnclearable,
@@ -21,7 +21,7 @@ const requirement = aTripRequirement({
   requiredSpecialties: [],
   requiresNitrox: false,
 });
-const signed = { status: "completed", integrityValid: true } as WaiverRecord;
+const signed = aWaiverRecord({ status: "completed", integrityValid: true });
 
 function codes(input: Partial<ReadinessInput>): string[] {
   return calculateReadiness({
@@ -60,7 +60,7 @@ describe("a rider", () => {
 
   it("is still held by a release whose seal failed, medical bypass or not", () => {
     expect(
-      codes({ ...rider, waiver: { ...signed, integrityValid: false } as WaiverRecord }),
+      codes({ ...rider, waiver: aWaiverRecord({ ...signed, integrityValid: false }) }),
     ).toEqual(["waiver_seal_failed"]);
   });
 
@@ -84,10 +84,10 @@ describe("a lower verified card beside a higher pending one", () => {
     expect(
       codes({
         certifications: [lower, higher],
-        requirement: {
+        requirement: aTripRequirement({
           ...requirement,
           minimumCertificationLevel: "rescue",
-        } as TripRequirement,
+        }),
       }),
     ).toEqual(["certification_insufficient"]);
   });
@@ -157,8 +157,11 @@ describe("the fallbacks a failed lookup lands on", () => {
       identifier: null,
       selfDeclaredAt: null,
     });
-    const advanced = { ...requirement, minimumCertificationLevel: "advanced_open_water" };
-    expect(codes({ requirement: advanced as TripRequirement, certifications: [card] })).toEqual([
+    const advanced = aTripRequirement({
+      ...requirement,
+      minimumCertificationLevel: "advanced_open_water",
+    });
+    expect(codes({ requirement: advanced, certifications: [card] })).toEqual([
       "certification_missing",
     ]);
   });

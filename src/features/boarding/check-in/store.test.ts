@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
 import { recordRollCall } from "@/db/boarding/manifests";
@@ -8,7 +8,6 @@ import {
   bookings,
   peopleWithRemoved,
   personRoles,
-  priorVisits,
   userAccounts,
 } from "@/db/schema/index";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
@@ -86,97 +85,6 @@ describe("counter check-in", () => {
     expect(afterCheckIn?.readiness.status).toBe("blocked");
   });
 
-  /**
-   * Two quiet facts the counter carries beside each name — never gates, and
-   * both read in one batched pass over the queue rather than a query per row
-   * (ADR 20260827-clearwater-surface-language, decision 9).
-   */
-  it("flags a diver with no usable emergency contact on file", async () => {
-    const { db, shop } = await context();
-    const queue = await listCheckInQueue(db, shop.id);
-    const [subject] = queue;
-    if (!subject) throw new Error("seeded queue empty");
-
-    // A contact is only usable if the crew can dial it — a name with no number
-    // reads as "on file" and is unreachable in an incident, so it counts as
-    // missing (the same test Today's Contact rows apply).
-    await db
-      .update(peopleWithRemoved)
-      .set({ emergencyContactName: "Ada Petrov", emergencyContactPhone: null })
-      .where(eq(peopleWithRemoved.id, subject.personId));
-    const nameOnly = await listCheckInQueue(db, shop.id, { query: subject.personName });
-    expect(nameOnly[0]?.missingEmergencyContact).toBe(true);
-
-    await db
-      .update(peopleWithRemoved)
-      .set({ emergencyContactName: "Ada Petrov", emergencyContactPhone: "+1 305 555 0142" })
-      .where(eq(peopleWithRemoved.id, subject.personId));
-    const reachable = await listCheckInQueue(db, shop.id, { query: subject.personName });
-    expect(reachable[0]?.missingEmergencyContact).toBe(false);
-  });
-
-  it("greets a first visit, and never greets a regular whose history was imported", async () => {
-    const { db, shop } = await context();
-    const queue = await listCheckInQueue(db, shop.id);
-    const [subject] = queue;
-    if (!subject) throw new Error("seeded queue empty");
-
-    // Nothing but this seat that counts: their first visit. Cancelled seats
-    // are not visits — the same exclusion `src/features/after-the-dive/recap/store.ts` applies.
-    await db
-      .update(bookings)
-      .set({ status: "cancelled" })
-      .where(and(eq(bookings.personId, subject.personId), ne(bookings.id, subject.bookingId)));
-    const first = await listCheckInQueue(db, shop.id, { query: subject.personName });
-    expect(first[0]?.firstVisit).toBe(true);
-
-    // **The failure this reader exists to prevent.** A ten-year regular whose
-    // history arrived in a migration has no DiveDay booking behind them, and
-    // counting native bookings alone would welcome them as a newcomer
-    // (ADR 20260725-import-prior-visits; the merged-history semantics of
-    // src/features/after-the-dive/recap/store.ts).
-    await db.insert(priorVisits).values({
-      shopId: shop.id,
-      personId: subject.personId,
-      visitedOn: "2019-06-04",
-      statusLabel: "Completed",
-      dedupeKey: "prior-visit-completed",
-      importedAt: nowDate(),
-    });
-    const migrated = await listCheckInQueue(db, shop.id, { query: subject.personName });
-    expect(migrated[0]?.firstVisit).toBe(false);
-
-    // A line the prior system itself marked as never having happened is not a
-    // visit, and must not silently withhold the greeting either.
-    await db.delete(priorVisits).where(eq(priorVisits.personId, subject.personId));
-    await db.insert(priorVisits).values({
-      shopId: shop.id,
-      personId: subject.personId,
-      visitedOn: "2019-06-04",
-      statusLabel: "Cancelled",
-      dedupeKey: "prior-visit-cancelled",
-      importedAt: nowDate(),
-    });
-    const cancelledOnly = await listCheckInQueue(db, shop.id, { query: subject.personName });
-    expect(cancelledOnly[0]?.firstVisit).toBe(true);
-  });
-
-  /**
-   * **The constraint the first-visit count rests on.** `queueVisitHistory`
-   * counts a diver's booking *rows* at or before this departure and calls a
-   * lone one a first visit — which is the same thing as counting departures
-   * only because `bookings_trip_person_unique` makes a second seat on one boat
-   * impossible. A party is one row per person (each seat a name the organizer
-   * typed, resolved to its own `people` row; ADR 20260804-seat-claim-links), so
-   * a family of four on their first day is four first visits, not one diver
-   * counted four times.
-   *
-   * The schema is easy to read the other way — one row
-   * per seat riding under the organizer's id — which would make the
-   * greeting vanish for exactly the party it exists for. If this constraint is
-   * ever relaxed, that reading becomes correct and the reader has to count
-   * distinct trips instead.
-   */
   it("gives a diver at most one seat per departure, so a seat count is a departure count", async () => {
     // A database of its own, not the file's shared transaction: the second
     // seat is refused by the unique index, a violation aborts a wrapping

@@ -12,12 +12,14 @@ const shop = {
 };
 const trip = { startsAt, plannedDives: 3, course: null };
 
+const fields: Record<string, unknown> = {};
+
 const base = {
   shop,
   trip,
   partySize: 2,
   partyTypes: ["diver", "snorkeler"] as const,
-  fields: {} as Record<string, unknown>,
+  fields,
   payAtBooking: true,
   now,
 };

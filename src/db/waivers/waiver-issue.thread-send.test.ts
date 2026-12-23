@@ -17,7 +17,9 @@ import { getWaiverForToken, issueWaiverRequest } from "./waivers";
  * review of layer 1, "Copy link").
  */
 
-const { sesSend } = vi.hoisted(() => ({ sesSend: vi.fn() }));
+const { sesSend } = vi.hoisted(() => ({
+  sesSend: vi.fn<(command: SendEmailCommand) => Promise<{ MessageId: string }>>(),
+}));
 vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-sesv2")>();
   return {
@@ -65,7 +67,7 @@ async function seat(fullName = "Nora Quinn", email = "nora.thread@dive.day") {
 }
 
 function lastMailBody(): string {
-  const command = sesSend.mock.calls.at(-1)?.[0] as SendEmailCommand | undefined;
+  const command = sesSend.mock.calls.at(-1)?.[0];
   const content = command?.input.Content?.Simple?.Body;
   return `${content?.Text?.Data ?? ""}${content?.Html?.Data ?? ""}`;
 }

@@ -268,7 +268,9 @@ test.describe("light mode — Claude's assists, lit", () => {
           page
             .locator("textarea")
             .evaluateAll((boxes) =>
-              boxes.some((box) => (box as HTMLTextAreaElement).value.includes("sand edge")),
+              boxes.some(
+                (box) => box instanceof HTMLTextAreaElement && box.value.includes("sand edge"),
+              ),
             ),
         )
         .toBe(true);

@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import type {
-  OfflineManifestPayload,
-  OfflineRollCallEvent,
-} from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { appendOfflineArrival, appendOfflineRollCall, syncOfflineManifest } from "./queue";
@@ -264,7 +262,7 @@ describe("syncOfflineManifest", () => {
 
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
-        const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+        const body = offlineSyncRequest(await request.json());
         expect(body.events).toHaveLength(1);
         expect(body.events[0].clientEventId).toBe(pendingEvent.clientEventId);
         return HttpResponse.json(
@@ -415,10 +413,7 @@ describe("appendOfflineArrival", () => {
 
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
-        const body = (await request.json()) as {
-          events: OfflineRollCallEvent[];
-          arrivalEvents: Array<{ clientEventId: string; status: string }>;
-        };
+        const body = offlineSyncRequest(await request.json());
         // One POST, three arrays, and the counter's tap is in its own.
         expect(body.events).toHaveLength(1);
         expect(body.arrivalEvents).toHaveLength(1);

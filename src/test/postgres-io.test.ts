@@ -1,6 +1,7 @@
 import { createServer, type Socket } from "node:net";
 import { Pool as NativePool } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "./narrow";
 import { adminOperation, type FixturePool, fixturePool } from "./postgres-io";
 
 const servers: { close: () => Promise<void>; errors: Error[] }[] = [];
@@ -135,8 +136,8 @@ describe("bounded real-Postgres fixture I/O", () => {
     await vi.advanceTimersByTimeAsync(50);
     const failure = await pending;
     expect(failure).toBeInstanceOf(Error);
-    expect((failure as Error).message).toContain("backend drain exceeded");
-    expect((failure as Error).cause).toBeInstanceOf(Error);
+    expect(instance(failure, Error).message).toContain("backend drain exceeded");
+    expect(instance(failure, Error).cause).toBeInstanceOf(Error);
     await server.firstClosed;
     expect(server.sockets.size).toBe(0);
   });
@@ -201,7 +202,7 @@ describe("bounded real-Postgres fixture I/O", () => {
       },
       {
         create: () => ({
-          pool: {} as NativePool,
+          pool: new NativePool(),
           close: async () => {
             throw disposal;
           },

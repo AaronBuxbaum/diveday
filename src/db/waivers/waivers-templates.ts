@@ -1,6 +1,8 @@
 /** Waivers: the release text, its versions, saving one, and a change's exposure. Import via `./waivers`. */
-import { and, desc, eq, gte, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { QueryBuilder } from "drizzle-orm/pg-core";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   bookings,
   includingRemoved,
@@ -84,6 +86,17 @@ export async function getCurrentWaiverGeneration(
     .orderBy(desc(waiverTemplates.version))
     .limit(1);
   return template ?? null;
+}
+
+export function currentWaiverGenerationColumn(shopId: string) {
+  return sql`(${new QueryBuilder()
+    .select({ materialGeneration: waiverTemplates.materialGeneration })
+    .from(waiverTemplates)
+    .where(and(eq(waiverTemplates.shopId, shopId), isNull(waiverTemplates.deletedAt)))
+    .orderBy(desc(waiverTemplates.version))
+    .limit(1)})`
+    .mapWith(asInteger)
+    .nullable();
 }
 
 export type SaveWaiverTemplateResult = {

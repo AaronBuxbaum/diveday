@@ -4,7 +4,6 @@ import type {
   DiveSpecialty,
   NitroxCertification,
   SpecialtyCertification,
-  TripRequirement,
 } from "@/db/schema";
 import { asksNoMoreThan } from "@/features/bookings/worth-a-look";
 import {
@@ -16,6 +15,9 @@ import { buildDiverChecklist } from "@/lib/boarding/readiness-summary";
 import { ranksBelow } from "@/lib/bookings/interests";
 import { PARTICIPANT_TYPES, type ParticipantType } from "@/lib/bookings/participant-types";
 import { decideTripAdmission, type TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
+import { aCertification } from "@/test/cards";
+import { aNitroxCertification, aSpecialtyCertification } from "@/test/reviewed-cards";
+import { aTripRequirement } from "@/test/trip-requirement";
 import {
   NO_REQUIREMENT,
   parseRequirement,
@@ -287,19 +289,20 @@ describe("parseRequirement and serializeRequirement", () => {
 
 // ---- The gates, with a site in the sum ------------------------------------
 
-function certification(level: CertificationLevel, status = "verified"): Certification {
-  return { status, level } as Certification;
+function certification(
+  level: CertificationLevel,
+  status: Certification["status"] = "verified",
+): Certification {
+  return aCertification({ status, level });
 }
 function specialtyCard(specialty: DiveSpecialty): SpecialtyCertification {
-  return {
+  return aSpecialtyCertification({
     specialty,
     status: "verified",
-    importedAt: null,
-    reviewedAt: null,
-  } as SpecialtyCertification;
+  });
 }
 function nitroxCard(): NitroxCertification {
-  return { status: "verified" } as NitroxCertification;
+  return aNitroxCertification({ status: "verified" });
 }
 
 const NOTHING: TripAdmissionEvidence = {
@@ -335,7 +338,7 @@ function readinessBlocksOnCerts(
 ): boolean {
   const result = calculateReadiness({
     timezone: "UTC",
-    requirement: { ...trip, requiresWaiver: false, requiresPayment: false } as TripRequirement,
+    requirement: aTripRequirement({ ...trip, requiresWaiver: false, requiresPayment: false }),
     siteRequirement: site,
     participantType,
     waiver: null,
@@ -542,7 +545,7 @@ describe("the readers that speak before the gate keep their answers", () => {
   it("the diver's checklist shows a certification step exactly when anything is asked", () => {
     for (const r of ALL_REQUIREMENTS) {
       const items = buildDiverChecklist(
-        { ...r, requiresWaiver: false, requiresPayment: false } as TripRequirement,
+        aTripRequirement({ ...r, requiresWaiver: false, requiresPayment: false }),
         { status: "ready", blockers: [] },
         { participantType: "diver" },
       );

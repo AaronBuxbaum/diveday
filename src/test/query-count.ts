@@ -1,6 +1,6 @@
-import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import type { AppDb } from "@/db/client";
+import { pgliteOf } from "./app-db";
 import { seededShopContext } from "./db";
 
 /**
@@ -18,7 +18,7 @@ import { seededShopContext } from "./db";
  * constructed per render cost ~12x reusing them and surfaced as *e2e flake
  * under load*, which is the most expensive possible way to learn about a
  * per-iteration cost. Biome's `intlCache` rule (`pnpm lint`) now refuses that one statically.
- * A query in a loop cannot be caught by a grep, so it is caught by counting.
+ * Biome's `queryInLoop` refuses a query awaited in a loop; one a called function sends is counted here.
  *
  * ## What to assert, and what not to
  *
@@ -61,13 +61,13 @@ export type QueryLog = {
 export function countQueries(db: AppDb): QueryLog {
   const statements: string[] = [];
   const counted = drizzle({
-    client: db.$client as PGlite,
+    client: pgliteOf(db),
     logger: {
       logQuery: (query: string) => {
         statements.push(query);
       },
     },
-  }) as unknown as AppDb;
+  });
 
   return {
     db: counted,

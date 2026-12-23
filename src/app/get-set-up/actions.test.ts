@@ -1,4 +1,5 @@
-import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { instance } from "@/test/narrow";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -297,7 +298,7 @@ describe("submitSetupRequestAction", () => {
       setupUrl: expect.stringContaining("/onboard?setup="),
     });
     expect(send).toHaveBeenCalledTimes(1);
-    const command = send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input).toMatchObject({
       Destination: { ToAddresses: ["victim@reef.mail"] },
       ReplyToAddresses: ["support@dive.day"],

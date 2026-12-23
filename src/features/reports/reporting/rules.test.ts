@@ -73,19 +73,6 @@ describe("summarizeMonth", () => {
     expect(report.fillRate).toBe(1);
   });
 
-  it("counts only sold-out trips as at capacity, and never an unbooked empty trip", () => {
-    const report = summarizeMonth(
-      input({
-        trips: [
-          trip({ capacity: 6, activeBookings: 6 }), // full
-          trip({ capacity: 6, activeBookings: 5 }), // one seat left
-          trip({ capacity: 0, activeBookings: 0 }), // a placeholder trip, not "full"
-        ],
-      }),
-    );
-    expect(report.atCapacityTrips).toBe(1);
-  });
-
   it("derives waiver completion and the outstanding count from the bookings", () => {
     const report = summarizeMonth(
       input({
@@ -97,7 +84,6 @@ describe("summarizeMonth", () => {
     );
     expect(report.waiverComplete).toBe(8);
     expect(report.waiverOutstanding).toBe(2);
-    expect(report.waiverCompletion).toBeCloseTo(0.8);
   });
 
   it("passes revenue through untouched", () => {
@@ -152,7 +138,6 @@ describe("summarizeMonth", () => {
     expect(report.tripCount).toBe(0);
     expect(report.seatsOffered).toBe(0);
     expect(report.fillRate).toBeNull();
-    expect(report.waiverCompletion).toBeNull();
     expect(report.waiverOutstanding).toBe(0);
   });
 
@@ -237,7 +222,6 @@ function report(overrides: Partial<MonthlyReport> = {}): MonthlyReport {
     seatsOffered: 200,
     seatsBooked: 122,
     fillRate: 0.61,
-    atCapacityTrips: 3,
     revenueCents: 747_900,
     taxCents: 0,
     billedCents: 0,
@@ -250,7 +234,6 @@ function report(overrides: Partial<MonthlyReport> = {}): MonthlyReport {
     tipCount: 40,
     waiverComplete: 113,
     waiverOutstanding: 9,
-    waiverCompletion: 113 / 122,
     partnerReferredSeats: 0,
     buddyReferredSeats: 0,
     seatsByType: { diver: 122, snorkeler: 0, rider: 0 },
@@ -302,7 +285,6 @@ describe("compareMonthlyReports", () => {
       revenueCents: 669_000,
       tipsCents: 60_000,
       waiverComplete: 90,
-      waiverCompletion: 90 / 98,
     });
     const cmp = compareMonthlyReports("yearAgo", current, baseline, "usd");
     expect(cmp.kind).toBe("yearAgo");

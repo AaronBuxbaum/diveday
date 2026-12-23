@@ -1,5 +1,10 @@
-import type { S3Client } from "@aws-sdk/client-s3";
+import {
+  type DeleteObjectsCommandOutput,
+  type ListObjectsV2CommandOutput,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   CANDIDATE_PAGE_SIZE,
   fetchCommits,
@@ -67,15 +72,32 @@ function mainHistory({
 const mainTips = (rows: readonly PrunerCommit[]) =>
   rows.map((row) => row.sha).filter((sha) => sha.startsWith("a"));
 
+const deleteRequest = z.object({
+  Objects: z.array(z.object({ Key: z.string(), ETag: z.string().optional() })),
+});
+
+type S3Answer = Partial<ListObjectsV2CommandOutput & DeleteObjectsCommandOutput>;
+
+/** A real client whose first middleware answers, so nothing is signed or sent. */
+function fakeS3(answer: (input: Record<string, unknown>) => S3Answer): S3Client {
+  const client = new S3Client({ region: "us-east-1" });
+  client.middlewareStack.add(
+    () => async (args) => ({
+      output: { $metadata: {}, ...answer({ ...args.input }) },
+      response: {},
+    }),
+    { step: "initialize", priority: "high" },
+  );
+  return client;
+}
+
 /** An S3 client that answers out.json probes for exactly `shasWithSnapshots`. */
 function probeClient(shasWithSnapshots: readonly string[]) {
-  return {
-    send: vi.fn(async (cmd: { input?: Record<string, unknown> }) => {
-      const prefix = String(cmd.input?.Prefix ?? "");
-      const sha = prefix.replace("/out.json", "");
-      return { Contents: shasWithSnapshots.includes(sha) ? [{ Key: prefix }] : [] };
-    }),
-  } as unknown as S3Client;
+  return fakeS3((input) => {
+    const prefix = String(input.Prefix ?? "");
+    const sha = prefix.replace("/out.json", "");
+    return { Contents: shasWithSnapshots.includes(sha) ? [{ Key: prefix }] : [] };
+  });
 }
 
 describe("visual-bucket-pruner-handler", () => {
@@ -231,22 +253,14 @@ describe("visual-bucket-pruner-handler", () => {
 
   describe("hasSnapshot", () => {
     it("returns true when out.json is listed", async () => {
-      const client = {
-        send: vi.fn(async () => ({
-          Contents: [{ Key: `${SHA_1}/out.json` }],
-        })),
-      } as unknown as S3Client;
+      const client = fakeS3(() => ({ Contents: [{ Key: `${SHA_1}/out.json` }] }));
 
       const exists = await hasSnapshot(client, "test-bucket", SHA_1);
       expect(exists).toBe(true);
     });
 
     it("returns false when prefix is empty", async () => {
-      const client = {
-        send: vi.fn(async () => ({
-          Contents: [],
-        })),
-      } as unknown as S3Client;
+      const client = fakeS3(() => ({ Contents: [] }));
 
       const exists = await hasSnapshot(client, "test-bucket", SHA_1);
       expect(exists).toBe(false);
@@ -256,37 +270,34 @@ describe("visual-bucket-pruner-handler", () => {
   describe("listPrefixes", () => {
     it("collects prefixes across paginated responses", async () => {
       let call = 0;
-      const client = {
-        send: vi.fn(async () => {
-          call++;
-          if (call === 1) {
-            return {
-              CommonPrefixes: [{ Prefix: "prefix-1/" }],
-              IsTruncated: true,
-              NextContinuationToken: "tok",
-            };
-          }
+      const client = fakeS3(() => {
+        call++;
+        if (call === 1) {
           return {
-            CommonPrefixes: [{ Prefix: "prefix-2/" }],
-            IsTruncated: false,
+            CommonPrefixes: [{ Prefix: "prefix-1/" }],
+            IsTruncated: true,
+            NextContinuationToken: "tok",
           };
-        }),
-      } as unknown as S3Client;
+        }
+        return {
+          CommonPrefixes: [{ Prefix: "prefix-2/" }],
+          IsTruncated: false,
+        };
+      });
+      const send = vi.spyOn(client, "send");
 
       const prefixes = await listPrefixes(client, "test-bucket");
       expect(prefixes).toEqual(["prefix-1/", "prefix-2/"]);
-      expect(client.send).toHaveBeenCalledTimes(2);
+      expect(send).toHaveBeenCalledTimes(2);
     });
   });
 
   describe("listObjects", () => {
     it("collects object keys under prefix", async () => {
-      const client = {
-        send: vi.fn(async () => ({
-          Contents: [{ Key: "prefix/1.png" }, { Key: "prefix/2.png" }],
-          IsTruncated: false,
-        })),
-      } as unknown as S3Client;
+      const client = fakeS3(() => ({
+        Contents: [{ Key: "prefix/1.png" }, { Key: "prefix/2.png" }],
+        IsTruncated: false,
+      }));
 
       const objects = await listObjects(client, "test-bucket", "prefix/");
       expect(objects.map((object) => object.key)).toEqual(["prefix/1.png", "prefix/2.png"]);
@@ -301,53 +312,51 @@ describe("visual-bucket-pruner-handler", () => {
     function fakeBucket(
       objectsByPrefix: Record<
         string,
-        Array<{ Key: string; LastModified?: Date; ETag?: string | null }>
+        Array<{ Key: string; LastModified?: Date; ETag?: string | undefined }>
       >,
       deleteErrors: Array<{ Key: string; Code: string }> = [],
       afterList?: (requested: Array<{ Key: string; ETag?: string }>) => void,
     ) {
-      const sent: Array<{ input?: Record<string, unknown> }> = [];
-      const client = {
-        send: vi.fn(async (cmd: { input?: Record<string, unknown> }) => {
-          sent.push(cmd);
-          if (cmd.input?.Delimiter === "/") {
-            return {
-              CommonPrefixes: Object.keys(objectsByPrefix).map((Prefix) => ({ Prefix })),
-              IsTruncated: false,
-            };
-          }
-          if (cmd.input?.Delete) {
-            const request = cmd.input.Delete as { Objects: Array<{ Key: string; ETag?: string }> };
-            afterList?.(request.Objects);
-            const Deleted = request.Objects.filter((entry) => {
-              const live = Object.values(objectsByPrefix)
-                .flat()
-                .find((object) => object.Key === entry.Key);
-              return (
-                live &&
-                (live.ETag ?? '"listed"') === entry.ETag &&
-                !deleteErrors.some((error) => error.Key === entry.Key)
-              );
-            }).map(({ Key }) => ({ Key }));
-            return { Errors: deleteErrors, Deleted };
-          }
-          const prefix = cmd.input?.Prefix as string | undefined;
+      const sent: Array<{ input: Record<string, unknown> }> = [];
+      const client = fakeS3((input) => {
+        sent.push({ input });
+        if (input.Delimiter === "/") {
           return {
-            Contents: ((prefix && objectsByPrefix[prefix]) || []).map((object) => ({
-              ETag: '"listed"',
-              ...object,
-            })),
+            CommonPrefixes: Object.keys(objectsByPrefix).map((Prefix) => ({ Prefix })),
             IsTruncated: false,
           };
-        }),
-      } as unknown as S3Client;
+        }
+        if (input.Delete) {
+          const request = deleteRequest.parse(input.Delete);
+          afterList?.(request.Objects);
+          const Deleted = request.Objects.filter((entry) => {
+            const live = Object.values(objectsByPrefix)
+              .flat()
+              .find((object) => object.Key === entry.Key);
+            return (
+              live &&
+              (live.ETag ?? '"listed"') === entry.ETag &&
+              !deleteErrors.some((error) => error.Key === entry.Key)
+            );
+          }).map(({ Key }) => ({ Key }));
+          return { Errors: deleteErrors, Deleted };
+        }
+        const prefix = z.string().optional().parse(input.Prefix);
+        return {
+          Contents: ((prefix && objectsByPrefix[prefix]) || []).map((object) => ({
+            ETag: '"listed"',
+            ...object,
+          })),
+          IsTruncated: false,
+        };
+      });
       return { client, sent };
     }
 
-    const deletedKeys = (sent: Array<{ input?: Record<string, unknown> }>) =>
+    const deletedKeys = (sent: Array<{ input: Record<string, unknown> }>) =>
       sent
         .flatMap((cmd) => {
-          const request = cmd.input?.Delete as { Objects: Array<{ Key: string }> } | undefined;
+          const request = deleteRequest.optional().parse(cmd.input.Delete);
           return request ? request.Objects : [];
         })
         .map((object) => object.Key);
@@ -447,7 +456,7 @@ describe("visual-bucket-pruner-handler", () => {
     it("keeps a prefix whose objects carry no timestamp", async () => {
       const { client, sent } = fakeBucket({
         [`${SHA_1}/`]: [{ Key: `${SHA_1}/out.json`, LastModified: OLD }],
-        [`${SHA_2}/`]: [{ Key: `${SHA_2}/out.json`, ETag: null }],
+        [`${SHA_2}/`]: [{ Key: `${SHA_2}/out.json`, ETag: undefined }],
       });
 
       const result = await pruneBucket(client, "test-bucket", [SHA_1], { now: NOW });
@@ -458,7 +467,7 @@ describe("visual-bucket-pruner-handler", () => {
     it("does not delete stale objects whose listed ETag is missing", async () => {
       const { client, sent } = fakeBucket({
         [`${SHA_1}/`]: [{ Key: `${SHA_1}/out.json`, LastModified: OLD }],
-        [`${SHA_2}/`]: [{ Key: `${SHA_2}/out.json`, LastModified: OLD, ETag: null }],
+        [`${SHA_2}/`]: [{ Key: `${SHA_2}/out.json`, LastModified: OLD, ETag: undefined }],
       });
       const result = await pruneBucket(client, "test-bucket", [SHA_1], { now: NOW });
       expect(deletedKeys(sent)).toEqual([]);

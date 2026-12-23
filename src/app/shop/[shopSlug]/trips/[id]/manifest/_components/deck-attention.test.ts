@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { deckAttentionNeeded } from "./deck-attention";
-import { diver } from "./diver-roll-call-test-fixtures";
+import { diver } from "./diver-roll-call.test-support";
 import { headCountView } from "./head-count-view";
-import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
+import { crewMember, tripManifest } from "./manifest-page.test-support";
 
 const aboard = {
   state: "boarded" as const,
@@ -20,7 +20,6 @@ function accountedManifest(overrides: Partial<TripManifest> = {}): TripManifest 
     completeness: {
       ...base.completeness,
       complete: true,
-      diversAccountedFor: true,
       crewAccountedFor: true,
       reason: null,
       crewReason: null,

@@ -1,5 +1,6 @@
-import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
+import { instance, text } from "@/test/narrow";
 import { bookingConfirmationEmail } from "./booking-emails";
 import {
   APP_ORIGIN,
@@ -99,7 +100,7 @@ describe("notify", () => {
       providerMessageId: "ses-email-id",
     });
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input).toMatchObject({
       Destination: { ToAddresses: ["delivered+booking@dive.day"] },
       Content: {
@@ -119,7 +120,7 @@ describe("notify", () => {
       providerMessageId: "ses-invitation-id",
     });
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input).toMatchObject({
       Destination: { ToAddresses: ["delivered+invitation@dive.day"] },
       Content: {
@@ -363,7 +364,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
       providerMessageId: "ses-message-id",
     });
     expect(client.send).toHaveBeenCalledTimes(1);
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input).toMatchObject({
       // Sent as the shop, on DiveDay's own verified address (ux review
       // 2026-10-11): only the display name moves, so DMARC still
@@ -384,7 +385,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
 
     await notify(commercialOffer, provider);
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.Content?.Simple?.Headers).toEqual([
       { Name: "Auto-Submitted", Value: "auto-generated" },
       {
@@ -421,7 +422,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
       provider,
     );
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.Content?.Simple?.Headers).toContainEqual({
       Name: "List-Unsubscribe",
       Value: "<https://diveday.example/unsubscribe/tok_digest/one-click>",
@@ -455,7 +456,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
       provider,
     );
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.Content?.Simple?.Headers).toContainEqual({
       Name: "List-Unsubscribe",
       Value: "<https://diveday.example/unsubscribe/tok_shore/one-click>",
@@ -468,7 +469,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
 
     await notify({ ...booking, sender: { replyTo: "desk@bluemantis.dive" } }, provider);
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.ReplyToAddresses).toEqual(["desk@bluemantis.dive"]);
     expect(command.input.EmailTags).toEqual([
       { Name: "diveday_kind", Value: "booking_confirmation" },
@@ -483,7 +484,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
 
     await notify({ ...booking, sender: { sentByPersonId } }, provider);
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.EmailTags).toContainEqual({
       Name: "diveday_sender",
       Value: sentByPersonId,
@@ -497,7 +498,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
 
     await notify(booking, provider);
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.ReplyToAddresses).toBeUndefined();
   });
 
@@ -507,7 +508,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
 
     await notify(booking, provider);
 
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.Content?.Simple?.Headers).toEqual([
       { Name: "Auto-Submitted", Value: "auto-generated" },
     ]);
@@ -576,7 +577,7 @@ describe("sesNotificationProvider (ADR 20260802-ses-adapter-and-webhook)", () =>
       errorCode: "AccessDeniedException",
     });
 
-    const line = warn.mock.calls[0]?.[0] as string;
+    const line = text(warn.mock.calls[0]?.[0]);
     expect(line).not.toContain("diver");
     expect(line).toContain("AccessDeniedException");
     warn.mockRestore();
@@ -671,7 +672,7 @@ describe("notificationProviderFromEnvironment (ADR 20260803-ses-sole-email-provi
 
     await notify(booking, provider);
 
-    const command = sesClient.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(sesClient.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.FromEmailAddress).toBe(
       '"Blue Mantis via DiveDay" <notifications@demo.invalid>',
     );
@@ -685,7 +686,7 @@ describe("notificationProviderFromEnvironment (ADR 20260803-ses-sole-email-provi
     };
     const sesClient = { send: vi.fn().mockResolvedValue({ MessageId: "ses-id" }) };
     await notify(booking, notificationProviderFromEnvironment(credentials, { client: sesClient }));
-    const command = sesClient.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(sesClient.send.mock.calls[0]?.[0], SendEmailCommand);
     expect(command.input.FromEmailAddress).toBe(
       '"Blue Mantis via DiveDay" <notifications@ses.dive.day>',
     );

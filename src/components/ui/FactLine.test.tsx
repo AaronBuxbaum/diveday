@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { FACT_SEPARATOR, FactLine } from "./FactLine";
 
 afterEach(cleanup);
@@ -15,7 +16,7 @@ function line(
       <FactLine facts={facts} empty={empty} separatorClassName={separatorClassName} />
     </p>,
   );
-  return container.firstElementChild as HTMLElement;
+  return instance(container.firstElementChild, HTMLElement);
 }
 
 /** The text between the fact spans, in order. */

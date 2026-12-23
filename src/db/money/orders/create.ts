@@ -282,8 +282,8 @@ export async function issueOrder(
   const { currency, tax, customerAddress } = checked;
 
   const account = await getShopStripeAccount(db, input.shopId);
-  if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
-  const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
+  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
+  const { stripeAccountId } = account;
 
   const [customer] = await db
     .select({ id: people.id, fullName: people.fullName, email: people.email })

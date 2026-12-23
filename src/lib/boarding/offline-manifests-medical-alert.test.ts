@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import { record } from "@/test/narrow";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -33,7 +34,6 @@ function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManif
     crew: [],
     completeness: {
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: false,
       reason: "divers_awaiting",
       crewReason: "crew_none_assigned",
@@ -69,17 +69,19 @@ function manifestWith(diver: Partial<TripManifest["divers"][number]>): TripManif
       overBoatCapacity: 0,
       notHere: 0,
     },
-  } as TripManifest;
+  };
 }
 
 const save = (diver: Partial<TripManifest["divers"][number]>) =>
-  serializeManifests({
-    manifests: [manifestWith(diver)],
-    shop,
-    resolveBlockerText: (blocker) => blocker.code,
-    checklist: [],
-    boatSafety: null,
-  }).manifests[0]?.divers[0] as Record<string, unknown>;
+  record(
+    serializeManifests({
+      manifests: [manifestWith(diver)],
+      shop,
+      resolveBlockerText: (blocker) => blocker.code,
+      checklist: [],
+      boatSafety: null,
+    }).manifests[0]?.divers[0],
+  );
 
 describe("the dock copy of a medical alert", () => {
   it("carries the fact and never any words: the server serializes none into a payload", () => {

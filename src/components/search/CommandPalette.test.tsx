@@ -3,12 +3,17 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SearchResults } from "@/lib/platform/search-results";
-import type { StaffDestinationLabels } from "@/lib/platform/staff-destinations";
+import {
+  STAFF_DESTINATION_LABEL_KEYS,
+  type StaffDestinationLabels,
+} from "@/lib/platform/staff-destinations";
 import { router } from "@/test/client-navigation";
 import { CommandPalette, type CommandPaletteCopy } from "./CommandPalette";
 
 /** Every destination labelled by its own id — the labels are not what these tests read. */
-const labels = new Proxy({}, { get: (_, id) => String(id) }) as StaffDestinationLabels;
+const labels: StaffDestinationLabels = new Proxy(STAFF_DESTINATION_LABEL_KEYS, {
+  get: (_, id) => String(id),
+});
 
 const COPY: CommandPaletteCopy = {
   search: "Search",

@@ -8,6 +8,7 @@ import { getPendingMoveAsk } from "@/db/messages/inbound-messages";
 import { depositBalanceOf } from "@/db/money/checkouts";
 import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   cards,
@@ -19,6 +20,7 @@ import {
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { courseCodesByBooking } from "@/db/training/course-codes";
+import { asDayWindows } from "@/db/trips/trip-meeting-windows";
 import { getTripWithBookedOnce } from "@/db/trips/trips";
 import { getHelpRequestForBooking } from "@/features/messages/help-requests";
 import { getOrderBookingContext } from "@/features/money/order-booking";
@@ -28,13 +30,15 @@ import { noCertificationStands } from "@/lib/boarding/readiness";
 import { reEntryWindowOpen } from "@/lib/training/re-entry";
 import { hasSailed } from "@/lib/trips/trips";
 
-export const meetingDayRows = sql<{ startsAt: string; endsAt: string }[] | null>`(
+export const meetingDayRows = sql`(
         select json_agg(
           json_build_object('startsAt', d.starts_at, 'endsAt', d.ends_at) order by d.day_number
         )
         from ${tripScheduleDays} d
         where d.trip_id = ${tripsWithDeleted.id}
-      )`;
+      )`
+  .mapWith(asDayWindows)
+  .nullable();
 
 /** Everything `getReadyPageData` reads beside the readiness detail. Null when the booking or trip is gone. */
 export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
@@ -90,7 +94,10 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
       meetingDayRows,
       tripLunchAboard: tripsWithDeleted.lunchAboard,
       // Any live card, verified or not: whether a course student packs a logbook. A suggestion, never a gate.
-      holdsAnyCertification: sql<boolean>`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.deletedAt} is null)`,
+      holdsAnyCertification:
+        sql`exists (select 1 from ${cards} where ${cards.shopId} = ${bookings.shopId} and ${cards.personId} = ${bookings.personId} and ${cards.deletedAt} is null)`.mapWith(
+          asBoolean,
+        ),
     })
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
@@ -170,10 +177,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
   ]);
   if (!trip) return null;
   // Every departure's days, so a multi-day run lists its days and hours.
-  const meetingDays = (row.meetingDayRows ?? []).map((day) => ({
-    startsAt: new Date(day.startsAt),
-    endsAt: new Date(day.endsAt),
-  }));
+  const meetingDays = row.meetingDayRows ?? [];
   return {
     row,
     trip,

@@ -5,9 +5,11 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { aDiverProfile } from "@/test/diver-profile";
+import { aShop } from "@/test/shop";
+import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { BookActivity } from "./BookActivity";
 import { DiverHeader } from "./DiverHeader";
-import type { DiverProfile, Shop, UpcomingTrip } from "./shared";
+import type { DiverProfile } from "./shared";
 
 vi.mock("../details-actions", () => ({ savePersonAction: vi.fn() }));
 vi.mock("@/app/actions/seat-diver", () => ({ seatExistingDiverAction: vi.fn() }));
@@ -78,7 +80,7 @@ describe("DiverHeader actions", () => {
     const book = (
       <BookActivity
         diver={diver()}
-        shop={{ timezone: "America/New_York" } as Shop}
+        shop={aShop({ timezone: "America/New_York" })}
         locale="en-US"
         t={t}
         upcoming={[]}
@@ -102,16 +104,16 @@ describe("DiverHeader actions", () => {
     const { container } = render(
       <BookActivity
         diver={diver()}
-        shop={{ timezone: "America/New_York" } as Shop}
+        shop={aShop({ timezone: "America/New_York" })}
         locale="en-US"
         t={t}
         upcoming={[
-          {
+          anUpcomingTrip({
             id: "trip-1",
             title: "Reef departure",
             startsAt: new Date("2031-01-01T15:00:00Z"),
             course: null,
-          } as UpcomingTrip,
+          }),
         ]}
         shopSlug="blue-mantis"
         personId="person-1"

@@ -119,7 +119,6 @@ describe("completeEmbeddedSignup", () => {
     expect(result).toEqual({
       status: "completed",
       accessToken: "EAAG-business-token",
-      templateAlreadyExisted: false,
     });
     const urls = fetchImpl.mock.calls.map((call: unknown[]) => String(call[0]));
     expect(urls[0]).toContain("/oauth/access_token");
@@ -238,7 +237,7 @@ describe("completeEmbeddedSignup", () => {
     });
     const result = await completeEmbeddedSignup(input, config, fetchImpl);
 
-    expect(result).toMatchObject({ status: "completed", templateAlreadyExisted: true });
+    expect(result).toMatchObject({ status: "completed" });
   });
 
   it("fails on a genuine template rejection", async () => {

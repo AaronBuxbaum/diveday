@@ -95,7 +95,7 @@ function OfflineManifestScreen() {
    */
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const visibleDiscarded = verifiedTenantSlug
-    ? discarded.filter((record) => record.shopSlug === verifiedTenantSlug)
+    ? discarded.filter((discardedRecord) => discardedRecord.shopSlug === verifiedTenantSlug)
     : discarded;
   const waitingOnSignIn = signedOut
     ? (list ?? (envelope ? [envelope] : [])).reduce(

@@ -10,6 +10,7 @@ import { suggestEmailTypo } from "@/lib/people/email-typo";
 import { initialBookingPartySize, MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
 import { type JuniorFacts, LeadEmailChoice, UnderEighteenChoice } from "./PartyMemberChoices";
 import { PartySizeControl } from "./PartySizeControl";
+import { useHydrated } from "./use-hydrated";
 import { emptyMember, usePartyMembers } from "./use-party-members";
 
 // **One slot per bookable seat, derived rather than listed**, so the form and the validator
@@ -52,7 +53,6 @@ export function BookingPartyFields({
   fieldErrors,
   rememberForShop,
   getTrustedServerTime,
-  onSizeChange,
   lead,
   onLeadEmailSettled,
   participantChoices,
@@ -73,11 +73,6 @@ export function BookingPartyFields({
   rememberForShop?: string | null;
   /** A server-clock read used to check the 30-day expiry before prefill. */
   getTrustedServerTime?: () => Promise<number>;
-  /** Told every time the diver-selected party size changes (including on
-   * mount), so a caller can show its own party-size-dependent content (task
-   * 18's running total). Pass a stable reference (`useState`'s setter, not
-   * an inline arrow) — this fires from an effect keyed on it. */
-  onSizeChange?: (size: number) => void;
   /**
    * The lead diver as the shop already knows them, when the page was reached
    * through their own handoff (ADR 20260906-before-you-ask, decision 3).
@@ -102,7 +97,7 @@ export function BookingPartyFields({
   participantChoices?: ReadonlyArray<{ type: ParticipantType; label: string }>;
   /**
    * Told the party's types whenever one changes or the party resizes, so the
-   * caller's money block can price each seat. Pass a stable reference.
+   * caller's money block can price each seat: one entry a person. Pass a stable reference.
    */
   onTypesChange?: (types: ParticipantType[]) => void;
   /** The size and only the lead's details: a wait-list party (`TripFullSection`). */
@@ -115,13 +110,13 @@ export function BookingPartyFields({
   junior?: JuniorFacts;
 }) {
   const t = useTranslations();
-  const [size, setSize] = useState(() => initialBookingPartySize(initialSize, maxPartySize));
-  const [hydrated, setHydrated] = useState(false);
-  const [increasedToLimit, setIncreasedToLimit] = useState(false);
-  const changeSize = (next: number) => {
-    setIncreasedToLimit(next === limit && next > size);
-    setSize(next);
-  };
+  const [{ size, increasedToLimit }, setCount] = useState(() => ({
+    size: initialBookingPartySize(initialSize, maxPartySize),
+    increasedToLimit: false,
+  }));
+  const hydrated = useHydrated();
+  const changeSize = (next: number) =>
+    setCount({ size: next, increasedToLimit: next === limit && next > size });
   const { party, updateMember, rememberedDiver, forgetRememberedDiver, forgetCouldNotConfirm } =
     usePartyMembers(lead, rememberForShop, getTrustedServerTime);
   const [phone, setPhone] = useState(lead?.phone ?? "");
@@ -137,9 +132,12 @@ export function BookingPartyFields({
     Array.from({ length: MAX_PUBLIC_PARTY_SIZE }, () => "diver" as const),
   );
   const asksType = (participantChoices?.length ?? 0) > 1;
+  const chooseType = (index: number, value: string) => {
+    const chosen = participantChoices?.find((choice) => choice.type === value)?.type;
+    if (!chosen || chosen === types[index]) return;
+    setTypes((current) => current.map((type, i) => (i === index ? chosen : type)));
+  };
   const limit = Math.max(1, Math.min(MAX_PUBLIC_PARTY_SIZE, maxPartySize));
-  useEffect(() => setHydrated(true), []);
-  useEffect(() => onSizeChange?.(size), [size, onSizeChange]);
   useEffect(() => onTypesChange?.(types.slice(0, size)), [types, size, onTypesChange]);
 
   return (
@@ -242,15 +240,11 @@ export function BookingPartyFields({
                       <select
                         name={`participantType-${index}`}
                         value={types[index] ?? "diver"}
-                        onChange={(event) => {
-                          const next = participantChoices.find(
-                            (choice) => choice.type === event.target.value,
-                          );
-                          if (!next) return;
-                          setTypes((current) =>
-                            current.map((type, i) => (i === index ? next.type : type)),
-                          );
+                        ref={(select) => {
+                          // A choice made before React took over is only in the page: keep it.
+                          if (select && !hydrated) chooseType(index, select.value);
                         }}
+                        onChange={(event) => chooseType(index, event.target.value)}
                         className={controlClass}
                       >
                         {participantChoices.map((choice) => (

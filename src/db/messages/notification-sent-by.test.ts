@@ -21,7 +21,10 @@ const ctx = fileScopedShopContext();
 
 const STAFF = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 
-function held(shopId: string, extra: Partial<Notification> = {}): Notification {
+function held(
+  shopId: string,
+  extra: Partial<Extract<Notification, { kind: "seat_already_held" }>> = {},
+): Notification {
   return {
     kind: "seat_already_held",
     heldBookingId: "00000000-0000-4000-8000-0000000000b1",
@@ -35,7 +38,7 @@ function held(shopId: string, extra: Partial<Notification> = {}): Notification {
     timezone: "America/New_York",
     requestedAt: nowDate(),
     ...extra,
-  } as Notification;
+  };
 }
 
 function recorder() {

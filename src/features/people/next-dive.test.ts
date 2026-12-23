@@ -73,12 +73,14 @@ async function departure(
   return trip;
 }
 
-const day = (justDivedTripId: string) => ({
+const day = (
+  justDivedTripId: string,
+): Omit<Parameters<typeof nextDiveForBooking>[1], "shopId" | "personId"> => ({
   justDivedTripId,
   dayCourseId: null,
   dayShoutout: null,
-  daySiteNames: [] as string[],
-  dayLensId: null as string | null,
+  daySiteNames: [],
+  dayLensId: null,
   now: NOW,
 });
 

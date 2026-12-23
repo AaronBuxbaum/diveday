@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -72,7 +73,9 @@ describe("the chargeToRoomInvoice fact", () => {
   it("uses the real order writer, and only this server's teardown takes the shop back", async () => {
     const response = await POST(seedRequest(slug));
     expect(response.status).toBe(200);
-    const { orderId } = (await response.json()).values.chargeToRoomInvoice as { orderId: string };
+    const { orderId } = z
+      .looseObject({ orderId: z.string() })
+      .parse((await response.json()).values.chargeToRoomInvoice);
     const order = await getOrder(ctx.db, ctx.shop.id, orderId);
     expect(order?.order).toMatchObject({
       shopId: ctx.shop.id,

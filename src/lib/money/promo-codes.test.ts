@@ -7,7 +7,6 @@ import {
   isValidPromoDiscountPercent,
   normalizePromoCode,
   PROMO_CODE_MAX_LENGTH,
-  type PromoScope,
   promoDiscountColumns,
   promoDiscountOf,
   promoLedgerGroup,
@@ -17,10 +16,12 @@ import {
 
 const NOON = new Date("2026-07-29T12:00:00.000Z");
 
-function promo(overrides: Partial<Parameters<typeof isPromoRedeemable>[0]> = {}) {
+type Redeemability = Parameters<typeof isPromoRedeemable>[0];
+
+function promo(overrides: Partial<Redeemability> = {}): Redeemability {
   return {
     status: "active",
-    scope: "all" as PromoScope,
+    scope: "all",
     startsAt: null,
     expiresAt: null,
     ...overrides,

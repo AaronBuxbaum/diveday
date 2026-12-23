@@ -3,6 +3,12 @@ import { diverTranslator } from "../src/i18n/messages";
 import { expect, READ_ONLY, test } from "./fixtures";
 import { findNamedScheduleTrip } from "./helpers";
 
+declare global {
+  interface Window {
+    __filterSamples: Array<[number, boolean]>;
+  }
+}
+
 /**
  * Opens the "More filters" disclosure only when shut (a URL carrying a filter paints it open).
  * `page.locator`, not `getByLabel`: the fixtures filter those to visible elements.
@@ -61,8 +67,7 @@ test("no control comes or goes from the filter row while it hydrates", { tag: RE
   // scrollbar changes its width. Sampled every frame from before hydration, and only while visible:
   // the parser builds the hidden form left to right, so half-built states are never seen.
   await page.addInitScript(() => {
-    const w = window as unknown as { __filterSamples: Array<[number, boolean]> };
-    w.__filterSamples = [];
+    window.__filterSamples = [];
     const sample = () => {
       // Via its own `<select>`: the page has several forms, streamed in no fixed order.
       const form = document.querySelector('select[name="tripType"]')?.closest("form");
@@ -70,8 +75,9 @@ test("no control comes or goes from the filter row while it hydrates", { tag: RE
         const count = form.querySelectorAll("button, input, select, textarea").length;
         // Recorded so the assertions can prove the sampler ran across the hydration window.
         const live = form.querySelector("[data-hydrated]") !== null;
-        const last = w.__filterSamples.at(-1);
-        if (!last || last[0] !== count || last[1] !== live) w.__filterSamples.push([count, live]);
+        const last = window.__filterSamples.at(-1);
+        if (!last || last[0] !== count || last[1] !== live)
+          window.__filterSamples.push([count, live]);
       }
       requestAnimationFrame(sample);
     };
@@ -81,9 +87,7 @@ test("no control comes or goes from the filter row while it hydrates", { tag: RE
 
   // `page.locator`: the row is inside its closed disclosure, which the visible-only wrapper would miss.
   await expect(page.locator('select[name="tripType"]')).toHaveAttribute("data-hydrated", "true");
-  const samples = await page.evaluate(
-    () => (window as unknown as { __filterSamples: Array<[number, boolean]> }).__filterSamples,
-  );
+  const samples = await page.evaluate(() => window.__filterSamples);
   // Without this the rest passes vacuously where the first visible frame is already hydrated.
   expect(samples[0]?.[1]).toBe(false);
 

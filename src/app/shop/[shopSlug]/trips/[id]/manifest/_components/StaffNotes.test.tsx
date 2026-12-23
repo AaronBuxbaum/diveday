@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 import { manifestNoteThreads, StaffNotes } from "./StaffNotes";
 
 afterEach(cleanup);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WaiverRecord } from "@/db/schema";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { calculateReadiness } from "./readiness/calculate";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
@@ -9,9 +9,6 @@ const requirement = aTripRequirement({
   minimumCertificationLevel: "advanced_open_water",
   requiredSpecialties: [],
 });
-const signedWaiver = {
-  status: "completed",
-} as WaiverRecord;
 
 describe("calculateReadiness — a snorkeler's switch to rider and back", () => {
   const refusedAt = new Date("2026-07-17T09:00:00.000Z");
@@ -36,7 +33,7 @@ describe("calculateReadiness — a snorkeler's switch to rider and back", () => 
       const input = {
         timezone: "UTC",
         requirement,
-        waiver: { ...signedWaiver, ...overrides } as WaiverRecord,
+        waiver: aWaiverRecord(overrides),
         certifications: [],
         now,
       };

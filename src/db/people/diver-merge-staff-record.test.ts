@@ -78,7 +78,7 @@ describe("diver merge, staff records", () => {
         tripId: trip.id,
         personId: p[side].id,
         shopId: shop.id,
-      } as typeof tripAssignments.$inferInsert);
+      });
       expect(await merge(p)).toMatchObject({ ok: false, reason: "staff_record" });
     });
   }

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 
 import {
   acquireDataDirLock,
@@ -243,7 +244,7 @@ describe("acquireDataDirLock", () => {
             acquireDataDirLock(DIR, second.deps);
             other = "held";
           } catch (error) {
-            other = (error as Error).message;
+            other = instance(error, Error).message;
           }
         }
         return first.deps.readDir(DIR);

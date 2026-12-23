@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { instance } from "@/test/narrow";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -60,7 +61,7 @@ describe("readManifestPage (in-memory PGlite)", () => {
     // driver of its own to put the counting logger on.
     const { db, shop } = await seededShopContext();
     const counted = drizzle({
-      client: db.$client as PGlite,
+      client: instance(db.$client, PGlite),
       logger: queryTimingLogger,
     });
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));
@@ -94,7 +95,7 @@ describe("readManifestPage (in-memory PGlite)", () => {
     const { db, shop } = await seededShopContext();
     const sent: string[] = [];
     const recorded = drizzle({
-      client: db.$client as PGlite,
+      client: instance(db.$client, PGlite),
       logger: { logQuery: (query: string) => sent.push(query) },
     });
     const trips = await upcomingTripsWithCounts(db, shop.id, new Date(0));

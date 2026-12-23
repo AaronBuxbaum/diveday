@@ -4,6 +4,7 @@
  * One of the per-feature `e2e/visual-*.spec.ts` files; the capture mechanics are
  * `e2e/visual-harness.ts`, and the procedure is the e2e-and-visual skill.
  */
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -296,10 +297,10 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
         await bookAVisualRegressionSeat(page, scheme);
-        const { bookingHandoff } = await seedFacts(request, [
+        const values = await seedFacts(request, [
           { name: "bookingHandoff", email: `visual-regression-${scheme}@example.com` },
         ]);
-        const { href } = bookingHandoff as { href: string };
+        const { href } = factValue(values, "bookingHandoff");
         await page.goto(href);
         await page.getByText("Booking as Visual Regression Diver").waitFor();
         await expect(page.getByLabel("Name", { exact: true })).toHaveValue(

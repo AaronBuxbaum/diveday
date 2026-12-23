@@ -1,8 +1,10 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { EmailStack } from "./email-stack";
 import { SES_REGION } from "./stack-config";
+import { resourcesOf } from "./template.test-support";
 
 /**
  * The email stack, not the main one: SES's resources live in their own region
@@ -21,10 +23,17 @@ function template() {
 
 describe("SES recipient protection", () => {
   it("adds hard bounces and complaints to SES account suppression", () => {
-    const configurationSets = template().findResources("AWS::SES::ConfigurationSet") as Record<
-      string,
-      { Properties?: { SuppressionOptions?: { SuppressedReasons?: string[] } } }
-    >;
+    const configurationSets = resourcesOf(
+      template(),
+      "AWS::SES::ConfigurationSet",
+      z
+        .looseObject({
+          SuppressionOptions: z
+            .looseObject({ SuppressedReasons: z.array(z.string()).optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const configurationSet = Object.values(configurationSets)[0];
 
     expect(configurationSet?.Properties?.SuppressionOptions?.SuppressedReasons).toEqual([
@@ -34,10 +43,17 @@ describe("SES recipient protection", () => {
   });
 
   it("publishes the configuration set's own reputation metrics", () => {
-    const configurationSets = template().findResources("AWS::SES::ConfigurationSet") as Record<
-      string,
-      { Properties?: { ReputationOptions?: { ReputationMetricsEnabled?: boolean } } }
-    >;
+    const configurationSets = resourcesOf(
+      template(),
+      "AWS::SES::ConfigurationSet",
+      z
+        .looseObject({
+          ReputationOptions: z
+            .looseObject({ ReputationMetricsEnabled: z.boolean().optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const configurationSet = Object.values(configurationSets)[0];
     expect(configurationSet?.Properties?.ReputationOptions?.ReputationMetricsEnabled).toBe(true);
   });
@@ -50,16 +66,31 @@ describe("SES recipient protection", () => {
    */
   it("takes bounce and complaint feedback through SNS, never forwarded as mail to the sender", () => {
     const built = template();
-    const identities = built.findResources("AWS::SES::EmailIdentity") as Record<
-      string,
-      { Properties?: { FeedbackAttributes?: { EmailForwardingEnabled?: boolean } } }
-    >;
+    const identities = resourcesOf(
+      built,
+      "AWS::SES::EmailIdentity",
+      z
+        .looseObject({
+          FeedbackAttributes: z
+            .looseObject({ EmailForwardingEnabled: z.boolean().optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const identity = Object.values(identities)[0];
     expect(identity?.Properties?.FeedbackAttributes?.EmailForwardingEnabled).toBe(false);
 
-    const destinations = built.findResources(
+    const destinations = resourcesOf(
+      built,
       "AWS::SES::ConfigurationSetEventDestination",
-    ) as Record<string, { Properties?: { EventDestination?: { MatchingEventTypes?: string[] } } }>;
+      z
+        .looseObject({
+          EventDestination: z
+            .looseObject({ MatchingEventTypes: z.array(z.string()).optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const events = Object.values(destinations).flatMap(
       (destination) => destination.Properties?.EventDestination?.MatchingEventTypes ?? [],
     );

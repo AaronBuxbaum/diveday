@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { SCROLL_SETTLED_ATTRIBUTE } from "./PreserveFormScroll";
 import { ScrollToHash } from "./ScrollToHash";
 
@@ -35,7 +36,7 @@ function recovery(hash = "#recovery") {
     </>,
   );
   const field = screen.getByRole("textbox");
-  const target = field.parentElement as HTMLElement;
+  const target = instance(field.parentElement, HTMLElement);
   return { ...rendered, field, target, scroll };
 }
 

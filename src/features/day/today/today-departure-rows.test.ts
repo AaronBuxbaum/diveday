@@ -15,6 +15,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { text } from "@/test/narrow";
 import { anUpcomingTrip } from "@/test/upcoming-trip";
 import { oneRowPerDiver, type TodayAction } from "./today";
 import { unfilteredToday } from "./today.test-support";
@@ -643,6 +644,6 @@ describe("the welcome cue on Today", () => {
     const work = await getTodayWork(db, unfilteredToday(shop, now));
     const card = work.departures.find((row) => row.tripId === departure.tripId);
     expect(card?.welcome?.map((entry) => entry.name)).toContain(seat.person.fullName);
-    expect(work.actions.map((action) => action.kind as string)).not.toContain("say_hello");
+    expect(work.actions.map((action) => text(action.kind))).not.toContain("say_hello");
   });
 });

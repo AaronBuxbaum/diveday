@@ -4,6 +4,7 @@ import { departureBoatSafetySnapshot } from "@/db/safety/boat-safety";
 import { boats, departureBoatSafetySnapshots, tripsWithDeleted } from "@/db/schema";
 import { BOAT_PAPER_HORIZON_DAYS } from "@/lib/safety/boat-safety";
 import { seededShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import { dateAt } from "./clock";
 import { DEMO_COMPLETED_TRIP_TITLE } from "./more-trip-defs";
 
@@ -50,7 +51,7 @@ describe("the seeded dawn boat's safety snapshot", () => {
     const [boat] = await db
       .select()
       .from(boats)
-      .where(eq(boats.id, trip.boatId as string));
+      .where(eq(boats.id, text(trip.boatId)));
     const read = await departureBoatSafetySnapshot(db, shop.id, trip.id);
     expect(read).not.toBeNull();
     expect(boat?.coiExpiresOn).toBeTruthy();
@@ -78,7 +79,7 @@ describe("the seeded dawn boat's safety snapshot", () => {
     const [boat] = await db
       .select()
       .from(boats)
-      .where(eq(boats.id, trip.boatId as string));
+      .where(eq(boats.id, text(trip.boatId)));
     const today = dateAt(0);
     for (const [paper, due] of [
       ["coi", boat?.coiExpiresOn],
@@ -86,7 +87,7 @@ describe("the seeded dawn boat's safety snapshot", () => {
       ["registration", boat?.registrationExpiresOn],
       ["insurance", boat?.insuranceExpiresOn],
     ] as const) {
-      const days = (Date.parse(due as string) - Date.parse(today)) / 86_400_000;
+      const days = (Date.parse(due ?? "") - Date.parse(today)) / 86_400_000;
       expect(days).toBeGreaterThan(BOAT_PAPER_HORIZON_DAYS[paper]);
     }
   });

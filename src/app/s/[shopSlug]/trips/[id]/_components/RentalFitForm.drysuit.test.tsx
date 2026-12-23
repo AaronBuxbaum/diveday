@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import { renderDiver } from "@/test/intl";
+import { instance } from "@/test/narrow";
 import { RentalFitForm } from "./RentalFitForm";
 import { defaultPricing, emptyFit } from "./RentalFitForm.test-support";
 
@@ -39,11 +40,11 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
   const offGrid = "ML, rock boot 9";
 
   function drysuitSelect(container: HTMLElement) {
-    return container.querySelector('select[name="drysuitSize"]') as HTMLSelectElement;
+    return instance(container.querySelector('select[name="drysuitSize"]'), HTMLSelectElement);
   }
 
   function submitted(container: HTMLElement, field: string) {
-    const form = container.querySelector("form") as HTMLFormElement;
+    const form = instance(container.querySelector("form"), HTMLFormElement);
     return new FormData(form).get(field);
   }
 
@@ -110,8 +111,11 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
         currency="usd"
       />,
     );
-    const bcd = container.querySelector('select[name="bcdSize"]') as HTMLSelectElement;
-    const wetsuit = container.querySelector('select[name="wetsuitSize"]') as HTMLSelectElement;
+    const bcd = instance(container.querySelector('select[name="bcdSize"]'), HTMLSelectElement);
+    const wetsuit = instance(
+      container.querySelector('select[name="wetsuitSize"]'),
+      HTMLSelectElement,
+    );
     expect(bcd.value).toBe("M, short straps");
     expect(wetsuit.value).toBe("M short");
     expect(submitted(container, "bcdSize")).toBe("M, short straps");
@@ -152,7 +156,10 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
 
   it("offers the drysuit grid, never the wetsuit scale", () => {
     const { container } = renderDrysuit();
-    const select = container.querySelector('select[name="drysuitSize"]') as HTMLSelectElement;
+    const select = instance(
+      container.querySelector('select[name="drysuitSize"]'),
+      HTMLSelectElement,
+    );
     expect([...select.options].map((option) => option.value)).toEqual([
       "",
       "XS",
@@ -186,7 +193,10 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
         currency="usd"
       />,
     );
-    const wetsuit = container.querySelector('select[name="wetsuitSize"]') as HTMLSelectElement;
+    const wetsuit = instance(
+      container.querySelector('select[name="wetsuitSize"]'),
+      HTMLSelectElement,
+    );
     expect([...wetsuit.options].map((option) => option.value)).toEqual([
       "",
       "XS",
@@ -198,7 +208,7 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
     ]);
     expect(screen.queryByLabelText(/height|body weight|shoe size/i)).not.toBeInTheDocument();
     for (const name of ["wetsuitSize", "drysuitSize"]) {
-      const select = container.querySelector(`select[name="${name}"]`) as HTMLSelectElement;
+      const select = instance(container.querySelector(`select[name="${name}"]`), HTMLSelectElement);
       expect([...select.options].map((option) => option.value)).toContain("XS");
     }
   });
@@ -207,7 +217,10 @@ describe("RentalFitForm drysuit size (issue 1414)", () => {
     const { container } = renderDrysuit();
     const indicator = screen.getByTestId("gear-status-indicator");
     expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
-    const select = container.querySelector('select[name="drysuitSize"]') as HTMLSelectElement;
+    const select = instance(
+      container.querySelector('select[name="drysuitSize"]'),
+      HTMLSelectElement,
+    );
     fireEvent.change(select, { target: { value: "MT" } });
     expect(indicator).toHaveTextContent("Sizes recorded");
   });

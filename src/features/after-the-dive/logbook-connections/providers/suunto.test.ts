@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it, vi } from "vitest";
 import type { LogbookTokens } from "@/features/after-the-dive/logbook-connections/provider";
+import { instance } from "@/test/narrow";
 import { suuntoProvider } from "./suunto";
 
 const config = {
@@ -53,7 +54,7 @@ describe("Suunto publicly documented OAuth subset", () => {
       "Content-Type": "application/x-www-form-urlencoded",
       Accept: "application/json",
     });
-    expect(Object.fromEntries(init?.body as URLSearchParams)).toEqual({
+    expect(Object.fromEntries(instance(init?.body, URLSearchParams))).toEqual({
       grant_type: "authorization_code",
       redirect_uri: config.redirectUri,
       code: "authorization-code",

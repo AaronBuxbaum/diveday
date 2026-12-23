@@ -11,8 +11,6 @@ afterEach(cleanup);
 const copy: ScheduleFiltersCopy = {
   partySize: "How many of you?",
   anyPartySize: "Any party size",
-  fewerPeople: "Fewer people",
-  morePeople: "More people",
   disclosure: "More filters",
   tripType: "Trip type",
   allTrips: "All trips",

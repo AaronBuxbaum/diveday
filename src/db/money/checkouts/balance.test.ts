@@ -62,7 +62,7 @@ beforeEach(async () => {
     .update(tripsWithDeleted)
     .set({ depositCents: DEPOSIT })
     .where(eq(tripsWithDeleted.id, ctx.reef.id));
-  seat = ctx.bookingIds[0] as string;
+  seat = ctx.bookingIds[0];
 });
 
 /** The party's deposit, with the lead's gear on it, paid in full at Stripe. */
@@ -113,6 +113,17 @@ describe("what a seat owes after its deposit", () => {
       currency: "usd",
     });
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBe(PRICE - 6_000);
+  });
+
+  it("is nothing once the seat reads paid, even below the list price", async () => {
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "paid",
+      amountCents: 6_000,
+      currency: "usd",
+    });
+    expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
   });
 
   it("leaves the balance of a card deposit payable online", async () => {
@@ -191,7 +202,7 @@ describe("what a seat owes after its deposit", () => {
     expect(await owed(ctx.db, "00000000-0000-4000-8000-000000000000", seat)).toBeNull();
     await ctx.db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, seat));
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
-    const other = ctx.bookingIds[1] as string;
+    const other = ctx.bookingIds[1];
     await ctx.db
       .update(tripsWithDeleted)
       .set({ status: "cancelled", cancelledAt: nowDate() })
@@ -221,9 +232,10 @@ describe("paying the rest online", () => {
       status: "paid",
       amountCents: PRICE,
     });
-    expect(await getBookingPayment(ctx.db, ctx.shop.id, ctx.bookingIds[1] as string)).toMatchObject(
-      { status: "deposit_paid", amountCents: DEPOSIT },
-    );
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, ctx.bookingIds[1])).toMatchObject({
+      status: "deposit_paid",
+      amountCents: DEPOSIT,
+    });
     expect(await startBalanceCheckout(ctx.db, input(), stripe().provider)).toEqual({
       ok: false,
       reason: "already_paid",
@@ -329,7 +341,7 @@ describe("paying the rest online", () => {
       ok: false,
       reason: "already_paid",
     });
-    const other = ctx.bookingIds[1] as string;
+    const other = ctx.bookingIds[1];
     expect((await startBalanceCheckout(ctx.db, input(other), stripe().provider)).ok).toBe(true);
   });
 

@@ -19,14 +19,12 @@ describe("compareMonth", () => {
     const rows = byName(compareMonth(6_000_000, OFFER));
     const processing = 174_000 + 400 * 30; // 2.9% + 30c over 400 sales of $150
     expect(rows.fareharbor).toMatchObject({
-      subscriptionCents: 0,
       bookingFeeCents: 360_000,
       otaFeeCents: 44_400,
       processingCents: processing,
       totalCents: 360_000 + 44_400 + processing,
     });
     expect(rows.diveday).toMatchObject({
-      subscriptionCents: 0,
       bookingFeeCents: 60_000,
       otaFeeCents: 0,
       processingCents: processing,
@@ -36,8 +34,8 @@ describe("compareMonth", () => {
 
   it("follows the configured offer, including a monthly subscription", () => {
     const rows = byName(compareMonth(6_000_000, { monthlyCents: 4_900, basisPoints: 300 }));
-    expect(rows.diveday?.subscriptionCents).toBe(4_900);
     expect(rows.diveday?.bookingFeeCents).toBe(180_000);
+    expect(rows.diveday?.totalCents).toBe(4_900 + 180_000 + 174_000 + 400 * 30);
   });
 
   it("is zero for both in a month with no money, and for a negative amount", () => {

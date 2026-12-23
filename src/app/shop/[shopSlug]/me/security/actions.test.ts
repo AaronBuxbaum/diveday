@@ -170,7 +170,8 @@ describe("disableTotpAction", () => {
     const owner = await enrolledOwner(db, shop);
     await signIn(owner.personId, owner.sessionId);
 
-    for (const entries of [{}, { code: "000000" }] as Record<string, string>[]) {
+    const posts: Record<string, string>[] = [{}, { code: "000000" }];
+    for (const entries of posts) {
       const to = await redirectedTo(() => disableTotpAction(form(entries)));
       expect(to).toBe(noticeUrl(securityPage(shop.slug), "code-invalid"));
     }

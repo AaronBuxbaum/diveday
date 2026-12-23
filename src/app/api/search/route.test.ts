@@ -20,6 +20,7 @@ const ctx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { text } from "@/test/narrow";
 import { GET } from "./route";
 
 function searchRequest(query: string) {
@@ -165,7 +166,7 @@ describe("GET /api/search", () => {
       .returning();
     const [elsewhere] = await db
       .insert(peopleWithRemoved)
-      .values({ shopId: otherShop?.id as string, fullName: "Elsewhere Diver" })
+      .values({ shopId: text(otherShop?.id), fullName: "Elsewhere Diver" })
       .returning({ id: peopleWithRemoved.id });
     if (!priya || !elsewhere) throw new Error("fixture missing");
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));

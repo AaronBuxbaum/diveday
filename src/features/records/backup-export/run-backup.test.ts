@@ -4,6 +4,7 @@ import { unzipSync } from "fflate";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { shopBackupDeliveries, shopBackupDeliveryClaims, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { instance } from "@/test/narrow";
 import { listBackupDeliveries } from "./delivery-store";
 import {
   disconnectShopBackupDestination,
@@ -56,7 +57,7 @@ async function backupContext() {
 function capturingFetch(status = 200) {
   const calls: { url: string; body: Uint8Array }[] = [];
   const fetchImpl = vi.fn(async (url: URL | RequestInfo, init?: RequestInit) => {
-    calls.push({ url: String(url), body: new Uint8Array(init?.body as Uint8Array) });
+    calls.push({ url: String(url), body: new Uint8Array(instance(init?.body, Uint8Array)) });
     return new Response(null, { status });
   });
   return { fetchImpl: fetchImpl, calls };
@@ -70,9 +71,11 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-function runInput(overrides: Record<string, unknown> = {}) {
+type RunInput = Omit<Parameters<typeof runShopBackup>[1], "shopId">;
+
+function runInput(overrides: Partial<RunInput> = {}): RunInput {
   return {
-    trigger: "manual" as const,
+    trigger: "manual",
     icsLabels: LABELS,
     origin: "https://app.example.com",
     now: NOW,
@@ -344,14 +347,17 @@ it("keeps a partial zip but never marks a backup with missing media as verified"
     })
     .where(eq(tripsWithDeleted.shopId, shop.id));
   let stored: Uint8Array | undefined;
-  const fetchImpl = vi.fn(async (_url: URL | RequestInfo, init?: RequestInit) => {
+  const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
     if (init?.method === "PUT") {
-      stored = new Uint8Array(init.body as Uint8Array);
+      stored = new Uint8Array(instance(init.body, Uint8Array));
       return new Response(null, { status: 200 });
     }
     return new Response(null, { status: 404 });
-  }) as typeof fetch;
-  const result = await runShopBackup(db, runInput({ shopId: shop.id, fetchImpl }) as never);
+  });
+  const result = await runShopBackup(db, {
+    shopId: shop.id,
+    ...runInput({ fetchImpl }),
+  });
   expect(result).toMatchObject({ status: "failed", errorCode: "media_incomplete" });
   expect(stored).toBeDefined();
   const manifest = JSON.parse(

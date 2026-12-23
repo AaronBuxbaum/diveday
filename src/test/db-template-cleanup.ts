@@ -1,7 +1,13 @@
 import { readdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { z } from "zod";
 import { readEnv } from "../lib/platform/env";
+
+const SNAPSHOT = z.object({ file: z.string().regex(/^[a-f0-9]{64}\.tar$/) });
+const MANIFEST = z.object({
+  files: z.object({ lean: SNAPSHOT, history: SNAPSHOT, empty: SNAPSHOT }),
+});
 
 /** Explicit maintenance only: the caller must have stopped all cache readers and writers. */
 export async function cleanTemplateCache(
@@ -19,16 +25,16 @@ export async function cleanTemplateCache(
       .filter((name) => /^[a-f0-9]{64}\.json$/.test(name))
       .map(async (name) => {
         const file = path.join(directory, name);
-        const manifest = JSON.parse(await readFile(file, "utf8")) as {
-          files?: Record<string, { file?: string }>;
-        };
-        const blobs = ["lean", "history", "empty"].map(
-          (variant) => manifest.files?.[variant]?.file,
-        );
-        if (blobs.some((blob) => !blob || !/^[a-f0-9]{64}\.tar$/.test(blob))) {
+        const manifest = MANIFEST.safeParse(JSON.parse(await readFile(file, "utf8")));
+        if (!manifest.success) {
           throw new Error(`Refusing cleanup of an unreadable generation: ${name}`);
         }
-        return { name, blobs: blobs as string[], modified: (await stat(file)).mtimeMs };
+        const { lean, history, empty } = manifest.data.files;
+        return {
+          name,
+          blobs: [lean.file, history.file, empty.file],
+          modified: (await stat(file)).mtimeMs,
+        };
       }),
   );
   manifests.sort((a, b) => b.modified - a.modified || a.name.localeCompare(b.name));

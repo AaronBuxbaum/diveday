@@ -461,18 +461,18 @@ function selectMapPin(
 ) {
   // Preserve the marker and its open card when only selection changes. Closing
   // and recreating it would leave Leaflet's fading old popup beside the new one.
-  markers.forEach((marker, key) => {
+  markers.forEach((mapMarker, key) => {
     if (!key.startsWith("site:")) return;
     const selected = key === `site:${activePinId}`;
-    marker.setZIndexOffset(selected ? 1000 : 100);
+    mapMarker.setZIndexOffset(selected ? 1000 : 100);
     if (selected) {
-      marker.closeTooltip();
-      marker.unbindTooltip();
-    } else if (!marker.getTooltip()) {
+      mapMarker.closeTooltip();
+      mapMarker.unbindTooltip();
+    } else if (!mapMarker.getTooltip()) {
       const pin = pins.find((candidate) => key === `site:${candidate.id}`);
-      if (pin) bindSiteTooltip(marker, pin);
+      if (pin) bindSiteTooltip(mapMarker, pin);
     }
-    const button = marker.getElement()?.querySelector("button");
+    const button = mapMarker.getElement()?.querySelector("button");
     for (const className of ["ring-4", "ring-primary", "scale-110", "z-50"]) {
       button?.classList.toggle(className, selected);
     }

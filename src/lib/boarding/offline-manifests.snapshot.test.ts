@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
+import { record } from "@/test/narrow";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -22,7 +23,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: true,
         crewAccountedFor: false,
         reason: "crew_none_assigned",
         crewReason: "crew_none_assigned",
@@ -138,7 +138,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: false,
         crewAccountedFor: false,
         reason: "divers_awaiting",
         crewReason: "crew_none_assigned",
@@ -173,7 +172,7 @@ describe("offline manifest policy", () => {
         overBoatCapacity: 0,
         notHere: 0,
       },
-    } as TripManifest;
+    };
   }
 
   it("saves a held seat without the matched person's particulars (issue #1690)", () => {
@@ -187,7 +186,7 @@ describe("offline manifest policy", () => {
       timezone: "America/New_York",
       emergencyReference: EMPTY_EMERGENCY_REFERENCE,
     };
-    const heldDiver = {
+    const heldDiver: TripManifest["divers"][number] = {
       ...base.divers[0],
       emergencyContactName: "Luis Santos",
       emergencyContactPhone: "+1-305-555-0199",
@@ -199,7 +198,7 @@ describe("offline manifest policy", () => {
         status: "blocked",
         blockers: [{ code: "identity_unconfirmed" }, { code: "medical_review" }],
       },
-    } as TripManifest["divers"][number];
+    };
     const payload = serializeManifests({
       manifests: [{ ...base, divers: [heldDiver] }],
       shop,
@@ -280,11 +279,11 @@ describe("offline manifest policy", () => {
     });
     const save = (medicalWaiver: TripManifest["divers"][number]["medicalWaiver"], held = false) => {
       const base = baseManifest();
-      const diver = {
+      const diver: TripManifest["divers"][number] = {
         ...base.divers[0],
         medicalWaiver,
         ...(held ? { identityClaim: { bookedAs: "Maria" } } : {}),
-      } as TripManifest["divers"][number];
+      };
       return serializeManifests({
         manifests: [{ ...base, divers: [diver] }],
         shop,
@@ -353,7 +352,7 @@ describe("offline manifest policy", () => {
 
     it("writes no medical field at all for a diver with no warning", () => {
       for (const medicalWaiver of [mark({}), null, undefined]) {
-        const diver = save(medicalWaiver).manifests[0]?.divers[0] as Record<string, unknown>;
+        const diver = record(save(medicalWaiver).manifests[0]?.divers[0]);
         expect(diver).not.toHaveProperty("medicalWarnings");
       }
     });
@@ -382,7 +381,7 @@ describe("offline manifest policy", () => {
     const base = baseManifest();
     const manifest: TripManifest = {
       ...base,
-      divers: [{ ...base.divers[0], notHere: true } as TripManifest["divers"][number]],
+      divers: [{ ...base.divers[0], notHere: true }],
     };
     const payload = serializeManifests({
       manifests: [manifest],
@@ -427,7 +426,7 @@ describe("offline manifest policy", () => {
         {
           ...base.divers[0],
           runningLateAt: new Date("2026-07-20T11:42:00.000Z"),
-        } as TripManifest["divers"][number],
+        },
       ],
     };
     const payload = serializeManifests({
@@ -464,7 +463,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: false,
         crewAccountedFor: false,
         reason: "divers_awaiting",
         crewReason: "crew_none_assigned",
@@ -573,7 +571,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: false,
         crewAccountedFor: false,
         reason: "divers_awaiting",
         crewReason: "crew_none_assigned",
@@ -628,7 +625,7 @@ describe("offline manifest policy", () => {
       },
       resolveBlockerText: (blocker) => blocker.code,
     });
-    const diver = payload.manifests[0]?.divers[0] as Record<string, unknown> | undefined;
+    const diver = payload.manifests[0]?.divers[0];
     expect(diver).toBeDefined();
     expect(diver).not.toHaveProperty("age");
     expect(diver).not.toHaveProperty("minor");

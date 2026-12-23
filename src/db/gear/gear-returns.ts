@@ -66,8 +66,6 @@ export type FitAdjustedReturn = {
   size: string;
   tripTitle: string | null;
   tripEndsAt: Date | null;
-  /** What the fit records for this kind today. Null when nothing does. */
-  recordedSize: string | null;
 };
 
 /**
@@ -150,7 +148,6 @@ export async function listFitAdjustedReturns(
         size,
         tripTitle: row.tripTitle,
         tripEndsAt: row.tripEndsAt,
-        recordedSize,
       },
     ];
   });

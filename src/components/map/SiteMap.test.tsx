@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { Map as LeafletMap } from "leaflet";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 import SiteMap, { type MapPin } from "./SiteMap";
 
 beforeAll(async () => {
@@ -458,7 +460,7 @@ describe("SiteMap labels through Leaflet", () => {
     const { container } = await sizedOverview({ width: 640, height: 440 });
     const map = getContainer.mock.contexts[0];
     if (!(map instanceof L.Map)) throw new Error("Map did not mount");
-    const draggable = (map.dragging as unknown as { _draggable: { _moved: boolean } })._draggable;
+    const draggable = record(Reflect.get(map.dragging, "_draggable"));
     draggable._moved = true;
     const [first, second] = container.querySelectorAll<HTMLButtonElement>(
       ".leaflet-site-marker button",

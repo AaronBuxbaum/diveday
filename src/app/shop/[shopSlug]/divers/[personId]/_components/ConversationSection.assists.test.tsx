@@ -7,6 +7,7 @@ import type { ThreadEntry } from "@/db/messages/inbound-messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { HOUR_MS } from "@/lib/time/clock";
 import { router } from "@/test/client-navigation";
+import { anInboundMessage } from "@/test/thread-entry";
 import { type ConversationAssist, ConversationSection } from "./ConversationSection";
 
 vi.mock("../details-actions", () => ({ replyToDiverAction: vi.fn() }));
@@ -16,9 +17,9 @@ afterEach(cleanup);
 const t = staffTranslator("en-US");
 const NOW = new Date("2026-07-21T13:30:00.000Z");
 
-const ENTRY = {
+const ENTRY: ThreadEntry = {
   direction: "inbound",
-  message: {
+  message: anInboundMessage({
     id: "8f000000-1111-4222-8333-444444444444",
     shopId: "9f000000-1111-4222-8333-444444444444",
     personId: "af000000-1111-4222-8333-444444444444",
@@ -36,8 +37,8 @@ const ENTRY = {
     assistTranslation: "Is there room on Saturday?",
     deletedAt: null,
     createdAt: new Date(NOW.getTime() - HOUR_MS),
-  },
-} as ThreadEntry;
+  }),
+};
 
 function renderSection(assist?: ConversationAssist) {
   return render(

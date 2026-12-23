@@ -73,7 +73,8 @@ describe("defineTokenAction", () => {
     const action = defineTokenAction({ door, run: async () => go("/never") });
 
     await expect(
-      (action as unknown as (bound: unknown) => Promise<never>)(42),
+      // @ts-expect-error a bound value that is not a token
+      action(42),
     ).rejects.toBeInstanceOf(NotFound);
     expect(open).not.toHaveBeenCalled();
   });
@@ -85,7 +86,8 @@ describe("defineTokenAction", () => {
     });
 
     expect(
-      await redirectedTo(() => (action as unknown as (bound: unknown) => Promise<never>)(42)),
+      // @ts-expect-error a bound value that is not a token
+      await redirectedTo(() => action(42)),
     ).toBe("/");
   });
 
@@ -120,9 +122,7 @@ describe("defineTokenAction", () => {
     expect(await redirectedTo(() => action("live", drawn, form({})))).toBe(
       `/ready/live?drawn=${drawn}`,
     );
-    await expect(
-      (action as unknown as (...args: unknown[]) => Promise<never>)("live", "forged", form({})),
-    ).rejects.toBeInstanceOf(NotFound);
+    await expect(action("live", "forged", form({}))).rejects.toBeInstanceOf(NotFound);
   });
 
   it("throws a refused form with no invalid, as readForm does", async () => {

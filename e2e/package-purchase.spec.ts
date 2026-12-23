@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -103,10 +104,11 @@ test("a paid package shows the dives left on the diver's page", async ({
   const thread = page.url();
   await expect(page.getByText(/package dives? left/)).toHaveCount(0);
 
-  const { openPackageInvoice } = await seedFacts(
-    request,
-    ["stripeAccount", { name: "openPackageInvoice", email }],
-    { slug: SHOP },
+  const openPackageInvoice = factValue(
+    await seedFacts(request, ["stripeAccount", { name: "openPackageInvoice", email }], {
+      slug: SHOP,
+    }),
+    "openPackageInvoice",
   );
   await payInvoiceThroughWebhook(request, openPackageInvoice);
 

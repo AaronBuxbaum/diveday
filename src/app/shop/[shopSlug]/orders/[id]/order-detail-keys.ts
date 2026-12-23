@@ -108,7 +108,9 @@ export function recordPaymentNotice(
     case "stripe_unknown":
     case "claim_held":
       return "payment-in-flight";
-    default:
+    case "invalid":
+    case "not_configured":
+    case undefined:
       return "payment-record-failed";
   }
 }

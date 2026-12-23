@@ -6,6 +6,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -47,6 +48,7 @@ import {
 import { CounterRentalPicker } from "./CounterRentalPicker";
 import { counterRentalRowError } from "./counter-rental-row-error";
 import { readKeptCart } from "./kept-cart";
+import { emptyCart, rentalCartReducer } from "./rental-cart";
 
 export type PickerUnit = {
   id: string;
@@ -142,12 +144,8 @@ export function CounterRentalCart({
   const reviewRef = useRef<HTMLDivElement>(null);
   const [invoiceAddressInvalid, setInvoiceAddressInvalid] = useState(false);
   const keptAnchor = useRef<HTMLInputElement>(null);
-  const [pickedIds, setPickedIds] = useState<readonly string[]>([]);
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [setFigure, setSetFigure] = useState(setPrice ?? "");
-  const [payment, setPayment] = useState<RentalPayment | null>(null);
-  const [fills, setFills] = useState<Record<string, string>>({});
-  const [confirmed, setConfirmed] = useState<readonly string[]>([]);
+  const [cart, changeCart] = useReducer(rentalCartReducer, setPrice, emptyCart);
+  const { ids: pickedIds, prices, setFigure, payment, fills, confirmed } = cart;
 
   const byId = new Map(groups.flatMap((group) => group.units.map((unit) => [unit.id, unit])));
 
@@ -155,19 +153,8 @@ export function CounterRentalCart({
     if (!restoreKept) return;
     const kept = readKeptCart(restoreKept, (id) => byId.has(id));
     if (!kept) return;
-    setPickedIds(kept.ids);
-    setPrices(kept.prices);
-    setFills(
-      Object.fromEntries(
-        Object.entries(kept.fills).map(([id, value]) => [
-          id,
-          fillOptions.some((option) => option.value === value) ? value : "",
-        ]),
-      ),
-    );
-    setConfirmed(kept.confirmed);
-    if (kept.setFigure !== undefined) setSetFigure(kept.setFigure);
-    if (kept.payment) setPayment(kept.payment);
+    const fillValues = fillOptions.map((option) => option.value);
+    changeCart({ type: "restored", kept, fillValues });
   });
   useEffect(() => {
     if (!restoreKept) return;
@@ -200,10 +187,7 @@ export function CounterRentalCart({
   const total = formatMoneyCents(totalCents, currency, locale);
   const symbol = currencySymbol(currency, locale);
   const count = t("counterRentals.new.items", { count: picked.length });
-  const toggle = (id: string) =>
-    setPickedIds((previous) =>
-      previous.includes(id) ? previous.filter((other) => other !== id) : [...previous, id],
-    );
+  const toggle = (id: string) => changeCart({ type: "toggled", id });
   const rawFillOf = (unit: PickerUnit) => fills[unit.id] ?? "";
   // Keep an earlier EANx choice visible in the draft, but never submit it or
   // silently replace it with air after the selected person loses eligibility.
@@ -221,7 +205,6 @@ export function CounterRentalCart({
   }, []);
   useEffect(() => {
     if (payment === "invoice") updateInvoiceAddress();
-    else setInvoiceAddressInvalid(false);
   }, [payment, updateInvoiceAddress]);
   const needsPrice = (raw: string) =>
     raw.trim() === "" || !Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100_000;
@@ -320,7 +303,9 @@ export function CounterRentalCart({
                       min={0}
                       step={step}
                       value={setFigure}
-                      onChange={(event) => setSetFigure(event.currentTarget.value)}
+                      onChange={(event) =>
+                        changeCart({ type: "setPriced", figure: event.currentTarget.value })
+                      }
                       aria-label={t("counterRentals.new.setPrice", { count: days })}
                       placeholder={symbol}
                       className={PRICE_BOX_CLASS}
@@ -346,19 +331,9 @@ export function CounterRentalCart({
                     hintId={`${billId}-fill-hint`}
                     {...{ payment, symbol, step, fillOptions, nitroxFillMethod }}
                     error={rowError(unit)}
-                    onPrice={(value) =>
-                      setPrices((previous) => ({ ...previous, [unit.id]: value }))
-                    }
-                    onFill={(value) =>
-                      setFills((previous) =>
-                        previous[unit.id] === value ? previous : { ...previous, [unit.id]: value },
-                      )
-                    }
-                    onConfirm={(checked) =>
-                      setConfirmed((previous) =>
-                        checked ? [...previous, unit.id] : previous.filter((id) => id !== unit.id),
-                      )
-                    }
+                    onPrice={(price) => changeCart({ type: "priced", id: unit.id, price })}
+                    onFill={(fill) => changeCart({ type: "filled", id: unit.id, fill })}
+                    onConfirm={(on) => changeCart({ type: "confirmed", id: unit.id, on })}
                     onRemove={() => toggle(unit.id)}
                   />
                 ))}
@@ -377,7 +352,8 @@ export function CounterRentalCart({
               </ul>
 
               <CounterRentalPayment
-                {...{ payment, payments, setPayment, paymentNote, invoiceExtras }}
+                {...{ payment, payments, paymentNote, invoiceExtras }}
+                setPayment={(chosen) => changeCart({ type: "paymentChosen", payment: chosen })}
               />
             </div>
           )}

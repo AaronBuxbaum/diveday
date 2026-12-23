@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { shopByIdCached } from "@/db/shop-setup/shops";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { SENTINEL_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
 import "@/test/harness";
 import { staffTranslator } from "@/i18n/staff-messages";
 import {
@@ -38,7 +39,7 @@ beforeEach(() => {
   vi.mocked(getDb).mockResolvedValue(SENTINEL_DB);
   vi.mocked(shopByIdCached)
     .mockReset()
-    .mockResolvedValueOnce({ id: "shop", defaultLocale: "en-US" } as never)
+    .mockResolvedValueOnce(aShop({ id: SHOP_ID, defaultLocale: "en-US" }))
     .mockRejectedValue(new Error("the shop read also fails after the write"));
   signInAtFakeGate("captain", {
     personId: "00000000-0000-4000-8000-0000000000c1",

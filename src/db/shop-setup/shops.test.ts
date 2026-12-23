@@ -212,7 +212,8 @@ describe("recordShopRentals", () => {
           rentalItems: ["bcd", "regulator"],
           rentalPricing: { setCents: null, perItemCents: {}, nitroxCents: null },
           rentalTerms: "Refused.",
-          customerRegulatorServiceMonths: 18 as never,
+          // @ts-expect-error 18 months is not one of the two the column allows
+          customerRegulatorServiceMonths: 18,
         }),
       ),
     ).rejects.toThrow();

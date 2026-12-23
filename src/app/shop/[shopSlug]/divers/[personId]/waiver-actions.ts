@@ -50,15 +50,14 @@ export const markWaiverInPersonAction = defineAnswer({
   gate: "staff",
   bound: diverBound,
   takes: "state",
-  run: async (ctx, _input, personId): Promise<PaperWaiverFormState> => {
+  run: async (ctx, _input, rawPersonId): Promise<PaperWaiverFormState> => {
     const context = await requireDiverActionContext(
       ctx,
-      personId,
+      rawPersonId,
       "not-authorized-waiver",
       "waiver",
     );
-    personId = context.personId;
-    const { db, staff } = context;
+    const { db, staff, personId } = context;
     const outcome = await recordInPersonWaiver(db, {
       shopId: staff.user.shopId,
       subject: { personId },
@@ -129,15 +128,14 @@ export const recordMedicalClearanceAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: evaluationForm,
-  run: async (ctx, evaluation, personId) => {
+  run: async (ctx, evaluation, rawPersonId) => {
     const context = await requireDiverActionContext(
       ctx,
-      personId,
+      rawPersonId,
       "not-authorized-waiver",
       "waiver",
     );
-    personId = context.personId;
-    const { base, db, staff } = context;
+    const { base, db, staff, personId } = context;
 
     if (!(await hasUnansweredMedicalHold(db, staff.user.shopId, personId))) {
       return land(backTo(base, "medical-clearance-no-hold", "waiver"));
@@ -240,15 +238,14 @@ const MEDICAL_CLEARANCE_NOTICES: Record<
 export const rejectDiverMedicalFormAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
+  run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(
       ctx,
-      personId,
+      rawPersonId,
       "not-authorized-waiver",
       "waiver",
     );
-    personId = context.personId;
-    const { db, staff } = context;
+    const { db, staff, personId } = context;
     const posted = ctx.form.get("recordId");
     const result = await rejectDiverMedicalForm(db, {
       shopId: staff.user.shopId,

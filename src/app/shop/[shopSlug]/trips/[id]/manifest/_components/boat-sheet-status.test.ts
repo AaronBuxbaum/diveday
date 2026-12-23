@@ -6,7 +6,7 @@ import {
 } from "@/lib/boarding/manifests";
 import { aManifestCrewMember, aManifestDiver, aTripManifest } from "@/test/manifest";
 import { boatSheetStatus } from "./boat-sheet-status";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 
 /**
  * **A printed Boat tab states what its screen only shows**:

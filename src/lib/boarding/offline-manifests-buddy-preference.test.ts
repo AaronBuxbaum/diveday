@@ -21,7 +21,6 @@ function baseManifest(): TripManifest {
     crew: [],
     completeness: {
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: false,
       reason: "divers_awaiting",
       crewReason: "crew_none_assigned",
@@ -56,7 +55,7 @@ function baseManifest(): TripManifest {
       overBoatCapacity: 0,
       notHere: 0,
     },
-  } as TripManifest;
+  };
 }
 
 it.each([undefined, true, false])(

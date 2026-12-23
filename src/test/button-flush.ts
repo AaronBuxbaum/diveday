@@ -20,7 +20,7 @@ export function rendersFlush(
   // `flush` is typed `false` on a variant painted at rest. The union here is
   // wider than any one call site, and a painted variant, which `flush` leaves
   // alone, has no difference to find and fails the check.
-  const flush = buttonClass({ variant, size, flush: mode as never }).split(" ");
+  const flush = buttonClass({ variant, size, flush: mode }).split(" ");
   const plain = buttonClass({ variant, size }).split(" ");
   const adds = flush.filter((token) => !plain.includes(token));
   const drops = plain.filter((token) => !flush.includes(token));

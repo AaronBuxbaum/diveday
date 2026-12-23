@@ -3,6 +3,8 @@ import path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { text } from "../../src/test/narrow";
 import { EmailStack } from "./email-stack";
 import { GlobalStack } from "./global-stack";
 import { InfraStack } from "./infra-stack";
@@ -27,6 +29,7 @@ import {
   webVitalFilterPatternFor,
 } from "./observability";
 import { ROUTE53_METRICS_REGION, SES_REGION } from "./stack-config";
+import { resourcesOf } from "./template.test-support";
 
 /**
  * The registry in `observability.ts` is only as good as its weakest claim: a
@@ -106,19 +109,19 @@ async function emittedEventCodes(): Promise<Set<string>> {
   const codes = new Set<string>();
   for (const source of contents) {
     for (const match of source.matchAll(/\blog\(\s*"([a-z0-9_.]+)"/g)) {
-      codes.add(match[1] as string);
+      codes.add(text(match[1]));
     }
     // A code a module names once and logs through, `export const X_LOG_EVENT = "..."`
     // (src/lib/certifications/page-shape.ts, src/lib/certifications/agency-check/).
     for (const match of source.matchAll(/_LOG_EVENT = "([a-z0-9_.]+)"/g)) {
-      codes.add(match[1] as string);
+      codes.add(text(match[1]));
     }
     // `cronRoute({ id: "recaps" })` (src/features/platform/cron-route.ts) writes the pass's two codes
     // for the route, so they are read from the call, not from a literal `log(`.
     for (const match of source.matchAll(CRON_ROUTE_ID)) {
-      const name = `cron_${(match[1] as string).replaceAll("-", "_")}`;
+      const name = `cron_${(text(match[1])).replaceAll("-", "_")}`;
       if (!CRON_SIGNALS.test(source)) codes.add(`${name}.scan_complete`);
-      codes.add(cronFailureCode(source, match[1] as string));
+      codes.add(cronFailureCode(source, text(match[1])));
     }
   }
   return codes;
@@ -128,15 +131,15 @@ async function emittedEventCodes(): Promise<Set<string>> {
 async function cronRouteFailureCodes(): Promise<string[]> {
   const contents = await shippedSources();
   return contents.flatMap((source) =>
-    [...source.matchAll(CRON_ROUTE_ID)].map((match) => cronFailureCode(source, match[1] as string)),
+    [...source.matchAll(CRON_ROUTE_ID)].map((match) => cronFailureCode(source, text(match[1]))),
   );
 }
 
 describe("the log-signal registry", () => {
   it("reads one failure code for every deployed cron", async () => {
-    const { crons } = JSON.parse(
-      await readFile(path.join(process.cwd(), "config/crons.json"), "utf8"),
-    ) as { crons: unknown[] };
+    const { crons } = z
+      .looseObject({ crons: z.array(z.unknown()) })
+      .parse(JSON.parse(await readFile(path.join(process.cwd(), "config/crons.json"), "utf8")));
     expect(await cronRouteFailureCodes()).toHaveLength(crons.length);
   });
 
@@ -316,10 +319,16 @@ cronRoute({ id: "usage", signals, run })`;
 
 describe("the synthesized observability stack", () => {
   it("bounds retention on the app log group rather than keeping the record forever", () => {
-    const groups = synthesize().findResources("AWS::Logs::LogGroup") as Record<
-      string,
-      { Properties?: { LogGroupName?: string; RetentionInDays?: number } }
-    >;
+    const groups = resourcesOf(
+      synthesize(),
+      "AWS::Logs::LogGroup",
+      z
+        .looseObject({
+          LogGroupName: z.string().optional(),
+          RetentionInDays: z.number().optional(),
+        })
+        .optional(),
+    );
     const appGroup = Object.values(groups).find(
       (group) => group.Properties?.LogGroupName === "/diveday/app",
     );
@@ -328,15 +337,27 @@ describe("the synthesized observability stack", () => {
 
   it("lets the shipper append to that one group and read nothing back", () => {
     const policies = Object.values(
-      synthesize().findResources("AWS::IAM::Policy") as Record<
-        string,
-        {
-          Properties?: {
-            PolicyDocument?: { Statement?: { Action?: unknown; Resource?: unknown }[] };
-            Users?: unknown[];
-          };
-        }
-      >,
+      resourcesOf(
+        synthesize(),
+        "AWS::IAM::Policy",
+        z
+          .looseObject({
+            PolicyDocument: z
+              .looseObject({
+                Statement: z
+                  .array(
+                    z.looseObject({
+                      Action: z.unknown().optional(),
+                      Resource: z.unknown().optional(),
+                    }),
+                  )
+                  .optional(),
+              })
+              .optional(),
+            Users: z.array(z.unknown()).optional(),
+          })
+          .optional(),
+      ),
     );
     // Matched by the identity the policy is attached to, not by the actions in
     // it: S10's SNS delivery-status role also holds `logs:PutLogEvents`, and a
@@ -368,34 +389,40 @@ describe("the synthesized observability stack", () => {
   it("expands every registry row into a filter, alarming only configured rows", () => {
     const template = synthesize();
     const filters = Object.values(
-      template.findResources("AWS::Logs::MetricFilter") as Record<
-        string,
-        {
-          Properties?: {
-            FilterPattern?: string;
-            MetricTransformations?: {
-              MetricName?: string;
-              MetricNamespace?: string;
-              MetricValue?: string;
-            }[];
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::Logs::MetricFilter",
+        z
+          .looseObject({
+            FilterPattern: z.string().optional(),
+            MetricTransformations: z
+              .array(
+                z.looseObject({
+                  MetricName: z.string().optional(),
+                  MetricNamespace: z.string().optional(),
+                  MetricValue: z.string().optional(),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
+      ),
     );
     const alarms = Object.values(
-      template.findResources("AWS::CloudWatch::Alarm") as Record<
-        string,
-        {
-          Properties?: {
-            AlarmName?: string;
-            Threshold?: number;
-            Period?: number;
-            TreatMissingData?: string;
-            AlarmActions?: unknown[];
-            AlarmDescription?: string;
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::CloudWatch::Alarm",
+        z
+          .looseObject({
+            AlarmName: z.string().optional(),
+            Threshold: z.number().optional(),
+            Period: z.number().optional(),
+            TreatMissingData: z.string().optional(),
+            AlarmActions: z.array(z.unknown()).optional(),
+            AlarmDescription: z.string().optional(),
+          })
+          .optional(),
+      ),
     );
 
     // Count signals plus web-vital signals; only the three Core Web Vitals
@@ -492,23 +519,24 @@ describe("the synthesized observability stack", () => {
   it("alarms on SES's own bounce and complaint rates at AWS's review line", () => {
     const template = synthesizeEmail();
     const alarms = Object.values(
-      template.findResources("AWS::CloudWatch::Alarm") as Record<
-        string,
-        {
-          Properties?: {
-            AlarmName?: string;
-            Namespace?: string;
-            MetricName?: string;
-            Statistic?: string;
-            Threshold?: number;
-            Period?: number;
-            TreatMissingData?: string;
-            AlarmActions?: unknown[];
-            AlarmDescription?: string;
-            Dimensions?: unknown[];
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::CloudWatch::Alarm",
+        z
+          .looseObject({
+            AlarmName: z.string().optional(),
+            Namespace: z.string().optional(),
+            MetricName: z.string().optional(),
+            Statistic: z.string().optional(),
+            Threshold: z.number().optional(),
+            Period: z.number().optional(),
+            TreatMissingData: z.string().optional(),
+            AlarmActions: z.array(z.unknown()).optional(),
+            AlarmDescription: z.string().optional(),
+            Dimensions: z.array(z.unknown()).optional(),
+          })
+          .optional(),
+      ),
     );
     expect(SES_REPUTATION_SIGNALS.map((signal) => signal.metricName)).toEqual([
       "Reputation.BounceRate",
@@ -538,24 +566,27 @@ describe("the synthesized observability stack", () => {
   it("watches the app from outside the account, and matches the body as well as the code", async () => {
     const template = synthesizeGlobal();
     const checks = Object.values(
-      template.findResources("AWS::Route53::HealthCheck") as Record<
-        string,
-        {
-          Properties?: {
-            HealthCheckConfig?: {
-              Type?: string;
-              FullyQualifiedDomainName?: string;
-              ResourcePath?: string;
-              SearchString?: string;
-              RequestInterval?: number;
-              FailureThreshold?: number;
-              EnableSNI?: boolean;
-              Port?: number;
-              Regions?: string[];
-            };
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::Route53::HealthCheck",
+        z
+          .looseObject({
+            HealthCheckConfig: z
+              .looseObject({
+                Type: z.string().optional(),
+                FullyQualifiedDomainName: z.string().optional(),
+                ResourcePath: z.string().optional(),
+                SearchString: z.string().optional(),
+                RequestInterval: z.number().optional(),
+                FailureThreshold: z.number().optional(),
+                EnableSNI: z.boolean().optional(),
+                Port: z.number().optional(),
+                Regions: z.array(z.string()).optional(),
+              })
+              .optional(),
+          })
+          .optional(),
+      ),
     );
     expect(checks).toHaveLength(UPTIME_TARGETS.length);
 
@@ -602,22 +633,23 @@ describe("the synthesized observability stack", () => {
   it("pages when the external monitor itself goes quiet, unlike every other alarm", () => {
     const template = synthesizeGlobal();
     const alarms = Object.values(
-      template.findResources("AWS::CloudWatch::Alarm") as Record<
-        string,
-        {
-          Properties?: {
-            AlarmName?: string;
-            Namespace?: string;
-            MetricName?: string;
-            Statistic?: string;
-            Threshold?: number;
-            ComparisonOperator?: string;
-            TreatMissingData?: string;
-            AlarmActions?: unknown[];
-            AlarmDescription?: string;
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::CloudWatch::Alarm",
+        z
+          .looseObject({
+            AlarmName: z.string().optional(),
+            Namespace: z.string().optional(),
+            MetricName: z.string().optional(),
+            Statistic: z.string().optional(),
+            Threshold: z.number().optional(),
+            ComparisonOperator: z.string().optional(),
+            TreatMissingData: z.string().optional(),
+            AlarmActions: z.array(z.unknown()).optional(),
+            AlarmDescription: z.string().optional(),
+          })
+          .optional(),
+      ),
     );
 
     for (const target of UPTIME_TARGETS) {
@@ -642,33 +674,39 @@ describe("the synthesized observability stack", () => {
   it("extracts each Core Web Vital as a value, scored at p75", () => {
     const template = synthesize();
     const filters = Object.values(
-      template.findResources("AWS::Logs::MetricFilter") as Record<
-        string,
-        {
-          Properties?: {
-            FilterPattern?: string;
-            MetricTransformations?: {
-              MetricName?: string;
-              MetricValue?: string;
-              DefaultValue?: number;
-            }[];
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::Logs::MetricFilter",
+        z
+          .looseObject({
+            FilterPattern: z.string().optional(),
+            MetricTransformations: z
+              .array(
+                z.looseObject({
+                  MetricName: z.string().optional(),
+                  MetricValue: z.string().optional(),
+                  DefaultValue: z.number().optional(),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
+      ),
     );
     const alarms = Object.values(
-      template.findResources("AWS::CloudWatch::Alarm") as Record<
-        string,
-        {
-          Properties?: {
-            AlarmName?: string;
-            Threshold?: number;
-            ExtendedStatistic?: string;
-            ComparisonOperator?: string;
-            EvaluationPeriods?: number;
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::CloudWatch::Alarm",
+        z
+          .looseObject({
+            AlarmName: z.string().optional(),
+            Threshold: z.number().optional(),
+            ExtendedStatistic: z.string().optional(),
+            ComparisonOperator: z.string().optional(),
+            EvaluationPeriods: z.number().optional(),
+          })
+          .optional(),
+      ),
     );
 
     for (const signal of WEB_VITAL_SIGNALS) {
@@ -719,20 +757,27 @@ describe("the synthesized observability stack", () => {
   it("scopes the RUM guest credential to one action on one app monitor", () => {
     const template = synthesize();
     const pools = Object.values(
-      template.findResources("AWS::Cognito::IdentityPool") as Record<
-        string,
-        { Properties?: { AllowUnauthenticatedIdentities?: boolean } }
-      >,
+      resourcesOf(
+        template,
+        "AWS::Cognito::IdentityPool",
+        z.looseObject({ AllowUnauthenticatedIdentities: z.boolean().optional() }).optional(),
+      ),
     );
     expect(pools).toHaveLength(1);
     // The point of the pool: an anonymous visitor gets a credential.
     expect(pools[0]?.Properties?.AllowUnauthenticatedIdentities).toBe(true);
 
     const guestRole = Object.values(
-      template.findResources("AWS::IAM::Role") as Record<
-        string,
-        { Properties?: { RoleName?: string; AssumeRolePolicyDocument?: unknown } }
-      >,
+      resourcesOf(
+        template,
+        "AWS::IAM::Role",
+        z
+          .looseObject({
+            RoleName: z.string().optional(),
+            AssumeRolePolicyDocument: z.unknown().optional(),
+          })
+          .optional(),
+      ),
     ).find((role) => role.Properties?.RoleName === "diveday-rum-guest");
     const trust = JSON.stringify(guestRole?.Properties?.AssumeRolePolicyDocument);
     // Both conditions are load-bearing: the role ARN ships in the browser
@@ -742,15 +787,27 @@ describe("the synthesized observability stack", () => {
     expect(trust).toContain("unauthenticated");
 
     const rumStatements = Object.values(
-      template.findResources("AWS::IAM::Policy") as Record<
-        string,
-        {
-          Properties?: {
-            PolicyDocument?: { Statement?: { Action?: unknown; Resource?: unknown }[] };
-            Roles?: unknown[];
-          };
-        }
-      >,
+      resourcesOf(
+        template,
+        "AWS::IAM::Policy",
+        z
+          .looseObject({
+            PolicyDocument: z
+              .looseObject({
+                Statement: z
+                  .array(
+                    z.looseObject({
+                      Action: z.unknown().optional(),
+                      Resource: z.unknown().optional(),
+                    }),
+                  )
+                  .optional(),
+              })
+              .optional(),
+            Roles: z.array(z.unknown()).optional(),
+          })
+          .optional(),
+      ),
     )
       .filter((policy) => JSON.stringify(policy.Properties?.Roles ?? []).includes("RumGuestRole"))
       .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? []);
@@ -762,20 +819,23 @@ describe("the synthesized observability stack", () => {
 
   it("keeps RUM to performance telemetry, cookie-free, on the app's own origin", () => {
     const monitors = Object.values(
-      synthesize().findResources("AWS::RUM::AppMonitor") as Record<
-        string,
-        {
-          Properties?: {
-            Domain?: string;
-            CwLogEnabled?: boolean;
-            AppMonitorConfiguration?: {
-              Telemetries?: string[];
-              AllowCookies?: boolean;
-              EnableXRay?: boolean;
-            };
-          };
-        }
-      >,
+      resourcesOf(
+        synthesize(),
+        "AWS::RUM::AppMonitor",
+        z
+          .looseObject({
+            Domain: z.string().optional(),
+            CwLogEnabled: z.boolean().optional(),
+            AppMonitorConfiguration: z
+              .looseObject({
+                Telemetries: z.array(z.string()).optional(),
+                AllowCookies: z.boolean().optional(),
+                EnableXRay: z.boolean().optional(),
+              })
+              .optional(),
+          })
+          .optional(),
+      ),
     );
     expect(monitors).toHaveLength(1);
     const properties = monitors[0]?.Properties;
@@ -793,10 +853,13 @@ describe("the synthesized observability stack", () => {
 
   it("subscribes the operational mailbox to the alarm topic", () => {
     const subscriptions = Object.values(
-      synthesize().findResources("AWS::SNS::Subscription") as Record<
-        string,
-        { Properties?: { Protocol?: string; Endpoint?: unknown } }
-      >,
+      resourcesOf(
+        synthesize(),
+        "AWS::SNS::Subscription",
+        z
+          .looseObject({ Protocol: z.string().optional(), Endpoint: z.unknown().optional() })
+          .optional(),
+      ),
     );
     const email = subscriptions.filter((entry) => entry.Properties?.Protocol === "email");
     expect(email).toHaveLength(1);
@@ -805,10 +868,17 @@ describe("the synthesized observability stack", () => {
 
   it("saves every Logs Insights query against the app group", () => {
     const definitions = Object.values(
-      synthesize().findResources("AWS::Logs::QueryDefinition") as Record<
-        string,
-        { Properties?: { Name?: string; LogGroupNames?: string[]; QueryString?: string } }
-      >,
+      resourcesOf(
+        synthesize(),
+        "AWS::Logs::QueryDefinition",
+        z
+          .looseObject({
+            Name: z.string().optional(),
+            LogGroupNames: z.array(z.string()).optional(),
+            QueryString: z.string().optional(),
+          })
+          .optional(),
+      ),
     );
     expect(definitions).toHaveLength(SAVED_LOG_QUERIES.length);
     for (const definition of definitions) {
@@ -822,10 +892,16 @@ describe("the synthesized observability stack", () => {
 
   it("publishes one dashboard, with a widget for every signal", () => {
     const dashboards = Object.values(
-      synthesize().findResources("AWS::CloudWatch::Dashboard") as Record<
-        string,
-        { Properties?: { DashboardName?: string; DashboardBody?: unknown } }
-      >,
+      resourcesOf(
+        synthesize(),
+        "AWS::CloudWatch::Dashboard",
+        z
+          .looseObject({
+            DashboardName: z.string().optional(),
+            DashboardBody: z.unknown().optional(),
+          })
+          .optional(),
+      ),
     );
     expect(dashboards).toHaveLength(1);
     const body = JSON.stringify(dashboards[0]?.Properties?.DashboardBody);

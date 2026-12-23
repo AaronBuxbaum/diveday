@@ -1,5 +1,4 @@
 export type DemandRecommendation = {
-  waitlistThreshold: number;
   unmetSeats: number;
 };
 
@@ -19,5 +18,5 @@ export function demandRecommendation(input: {
   // (`trips.guests.demandBody`). It read as English to a Spanish-speaking shop
   // for as long as it lived here, and the guard that forbids exactly this could
   // not see it because the count is interpolated.
-  return { waitlistThreshold, unmetSeats: input.waitlisted };
+  return { unmetSeats: input.waitlisted };
 }

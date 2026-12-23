@@ -14,6 +14,7 @@ import {
   DEMO_SCHEDULE_MIN_RUNWAY_DAYS,
   refreshCanonicalDemoSchedule,
 } from "@/db/demo/demo-refresh";
+import { text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -34,14 +35,14 @@ function healthyBoard() {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 /** The failure line, which `log()` writes at error level over `console.error`. */
 function failureLine(): Record<string, unknown> {
   const calls = vi.mocked(console.error).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 beforeEach(() => {

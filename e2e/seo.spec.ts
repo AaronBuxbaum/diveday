@@ -1,6 +1,7 @@
 import type { APIRequestContext } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { FEATURE_PAGE_SLUGS, featurePagePath } from "../src/lib/public-site/feature-pages";
+import { text } from "../src/test/narrow";
 import { expect, READ_ONLY, test } from "./fixtures";
 
 /** A page's HTML as served, after the stream has finished. */
@@ -113,14 +114,15 @@ test("the schedule page's JSON-LD points at the availability document", { tag: R
   request,
 }) => {
   const graphs = jsonLd(await servedHtml(request, `/s/${DEMO_SHOP_SLUG}`));
-  const schedule = graphs.find((graph) => graph.subjectOf) as
-    | { subjectOf: { url: string } }
-    | undefined;
+  const schedule = graphs.find((graph) => graph.subjectOf);
   expect(schedule?.subjectOf).toMatchObject({
     "@type": "DataFeed",
     encodingFormat: "application/json",
   });
-  expect(schedule?.subjectOf.url).toMatch(new RegExp(`/s/${DEMO_SHOP_SLUG}/availability\\.json$`));
+  expect(schedule?.subjectOf).toHaveProperty(
+    "url",
+    expect.stringMatching(new RegExp(`/s/${DEMO_SHOP_SLUG}/availability\\.json$`)),
+  );
 });
 
 // The sitemap excludes every `isDemo` shop (20260724-per-visitor-demo-shops) and the seed has no
@@ -246,7 +248,7 @@ test("every public page names the site in its unfurl, not just the ones with no 
     "/",
     `/s/${DEMO_SHOP_SLUG}`,
     `/s/${DEMO_SHOP_SLUG}/courses`,
-    tripHref as string,
+    text(tripHref),
     "/sign-in",
   ]) {
     const html = await servedHtml(request, path);

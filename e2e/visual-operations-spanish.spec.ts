@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 /** Spanish operations states and keyboard interactions, captured at both harness widths. */
 
 import type { Locator, Page } from "@playwright/test";
@@ -66,7 +67,7 @@ test.describe("recorded money", () => {
     const identity = page.getByText("Shore Recovery Diver", { exact: true });
     await expect(identity).toBeVisible();
     await photograph(page, "operations-receipt-day");
-    const fact = privateShop.values.operationsVisual as { orderId: string };
+    const fact = factValue(privateShop.values, "operationsVisual");
     await page.goto(`/shop/${privateShop.slug}/orders/${fact.orderId}`);
     const tax = page.getByText(t("orders.purchase.includedTax"), { exact: true });
     await tax.scrollIntoViewIfNeeded();
@@ -82,11 +83,7 @@ test.describe("recovery and goodwill", () => {
     page,
     privateShop,
   }) => {
-    const fact = privateShop.values.operationsVisual as {
-      sourceTripId: string;
-      personId: string;
-      activityId: string;
-    };
+    const fact = factValue(privateShop.values, "operationsVisual");
     await page.goto(`/shop/${privateShop.slug}/trips/${fact.sourceTripId}?blowout=1`);
     const roster = page.locator("summary").filter({ hasText: t("blowout.classroom.divers") });
     const copy = page.getByRole("region", { name: t("blowout.classroom.offerCopy"), exact: true });

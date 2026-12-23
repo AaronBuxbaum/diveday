@@ -3,7 +3,23 @@ import path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { text } from "../../src/test/narrow";
 import { InfraStack } from "./infra-stack";
+
+const grant = z.looseObject({
+  Sid: z.string().optional(),
+  Action: z.union([z.string(), z.array(z.string())]),
+  Resource: z.unknown().optional(),
+});
+const attachedPolicy = z.looseObject({
+  Properties: z
+    .looseObject({
+      PolicyDocument: z.looseObject({ Statement: z.array(grant).optional() }).optional(),
+      Users: z.array(z.unknown()).optional(),
+    })
+    .optional(),
+});
 
 /**
  * The media read path (AWS-8, issue #1013).
@@ -34,11 +50,20 @@ function template(context: Record<string, unknown> = { cloudfrontVerified: true 
   );
 }
 
-type DistributionConfig = {
-  CacheBehaviors?: Array<{ PathPattern: string; TargetOriginId: string }>;
-  DefaultCacheBehavior: { TargetOriginId: string };
-  Origins: Array<{ Id: string; S3OriginConfig?: unknown; OriginAccessControlId?: unknown }>;
-};
+const distributionConfig = z.looseObject({
+  CacheBehaviors: z
+    .array(z.looseObject({ PathPattern: z.string(), TargetOriginId: z.string() }))
+    .optional(),
+  DefaultCacheBehavior: z.looseObject({ TargetOriginId: z.string() }),
+  Origins: z.array(
+    z.looseObject({
+      Id: z.string(),
+      S3OriginConfig: z.unknown().optional(),
+      OriginAccessControlId: z.unknown().optional(),
+    }),
+  ),
+});
+type DistributionConfig = z.output<typeof distributionConfig>;
 
 function mediaDistribution(context?: Record<string, unknown>): DistributionConfig {
   const distributions = (context ? template(context) : template()).findResources(
@@ -46,12 +71,14 @@ function mediaDistribution(context?: Record<string, unknown>): DistributionConfi
   );
   const media = Object.values(distributions).find((resource) =>
     String(
-      (resource.Properties as { DistributionConfig: { Comment?: string } }).DistributionConfig
-        .Comment ?? "",
+      z
+        .looseObject({ DistributionConfig: z.looseObject({ Comment: z.string().optional() }) })
+        .parse(resource.Properties).DistributionConfig.Comment ?? "",
     ).includes("DiveDay media"),
   );
   if (!media) throw new Error("expected a media CloudFront distribution");
-  return (media.Properties as { DistributionConfig: DistributionConfig }).DistributionConfig;
+  return z.looseObject({ DistributionConfig: distributionConfig }).parse(media.Properties)
+    .DistributionConfig;
 }
 
 /**
@@ -80,7 +107,7 @@ function prefixesTheAppWrites(): string[] {
   );
   const block = source.match(/export const MEDIA_KEY_PREFIXES = \[([^\]]+)\] as const;/);
   expect(block, "MEDIA_KEY_PREFIXES not found in src/lib/platform/storage/index.ts").not.toBeNull();
-  const found = [...(block?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1] as string);
+  const found = [...(block?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((match) => text(match[1]));
   // A read that came back empty or short would make every assertion below
   // vacuously true -- the one way a test that reads a file is worse than one
   // that restates a list. Pinned to the exact count rather than a floor, so a
@@ -196,11 +223,16 @@ describe("media distribution", () => {
 
     const buckets = template().findResources("AWS::S3::Bucket");
     const media = Object.values(buckets).find(
-      (resource) => (resource.Properties as { BucketName?: string }).BucketName === "diveday-media",
+      (resource) =>
+        z.looseObject({ BucketName: z.string().optional() }).parse(resource.Properties)
+          .BucketName === "diveday-media",
     );
     expect(
-      (media?.Properties as { PublicAccessBlockConfiguration?: Record<string, boolean> })
-        ?.PublicAccessBlockConfiguration,
+      z
+        .looseObject({
+          PublicAccessBlockConfiguration: z.record(z.string(), z.boolean()).optional(),
+        })
+        .parse(media?.Properties)?.PublicAccessBlockConfiguration,
     ).toMatchObject({
       BlockPublicAcls: true,
       BlockPublicPolicy: true,
@@ -225,16 +257,18 @@ describe("media distribution", () => {
     expect(bucketLogicalId).toBeDefined();
     const policies = Object.values(built.findResources("AWS::S3::BucketPolicy")).filter(
       (resource) =>
-        JSON.stringify((resource.Properties as { Bucket: unknown }).Bucket).includes(
-          String(bucketLogicalId),
-        ),
+        JSON.stringify(
+          z.looseObject({ Bucket: z.unknown().optional() }).parse(resource.Properties).Bucket,
+        ).includes(String(bucketLogicalId)),
     );
     expect(policies).toHaveLength(1);
     const policy = policies[0];
     if (!policy) throw new Error("expected a media bucket policy");
-    const statements = (
-      policy.Properties as { PolicyDocument: { Statement: Array<Record<string, unknown>> } }
-    ).PolicyDocument.Statement;
+    const statements = z
+      .looseObject({
+        PolicyDocument: z.looseObject({ Statement: z.array(z.record(z.string(), z.unknown())) }),
+      })
+      .parse(policy.Properties).PolicyDocument.Statement;
     const reads = statements.filter(
       (statement) =>
         statement.Effect === "Allow" &&
@@ -288,18 +322,33 @@ describe("media distribution", () => {
     const policies = Object.values(
       template().findResources("AWS::CloudFront::ResponseHeadersPolicy"),
     );
-    const media = policies.find((resource) => JSON.stringify(resource).includes("DiveDay media")) as
-      | { Properties: { ResponseHeadersPolicyConfig: Record<string, unknown> } }
-      | undefined;
+    const media = z
+      .looseObject({
+        Properties: z.looseObject({
+          ResponseHeadersPolicyConfig: z.record(z.string(), z.unknown()),
+        }),
+      })
+      .optional()
+      .parse(policies.find((resource) => JSON.stringify(resource).includes("DiveDay media")));
     expect(media, "no response headers policy for the media behaviours").toBeDefined();
-    const config = media?.Properties.ResponseHeadersPolicyConfig as {
-      SecurityHeadersConfig?: {
-        ContentTypeOptions?: { Override: boolean };
-        ContentSecurityPolicy?: { ContentSecurityPolicy: string; Override: boolean };
-      };
-      CustomHeadersConfig?: { Items: Array<{ Header: string; Value: string }> };
-      CorsConfig?: { AccessControlAllowOrigins: { Items: string[] } };
-    };
+    const config = z
+      .looseObject({
+        SecurityHeadersConfig: z
+          .looseObject({
+            ContentTypeOptions: z.looseObject({ Override: z.boolean() }).optional(),
+            ContentSecurityPolicy: z
+              .looseObject({ ContentSecurityPolicy: z.string(), Override: z.boolean() })
+              .optional(),
+          })
+          .optional(),
+        CustomHeadersConfig: z
+          .looseObject({ Items: z.array(z.looseObject({ Header: z.string(), Value: z.string() })) })
+          .optional(),
+        CorsConfig: z
+          .looseObject({ AccessControlAllowOrigins: z.looseObject({ Items: z.array(z.string()) }) })
+          .optional(),
+      })
+      .parse(media?.Properties.ResponseHeadersPolicyConfig);
     expect(config.SecurityHeadersConfig?.ContentTypeOptions?.Override).toBe(true);
     // In `SecurityHeadersConfig`, never `CustomHeadersConfig`: CloudFront
     // rejects the whole policy if a security header is set as a custom one,
@@ -330,8 +379,11 @@ describe("media distribution", () => {
         JSON.stringify(resource).includes("DiveDay media"),
       );
       expect(media).toBeDefined();
-      return (media as { Properties: { DistributionConfig: Record<string, unknown> } }).Properties
-        .DistributionConfig;
+      return z
+        .looseObject({
+          Properties: z.looseObject({ DistributionConfig: z.record(z.string(), z.unknown()) }),
+        })
+        .parse(media).Properties.DistributionConfig;
     }
 
     it("serves the alias, on a certificate that must already exist in us-east-1", () => {
@@ -445,14 +497,18 @@ describe("media distribution", () => {
       expect(bucketLogicalId).toBeDefined();
       const policies = Object.values(off.findResources("AWS::S3::BucketPolicy")).filter(
         (resource) =>
-          JSON.stringify((resource.Properties as { Bucket: unknown }).Bucket).includes(
-            String(bucketLogicalId),
-          ),
+          JSON.stringify(
+            z.looseObject({ Bucket: z.unknown().optional() }).parse(resource.Properties).Bucket,
+          ).includes(String(bucketLogicalId)),
       );
       for (const policy of policies) {
-        const statements = (
-          policy.Properties as { PolicyDocument: { Statement: Array<Record<string, unknown>> } }
-        ).PolicyDocument.Statement;
+        const statements = z
+          .looseObject({
+            PolicyDocument: z.looseObject({
+              Statement: z.array(z.record(z.string(), z.unknown())),
+            }),
+          })
+          .parse(policy.Properties).PolicyDocument.Statement;
         // With no distribution there is no reader to grant: the only statements
         // left are the SSL-enforcing denies.
         expect(statements.filter((statement) => statement.Effect === "Allow")).toEqual([]);
@@ -486,11 +542,6 @@ describe("media distribution", () => {
  * receipt in the bucket.
  */
 describe("the media uploader credential", () => {
-  type Statement = { Sid?: string; Action: string | string[]; Resource: unknown };
-  type Policy = {
-    Properties?: { PolicyDocument?: { Statement?: Statement[] }; Users?: unknown[] };
-  };
-
   /**
    * **The media uploader's own statements, and nobody else's.**
    *
@@ -501,15 +552,17 @@ describe("the media uploader credential", () => {
    * widening these cases exist to catch. So the policy is resolved by the user
    * it is attached to, and the assertion is over *every* read it grants.
    */
-  function uploaderStatements(): Statement[] {
+  function uploaderStatements(): z.output<typeof grant>[] {
     const t = template();
     const user = Object.keys(t.findResources("AWS::IAM::User")).find((id) =>
       id.startsWith("MediaUploaderUser"),
     );
     expect(user, "MediaUploaderUser is not in the stack").toBeDefined();
-    const policies = Object.values(t.findResources("AWS::IAM::Policy")) as Policy[];
+    const policies = z
+      .array(attachedPolicy)
+      .parse(Object.values(t.findResources("AWS::IAM::Policy")));
     const mine = policies.filter((policy) =>
-      JSON.stringify(policy.Properties?.Users ?? []).includes(user as string),
+      JSON.stringify(policy.Properties?.Users ?? []).includes(text(user)),
     );
     expect(mine.length, "no policy is attached to MediaUploaderUser").toBeGreaterThan(0);
     return mine.flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? []);
@@ -571,29 +624,29 @@ describe("the media uploader credential", () => {
  * listed seven of the nine, which is the mistake this reads a file to avoid.
  */
 describe("the media uploader's write grant", () => {
-  type Statement = { Sid?: string; Action: string | string[]; Resource: unknown };
-
-  function writeStatement(): Statement {
+  function writeStatement(): z.output<typeof grant> {
     const t = template();
     const user = Object.keys(t.findResources("AWS::IAM::User")).find((id) =>
       id.startsWith("MediaUploaderUser"),
     );
-    const policies = Object.values(t.findResources("AWS::IAM::Policy")) as {
-      Properties?: { PolicyDocument?: { Statement?: Statement[] }; Users?: unknown[] };
-    }[];
+    const policies = z
+      .array(attachedPolicy)
+      .parse(Object.values(t.findResources("AWS::IAM::Policy")));
     const statements = policies
-      .filter((policy) => JSON.stringify(policy.Properties?.Users ?? []).includes(user as string))
+      .filter((policy) => JSON.stringify(policy.Properties?.Users ?? []).includes(text(user)))
       .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? []);
     const write = statements.find((statement) =>
       [statement.Action].flat().includes("s3:DeleteObject"),
     );
     expect(write, "no DeleteObject statement on MediaUploaderUser").toBeDefined();
-    return write as Statement;
+    return grant.parse(write);
   }
 
   /** The literal tail of a CloudFormation `Fn::Join` around the bucket ARN. */
   function grantedKeyPattern(resource: unknown): string {
-    const join = (resource as { "Fn::Join"?: [string, unknown[]] })?.["Fn::Join"];
+    const join = z
+      .looseObject({ "Fn::Join": z.tuple([z.string(), z.array(z.unknown())]).optional() })
+      .parse(resource)?.["Fn::Join"];
     const tail = (join?.[1] ?? [])
       .filter((part): part is string => typeof part === "string")
       .join("");
@@ -627,11 +680,15 @@ describe("the media uploader's write grant", () => {
 describe("media version recovery", () => {
   it("lists versions only under managed prefixes", () => {
     const policies = Object.values(template().findResources("AWS::IAM::Policy"));
-    const statements = policies.flatMap((policy) => policy.Properties.PolicyDocument.Statement) as {
-      Sid?: string;
-      Action: string | string[];
-      Condition?: unknown;
-    }[];
+    const statements = z
+      .array(
+        z.looseObject({
+          Sid: z.string().optional(),
+          Action: z.union([z.string(), z.array(z.string())]),
+          Condition: z.unknown().optional(),
+        }),
+      )
+      .parse(policies.flatMap((policy) => policy.Properties.PolicyDocument.Statement));
     const list = statements.find((statement) => statement.Sid === "ListMediaVersionsOnly");
     expect(list?.Action).toBe("s3:ListBucketVersions");
     expect(list?.Condition).toEqual({

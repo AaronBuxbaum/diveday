@@ -240,7 +240,7 @@ export async function holdRescheduleNotice(
     }
     const merged = toldStartsAt
       ? mergeRescheduleHolds(
-          pending.map((held) => held.payload),
+          pending.map((heldSend) => heldSend.payload),
           {
             kind: "trip_rescheduled",
             tripId: input.tripId,
@@ -260,7 +260,7 @@ export async function holdRescheduleNotice(
           heldQueuedOfKind(input.shopId, "trip_rescheduled"),
           inArray(
             notificationSendQueue.id,
-            pending.map((held) => held.id),
+            pending.map((heldSend) => heldSend.id),
           ),
         ),
       );

@@ -4,6 +4,7 @@ import {
   canonicalRollCallEvidenceId,
   clientRollCallEvidenceId,
 } from "@/lib/boarding/roll-call-causality";
+import { text } from "./narrow";
 
 /** Explicit fixture authorship for one identified saved statement, never legacy defaults.
  * Preserve client/server identities and existing unambiguous context when supplied.
@@ -24,11 +25,13 @@ export function identifySavedRollCall(
     throw new Error("expected a declared original saved statement");
   // Some explicit fixture statements retain the original identity even when
   // older snapshot allow-lists did not declare these optional metadata fields.
-  const mark = row.rollCall as typeof row.rollCall & { clientEventId?: string; eventId?: string };
-  const knownId = mark.clientEventId
-    ? clientRollCallEvidenceId(mark.clientEventId)
-    : mark.eventId
-      ? canonicalRollCallEvidenceId({ id: mark.eventId })
+  const mark = row.rollCall;
+  const clientEventId = "clientEventId" in mark && mark.clientEventId;
+  const eventId = "eventId" in mark && mark.eventId;
+  const knownId = clientEventId
+    ? clientRollCallEvidenceId(text(clientEventId))
+    : eventId
+      ? canonicalRollCallEvidenceId({ id: text(eventId) })
       : undefined;
   if (row.rollCallContext) {
     const context = row.rollCallContext;

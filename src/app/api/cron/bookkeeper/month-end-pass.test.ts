@@ -11,6 +11,7 @@ import {
 } from "@/features/money/bookkeeper/store";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { messageFor } from "@/lib/messages/notifications/render";
+import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";
@@ -18,7 +19,7 @@ import { sendDueMonthEndEmails } from "./month-end-pass";
 // The window between the claim and the send is the files being built, so a
 // test reaches into it there: the real builder runs, then the hook does what an
 // owner or the bookkeeper does in those seconds.
-const afterFilesBuilt = vi.hoisted(() => ({ run: null as null | (() => Promise<void>) }));
+const afterFilesBuilt = vi.hoisted((): { run: null | (() => Promise<void>) } => ({ run: null }));
 vi.mock("../../../shop/[shopSlug]/reports/download/month-end-files", async (importOriginal) => {
   const actual =
     await importOriginal<
@@ -123,7 +124,7 @@ describe("sendDueMonthEndEmails", () => {
     const notices = ofKind(sent, "bookkeeper_notice");
     expect(notices.length).toBeGreaterThan(0);
     expect(notices[0]).toMatchObject({ event: "sent", email: BOOKS, month: "2026-10" });
-    expect(messageFor(notices[0] as Notification).text).toContain(
+    expect(messageFor(mustExist(notices[0], "the bookkeeper's notice")).text).toContain(
       "Month-end files for October 2026 sent to books@example.com.",
     );
 
@@ -205,10 +206,10 @@ describe("sendDueMonthEndEmails", () => {
     const { db } = await shopWithBookkeeper();
     const first = capturing();
     await sendDueMonthEndEmails(db, { now: SECOND, provider: first.provider, origin: ORIGIN });
-    const linkOf = (email: Notification | undefined) =>
-      (email as Extract<Notification, { kind: "bookkeeper_month_end" }>).stopUrl.split(
-        "/unsubscribe/",
-      )[1] ?? "";
+    const linkOf = (email: Notification | undefined) => {
+      if (email?.kind !== "bookkeeper_month_end") throw new Error("expected the month-end mail");
+      return email.stopUrl.split("/unsubscribe/")[1] ?? "";
+    };
     const october = linkOf(ofKind(first.sent, "bookkeeper_month_end")[0]);
 
     const attempted: Notification[] = [];

@@ -6,16 +6,15 @@ import type { SiteHistory } from "./rules";
 const NOW = new Date("2026-10-15T16:00:00Z");
 const ZONE = "America/New_York";
 
-const last = (overrides: Partial<SiteHistory> = {}): SiteHistory =>
-  ({
-    kind: "dived",
-    divedAt: new Date("2026-10-12T14:00:00Z"),
-    recordedByName: "Sal Moretti",
-    visibility: "40 ft",
-    current: "light, to the north",
-    actualSiteName: "Molasses",
-    ...overrides,
-  }) as SiteHistory;
+const last = (overrides: Partial<SiteHistory> = {}): SiteHistory => ({
+  kind: "dived",
+  divedAt: new Date("2026-10-12T14:00:00Z"),
+  recordedByName: "Sal Moretti",
+  visibility: "40 ft",
+  current: "light, to the north",
+  actualSiteName: "Molasses",
+  ...overrides,
+});
 
 const say = (history: SiteHistory, locale = "en-US") =>
   siteHistoryText(staffTranslator(locale), {

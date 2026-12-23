@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { capturedTotalCents, heldForSeatByCheckout, seatAsks } from "@/db/money/checkout-shares";
+import {
+  capturedTotalCents,
+  heldForSeatByCheckout,
+  seatAsks,
+  shareNotReturnedToSeat,
+  sharesNotReturnedToSeats,
+} from "@/db/money/checkout-shares";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import {
   checkoutContextFor,
@@ -51,6 +57,19 @@ describe("what a checkout still holds for a seat", () => {
     await refunded(checkout.totalCents);
     expect(await held()).toBe(0);
   });
+});
+
+it("has the seat's share left to give back, and nothing for a seat it never served", async () => {
+  const pairs = [seat, crypto.randomUUID()].map((bookingId) => ({
+    bookingId,
+    checkoutId: checkout.id,
+  }));
+  expect(await sharesNotReturnedToSeats(ctx.db, ctx.shop.id, pairs)).toEqual([REEF_PRICE_CENTS, 0]);
+  expect(
+    await Promise.all(
+      pairs.map((pair) => shareNotReturnedToSeat(ctx.db, { shopId: ctx.shop.id, ...pair })),
+    ),
+  ).toEqual([REEF_PRICE_CENTS, 0]);
 });
 
 it("asks nothing for a seat whose fare was free, and the party price where none was kept", () => {

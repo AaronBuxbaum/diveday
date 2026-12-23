@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
+import { instance } from "@/test/narrow";
 import {
   continuityPromise,
   earlyAccessPrice,
@@ -348,7 +349,7 @@ describe("the builder's notes say we", () => {
       );
       expect(step.length).toBeGreaterThan(0);
       for (const [key, value] of step) {
-        expect(value, `${locale} ${key}`).not.toMatch(bulk[locale] as RegExp);
+        expect(value, `${locale} ${key}`).not.toMatch(instance(bulk[locale], RegExp));
       }
     }
   });

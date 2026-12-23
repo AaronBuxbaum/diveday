@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { diverBlockerText } from "./DiverFacts";
 import { DiverRowPanel } from "./DiverRowPanel";
 import {
@@ -10,7 +12,7 @@ import {
   notBackAt,
   renderOnDeck,
   t,
-} from "./diver-roll-call-test-fixtures";
+} from "./diver-roll-call.test-support";
 import { diverRowState } from "./diver-row-state";
 import type { MissingReportAction } from "./MissingReportButton";
 
@@ -193,7 +195,7 @@ describe("the person sheet notes whether a diver went in on the dive just counte
     return form instanceof FormData ? Object.fromEntries(form) : null;
   };
   const answer = (label: "manifest.participation.dived" | "manifest.participation.satOut") =>
-    within(group() as HTMLElement).getByRole("button", { name: t(label) });
+    within(instance(group(), HTMLElement)).getByRole("button", { name: t(label) });
 
   it("starts unknown, and one tap says sat out", async () => {
     const seat = diver({ bookingId: "b-1" });

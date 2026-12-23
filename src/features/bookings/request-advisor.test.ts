@@ -26,12 +26,9 @@ describe("transparent request advisor", () => {
         withHulls([]),
       ),
     ).toMatchObject({
-      requestCount: 1,
       estimatedDivers: 1,
       suggestedCapacity: DEFAULT_DEPARTURE_CAPACITY,
-      suggestedDepartureCount: 1,
       suggestedDivemasters: 1,
-      experienceMix: { certified: 1 },
     });
   });
 
@@ -45,8 +42,6 @@ describe("transparent request advisor", () => {
     );
     expect(advice.estimatedDivers).toBe(21);
     expect(advice.suggestedCapacity).toBe(24);
-    expect(advice.suggestedDepartureCount).toBe(2);
-    expect(advice.experienceMix).toEqual({ never: 1, tried: 1, certified: 0, lapsed: 0 });
   });
 
   it("suggests the smallest boat that fits passengers plus the recommended crew", () => {
@@ -66,7 +61,6 @@ describe("transparent request advisor", () => {
     expect(advice.suggestedBoat?.name).toBe("Monohull");
     expect(advice.suggestedCapacity).toBe(10);
     expect(advice.exceedsKnownBoats).toBe(false);
-    expect(advice.suggestedDepartureCount).toBe(1);
   });
 
   it("flags when passengers plus recommended crew exceed every known boat", () => {
@@ -81,7 +75,6 @@ describe("transparent request advisor", () => {
     expect(advice.estimatedDivers).toBe(15);
     expect(advice.suggestedBoat).toBeNull();
     expect(advice.exceedsKnownBoats).toBe(true);
-    expect(advice.suggestedDepartureCount).toBe(2);
   });
 
   it("sizes a boatless day by the people who asked, not by a phantom seat count", () => {
@@ -97,7 +90,6 @@ describe("transparent request advisor", () => {
     );
     expect(advice.estimatedDivers).toBe(11);
     expect(advice.suggestedCapacity).toBe(11);
-    expect(advice.suggestedDepartureCount).toBe(1);
     expect(advice.suggestedDivemasters).toBe(2);
     // The two facts that would be nonsense on a beach.
     expect(advice.suggestedBoat).toBeNull();
@@ -136,15 +128,11 @@ describe("transparent request advisor", () => {
 
   it("can be replaced by an injected strategy", () => {
     const advice = adviseRequests([], noHulls(), () => ({
-      requestCount: 0,
       estimatedDivers: 0,
       suggestedCapacity: 6,
-      suggestedDepartureCount: 1,
       suggestedDivemasters: 1,
-      experienceMix: { never: 0, tried: 0, certified: 0, lapsed: 0 },
       suggestedBoat: null,
       exceedsKnownBoats: false,
-      strategy: "transparent-headcount-v1",
     }));
     expect(advice.suggestedCapacity).toBe(6);
   });

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("./features/public-site/public-route-existence", () => ({
   rememberedPublicRouteLookup: async () => ({ exists: true, shopExists: true, hidden: false }),
 }));
-const cookie = vi.hoisted(() => ({ roles: null as string[] | null }));
+const cookie = vi.hoisted((): { roles: string[] | null } => ({ roles: null }));
 vi.mock("better-auth/cookies", () => ({
   getSessionCookie: () => (cookie.roles ? "mock-session-token" : null),
   getCookieCache: async () =>

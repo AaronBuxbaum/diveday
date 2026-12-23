@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 
 test.use({
@@ -10,9 +11,7 @@ test("boarding evidence stays with its heading and every sheet identifies the de
   page,
   privateShop,
 }, info) => {
-  const { operationalTrust } = privateShop.values as {
-    operationalTrust: { tripId: string };
-  };
+  const operationalTrust = factValue(privateShop.values, "operationalTrust");
   await page.goto(`/shop/${privateShop.slug}/trips/${operationalTrust.tripId}/log/print`);
   await expect(
     page.getByText("Certification evidence read between", { exact: false }).first(),

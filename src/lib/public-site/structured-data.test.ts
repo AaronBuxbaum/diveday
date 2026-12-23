@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_REVIEW_AGGREGATE } from "@/lib/after-the-dive/reviews";
+import { record } from "@/test/narrow";
 import {
   absoluteUrl,
   type CourseForStructuredData,
@@ -7,6 +8,7 @@ import {
   type DiveSiteForStructuredData,
   diveSitePageJsonLd,
   type JsonLdObject,
+  type JsonLdValue,
   pruneJsonLd,
   type ReviewForStructuredData,
   reviewsJsonLd,
@@ -71,9 +73,22 @@ const review: ReviewForStructuredData = {
 };
 
 /** Reach into a graph the way a consumer would, without fighting the index type. */
+function listItems(graph: JsonLdObject): JsonLdObject[] {
+  const { itemListElement } = graph;
+  if (!Array.isArray(itemListElement)) throw new Error("expected a list of items");
+  return itemListElement.map((item) => {
+    if (!isJsonLdObject(item)) throw new Error("expected each item to be an object");
+    return item;
+  });
+}
+
+function isJsonLdObject(value: JsonLdValue): value is JsonLdObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function at(graph: JsonLdObject, path: string): unknown {
   return path.split(".").reduce<unknown>((value, key) => {
-    if (value && typeof value === "object") return (value as Record<string, unknown>)[key];
+    if (value && typeof value === "object") return record(value)[key];
     return undefined;
   }, graph);
 }
@@ -378,7 +393,7 @@ describe("scheduleJsonLd", () => {
     });
     expect(graph["@type"]).toBe("ItemList");
     expect(graph.numberOfItems).toBe(2);
-    const items = graph.itemListElement as JsonLdObject[];
+    const items = listItems(graph);
     expect(items.map((item) => item.position)).toEqual([1, 2]);
     expect(at(items[1], "item.url")).toBe("https://diveday.example/s/blue-mantis/trips/trip-2");
   });
@@ -428,14 +443,16 @@ describe("scheduleJsonLd", () => {
     ).toBeUndefined();
     expect(scheduleJsonLd({ shop, trips: [trip], origin: ORIGIN }).subjectOf).toBeUndefined();
     // And the feed never rides inside a departure's own organizer node.
-    const items = scheduleJsonLd({
-      shop,
-      trips: [trip],
-      origin: ORIGIN,
-      aggregate: null,
-      reviews: [],
-      availabilityUrl: feed.url,
-    }).itemListElement as JsonLdObject[];
+    const items = listItems(
+      scheduleJsonLd({
+        shop,
+        trips: [trip],
+        origin: ORIGIN,
+        aggregate: null,
+        reviews: [],
+        availabilityUrl: feed.url,
+      }),
+    );
     expect(at(items[0], "item.organizer.subjectOf")).toBeUndefined();
   });
 
@@ -505,7 +522,7 @@ describe("scheduleJsonLd", () => {
       aggregate: null,
       reviews: [review],
     });
-    const items = graph.itemListElement as JsonLdObject[];
+    const items = listItems(graph);
     expect(at(items[0], "item.organizer.review")).toBeUndefined();
   });
 });
@@ -601,21 +618,23 @@ describe("diveSitePageJsonLd", () => {
   });
 
   it("claims nothing about a site the shop has only named", () => {
-    const graph = pruneJsonLd(
-      diveSitePageJsonLd(
-        shop,
-        {
-          slug: "quiet-mooring",
-          name: "Quiet Mooring",
-          description: null,
-          locationName: null,
-          forecastLatitude: null,
-          forecastLongitude: null,
-          imageUrls: [],
-        },
-        ORIGIN,
+    const graph = record(
+      pruneJsonLd(
+        diveSitePageJsonLd(
+          shop,
+          {
+            slug: "quiet-mooring",
+            name: "Quiet Mooring",
+            description: null,
+            locationName: null,
+            forecastLatitude: null,
+            forecastLongitude: null,
+            imageUrls: [],
+          },
+          ORIGIN,
+        ),
       ),
-    ) as JsonLdObject;
+    );
     expect(Object.keys(graph).sort()).toEqual(["@context", "@type", "name", "url"]);
   });
 

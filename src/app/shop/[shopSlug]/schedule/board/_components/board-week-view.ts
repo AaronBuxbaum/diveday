@@ -304,7 +304,7 @@ export function boardWeekView({
             { yardWindows, boatMap, locale, st },
             iso,
             weekRows.days[iso] ?? [],
-            weekRows.held ?? [],
+            weekRows.held,
           ),
         ]
           .filter((line): line is string => line !== null)
@@ -344,7 +344,6 @@ export function boardWeekView({
         crewAway: crewAwayLine(crewByTrip.get(span.tripId), st, locale),
         ref: `${span.title}, ${formatCalendarDateRange(span.firstDay, span.lastDay, locale)}`,
         startColumn: first + 1,
-        columnSpan: last - first + 1,
       },
     ];
   });

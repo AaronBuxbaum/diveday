@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { z } from "zod";
 import { listDiverMergeCandidates } from "@/db/people/diver-merge";
 import { peopleWithRemoved } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
@@ -25,8 +26,9 @@ it("creates eight ranked duplicate candidates only when the fact is named", asyn
   ).toHaveLength(0);
 
   const seeded = await applyFacts(["mergeCandidates"], context);
-  const made = seeded.mergeCandidates as { sourceId: string; candidateIds: string[] } | undefined;
-  if (!made) throw new Error("merge candidates were not made");
+  const made = z
+    .object({ sourceId: z.string(), candidateIds: z.array(z.string()) })
+    .parse(seeded.mergeCandidates);
   const { sourceId } = made;
   const candidates = await listDiverMergeCandidates(db, shop.id, sourceId);
   expect(candidates.map((candidate) => candidate.fullName)).toEqual(

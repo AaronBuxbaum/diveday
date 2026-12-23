@@ -80,7 +80,7 @@ export async function createTripLens(
   const existing = await listTripLenses(db, shopId);
   const slug = lensSlugFrom(
     name,
-    existing.map((lens) => lens.slug),
+    existing.map((sibling) => sibling.slug),
   );
   const [lens] = await db.insert(tripLenses).values({ shopId, name, slug }).returning();
   return lens ?? null;

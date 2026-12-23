@@ -167,15 +167,11 @@ describe("Sentry on the server", () => {
       },
     ] as const;
     const off = await instrumentationWith(null);
-    await off.module.onRequestError(
-      ...(args as unknown as Parameters<typeof off.module.onRequestError>),
-    );
+    await off.module.onRequestError(...args);
     expect(off.fake.captureRequestError).not.toHaveBeenCalled();
 
     const on = await instrumentationWith("https://key@sentry.example.invalid/1");
-    await on.module.onRequestError(
-      ...(args as unknown as Parameters<typeof on.module.onRequestError>),
-    );
+    await on.module.onRequestError(...args);
     expect(on.fake.captureRequestError).toHaveBeenCalledTimes(1);
   });
 });

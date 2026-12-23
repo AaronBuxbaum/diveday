@@ -1,3 +1,5 @@
+import { factValue } from "./fact-values";
+import { eveningAnswer } from "./wire-shapes";
 /** Visual captures: the staff day: Today, the desk, the counter, the evening and the staffing week. */
 
 import { clearCourseForms } from "./course-form-only";
@@ -230,7 +232,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "runningLate"]);
-        expect(seeded as { runningLate?: unknown }).toHaveProperty("runningLate");
+        expect(seeded).toHaveProperty("runningLate");
         await page.goto("/shop/blue-mantis?q=Priya%20Sharma");
         await page
           .getByText(/^Running late, said /)
@@ -251,8 +253,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "runningLate"]);
-        const { runningLate } = seeded as { runningLate?: { tripId: string } };
-        if (!runningLate) throw new Error("the fact found no seat to say it on");
+        const runningLate = factValue(seeded, "runningLate");
         const confirmed = liveRosterConfirmation(page);
         await page.goto(`/shop/blue-mantis/trips/${runningLate.tripId}/manifest`);
         await manifestRow(page, "Priya Sharma");
@@ -406,7 +407,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "crewClashSailed"]);
-        expect((seeded as { crewClashSailed?: unknown }).crewClashSailed).toBeTruthy();
+        expect(seeded.crewClashSailed).toBeTruthy();
         await page.goto("/shop/blue-mantis");
         // The destination's own words, not a timing guess.
         await page.getByText("Left with a crew clash").first().waitFor();
@@ -452,10 +453,7 @@ for (const scheme of ["light", "dark"] as const) {
         page,
       }) => {
         const seeded = await seedFacts(page.request, ["troublePanels", "uncountedSeat"]);
-        const { uncountedSeat } = seeded as {
-          uncountedSeat?: { tripId: string; personName: string };
-        };
-        if (!uncountedSeat) throw new Error("the fact left no seat uncounted");
+        const uncountedSeat = factValue(seeded, "uncountedSeat");
         await page.goto(counterPath("blue-mantis", uncountedSeat.tripId));
         await page.getByRole("heading", { level: 1, name: SAILED_TRIP }).waitFor();
         await page.getByRole("heading", { name: /^Sailed · \d+$/ }).waitFor();
@@ -503,10 +501,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "blockedMinor"]);
-        const { blockedMinor } = seeded as {
-          blockedMinor?: { bookingId: string; tripId: string };
-        };
-        if (!blockedMinor) throw new Error("the fact found no seat for the demo's minor");
+        const blockedMinor = factValue(seeded, "blockedMinor");
 
         await page.goto(counterPath("blue-mantis", blockedMinor.tripId));
         const row = await rosterRow(page, "Lena Fischer");
@@ -555,10 +550,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "identityHeld"]);
-        const { identityHeld } = seeded as {
-          identityHeld?: { diver: string; tripId: string };
-        };
-        if (!identityHeld) throw new Error("the fact could not hold a seat");
+        const identityHeld = factValue(seeded, "identityHeld");
 
         await page.goto(counterPath("blue-mantis", identityHeld.tripId));
         const row = await rosterRow(page, identityHeld.diver);
@@ -712,7 +704,7 @@ for (const scheme of ["light", "dark"] as const) {
       test(`a counted overdue boat still reads out (${scheme})`, async ({ page, request }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
         const { evening } = await seedFacts(request, [{ name: "evening", heads: "closed" }]);
-        const id = (evening as { departures: { id: string }[] }).departures[0]?.id;
+        const id = eveningAnswer.parse(evening).departures[0]?.id;
         if (!id) throw new Error("the evening fixture moved no departures");
         await page.goto(`/shop/blue-mantis/trips/${id}/manifest`);
         await offlineCopySaved(page);
@@ -784,10 +776,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "crewClash"]);
-        const { crewClash } = seeded as {
-          crewClash?: { tripId: string; otherTitle: string; date: string };
-        };
-        if (!crewClash) throw new Error("the fact found no two departures to clash");
+        const crewClash = factValue(seeded, "crewClash");
 
         // `?week=` snaps any date to its Monday.
         await page.goto(`/shop/blue-mantis/staffing?week=${crewClash.date}`);

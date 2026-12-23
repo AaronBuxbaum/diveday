@@ -1,10 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+import { record, text } from "@/test/narrow";
 import { awsAddressLookupProvider } from "./address-lookup-aws";
 
 const config = { region: "us-east-1", accessKeyId: "AKIA_EXAMPLE", secretAccessKey: "secret" };
 
 function clientReturning(response: unknown) {
   return { send: vi.fn().mockResolvedValue(response) };
+}
+
+function sentInput(client: ReturnType<typeof clientReturning>): Record<string, unknown> {
+  return record(record(client.send.mock.calls[0]?.[0]).input);
 }
 
 const CORE_ADDRESS = {
@@ -95,7 +100,7 @@ describe("Amazon Location address suggestions", () => {
   it("sends no request parameter outside the range AWS documents for it", async () => {
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef Dive Center");
-    const input = (client.send.mock.calls[0][0] as { input: Record<string, unknown> }).input;
+    const input = sentInput(client);
 
     // MaxResults: "Valid Range: Minimum value of 1. Maximum value of 100."
     expect(input.MaxResults).toBeGreaterThanOrEqual(1);
@@ -104,8 +109,10 @@ describe("Amazon Location address suggestions", () => {
     expect(String(input.QueryText).length).toBeGreaterThanOrEqual(1);
     expect(String(input.QueryText).length).toBeLessThanOrEqual(200);
     // AdditionalFeatures: "Minimum number of 1 item. Maximum number of 5 items."
-    expect((input.AdditionalFeatures as string[]).length).toBeGreaterThanOrEqual(1);
-    expect((input.AdditionalFeatures as string[]).length).toBeLessThanOrEqual(5);
+    const features = input.AdditionalFeatures;
+    if (!Array.isArray(features)) throw new Error("expected a list of features");
+    expect(features.length).toBeGreaterThanOrEqual(1);
+    expect(features.length).toBeLessThanOrEqual(5);
     // MaxQueryRefinements is 1..10, and this adapter never reads `QueryRefinements`, so it sends none.
     expect(input.MaxQueryRefinements).toBeUndefined();
   });
@@ -119,7 +126,7 @@ describe("Amazon Location address suggestions", () => {
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef", {
       bias: { longitude: -80.4, latitude: 25.0117 },
     });
-    const input = (client.send.mock.calls[0][0] as { input: Record<string, unknown> }).input;
+    const input = sentInput(client);
     // `[lng, lat]`, in that order — the reverse is a valid pair of numbers and
     // a different hemisphere.
     expect(input.BiasPosition).toEqual([-80.4, 25.0117]);
@@ -130,7 +137,7 @@ describe("Amazon Location address suggestions", () => {
   it("searches the whole globe rather than nowhere when it has no anchor", async () => {
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef");
-    const input = (client.send.mock.calls[0][0] as { input: Record<string, unknown> }).input;
+    const input = sentInput(client);
     expect(input.BiasPosition).toBeUndefined();
     expect(input.Filter).toEqual({ BoundingBox: [-180, -90, 180, 90] });
   });
@@ -139,12 +146,11 @@ describe("Amazon Location address suggestions", () => {
     for (const bias of [null, { longitude: -80.4, latitude: 25.0117 }]) {
       const client = clientReturning({ ResultItems: [] });
       await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef", { bias });
-      const input = (client.send.mock.calls[0][0] as { input: Record<string, unknown> }).input;
-      const anchors = [
-        input.BiasPosition,
-        (input.Filter as { BoundingBox?: unknown })?.BoundingBox,
-        (input.Filter as { Circle?: unknown })?.Circle,
-      ].filter((anchor) => anchor !== undefined);
+      const input = sentInput(client);
+      const filter = record(input.Filter ?? {});
+      const anchors = [input.BiasPosition, filter.BoundingBox, filter.Circle].filter(
+        (anchor) => anchor !== undefined,
+      );
       expect(anchors).toHaveLength(1);
     }
   });
@@ -155,7 +161,7 @@ describe("Amazon Location address suggestions", () => {
     await awsAddressLookupProvider(config, { client }).suggest("Barefoot Dive Center", {
       bias: { longitude: -80.4, latitude: 25.0117 },
     });
-    const input = (client.send.mock.calls[0][0] as { input: Record<string, unknown> }).input;
+    const input = sentInput(client);
     expect(input.BiasPosition).toEqual([-80.4, 25.0117]);
     expect(input.Filter).toBeUndefined();
   });
@@ -271,7 +277,7 @@ describe("Amazon Location address suggestions", () => {
     const client = { send: vi.fn().mockRejectedValue(invalid) };
     await awsAddressLookupProvider(config, { client }).suggest("Rainbow Reef");
 
-    const line = warn.mock.calls.at(-1)?.[0] as string;
+    const line = text(warn.mock.calls.at(-1)?.[0]);
     expect(line).toContain("FieldValidationFailed");
     expect(line).toContain("MaxQueryRefinements");
     warn.mockRestore();
@@ -290,7 +296,7 @@ describe("Amazon Location address suggestions", () => {
     const client = { send: vi.fn().mockRejectedValue(invalid) };
     await awsAddressLookupProvider(config, { client }).suggest("102 Ocean Drive");
 
-    const line = warn.mock.calls.at(-1)?.[0] as string;
+    const line = text(warn.mock.calls.at(-1)?.[0]);
     expect(line).toContain("QueryText");
     expect(line).not.toContain("Ocean");
     warn.mockRestore();
@@ -307,7 +313,7 @@ describe("Amazon Location address suggestions", () => {
     const client = { send: vi.fn().mockRejectedValue(echoing) };
     await awsAddressLookupProvider(config, { client }).suggest("102 Ocean Drive");
 
-    const line = warn.mock.calls.at(-1)?.[0] as string;
+    const line = text(warn.mock.calls.at(-1)?.[0]);
     expect(line).toContain('"event":"address_lookup.failed"');
     expect(line).toContain('"reason":"rejected"');
     expect(line).not.toContain("Ocean");
@@ -317,17 +323,17 @@ describe("Amazon Location address suggestions", () => {
   it("asks for a pickable list, not a catalog, and sends the trimmed query", async () => {
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("  102 Ocean  ");
-    const command = client.send.mock.calls[0][0] as { input: Record<string, unknown> };
-    expect(command.input.QueryText).toBe("102 Ocean");
-    expect(command.input.MaxResults).toBe(5);
+    const input = sentInput(client);
+    expect(input.QueryText).toBe("102 Ocean");
+    expect(input.MaxResults).toBe(5);
   });
 
   it("asks for the structured address breakdown, which the API withholds by default", async () => {
     // `Address` holds only a `Label` unless `AdditionalFeatures: ["Core"]` is asked for.
     const client = clientReturning({ ResultItems: [] });
     await awsAddressLookupProvider(config, { client }).suggest("102 Ocean");
-    const command = client.send.mock.calls[0][0] as { input: Record<string, unknown> };
-    expect(command.input.AdditionalFeatures).toEqual(["Core"]);
+    const input = sentInput(client);
+    expect(input.AdditionalFeatures).toEqual(["Core"]);
   });
 
   it("drops a label-only result rather than offering one that wipes the address", async () => {

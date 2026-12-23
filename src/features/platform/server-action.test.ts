@@ -12,7 +12,10 @@ import { SENTINEL_DB } from "@/test/sentinel-db";
 import { redirectedTo } from "@/test/staff-session";
 
 const mocks = vi.hoisted(() => ({
-  shopByIdCached: vi.fn(async () => ({ id: "shop-1", timezone: "Pacific/Guam" }) as unknown),
+  shopByIdCached: vi.fn<() => Promise<{ id: string; timezone: string } | null>>(async () => ({
+    id: "shop-1",
+    timezone: "Pacific/Guam",
+  })),
 }));
 
 vi.mock("@/db/shop-setup/shops", () => ({ shopByIdCached: mocks.shopByIdCached }));
@@ -420,7 +423,7 @@ describe("actionContext", () => {
 
 describe("reasonNotice", () => {
   it("lands a domain reason in its kebab spelling", () => {
-    const reason = "already_checked_out" as "already_checked_out" | "not_found";
+    const reason: "already_checked_out" | "not_found" = "already_checked_out";
     expect(land("/x", reasonNotice(reason)).notice).toBe("already-checked-out");
   });
 });

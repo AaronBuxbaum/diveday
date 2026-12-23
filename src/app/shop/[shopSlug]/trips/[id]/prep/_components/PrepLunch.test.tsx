@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PrepLunch } from "./PrepLunch";
-import { everyPanelPrep, t, viewOf } from "./prep-test-fixtures";
+import { everyPanelPrep, t, viewOf } from "./prep.test-support";
 
 afterEach(cleanup);
 

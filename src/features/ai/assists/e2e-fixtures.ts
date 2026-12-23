@@ -78,6 +78,7 @@ function fixtureMessage(request: ClaudeRequest): ClaudeMessage {
     stop_sequence: null,
     stop_details: null,
     container: null,
+    diagnostics: null,
     usage: {
       input_tokens: 0,
       output_tokens: 0,
@@ -88,17 +89,19 @@ function fixtureMessage(request: ClaudeRequest): ClaudeMessage {
       output_tokens_details: null,
       server_tool_use: null,
       service_tier: null,
+      speed: null,
     },
-  } as ClaudeMessage;
+  };
 }
 
-const ARMED_KEY = Symbol.for("diveday.e2eClaudeFixtureShops");
+declare global {
+  var __divedayE2EClaudeFixtureShops: Set<string> | undefined;
+}
 
 /** One set per server process, whichever bundle layer asks. */
 function armedShops(): Set<string> {
-  const holder = globalThis as { [ARMED_KEY]?: Set<string> };
-  holder[ARMED_KEY] ??= new Set<string>();
-  return holder[ARMED_KEY];
+  globalThis.__divedayE2EClaudeFixtureShops ??= new Set<string>();
+  return globalThis.__divedayE2EClaudeFixtureShops;
 }
 
 /** True only inside the browser fleet's own server. */

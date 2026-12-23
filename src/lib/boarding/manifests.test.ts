@@ -208,7 +208,6 @@ describe("buildTripManifest", () => {
     expect(afterDive.summary.unaccountedFor).toBe(1);
     expect(afterDive.completeness).toMatchObject({
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: true,
       reason: "divers_not_back_aboard",
     });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement, WaiverRecord } from "@/db/schema";
 import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { aboardBlockerKind } from "./readiness/blockers";
 import { calculateReadiness } from "./readiness/calculate";
 import { READINESS_BLOCKERS } from "./readiness-blocker-codes";
@@ -20,15 +20,15 @@ const requirement = aTripRequirement({
   minimumCertificationLevel: "open_water",
   requiredSpecialties: [],
 });
-const noWaiverRequirement = { ...requirement, requiresWaiver: false } as TripRequirement;
+const noWaiverRequirement = aTripRequirement({ ...requirement, requiresWaiver: false });
 const card = aCertification({ level: "advanced_open_water", status: "verified" });
-const signed = {
+const signed = aWaiverRecord({
   status: "completed",
   integrityValid: true,
   integrityCheckedAt: new Date("2026-07-18T03:00:00.000Z"),
-} as WaiverRecord;
-const tampered = { ...signed, integrityValid: false } as WaiverRecord;
-const unsealed = { ...signed, integrityValid: null, integrityCheckedAt: null } as WaiverRecord;
+});
+const tampered = aWaiverRecord({ ...signed, integrityValid: false });
+const unsealed = aWaiverRecord({ ...signed, integrityValid: null, integrityCheckedAt: null });
 
 function codesFor(input: Partial<Parameters<typeof calculateReadiness>[0]>) {
   const result = calculateReadiness({
@@ -89,7 +89,11 @@ describe("a signed release whose seal failed", () => {
   });
 
   it("keeps a referral's hold beside it: both are true", () => {
-    const heldAndTampered = { ...tampered, status: "medical_review" } as WaiverRecord;
+    const heldAndTampered = aWaiverRecord({
+      ...tampered,
+      status: "medical_review",
+      medicalReviewRequired: true,
+    });
     expect(codesFor({ waiver: heldAndTampered }).codes).toEqual([
       "medical_review",
       "waiver_seal_failed",

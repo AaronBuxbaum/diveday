@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { text } from "../src/test/narrow";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { createTrip, daysFromNow, e2eNow, openAddAGuest, openTripFromBoard } from "./helpers";
 
@@ -67,7 +68,7 @@ async function chooseDeparture(call: Locator, title: string) {
   const option = select.locator("option").filter({ hasText: title });
   const value = await option.getAttribute("value");
   expect(value, `the call form offers no full departure named ${title}`).toBeTruthy();
-  await select.selectOption(value as string);
+  await select.selectOption(text(value));
 }
 
 test.describe("took a call", () => {

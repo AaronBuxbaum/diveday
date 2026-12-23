@@ -9,6 +9,7 @@ import { rollCallEventsBothSubjects } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { signInAsPerson } from "@/test/harness";
+import { text } from "@/test/narrow";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest } from "./manifests";
 
@@ -54,7 +55,7 @@ for (const role of ["diver", "crew"] as const) {
         await db
           .select()
           .from(rollCallEventsBothSubjects)
-          .where(eq(rollCallEventsBothSubjects.clientEventId, data.get("clientEventId") as string)),
+          .where(eq(rollCallEventsBothSubjects.clientEventId, text(data.get("clientEventId")))),
       ).toHaveLength(1);
     });
   }

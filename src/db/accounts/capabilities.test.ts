@@ -467,14 +467,16 @@ describe("capabilities_scope_by_purpose", () => {
     await expect(
       mintCapability(db, {
         purpose: "invite",
-        shopId: shop.id as never,
+        // @ts-expect-error a platform purpose carries no shop
+        shopId: shop.id,
         subjectId: ids.userAccountId,
       }),
     ).rejects.toThrow(/platform/);
     await expect(
       mintCapability(db, {
         purpose: "courtesy_email_unsubscribe",
-        shopId: null as never,
+        // @ts-expect-error a shop purpose must carry its shop
+        shopId: null,
         subjectId: ids.personId,
       }),
     ).rejects.toThrow(/shop/);

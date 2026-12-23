@@ -50,7 +50,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
         await signCourseForm(ctx.db, {
           shopId: ctx.shop.id,
           bookingId: ctx.seat.id,
-          formVersionId: ctx.form.versionId as string,
+          formVersionId: ctx.form.versionId,
           signerName: ctx.course.fullName,
           agreed: true,
         }),
@@ -69,7 +69,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
         await signCourseForm(ctx.db, {
           shopId: ctx.shop.id,
           bookingId: ctx.seat.id,
-          formVersionId: ctx.form.versionId as string,
+          formVersionId: ctx.form.versionId,
           signerName: ctx.course.fullName,
           agreed: true,
         }),
@@ -180,7 +180,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
           signCourseForm(ctx.db, {
             shopId: ctx.shop.id,
             bookingId: ctx.course.bookingId,
-            formVersionId: ctx.form.versionId as string,
+            formVersionId: ctx.form.versionId,
             signerName: ctx.course.fullName,
             agreed: true,
           }),
@@ -269,7 +269,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       signCourseForm(ctx.db, {
         shopId: ctx.shop.id,
         bookingId: ctx.seat.id,
-        formVersionId: ctx.form.versionId as string,
+        formVersionId: ctx.form.versionId,
         signerName: ctx.course.fullName,
         agreed: true,
       });
@@ -366,7 +366,7 @@ describe("training marks — the gates the build review closed (in-memory PGlite
       signCourseForm(ctx.db, {
         shopId: ctx.shop.id,
         bookingId,
-        formVersionId: ctx.form.versionId as string,
+        formVersionId: ctx.form.versionId,
         signerName: ctx.course.fullName,
         agreed: true,
       });

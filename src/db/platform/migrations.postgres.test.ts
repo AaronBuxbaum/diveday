@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 import { expect, it, onTestFinished } from "vitest";
+import { instance } from "@/test/narrow";
 import {
   applyMigrations,
   describePostgres,
@@ -73,46 +74,36 @@ function migrationFolders(dir: string): string[] {
  * fresh install did?").
  */
 async function schemaFingerprint(db: PostgresTestDatabase["db"]): Promise<string[]> {
-  const columns = await db.execute(sql`
+  const columns = await db.execute<Record<string, unknown>>(sql`
     select table_name, column_name, data_type, is_nullable, column_default,
            character_maximum_length, numeric_precision, numeric_scale
       from information_schema.columns
      where table_schema = 'public'
      order by table_name, column_name
   `);
-  const constraints = await db.execute(sql`
+  const constraints = await db.execute<Record<string, unknown>>(sql`
     select conrelid::regclass::text as rel, conname, pg_get_constraintdef(oid) as def
       from pg_constraint
      where connamespace = 'public'::regnamespace
      order by rel, conname
   `);
-  const indexes = await db.execute(sql`
+  const indexes = await db.execute<Record<string, unknown>>(sql`
     select tablename, indexname, indexdef
       from pg_indexes
      where schemaname = 'public'
      order by tablename, indexname
   `);
-  const rows = (result: unknown): Record<string, unknown>[] => {
-    if (Array.isArray(result)) return result as Record<string, unknown>[];
-    const inner = (result as { rows?: unknown }).rows;
-    return Array.isArray(inner) ? (inner as Record<string, unknown>[]) : [];
-  };
-  return [...rows(columns), ...rows(constraints), ...rows(indexes)].map((row) =>
-    JSON.stringify(row),
-  );
+  return [...columns.rows, ...constraints.rows, ...indexes.rows].map((row) => JSON.stringify(row));
 }
 
 /** Table names the app owns, per `src/db/schema/` — not drizzle's own bookkeeping. */
 async function appTableCount(db: PostgresTestDatabase["db"]): Promise<number> {
-  const result = await db.execute(sql`
+  const { rows } = await db.execute<{ tables: number }>(sql`
     select count(*)::int as tables
       from information_schema.tables
      where table_schema = 'public' and table_type = 'BASE TABLE'
   `);
-  const list = (Array.isArray(result) ? result : ((result as { rows?: unknown }).rows ?? [])) as {
-    tables: number;
-  }[];
-  return list[0]?.tables ?? 0;
+  return rows[0]?.tables ?? 0;
 }
 
 describePostgres("drizzle migrations against a real Postgres server", () => {
@@ -129,16 +120,11 @@ describePostgres("drizzle migrations against a real Postgres server", () => {
     // one thing PGlite satisfies out-of-band and a bare Postgres container does
     // not (see the header).
     expect(await appTableCount(pg.db)).toBeGreaterThan(30);
-    const returningReceiptConstraint = await pg.db.execute(sql`
+    const { rows: receiptConstraints } = await pg.db.execute<{ definition: string }>(sql`
       select pg_get_constraintdef(oid) as definition
         from pg_constraint
        where conname = 'booking_capabilities_returning_diver_source'
     `);
-    const receiptConstraints = (
-      Array.isArray(returningReceiptConstraint)
-        ? returningReceiptConstraint
-        : ((returningReceiptConstraint as { rows?: unknown }).rows ?? [])
-    ) as { definition: string }[];
     expect(receiptConstraints).toHaveLength(1);
     // The enum value is introduced by this migration. Its constraint must
     // compare the textual representation so PostgreSQL can apply the whole
@@ -146,10 +132,9 @@ describePostgres("drizzle migrations against a real Postgres server", () => {
     expect(receiptConstraints[0]?.definition).toMatch(/purpose\).*text/i);
     expect(receiptConstraints[0]?.definition).toContain("returning_diver_receipt");
 
-    const extensions = await pg.db.execute(sql`select extname from pg_extension`);
-    const names = (
-      Array.isArray(extensions) ? extensions : ((extensions as { rows?: unknown }).rows ?? [])
-    ) as { extname: string }[];
+    const { rows: names } = await pg.db.execute<{ extname: string }>(
+      sql`select extname from pg_extension`,
+    );
     expect(names.map((row) => row.extname)).toContain("pg_trgm");
   });
 
@@ -174,7 +159,7 @@ describePostgres("drizzle migrations against a real Postgres server", () => {
         () => null,
         (error: unknown) => error,
       );
-      expect(String((refusal as { cause?: unknown } | null)?.cause)).toMatch(/already exists/);
+      expect(String(instance(refusal, Error).cause)).toMatch(/already exists/);
       return;
     }
     // The deploy's own step: only the migrations this branch adds run here,

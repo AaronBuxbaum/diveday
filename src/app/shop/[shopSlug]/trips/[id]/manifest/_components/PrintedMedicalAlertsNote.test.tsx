@@ -2,7 +2,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { diver } from "./diver-roll-call-test-fixtures";
+import { diver } from "./diver-roll-call.test-support";
 import { PrintedMedicalAlertsNote } from "./PrintedMedicalAlertsNote";
 
 afterEach(cleanup);

@@ -5,6 +5,8 @@ import { getDb } from "@/db/client";
 import { setRequestLocale } from "@/test/fake-i18n-request";
 import { revokeAtFakeGate, signInAtFakeGate } from "@/test/fake-session";
 import { EMPTY_DB } from "@/test/sentinel-db";
+import { aShop } from "@/test/shop";
+import { aTripRow } from "@/test/trip";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-next-server";
@@ -15,7 +17,7 @@ import type { DiverLocale } from "@/i18n/settings";
 import { courseTemplateSnapshot } from "@/lib/training/course-template-sync";
 import { NotFound } from "@/test/harness";
 
-const request = { locale: "en-US" as DiverLocale };
+const request: { locale: DiverLocale } = { locale: "en-US" };
 
 function speak(locale: DiverLocale) {
   request.locale = locale;
@@ -31,7 +33,7 @@ vi.mock("@/features/training/courses/store", () => ({ getCourseBySlug: vi.fn() }
 vi.mock("@/features/platform/shops-cached", () => ({ shopBySlugCached: vi.fn() }));
 vi.mock("@/db/trips/trips", () => ({ listUpcomingSessionsForCourse: vi.fn() }));
 vi.mock("@/features/crew-and-boats/crew-away-diver", () => ({
-  diverCrewWithAway: vi.fn(async () => []),
+  diverCrewsWithAway: vi.fn(async () => new Map()),
 }));
 vi.mock("@/features/public-site/public-staff-profiles", () => ({
   assignedPublicStaffProfiles: vi.fn(async () => []),
@@ -86,7 +88,7 @@ const course: Course = {
 };
 
 function shop(contactEmail: string | null, contactPhone: string | null): Shop {
-  return {
+  return aShop({
     id: "shop-1",
     slug: "blue-mantis",
     name: "Blue Mantis",
@@ -100,7 +102,7 @@ function shop(contactEmail: string | null, contactPhone: string | null): Shop {
     coursesEnabled: true,
     // This setting controls the general schedule request, not course inquiries.
     dateRequestsEnabled: false,
-  } as Shop;
+  });
 }
 
 function requiredOpenWaterTemplate() {
@@ -135,13 +137,16 @@ function openWaterTemplateCourse(legacyVersion = false): Course {
 }
 
 const scheduled = {
-  id: "trip-1",
-  title: "Open Water session",
-  startsAt: new Date("2030-09-01T12:00:00Z"),
-  endsAt: new Date("2030-09-01T16:00:00Z"),
-  capacity: 6,
+  ...aTripRow({
+    id: "trip-1",
+    title: "Open Water session",
+    startsAt: new Date("2030-09-01T12:00:00Z"),
+    endsAt: new Date("2030-09-01T16:00:00Z"),
+    capacity: 6,
+  }),
+  siteName: null,
   booked: 1,
-} as Awaited<ReturnType<typeof listUpcomingSessionsForCourse>>[number];
+};
 
 const scenarios = [
   { name: "no sessions or contact details", email: null, phone: null, hasSession: false },

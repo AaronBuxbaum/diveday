@@ -1,5 +1,4 @@
 import { and, eq } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-next-server";
 import type { PrintedMedicalAlerts } from "@/db/safety/medical-alerts";
@@ -7,6 +6,9 @@ import { trips } from "@/db/schema";
 import { DEMO_MEDICAL_ALERT_TRIP } from "@/db/seed/medical-alert";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { fileScopedShopContext } from "@/test/db";
+import { anElement, onlyDrawn } from "@/test/element-of";
+import { record } from "@/test/narrow";
+import { elementsOf, everyElement } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { CrewRollCall } from "../manifest/_components/CrewRollCall";
 import { DiverRollCall } from "../manifest/_components/DiverRollCall";
@@ -15,7 +17,10 @@ import { PrintedBoatPaper } from "../manifest/_components/PrintedBoatProcedure";
 import { PrintedSoulsOnBoard } from "../manifest/_components/PrintedSoulsOnBoard";
 
 const ctx = fileScopedShopContext();
-const steps = vi.hoisted(() => ({ log: [] as string[] }));
+const steps = vi.hoisted(() => {
+  const log: string[] = [];
+  return { log };
+});
 
 vi.mock("@/features/accounts/session", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/accounts/session")>();
@@ -49,9 +54,9 @@ vi.mock("./packet/TripPacket", async (importOriginal) => {
       if (packet.status === "missing") return packet;
       return {
         ...packet,
-        sheets: (lead?: unknown) => {
+        sheets: (...lead: Parameters<typeof packet.sheets>) => {
           steps.log.push("sheets");
-          return packet.sheets(lead as never);
+          return packet.sheets(...lead);
         },
       };
     }),
@@ -75,30 +80,13 @@ beforeEach(() => {
   requestWith({ headers: { "sec-fetch-site": "same-origin", host: "app.diveday.test" } });
 });
 
-type Props = Record<string, unknown> & { children?: unknown };
-type Element = ReactElement<Props>;
-
 const t = staffTranslator("en-US");
-
-function everyElement(node: unknown, found: Element[] = []): Element[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) everyElement(child, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as Element;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
-  }
-  return found;
-}
 
 function textsIn(node: unknown, found: string[] = []): string[] {
   if (typeof node === "string") found.push(node);
   else if (Array.isArray(node)) for (const child of node) textsIn(child, found);
   else if (node !== null && typeof node === "object" && "props" in node) {
-    for (const value of Object.values((node as Element).props ?? {})) textsIn(value, found);
+    for (const value of Object.values(record(node.props))) textsIn(value, found);
   }
   return found;
 }
@@ -132,21 +120,21 @@ async function readPrinted(): Promise<PrintedMedicalAlerts> {
 describe("the print with medical alerts", () => {
   it("prints its own title, never the plain packet's (domain review 1, S3)", async () => {
     const { open } = await alertDeparture();
-    const sheet = (await open()) as Element;
+    const sheet = anElement(await open());
     const title = t("manifest.medicalAlertsPrintedTitle");
     const plain = t("shared.printPacket.title");
     expect(title).not.toBe(plain);
     const headings = everyElement(sheet).filter((element) => element.type === "h1");
     expect([...new Set(headings)].map((heading) => heading.props.children)).toEqual([title]);
     expect(textsIn(sheet)).not.toContain(plain);
-    const printOnly = sheet.props.printOnly as Element;
+    const printOnly = sheet.props.printOnly;
     expect(everyElement(printOnly).filter((element) => element.type === "h1")).toHaveLength(1);
 
     vi.mocked(readTripPacket).mockImplementationOnce(async () => ({
       status: "changed",
       sheets: () => null,
     }));
-    const changed = (await open()) as Element;
+    const changed = anElement(await open());
     expect(changed.props.printOnly).toBeUndefined();
     expect(textsIn(changed)).not.toContain(title);
   });
@@ -223,19 +211,12 @@ describe("the print with medical alerts", () => {
         printedMedicalAlerts,
       });
       if (packet.status === "missing") throw new Error("the packet found no departure");
-      const papers = everyElement(packet.sheets()).filter(
-        (element) => element.type === ManifestPaper,
-      );
-      expect(papers).toHaveLength(1);
-      const drawn = ManifestPaper(papers[0]?.props as Parameters<typeof ManifestPaper>[0]);
-      const of = (type: unknown) => everyElement(drawn).filter((element) => element.type === type);
+      const drawn = ManifestPaper(onlyDrawn(packet.sheets(), ManifestPaper).props);
+      const of = (type: unknown) => elementsOf(drawn, type);
       expect(of(PrintedSoulsOnBoard)).toHaveLength(1);
       expect(of(PrintedBoatPaper)).toHaveLength(1);
       expect(of(CrewRollCall)).toHaveLength(1);
-      const divers = of(DiverRollCall);
-      expect(divers).toHaveLength(1);
-      const context = divers[0]?.props.context as Props;
-      return context.printedMedicalAlerts;
+      return onlyDrawn(drawn, DiverRollCall).props.context.printedMedicalAlerts;
     };
     const printed = {
       texts: new Map([["seat", "Asthma: inhaler in the dry box"]]),
@@ -251,7 +232,7 @@ describe("the departure's print states (issue 2736)", () => {
   it("routes every packet print state through the audited medical-inclusive sheet", async () => {
     const { tripId } = await alertDeparture();
     for (const print of ["", "1", "medical-alerts", "packet"]) {
-      const state = (await departureStateOf(ctx.shop.slug, tripId, { print })) as Element;
+      const state = anElement(await departureStateOf(ctx.shop.slug, tripId, { print }));
       expect(state.type).toBe(MedicalAlertsPacketSheet);
       expect(state.props).toEqual({ shopSlug: ctx.shop.slug, tripId });
     }
@@ -267,7 +248,7 @@ describe("the departure's print states (issue 2736)", () => {
       });
     await expect(open("not-a-trip")).rejects.toThrow("NOT_FOUND");
     expect(requireShopSurface).not.toHaveBeenCalled();
-    const state = (await open(tripId)) as Element;
+    const state = anElement(await open(tripId));
     expect(state.type).toBe(MedicalAlertsPacketSheet);
     expect(state.props).toEqual({ shopSlug: ctx.shop.slug, tripId });
     expect(requireShopSurface).toHaveBeenCalledTimes(1);

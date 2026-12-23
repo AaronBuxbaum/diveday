@@ -1,5 +1,5 @@
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
+import { anElement } from "@/test/element-of";
 import TripLayout from "../layout";
 import { TRIP_SHELL_CLASS } from "./trip-shell";
 
@@ -20,10 +20,12 @@ describe("the trip shell", () => {
   });
 
   it.each(WEARERS)("is the <main> %s renders", async (_file, Layout) => {
-    const shell = (await Layout({
-      children: null,
-      params: Promise.resolve({ shopSlug: "blue-mantis", id: crypto.randomUUID() }),
-    })) as ReactElement<{ className?: string }>;
+    const shell = anElement(
+      await Layout({
+        children: null,
+        params: Promise.resolve({ shopSlug: "blue-mantis", id: crypto.randomUUID() }),
+      }),
+    );
     expect(shell.type).toBe("main");
     expect(shell.props.className).toBe(TRIP_SHELL_CLASS);
   });

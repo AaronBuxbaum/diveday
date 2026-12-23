@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TripRequirement } from "@/db/schema";
+import { aTripRequirement } from "@/test/trip-requirement";
 import {
   type calculateReadiness,
   certificationRank,
@@ -247,7 +247,11 @@ describe("certification_not_yet", () => {
     const blockerCodes = codes({
       noCertificationDeclared: true,
       certifications: [
-        certification({ status: "pending", selfDeclaredAt: new Date("2026-07-17T00:00:00Z") }),
+        certification({
+          status: "pending",
+          identifier: null,
+          selfDeclaredAt: new Date("2026-07-17T00:00:00Z"),
+        }),
       ],
     });
     expect(blockerCodes).toContain("certification_not_yet");
@@ -276,7 +280,7 @@ describe("certification_not_yet", () => {
     expect(
       codes({
         noCertificationDeclared: true,
-        requirement: { ...requirement, minimumCertificationLevel: null } as TripRequirement,
+        requirement: aTripRequirement({ ...requirement, minimumCertificationLevel: null }),
       }),
     ).not.toContain("certification_not_yet");
   });

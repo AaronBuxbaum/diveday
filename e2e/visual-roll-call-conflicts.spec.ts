@@ -1,5 +1,6 @@
 /** Actual opposing marks stay visible on the live manifest and saved phone copy. */
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { offlineCopySaved } from "./helpers";
 import {
@@ -28,11 +29,7 @@ test.describe("light mode", () => {
         privateShop,
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
-        const fact = privateShop.values.causalRollCallConflict as {
-          tripId: string;
-          fullName: string;
-          evidenceIds: string[];
-        };
+        const fact = factValue(privateShop.values, "causalRollCallConflict");
         expect(fact.evidenceIds).toHaveLength(2);
         // Arm the live read before navigation; the saved phone copy is not live confirmation.
         const confirmed = liveRosterConfirmation(page, {

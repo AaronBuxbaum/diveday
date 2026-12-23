@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { Pool } from "pg";
+import { Client, Pool, type PoolConfig } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getDbPoolConfig,
@@ -103,23 +103,29 @@ const authFailure = () =>
  */
 function scriptedClient(connects: Array<Error | null>, queryError?: Error) {
   const counts = { connects: 0, queries: 0 };
-  class FakeClient extends EventEmitter {
+  const scripted = {
     connect(callback: (error?: Error) => void) {
       const outcome = connects[counts.connects] ?? null;
       counts.connects += 1;
       setImmediate(() => callback(outcome ?? undefined));
-    }
+    },
     query(_text: unknown, _values: unknown, callback: (error?: Error, result?: unknown) => void) {
       counts.queries += 1;
       setImmediate(() =>
         queryError ? callback(queryError) : callback(undefined, { rows: [{ ok: 1 }] }),
       );
-    }
+    },
     isConnected() {
       return true;
-    }
+    },
     end(callback?: () => void) {
       callback?.();
+    },
+  };
+  class FakeClient extends Client {
+    constructor() {
+      super();
+      Object.assign(this, scripted);
     }
   }
   return { FakeClient, counts };
@@ -127,8 +133,8 @@ function scriptedClient(connects: Array<Error | null>, queryError?: Error) {
 
 describe("retryConnectOnce", () => {
   const pools: Pool[] = [];
-  const poolWith = (Client: unknown) => {
-    const pool = new Pool({ Client: Client as never, max: 1 });
+  const poolWith = (Client: PoolConfig["Client"]) => {
+    const pool = new Pool({ Client, max: 1 });
     pools.push(pool);
     return pool;
   };

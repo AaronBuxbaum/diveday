@@ -19,12 +19,9 @@ export async function measureTextContrast(page: Page) {
     const over = (front: Rgba, back: Rgba): Rgba => {
       const alpha = front[3] + back[3] * (1 - front[3]);
       if (!alpha) return [0, 0, 0, 0];
-      return [
-        ...[0, 1, 2].map(
-          (i) => ((front[i] ?? 0) * front[3] + (back[i] ?? 0) * back[3] * (1 - front[3])) / alpha,
-        ),
-        alpha,
-      ] as Rgba;
+      const mix = (i: 0 | 1 | 2) =>
+        (front[i] * front[3] + back[i] * back[3] * (1 - front[3])) / alpha;
+      return [mix(0), mix(1), mix(2), alpha];
     };
     const luminance = (rgb: Rgba) => {
       const channels = rgb.slice(0, 3).map((n) => {

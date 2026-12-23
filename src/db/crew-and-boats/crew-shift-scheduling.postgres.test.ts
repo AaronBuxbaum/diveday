@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import type { AppDb } from "@/db/client";
 import { peopleWithRemoved, personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips-create";
 import { changeTripCrewOutcome } from "@/db/trips/trips-crew";
 import { nowDate } from "@/lib/time/clock";
+import { appDb } from "@/test/app-db";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 
 async function fixture() {
@@ -90,7 +90,7 @@ describePostgres("shift deletion against advance crew assignment", () => {
     const release = deferred();
     const assigning = pg.connect().transaction(async (tx) => {
       const outcome = await changeTripCrewOutcome(
-        tx as unknown as AppDb,
+        appDb(tx),
         shop.id,
         trip.id,
         { operation: "assign", personId: person.id },

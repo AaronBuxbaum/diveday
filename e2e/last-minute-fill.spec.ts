@@ -1,6 +1,8 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { instance } from "../src/test/narrow";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { HELD_SEND_TIMEOUT_MS, openDiverFileGroup, tripPathByTitle } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -81,10 +83,10 @@ test("a diver can self-serve unsubscribe from last-minute deal emails", async ({
   request,
 }) => {
   await joinTheList(request, { fullName: "Uma Torres", email: "uma.e2e@example.com" });
-  const { interestUnsubscribe } = await seedFacts(request, [
+  const values = await seedFacts(request, [
     { name: "interestUnsubscribe", email: "uma.e2e@example.com" },
   ]);
-  const { token } = interestUnsubscribe;
+  const { token } = factValue(values, "interestUnsubscribe");
 
   await page.goto(`/unsubscribe/${token}`);
   await expect(page.getByRole("heading", { name: "Stop last-minute deal emails?" })).toBeVisible();
@@ -188,7 +190,7 @@ test.describe("staff and the list", () => {
           .filter(Boolean),
         promoteOpen: document.querySelector("#last-minute-deal")?.closest("details")?.open ?? null,
       }));
-      throw new Error(`${(error as Error).message}\nPage state: ${JSON.stringify(seen)}`);
+      throw new Error(`${instance(error, Error).message}\nPage state: ${JSON.stringify(seen)}`);
     }
 
     // Not exact: the failed badge prepends a decorative aria-hidden glyph.

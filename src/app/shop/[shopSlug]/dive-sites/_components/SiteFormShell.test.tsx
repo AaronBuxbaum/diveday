@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { submittedValues } from "@/features/sites/dive-sites/rules";
+import { instance } from "@/test/narrow";
 import { type SiteFormAction, SiteFormShell, type SiteSaveRefusal } from "./SiteFormShell";
 
 afterEach(cleanup);
@@ -164,7 +165,7 @@ describe("SiteFormShell", () => {
         <button type="submit">Save</button>
       </SiteFormShell>,
     );
-    const details = document.getElementById("briefing-forecast") as HTMLDetailsElement;
+    const details = instance(document.getElementById("briefing-forecast"), HTMLDetailsElement);
     expect(details.open).toBe(false);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByText(MESSAGES.coordinatesIncomplete);

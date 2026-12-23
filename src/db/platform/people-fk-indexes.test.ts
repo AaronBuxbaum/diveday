@@ -60,7 +60,7 @@ const MUST_LEAD = [
 const UNINDEXED_CEILING = 116;
 
 async function unindexedPeopleForeignKeys(db: AppDb): Promise<string[]> {
-  const result = await db.execute(sql`
+  const { rows } = await db.execute<{ column: string }>(sql`
     select c.conrelid::regclass::text || '.' || a.attname as column
       from pg_constraint c
       join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
@@ -72,8 +72,7 @@ async function unindexedPeopleForeignKeys(db: AppDb): Promise<string[]> {
        )
      order by 1
   `);
-  const rows = Array.isArray(result) ? result : (result as { rows: unknown[] }).rows;
-  return (rows as { column: string }[]).map((row) => row.column);
+  return rows.map((row) => row.column);
 }
 
 describe("foreign keys to people", () => {

@@ -21,7 +21,7 @@ export async function capabilitySubjects({ db, shop }: { db: AppDb; shop: { id: 
     shopId: shop.id,
     fullName: "Ines Mora",
     email: "ines-capability@example.com",
-  } as never);
+  });
   const [account] = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)

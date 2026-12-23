@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { syncReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -177,7 +178,7 @@ describe("POST /api/offline-manifests/sync", () => {
         email: "diver@example.com",
         roles: ["diver"],
       },
-    } as DiveDaySession);
+    });
 
     const response = await POST(postRequest({ events: [] }));
     expect(response.status).toBe(401);
@@ -227,9 +228,7 @@ describe("POST /api/offline-manifests/sync", () => {
     );
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      results: Array<{ clientEventId: string; status: string }>;
-    };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results).toEqual([{ clientEventId, status: "applied" }]);
   });
 
@@ -267,7 +266,7 @@ describe("POST /api/offline-manifests/sync", () => {
     });
     const response = await POST(postRequest({ events: [event("not_boarded"), event("cleared")] }));
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { results: Array<{ status: string }> };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results.map((result) => result.status)).toEqual(["applied", "applied"]);
     const manifest = await getTripManifest(db, shop.id, trip.id, "departure");
     expect(
@@ -310,7 +309,7 @@ describe("POST /api/offline-manifests/sync", () => {
     };
     const response = await POST(postRequest({ events: [correction, mistake] }));
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { results: Array<{ status: string }> };
+    const body = syncReceipt.parse(await response.json());
     // Both applied: an equal timestamp is accepted, never `newer_event_exists`.
     expect(body.results.map((result) => result.status)).toEqual(["applied", "applied"]);
 
@@ -456,9 +455,7 @@ describe("POST /api/offline-manifests/sync", () => {
     );
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      results: Array<{ clientEventId: string; status: string; reason?: string }>;
-    };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results).toEqual([{ clientEventId, status: "rejected", reason: "not_ready" }]);
   });
 
@@ -481,13 +478,13 @@ describe("POST /api/offline-manifests/sync", () => {
     };
 
     const first = await POST(postRequest({ events: [event] }));
-    const firstBody = (await first.json()) as { results: Array<{ status: string }> };
+    const firstBody = syncReceipt.parse(await first.json());
     expect(firstBody.results).toEqual([{ clientEventId, status: "applied" }]);
 
     // Same clientEventId again — the boat's connection dropped mid-ack and the
     // device resent it. Must not be recorded twice.
     const second = await POST(postRequest({ events: [event] }));
-    const secondBody = (await second.json()) as { results: Array<{ status: string }> };
+    const secondBody = syncReceipt.parse(await second.json());
     expect(secondBody.results).toEqual([{ clientEventId, status: "duplicate" }]);
   });
 
@@ -716,9 +713,7 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
     const response = await POST(postRequest({ events: [], arrivalEvents: [event] }));
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as {
-      results: Array<{ clientEventId: string; status: string }>;
-    };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results).toEqual([{ clientEventId: event.clientEventId, status: "applied" }]);
 
     expect(
@@ -755,9 +750,7 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
 
     const event = arrivalEvent({ bookingId: booking.id, tripId: trip.id });
     const response = await POST(postRequest({ events: [], arrivalEvents: [event] }));
-    const body = (await response.json()) as {
-      results: Array<{ clientEventId: string; status: string; reason?: string }>;
-    };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results).toEqual([
       { clientEventId: event.clientEventId, status: "rejected", reason: "not_ready" },
     ]);
@@ -778,9 +771,7 @@ describe("POST /api/offline-manifests/sync — queued arrivals", () => {
       retractsClientEventId: arrived.clientEventId,
     };
     const response = await POST(postRequest({ events: [], arrivalEvents: [arrived, undo] }));
-    const body = (await response.json()) as {
-      results: Array<{ clientEventId: string; status: string; reason?: string }>;
-    };
+    const body = syncReceipt.parse(await response.json());
     expect(body.results.map((r) => r.status)).toEqual(["applied", "applied"]);
 
     const [saved] = await db.select().from(bookings).where(eq(bookings.id, booking.id));

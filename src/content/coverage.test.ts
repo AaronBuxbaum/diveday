@@ -57,10 +57,10 @@ describe("the coverage denominators", () => {
  * species the catalog really carries.
  */
 describe("the species denominators", () => {
-  const groups = speciesCoverage.groups as {
+  const groups: {
     group: string;
     rows: { name: string; slug: string | null; excluded?: string }[];
-  }[];
+  }[] = speciesCoverage.groups;
 
   it("map only to species the catalog carries", () => {
     const unknown = groups.flatMap((group) =>

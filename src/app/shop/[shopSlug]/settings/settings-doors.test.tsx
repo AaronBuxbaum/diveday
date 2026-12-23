@@ -1,4 +1,3 @@
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { MY_ACCOUNT_DESTINATION_IDS, STAFF_DESTINATIONS } from "@/lib/platform/staff-destinations";
@@ -6,7 +5,10 @@ import { fileScopedShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
+import { isValidElement } from "react";
+import { anElement, callComponent } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
+import type { Props } from "@/test/server-tree";
 import SettingsPage from "./page";
 
 const GROUP_COMPONENTS = new Set<unknown>(
@@ -16,10 +18,10 @@ const GROUP_COMPONENTS = new Set<unknown>(
 async function expand(node: unknown): Promise<unknown> {
   if (node === null || typeof node !== "object") return node;
   if (Array.isArray(node)) return Promise.all(node.map(expand));
-  if (!("type" in node) || !("props" in node)) return node;
-  const element = node as ReactElement<{ children?: unknown }>;
+  if (!isValidElement<Props>(node)) return node;
+  const element = node;
   if (GROUP_COMPONENTS.has(element.type)) {
-    return expand(await (element.type as (props: unknown) => unknown)(element.props));
+    return expand(await callComponent(element));
   }
   if (element.props?.children === undefined) return element;
   return {
@@ -35,7 +37,7 @@ function everyHref(node: unknown, found: string[] = []): string[] {
     return found;
   }
   if ("type" in node && "props" in node) {
-    const props = (node as ReactElement<Record<string, unknown>>).props ?? {};
+    const { props } = anElement(node);
     if (typeof props.href === "string") found.push(props.href);
     for (const value of Object.values(props)) everyHref(value, found);
   }
@@ -68,7 +70,7 @@ describe("Settings is the door to everything in its section", () => {
       expect(doors.has(destination.suffix), `${destination.id} (${destination.suffix})`).toBe(
         destination.section === "settings" &&
           (destination.id === "security" ||
-            !(MY_ACCOUNT_DESTINATION_IDS as readonly string[]).includes(destination.id)),
+            !MY_ACCOUNT_DESTINATION_IDS.some((id) => id === destination.id)),
       );
     }
     const shopSuffixes = new Set(

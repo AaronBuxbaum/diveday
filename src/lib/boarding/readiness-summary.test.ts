@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { READINESS_BLOCKERS, type ReadinessBlockerCode, type ReadinessResult } from "./readiness";
 import { buildDiverChecklist, REMINDER_ACTION_CODES, reminderReadiness } from "./readiness-summary";
 
 function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement {
-  return {
+  return aTripRequirement({
     shopId: "shop",
     tripId: "trip",
     requiresWaiver: true,
@@ -16,7 +17,7 @@ function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement 
     createdAt: nowDate(),
     updatedAt: nowDate(),
     ...overrides,
-  } as TripRequirement;
+  });
 }
 
 const ready: ReadinessResult = { status: "ready", blockers: [] };

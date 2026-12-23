@@ -58,7 +58,7 @@ describe("fetchVercelSpend — the request", () => {
     expect(url).toContain("from=2026-08-01");
     // The last day of the month, never the first of the next one.
     expect(url).toContain("to=2026-08-31");
-    expect((init.headers as Record<string, string>).authorization).toBe("Bearer tok");
+    expect(new Headers(init.headers).get("authorization")).toBe("Bearer tok");
     expect(init.signal).toBeDefined();
   });
 });

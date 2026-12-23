@@ -1,3 +1,4 @@
+import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { fakeImageResponse } from "@/test/fake-image-response";
@@ -33,8 +34,8 @@ import MorningReportImage from "./opengraph-image";
 function textOf(node: unknown): string[] {
   if (typeof node === "string") return [node];
   if (Array.isArray(node)) return node.flatMap(textOf);
-  if (node && typeof node === "object" && "props" in node) {
-    return textOf((node as { props: { children?: unknown } }).props.children);
+  if (isValidElement<{ children?: unknown }>(node)) {
+    return textOf(node.props.children);
   }
   return [];
 }

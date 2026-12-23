@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { routeSource } from "@/test/route-source";
 import { BoatTabSheet } from "./BoatTabSheet";
 import { DiverRollCall } from "./DiverRollCall";
-import { boardedAt, diver, diverContext, notBackAt, t } from "./diver-roll-call-test-fixtures";
+import { boardedAt, diver, diverContext, notBackAt, t } from "./diver-roll-call.test-support";
 
 /**
  * **The Boat tab on paper is one sheet**. The live manifest

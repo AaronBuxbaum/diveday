@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { formatWeekdayTime } from "@/lib/time/format";
+import { instance } from "@/test/narrow";
 import type { WaterStanding } from "../water-standing";
 import { WhatHappenedCard } from "./WrappedPanels";
 
@@ -102,9 +104,12 @@ describe("a dive recorded not made", () => {
   it("shows Not made as the dive's value, never None, with who and when beneath", () => {
     shown(notMadeAt(nowDate()));
     const what = screen.getByRole("region", { name: t("trips.clock.wrapped.whatHappened") });
-    const row = within(what)
-      .getByText(t("trips.clock.water.dive", { dive: 2 }))
-      .closest("div") as HTMLElement;
+    const row = instance(
+      within(what)
+        .getByText(t("trips.clock.water.dive", { dive: 2 }))
+        .closest("div"),
+      HTMLElement,
+    );
     expect(within(row).getByText(t("trips.clock.wrapped.notMade"))).toBeVisible();
     expect(row).not.toHaveTextContent(t("trips.clock.wrapped.none"));
     expect(row.textContent).toMatch(/Sal Moretti, \d/);

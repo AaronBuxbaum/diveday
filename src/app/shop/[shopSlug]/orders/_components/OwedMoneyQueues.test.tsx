@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { FailedRefund, OwedCancellationRefund } from "@/db/platform/unfinished";
@@ -16,12 +17,12 @@ vi.mock("../owed-money-actions", () => ({
 
 const { MoneyOwedQueues } = await import("./OwedMoneyQueues");
 
-const empty = {
+const empty: ComponentProps<typeof MoneyOwedQueues>["queues"] = {
   owedRefunds: [],
-  owedCancellationRefunds: [] as OwedCancellationRefund[],
+  owedCancellationRefunds: [],
   paidAfterClose: [],
   unattributedRefunds: [],
-  failedRefunds: [] as FailedRefund[],
+  failedRefunds: [],
 };
 const shared = { shopSlug: "blue-mantis", timeZone: "America/New_York", locale: "en-US" };
 const startsAt = new Date("2026-12-20T13:00:00Z");

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { HEALTH_MESSAGE_NOT_KEPT, keepUnlessHealth } from "@/lib/ai/assists/inbox";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
-import type { ClaudeRequest } from "./provider";
+import type { ClaudeMessage, ClaudeRequest } from "./provider";
 import { buildStructuredRequest, callStructured, type StructuredCall } from "./structured";
 
 const Tag = z.object({
@@ -354,16 +354,26 @@ describe("callStructured's record of the call", () => {
   it("keeps the URLs web_fetch read, never the pages", async () => {
     let turn = 0;
     const page = "PAGE BODY: Ana Diaz, 555-0100";
-    const fetchTurn = (url: string, id: string) => [
-      { type: "server_tool_use", id, name: "web_fetch", input: { url } },
+    const fetchTurn = (url: string, id: string): ClaudeMessage["content"] => [
+      {
+        type: "server_tool_use",
+        id,
+        name: "web_fetch",
+        input: { url },
+        caller: { type: "direct" },
+      },
       {
         type: "web_fetch_tool_result",
         tool_use_id: id,
+        caller: { type: "direct" },
         content: {
           type: "web_fetch_result",
+          retrieved_at: null,
           url,
           content: {
             type: "document",
+            title: null,
+            citations: null,
             source: { type: "text", media_type: "text/plain", data: page },
           },
         },
@@ -383,7 +393,7 @@ describe("callStructured's record of the call", () => {
                 ...fetchTurn("https://bluereef.example/courses", "srvtoolu_2"),
                 ...fetchTurn("https://bluereef.example/prices", "srvtoolu_3"),
               ];
-        return { ...message, content: [...fetched, ...message.content] } as typeof message;
+        return { ...message, content: [...fetched, ...message.content] };
       },
     });
     const result = await callStructured(provider, call);

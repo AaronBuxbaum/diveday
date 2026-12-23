@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { AutoOpenDetails } from "./AutoOpenDetails";
 
 afterEach(() => {
@@ -183,15 +184,15 @@ describe("AutoOpenDetails same-page links", () => {
         </AutoOpenDetails>
       </>,
     );
-    const link = container.querySelector("a") as HTMLAnchorElement;
+    const link = instance(container.querySelector("a"), HTMLAnchorElement);
     link.addEventListener("click", (event) => event.preventDefault());
     expect(details(container).open).toBe(false);
-    fireEvent.click(container.querySelector("a") as HTMLAnchorElement);
+    fireEvent.click(instance(container.querySelector("a"), HTMLAnchorElement));
     expect(window.location.hash).toBe("");
     expect(details(container).open).toBe(true);
     // Clicking the same destination again must reveal a row closed by the reader.
     details(container).open = false;
-    fireEvent.click(container.querySelector("a") as HTMLAnchorElement);
+    fireEvent.click(instance(container.querySelector("a"), HTMLAnchorElement));
     expect(details(container).open).toBe(true);
   });
 
@@ -205,12 +206,12 @@ describe("AutoOpenDetails same-page links", () => {
         </AutoOpenDetails>
       </>,
     );
-    const link = container.querySelector("a") as HTMLAnchorElement;
+    const link = instance(container.querySelector("a"), HTMLAnchorElement);
     link.addEventListener("click", (event) => {
       openAtNavigation = details(container).open;
       event.preventDefault();
     });
-    fireEvent.click(container.querySelector("a") as HTMLAnchorElement);
+    fireEvent.click(instance(container.querySelector("a"), HTMLAnchorElement));
     expect(openAtNavigation).toBe(true);
   });
 

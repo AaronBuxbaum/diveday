@@ -7,8 +7,8 @@ import "@/test/client-navigation";
 import { loadLiveDeckWords } from "@/test/live-deck-words";
 import { callArgs } from "@/test/mock-calls";
 import { DeckRollCall } from "./DeckRollCall";
+import { boardedAt, diver, notBackAt } from "./diver-roll-call.test-support";
 import type { DiverRollCallContext } from "./diver-roll-call-context";
-import { boardedAt, diver, notBackAt } from "./diver-roll-call-test-fixtures";
 
 beforeAll(loadLiveDeckWords);
 afterEach(cleanup);

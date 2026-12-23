@@ -9,7 +9,7 @@ import {
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
 } from "@/test/staff-session";
-import { FEATURE_ROWS, type FeatureRowGate, type FeatureRowId } from "./feature-rows";
+import { FEATURE_ROWS, type FeatureRowGate } from "./feature-rows";
 import {
   PRICES_INCLUDE_TAX_FIELD,
   planFeatureSave,
@@ -48,12 +48,9 @@ function post(rows: readonly string[], on: readonly string[] = []) {
   const data = new FormData();
   for (const row of rows) data.append(ROWS_FIELD, row);
   for (const name of on) {
-    data.set(
-      ([...DIVING, PRICES_INCLUDE_TAX_FIELD] as readonly string[]).includes(name)
-        ? name
-        : switchField(name as FeatureRowId),
-      "on",
-    );
+    const drawnAsItself = [...DIVING, PRICES_INCLUDE_TAX_FIELD].some((field) => field === name);
+    // @ts-expect-error a tampered post can name a row the page never drew
+    data.set(drawnAsItself ? name : switchField(name), "on");
   }
   return data;
 }

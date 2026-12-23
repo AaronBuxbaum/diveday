@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { tripDives, tripsWithDeleted } from "@/db/schema";
+import { mustExist } from "@/lib/platform/must-exist";
 import {
   type DbFunction,
   dbModuleSources,
@@ -17,6 +19,7 @@ import { NOT_SHOP_SCOPED, NOT_SHOP_SCOPED_ENTRIES } from "@/test/cross-shop/not-
 import { classifyAll, functionKey, type Verdict } from "@/test/cross-shop/plan";
 import { type CallOutcome, leaked, sweepCall } from "@/test/cross-shop/sweep";
 import { fileScopedShopContext } from "@/test/db";
+import { record, text } from "@/test/narrow";
 
 /**
  * **The cross-shop sweep** (ADR 20261122-cross-shop-sweep).
@@ -43,11 +46,11 @@ const verdicts = classifyAll(functions, FILLABLE_NAMES, NOT_SHOP_SCOPED, HAND_FI
 const of = <K extends Verdict["kind"]>(kind: K) =>
   verdicts.filter((verdict): verdict is Extract<Verdict, { kind: K }> => verdict.kind === kind);
 
-function banked(): { notFillable: number; unproven: number } {
-  return JSON.parse(readFileSync(COVERAGE_FILE, "utf8")) as {
-    notFillable: number;
-    unproven: number;
-  };
+const bankedCoverage = z.object({ notFillable: z.number(), unproven: z.number() });
+const ownTrip = z.object({ shopId: z.string(), tripId: z.string() });
+
+function banked() {
+  return bankedCoverage.parse(JSON.parse(readFileSync(COVERAGE_FILE, "utf8")));
 }
 
 function notFillableTable(): string {
@@ -59,10 +62,9 @@ function notFillableTable(): string {
 type Callable = (db: AppDb, ...args: unknown[]) => unknown;
 
 async function implementation(fn: DbFunction): Promise<Callable> {
-  const module = (await import(path.join(ROOT, "src/db", fn.file))) as Record<string, unknown>;
-  const call = module[fn.name];
+  const call = record(await import(path.join(ROOT, "src/db", fn.file)))[fn.name];
   if (typeof call !== "function") throw new Error(`${functionKey(fn)} is not exported at run time`);
-  return call as Callable;
+  return (db, ...args) => Reflect.apply(call, undefined, [db, ...args]);
 }
 
 /**
@@ -80,18 +82,18 @@ const CANARIES: Record<string, Callable> = {
     db
       .select()
       .from(tripsWithDeleted)
-      .where(eq(tripsWithDeleted.id, tripId as string)),
+      .where(eq(tripsWithDeleted.id, text(tripId))),
   leakyWrite: async (db, input) => {
     await db
       .update(tripsWithDeleted)
       .set({ title: "Renamed by shop B" })
-      .where(eq(tripsWithDeleted.id, (input as { tripId: string }).tripId));
+      .where(eq(tripsWithDeleted.id, ownTrip.parse(input).tripId));
   },
   leakyLink: async (db, shopId, siteId) => {
     const [own] = await db
       .insert(tripsWithDeleted)
       .values({
-        shopId: shopId as string,
+        shopId: text(shopId),
         title: "Planted by shop B",
         startsAt: new Date("2031-03-01T13:00:00Z"),
         endsAt: new Date("2031-03-01T17:00:00Z"),
@@ -99,12 +101,10 @@ const CANARIES: Record<string, Callable> = {
       })
       .returning({ id: tripsWithDeleted.id });
     if (!own) throw new Error("canary trip insert returned no row");
-    await db
-      .insert(tripDives)
-      .values({ tripId: own.id, diveNumber: 1, diveSiteId: siteId as string });
+    await db.insert(tripDives).values({ tripId: own.id, diveNumber: 1, diveSiteId: text(siteId) });
   },
   safeRead: (db, input) => {
-    const { shopId, tripId } = input as { shopId: string; tripId: string };
+    const { shopId, tripId } = ownTrip.parse(input);
     return db
       .select()
       .from(tripsWithDeleted)
@@ -186,11 +186,14 @@ describe("the cross-shop sweep", () => {
     // The oracle is not blind: planted functions are judged as they should be.
     const canaries = readFunctions({ "canary.ts": CANARY_SOURCE });
     const canary = async (name: string) => {
-      const fn = canaries.find((candidate) => candidate.name === name) as DbFunction;
+      const fn = mustExist(
+        canaries.find((candidate) => candidate.name === name),
+        `the planted function ${name}`,
+      );
       return sweepCall(ctx.db, {
         fixture,
         fn,
-        call: CANARIES[name] as Callable,
+        call: CANARIES[name],
         perspective: fixture.asB,
       });
     };

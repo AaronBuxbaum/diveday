@@ -36,16 +36,20 @@ if (typeof window !== "undefined") {
   // not this one), only where the context has none, so the two pools see the
   // same world and jsdom's own classes win wherever it has them.
   const { runInThisContext } = await import("node:vm");
-  const outer = runInThisContext("globalThis") as Record<string, unknown>;
-  const context = globalThis as Record<string, unknown>;
-  if (outer !== context) {
+  const outer: object = runInThisContext("globalThis");
+  if (outer !== globalThis) {
     for (const name of Object.getOwnPropertyNames(outer)) {
-      if (/^[A-Z]/.test(name) && !(name in context)) context[name] = outer[name];
+      if (/^[A-Z]/.test(name) && !(name in globalThis)) {
+        Reflect.set(globalThis, name, Reflect.get(outer, name));
+      }
     }
     // jsdom's `crypto` has `getRandomValues` and no `subtle`; under forks the
     // test saw Node's, which has both.
-    if (!(context.crypto as Crypto | undefined)?.subtle) {
-      Object.defineProperty(context, "crypto", { value: outer.crypto, configurable: true });
+    if (!globalThis.crypto?.subtle) {
+      Object.defineProperty(globalThis, "crypto", {
+        value: Reflect.get(outer, "crypto"),
+        configurable: true,
+      });
     }
   }
 }

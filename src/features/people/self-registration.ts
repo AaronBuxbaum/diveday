@@ -98,7 +98,7 @@ export async function registerDiverAtShop(
 ): Promise<{ personId: string }> {
   const now = input.now ?? nowDate();
   const { personId, created } = await db.transaction(async (tx) => {
-    const { person, created } = input.email
+    const { person, created: registered } = input.email
       ? await findOrCreatePerson(tx, {
           shopId: input.shopId,
           fullName: input.fullName,
@@ -112,7 +112,7 @@ export async function registerDiverAtShop(
           origin: "self_registration",
         })
       : await createPhoneOnlyPerson(tx, input);
-    return { personId: person.id, created };
+    return { personId: person.id, created: registered };
   });
 
   // **The card goes through `recordSelfDeclaredCards`, never `createCertification`.**

@@ -81,7 +81,10 @@ function lineValue(
           })
         : t("assistsFront.setup.departureValue", { title: line.text, time });
     }
-    default:
+    case "description":
+    case "phone":
+    case "policy":
+    case "tagline":
       return line.text;
   }
 }

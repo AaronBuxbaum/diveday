@@ -221,8 +221,7 @@ async function openTheBoat(boardedFirst: readonly Subject[]) {
     .update(tripRequirements)
     .set({ minimumCertificationLevel: null, requiresWaiver: true, requiresPayment: false })
     .where(eq(tripRequirements.tripId, trip.id));
-  const bookingIds = {} as Record<Guest, string>;
-  for (const guest of GUESTS) {
+  const seatOf = async (guest: Guest) => {
     const seated = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,
@@ -231,8 +230,12 @@ async function openTheBoat(boardedFirst: readonly Subject[]) {
       email: `${guest.replace(" ", ".")}@example.com`,
     });
     if (!seated.ok) throw new Error(`model ${guest} not seated`);
-    bookingIds[guest] = seated.bookingId;
-  }
+    return seated.bookingId;
+  };
+  const bookingIds = {
+    "ready guest": await seatOf("ready guest"),
+    "unsigned guest": await seatOf("unsigned guest"),
+  };
   const issued = await issueWaiverRequest(db, {
     shopId: shop.id,
     bookingId: bookingIds["ready guest"],

@@ -48,7 +48,8 @@ describe("setWeeklyDigestAction", () => {
   it.each([["false"], ["true"], [1], [null], [undefined], [{}]])(
     "refuses %j without writing",
     async (wanted) => {
-      await setWeeklyDigestAction(wanted as never);
+      // @ts-expect-error a tampered post can carry a value that is not a boolean
+      await setWeeklyDigestAction(wanted);
       expect(setWeeklyDigestChoice).not.toHaveBeenCalled();
     },
   );
@@ -66,7 +67,8 @@ describe("setAfterHoursPingAction", () => {
   it.each([["false"], ["true"], [1], [null], [undefined], [{}]])(
     "refuses %j without writing",
     async (wanted) => {
-      await setAfterHoursPingAction(wanted as never);
+      // @ts-expect-error a tampered post can carry a value that is not a boolean
+      await setAfterHoursPingAction(wanted);
       expect(setAfterHoursPingChoice).not.toHaveBeenCalled();
     },
   );
@@ -82,7 +84,8 @@ describe("setSeatSoldEmailAction", () => {
   });
 
   it.each([["false"], [1], [null]])("refuses %j without writing", async (wanted) => {
-    await setSeatSoldEmailAction(wanted as never);
+    // @ts-expect-error a tampered post can carry a value that is not a boolean
+    await setSeatSoldEmailAction(wanted);
     expect(setSeatSoldEmailChoice).not.toHaveBeenCalled();
   });
 });

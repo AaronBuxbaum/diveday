@@ -1,5 +1,6 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { decodeQrDataUrl } from "./decode-qr";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import { addDiverFormPath } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -24,12 +25,8 @@ for (const scheme of ["light", "dark"] as const) {
         page,
         request,
       }) => {
-        const response = await seedFacts(request, ["troublePanels", "partyWaiverCapacity"]);
-        const body = response as {
-          partyWaiverCapacity?: { tripId: string; capacity: number };
-        };
-        const tripId = body.partyWaiverCapacity?.tripId;
-        if (!tripId) throw new Error("the fact found no party waiver departure");
+        const values = await seedFacts(request, ["troublePanels", "partyWaiverCapacity"]);
+        const { tripId } = factValue(values, "partyWaiverCapacity");
         await page.goto(addDiverFormPath("blue-mantis", tripId));
         await expect(page.locator('[data-form-draft="new_diver"]')).toHaveAttribute(
           "data-hydrated",
@@ -55,12 +52,8 @@ for (const scheme of ["light", "dark"] as const) {
         workerBaseURL,
         request,
       }) => {
-        const response = await seedFacts(request, ["troublePanels", "partyWaiverCapacity"]);
-        const body = response as {
-          partyWaiverCapacity?: { tripId: string; capacity: number };
-        };
-        const tripId = body.partyWaiverCapacity?.tripId;
-        if (!tripId) throw new Error("the fact found no party waiver departure");
+        const values = await seedFacts(request, ["troublePanels", "partyWaiverCapacity"]);
+        const { tripId } = factValue(values, "partyWaiverCapacity");
         await page.goto(addDiverFormPath("blue-mantis", tripId));
         await expect(page.locator('[data-form-draft="new_diver"]')).toHaveAttribute(
           "data-hydrated",

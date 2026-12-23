@@ -17,7 +17,7 @@ export function readErasureSource(): string {
     .map((name) => readFileSync(path.join(ERASURE_DIR, name), "utf8"))
     .join("\n");
   const list = whole.match(/const SCRUB_SECTIONS = \[([^\]]*)\]/)?.[1] ?? "";
-  const order = [...list.matchAll(/\b(scrub\w+)\b/g)].map((m) => m[1] as string);
+  const order = [...list.matchAll(/\b(scrub\w+)\b/g)].map((m) => m[1]);
   let rest = whole;
   const sweeps: string[] = [];
   for (const name of order) {
@@ -46,7 +46,7 @@ export function stripCommentsAndStrings(source: string): string {
   let out = "";
   let mode: "code" | "line" | "block" | '"' | "'" | "`" = "code";
   for (let i = 0; i < source.length; i += 1) {
-    const char = source[i] as string;
+    const char = source[i];
     const next = source[i + 1];
     if (mode === "code") {
       if (char === "/" && next === "/") {
@@ -126,7 +126,7 @@ function sweepContaining(strippedSource: string, index: number): string | null {
   for (const match of strippedSource.matchAll(/^(?:export )?async function (scrub\w+)\(/gm)) {
     const start = match.index ?? 0;
     const end = strippedSource.indexOf("\n}\n", start);
-    if (index > start && index < end) return match[1] as string;
+    if (index > start && index < end) return match[1];
   }
   return null;
 }
@@ -146,12 +146,12 @@ function namedLink(raw: string, name: string, kind: "import" | "export") {
   const pattern = new RegExp(`${kind}\\s*\\{([^}]+)\\}\\s*from\\s*["']([^"']+)["']`, "g");
   for (const match of raw.matchAll(pattern)) {
     if (code.slice(match.index, match.index + kind.length) !== kind) continue;
-    for (const member of (match[1] as string).split(",")) {
+    for (const member of match[1].split(",")) {
       const parts = member.trim().split(/\s+as\s+/);
       const original = parts[0];
       if (!original || original.startsWith("type ")) continue;
       const selected = parts[1] ?? original;
-      if (selected === name) return { name: original, from: match[2] as string };
+      if (selected === name) return { name: original, from: match[2] };
     }
   }
   return undefined;
@@ -197,9 +197,7 @@ export function erasureSweepText(file: string, sweep: string, read: SourceReader
   if (!raw) return "";
   const body = functionBody(raw, sweep);
   const parts = [body];
-  for (const name of new Set(
-    [...body.matchAll(/\b([a-z][A-Za-z0-9]*)\(/g)].map((m) => m[1] as string),
-  )) {
+  for (const name of new Set([...body.matchAll(/\b([a-z][A-Za-z0-9]*)\(/g)].map((m) => m[1]))) {
     if (name === sweep) continue;
     const local = functionBody(raw, name);
     if (local) {

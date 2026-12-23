@@ -1,4 +1,4 @@
-import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -12,6 +12,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { threadWaiverKey } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { instance } from "@/test/narrow";
 import { sendJoinMail } from "./send-join-mail";
 
 /**
@@ -51,7 +52,7 @@ function configureMail() {
 /** Every mail sent so far: recipient and body. */
 function sentMail(): { to: string; body: string }[] {
   return sesSend.mock.calls.map(([command]) => {
-    const input = (command as SendEmailCommand).input;
+    const input = instance(command, SendEmailCommand).input;
     const content = input.Content?.Simple?.Body;
     return {
       to: input.Destination?.ToAddresses?.[0] ?? "",

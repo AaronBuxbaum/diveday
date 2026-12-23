@@ -7,6 +7,7 @@ import { integrationDeliveries, orders, shopIntegrations } from "@/db/schema";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { record } from "@/test/narrow";
 import { responseJsonWithinDeadline, untilAborted } from "./delivery-deadline";
 import { dispatchDueIntegrationDeliveries, INTEGRATIONS_CRON_CRONTAB } from "./dispatcher";
 import { recordShopIntegration } from "./store";
@@ -92,18 +93,19 @@ describe("dispatchDueIntegrationDeliveries", () => {
 
   it("bounds a response body that ignores abort and observes its late rejection", async () => {
     const controller = new AbortController();
-    let rejectBody: ((error: Error) => void) | undefined;
-    const response = {
-      json: () =>
-        new Promise<unknown>((_resolve, reject) => {
-          rejectBody = reject;
-        }),
-    } as Response;
+    let body: ReadableStreamDefaultController | undefined;
+    const response = new Response(
+      new ReadableStream({
+        start: (stream) => {
+          body = stream;
+        },
+      }),
+    );
 
     const reading = responseJsonWithinDeadline(response, controller.signal);
     controller.abort();
     await expect(reading).rejects.toThrow("Integration delivery deadline exceeded");
-    rejectBody?.(new Error("late fake body failure"));
+    body?.error(new Error("late fake body failure"));
     await Promise.resolve();
   });
 
@@ -368,7 +370,7 @@ describe("dispatchDueIntegrationDeliveries", () => {
     expect(event.payload.customer).toEqual({ id: expect.any(String) });
     expect(JSON.stringify(event.payload)).not.toMatch(/@/);
 
-    let sent: Record<string, unknown> | null = null;
+    let sent: unknown = null;
     await dispatchDueIntegrationDeliveries(db, {
       fetchImpl: vi.fn(async (_url: unknown, init?: RequestInit) => {
         sent = JSON.parse(String(init?.body ?? "{}"));
@@ -376,10 +378,9 @@ describe("dispatchDueIntegrationDeliveries", () => {
       }),
     });
 
-    const delivered = (sent as unknown as { data: { customer: Record<string, unknown> } } | null)
-      ?.data.customer;
-    expect(delivered?.name).toEqual(expect.any(String));
-    expect(String(delivered?.name).length).toBeGreaterThan(0);
+    const delivered = record(record(record(sent).data).customer);
+    expect(delivered.name).toEqual(expect.any(String));
+    expect(String(delivered.name).length).toBeGreaterThan(0);
   });
 });
 

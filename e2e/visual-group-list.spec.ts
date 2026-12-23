@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -29,11 +30,12 @@ test.describe("light mode", () => {
   });
 
   test("the group list pages", async ({ page, request }) => {
-    const {
-      groupListScene: { leaderPath, diverPath, boatPath },
-    } = await seedFacts(request, [
-      { name: "groupListScene", leaderEmail: "maya.visual@example.com", daysOut: 10 },
-    ]);
+    const { leaderPath, diverPath, boatPath } = factValue(
+      await seedFacts(request, [
+        { name: "groupListScene", leaderEmail: "maya.visual@example.com", daysOut: 10 },
+      ]),
+      "groupListScene",
+    );
 
     await page.goto(diverPath);
     await expect(page.getByLabel(copy("groupList.answers.cardAgency"))).toBeVisible();

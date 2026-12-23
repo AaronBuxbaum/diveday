@@ -1,6 +1,7 @@
 /** The departure log separates captured boarding evidence from today's cards. */
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { formatEvidenceDateTimeTz } from "../src/lib/time/format";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { e2eNow } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -27,10 +28,13 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       test.setTimeout(FLOW_TIMEOUT_MS);
-      const { operationalTrust } = await seedFacts(
-        request,
-        [{ name: "operationalTrust", state: "capacity", certificationInterval: true }],
-        { slug: privateShop.slug },
+      const operationalTrust = factValue(
+        await seedFacts(
+          request,
+          [{ name: "operationalTrust", state: "capacity", certificationInterval: true }],
+          { slug: privateShop.slug },
+        ),
+        "operationalTrust",
       );
       await page.goto(`/shop/${privateShop.slug}/trips/${operationalTrust.tripId}/log`);
       const t = staffTranslator("en-US");

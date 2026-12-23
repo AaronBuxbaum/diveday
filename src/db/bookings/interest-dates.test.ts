@@ -7,7 +7,6 @@ import { createDiver } from "@/features/people/divers/store";
 import { getCourseBySlug } from "@/features/training/courses/store";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import type { CourseInquiryExperience } from "@/lib/training/course-inquiry";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -141,7 +140,8 @@ describe("askForDate", () => {
       askForDate(db, {
         shopId: shop.id,
         courseId: course.id,
-        experienceLevel: "curious" as CourseInquiryExperience,
+        // @ts-expect-error a level outside the four the column allows
+        experienceLevel: "curious",
       }),
     ).rejects.toThrow();
   });

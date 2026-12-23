@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { WaiverRecord } from "@/db/schema";
 import {
   aboardBlockerKind,
   calculateReadiness,
   READINESS_BLOCKERS,
 } from "@/lib/boarding/readiness";
 import { aTripRequirement } from "@/test/trip-requirement";
+import { aWaiverRecord } from "@/test/waiver-record";
 import { COURSE_FORMS_BLOCK_BOARDING, type RequiredCourseForm } from "./course-forms";
 import {
   courseInstructorsAboard,
@@ -94,11 +94,11 @@ describe("calculateReadiness — a seat carrying a training mark", () => {
     requiredSpecialties: [],
   });
   const now = new Date("2026-10-18T12:00:00.000Z");
-  const waiver = {
+  const waiver = aWaiverRecord({
     status: "completed",
     signedAt: now,
     completedAt: now,
-  } as WaiverRecord;
+  });
   const base = {
     requirement,
     waiver,

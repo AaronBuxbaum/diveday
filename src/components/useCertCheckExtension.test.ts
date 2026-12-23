@@ -10,6 +10,7 @@ import {
   MIN_EXTENSION_VERSION,
   PAGE_MESSAGE_SOURCE,
 } from "@/lib/certifications/cert-check-extension";
+import { record } from "@/test/narrow";
 import { requestAgencyPage, requestElearningPage } from "./useCertCheckExtension";
 
 const listening: Array<() => void> = [];
@@ -20,8 +21,9 @@ type Answer = (type: string) => Record<string, unknown> | null;
 function fakeExtension(answer: Answer) {
   const seen: string[] = [];
   const onMessage = (event: MessageEvent) => {
-    const data = event.data as Record<string, unknown> | null;
-    if (data?.source !== PAGE_MESSAGE_SOURCE) return;
+    if (typeof event.data !== "object" || event.data === null) return;
+    const data = record(event.data);
+    if (data.source !== PAGE_MESSAGE_SOURCE) return;
     const type = String(data.type);
     seen.push(type);
     const reply = answer(type);
@@ -111,7 +113,13 @@ describe("requestElearningPage", () => {
   it("is refused the same way when hello goes unanswered", async () => {
     vi.useFakeTimers();
     fakeExtension(() => null);
-    const reply = requestElearningPage({ agency: "padi" } as never);
+    const reply = requestElearningPage({
+      agency: "padi",
+      firstName: "Ana",
+      lastName: "Ruiz",
+      email: "ana@example.com",
+      courseTitle: "Open Water Diver",
+    });
     await vi.advanceTimersByTimeAsync(3_000);
     await expect(reply).resolves.toEqual({ ok: false, reason: "extension_reloaded" });
   });

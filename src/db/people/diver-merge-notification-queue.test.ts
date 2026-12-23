@@ -71,7 +71,7 @@ describe("diver merge and subject-bound notification retries", () => {
         survivorId: survivor.id,
         actorPersonId: owner.id,
       }),
-    ).toMatchObject({ ok: true, mergedPersonId: source.id, survivorId: survivor.id });
+    ).toMatchObject({ ok: true, survivorId: survivor.id });
 
     const rows = await db
       .select({ id: notificationSendQueue.id })

@@ -19,6 +19,7 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+import { emailPreviews } from "./wire-shapes";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -308,9 +309,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         const response = await request.get("/api/test/email-previews");
         expect(response.ok()).toBe(true);
-        const { previews } = (await response.json()) as {
-          previews: { kind: string; message: { html: string } }[];
-        };
+        const { previews } = emailPreviews.parse(await response.json());
         const reminder = previews.find((preview) => preview.kind === "trip_reminder_24h");
         if (!reminder) throw new Error("no night-before reminder preview");
         await page.setContent(reminder.message.html);

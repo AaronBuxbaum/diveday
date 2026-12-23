@@ -74,7 +74,7 @@ export async function otherSameNamePeople(
         eq(people.shopId, shopId),
         isNull(people.anonymizedAt),
         isNull(people.mergedIntoPersonId),
-        inArray(sql<string>`lower(trim(${people.fullName}))`, keys),
+        inArray(sql`lower(trim(${people.fullName}))`, keys),
       ),
     )
     .orderBy(asc(people.createdAt), asc(people.fullName), asc(people.id));

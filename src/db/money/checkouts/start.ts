@@ -112,8 +112,8 @@ export async function startBookingCheckout(
   if (input.bookingIds.length === 0) return { ok: false, reason: "invalid" };
 
   const account = await getShopStripeAccount(db, input.shopId);
-  if (!canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
-  const stripeAccountId = (account as NonNullable<typeof account>).stripeAccountId;
+  if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
+  const { stripeAccountId } = account;
 
   const [tripRow] = await db
     .select({ trip: getViewSelectedFields(trips), course: courses })

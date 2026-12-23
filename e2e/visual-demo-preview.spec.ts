@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -23,11 +24,12 @@ for (const scheme of ["light", "dark"] as const) {
     test.describe("public", () => {
       test.use({ colorScheme: scheme, storageState: { cookies: [], origins: [] } });
       test("an ended demo preview", async ({ page, request }) => {
-        const {
-          demoPreview: { id },
-        } = await seedFacts(request, [
-          { name: "demoPreview", shopName: "Reef Line Divers", ended: true },
-        ]);
+        const { id } = factValue(
+          await seedFacts(request, [
+            { name: "demoPreview", shopName: "Reef Line Divers", ended: true },
+          ]),
+          "demoPreview",
+        );
         await page.goto(`/preview/${id}`);
         await expect(
           page.getByRole("heading", { name: copy("demoPreview.endedTitle") }),

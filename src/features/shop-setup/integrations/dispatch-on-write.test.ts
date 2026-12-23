@@ -9,6 +9,7 @@ vi.mock("./dispatcher", () => ({
 vi.mock("@/lib/platform/log", () => ({ log: vi.fn() }));
 
 import { log } from "@/lib/platform/log";
+import { callable } from "@/test/callable";
 import { after } from "@/test/fake-next-server";
 import { SENTINEL_DB } from "@/test/sentinel-db";
 import {
@@ -31,9 +32,7 @@ const NOTHING_DUE = {
 
 /** Run whatever the helper handed to `after`, the way the platform would. */
 async function runScheduledWork() {
-  const callback = vi.mocked(after).mock.calls[0]?.[0] as (() => Promise<void>) | undefined;
-  expect(callback).toBeTypeOf("function");
-  await callback?.();
+  await callable(vi.mocked(after).mock.calls[0]?.[0])();
 }
 
 beforeEach(() => {

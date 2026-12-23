@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { RentalTicketReceipt } from "./RentalTicketReceipt";
 
 afterEach(cleanup);
@@ -24,7 +25,7 @@ describe("RentalTicketReceipt", () => {
     );
     expect(terms?.className).toContain("whitespace-pre-wrap");
     const labels = ["Received by", "Printed name", "Date"].map((label) => screen.getByText(label));
-    expect(terms?.compareDocumentPosition(labels[0] as Node)).toBe(
+    expect(terms?.compareDocumentPosition(instance(labels[0], Node))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });

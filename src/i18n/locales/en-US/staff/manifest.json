@@ -99,11 +99,9 @@
     "visibility": "Visibility",
     "current": "Current",
     "onMorningReport": "Shown on your public Morning Report",
-    "notRecordedDepth": "Depth was not recorded",
     "observedSpecies": "Seen on this dive",
     "speciesAddTyped": "Add “{name}”",
     "speciesPlaceholder": "Something else? Search species",
-    "observedSpeciesNone": "Nothing to note",
     "save": "Save dive record",
     "saved": "Dive record saved",
     "refusal": {
