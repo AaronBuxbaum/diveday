@@ -50,7 +50,7 @@ export async function issueMagicSignIn(db: DbExecutor, email: string) {
   return db.transaction(async (tx) => {
     await boundLockWaits(tx);
     const live = await eligible(tx, candidate.id);
-    if (!live || live.account.email !== email) return null;
+    if (!live?.verifiedAt || live.account.email !== email) return null;
     const issued = await issueAccountToken(tx, {
       userAccountId: candidate.id,
       purpose: "magic_sign_in",
@@ -60,7 +60,7 @@ export async function issueMagicSignIn(db: DbExecutor, email: string) {
     return {
       ...issued,
       contact,
-      token: bindSignInToken(issued.token, live.account.email, live.verifiedAt as Date),
+      token: bindSignInToken(issued.token, live.account.email, live.verifiedAt),
     };
   });
 }
@@ -84,7 +84,8 @@ export async function startMagicSignIn<T>(
     const live = await eligible(tx, candidate.userAccountId, demo);
     if (
       !live ||
-      (!demo && !openSignInToken(input.token, live.account.email, live.verifiedAt as Date))
+      (!demo &&
+        (!live.verifiedAt || !openSignInToken(input.token, live.account.email, live.verifiedAt)))
     )
       return { status: "invalid" as const };
     const spent = await consumeAccountToken(tx, { token, purpose });

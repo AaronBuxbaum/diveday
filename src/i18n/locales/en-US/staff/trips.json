@@ -625,8 +625,14 @@
     "certifyConfirm": "Confirm certification",
     "processWith": "Process with {agency}",
     "processOpening": "Opening {agency}…",
-    "processOpened": "If this student isn’t on {agency}’s roster yet, choose Add Student there and the form fills in. Check it, submit it, then mark the card sent here.",
-    "processSignedOut": "Sign in to the PADI Pros’ Site first, then try again.",
+    "processOpened": {
+      "padi": "If this student isn’t on PADI’s roster yet, choose Add Student there and the form fills in. Check it, submit it, then mark the card sent here.",
+      "ssi": "If this student isn’t in MySSI yet, open the new student form there. DiveDay fills in the boxes it recognizes. Check it, submit it, then mark the card sent here."
+    },
+    "processSignedOut": {
+      "padi": "Sign in to the PADI Pros’ Site first, then try again.",
+      "ssi": "Sign in to MySSI first, then try again."
+    },
     "processFailed": "Couldn’t open {agency}’s page.",
     "processedMark": "Mark sent to {agency}",
     "processedLine": "Processed with {agency} · {date}",
@@ -704,6 +710,7 @@
     "paymentOverPrice": "{amount} more than the seat’s price.",
     "paymentBalanceOwed": "Balance owed: {amount}",
     "paymentDepositUnrecorded": "Deposit amount not recorded",
+    "paymentExtrasPaid": "Extras paid",
     "paymentMethodLabel": "Paid by",
     "paymentMethodCash": "Cash",
     "paymentMethodCard": "Card",

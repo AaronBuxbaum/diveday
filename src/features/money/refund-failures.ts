@@ -193,8 +193,8 @@ async function reverseOnOrder(
       const checkouts = await heldOnOtherSources(tx, current.shopId, current.bookingId, {
         orderId: current.id,
       });
-      const neverPaidInFull = !(await seatWasPaid(tx, current.shopId, current.bookingId));
-      const restored = status === "paid" && neverPaidInFull ? "deposit_paid" : status;
+      const lastReceipt = await lastReceiptStatus(tx, current.shopId, current.bookingId);
+      const restored = status === "paid" && lastReceipt !== "paid" ? "deposit_paid" : status;
       await setBookingPayment(tx, {
         shopId: current.shopId,
         bookingId: current.bookingId,
@@ -272,18 +272,20 @@ async function restoreRefundedSeat(
   return seat.bookingId;
 }
 
-async function seatWasPaid(tx: AppTransaction, shopId: string, bookingId: string) {
-  const [paid] = await tx
-    .select({ id: bookingPaymentEvents.id })
+async function lastReceiptStatus(tx: AppTransaction, shopId: string, bookingId: string) {
+  const [receipt] = await tx
+    .select({ status: bookingPaymentEvents.status })
     .from(bookingPaymentEvents)
     .where(
       and(
         eq(bookingPaymentEvents.shopId, shopId),
         eq(bookingPaymentEvents.bookingId, bookingId),
-        eq(bookingPaymentEvents.status, "paid"),
+        inArray(bookingPaymentEvents.status, ["paid", "deposit_paid"]),
       ),
-    );
-  return paid !== undefined;
+    )
+    .orderBy(desc(bookingPaymentEvents.occurredAt), desc(bookingPaymentEvents.seq))
+    .limit(1); // mutation-ok: only the first row is read
+  return receipt?.status;
 }
 
 async function largestHolding(tx: AppTransaction, shopId: string, bookingId: string) {

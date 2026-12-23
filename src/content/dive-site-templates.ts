@@ -117,7 +117,7 @@ import ledger from "./photo-records.json";
  * holds it only with a `version` bump, like any other correction.
  */
 const COVER_BY_SLUG = new Map(
-  Object.entries(ledger.photos as Record<string, { subject: string }>)
+  Object.entries<{ subject: string }>(ledger.photos)
     .filter(([, record]) => record.subject.startsWith("site:"))
     .map(([file, record]) => [
       record.subject.slice("site:".length),

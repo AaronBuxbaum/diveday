@@ -634,7 +634,7 @@ export async function issueAndDeliverPersonWaiver(
         .where(and(eq(people.id, personId), eq(people.shopId, shopId)))
         .limit(1);
       if (!ctx) return null;
-      const { actorPersonId = null, now } = options;
+      const { actorPersonId = null, now, channel = "email" } = options;
       const outcome = await openPersonRelease(tx, { shopId, personId, actorPersonId, now });
       if (!outcome.ok) {
         return {
@@ -647,8 +647,8 @@ export async function issueAndDeliverPersonWaiver(
               : ("error" as const),
         };
       }
-      const channel = options.channel ?? "email";
-      if (channel === "link" && !options.actorPersonId) {
+      const linkCopiedBy = channel === "link" ? actorPersonId : null;
+      if (channel === "link" && !linkCopiedBy) {
         return {
           ok: false as const,
           bookingId: null,
@@ -705,13 +705,13 @@ export async function issueAndDeliverPersonWaiver(
       let delivery: WaiverDelivery;
       let providerMessageId: string | undefined;
       let minted: { id: string } | null = null;
-      if (channel === "link") {
+      if (linkCopiedBy) {
         // Who took the counter link goes on the diver's trail in the same transaction: no trail line, no link.
         const link = await mint("waiver_link");
         const recorded = await recordDiverActivity(tx, {
           shopId,
           personId,
-          actorPersonId: options.actorPersonId as string,
+          actorPersonId: linkCopiedBy,
           code: "waiver_link_copied",
           waiverRecordId: outcome.recordId,
         });
@@ -721,7 +721,7 @@ export async function issueAndDeliverPersonWaiver(
           const confirmed = await recordDiverActivity(tx, {
             shopId,
             personId,
-            actorPersonId: options.actorPersonId as string,
+            actorPersonId: linkCopiedBy,
             code: "waiver_counter_guardian_confirmed",
             waiverRecordId: outcome.recordId,
             linkId: link.id,

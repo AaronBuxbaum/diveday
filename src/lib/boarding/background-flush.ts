@@ -22,14 +22,16 @@
  */
 export const MANIFEST_SYNC_TAG = "diveday-manifest-sync";
 
-type SyncCapableRegistration = ServiceWorkerRegistration & {
-  sync?: { register: (tag: string) => Promise<void> };
-};
+declare global {
+  interface ServiceWorkerRegistration {
+    readonly sync?: { register: (tag: string) => Promise<void> };
+  }
+}
 
 export async function requestBackgroundFlush(): Promise<void> {
   try {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
-    const registration = (await navigator.serviceWorker.ready) as SyncCapableRegistration;
+    const registration = await navigator.serviceWorker.ready;
     // `sync` is absent entirely on Safari and Firefox — the check is the
     // feature detection, not a convenience.
     await registration.sync?.register(MANIFEST_SYNC_TAG);

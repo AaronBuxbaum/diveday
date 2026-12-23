@@ -29,8 +29,8 @@ import type { SiteCertRequirement } from "./requirements";
 import { standing } from "./standing";
 
 /**
- * Payment states that clear the payment gate. `partly_refunded` counts like `deposit_paid`: the shop
- * holds real money (a goodwill part-refund is common); the gate asks whether money was collected.
+ * Payment states that clear the payment gate, `partly_refunded` like `deposit_paid` (a goodwill part-refund
+ * is common). `paidOnlyExtras` overrides both: the gate asks whether money was paid toward the fare.
  */
 const PAYMENT_CLEARED: ReadonlySet<PaymentStatus> = new Set<PaymentStatus>([
   "deposit_paid",
@@ -66,6 +66,7 @@ export type ReadinessInput = {
   nitroxCertifications?: readonly NitroxCertification[];
   /** The booking's current payment state; absent is treated as unpaid. */
   paymentStatus?: PaymentStatus | null;
+  paidOnlyExtras?: boolean;
   /**
    * Attached to an existing person on less than proof and not staff-confirmed (H-20260724-one-person-per-email);
    * fails closed so a seat cannot board on borrowed evidence. Raised only by the counter's name-match prompt
@@ -268,7 +269,7 @@ export function calculateReadiness(input: ReadinessInput): ReadinessResult {
   if (input.requirement.requiresPayment && !(input.statedFree && !isDiver(input.participantType))) {
     // mutation-ok: a payment status is a non-empty word, so ?? and || agree
     const status = input.paymentStatus ?? "unpaid";
-    if (!PAYMENT_CLEARED.has(status)) {
+    if (!PAYMENT_CLEARED.has(status) || input.paidOnlyExtras) {
       blockers.push({ code: status === "refunded" ? "payment_refunded" : "payment_due" });
     }
   }

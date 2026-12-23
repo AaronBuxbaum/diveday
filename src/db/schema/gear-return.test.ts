@@ -6,7 +6,7 @@ import { refusedBy } from "@/test/other-shop";
 const ctx = fileScopedShopContext({ history: true });
 
 async function held(query: ReturnType<typeof sql>) {
-  const rows = await ctx.db.execute(query);
+  const rows = await ctx.db.execute<Record<string, unknown>>(query);
   expect(rows.rows.length).toBeGreaterThan(0);
 }
 

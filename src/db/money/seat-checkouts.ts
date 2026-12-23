@@ -1,4 +1,5 @@
-import { and, eq, inArray, max, ne, notExists, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, max, ne, not, notExists, or, type SQL, sql } from "drizzle-orm";
+import { type AnyPgColumn, alias, QueryBuilder } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { heldForSeatByCheckout, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
@@ -18,6 +19,7 @@ export type SeatCheckout = {
   stripeSessionId: string;
   refundedCents: number;
   capturedOnSeatCents: number;
+  paidSinceRefund: boolean;
 };
 
 export type SeatSources = { checkouts: SeatCheckout[]; invoiceIds: string[] };
@@ -34,6 +36,43 @@ const capturedFromStripe = (bookingId: string) =>
   );
 
 export const invoicePaidItsSeat = sql<boolean>`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${orders.shopId} and ${bookingPaymentEvents.bookingId} = ${orders.bookingId} and ${bookingPaymentEvents.providerRef} = ${orders.stripeInvoiceId} and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
+
+const paidEntry = alias(bookingPaymentEvents, "paid_entry");
+const freshStart = alias(bookingPaymentEvents, "fresh_start");
+
+export const paidSinceSeatWasRefunded = (
+  shopId: AnyPgColumn | string,
+  bookingId: AnyPgColumn | string,
+  paymentRef: AnyPgColumn,
+): SQL =>
+  exists(
+    new QueryBuilder()
+      .select({ id: paidEntry.id })
+      .from(paidEntry)
+      .where(
+        and(
+          eq(paidEntry.shopId, shopId),
+          eq(paidEntry.bookingId, bookingId),
+          eq(paidEntry.providerRef, paymentRef),
+          inArray(paidEntry.status, [...capturedPaymentStatuses]),
+          notExists(
+            new QueryBuilder()
+              .select({ id: freshStart.id })
+              .from(freshStart)
+              .where(
+                and(
+                  eq(freshStart.shopId, paidEntry.shopId),
+                  eq(freshStart.bookingId, paidEntry.bookingId),
+                  eq(freshStart.previousStatus, "refunded"),
+                  ne(freshStart.status, "refunded"),
+                  ne(freshStart.operation, "refund_failed"),
+                  sql`(${freshStart.occurredAt}, ${freshStart.seq}) > (${paidEntry.occurredAt}, ${paidEntry.seq})`,
+                ),
+              ),
+          ),
+        ),
+      ),
+  );
 
 export function providerOfMoneyHeld(
   seat: Pick<BookingPayment, "provider">,
@@ -54,6 +93,7 @@ export async function checkoutsThatPaidSeat(
       stripeSessionId: fareCheckouts.stripeSessionId,
       refundedCents: fareCheckouts.refundedCents,
       capturedOnSeatCents: max(bookingPaymentEvents.amountCents),
+      paidSinceRefund: sql<boolean>`${paidSinceSeatWasRefunded(shopId, bookingId, fareCheckouts.stripeSessionId)}`,
     })
     .from(fareCheckouts)
     .innerJoin(
@@ -112,6 +152,10 @@ async function invoicesThatPaidSeat(
         eq(orders.bookingId, bookingId),
         inArray(orders.status, ["paid", "partly_refunded", "refunded"]),
         "orderId" in besides ? ne(orders.id, besides.orderId) : undefined,
+        or(
+          not(invoicePaidItsSeat),
+          paidSinceSeatWasRefunded(shopId, bookingId, orders.stripeInvoiceId),
+        ),
         onlyInvoiceIds ? inArray(orders.stripeInvoiceId, onlyInvoiceIds) : undefined,
         notExists(
           db
@@ -139,7 +183,9 @@ export async function heldOnOtherSources(
 ): Promise<HeldElsewhere> {
   const paidBy = onSeat?.checkouts ?? (await checkoutsThatPaidSeat(db, shopId, bookingId));
   const others = paidBy.filter(
-    (checkout) => !("checkoutId" in besides) || checkout.id !== besides.checkoutId,
+    (checkout) =>
+      checkout.paidSinceRefund &&
+      (!("checkoutId" in besides) || checkout.id !== besides.checkoutId),
   );
   const invoices = await invoicesThatPaidSeat(db, shopId, bookingId, besides, onSeat?.invoiceIds);
   let heldCents = invoices.heldCents;

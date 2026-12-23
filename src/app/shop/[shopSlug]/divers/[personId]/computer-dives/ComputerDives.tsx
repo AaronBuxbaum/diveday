@@ -9,6 +9,7 @@ import { ChoiceRow, controlClass, Field, FormStatus, textareaClassFor } from "@/
 import { SECTION_TITLE_CLASS } from "@/components/ui/typography";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import type { ParsedComputerDive } from "@/lib/after-the-dive/computer-import";
+import { keysOf } from "@/lib/platform/typed-record";
 import { CsvMapping, LogbookSource, useImportSource } from "./ComputerImportSetup";
 import {
   changeAction,
@@ -26,6 +27,18 @@ type HistoryDive = {
   annotation: string;
   deletedAt: Date | null;
 };
+
+function warningText(copy: Copy, warning: string): string {
+  const code = keysOf(copy.warningCodes).find((known) => known === warning);
+  return code ? copy.warningCodes[code] : warning;
+}
+
+function fileErrorText(copy: Copy, error: string | null | undefined): string {
+  const code = keysOf(copy.fileErrorCodes).find(
+    (known) => known === error?.replace("archive", "zip"),
+  );
+  return code ? copy.fileErrorCodes[code] : copy.fileError;
+}
 
 /** Date-only evidence has no local clock to preserve; retain original warning codes in exports. */
 function visibleWarnings(record: ParsedComputerDive) {
@@ -200,9 +213,7 @@ function RecordDetails({ record, copy }: { record: ParsedComputerDive; copy: Cop
           <h3 className="font-medium">{copy.warnings}</h3>
           <ul className="list-inside list-disc text-sm text-warning-strong">
             {visibleWarnings(record).map((warning) => (
-              <li key={warning}>
-                {copy.warningCodes[warning as keyof Copy["warningCodes"]] ?? warning}
-              </li>
+              <li key={warning}>{warningText(copy, warning)}</li>
             ))}
           </ul>
         </div>
@@ -245,9 +256,7 @@ function PreviewFacts({ record, copy }: { record: ParsedComputerDive; copy: Copy
       {visibleWarnings(record).length ? (
         <ul className="list-inside list-disc text-sm text-warning-strong">
           {visibleWarnings(record).map((warning) => (
-            <li key={warning}>
-              {copy.warningCodes[warning as keyof Copy["warningCodes"]] ?? warning}
-            </li>
+            <li key={warning}>{warningText(copy, warning)}</li>
           ))}
         </ul>
       ) : null}
@@ -637,10 +646,7 @@ export function ComputerDives({
                   preview.files.filter((file) => file.error),
                   (file) => (
                     <li>
-                      {file.name}:{" "}
-                      {copy.fileErrorCodes[
-                        file.error?.replace("archive", "zip") as keyof Copy["fileErrorCodes"]
-                      ] ?? copy.fileError}
+                      {file.name}: {fileErrorText(copy, file.error)}
                     </li>
                   ),
                 )}

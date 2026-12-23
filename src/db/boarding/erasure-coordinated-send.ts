@@ -24,8 +24,8 @@ export async function withErasureCoordinatedBookingSend<T>(
   input: {
     shopId: string;
     bookingId: string;
-    expectedPersonId: string;
-    expectedTripId?: string;
+    expectedPersonId: string | null;
+    expectedTripId?: string | null;
     expectedEmail?: string | null;
     expectedPhone?: string | null;
     allowCancelled?: boolean;

@@ -21,9 +21,8 @@ export function LocalReceiptForm({
   step: string;
 }) {
   const t = useStaffTranslations();
-  const [state, action, pending] = useActionState(recordLocalReceiptAction, {
-    error: null,
-  } as LocalReceiptState);
+  const initialState: LocalReceiptState = { error: null };
+  const [state, action, pending] = useActionState(recordLocalReceiptAction, initialState);
   const [method, setMethod] = useState("cash");
   const [tax, setTax] = useState("");
   const [tip, setTip] = useState("");

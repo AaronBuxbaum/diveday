@@ -10,6 +10,8 @@ import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { countParticipants } from "@/lib/bookings/participant-types";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import { type ActivityCode, activityParams } from "@/lib/records/activity";
 import type { DepthUnit } from "@/lib/sites/depth-units";
 import { isUnclearedReferral, type WaiverStateFields, waiverStanding } from "@/lib/waivers/waivers";
@@ -97,7 +99,7 @@ const ROSTER_CHANGE_BY_CODE = {
 export type RosterChangeCode = keyof typeof ROSTER_CHANGE_BY_CODE;
 
 /** Every code {@link rosterChangeFromActivity} reads, for the query that loads them. */
-export const ROSTER_CHANGE_CODES = Object.keys(ROSTER_CHANGE_BY_CODE) as ActivityCode[];
+export const ROSTER_CHANGE_CODES: ActivityCode[] = keysOf(ROSTER_CHANGE_BY_CODE);
 
 /**
  * One activity-trail line as a roster change, or null when it is not one (an
@@ -113,8 +115,8 @@ export function rosterChangeFromActivity(row: {
   if (row.code === "redacted") {
     return { action: "erased", subjectName: "", recordedByName: "", occurredAt: row.occurredAt };
   }
-  if (!Object.hasOwn(ROSTER_CHANGE_BY_CODE, row.code)) return null;
-  const action = ROSTER_CHANGE_BY_CODE[row.code as keyof typeof ROSTER_CHANGE_BY_CODE];
+  if (!isOneOf(keysOf(ROSTER_CHANGE_BY_CODE), row.code)) return null;
+  const action = ROSTER_CHANGE_BY_CODE[row.code];
   const params = activityParams(row.params);
   const recordedByName = params.actor ?? "";
   const reason = action === "turned_away" ? params.reason : undefined;
@@ -710,11 +712,7 @@ export function buildIncidentExport(input: IncidentExportInput): IncidentExportD
             : {}),
         }
       : null,
-    boatSafetyAbsence: (input.boatSafety
-      ? null
-      : input.departureBoatId
-        ? "not_kept"
-        : "no_boat") as IncidentExportDocument["boatSafetyAbsence"],
+    boatSafetyAbsence: input.boatSafety ? null : input.departureBoatId ? "not_kept" : "no_boat",
     timeline,
     incidentReports: (input.incidentReports ?? []).map((report) => ({ ...report })),
     hashVersion: INCIDENT_EXPORT_HASH_VERSION,

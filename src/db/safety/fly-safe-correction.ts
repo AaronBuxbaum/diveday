@@ -83,10 +83,7 @@ export async function mapFlySafeConcurrent<T, R>(
             work(item, index),
       ),
     );
-    for (let offset = 0; offset < batch.length; offset += 1) {
-      const entry = batch[offset];
-      if (entry) results[entry.index] = batchResults[offset] as R;
-    }
+    for (const [offset, result] of batchResults.entries()) results[start + offset] = result;
   }
   return results;
 }

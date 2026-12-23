@@ -72,16 +72,19 @@ async function openStaffApi(
 
 export function staffApiRoute<Params extends object = object>(
   spec: StaffApiRouteSpec<Params>,
-): StaffApiRoute<Params> {
-  const answer = async (request: Request, params: Promise<Params>): Promise<Response> => {
+): StaffApiRoute<Params>;
+export function staffApiRoute(
+  spec: StaffApiRouteSpec<object>,
+): (request: Request, context?: { params: Promise<object> }) => Promise<Response> {
+  const answer = async (request: Request, params: Promise<object>): Promise<Response> => {
     const early = spec.before?.(request);
     if (early) return early;
     const opened = await openStaffApi(request, spec.allow);
     if (typeof opened === "string") return spec.refused?.(opened, request) ?? refusal(opened);
     return spec.run({ request, params: await params, ...opened });
   };
-  return (request, ...[context]) => {
-    const params = context?.params ?? Promise.resolve({} as Params);
+  return (request, context) => {
+    const params = context?.params ?? Promise.resolve({});
     return spec.timedAs
       ? withE2EApiTiming(spec.timedAs, () => answer(request, params))
       : answer(request, params);

@@ -61,10 +61,18 @@ export function pricingFaq(
       answer: t("marketing.pricing.faq.billing.answer"),
     },
     ...percentRow,
-    ...(["shopSize", "diverApp", "printedManifest", "devices", "currency"] as const).map((key) => ({
+    ...(["shopSize", "diverApp", "printedManifest", "devices"] as const).map((key) => ({
       question: t(`marketing.pricing.faq.${key}.question`),
       answer: t(`marketing.pricing.faq.${key}.answer`),
     })),
+    {
+      question: t("marketing.pricing.faq.currency.question"),
+      answer: t(
+        offer.plan === "percent_of_volume"
+          ? "marketing.pricing.percentArm.currencyAnswer"
+          : "marketing.pricing.faq.currency.answer",
+      ),
+    },
     {
       // The per-seat fear, answered where the flat price raises it: the number above is per
       // *location*, and the roles it covers are those in src/lib/accounts/authz.ts's STAFF_ROLES.

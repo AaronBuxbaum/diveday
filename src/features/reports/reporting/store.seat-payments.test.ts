@@ -32,6 +32,7 @@ import {
   attributeUnattributedRefund,
   listUnattributedRefunds,
 } from "@/features/money/unattributed-refunds";
+import { entriesOf } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -93,7 +94,10 @@ beforeEach(async () => {
     })),
   );
   if (!party.ok) throw new Error(party.reason);
-  [friend, seat] = party.bookings.map((booking) => booking.bookingId) as [string, string];
+  const [first, second] = party.bookings;
+  if (!first || !second) throw new Error("party is short of seats");
+  friend = first.bookingId;
+  seat = second.bookingId;
 });
 
 function nextPage() {
@@ -157,11 +161,22 @@ async function payBalanceOnline() {
   return settle(sessionId, BALANCE + BALANCE_TAX, BALANCE_TAX);
 }
 
+function invoicingWithTax(taxCents: number) {
+  const stripeInvoiceId = `in_parts_${++opened}`;
+  const base = fakeInvoicing();
+  return fakeInvoicing({
+    createInvoice: async (request) => {
+      const result = await base.createInvoice(request);
+      return result.status === "created"
+        ? { ...result, stripeInvoiceId, taxCents, totalCents: result.totalCents + taxCents }
+        : result;
+    },
+  });
+}
+
 async function invoice(lines: Partial<Record<OrderLineItemKind, number>>, taxCents: number) {
   const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
   if (!booking) throw new Error("seat missing");
-  const stripeInvoiceId = `in_parts_${++opened}`;
-  const base = fakeInvoicing();
   const created = await createOrder(
     ctx.db,
     {
@@ -169,21 +184,14 @@ async function invoice(lines: Partial<Record<OrderLineItemKind, number>>, taxCen
       personId: booking.personId,
       bookingId: seat,
       createdByPersonId: staff,
-      lineItems: Object.entries(lines).map(([kind, unitAmountCents]) => ({
-        kind: kind as OrderLineItemKind,
+      lineItems: entriesOf(lines).map(([kind, unitAmountCents]) => ({
+        kind,
         description: kind,
         quantity: 1,
-        unitAmountCents,
+        unitAmountCents: unitAmountCents ?? 0,
       })),
     },
-    fakeInvoicing({
-      createInvoice: async (request) => {
-        const result = await base.createInvoice(request);
-        return result.status === "created"
-          ? { ...result, stripeInvoiceId, taxCents, totalCents: result.totalCents + taxCents }
-          : result;
-      },
-    }),
+    invoicingWithTax(taxCents),
   );
   if (!created.ok) throw new Error(created.reason);
   return created.order;
@@ -372,6 +380,7 @@ it("matches a party deposit's refund to the seat whose balance was settled in ca
 });
 
 const DIVES = 10;
+const GEAR = 4_000;
 
 const diverOfSeat = async () => {
   const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
@@ -383,7 +392,7 @@ async function buyPackage() {
   const personId = await diverOfSeat();
   const pkg = await createDivePackage(ctx.db, {
     shopId: ctx.shop.id,
-    name: "Ten dives",
+    name: "Prepaid dives",
     diveCount: DIVES,
     priceCents: 90_000,
     scope: "all",
@@ -406,7 +415,7 @@ async function buyPackage() {
         },
       ],
     },
-    fakeInvoicing(),
+    invoicingWithTax(0),
   );
   if (!created.ok) throw new Error(created.reason);
   await applyInvoicePaid(ctx.db, {
@@ -459,24 +468,26 @@ async function rebookSeat() {
   advanceClock();
 }
 
+const comesBack = [
+  ["moved to another day", async () => moveTo(await anotherAugustDay())],
+  [
+    "put back after a cancel",
+    async () => {
+      await cancelSeat();
+      expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
+    },
+  ],
+  [
+    "booked again after a cancel",
+    async () => {
+      await cancelSeat();
+      await rebookSeat();
+    },
+  ],
+] as const;
+
 describe("a diver who holds a package on a seat that already holds money", () => {
-  it.each([
-    ["moved to another day", async () => moveTo(await anotherAugustDay())],
-    [
-      "put back after a cancel",
-      async () => {
-        await cancelSeat();
-        expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
-      },
-    ],
-    [
-      "booked again after a cancel",
-      async () => {
-        await cancelSeat();
-        await rebookSeat();
-      },
-    ],
-  ])("keeps the deposit and every dive when %s", async (_name, change) => {
+  it.each(comesBack)("keeps the deposit and every dive when %s", async (_name, change) => {
     await payDeposit();
     await buyPackage();
     await change();
@@ -600,6 +611,20 @@ describe("a seat paid again after its money was handed back", () => {
     await payCash();
     expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: DEPOSIT + FARE });
   });
+
+  it.each([
+    ["checkout", async () => void (await payDeposit())],
+    ["invoice", async () => payInvoiceOnline(await invoice({ trip_fee: DEPOSIT }, 0))],
+  ])("leaves a returned %s off a package seat that pays for gear", async (_name, pay) => {
+    await pay();
+    await buyPackage();
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
+    expect(await held()).toBe(GEAR);
+    expect(await august()).toEqual({ revenueCents: GEAR, taxCents: 0, passThroughCents: 0 });
+  });
 });
 
 describe("a seat given everything back whose refund then failed", () => {
@@ -651,5 +676,14 @@ describe("a seat given everything back whose refund then failed", () => {
     await refundFails(order.id, BALANCE);
     await refundFails(deposit, DEPOSIT_CHARGED);
     expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: FARE });
+  });
+
+  it("brings in a desk invoice that never reached the partly refunded seat", async () => {
+    const order = await invoice({ trip_fee: BALANCE }, 0);
+    await payInvoiceOnline(order);
+    await refundInDashboard(order.id, 1_000);
+    await payInvoiceAtTheDesk(await invoice({ rental: GEAR }, 0));
+    await refundFails(order.id, 1_000);
+    expect(await held()).toBe(BALANCE + GEAR);
   });
 });

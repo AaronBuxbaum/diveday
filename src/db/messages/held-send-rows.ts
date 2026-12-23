@@ -1,4 +1,5 @@
-import { and, eq, isNotNull, type SQL, sql } from "drizzle-orm";
+import { eq, isNotNull, type SQL, sql } from "drizzle-orm";
+import { allOf } from "@/db/platform/conditions";
 import { notificationSendQueue } from "@/db/schema";
 import type { HeldSendKind, HeldSendPayload } from "@/lib/messages/held-sends";
 
@@ -12,12 +13,12 @@ import type { HeldSendKind, HeldSendPayload } from "@/lib/messages/held-sends";
 
 /** A held row of this shop still inside its hold: queued, not yet claimed, of this kind. */
 export function heldQueuedOfKind(shopId: string, kind: HeldSendKind): SQL {
-  return and(
+  return allOf(
     eq(notificationSendQueue.shopId, shopId),
     isNotNull(notificationSendQueue.intent),
     eq(notificationSendQueue.status, "queued"),
     sql`${notificationSendQueue.intent}->>'kind' = ${kind}`,
-  ) as SQL;
+  );
 }
 
 /** The values a held row is inserted with: its own id, an idempotency key from it, and the hold. */

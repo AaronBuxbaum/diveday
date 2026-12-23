@@ -42,6 +42,7 @@ import type { TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { seatsWithinCertificate } from "@/lib/safety/boat-safety";
 import {
   type CalendarDate,
@@ -520,11 +521,7 @@ export type SeriesBoatOutOfService = { refusal: "boat_out_of_service"; firstDay:
 
 /** Whether a {@link createTripSeriesOrRefusal} result is the hull-in-the-yard refusal. */
 export function isSeriesBoatOutOfService(result: unknown): result is SeriesBoatOutOfService {
-  return (
-    typeof result === "object" &&
-    result !== null &&
-    (result as { refusal?: unknown }).refusal === "boat_out_of_service"
-  );
+  return fieldOf(result, "refusal") === "boat_out_of_service";
 }
 
 /**
@@ -532,13 +529,13 @@ export function isSeriesBoatOutOfService(result: unknown): result is SeriesBoatO
  * (20260810-open-ended-recurring-trips). Null on `createTrip`'s failures or no dates; refuses the whole
  * series when its hull is in the yard on any week it would add, rather than leave a silent gap.
  */
-export async function createTripSeries(db: AppDb, input: NewTripSeries) {
+export async function createTripSeries(db: DbExecutor, input: NewTripSeries) {
   const result = await createTripSeriesOrRefusal(db, input);
   return isSeriesBoatOutOfService(result) ? null : result;
 }
 
 /** {@link createTripSeries}, naming the hull-in-the-yard refusal rather than folding it into null. */
-export async function createTripSeriesOrRefusal(db: AppDb, input: NewTripSeries) {
+export async function createTripSeriesOrRefusal(db: DbExecutor, input: NewTripSeries) {
   return db.transaction(async (tx) => {
     if (!isValidWeeklyPattern({ intervalWeeks: input.intervalWeeks, weekdays: input.weekdays })) {
       return null;

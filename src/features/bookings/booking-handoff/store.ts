@@ -241,6 +241,7 @@ export async function offerBookingHandoffByEmail(
     .orderBy(desc(trips.startsAt), asc(trips.title), asc(trips.id))
     .limit(1);
   if (!match?.personEmail) return "skipped";
+  const { personEmail } = match;
   // Public departures only: a private one is not the shop's to announce.
   const [trip] = await db
     .select({ title: trips.title })
@@ -289,7 +290,7 @@ export async function offerBookingHandoffByEmail(
           kind: "booking_handoff",
           bookingId: match.bookingId,
           shopId: input.shopId,
-          to: match.personEmail as string,
+          to: personEmail,
           locale: recipientLocale(match.personLocale ?? input.requestLocale, match.shopLocale),
           diverName: match.fullName,
           shopName: match.shopName,

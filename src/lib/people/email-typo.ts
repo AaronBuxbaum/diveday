@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { mustExist } from "@/lib/platform/must-exist";
 
 /**
@@ -77,8 +78,8 @@ export function suggestEmailTypo(email: string): string | null {
   const domain = trimmed.slice(at + 1).toLowerCase();
   // A domain needs a dot to be worth comparing, and an exact match is correct.
   if (!domain.includes(".")) return null;
-  if ((COMMON_DOMAINS as readonly string[]).includes(domain)) return null;
-  if ((REAL_NEIGHBOURS as readonly string[]).includes(domain)) return null;
+  if (isOneOf(COMMON_DOMAINS, domain)) return null;
+  if (isOneOf(REAL_NEIGHBOURS, domain)) return null;
 
   // COMMON_DOMAINS is non-empty, so the reduce always yields a nearest match.
   const best = COMMON_DOMAINS.map((candidate) => ({

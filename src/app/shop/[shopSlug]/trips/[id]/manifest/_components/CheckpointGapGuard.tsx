@@ -60,7 +60,8 @@ export function CheckpointGapGuard({
         ) {
           return;
         }
-        const link = (event.target as HTMLElement).closest<HTMLElement>("a[data-key]");
+        const link =
+          event.target instanceof Element ? event.target.closest<HTMLElement>("a[data-key]") : null;
         const key = link?.dataset.key;
         if (!key || key === current) return;
         if (!prompts.some((entry) => entry.key === key)) return;

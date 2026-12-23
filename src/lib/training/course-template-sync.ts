@@ -221,11 +221,10 @@ export function mergedCourseTemplateSnapshot(
   if (mode === "replace-template-copy") return latest;
 
   const next = { ...latest };
-  for (const field of COURSE_TEMPLATE_SHOP_EDITABLE_FIELDS) {
-    if (!sameTemplateValue(current[field], baseline[field])) {
-      next[field] = current[field] as never;
-    }
-  }
+  const keepShopEdit = <K extends keyof CourseTemplateSnapshot>(field: K) => {
+    if (!sameTemplateValue(current[field], baseline[field])) next[field] = current[field];
+  };
+  for (const field of COURSE_TEMPLATE_SHOP_EDITABLE_FIELDS) keepShopEdit(field);
   return next;
 }
 

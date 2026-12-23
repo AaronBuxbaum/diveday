@@ -12,16 +12,12 @@ import { formValue, text } from "@/features/platform/form-parse";
 import { defineAction, land, type NoticeOf } from "@/features/platform/server-action";
 import { parseCrewLeadMinutes } from "@/lib/boarding/dock-call";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { DOCK_DAY_FIELDS, parseDockDayRhythm } from "@/lib/sites/diver-planning";
 import { SETTINGS_GATE } from "../action-gates";
 
 /** Each dock-day amount as posted, `null` when absent; `parseDockDayRhythm` holds the bounds. */
-const dockDayForm = z.object(
-  Object.fromEntries(DOCK_DAY_FIELDS.map((field) => [field, formValue()])) as Record<
-    (typeof DOCK_DAY_FIELDS)[number],
-    ReturnType<typeof formValue>
-  >,
-);
+const dockDayForm = z.object(recordFrom(DOCK_DAY_FIELDS, () => formValue()));
 
 /**
  * The rest of the form as posted: the minimum turnaround and the crew time

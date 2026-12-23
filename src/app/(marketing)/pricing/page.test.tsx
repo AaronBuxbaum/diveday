@@ -111,6 +111,8 @@ describe("/pricing with default percentage pricing", () => {
     );
     expect(text).toContain("Packages count when sold, never again when redeemed");
     expect(text).toContain("Refunds receive a credit at the original rate");
+    expect(text).toContain("DiveDay bills in the currency your shop takes payments in.");
+    expect(text).not.toContain("Automatic billing is in USD");
     expect(text).not.toContain("card money taken through DiveDay");
     expect(text).not.toContain("no cut");
     const metadata = await generateMetadata();

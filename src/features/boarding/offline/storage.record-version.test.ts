@@ -5,7 +5,6 @@ import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineArrivalEvent,
   type OfflineChecklistEvent,
-  type OfflineManifestEnvelope,
 } from "@/lib/boarding/offline-manifests";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import { offlineBlobStore } from "./blob-store";
@@ -19,6 +18,8 @@ import {
 
 const PREVIOUS_VERSION = OFFLINE_MANIFEST_RECORD_VERSION - 1;
 const tripId = "trip-1";
+const SAVED_AT = "2026-07-20T14:00:00.000Z";
+const EXPIRES_AT = "2099-07-27T14:00:00.000Z";
 
 afterEach(
   () =>
@@ -41,7 +42,7 @@ async function storedRecord() {
   return stored;
 }
 
-async function resealUnder(version: number, envelope: OfflineManifestEnvelope) {
+async function resealUnder(version: number, envelope: object | null) {
   const store = offlineBlobStore();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
@@ -77,6 +78,42 @@ async function savedWithPendingRollCall() {
 }
 
 describe("loadOfflineManifest", () => {
+  it("seals each copy with the twelve-byte nonce AES-GCM is built for", async () => {
+    await saveOfflineManifest(freshPayload());
+    expect((await storedRecord()).iv.byteLength).toBe(12);
+  });
+
+  it.each(["checklistEvents", "arrivalEvents"] as const)(
+    "opens a copy saved without %s and carries its unsent roll call through a refresh",
+    async (missing) => {
+      const { [missing]: _missing, ...older } = await savedWithPendingRollCall();
+      await resealUnder(OFFLINE_MANIFEST_RECORD_VERSION, older);
+
+      expect(await loadOfflineManifest(tripId)).toMatchObject({
+        [missing]: [],
+        events: [{ syncStatus: "pending" }],
+      });
+      await saveOfflineManifest(freshPayload());
+      expect((await loadOfflineManifest(tripId))?.events).toMatchObject([
+        { syncStatus: "pending" },
+      ]);
+      expect(await readDiscardedOfflineRecords()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["no list of roll calls", { events: undefined }],
+    ["no list of checklist ticks", { checklistEvents: null }],
+    ["no shop or people", { snapshot: { savedAt: SAVED_AT, expiresAt: EXPIRES_AT } }],
+    ["no time it was saved", { snapshot: { ...freshPayload(), expiresAt: EXPIRES_AT } }],
+    ["no time it expires", { snapshot: { ...freshPayload(), savedAt: SAVED_AT } }],
+  ])("refuses a copy with %s", async (_missing, broken) => {
+    const whole = await savedWithPendingRollCall();
+    await resealUnder(OFFLINE_MANIFEST_RECORD_VERSION, { ...whole, ...broken });
+
+    await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+  });
+
   it("refuses a copy sealed under the previous record version and keeps it stored", async () => {
     const envelope = await savedWithPendingRollCall();
     await resealUnder(PREVIOUS_VERSION, envelope);
@@ -198,6 +235,23 @@ describe("saveOfflineManifest over a copy it cannot read", () => {
       },
     ]);
   });
+
+  it.each([
+    ["no manifest, under this version", OFFLINE_MANIFEST_RECORD_VERSION, {}],
+    ["no manifest, under another version", PREVIOUS_VERSION, {}],
+    ["nothing, under this version", OFFLINE_MANIFEST_RECORD_VERSION, null],
+    ["nothing, under another version", PREVIOUS_VERSION, null],
+  ])(
+    "refuses a copy holding %s, and names its roll call when replaced",
+    async (_name, version, held) => {
+      await savedWithPendingRollCall();
+      await resealUnder(version, held);
+
+      await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+      expect((await saveOfflineManifest(freshPayload())).events).toEqual([]);
+      expect(await readDiscardedOfflineRecords()).toMatchObject([{ tripId, pendingEvents: 1 }]);
+    },
+  );
 
   it("writes no notice when the refresh is refused and the unreadable copy stays", async () => {
     await savedWithPendingRollCall();

@@ -5,6 +5,8 @@ import {
   type RollCallCheckpoint,
   rollCallCheckpoints,
 } from "@/lib/boarding/roll-call";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 /**
  * What a shop shows a card network for a disputed seat. The sheet leaves the shop, so this file is
@@ -51,7 +53,7 @@ const DIVER_ACTOR_CODES: ReadonlySet<string> = new Set([
 type DisputeActivityCode = (typeof DISPUTE_ACTIVITY_CODES)[number];
 
 function isDisputeActivityCode(value: string): value is DisputeActivityCode {
-  return (DISPUTE_ACTIVITY_CODES as readonly string[]).includes(value);
+  return isOneOf(DISPUTE_ACTIVITY_CODES, value);
 }
 
 type DisputeOrderInput = {
@@ -194,11 +196,10 @@ function sentenceNames(
   diverName: string,
 ): { actor?: string; diver?: string } {
   const names: { actor?: string; diver?: string } = {};
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return names;
-  const record = raw as Record<string, unknown>;
+  if (!isRecord(raw) || Array.isArray(raw)) return names;
   if (DIVER_ACTOR_CODES.has(code)) names.actor = diverName;
-  else if (typeof record.actor === "string") names.actor = record.actor;
-  if (typeof record.diver === "string") names.diver = diverName;
+  else if (typeof raw.actor === "string") names.actor = raw.actor;
+  if (typeof raw.diver === "string") names.diver = diverName;
   return names;
 }
 

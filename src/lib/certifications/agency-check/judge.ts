@@ -5,6 +5,7 @@ import {
 } from "@/lib/certifications/certification-levels";
 import { ageOnDate, JUNIOR_AGE_END } from "@/lib/people/age";
 import { escapeRegExp } from "@/lib/platform/escape-regexp";
+import { entriesOf, keysOf } from "@/lib/platform/typed-record";
 import { AGENCY_CHECKS, type JudgedAgency } from "./query";
 import type { AgencyCheckVerdict } from "./verdict";
 import {
@@ -79,7 +80,7 @@ export function datesOn(foldedLine: string, order: "mdy" | "dmy"): string[] {
       else if (b > 12) date = isoDate(year, a, b);
       else date = order === "mdy" ? isoDate(year, a, b) : isoDate(year, b, a);
     } else if (m[7]) {
-      const month = monthNumber(m[8] as string);
+      const month = monthNumber(m[8] ?? "");
       date = month ? isoDate(Number(m[9]), month, Number(m[7])) : null;
     } else if (m[10]) {
       const month = monthNumber(m[10]);
@@ -178,7 +179,7 @@ export function readAgencyPage(input: AgencyPageInput): {
   const oneDiver = ONE_RECORD_ONLY.has(input.agency);
   const levelWords = LEVEL_WORDING[input.agency];
   const wording = (levelWords[input.level] ?? []).map(foldText);
-  const higherWording = (Object.keys(levelWords) as CertificationLevel[])
+  const higherWording = keysOf(levelWords)
     .filter((level) => certificationRank(level) > certificationRank(input.level))
     .flatMap((level) => (levelWords[level] ?? []).map(foldText));
   const everyLevelWording = Object.values(levelWords).flat().map(foldText);
@@ -234,7 +235,7 @@ export function readAgencyPage(input: AgencyPageInput): {
       .trim(),
   );
   const namesDiver = (index: number) =>
-    forward.test(lines[index] as string) || reversed.test(commaFolded[index] as string);
+    forward.test(lines[index] ?? "") || reversed.test(commaFolded[index] ?? "");
   const splitNameAt = splitNamesOf(rawLines, lines, { first, last, nameIsRating: ratingWords });
 
   /**
@@ -261,10 +262,10 @@ export function readAgencyPage(input: AgencyPageInput): {
     if (!nameLine && !namesDiver(index)) continue;
     const nameEnd = nameLine ? index + 1 : index;
     // A split name's lines carry no digit, so no date of their own.
-    const ownDate = !nameLine && datesOn(lines[index] as string, order).length > 0;
+    const ownDate = !nameLine && datesOn(lines[index] ?? "", order).length > 0;
     let to = nameEnd + 1;
     while (to < lines.length && to <= nameEnd + RECORD_LINES) {
-      const line = lines[to] as string;
+      const line = lines[to] ?? "";
       if (saysNoRecord(line)) break;
       if (isFurniture(line)) {
         // "Request Certification (pending)": the limit is still read.
@@ -298,7 +299,7 @@ export function readAgencyPage(input: AgencyPageInput): {
       !lines.slice(nameEnd + 1, to).some((l) => ratingWords(l) && /\p{N}/u.test(l));
     const birthDateLine = ownDate
       ? index
-      : nameEnd + 1 < to && datesOn(lines[nameEnd + 1] as string, order).length > 0
+      : nameEnd + 1 < to && datesOn(lines[nameEnd + 1] ?? "", order).length > 0
         ? nameEnd + 1
         : null;
     records.push({ from: index, nameEnd, to, birthDateLine, nameLine, echo });
@@ -315,7 +316,7 @@ export function readAgencyPage(input: AgencyPageInput): {
   const recordBirthDate = (record: PageRecord) =>
     record.birthDateLine === null
       ? null
-      : (datesOn(lines[record.birthDateLine] as string, order)[0] ?? null);
+      : (datesOn(lines[record.birthDateLine] ?? "", order)[0] ?? null);
 
   /** The record carries what the lookup was typed with, so it is this diver's. */
   const isThisDiver = (record: PageRecord): boolean => {
@@ -323,9 +324,9 @@ export function readAgencyPage(input: AgencyPageInput): {
     const recordLines = recordLinesOf(record, "folded");
     if (oneDiver) return input.birthDate !== null && recordBirthDate(record) === input.birthDate;
     const hasNumber = hasCardNumber(recordLines, input.cardNumber);
+    const { birthDate } = input;
     const hasBirthDate =
-      input.birthDate !== null &&
-      recordLines.some((line) => datesOn(line, order).includes(input.birthDate as string));
+      birthDate !== null && recordLines.some((line) => datesOn(line, order).includes(birthDate));
     if (needs === "card_number") return hasNumber;
     if (needs === "birth_date") return hasBirthDate;
     return hasNumber || hasBirthDate;
@@ -343,7 +344,7 @@ export function readAgencyPage(input: AgencyPageInput): {
     // "Robert Smith Jr.": a suffix straight after the diver's last name on
     // their name line is part of the name, unless a level follows it
     // ("Smith Jr Open Water Diver" may be a junior rating, and stays one).
-    recordLines[0] = withoutNameSuffix(recordLines[0] as string, last, everyLevelWording);
+    recordLines[0] = withoutNameSuffix(recordLines[0] ?? "", last, everyLevelWording);
     // On DiveChek the level is read from the birth date's line down.
     const levelLines = oneDiver
       ? record.birthDateLine === null
@@ -430,7 +431,7 @@ function labelledNamePart(raw: string, folded: string): NamePart | null {
       let consumed = 0;
       let at = 0;
       while (at < tokens.length && consumed < labelWords) {
-        consumed += foldText(tokens[at] as string)
+        consumed += foldText(tokens[at] ?? "")
           .split(" ")
           .filter(Boolean).length;
         at += 1;
@@ -476,7 +477,7 @@ function splitNamesOf(
   lines: readonly string[],
   diver: { first: string; last: string; nameIsRating: (folded: string) => boolean },
 ): (index: number) => { raw: string; folded: string } | null {
-  const parts = lines.map((line, index) => labelledNamePart(rawLines[index] as string, line));
+  const parts = lines.map((line, index) => labelledNamePart(rawLines[index] ?? "", line));
   const pairStarts = new Set<number>();
   const paired = new Set<number>();
   for (let index = 0; index + 1 < parts.length; ) {
@@ -496,8 +497,9 @@ function splitNamesOf(
   const lastWords = diver.last.split(" ");
   return (index) => {
     if (!pairStarts.has(index) || stray(index - 1) || stray(index + 2)) return null;
-    const a = parts[index] as NamePart;
-    const b = parts[index + 1] as NamePart;
+    const a = parts[index];
+    const b = parts[index + 1];
+    if (!a || !b) return null;
     const given = a.part === "given" ? a : b;
     const family = a.part === "given" ? b : a;
     if (
@@ -557,11 +559,8 @@ type RecordPhrase = {
  */
 export function recordPhrases(agency: JudgedAgency): RecordPhrase[] {
   const offered: RecordPhrase[] = [];
-  for (const [kind, words] of Object.entries(LISTED_CARD_WORDING[agency]) as [
-    AgencyListedKind,
-    readonly string[],
-  ][]) {
-    for (const word of words) {
+  for (const [kind, words] of entriesOf(LISTED_CARD_WORDING[agency])) {
+    for (const word of words ?? []) {
       offered.push({ folded: foldText(word), offers: { kind, word } });
       if (SPECIALTY_SUFFIX.has(agency)) {
         offered.push({ folded: foldText(`${word} Specialty`), offers: { kind, word } });
@@ -606,12 +605,12 @@ function nameLineWords(
   const lastAfter = firstAt >= 0 ? at(last, firstAt + 1) : -1;
   const lastAt = at(last);
   const firstAfter = lastAt >= 0 ? at(first, lastAt + 1) : -1;
-  const span =
+  const span: [number, number] | null =
     lastAfter >= 0 ? [firstAt, lastAfter] : firstAfter >= 0 ? [lastAt, firstAfter] : null;
   if (span) {
     for (
-      let token = words[span[0] as number]?.token ?? 0;
-      token <= (words[span[1] as number]?.token ?? -1);
+      let token = words[span[0]]?.token ?? 0;
+      token <= (words[span[1]]?.token ?? -1);
       token += 1
     ) {
       keep.add(token);
@@ -622,7 +621,8 @@ function nameLineWords(
     for (let start = 0; start + parts.length <= words.length; start += 1) {
       if (parts.every((part, offset) => words[start + offset]?.word === part)) {
         for (let offset = 0; offset < parts.length; offset += 1) {
-          keep.add((words[start + offset] as { token: number }).token);
+          const word = words[start + offset];
+          if (word) keep.add(word.token);
         }
       }
     }
@@ -688,7 +688,7 @@ export function cardNumberOn(raw: string, checkedNumber: string | null): string 
         token.length >= MIN_CARD_NUMBER_LENGTH &&
         compact(token) !== checked,
     );
-  return candidates.length === 1 ? (candidates[0] as string) : null;
+  return candidates.length === 1 ? (candidates[0] ?? null) : null;
 }
 
 /**

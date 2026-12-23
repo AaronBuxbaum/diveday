@@ -14,7 +14,6 @@ import {
 import {
   GEAR_KIND_ORDER,
   GEAR_SERVICE_KINDS,
-  type GearItemKind,
   type GearServiceKind,
   parseWetsuitThicknessMm,
 } from "@/lib/gear/gear";
@@ -22,9 +21,6 @@ import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
-// Copied, because `GEAR_KIND_ORDER` is `as const` so a gear kind with no fleet position is a
-// compile error zod's `enum` wants a mutable non-empty tuple.
-const kindValues = [...GEAR_KIND_ORDER] as [GearItemKind, ...GearItemKind[]];
 const SERVICE_KINDS: [GearServiceKind, ...GearServiceKind[]] = [...GEAR_SERVICE_KINDS];
 
 const unitIdSchema = z.object({ gearItemId: single(z.uuid()) });
@@ -44,7 +40,7 @@ function refusalPath({ path }: ActionContext, gearItemId: string, reason: string
 }
 
 const unitFormSchema = unitIdSchema.extend({
-  kind: single(z.enum(kindValues)),
+  kind: single(z.enum(GEAR_KIND_ORDER)),
   label: single(z.string().trim().max(80)),
   // Same cap as the register's add form, and for the same reason rather than by coincidence:
   // `keepRentalFitAction` copies this value straight into `rental_fit_profiles`, so the fit forms'

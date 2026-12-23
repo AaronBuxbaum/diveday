@@ -2,7 +2,11 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { ShopNotice } from "@/components/ui/outcome";
-import { type FormControlSnapshot, snapshotFormControls } from "./form-control-snapshot";
+import {
+  type FormControlSnapshot,
+  isFormControl,
+  snapshotFormControls,
+} from "./form-control-snapshot";
 
 export type SaveResult = { ok: false; reason: "conflict" } | null;
 
@@ -35,9 +39,8 @@ export function ConflictGuardedForm({
     // Addressed by name *and* position, because a repeated name is how the day-by-day plan and the
     // FAQ are posted — restoring by name alone would put every day's title in the first day's box.
     const seen = new Map<string, number>();
-    for (const element of Array.from(form.elements)) {
-      const field = element as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-      if (!field.name) continue;
+    for (const field of Array.from(form.elements)) {
+      if (!isFormControl(field) || !field.name) continue;
       if (field instanceof HTMLInputElement && field.type === "file") continue;
       const index = seen.get(field.name) ?? 0;
       seen.set(field.name, index + 1);

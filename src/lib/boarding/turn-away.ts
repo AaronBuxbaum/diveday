@@ -1,4 +1,5 @@
 import { heldSeatBlockers } from "@/lib/people/identity-match";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { arrivalsWindow } from "@/lib/trips/departure-clock";
 import type { ReadinessBlocker, ReadinessResult } from "./readiness";
 import { READINESS_BLOCKERS } from "./readiness-blocker-codes";
@@ -21,7 +22,7 @@ export const TURN_AWAY_REASONS = [
 export type TurnAwayReason = (typeof TURN_AWAY_REASONS)[number];
 
 export function isTurnAwayReason(value: string): value is TurnAwayReason {
-  return (TURN_AWAY_REASONS as readonly string[]).includes(value);
+  return isOneOf(TURN_AWAY_REASONS, value);
 }
 
 /**

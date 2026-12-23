@@ -1,4 +1,6 @@
 import type { DiverTranslator } from "@/i18n/messages";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -53,8 +55,8 @@ export function onboardErrorMessage(
   error: string,
   ctx: { shopSlug?: string },
 ): string {
-  return Object.hasOwn(ONBOARD_ERROR_MESSAGES, error)
-    ? ONBOARD_ERROR_MESSAGES[error as keyof typeof ONBOARD_ERROR_MESSAGES](t, ctx)
+  return isOneOf(keysOf(ONBOARD_ERROR_MESSAGES), error)
+    ? ONBOARD_ERROR_MESSAGES[error](t, ctx)
     : t("account.onboard.errors.invalidInput");
 }
 
@@ -88,7 +90,5 @@ const ONBOARD_ERROR_FIELDS: Record<
 export function onboardErrorField(
   error: string,
 ): (typeof ONBOARD_ERROR_FIELDS)[keyof typeof ONBOARD_ERROR_FIELDS] {
-  return Object.hasOwn(ONBOARD_ERROR_FIELDS, error)
-    ? ONBOARD_ERROR_FIELDS[error as keyof typeof ONBOARD_ERROR_FIELDS]
-    : "form";
+  return isOneOf(keysOf(ONBOARD_ERROR_FIELDS), error) ? ONBOARD_ERROR_FIELDS[error] : "form";
 }

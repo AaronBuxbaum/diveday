@@ -243,7 +243,8 @@ function TripCrewSection({
                         value={roles[entry.id] ?? ""}
                         onChange={(event) => {
                           const next = event.currentTarget.value;
-                          void handleRole(entry.id, next === "" ? null : (next as TripCrewRole));
+                          const role = TRIP_CREW_ROLES.find((known) => known === next) ?? null;
+                          void handleRole(entry.id, role);
                         }}
                         // `md`, the height of the `icon` remove square beside
                         // it: a row with a text control in it is an `md` row.

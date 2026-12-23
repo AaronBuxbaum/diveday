@@ -24,6 +24,7 @@ import { INSET_NOTE_BOX } from "@/components/ui/card";
 import { StatusMark } from "@/components/ui/StatusMark";
 import { fill, pluralForm } from "@/i18n/fill";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 
 /**
  * The diver's name and a control that puts their link on the clipboard. **The URL itself is never
@@ -177,7 +178,7 @@ function LinkGroups({
   };
   return (
     <>
-      {(Object.keys(groups) as Array<WaiverFallbackLink["reason"]>).map((reason) => {
+      {keysOf(groups).map((reason) => {
         const group = groups[reason];
         if (group.length === 0) return null;
         return (

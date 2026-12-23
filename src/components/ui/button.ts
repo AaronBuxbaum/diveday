@@ -204,7 +204,7 @@ function blockEndOutdent(variant: ButtonVariant, size: ButtonSize, outdent?: But
 }
 
 export function buttonClass<V extends ButtonVariant = "primary">({
-  variant = "primary" as V,
+  variant: chosen,
   size = "md",
   flush,
   outdent,
@@ -233,6 +233,7 @@ export function buttonClass<V extends ButtonVariant = "primary">({
   busy?: boolean;
   className?: string;
 } = {}) {
+  const variant: ButtonVariant = chosen ?? "primary";
   const { x, rest } = sizes[size];
   const corner = SHAPES[CIRCLES.has(size) ? "pill" : shape];
   const end = blockEndOutdent(variant, size, outdent);

@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { mustExist } from "@/lib/platform/must-exist";
+import { recordFrom } from "@/lib/platform/typed-record";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 /** Field-set versions live with the records; this envelope identifies only the signing key. */
 const KEY_ID = /^[A-Za-z0-9_-]{1,48}$/;
@@ -19,21 +21,22 @@ function keyRing(env: Environment): KeyRing {
     return { active: DEFAULT_KEY_ID, keys: { [DEFAULT_KEY_ID]: unconfiguredSecret(env) } };
   try {
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
-    const { active, keys } = value as Partial<KeyRing>;
+    if (!isRecord(value) || Array.isArray(value)) throw new Error();
+    const { active, keys } = value;
     if (
       typeof active !== "string" ||
       !KEY_ID.test(active) ||
-      !keys ||
-      typeof keys !== "object" ||
+      !isRecord(keys) ||
       Array.isArray(keys) ||
       !Object.hasOwn(keys, active)
     )
       throw new Error();
-    for (const [id, secret] of Object.entries(keys)) {
+    const secrets = recordFrom(Object.keys(keys), (id) => {
+      const secret = keys[id];
       if (!KEY_ID.test(id) || typeof secret !== "string" || secret.length < 32) throw new Error();
-    }
-    return { active, keys };
+      return secret;
+    });
+    return { active, keys: secrets };
   } catch {
     // Configuration can contain secrets: never include the input or parser exception.
     throw new Error("evidence_key_config_invalid");

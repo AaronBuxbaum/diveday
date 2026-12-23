@@ -12,6 +12,7 @@
  *
  * Client-safe on purpose: the diver record's client component imports it.
  */
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { type PageShape, parsePageShape } from "./page-shape";
 
 /** Set on `<html>` by the extension's content script, to its version. */
@@ -54,7 +55,7 @@ export const EXTENSION_STORE_URL: string | null = null;
  * treated as absent: the agency's link, never its button, and Settings says to
  * update it. Raise it with the manifest when the wire format changes.
  */
-export const MIN_EXTENSION_VERSION = "1.9.0";
+export const MIN_EXTENSION_VERSION = "1.10.0";
 
 /** Whether `version` ("1.12.0") is at or above `minimum`, part by part; false for anything that is not one. */
 export function versionAtLeast(version: string | null, minimum: string): boolean {
@@ -86,13 +87,21 @@ export function extensionPresence(version: string | null): ExtensionPresence {
     : { state: "outdated", version };
 }
 
+export const PROCESSING_AGENCIES = ["padi", "ssi"] as const;
+
+export type ProcessingAgency = (typeof PROCESSING_AGENCIES)[number];
+
+export function isProcessingAgency(agency: string): agency is ProcessingAgency {
+  return isOneOf(PROCESSING_AGENCIES, agency);
+}
+
 export type ProcessingQuery = {
-  agency: "padi";
+  agency: ProcessingAgency;
   firstName: string;
   lastName: string;
   birthDate: string | null;
   email: string | null;
-  certifiedOn: string;
+  certifiedOn: string | null;
 };
 
 /**
@@ -154,10 +163,9 @@ const AGENCY_KEY = /^[a-z]{2,10}$/;
 export function parseExtensionHello(data: Record<string, unknown>): ExtensionHello | null {
   if (data.ok !== true || typeof data.version !== "string") return null;
   if (!versionAtLeast(data.version, "0.0.0")) return null;
-  const keys = (value: unknown) =>
-    Array.isArray(value) && value.length <= 20 && value.every((key) => AGENCY_KEY.test(String(key)))
-      ? (value as string[])
-      : null;
+  const isKey = (key: unknown): key is string => typeof key === "string" && AGENCY_KEY.test(key);
+  const keys = (value: unknown): string[] | null =>
+    Array.isArray(value) && value.length <= 20 && value.every(isKey) ? value : null;
   const agencies = keys(data.agencies);
   const elearning = keys(data.elearning);
   const blocked = keys(data.blocked ?? []);
@@ -220,19 +228,16 @@ export function dryRunPassed(run: ExtensionDryRun | null): boolean {
  * whether this browser keeps the extension off PADI's hosts. Nothing was
  * looked up to say so.
  */
-export type PadiSession = "signed_in" | "signed_out" | "no_tab" | "no_access";
-
-const PADI_SESSIONS: readonly unknown[] = ["signed_in", "signed_out", "no_tab", "no_access"];
+const PADI_SESSIONS = ["signed_in", "signed_out", "no_tab", "no_access"] as const;
+export type PadiSession = (typeof PADI_SESSIONS)[number];
 
 export function parsePadiSession(data: Record<string, unknown>): PadiSession | null {
-  return data.ok === true && PADI_SESSIONS.includes(data.padi) ? (data.padi as PadiSession) : null;
+  return data.ok === true && isOneOf(PADI_SESSIONS, data.padi) ? data.padi : null;
 }
 
 /** The extension's reason, or `fill_failed` for anything it did not say plainly. */
 export function extensionFailureReason(reason: unknown): ExtensionFailureReason {
-  return (EXTENSION_FAILURE_REASONS as readonly unknown[]).includes(reason)
-    ? (reason as ExtensionFailureReason)
-    : "fill_failed";
+  return isOneOf(EXTENSION_FAILURE_REASONS, reason) ? reason : "fill_failed";
 }
 
 export function extensionVersion(): string | null {

@@ -7,6 +7,7 @@ import {
   TRANSLATION_MAX_LENGTH,
   type TranslatableKind,
 } from "@/lib/ai/assists/shop-translate";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -194,7 +195,10 @@ export async function translatableOriginal(
  * writes in another language and the Spanish still matches the original;
  * the original otherwise. One read for all the fields.
  */
-export async function withTranslatedFields<T extends { id: string }, F extends keyof T & string>(
+export async function withTranslatedFields<
+  F extends string,
+  T extends { id: string } & Record<F, string | null>,
+>(
   db: DbExecutor,
   {
     shop,
@@ -213,12 +217,6 @@ export async function withTranslatedFields<T extends { id: string }, F extends k
   if (!readsTranslations(locale, shop.defaultLocale)) return row;
   const stored = await readTranslations(db, shop.id, kind, [row.id]);
   if (stored.size === 0) return row;
-  const next = { ...row };
-  for (const field of fields) {
-    const original = row[field];
-    if (typeof original === "string") {
-      next[field] = translatedOr(stored, row.id, field, original) as T[F];
-    }
-  }
-  return next;
+  const texts = recordFrom(fields, (field) => translatedOr(stored, row.id, field, row[field]));
+  return { ...row, ...texts };
 }

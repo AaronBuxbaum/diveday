@@ -59,7 +59,8 @@ export function useWalkSwipe({
     if (!el || !root) return;
     const to = beats[(((index + dir) % total) + total) % total];
     if (!to) return;
-    const copy = el.cloneNode(true) as HTMLElement;
+    const copy = el.cloneNode(true);
+    if (!(copy instanceof HTMLElement)) return;
     copy.removeAttribute("data-walk-list");
     copy.setAttribute("aria-hidden", "true");
     copy.setAttribute("inert", "");

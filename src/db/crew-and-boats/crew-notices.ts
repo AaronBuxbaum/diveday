@@ -250,16 +250,20 @@ async function draftCrewNews(
     recipientName: recipient.fullName,
     shopName: input.shop.name,
     timezone: input.shop.timezone,
-    changes: listed.map((trip) => ({
-      change: changeByTrip.get(trip.id) as CrewNoticeChange,
-      ...(newsByTrip.get(trip.id)?.previousStartsAt
-        ? { previousStartsAt: newsByTrip.get(trip.id)?.previousStartsAt }
-        : {}),
-      role: trip.role,
-      tripTitle: trip.title,
-      startsAt: trip.startsAt,
-      tripUrl: `${input.origin}${shopPath(input.shop.slug, "trips", trip.id)}`,
-    })),
+    changes: listed.flatMap((trip) => {
+      const entry = newsByTrip.get(trip.id);
+      if (!entry) return [];
+      return [
+        {
+          change: entry.change,
+          ...(entry.previousStartsAt ? { previousStartsAt: entry.previousStartsAt } : {}),
+          role: trip.role,
+          tripTitle: trip.title,
+          startsAt: trip.startsAt,
+          tripUrl: `${input.origin}${shopPath(input.shop.slug, "trips", trip.id)}`,
+        },
+      ];
+    }),
   };
   return draft;
 }

@@ -7,7 +7,10 @@ import {
   verifyRollCallWitness,
 } from "@/lib/boarding/offline-roll-call-witness";
 
-const checkpoint = z.union([z.literal("departure"), z.string().regex(/^after_dive_[1-5]$/)]);
+const checkpoint = z.union([
+  z.literal("departure"),
+  z.templateLiteral(["after_dive_", z.literal([1, 2, 3, 4, 5])]),
+]);
 const confirmation = z.object({
   tripId: z.string().uuid(),
   bookingId: z.string().uuid(),
@@ -77,7 +80,7 @@ export const POST = staffApiRoute({
       tripId: input.tripId,
       bookingId: input.bookingId,
       recordedByPersonId: user.personId,
-      checkpoint: input.checkpoint as "departure" | `after_dive_${1 | 2 | 3 | 4 | 5}`,
+      checkpoint: input.checkpoint,
       status: input.status,
       source: "live",
       clientEventId: input.confirmationId,

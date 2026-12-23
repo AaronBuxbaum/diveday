@@ -326,7 +326,9 @@ export function addsToHeldMoney(previous: {
   amountCents: number | null;
   manualHeldCents?: number;
   provider: string | null;
+  paidOnlyExtras?: boolean;
 }): boolean {
+  if (previous.paidOnlyExtras) return true;
   if (COUNTER_INVOICE_PROVIDERS.has(previous.provider)) return previous.status === "deposit_paid";
   if (previous.status === "deposit_paid")
     return (
