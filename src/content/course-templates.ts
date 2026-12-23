@@ -2981,7 +2981,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
   },
   {
     slug: "sdi-rescue-diver",
-    version: 3,
+    version: 4,
     title: "Rescue Diver",
     agency: "sdi",
     description: "Spot a problem early, and know exactly what to do when you cannot.",
@@ -3002,7 +3002,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
       groupSizeText: "Small groups — every scenario is run by every diver",
       minimumAge: 18,
       prerequisiteNote:
-        "SDI Open Water Scuba Diver or equivalent, plus current CPR and first aid. We can run CPR and first aid alongside if you do not hold them. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive. We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is built for adult-sized rescues.",
+        "Provide proof of SDI Advanced Adventure Diver certification, SDI Junior Advanced Adventure certification, or equivalent, or Open Water diver certification and 15 logged open-water dives. Provide proof of current First Response Adult and Child Emergency Care Provider and Oxygen Administration Provider (where local law permits) certification or equivalent. You will complete a medical questionnaire; some answers require a physician's sign-off before diving. We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is for adult-sized rescues.",
       includes: [
         "SDI digital certification card",
         "Confined-water rescue skills sessions",
@@ -3217,7 +3217,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
   },
   {
     slug: "sdi-deep-diver",
-    version: 3,
+    version: 4,
     title: "Deep Diver",
     agency: "sdi",
     description: "Plan, manage, and enjoy the deeper end of recreational diving.",
@@ -3237,7 +3237,7 @@ export const COURSE_TEMPLATES: CourseTemplate[] = [
       groupSizeText: "Small groups, because depth shortens everyone's dive",
       minimumAge: 10,
       prerequisiteNote:
-        "SDI Open Water Scuba Diver or equivalent. At least 10 years old, and divers under 18 need a parent's or guardian's consent; junior depth limits apply: {depth12} at 10–11, and {depth18} at 12–14 ({depth21} on an advanced card), so their plan stops short of the deepest dives. Enriched-air training is strongly recommended for the deeper dives. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive.",
+        "SDI Open Water Scuba Diver or SDI Junior Open Water Scuba Diver or equivalent. At least 10 years old, and divers under 18 need a parent's or guardian's consent; junior depth limits apply: {depth12} at 10–11, and {depth18} at 12–14 ({depth21} on an advanced card), so their plan stops short of the deepest dives. Enriched-air training is strongly recommended for the deeper dives. You will complete a medical questionnaire; some answers require a physician's sign-off before you can dive.",
       includes: [
         "SDI digital certification card",
         "Four progressively deeper training dives",

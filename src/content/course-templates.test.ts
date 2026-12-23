@@ -164,20 +164,17 @@ describe("COURSE_TEMPLATES depth markers", () => {
 });
 
 describe("SDI templates", () => {
-  it("gate at SDI's own floor, Open Water Scuba Diver, where the ladder can say it", () => {
-    // SDI asks Open Water Scuba Diver for Rescue, Deep and Wreck; its Advanced
-    // Adventure Diver is built from those dives. An Advanced gate told an SDI
-    // Open Water diver the agency wanted more and to phone instead of book.
-    for (const slug of ["sdi-rescue-diver", "sdi-deep-diver", "sdi-wreck-diver"]) {
-      const template = COURSE_TEMPLATES.find((entry) => entry.slug === slug);
-      expect(template?.minimumCertificationLevel, slug).toBe("open_water");
-      const note = template?.content.prerequisiteNote ?? "";
-      expect(note, slug).toContain("SDI Open Water Scuba Diver or equivalent");
-      expect(note, slug).not.toMatch(/Advanced Adventure|between Open Water and Advanced/);
-    }
-    expect(
-      COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver")?.content.prerequisiteNote,
-    ).toContain("SDI Open Water Scuba Diver or equivalent, plus current CPR and first aid");
+  it("matches SDI's Rescue, Deep and Wreck prerequisite floors", () => {
+    const rescue = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver");
+    expect(rescue?.minimumCertificationLevel).toBe("open_water");
+    expect(rescue?.content.prerequisiteNote).toContain("SDI Advanced Adventure Diver certification, SDI Junior Advanced Adventure certification, or equivalent, or Open Water diver certification and 15 logged open-water dives");
+    expect(rescue?.content.prerequisiteNote).toContain("current First Response Adult and Child Emergency Care Provider and Oxygen Administration Provider (where local law permits) certification or equivalent");
+    const deep = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-deep-diver");
+    expect(deep?.minimumCertificationLevel).toBe("open_water");
+    expect(deep?.content.prerequisiteNote).toContain("SDI Open Water Scuba Diver or SDI Junior Open Water Scuba Diver or equivalent");
+    const wreck = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-wreck-diver");
+    expect(wreck?.minimumCertificationLevel).toBe("open_water");
+    expect(wreck?.content.prerequisiteNote).toContain("SDI Open Water Scuba Diver or equivalent");
   });
 
   it("name a minimum age, and say the parental consent under 18 that SDI asks for", () => {
@@ -208,7 +205,7 @@ describe("SDI templates", () => {
     const template = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver");
     expect(template?.content.minimumAge).toBe(18);
     expect(template?.content.prerequisiteNote).toContain(
-      "We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is built for adult-sized rescues.",
+      "We teach Rescue Diver from 18. SDI allows divers from 10 with a parent's or guardian's consent, but this course is for adult-sized rescues.",
     );
   });
 
