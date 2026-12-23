@@ -159,8 +159,10 @@ agent could quietly weaken. In a pull request:
 - Deleting or skipping a test, removing assertions from a safety or money test, lowering a
   coverage floor, raising a ratchet, editing a `check:*` script, the CI workflow, the lint rules or
   the agent rules all count as **rule changes**.
+- A version that only moved in place (Dependabot updating a GitHub Action) is listed on the risk card
+  and is not a rule change. Swapping the action, or touching any other line, still is.
 - Rule changes need a `## Rules changed` section in the pull request body saying in plain words what
-  loosened and why, and a `referee-reviewer` run named under `## Reviews launched`: a fresh agent
+  loosened and why, and a `referee-reviewer` run whose report is posted on the pull request: a fresh agent
   that reads only the rule changes and answers one question, "does this make a bad change easier to
   merge?"
 - The risk card shows every rule change in red at the top. Tightening a rule (a new test, a higher

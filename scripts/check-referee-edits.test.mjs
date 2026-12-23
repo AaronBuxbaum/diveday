@@ -350,6 +350,51 @@ describe("the referee's report", () => {
     expect(removed.needsEyes).toHaveLength(1);
   });
 
+  describe("a pinned version that only moved", () => {
+    const CI = ".github/workflows/ci.yml";
+    const uses = (name, digit, release) => `      - uses: ${name}@${digit.repeat(40)} # ${release}`;
+    const old = uses("actions/setup-node", "a", "v7.1.0");
+    const edited = (path, removed, added) =>
+      report({
+        changes: [change(path, "M", added.length, removed.length)],
+        hunks: [{ file: path, removed, added }],
+      });
+
+    it("is shown, and is neither a loosening nor protection", () => {
+      const bump = edited(CI, [old], [uses("actions/setup-node", "b", "v7.2.0")]);
+      expect([bump.loosens, bump.tightens]).toEqual([0, 0]);
+      expect(bump.watch.join("\n")).toContain("Only a pinned version moved in the CI workflow");
+      const schema = (v) => `  "$schema": "https://biomejs.dev/schemas/${v}/schema.json",`;
+      expect(edited("biome.json", [schema("2.6.10")], [schema("2.6.11")]).loosens).toBe(0);
+    });
+
+    it("still counts anything else in the same file", () => {
+      const next = uses("actions/setup-node", "b", "v7.2.0");
+      const loosened = [
+        [[old], [uses("someone/setup-node", "b", "v7.2.0")]],
+        [[old], [`      - uses: actions/setup-node@main # v7.2.0`]],
+        [[old], [`      - uses: actions/setup-node@${"b".repeat(40)}`]],
+        [[old], [next, "        continue-on-error: true"]],
+        [
+          [old, "        run: pnpm check:repo"],
+          [next, "        run: true"],
+        ],
+        [[old], []],
+      ];
+      for (const [removed, added] of loosened)
+        expect(edited(CI, removed, added).loosens, added.join("|")).toBe(1);
+      const mixed = report({
+        changes: [change(CI, "M", 1, 2)],
+        hunks: [
+          { file: CI, removed: [old], added: [next] },
+          { file: CI, removed: ["        run: pnpm check:repo"], added: [] },
+        ],
+      });
+      expect(mixed.loosens).toBe(1);
+      expect(edited("scripts/check-tenant-gates.mjs", [old], [next]).loosens).toBe(1);
+    });
+  });
+
   it("does not call a line added to the CI workflow, the verdict or the drills protection", () => {
     // `continue-on-error: true`, an early `return problems;` and a drill that skips itself are all
     // additions that loosen, so the card must not say they protect anything.
@@ -457,6 +502,13 @@ describe("what a pull request must say", () => {
     expect(refereeProblems({ loosens: 2 }, said)).toHaveLength(1);
     expect(refereeProblems({ loosens: 2 }, reviewed)).toHaveLength(1);
     expect(refereeProblems({ loosens: 2 }, `${said}\n${reviewed}`)).toEqual([]);
+  });
+
+  it("takes the reviewer's receipt in place of the line, never in place of the sentence", () => {
+    expect(refereeProblems({ loosens: 2 }, said, { reviewed: true })).toEqual([]);
+    expect(refereeProblems({ loosens: 2 }, "", { reviewed: true })).toEqual([
+      expect.stringMatching(/"## Rules changed" section says nothing/),
+    ]);
   });
 
   it("refuses a skip of the reviewer, reasoned or bare, once anything loosened", () => {
