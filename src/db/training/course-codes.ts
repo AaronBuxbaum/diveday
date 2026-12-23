@@ -2,6 +2,7 @@ import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { bookings, courseElearningCodes, courses, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { parseElearningCodes } from "@/lib/training/course-codes";
 
@@ -162,8 +163,7 @@ export async function issueCourseCode(
 }
 
 function isUniqueViolation(error: unknown): boolean {
-  const code = (error as { code?: string; cause?: { code?: string } } | null) ?? {};
-  return code.code === "23505" || code.cause?.code === "23505";
+  return fieldOf(error, "code") === "23505" || fieldOf(fieldOf(error, "cause"), "code") === "23505";
 }
 
 /**

@@ -1066,6 +1066,7 @@
     "closingTitle": "Every feature and every staff login are in the price",
     "percentArm": {
       "cadence": "of money recorded as received in DiveDay{hasBase, select, yes {, plus {base} a month} other {, with no monthly fee}}",
+      "currencyAnswer": "DiveDay bills in the currency your shop takes payments in. If we can’t bill that currency yet, we agree a setup with you before any charge.",
       "whatCountsQuestion": "What counts toward the {percent}?",
       "whatCountsAnswer": "Money recorded as received in DiveDay, whether paid online, in cash, by bank transfer, on your own card machine or another method. Deposits count when received; an unpaid booking does not. Packages count when sold, never again when redeemed. Separately recorded tips, tax and pass-through fees, and imported history, are excluded. An amount without a separate tax breakdown counts in full. Refunds receive a credit at the original rate."
     },
@@ -1167,11 +1168,11 @@
     },
     "extension": {
       "heading": "The certification-check extension",
-      "intro": "Shop staff can add DiveDay’s certification check to Chrome or Edge. When a staff member presses “Check with SSI”, or another agency, on a diver’s card in DiveDay, it looks the card up on that agency’s own lookup page, from their browser, and hands the answer back to DiveDay. When they press “Process with PADI” on a card their shop issued, it opens PADI’s student page and fills in the form for them to check and submit. It runs only then, and only on DiveDay’s staff pages and the agencies’ lookup pages.",
+      "intro": "Shop staff can add DiveDay’s certification check to Chrome or Edge. When a staff member presses “Check with SSI”, or another agency, on a diver’s card in DiveDay, it looks the card up on that agency’s own lookup page, from their browser, and hands the answer back to DiveDay. When they press “Process with PADI” or “Process with SSI” on a card their shop issued, it opens that agency’s own site and fills in the student form for them to check and submit. It runs only then, and only on DiveDay’s staff pages and the agencies’ lookup pages.",
       "sendsTerm": "What it sends to the agency",
-      "sendsBody": "the diver’s name and what that agency’s form asks for, a birth date or a card number, and only to the agency the staff member chose, as typing them in would. For a course student’s PADI eLearning, the student’s email goes to PADI. For “Process with PADI”, the student’s name, birth date, email, and certification date go into PADI’s form, and the staff member sends it.",
+      "sendsBody": "the diver’s name and what that agency’s form asks for, a birth date or a card number, and only to the agency the staff member chose, as typing them in would. For a course student’s PADI eLearning, the student’s email goes to PADI. For “Process with PADI”, the student’s name, birth date, email, and certification date go into PADI’s form. For “Process with SSI”, the student’s name, birth date, and email go into SSI’s. The staff member sends it.",
       "readsTerm": "What it reads",
-      "readsBody": "the agency’s answer. On the PADI Pros’ Site, which a staff member opens under their own shop’s PADI sign-in, it hands back only the lines about that diver, and for a student’s eLearning only the student’s own lines. It reads nothing back from PADI’s student form. When a check fails, it may send DiveDay the page’s structure (its labels, button words, and headings, never anything typed into it or anyone’s details) so the reader can be fixed.",
+      "readsBody": "the agency’s answer. On the PADI Pros’ Site, which a staff member opens under their own shop’s PADI sign-in, it hands back only the lines about that diver, and for a student’s eLearning only the student’s own lines. It reads nothing back from PADI’s or SSI’s student form. When a check fails, it may send DiveDay the page’s structure (its labels, button words, and headings, never anything typed into it or anyone’s details) so the reader can be fixed.",
       "keepsTerm": "What DiveDay keeps",
       "keepsBody": "when the answer shows the card, the agency’s words for it become the card’s review note, with the name of the staff member whose browser checked. When the page lists other cards for the diver and a staff member adds them, the agency’s lines for the diver become those cards’ review notes too. Otherwise nothing from the agency’s page is kept.",
       "neverTerm": "What it never does",
@@ -1267,7 +1268,7 @@
       "heading": "Plans priced as a percentage of recorded collections",
       "intro": "These terms apply if your shop’s agreed plan includes a percentage of recorded collections. Your subscription keeps the rate and monthly fee you agreed to.",
       "feeTerm": "The fee",
-      "feeBody": "{percent} of the money your shop records as received in DiveDay in a calendar month{hasBase, select, yes {, with a base fee of {base} each month on top} other {}}. The month follows your shop’s own timezone.",
+      "feeBody": "{percent} of the money your shop records as received in DiveDay in a calendar month{hasBase, select, yes {, with a base fee of {base} each month on top, or the amount in your shop’s own currency that Settings shows} other {}}. The month follows your shop’s own timezone.",
       "countsTerm": "What counts",
       "countsBody": "money your shop records as received in DiveDay by any payment method, including cash and external payments. A deposit counts when recorded received, and only the later balance counts when it arrives. Unpaid bookings, package redemptions, and imported history do not count. Packages count once at sale. Separately recorded tips, tax, park fees, and other pass-through charges are excluded. Without a separate tax breakdown, the recorded amount counts in full.",
       "refundsTerm": "Refunds",

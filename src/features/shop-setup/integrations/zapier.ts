@@ -1,4 +1,5 @@
 import type { IntegrationEvent, ShopIntegration } from "@/db/schema";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import {
   combineDeliverySignals,
@@ -52,8 +53,8 @@ export function normalizeZapierEventTypes(values: readonly string[]): Integratio
 }
 
 function zapierCredentials(value: unknown): ZapierCredentials | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const webhookUrl = (value as { webhookUrl?: unknown }).webhookUrl;
+  if (Array.isArray(value)) return null;
+  const webhookUrl = fieldOf(value, "webhookUrl");
   return typeof webhookUrl === "string" && normalizeZapierWebhookUrl(webhookUrl)
     ? { webhookUrl }
     : null;

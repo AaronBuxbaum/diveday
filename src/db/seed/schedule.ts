@@ -97,7 +97,8 @@ export type SeedShape = keyof typeof SEED_SHAPES;
 
 /** Whether a shape holds a set. */
 export function shapeHas(shape: SeedShape, set: SeedSet): boolean {
-  return (SEED_SHAPES[shape] as readonly SeedSet[]).includes(set);
+  const sets: readonly SeedSet[] = SEED_SHAPES[shape];
+  return sets.includes(set);
 }
 
 type Seeded<F extends (...args: never[]) => unknown> = Awaited<ReturnType<F>>;

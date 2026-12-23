@@ -1,4 +1,6 @@
 import type { DiverTranslator } from "@/i18n/messages";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -30,8 +32,8 @@ const PASSWORD_CONFIRM_ERROR_MESSAGES: Record<
  * message. Never the raw query text — `?error=` is attacker-writable, and
  * echoing it hands a phishing link its own copy on our page. */
 export function passwordConfirmErrorText(t: DiverTranslator, error: string): string {
-  return Object.hasOwn(PASSWORD_CONFIRM_ERROR_MESSAGES, error)
-    ? PASSWORD_CONFIRM_ERROR_MESSAGES[error as keyof typeof PASSWORD_CONFIRM_ERROR_MESSAGES](t)
+  return isOneOf(keysOf(PASSWORD_CONFIRM_ERROR_MESSAGES), error)
+    ? PASSWORD_CONFIRM_ERROR_MESSAGES[error](t)
     : PASSWORD_CONFIRM_ERROR_MESSAGES.invalid_input(t);
 }
 
@@ -55,7 +57,7 @@ const PASSWORD_CONFIRM_ERROR_FIELDS: Record<
 };
 
 export function passwordConfirmErrorField(error: string): "password" | "confirm" | "form" {
-  return Object.hasOwn(PASSWORD_CONFIRM_ERROR_FIELDS, error)
-    ? PASSWORD_CONFIRM_ERROR_FIELDS[error as PasswordConfirmErrorCode]
+  return isOneOf(keysOf(PASSWORD_CONFIRM_ERROR_FIELDS), error)
+    ? PASSWORD_CONFIRM_ERROR_FIELDS[error]
     : "form";
 }

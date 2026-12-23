@@ -23,6 +23,7 @@
 import { and, eq, gte, ilike, inArray, isNull, lt, ne, or, type SQL, sql } from "drizzle-orm";
 import { seatBalanceOwedCentsFromJoinedRow } from "@/db/bookings/seat-balance";
 import type { DbExecutor } from "@/db/client";
+import { checkoutChargedCents, seatShare } from "@/db/money/checkout-shares";
 import { paidTowardFareCents } from "@/db/money/seat-fare";
 import { personNameMatch } from "@/db/people/person-search";
 import {
@@ -42,20 +43,6 @@ import { seatHeld } from "@/db/trips/trips-queries";
 import { depositAmountUnrecorded } from "@/lib/money/deposits";
 import { containsPattern } from "@/lib/platform/like-pattern";
 import type { ShopOrderFilter } from "./orders";
-
-/** What this seat was asked, the weight its share of the charge is split by. */
-const seatAskedCents = sql<number>`(coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents}) + ${checkoutBookingsOfEitherPurpose.gearCents} + ${checkoutBookingsOfEitherPurpose.passThroughCents})`;
-
-/** What every seat of this seat's checkout was asked together. */
-const checkoutAskedCents = sql<number>`(select sum(coalesce(seat.trip_cents, ${fareCheckouts.amountPerDiverCents}) + seat.gear_cents + seat.pass_through_cents) from booking_checkout_bookings seat where seat.checkout_id = ${fareCheckouts.id})`;
-
-/** What the checkout took: Stripe's settled figure, or the asked total plus any tax added on top. */
-const checkoutChargedCents = sql<number>`coalesce(${fareCheckouts.settledTotalCents}, ${fareCheckouts.totalCents} + case when ${fareCheckouts.taxInclusive} then 0 else coalesce(${fareCheckouts.taxCents}, 0) end)`;
-
-/** `cents` split to this seat by its asked share; zero when the checkout asked nothing. */
-function seatShare(cents: SQL): SQL<number> {
-  return sql<number>`coalesce(round(${cents} * ${seatAskedCents}::numeric / nullif(${checkoutAskedCents}, 0)), 0)::int`;
-}
 
 /** What this seat still holds after refunds: what the ledger's day subtotal adds. */
 const seatNetCents = seatShare(sql`(${checkoutChargedCents} - ${fareCheckouts.refundedCents})`);

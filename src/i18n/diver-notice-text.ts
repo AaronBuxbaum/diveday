@@ -1,5 +1,5 @@
 import { tripAdmissionRefusalText } from "@/i18n/readiness-labels";
-import { type StaffMessageKey, staffTranslator } from "@/i18n/staff-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyTripAdmissionGate } from "@/lib/bookings/trip-admission-gate";
 import {
   type DiverNotice,
@@ -82,7 +82,9 @@ export function resolveDiverNotice({
               ? t("divers.notices.bookedConfirmedNoInvoice")
               : notice === "merge-booking-conflict" && conflictDeparture
                 ? t("divers.notices.mergeBookingConflictOn", { departure: conflictDeparture })
-                : t(banner.key as StaffMessageKey, banner.values),
+                : banner.key
+                  ? t(banner.key, banner.values)
+                  : "",
     code: notice,
     link: noticeFromParam(notice, NOTICE_LINKS),
     field: banner.field,

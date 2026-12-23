@@ -37,6 +37,18 @@ function responseHeaders(raw: http.IncomingHttpHeaders): Headers {
   return headers;
 }
 
+function responseStream(response: http.IncomingMessage): ReadableStream<Uint8Array> {
+  const reader = Readable.toWeb(response).getReader();
+  return new ReadableStream({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) controller.close();
+      else controller.enqueue(value);
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+}
+
 function requestUrl(input: URL | RequestInfo): URL {
   if (typeof input !== "string" && !(input instanceof URL)) {
     throw new TypeError("publicOnlyFetch takes a string or URL, not a Request");
@@ -60,7 +72,7 @@ export function publicOnlyFetch(options: PublicFetchOptions = {}): typeof fetch 
     if (isIP(hostname) && isUnsafeAddress(hostname)) throw new PrivateAddressError();
     return send(input, init);
   };
-  return guarded as typeof fetch;
+  return guarded;
 }
 
 /** Exported for its own tests; any other caller wants `publicOnlyFetch`. */
@@ -99,9 +111,7 @@ export function fetchOverNode(
         (response) => {
           const status = response.statusCode ?? 0;
           try {
-            const responseBody = NULL_BODY_STATUSES.has(status)
-              ? null
-              : (Readable.toWeb(response) as ReadableStream<Uint8Array>);
+            const responseBody = NULL_BODY_STATUSES.has(status) ? null : responseStream(response);
             if (responseBody === null) response.resume();
             resolve(
               new Response(responseBody, {
@@ -124,5 +134,5 @@ export function fetchOverNode(
     });
   };
 
-  return send as typeof fetch;
+  return send;
 }

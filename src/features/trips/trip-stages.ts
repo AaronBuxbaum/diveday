@@ -293,7 +293,7 @@ export async function readDepartureStage(
   tripId: string,
   reading: Omit<Parameters<typeof departureStage<TripStageReading>>[0], "unaccountedFor">,
 ) {
-  const unaccounted =
+  const unaccounted: ReadonlySet<string> =
     (await listUnaccountedForByTrip(db, shopId, [tripId])).get(tripId) ?? new Set<string>();
   let stage = departureStage({ ...reading, unaccountedFor: unaccounted.size > 0 });
   let notCounted: NotCountedAfterDive = { seats: new Map(), crew: [] };
@@ -311,7 +311,7 @@ export async function readDepartureStage(
   }
   return {
     ...stage,
-    unaccounted: unaccounted as ReadonlySet<string>,
+    unaccounted,
     notCountedAfterDive: notCounted.seats,
     crewNotCountedAfterDive: notCounted.crew,
   };
@@ -380,7 +380,7 @@ async function notCountedAtHome(
   tripId: string,
   now: Date,
 ): Promise<number> {
-  const unaccounted =
+  const unaccounted: ReadonlySet<string> =
     (await listUnaccountedForByTrip(db, shopId, [tripId])).get(tripId) ?? new Set<string>();
   const gaps = await listRollCallGaps(db, shopId, now, [tripId], { historical: true });
   const named = await namedNotCounted(db, shopId, gaps, unaccounted);

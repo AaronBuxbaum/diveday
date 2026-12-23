@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * **How long a money or seat transaction waits for a row lock before it gives
@@ -41,10 +42,8 @@ export async function boundLockWaits(tx: DbExecutor): Promise<void> {
 export function isLockWaitRefusal(error: unknown): boolean {
   let current: unknown = error;
   for (let depth = 0; depth < 8 && current; depth += 1) {
-    if (typeof current === "object" && (current as { code?: unknown }).code === "55P03") {
-      return true;
-    }
-    current = typeof current === "object" ? (current as { cause?: unknown }).cause : undefined;
+    if (fieldOf(current, "code") === "55P03") return true;
+    current = fieldOf(current, "cause");
   }
   return false;
 }

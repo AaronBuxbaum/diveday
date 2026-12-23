@@ -1,5 +1,6 @@
 import type { SpecialtyCertification } from "@/db/schema";
 import { holdsSpecialtyCard } from "@/lib/boarding/readiness";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * Whether a diver in a drysuit holds the card for one.
@@ -91,9 +92,7 @@ const DRYSUIT_EXPERIENCE_RECORDER_ROLES = [
 ] as const;
 
 export function canRecordDrysuitExperience(roles: readonly string[]): boolean {
-  return roles.some((role) =>
-    (DRYSUIT_EXPERIENCE_RECORDER_ROLES as readonly string[]).includes(role),
-  );
+  return roles.some((role) => isOneOf(DRYSUIT_EXPERIENCE_RECORDER_ROLES, role));
 }
 
 /** Clearing is the recorder's, or an owner's or manager's (security review X3). */

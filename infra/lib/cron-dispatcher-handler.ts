@@ -52,17 +52,22 @@ export async function dispatch(event: { path?: unknown }, deps: Deps): Promise<{
 }
 
 export async function handler(event: { path?: unknown }): Promise<{ status: number }> {
+  const origin = process.env.APP_ORIGIN;
+  if (!origin) throw new Error("cron dispatcher: APP_ORIGIN is not set");
   const sdk = await import(SDK_MODULE);
   const client = new sdk.SecretsManagerClient({});
   return dispatch(event, {
-    origin: process.env.APP_ORIGIN as string,
+    origin,
     timeoutMs: 330_000,
     fetchFn: fetch,
     readSecret: async () => {
       const out = await client.send(
         new sdk.GetSecretValueCommand({ SecretId: process.env.CRON_SECRET_ID }),
       );
-      return out.SecretString as string;
+      if (typeof out.SecretString !== "string") {
+        throw new Error("cron dispatcher: the secret has no text value");
+      }
+      return out.SecretString;
     },
   });
 }

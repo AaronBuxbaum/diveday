@@ -564,6 +564,24 @@ describe("calculateReadiness", () => {
     },
   );
 
+  it.each([
+    ["deposit_paid", ["payment_due"]],
+    ["partly_refunded", ["payment_due"]],
+    ["refunded", ["payment_refunded"]],
+  ] as const)("blocks %s where only an extra was paid for", (status, codes) => {
+    expect(
+      diverReadiness({
+        timezone: "UTC",
+        requirement: paymentRequirement,
+        waiver: signedWaiver,
+        certifications: [certification()],
+        paymentStatus: status,
+        paidOnlyExtras: true,
+        now,
+      }).blockers.map((blocker) => blocker.code),
+    ).toEqual(codes);
+  });
+
   it("ignores payment when the trip does not require it", () => {
     expect(
       diverReadiness({

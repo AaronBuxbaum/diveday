@@ -359,12 +359,12 @@ describe("invoices beside other kinds of money", () => {
     expect(await payment()).toMatchObject({ status: "paid" });
   });
 
-  it("reads paid on a departure with no price", async () => {
+  it("reads paid once a trip fee is paid on a departure with no price", async () => {
     await ctx.db
       .update(tripsWithDeleted)
       .set({ courseId: null, priceCents: null })
       .where(eq(tripsWithDeleted.id, ctx.reef.id));
-    await payOnline(await invoice({ rental: 4_000 }));
+    await payOnline(await invoice({ trip_fee: 4_000 }));
     expect(await payment()).toMatchObject({ status: "paid" });
   });
 

@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { type StripePayout, shopStripeAccounts, stripePayouts } from "@/db/schema/index";
 import type { PayoutSummaryLookup } from "@/features/money/payments";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 const FAILED = "failed";
 const CANCELED = "canceled";
@@ -31,10 +32,6 @@ export type PayoutOutcome =
   | { status: "stale" }
   /** No shop holds this connected account, or the one that did has disconnected it. */
   | { status: "not_found" };
-
-function isNeverArrived(status: string): boolean {
-  return (NEVER_ARRIVED as readonly string[]).includes(status);
-}
 
 /**
  * Ordered by the event's `created` time; a late `paid` never overwrites a failure, since Stripe can
@@ -66,7 +63,8 @@ export async function recordStripePayout(
     .limit(1);
   if (existing && existing.stripeAccountId !== event.stripeAccountId) return { status: "stale" };
   const neverArrives = event.payout.status !== "paid";
-  if (existing && isNeverArrived(existing.status) && !neverArrives) return { status: "stale" };
+  if (existing && isOneOf(NEVER_ARRIVED, existing.status) && !neverArrives)
+    return { status: "stale" };
   if (existing && existing.lastEventAt > event.occurredAt) return { status: "stale" };
 
   const failed = event.payout.status === FAILED;

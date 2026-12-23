@@ -106,7 +106,7 @@ afterEach(() => {
 });
 
 function withExtension() {
-  document.documentElement.setAttribute("data-diveday-cert-check", "1.9.0");
+  document.documentElement.setAttribute("data-diveday-cert-check", "1.10.0");
 }
 
 type HostProps = Parameters<typeof AgencyCheckHost>[0];

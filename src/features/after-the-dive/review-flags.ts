@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
+import { isOneOf } from "@/lib/platform/is-one-of";
 
 /**
  * **review-flags**: each pending review with a comment gets neutral chips, so
@@ -60,7 +61,7 @@ export function reviewFlagsFor(
 }
 
 export function isReviewFlag(value: unknown): value is ReviewFlag {
-  return (REVIEW_FLAGS as readonly unknown[]).includes(value);
+  return isOneOf(REVIEW_FLAGS, value);
 }
 
 export function reviewFlagsFixture(request: { messages: unknown }): unknown {

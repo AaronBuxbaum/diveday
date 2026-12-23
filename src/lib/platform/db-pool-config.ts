@@ -1,4 +1,5 @@
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { log } from "./log";
 
 /**
@@ -56,7 +57,7 @@ export function getDbPoolConfig(env: Environment = liveEnvironment()): DbPoolCon
 export function isRetryableConnectError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   if (error.message.startsWith("Cannot use a pool after calling end")) return false;
-  const code = (error as { code?: unknown }).code;
+  const code = fieldOf(error, "code");
   if (typeof code !== "string" || !/^[0-9A-Z]{5}$/.test(code)) return true;
   return code.startsWith("08") || code === "57P03" || code === "53300";
 }
@@ -64,7 +65,7 @@ export function isRetryableConnectError(error: unknown): boolean {
 type ConnectCallback = (error: Error | undefined, client?: unknown, done?: unknown) => void;
 
 interface ConnectingPool {
-  connect: (...args: never[]) => unknown;
+  connect(callback?: ConnectCallback): unknown;
 }
 
 /**
@@ -72,11 +73,11 @@ interface ConnectingPool {
  * (H-20261023-no-always-on-database). Only `connect` is retried, never a statement that may have run.
  */
 export function retryConnectOnce(pool: ConnectingPool): void {
-  const connect = pool.connect.bind(pool) as (callback?: ConnectCallback) => unknown;
-  const noteRetry = (error: Error) => {
-    const code = (error as { code?: unknown }).code;
+  const connect = pool.connect.bind(pool);
+  const noteRetry = (error: unknown) => {
+    const code = fieldOf(error, "code");
     log("db_pool.connect_retried", "warn", {
-      name: error.name,
+      name: error instanceof Error ? error.name : "unknown_error",
       code: typeof code === "string" ? code : null,
     });
   };
@@ -92,13 +93,13 @@ export function retryConnectOnce(pool: ConnectingPool): void {
       });
       return undefined;
     }
-    return (connect() as Promise<unknown>).catch((error: unknown) => {
+    return Promise.resolve(connect()).catch((error: unknown) => {
       if (!isRetryableConnectError(error)) throw error;
-      noteRetry(error as Error);
+      noteRetry(error);
       return connect();
     });
   };
-  pool.connect = retrying as ConnectingPool["connect"];
+  pool.connect = retrying;
 }
 
 interface PoolErrorEmitter {
@@ -111,7 +112,7 @@ interface PoolErrorEmitter {
  */
 export function listenForPoolErrors(pool: PoolErrorEmitter): void {
   pool.on("error", (error) => {
-    const code = (error as { code?: unknown }).code;
+    const code = fieldOf(error, "code");
     log("db_pool.idle_client_error", "warn", {
       name: error.name,
       code: typeof code === "string" ? code : null,

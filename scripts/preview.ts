@@ -19,6 +19,7 @@
  * `--boats none` or `--logo none` keeps the sample day's or the name alone. Nothing is sent to the prospect:
  * the command prints the link and the founder writes the email.
  */
+
 import { readFileSync } from "node:fs";
 import { desc } from "drizzle-orm";
 import { getDb } from "@/db/client";
@@ -34,6 +35,7 @@ import {
 import { ingestImageUrl } from "@/features/platform/storage";
 import { publicAppUrl } from "@/lib/messages/notifications/app-url";
 import { storeShopLogoImage } from "@/lib/platform/storage";
+import { isOneOf } from "../src/lib/platform/is-one-of.ts";
 import { readShopSite, type SiteFacts, schedulePageLinks } from "./preview-site";
 
 const USAGE = `Usage:
@@ -67,9 +69,9 @@ export function parsePreviewArgs(
   if (command !== "build" || !site || site.startsWith("--")) return null;
   const flags: Flags = {};
   for (let i = 0; i < rest.length; i += 2) {
-    const key = rest[i] as Flag;
+    const key = rest[i];
     const value = rest[i + 1];
-    if (!FLAGS.includes(key) || !value || key in flags) return null;
+    if (!isOneOf(FLAGS, key) || !value || key in flags) return null;
     if (key === "--times" && value !== "none" && !parseDepartureTimes(value)?.length) return null;
     flags[key] = value;
   }

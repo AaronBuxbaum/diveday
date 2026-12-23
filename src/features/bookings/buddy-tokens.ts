@@ -34,10 +34,9 @@ export function buddyReferralId(bookingId: string): string {
 export function bookingIdFromBuddyReferral(candidate: string | null | undefined): string | null {
   // Shape first, so nothing unbounded reaches the hash.
   if (!isBuddyReferralIdShape(candidate)) return null;
-  const value = candidate as string;
-  const dot = value.indexOf(".");
-  const packed = value.slice(0, dot);
-  const tag = value.slice(dot + 1);
+  const dot = candidate.indexOf(".");
+  const packed = candidate.slice(0, dot);
+  const tag = candidate.slice(dot + 1);
   const bytes = Buffer.from(packed, "base64url");
   if (bytes.length !== 16) return null;
   const hex = bytes.toString("hex");

@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, inArray, isNotNull } from "drizzle-orm";
-import type { AppDb, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import {
   bookings,
   courseFormVersions,
@@ -9,8 +9,8 @@ import {
 } from "@/db/schema";
 import {
   listCourseForms,
-  recordPaperCourseForm,
   requiredCourseFormsForTrips,
+  writePaperCourseForm,
 } from "@/db/training/course-forms";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
@@ -81,9 +81,6 @@ export async function seedCourseFormWording(
   shopId: string,
   ctx: { recordedByPersonId: string },
 ): Promise<void> {
-  // The forms' own doors take the app database; the seed runs on it or on
-  // one transaction, and both carry `transaction`.
-  const app = db as AppDb;
   // In place, on the version the seed created: a trading shop's form has had
   // these words since it was set up, so it reads "version 1" with them.
   for (const form of await listCourseForms(db, shopId)) {
@@ -133,8 +130,8 @@ export async function seedCourseFormWording(
       // open, spread over the past weeks the way the waiver evidence is.
       const signedAt = withinDeskHours(signedAtFor(signing));
       signing += 1;
-      const record = (guardian?: { name: string; relationship: string }) =>
-        recordPaperCourseForm(app, {
+      const record = async (guardian?: { name: string; relationship: string }) => {
+        const { outcome } = await writePaperCourseForm(db, {
           shopId,
           bookingId: student.bookingId,
           formId: form.formId,
@@ -143,6 +140,8 @@ export async function seedCourseFormWording(
           now: signedAt,
           ...(guardian ? { guardian } : {}),
         });
+        return outcome;
+      };
       let outcome = await record();
       if (!outcome.ok && outcome.reason === "guardian_required") {
         outcome = await record({ name: guardianNameFor(student.fullName), relationship: "parent" });

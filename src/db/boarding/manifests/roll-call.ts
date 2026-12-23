@@ -149,11 +149,11 @@ export async function storedRollCallEvent(
           existing.subjectKind === "seat"
             ? and(
                 markKindIs(rollCallEventsBothSubjects, "seat"),
-                eq(rollCallEventsBothSubjects.bookingId, existing.bookingId as string),
+                eq(rollCallEventsBothSubjects.bookingId, markSubjectId(existing)),
               )
             : and(
                 markKindIs(rollCallEventsBothSubjects, "crew"),
-                eq(rollCallEventsBothSubjects.crewPersonId, existing.crewPersonId as string),
+                eq(rollCallEventsBothSubjects.crewPersonId, markSubjectId(existing)),
               ),
         ),
       )

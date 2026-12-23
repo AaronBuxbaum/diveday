@@ -35,6 +35,7 @@ export function aReadinessRow(overrides: Partial<ReadinessRow> = {}): ReadinessR
     owedCourseForms: [],
     paymentProvider: null,
     paymentStatus: null,
+    paidOnlyExtras: false,
     riderMedicalHold: null,
     requirement: aTripRequirement(),
     siteRequirement: null,

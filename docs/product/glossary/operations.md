@@ -2095,10 +2095,15 @@
   checkout instead of the full fare. Charged now and labelled a deposit on the Stripe page; the
   booking becomes **deposit paid** (which clears the readiness payment gate) with the balance still
   owed: the diver pays it online ("Pay the rest now", `startBalanceCheckout`), or the desk collects
-  it. A paid invoice that does not cover the fare leaves the seat here too. Off by default; only ever a *partial*
+  it. A paid invoice that does not cover the fare leaves the seat here too, unless nothing was paid
+  toward the fare (**extras paid**, below). Off by default; only ever a *partial*
   of the fare (a value at or above the price charges full). DiveDay ships no default amount — the
   value is the shop's commercial term. See
   [20260721-deposit-cancellation-policy](../../architecture/decisions/20260721-deposit-cancellation-policy.md).
+- **Extras paid** — a seat whose only payment is for something beside the trip: a rental, nitrox,
+  e-learning, merchandise, or a pass-through fee. It holds money the shop can return, but it does not
+  clear the readiness payment gate; one cent toward the trip or course fee, or a deposit, does.
+  Derived from the seat's receipts (`paidOnlyExtras`, `src/db/money/seat-fare.ts`), never stored.
 - **Prices include tax** (tax-inclusive price) — the shop's listed prices already hold the tax, so a
   diver pays the figure they read. The default everywhere but the US and Canada, and a switch on the
   Features page. Stripe Tax works the tax out of the price instead of adding it, and divers read

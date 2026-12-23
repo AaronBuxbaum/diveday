@@ -332,7 +332,7 @@ export async function getReadyPageData(
       }),
     },
     payment,
-    paymentSettled: settled,
+    paymentSettled: settled && !detail.paidOnlyExtras,
     paymentsAtShop: !chargesOnline,
     depositBalanceCents: depositBalance?.balanceCents ?? deskBalanceCents,
     groupHoldUntil: row.groupHoldUntil,

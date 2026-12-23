@@ -9,6 +9,8 @@ import type {
   PaymentOperationIntent,
   ProcessorErasureObligation,
 } from "@/db/schema";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 
 export type AttemptState = "pending" | "in_flight" | "done" | "failed";
@@ -91,10 +93,8 @@ export function ledgerStatuses<K extends LedgerKind>(
   kind: K,
   states: readonly AttemptState[],
 ): LedgerStatus<K>[] {
-  const words = LEDGER_STATES[kind] as Record<string, AttemptState>;
-  return Object.keys(words).filter((word) =>
-    states.includes(words[word] as AttemptState),
-  ) as LedgerStatus<K>[];
+  const words = LEDGER_STATES[kind];
+  return keysOf(words).filter((word) => isOneOf(states, words[word]));
 }
 
 /** A ledger's unfinished words: `windowed` count once older than the window, `always` at any age. */

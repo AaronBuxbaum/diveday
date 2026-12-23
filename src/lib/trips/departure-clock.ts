@@ -77,8 +77,8 @@ export function rungOffsetMs(rung: DepartureRung): number {
 
 /** The instant a rung falls on for these scheduled times. */
 export function rungTime<R extends DepartureRung>(rung: R, anchors: RungAnchors<R>): Date {
-  const { anchor, ms } = OFFSETS[rung];
-  const base = (anchors as Record<Anchor, Date>)[anchor];
+  const { anchor, ms }: { anchor: keyof RungAnchors<R>; ms: number } = OFFSETS[rung];
+  const base: Date = anchors[anchor];
   return new Date(base.getTime() + ms);
 }
 

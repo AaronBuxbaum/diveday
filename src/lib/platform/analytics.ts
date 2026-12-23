@@ -170,7 +170,7 @@ export async function trackEvent(
   const { name, ...properties } = event;
   try {
     // Every tracker gets `beforeSend`, so a test pins the redaction.
-    await tracker(name, properties as EventProps, { beforeSend: redactPageUrl });
+    await tracker(name, properties, { beforeSend: redactPageUrl });
   } catch {
     // Telemetry is observational, never load-bearing.
   }

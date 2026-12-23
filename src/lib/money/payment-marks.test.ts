@@ -292,4 +292,13 @@ describe("additional external receipts", () => {
       expect(addsToHeldMoney({ status, provider, amountCents, manualHeldCents })).toBe(expected);
     },
   );
+
+  it.each(["stripe", "mixed", "cash"])(
+    "adds to a part-refunded extra paid by %s, where no fare was taken",
+    (provider) => {
+      const seat = { status: "partly_refunded", provider, amountCents: 3_000, manualHeldCents: 0 };
+      expect(addsToHeldMoney({ ...seat, paidOnlyExtras: true })).toBe(true);
+      expect(addsToHeldMoney({ ...seat, paidOnlyExtras: false })).toBe(false);
+    },
+  );
 });

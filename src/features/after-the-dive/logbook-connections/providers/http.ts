@@ -3,6 +3,7 @@ import {
   type LogbookProviderErrorCode,
   type LogbookTokens,
 } from "@/features/after-the-dive/logbook-connections/provider";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { HAS_C0_SPACE_OR_DEL } from "@/lib/text/control-characters";
 
 const MAX_RESPONSE_BYTES = 65_536;
@@ -162,10 +163,10 @@ export async function providerRequest(
 }
 
 export function objectResponse(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
+  if (!isRecord(value) || Array.isArray(value)) {
     throw new LogbookProviderError("invalid_response");
   }
-  return value as Record<string, unknown>;
+  return value;
 }
 
 function lifetime(value: unknown): value is number {
@@ -190,6 +191,7 @@ export function permissionList(value: unknown): string[] {
 
 export function tokenResponse(value: unknown, requireRefresh: boolean): LogbookTokens {
   const response = objectResponse(value);
+  const refreshExpiresInSeconds = response.refresh_token_expires_in;
   if (
     !boundedString(response.access_token, MAX_TOKEN_LENGTH) ||
     typeof response.token_type !== "string" ||
@@ -200,8 +202,7 @@ export function tokenResponse(value: unknown, requireRefresh: boolean): LogbookT
     (response.refresh_token !== undefined &&
       !boundedString(response.refresh_token, MAX_TOKEN_LENGTH)) ||
     (requireRefresh && !boundedString(response.refresh_token, MAX_TOKEN_LENGTH)) ||
-    (response.refresh_token_expires_in !== undefined &&
-      !lifetime(response.refresh_token_expires_in))
+    (refreshExpiresInSeconds !== undefined && !lifetime(refreshExpiresInSeconds))
   ) {
     throw new LogbookProviderError("invalid_response");
   }
@@ -210,9 +211,7 @@ export function tokenResponse(value: unknown, requireRefresh: boolean): LogbookT
     accessToken: response.access_token,
     refreshToken: typeof response.refresh_token === "string" ? response.refresh_token : null,
     expiresInSeconds: response.expires_in,
-    ...(response.refresh_token_expires_in === undefined
-      ? {}
-      : { refreshExpiresInSeconds: response.refresh_token_expires_in as number }),
+    ...(refreshExpiresInSeconds === undefined ? {} : { refreshExpiresInSeconds }),
     scope,
   };
 }
