@@ -9,6 +9,7 @@ import { getShopCurrency } from "@/db/money/stripe-accounts";
 import { releaseTripCreditForBooking } from "@/db/money/trip-credit-release";
 import { bookingPayments, bookings, includingDeleted, tripsWithDeleted } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
+import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 
 export async function settlePackageCoverage(
   tx: DbExecutor,
@@ -34,6 +35,8 @@ export async function settlePackageCoverage(
   if (input.identityUnconfirmed || !isDiver(input.participantType) || input.trip.isRehearsal) {
     return [];
   }
+  const held = await getBookingPayment(tx, input.shopId, input.bookingId);
+  if (isCapturedPaymentStatus(held?.status)) return [];
   const spent = await consumeEntitlementsForBooking(tx, {
     shopId: input.shopId,
     personId: input.personId,

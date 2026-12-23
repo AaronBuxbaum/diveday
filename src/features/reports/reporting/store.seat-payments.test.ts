@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createBookingParty } from "@/db/bookings/bookings";
+import {
+  cancelBooking,
+  createBooking,
+  createBookingParty,
+  moveBooking,
+  restoreBooking,
+} from "@/db/bookings/bookings";
 import {
   markCheckoutPaidBySessionId,
   recordCheckoutPaymentIntent,
@@ -8,6 +14,11 @@ import {
   startBookingCheckout,
 } from "@/db/money/checkouts";
 import { startInput } from "@/db/money/checkouts.test-support";
+import {
+  countDivesSpentOnBooking,
+  countSpendableDives,
+  createDivePackage,
+} from "@/db/money/dive-packages";
 import { applyInvoicePaid, createOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
@@ -15,6 +26,8 @@ import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { bookings, type OrderLineItemKind, orders, shops } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
+import { markOwedCancellationReturned } from "@/features/money/owed-cancellation-refunds";
+import { recordStripeRefundFailure } from "@/features/money/refund-failures";
 import {
   attributeUnattributedRefund,
   listUnattributedRefunds,
@@ -71,7 +84,7 @@ beforeEach(async () => {
   tripId = trip.id;
   const party = await createBookingParty(
     db,
-    ["Parts Payer", "Parts Friend"].map((fullName) => ({
+    ["Parts Friend", "Parts Payer"].map((fullName) => ({
       actor: "staff" as const,
       shopId: shop.id,
       tripId,
@@ -80,7 +93,7 @@ beforeEach(async () => {
     })),
   );
   if (!party.ok) throw new Error(party.reason);
-  [seat, friend] = party.bookings.map((booking) => booking.bookingId) as [string, string];
+  [friend, seat] = party.bookings.map((booking) => booking.bookingId) as [string, string];
 });
 
 function nextPage() {
@@ -225,7 +238,7 @@ async function august() {
     new Date("2031-09-01T00:00:00Z"),
   );
   const { revenueCents, taxCents, passThroughCents, trips } = report;
-  expect(trips.map((trip) => trip.netCents)).toEqual([revenueCents]);
+  expect(trips.reduce((net, trip) => net + (trip.netCents ?? 0), 0)).toBe(revenueCents);
   return { revenueCents, taxCents, passThroughCents };
 }
 
@@ -356,4 +369,287 @@ it("matches a party deposit's refund to the seat whose balance was settled in ca
   });
   expect(await held(friend)).toBe(DEPOSIT_CHARGED);
   expect(await august()).toEqual(WHOLE_FARE);
+});
+
+const DIVES = 10;
+
+const diverOfSeat = async () => {
+  const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
+  if (!booking) throw new Error("seat missing");
+  return booking.personId;
+};
+
+async function buyPackage() {
+  const personId = await diverOfSeat();
+  const pkg = await createDivePackage(ctx.db, {
+    shopId: ctx.shop.id,
+    name: "Ten dives",
+    diveCount: DIVES,
+    priceCents: 90_000,
+    scope: "all",
+    validUntil: null,
+  });
+  if (!pkg) throw new Error("package not created");
+  const created = await createOrder(
+    ctx.db,
+    {
+      shopId: ctx.shop.id,
+      personId,
+      createdByPersonId: staff,
+      lineItems: [
+        {
+          kind: "dive_package",
+          description: pkg.name,
+          quantity: 1,
+          unitAmountCents: pkg.priceCents,
+          packageId: pkg.id,
+        },
+      ],
+    },
+    fakeInvoicing(),
+  );
+  if (!created.ok) throw new Error(created.reason);
+  await applyInvoicePaid(ctx.db, {
+    stripeInvoiceId: invoiceIdOf(created.order),
+    amountPaidCents: created.order.totalCents,
+  });
+  expect(await countSpendableDives(ctx.db, ctx.shop.id, personId)).toBe(DIVES);
+}
+
+async function anotherAugustDay() {
+  const trip = await createTrip(ctx.db, {
+    shopId: ctx.shop.id,
+    title: "Another day",
+    startsAt: new Date("2031-08-19T12:00:00Z"),
+    endsAt: new Date("2031-08-19T16:00:00Z"),
+    capacity: 6,
+    priceCents: FARE,
+    depositCents: DEPOSIT,
+  });
+  if (!trip) throw new Error("departure not created");
+  return trip.id;
+}
+
+async function moveTo(toTripId: string) {
+  advanceClock();
+  const moved = await moveBooking(ctx.db, {
+    shopId: ctx.shop.id,
+    fromTripId: tripId,
+    toTripId,
+    bookingId: seat,
+  });
+  expect(moved).toMatchObject({ ok: true });
+}
+
+async function cancelSeat() {
+  advanceClock();
+  await cancelBooking(ctx.db, ctx.shop.id, seat);
+  advanceClock();
+}
+
+async function rebookSeat() {
+  const again = await createBooking(ctx.db, {
+    actor: "staff",
+    shopId: ctx.shop.id,
+    tripId,
+    fullName: "Parts Payer",
+    email: "parts.payer@example.com",
+  });
+  expect(again).toMatchObject({ ok: true, bookingId: seat });
+  advanceClock();
+}
+
+describe("a diver who holds a package on a seat that already holds money", () => {
+  it.each([
+    ["moved to another day", async () => moveTo(await anotherAugustDay())],
+    [
+      "put back after a cancel",
+      async () => {
+        await cancelSeat();
+        expect(await restoreBooking(ctx.db, ctx.shop.id, seat)).toBe("restored");
+      },
+    ],
+    [
+      "booked again after a cancel",
+      async () => {
+        await cancelSeat();
+        await rebookSeat();
+      },
+    ],
+  ])("keeps the deposit and every dive when %s", async (_name, change) => {
+    await payDeposit();
+    await buyPackage();
+    await change();
+    expect(await held()).toBe(DEPOSIT_CHARGED);
+    expect(await august()).toEqual(DEPOSIT_ALONE);
+    expect(await countDivesSpentOnBooking(ctx.db, ctx.shop.id, seat)).toBe(0);
+    expect(await countSpendableDives(ctx.db, ctx.shop.id, await diverOfSeat())).toBe(DIVES);
+  });
+
+  it("still pays for a moved seat that holds none, and for one it already paid", async () => {
+    await buyPackage();
+    const day = await anotherAugustDay();
+    await moveTo(day);
+    const byPackage = { status: "paid", amountCents: 0, provider: "dive_package" };
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject(byPackage);
+    const spent = await countDivesSpentOnBooking(ctx.db, ctx.shop.id, seat);
+    expect(spent).toBeGreaterThan(0);
+
+    advanceClock();
+    const back = await moveBooking(ctx.db, {
+      shopId: ctx.shop.id,
+      fromTripId: day,
+      toTripId: tripId,
+      bookingId: seat,
+    });
+
+    expect(back).toMatchObject({ ok: true });
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject(byPackage);
+    expect(await countDivesSpentOnBooking(ctx.db, ctx.shop.id, seat)).toBe(spent);
+    expect(await countSpendableDives(ctx.db, ctx.shop.id, await diverOfSeat())).toBe(DIVES - spent);
+  });
+
+  it("pays for a seat booked again once its money went back", async () => {
+    await payDeposit();
+    await buyPackage();
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      status: "paid",
+      amountCents: 0,
+      provider: "dive_package",
+    });
+    expect(await august()).toEqual({ revenueCents: 0, taxCents: 0, passThroughCents: 0 });
+  });
+});
+
+async function handBackByHand() {
+  const returned = await markOwedCancellationReturned(ctx.db, {
+    shopId: ctx.shop.id,
+    bookingId: seat,
+    personId: staff,
+    note: "Handed back in cash",
+  });
+  expect(returned).toBe("returned");
+  advanceClock();
+}
+
+async function payCash(amountCents = FARE) {
+  await setBookingPayment(ctx.db, {
+    shopId: ctx.shop.id,
+    bookingId: seat,
+    status: "paid",
+    amountCents,
+    currency: "usd",
+    method: "cash",
+  });
+  advanceClock();
+}
+
+const CASH_ALONE = { revenueCents: FARE, taxCents: 0, passThroughCents: 0 };
+
+describe("a seat paid again after its money was handed back", () => {
+  it.each([
+    ["a checkout", async () => void (await payDeposit())],
+    [
+      "an invoice",
+      async () =>
+        payInvoiceOnline(await invoice({ trip_fee: BALANCE, pass_through_fee: 300 }, BALANCE_TAX)),
+    ],
+  ])("takes nothing off the new cash for %s returned by hand", async (_name, pay) => {
+    await pay();
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await payCash();
+    expect(await august()).toEqual(CASH_ALONE);
+  });
+
+  it("takes nothing off when the seat was set to unpaid in between", async () => {
+    await payDeposit();
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "unpaid",
+      currency: "usd",
+    });
+    advanceClock();
+    await payCash();
+    expect(await august()).toEqual(CASH_ALONE);
+  });
+
+  it("takes only the new invoice's tax and fee off", async () => {
+    await payDeposit();
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await payCash(1_000);
+    await payInvoiceOnline(await invoice({ trip_fee: BALANCE }, BALANCE_TAX));
+    expect(await august()).toEqual({ ...BALANCE_ALONE, revenueCents: BALANCE + 1_000 });
+  });
+
+  it("keeps a friend's half of a shared deposit, tax and fee included", async () => {
+    await payDeposit([friend, seat]);
+    await cancelSeat();
+    await handBackByHand();
+    await rebookSeat();
+    await payCash();
+    expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: DEPOSIT + FARE });
+  });
+});
+
+describe("a seat given everything back whose refund then failed", () => {
+  const refundFails = async (source: string, amountCents: number) => {
+    const outcome = await recordStripeRefundFailure(ctx.db, {
+      stripeAccountId: "acct_test",
+      paymentIntentId: `pi_${source}`,
+      refund: {
+        id: `re_${source}`,
+        amountCents,
+        currency: "usd",
+        status: "failed",
+        failureReason: "expired_or_canceled_card",
+      },
+      occurredAt: nowDate(),
+    });
+    expect(outcome.status).toBe("reversed");
+    advanceClock();
+  };
+
+  it("counts the tax and fee of every payment that came back", async () => {
+    const deposit = await payDeposit();
+    const balance = await payBalanceOnline();
+    await refundInDashboard(deposit, DEPOSIT_CHARGED);
+    await refundInDashboard(balance, BALANCE + BALANCE_TAX);
+    expect(await getBookingPayment(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      status: "refunded",
+    });
+    await refundFails(balance, BALANCE + BALANCE_TAX);
+    expect(await august()).toEqual(BALANCE_ALONE);
+    await refundFails(deposit, DEPOSIT_CHARGED);
+    expect(await august()).toEqual(WHOLE_FARE);
+  });
+
+  it("counts them too when staff had also noted the return by hand", async () => {
+    const deposit = await payDeposit();
+    const order = await invoice({ trip_fee: BALANCE }, 0);
+    await payInvoiceOnline(order);
+    await refundInDashboard(deposit, DEPOSIT_CHARGED);
+    await refundInDashboard(order.id, BALANCE);
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "refunded",
+      currency: "usd",
+      note: "Card refunds seen in Stripe",
+    });
+    advanceClock();
+    await refundFails(order.id, BALANCE);
+    await refundFails(deposit, DEPOSIT_CHARGED);
+    expect(await august()).toEqual({ ...DEPOSIT_ALONE, revenueCents: FARE });
+  });
 });
