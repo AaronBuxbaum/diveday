@@ -6,6 +6,7 @@ import { KeepTypedOnRefusal, keptTypedKey } from "@/components/KeepTypedOnRefusa
 import { tankFillOptions } from "@/i18n/gear-labels";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowMs } from "@/lib/time/clock";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import {
   CART_FILLS_FIELD,
@@ -212,7 +213,9 @@ describe("issue 2723 refused cart", () => {
     renderStaff(<Cart restore scope={secondScope} personId={second} canUseNitrox={false} />);
     expect(screen.queryByRole("list", { name: words.billHeading })).toBeNull();
     expect(
-      new FormData(screen.getByRole("form", { name: "Rental" }) as HTMLFormElement).get("personId"),
+      new FormData(instance(screen.getByRole("form", { name: "Rental" }), HTMLFormElement)).get(
+        "personId",
+      ),
     ).toBe(second);
     cleanup();
     renderStaff(<Cart restore scope={firstScope} personId={first} />);
@@ -242,7 +245,7 @@ describe("issue 2723 refused cart", () => {
       expect(fill(tank)).toBeInvalid();
       expect(fill(tank).querySelector('option[value="32"]')).toBeNull();
       const submitted = new FormData(
-        screen.getByRole("form", { name: "Rental" }) as HTMLFormElement,
+        instance(screen.getByRole("form", { name: "Rental" }), HTMLFormElement),
       ).get(`${FILL_FIELD_PREFIX}${tank.id}`);
       expect(submitted).not.toBe("32");
       expect(submitted).not.toBe("36");
@@ -253,7 +256,7 @@ describe("issue 2723 refused cart", () => {
     expect(screen.getByRole("button", { name: words.review })).toBeVisible();
     fireEvent.change(fill(tank1), { target: { value: "21" } });
     expect(
-      new FormData(screen.getByRole("form", { name: "Rental" }) as HTMLFormElement).get(
+      new FormData(instance(screen.getByRole("form", { name: "Rental" }), HTMLFormElement)).get(
         `${FILL_FIELD_PREFIX}${tank1.id}`,
       ),
     ).toBe("21");
@@ -309,10 +312,12 @@ describe("issue 2723 refused cart", () => {
       />,
     );
     await act(async () => {
-      (screen.getByRole("form", { name: "Rental" }) as HTMLFormElement).reset();
+      instance(screen.getByRole("form", { name: "Rental" }), HTMLFormElement).reset();
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     });
-    const restored = new FormData(screen.getByRole("form", { name: "Rental" }) as HTMLFormElement);
+    const restored = new FormData(
+      instance(screen.getByRole("form", { name: "Rental" }), HTMLFormElement),
+    );
     expect(restored.getAll(UNIT_FIELD)).toEqual(tanks.map((tank) => tank.id));
     expect(restored.get(PAYMENT_FIELD)).toBe("none");
     const restoredFills = screen.getAllByRole("combobox");
@@ -413,9 +418,9 @@ describe("issue 2723 refused cart", () => {
     expect(fill(tank1)).toHaveValue("32");
     expect(fill(tank2)).toHaveValue("");
     expect(fill(tank2)).toHaveAttribute("aria-invalid", "true");
-    expect(within(fill(tank2).closest("li") as HTMLElement).getByRole("alert")).toHaveTextContent(
-      t("counterRentals.new.notice.fillMissing"),
-    );
+    expect(
+      within(instance(fill(tank2).closest("li"), HTMLElement)).getByRole("alert"),
+    ).toHaveTextContent(t("counterRentals.new.notice.fillMissing"));
     expect(screen.getByRole("radio", { name: t("counterRentals.new.pay.none") })).toBeChecked();
   });
 
@@ -479,7 +484,7 @@ describe("issue 2723 refused cart", () => {
       />,
     );
     await act(async () => {
-      (screen.getByRole("form", { name: "Rental" }) as HTMLFormElement).reset();
+      instance(screen.getByRole("form", { name: "Rental" }), HTMLFormElement).reset();
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     });
     expect(fill(tank1)).toHaveValue("32");

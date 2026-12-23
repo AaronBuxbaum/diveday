@@ -7,6 +7,7 @@ import { renderStaff } from "@/test/staff-intl";
 import { ExistingImportReview } from "./ExistingImportReview";
 import { reviewExistingImportAction } from "./review-actions";
 import "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 vi.mock("./review-actions", () => ({ reviewExistingImportAction: vi.fn() }));
 afterEach(() => {
@@ -24,7 +25,7 @@ function file(name: string, content: string) {
   return result;
 }
 async function pick(upload: File) {
-  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  const input = instance(document.querySelector('input[type="file"]'), HTMLInputElement);
   await userEvent.upload(input, upload);
   await screen.findByRole("heading", { name: upload.name });
 }

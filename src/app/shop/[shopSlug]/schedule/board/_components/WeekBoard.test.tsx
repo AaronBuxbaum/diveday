@@ -3,6 +3,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { type BuilderWeek, WeekBoard, type WeekEntry, type WeekSpan } from "./WeekBoard";
 import { WEEK_DAY_GRID_CLASS, WEEK_EMPTY_DAY_CLASS } from "./week-geometry";
@@ -110,7 +111,7 @@ describe("the week's label rows (K-254)", () => {
     const { container } = board(week());
     const tally = screen.getByText("8 of 12 seats");
     expect(tally).toHaveAttribute("data-week-seat-tally", "");
-    const line = tally.closest("[data-week-line]") as HTMLElement;
+    const line = instance(tally.closest("[data-week-line]"), HTMLElement);
     expect(within(line).getByRole("link", { name: "Next week" })).toBeTruthy();
     expect(within(line).getByText("Aug 24 – 30, 2026")).toBeTruthy();
     expect(container.querySelector("[data-week-board]")?.textContent).not.toContain("The week");
@@ -188,8 +189,8 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     // its 32px disc further still (schedule-builder@390).
     board(week());
     const today = screen.getByText("27");
-    const label = today.parentElement as HTMLElement;
-    const grid = label.closest("h2")?.parentElement as HTMLElement;
+    const label = instance(today.parentElement, HTMLElement);
+    const grid = instance(label.closest("h2")?.parentElement, HTMLElement);
     const rail = Number(token(grid, /^grid-cols-\[([\d.]+)rem_/)) * 16;
     expect([...grid.classList].filter((name) => name.includes(":grid-cols-"))).toEqual([]);
     const weekday = px(token(screen.getByText("Thu"), /^w-(\d+)$/));
@@ -216,14 +217,17 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     board(week({}, [entry()]));
     const weekday = screen.getByText("Thu");
     const time = screen.getByText("7:00 AM");
-    const empty = screen.getAllByText("No trips").map((none) => none.parentElement as HTMLElement);
+    const empty = screen
+      .getAllByText("No trips")
+      .map((none) => instance(none.parentElement, HTMLElement));
     // Three empty days ahead, and Mon–Wed folded into one row that sits on the same line.
     expect(empty).toHaveLength(4);
     // The weekday and its numeral share one line at every width: stacked from `sm` up, every day
     // was two lines tall and an empty one twice the height of what it says.
-    const label = weekday.parentElement as HTMLElement;
+    const label = instance(weekday.parentElement, HTMLElement);
     expect([...label.classList].filter((name) => name.startsWith("sm:"))).toEqual([]);
-    for (const at of ["phone", "sm"] as Width[]) {
+    const widths: Width[] = ["phone", "sm"];
+    for (const at of widths) {
       const rail = firstLineCentre(label, at);
       expect(rail).toBe(8 + 32 / 2);
       expect(firstLineCentre(time, at)).toBe(rail);
@@ -237,7 +241,7 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     // "No trips" and "+ Add" were two lines; a week with four empty days
     // spent four extra rows on them.
     board(week());
-    const line = screen.getAllByText("No trips").at(-1)?.parentElement as HTMLElement;
+    const line = instance(screen.getAllByText("No trips").at(-1)?.parentElement, HTMLElement);
     expect(within(line).getByRole("link", { name: /^Add a departure on / })).toBeTruthy();
   });
 
@@ -249,7 +253,8 @@ describe("the day rail (K-326, K-327, K-328)", () => {
 });
 
 describe("an asked-for day's row (K-333, K-338)", () => {
-  const askRow = () => screen.getByText("Fri, Aug 28 · 4 people").closest("li") as HTMLElement;
+  const askRow = () =>
+    instance(screen.getByText("Fri, Aug 28 · 4 people").closest("li"), HTMLElement);
 
   it("starts its words on the section's edge, and ends its act on it", () => {
     // "Sun, Aug 2" started 8px inside "ASKED FOR" (the room a hover fill needs, on a row that
@@ -300,7 +305,7 @@ describe("a departure row is one door (K-325, K-530)", () => {
   it("makes the whole row its title's target: one stretched link, last in the row", () => {
     board(week({}, [entry()]));
     const door = screen.getByRole("link", { name: "Two-Tank Reef" });
-    const row = screen.getByText("7:00 AM").closest("li")?.firstElementChild as HTMLElement;
+    const row = instance(screen.getByText("7:00 AM").closest("li")?.firstElementChild, HTMLElement);
     expect(door.parentElement).toBe(row);
     expect(row.lastElementChild).toBe(door);
     expect(row).toHaveClass("relative", "pressable-row");
@@ -386,7 +391,7 @@ describe("a departure row is one door (K-325, K-530)", () => {
     // the row, 41px from the title's ink at 390.
     board(week({ spans: [course] }));
     const tag = screen.getByText("3 days");
-    const title = tag.parentElement as HTMLElement;
+    const title = instance(tag.parentElement, HTMLElement);
     expect(title.tagName).toBe("P");
     expect(title.firstChild?.textContent).toBe("Open Water Diver — three-day course");
     expect(tag).toHaveClass("whitespace-nowrap");
@@ -402,7 +407,7 @@ describe("a departure row is one door (K-325, K-530)", () => {
     board(week({ spans: [course] }, [entry()]));
     const clamps = (element: Element) =>
       [...element.classList].filter((name) => name.includes("line-clamp"));
-    expect(clamps(screen.getByText("3 days").parentElement as HTMLElement)).toEqual([]);
+    expect(clamps(instance(screen.getByText("3 days").parentElement, HTMLElement))).toEqual([]);
     expect(clamps(screen.getByText("Two-Tank Reef"))).toEqual(["line-clamp-2"]);
   });
 });
@@ -410,7 +415,7 @@ describe("a departure row is one door (K-325, K-530)", () => {
 describe("a departure's lead line (K-329, K-335, K-529)", () => {
   /** The row's grid: the time, the title over its facts, the seats, the "⋯". */
   const rowGrid = () =>
-    screen.getByText("Two-Tank Reef").closest("[data-week-row-grid]") as HTMLElement;
+    instance(screen.getByText("Two-Tank Reef").closest("[data-week-row-grid]"), HTMLElement);
 
   it("gives the time a fixed column sized for '12:00 PM', so every title starts at one x", () => {
     // "12:00 PM" is ~74px at 16px semibold, tabular; a content-width time put each title after its
@@ -437,7 +442,7 @@ describe("a departure's lead line (K-329, K-335, K-529)", () => {
   it("gives the title the row's whole measure on a phone, under the time and the seats", () => {
     // At 390 there is no room for a title between a time and a count.
     board(week({}, [entry()]));
-    const body = screen.getByText("Two-Tank Reef").parentElement as HTMLElement;
+    const body = instance(screen.getByText("Two-Tank Reef").parentElement, HTMLElement);
     expect(body).toHaveClass(
       "col-span-full",
       "row-start-2",
@@ -461,7 +466,7 @@ describe("a departure's lead line (K-329, K-335, K-529)", () => {
     const first = screen.getByText("7:00 AM");
     const menu = screen.getByRole("button", { name: /^Move, copy, or remove / });
     const square = px(token(menu, /^w-(\d+)$/));
-    const overhang = px(token(menu.parentElement as HTMLElement, /^-my-([\d.]+)$/));
+    const overhang = px(token(instance(menu.parentElement, HTMLElement), /^-my-([\d.]+)$/));
     expect(square - 2 * overhang).toBe(px(token(first, /^min-h-(\d+)$/)));
   });
 });
@@ -513,13 +518,13 @@ describe("days gone by with no boats (UX review 2026-10-10, item 24)", () => {
     const { container } = board(week({}, [entry()]));
     const quiet = container.querySelectorAll("[data-week-quiet-days]");
     expect(quiet).toHaveLength(1);
-    expect(within(quiet[0] as HTMLElement).getByRole("heading", { level: 2 })).toHaveTextContent(
-      "Day 24 to Day 26",
-    );
+    expect(
+      within(instance(quiet[0], HTMLElement)).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Day 24 to Day 26");
     expect(quiet[0]).toHaveTextContent("Mon–Wed");
-    expect(within(quiet[0] as HTMLElement).getByText("No trips")).toBeInTheDocument();
+    expect(within(instance(quiet[0], HTMLElement)).getByText("No trips")).toBeInTheDocument();
     // No add on days gone by, folded or not.
-    expect(within(quiet[0] as HTMLElement).queryByRole("button")).toBeNull();
+    expect(within(instance(quiet[0], HTMLElement)).queryByRole("button")).toBeNull();
     // The days that each keep a row: today, and every day still ahead.
     for (const label of ["Day 27", "Day 28", "Day 29", "Day 30"]) {
       expect(screen.getByRole("heading", { level: 2, name: label })).toBeInTheDocument();

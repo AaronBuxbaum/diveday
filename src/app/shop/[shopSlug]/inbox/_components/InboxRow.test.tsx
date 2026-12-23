@@ -6,6 +6,7 @@ import type { InboxRow as InboxMessageRow } from "@/db/messages/inbound-messages
 import type { InboxSeat } from "@/features/messages/inbox-seats";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { formatShortDate, formatTime } from "@/lib/time/format";
+import { instance } from "@/test/narrow";
 import { InboxRow } from "./InboxRow";
 
 afterEach(cleanup);
@@ -248,7 +249,7 @@ describe("a stranger's message, which has no record to be read on", () => {
     const name = screen.getByText("Unknown sender");
     expect(name).toHaveClass("md:w-44", "md:shrink-0");
     expect(name.parentElement).toHaveClass("md:flex-row", "md:items-baseline", "md:gap-4");
-    for (const element of [name, name.parentElement as HTMLElement]) {
+    for (const element of [name, instance(name.parentElement, HTMLElement)]) {
       expect(element.className).not.toMatch(/(^|\s)sm:/);
     }
   });

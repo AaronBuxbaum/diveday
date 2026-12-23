@@ -27,7 +27,7 @@ const holdSendAction = vi.fn(async (_formData: FormData) => ({
 const undoHeldSendAction = vi.fn(async (_id: string) => true);
 const releaseHeldSendAction = vi.fn(async (_id: string) => ({
   status: "done" as const,
-  outcome: outcome as HeldSendOutcome,
+  outcome,
 }));
 vi.mock("@/app/actions/held-sends", () => ({
   holdSendAction: (formData: FormData) => holdSendAction(formData),

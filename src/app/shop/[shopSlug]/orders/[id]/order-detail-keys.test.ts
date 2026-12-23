@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { orderLineItemKind } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { aCounterPaidOrder } from "@/test/diver-money";
 import { KIND_KEYS, NOTICES, recordPaymentNotice } from "./order-detail-keys";
 
 describe("KIND_KEYS", () => {
@@ -30,7 +31,7 @@ describe("recordPaymentNotice", () => {
   });
 
   it("does not tell a demo shop Stripe was told", () => {
-    const ok = { ok: true, order: {} } as Parameters<typeof recordPaymentNotice>[0];
+    const ok = { ok: true as const, order: aCounterPaidOrder() };
     expect(recordPaymentNotice(ok)).toBe("payment-recorded");
     expect(recordPaymentNotice(ok, { demo: true })).toBe("payment-recorded-demo");
     expect(NOTICES["payment-recorded-demo"]).toBeDefined();

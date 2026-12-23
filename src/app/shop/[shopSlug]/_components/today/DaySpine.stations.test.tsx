@@ -34,6 +34,7 @@ import {
   stationStage,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { instance, instances } from "@/test/narrow";
 
 afterEach(() => {
   cleanup();
@@ -65,7 +66,10 @@ describe("a station owns its departure's facts", () => {
       "href",
       "/shop/blue-mantis/trips/t1",
     );
-    const needsYou = screen.getByText("Needs you").closest("div")?.parentElement as HTMLElement;
+    const needsYou = instance(
+      screen.getByText("Needs you").closest("div")?.parentElement,
+      HTMLElement,
+    );
     // One heading for the boat, a link to it; the rows under it do not repeat it.
     const heading = within(needsYou).getByRole("heading", {
       level: 3,
@@ -90,7 +94,7 @@ describe("a station owns its departure's facts", () => {
       ],
     });
     const desk = screen.getByRole("heading", { level: 3, name: "The desk" });
-    const group = desk.parentElement as HTMLElement;
+    const group = instance(desk.parentElement, HTMLElement);
     expect(within(group).getByText("3 messages")).toBeInTheDocument();
     expect(within(group).queryByText("Priya Sharma")).toBeNull();
     expect(screen.getByText("Priya Sharma")).toBeInTheDocument();
@@ -199,9 +203,10 @@ describe("a station owns its departure's facts", () => {
       departures: [departure({ capacity: 14, sellableCapacity: 11, booked: 10 })],
     });
     expect(screen.getByText("1 seat open")).toBeInTheDocument();
-    const [, ready] = [
-      ...(container.querySelector("[data-readiness-bar]")?.children ?? []),
-    ] as HTMLElement[];
+    const [, ready] = instances(
+      container.querySelector("[data-readiness-bar]")?.children ?? [],
+      HTMLElement,
+    );
     expect(ready?.style.transform).toBe(`scaleX(${Math.round((10 / 11) * 1e4) / 1e4})`);
   });
 
@@ -228,7 +233,7 @@ describe("a station owns its departure's facts", () => {
     // `ReadinessBar`: `ProgressBar`'s layers, widest first, each scaled to its cumulative share. 7
     // ready and 3 blocked of 12 seats; the rest of the bar is the open seats.
     expect(bar).toHaveClass("h-2");
-    const [blocked, ready] = [...(bar?.children ?? [])] as HTMLElement[];
+    const [blocked, ready] = instances(bar?.children ?? [], HTMLElement);
     expect(ready?.className).toContain("bg-success");
     expect(ready?.style.transform).toBe(`scaleX(${Math.round((7 / 12) * 1e4) / 1e4})`);
     expect(blocked?.className).toContain("bg-danger");
@@ -448,7 +453,10 @@ describe("the desk group", () => {
         }),
       ],
     });
-    const needsYou = screen.getByText("Needs you").closest("div")?.parentElement as HTMLElement;
+    const needsYou = instance(
+      screen.getByText("Needs you").closest("div")?.parentElement,
+      HTMLElement,
+    );
     const rows = within(needsYou).getAllByRole("listitem");
     // Warning before quiet, wherever each row is filed.
     expect(rows[0]).toHaveTextContent("Priya Sharma");

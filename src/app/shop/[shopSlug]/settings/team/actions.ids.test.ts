@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { callable } from "@/test/callable";
 import { fileScopedShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -59,9 +60,9 @@ describe("team forms with a malformed id", () => {
     await signInAsPerson(owner);
     const form = new FormData();
     for (const [name, value] of Object.entries(fields)) form.set(name, value);
-    const action = actions[key] as (formData: FormData) => Promise<unknown>;
+    const action = callable(Reflect.get(actions, key));
 
-    const to = await redirectedTo(() => action(form));
+    const to = await redirectedTo(async () => action(form));
 
     const expected = key.includes("Credential") ? "credential-invalid" : "not-found";
     expect(to).toBe(`/shop/${shop.slug}/settings/team?notice=${expected}`);

@@ -1,4 +1,5 @@
 import { and, eq, ne } from "drizzle-orm";
+import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { setBookingPayment } from "@/db/money/payments";
@@ -83,8 +84,8 @@ async function aDashboardRefundOnAParty(db: AppDb, shopId: string) {
 function textIn(node: unknown): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textIn).join("");
-  if (node && typeof node === "object" && "props" in node) {
-    return textIn((node as { props: { children?: unknown } }).props.children);
+  if (isValidElement<{ children?: unknown }>(node)) {
+    return textIn(node.props.children);
   }
   return "";
 }

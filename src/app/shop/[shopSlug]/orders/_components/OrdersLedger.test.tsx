@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { type OrderLedgerDay, type OrderLedgerRow, OrdersLedger } from "./OrdersLedger";
 
 /**
@@ -94,7 +95,7 @@ describe("a day owns its date", () => {
     const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual([DATE, "Tue, Aug 25"]);
     expect(lists[0]?.getAttribute("aria-labelledby")).toBe(headings[0]?.id);
-    expect(within(lists[1] as HTMLElement).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(instance(lists[1], HTMLElement)).getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("states the day's count and subtotal beside the date and nowhere else", () => {

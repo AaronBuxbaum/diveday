@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { MeetingDaysField } from "./MeetingDaysField";
 
@@ -25,28 +26,30 @@ function renderField(props: {
   );
 }
 
-const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+const value = (label: string) => instance(screen.getByLabelText(label), HTMLInputElement).value;
 
 describe("MeetingDaysField with named dates", () => {
   it("shows each later day's own date, and moves them with day one", async () => {
     renderField({ defaultCount: 3, defaultLaterDates: ["2026-10-04", "2026-10-10"] });
-    const day2 = (await screen.findByLabelText("Day 2")) as HTMLInputElement;
-    const day3 = screen.getByLabelText("Day 3") as HTMLInputElement;
+    const day2 = instance(await screen.findByLabelText("Day 2"), HTMLInputElement);
+    const day3 = instance(screen.getByLabelText("Day 3"), HTMLInputElement);
     expect(day2.value).toBe("2026-10-04");
     expect(day3.value).toBe("2026-10-10");
     expect(day2.name).toBe("meetingDate");
 
-    const first = document.querySelector('input[name="date"]') as HTMLInputElement;
+    const first = instance(document.querySelector('input[name="date"]'), HTMLInputElement);
     fireEvent.change(first, { target: { value: "2026-10-10" } });
-    expect((screen.getByLabelText("Day 2") as HTMLInputElement).value).toBe("2026-10-11");
-    expect((screen.getByLabelText("Day 3") as HTMLInputElement).value).toBe("2026-10-17");
+    expect(instance(screen.getByLabelText("Day 2"), HTMLInputElement).value).toBe("2026-10-11");
+    expect(instance(screen.getByLabelText("Day 3"), HTMLInputElement).value).toBe("2026-10-17");
   });
 
   it("offers the next consecutive date for a day the count adds", async () => {
     renderField({ defaultCount: 1 });
     expect(screen.queryByLabelText("Day 2")).toBeNull();
     fireEvent.change(screen.getByRole("spinbutton", { name: /Days/ }), { target: { value: "2" } });
-    expect(((await screen.findByLabelText("Day 2")) as HTMLInputElement).value).toBe("2026-10-04");
+    expect(instance(await screen.findByLabelText("Day 2"), HTMLInputElement).value).toBe(
+      "2026-10-04",
+    );
   });
 });
 
@@ -54,7 +57,7 @@ describe("MeetingDaysField while the count is being typed", () => {
   it("leaves an emptied box empty and keeps the later days until a number lands", async () => {
     renderField({ defaultCount: 3, defaultLaterDates: ["2026-10-04", "2026-10-10"] });
     await screen.findByLabelText("Day 3");
-    const box = screen.getByRole("spinbutton", { name: /Days/ }) as HTMLInputElement;
+    const box = instance(screen.getByRole("spinbutton", { name: /Days/ }), HTMLInputElement);
     fireEvent.change(box, { target: { value: "" } });
     expect(box.value).toBe("");
     expect(value("Day 3")).toBe("2026-10-10");
@@ -65,7 +68,7 @@ describe("MeetingDaysField while the count is being typed", () => {
 
   it("puts the last count back when the box is left empty", async () => {
     renderField({ defaultCount: 3 });
-    const box = screen.getByRole("spinbutton", { name: /Days/ }) as HTMLInputElement;
+    const box = instance(screen.getByRole("spinbutton", { name: /Days/ }), HTMLInputElement);
     fireEvent.change(box, { target: { value: "" } });
     fireEvent.blur(box);
     expect(box.value).toBe("3");
@@ -75,12 +78,12 @@ describe("MeetingDaysField while the count is being typed", () => {
 describe("MeetingDaysField with a gap and a day's own hours", () => {
   it("offers the date boxes by default and keeps a two-week gap", async () => {
     renderField({ defaultCount: 2 });
-    const day2 = (await screen.findByLabelText("Day 2")) as HTMLInputElement;
+    const day2 = instance(await screen.findByLabelText("Day 2"), HTMLInputElement);
     expect(day2.value).toBe("2026-10-04");
     fireEvent.change(day2, { target: { value: "2026-10-17" } });
     expect(value("Day 2")).toBe("2026-10-17");
     // Moving day one keeps the fortnight.
-    const first = document.querySelector('input[name="date"]') as HTMLInputElement;
+    const first = instance(document.querySelector('input[name="date"]'), HTMLInputElement);
     fireEvent.change(first, { target: { value: "2026-10-10" } });
     expect(value("Day 2")).toBe("2026-10-24");
   });
@@ -91,7 +94,7 @@ describe("MeetingDaysField with a gap and a day's own hours", () => {
     expect([value("Day 2 departs"), value("Day 2 returns")]).toEqual(["08:00", "16:00"]);
     fireEvent.change(screen.getByLabelText("Day 3 departs"), { target: { value: "18:00" } });
     fireEvent.change(screen.getByLabelText("Day 3 returns"), { target: { value: "21:00" } });
-    const start = document.querySelector('input[name="startTime"]') as HTMLInputElement;
+    const start = instance(document.querySelector('input[name="startTime"]'), HTMLInputElement);
     fireEvent.change(start, { target: { value: "07:30" } });
     expect(value("Day 2 departs")).toBe("07:30");
     expect([value("Day 3 departs"), value("Day 3 returns")]).toEqual(["18:00", "21:00"]);
@@ -127,7 +130,7 @@ describe("MeetingDaysField with a gap and a day's own hours", () => {
     });
     await screen.findByLabelText("Day 3 departs");
     expect(value("Day 3 departs")).toBe("18:00");
-    const end = document.querySelector('input[name="endTime"]') as HTMLInputElement;
+    const end = instance(document.querySelector('input[name="endTime"]'), HTMLInputElement);
     fireEvent.change(end, { target: { value: "15:00" } });
     expect(value("Day 2 returns")).toBe("15:00");
     expect(value("Day 3 returns")).toBe("21:00");

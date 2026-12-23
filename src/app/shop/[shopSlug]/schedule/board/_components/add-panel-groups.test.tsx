@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import {
   CapacityField,
@@ -263,7 +264,7 @@ describe("DayKindSelects", () => {
         setLensId={vi.fn()}
       />,
     );
-    const boat = container.querySelector('select[name="boatId"]') as HTMLSelectElement;
+    const boat = instance(container.querySelector('select[name="boatId"]'), HTMLSelectElement);
     fireEvent.change(boat, { target: { value: "b1" } });
     expect(setCapacity).toHaveBeenCalledWith(14);
     expect(container.querySelector('select[name="lensId"]')).not.toBeNull();

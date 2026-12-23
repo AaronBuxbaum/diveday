@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { summarizeShopYear } from "@/features/reports/shop-year";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { YearStrip } from "./YearStrip";
 
 afterEach(cleanup);
@@ -119,7 +120,7 @@ describe("YearStrip", () => {
     const { container } = render(
       <YearStrip cells={month.strip} words={WORDS} row={{ days: 30 }} />,
     );
-    const grid = container.firstElementChild as HTMLElement;
+    const grid = instance(container.firstElementChild, HTMLElement);
     // Compare CSS semantics, not the DOM serializer's spelling of zero lengths.
     expect(grid).toHaveStyle({ gridTemplateColumns: "repeat(30, minmax(0, 1fr))" });
     expect(grid).toHaveAttribute("aria-hidden", "true");

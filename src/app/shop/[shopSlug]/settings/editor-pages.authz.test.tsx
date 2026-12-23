@@ -28,7 +28,9 @@ vi.mock("@/lib/accounts/authz", async (importOriginal) => {
   };
 });
 
+import { mustExist } from "@/lib/platform/must-exist";
 import { signInAsPerson } from "@/test/harness";
+import { instance } from "@/test/narrow";
 
 type EditorPage = (props: {
   params: Promise<{ shopSlug: string }>;
@@ -60,7 +62,7 @@ async function outcome(page: EditorPage, slug = "blue-mantis"): Promise<string> 
     await page({ params: Promise.resolve({ shopSlug: slug }), searchParams: Promise.resolve({}) });
     return "rendered";
   } catch (error) {
-    return (error as Error).message;
+    return instance(error, Error).message;
   }
 }
 
@@ -86,12 +88,12 @@ describe("the settings editor pages' gates", () => {
     await signedIn(SEEDED_OWNER_EMAIL);
     paymentGate.open = false;
     for (const route of ["rentals"]) {
-      expect(await outcome(PAGES[route] as EditorPage), route).toBe(
+      expect(await outcome(mustExist(PAGES[route], route)), route).toBe(
         "REDIRECT:/shop/blue-mantis?notice=settings-not-authorized",
       );
     }
     for (const route of ["profile", "dock-day", "emergency-reference"]) {
-      expect(await outcome(PAGES[route] as EditorPage), route).toBe("rendered");
+      expect(await outcome(mustExist(PAGES[route], route)), route).toBe("rendered");
     }
   });
 });

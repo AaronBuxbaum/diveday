@@ -10,6 +10,7 @@ import { aDiverProfile, aRentalFit } from "@/test/diver-profile";
 import { CertificationsGroup } from "./CertificationsGroup";
 import type { DiverProfile, Shop } from "./shared";
 import "@/test/client-navigation";
+import { aShop } from "@/test/shop";
 
 // Every control in this group reaches a server action, and with it the whole
 // Next server runtime. The suite is about what the group *says*, so they are
@@ -34,7 +35,7 @@ vi.mock("../card-actions", () => ({
 afterEach(cleanup);
 
 const t = staffTranslator("en-US");
-const SHOP = { timezone: "America/Cancun" } as Shop;
+const SHOP = aShop({ timezone: "America/Cancun" });
 
 function renderGroup(
   profile: DiverProfile,

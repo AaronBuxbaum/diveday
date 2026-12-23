@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { CourseSwitches } from "./CourseSwitches";
 
 const t = staffTranslator("en-US");
@@ -14,8 +15,8 @@ function kindBoxes() {
   return within(group)
     .getAllByRole("checkbox")
     .map((box) => ({
-      kind: (box as HTMLInputElement).value,
-      ticked: (box as HTMLInputElement).checked,
+      kind: instance(box, HTMLInputElement).value,
+      ticked: instance(box, HTMLInputElement).checked,
     }));
 }
 
