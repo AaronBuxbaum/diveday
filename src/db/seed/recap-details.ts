@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { SAMPLE_PROFILE } from "@/lib/after-the-dive/dive-profile-sample";
+import { mustExist } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 
@@ -67,11 +68,14 @@ export async function seedRecapDetails(db: DbExecutor, shopId: string, crewId: s
         },
       })
       .where(and(eq(executedDives.shopId, shopId), eq(executedDives.tripId, trip.id)));
-    const sightings = [
-      ["green-sea-turtle", "blue-tang", "southern-stingray"],
-      ["nurse-shark", "green-moray", "goliath-grouper"],
-      ["blue-tang", "green-sea-turtle", "nurse-shark"],
-    ][index % 3];
+    const sightings = mustExist(
+      [
+        ["green-sea-turtle", "blue-tang", "southern-stingray"],
+        ["nurse-shark", "green-moray", "goliath-grouper"],
+        ["blue-tang", "green-sea-turtle", "nurse-shark"],
+      ][index % 3],
+      "the sightings for this trip",
+    );
     await db
       .update(executedDives)
       .set({ observedSpeciesEntries: sightings.map((slug) => ({ slug, name: null })) })

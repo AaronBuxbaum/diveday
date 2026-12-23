@@ -15,6 +15,7 @@ import {
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { seatDiver } from "@/features/bookings/seat-diver";
+import { firstRow } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { courseRatioCapacity, INTRO_COURSE_RATIO } from "@/lib/training/course-ratios";
 
@@ -87,10 +88,13 @@ export async function askForAnIntroSessionPastItsRatio(
 
   // One past what a single instructor may take on an intro dive.
   const pastTheCap = courseRatioCapacity(INTRO_COURSE_RATIO, 1, 0) + 1;
-  const [{ booked }] = await db
-    .select({ booked: count(bookings.id) })
-    .from(bookings)
-    .where(and(eq(bookings.tripId, session.id), seatNotCancelled));
+  const { booked } = firstRow(
+    await db
+      .select({ booked: count(bookings.id) })
+      .from(bookings)
+      .where(and(eq(bookings.tripId, session.id), seatNotCancelled)),
+    "the count of booked seats",
+  );
   for (let seat = booked; seat < pastTheCap; seat += 1) {
     const seated = await seatDiver(db, {
       participantType: "diver",

@@ -58,13 +58,14 @@ export function groupTimeline(
   const groups: TimelineGroup[] = [];
   let run: { order: number; entry: RollCallTimelineEntry }[] = [];
   const closeRun = () => {
-    if (run.length === 0) return;
-    const headingStamp = stamp(run[0].entry.occurredAt);
+    const [first] = run;
+    if (!first) return;
+    const headingStamp = stamp(first.entry.occurredAt);
     const recordedByName = mostFrequentRecorder(run.map(({ entry }) => entry));
     groups.push({
       kind: "checkpoint",
-      order: run[0].order,
-      checkpoint: run[0].entry.checkpoint,
+      order: first.order,
+      checkpoint: first.entry.checkpoint,
       stamp: headingStamp,
       recordedByName,
       lines: run.map(({ order, entry }) => {
@@ -81,7 +82,8 @@ export function groupTimeline(
   };
   entries.forEach((entry, order) => {
     if (isRollCall(entry)) {
-      if (run.length > 0 && run[0].entry.checkpoint !== entry.checkpoint) closeRun();
+      const [first] = run;
+      if (first && first.entry.checkpoint !== entry.checkpoint) closeRun();
       run.push({ order, entry });
       return;
     }

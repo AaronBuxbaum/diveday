@@ -1,9 +1,9 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { standingArrivalStatus } from "@/db/boarding/arrival-provenance";
-import { spendOpenSightingsOfSeat } from "@/db/boarding/boarding-observations";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { onTheWaterByRollCall } from "@/db/boarding/manifests";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
+import { spendOpenSightingsOfSeat } from "@/db/boarding/open-sightings";
 import { getBookingReadiness } from "@/db/boarding/readiness";
 import { lockSeat } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";

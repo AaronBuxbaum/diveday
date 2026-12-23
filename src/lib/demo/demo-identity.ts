@@ -1,3 +1,5 @@
+import { mustExist } from "@/lib/platform/must-exist";
+
 /**
  * Identity for a freshly-minted demo shop (ADR 20260724-per-visitor-demo-shops).
  *
@@ -173,11 +175,11 @@ function randomInt(max: number): number {
   // Rejection-free modulo is fine here: the bias across a table this small is
   // immaterial for picking a demo name, and the database — not this
   // distribution — is what actually enforces uniqueness.
-  return buf[0] % max;
+  return mustExist(buf[0], "a random number") % max;
 }
 
 function pick<T>(arr: readonly T[]): T {
-  return arr[randomInt(arr.length)];
+  return mustExist(arr[randomInt(arr.length)], "a name to pick");
 }
 
 function capitalize(word: string): string {

@@ -3,9 +3,8 @@ import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { managedStorageOrigins } from "../blob-host";
 import { ALLOWED_IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from "../image-limits";
 import { sha256S3Payload } from "../s3-signing";
-import { mediaStorageConfigFromEnvironment } from "./index";
 import { processImage } from "./process-image";
-import { type S3StorageConfig, signS3Request } from "./s3";
+import { mediaStorageConfigFromEnvironment, type S3StorageConfig, signS3Request } from "./s3";
 
 const PREFIX = "private-person-photos";
 const KEY_PATH = /^\/private-person-photos\/[A-Za-z0-9_-]{22}\.jpg$/;

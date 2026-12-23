@@ -45,6 +45,7 @@ export function RentalsForm({
   const copy = forgivingCopy(t);
   const priceBox = (name: string, label: string, cents: number | null) => (
     <ForgivingInput
+      className={controlClass}
       kind="money"
       name={name}
       locale={locale}

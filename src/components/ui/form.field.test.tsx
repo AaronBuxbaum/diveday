@@ -502,7 +502,14 @@ describe("Field's required marker", () => {
     // "Full name" lost its `*` when the box became forgiving.
     render(
       <Field label="Full name">
-        <ForgivingInput kind="name" name="fullName" required locale="en-US" copy={COPY} />
+        <ForgivingInput
+          className={controlClass}
+          kind="name"
+          name="fullName"
+          required
+          locale="en-US"
+          copy={COPY}
+        />
       </Field>,
     );
     expect(screen.getByText("*")).toBeInTheDocument();

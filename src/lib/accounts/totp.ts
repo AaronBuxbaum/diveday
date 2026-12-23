@@ -52,7 +52,7 @@ function totpCodeForStep(secret: string, counter: number): string {
   const counterBuffer = Buffer.alloc(8);
   counterBuffer.writeBigUInt64BE(BigInt(counter));
   const digest = createHmac("sha1", base32Decode(secret)).update(counterBuffer).digest();
-  const offset = digest[digest.length - 1] & 15;
+  const offset = digest.readUInt8(digest.length - 1) & 15;
   const value = digest.readUInt32BE(offset) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, "0");
 }

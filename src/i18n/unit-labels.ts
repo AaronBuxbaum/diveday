@@ -92,11 +92,12 @@ export function depthRangeText(
   const match = /^\s*(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?\s*(ft|feet|m|meters)\s*$/i.exec(
     written,
   );
-  if (!match || !reader) return written;
-  const unit: DepthUnit = /^f/i.test(match[3]) ? "feet" : "meters";
+  const [, low, high, unitWord] = match ?? [];
+  if (!low || !unitWord || !reader) return written;
+  const unit: DepthUnit = /^f/i.test(unitWord) ? "feet" : "meters";
   if (unit === reader) return written;
   const convert = (value: string) => depthInUnit(depthToMeters(Number(value), unit), reader);
-  const value = match[2] ? `${convert(match[1])}–${convert(match[2])}` : `${convert(match[1])}`;
+  const value = high ? `${convert(low)}–${convert(high)}` : `${convert(low)}`;
   return withReaderUnit(t, written, t(`common.units.${reader}`, { value }));
 }
 

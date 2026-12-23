@@ -558,7 +558,7 @@ async function moveOneDiveOffPlan(
     .limit(1);
   if (!elsewhere) return null;
 
-  const existing = await db
+  const [existing] = await db
     .select({ id: executedDives.id })
     .from(executedDives)
     .where(
@@ -568,11 +568,11 @@ async function moveOneDiveOffPlan(
         eq(executedDives.diveNumber, planned.diveNumber),
       ),
     );
-  if (existing.length > 0) {
+  if (existing) {
     await db
       .update(executedDives)
       .set({ actualSiteId: elsewhere.id, deletedAt: null })
-      .where(eq(executedDives.id, existing[0].id));
+      .where(eq(executedDives.id, existing.id));
   } else {
     await db.insert(executedDives).values({
       shopId,

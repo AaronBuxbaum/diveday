@@ -2,20 +2,13 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { recordTripActivity } from "@/db/platform/operations";
-import { bookings, type peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
+import { bookings, trips, tripsWithDeleted } from "@/db/schema";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { groupHoldDeadline } from "@/lib/bookings/group-holds";
 import { nowDate } from "@/lib/time/clock";
 import { MAX_PUBLIC_PARTY_SIZE } from "@/lib/trips/trips";
-import {
-  bookingOrigin,
-  createBookingRecord,
-  noEmailPersonRow,
-  openPartyTripGate,
-  type PendingWalkIn,
-} from "./seat-write";
+import { createBookingRecord, openPartyTripGate } from "./seat-write";
 import type {
   BookingAdmissionAdvisory,
   BookingOutcome,
@@ -258,47 +251,6 @@ class PartyBookingError extends Error {
   ) {
     super(refusal.reason);
   }
-}
-
-/**
- * Write the walk-in's person row, after every gate has passed so a refused
- * walk-in leaves no orphan behind. `addressless` is a fresh row with no email
- * of its own, which the seat then stamps as the one that made it.
- */
-export async function writeWalkIn(
-  tx: DbExecutor,
-  req: BookingRequest,
-  pendingInsert: PendingWalkIn,
-): Promise<{
-  person: typeof peopleWithRemoved.$inferSelect;
-  addressless: boolean;
-  deliveryEmail: string | null;
-}> {
-  if (pendingInsert.email) {
-    // Under concurrency this can still resolve to an existing row (a racing
-    // insert won); `nameMatches` reflects the row that actually landed, so a
-    // simultaneous shared-inbox booking gets its own record, the same as a
-    // serial one (`resolveBookingPerson`).
-    const resolved = await findOrCreatePerson(tx, {
-      shopId: req.shopId,
-      fullName: pendingInsert.fullName,
-      email: pendingInsert.email,
-      phone: pendingInsert.phone,
-      origin: bookingOrigin(req),
-    });
-    if (resolved.nameMatches) {
-      return { person: resolved.person, addressless: false, deliveryEmail: null };
-    }
-  }
-  // No email means no `people_shop_email_unique` row to race for (that
-  // index is partial — null emails never collide, schema.ts) — a plain
-  // insert, same shape as findOrCreatePerson's own insert branch.
-  const inserted = await createPerson(tx, await noEmailPersonRow(tx, req, pendingInsert));
-  return {
-    person: inserted,
-    addressless: true,
-    deliveryEmail: pendingInsert.deliveryEmail ?? pendingInsert.email,
-  };
 }
 
 /** One seat's declaration, held until every seat in the submission is settled. */

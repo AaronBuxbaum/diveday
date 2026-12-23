@@ -9,11 +9,10 @@ import { seatNotCancelled } from "@/db/trips/trips-queries";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { rollCallCheckpointOrdinal, standingResultMeansSailed } from "@/lib/boarding/manifests";
 import type { RollCallEventStatus } from "@/lib/boarding/roll-call";
-import { type DayMark, unaccountedSubjects } from "@/lib/boarding/roll-call-days";
 import type { CountedAboardBlocked } from "@/lib/boarding/roll-call-readiness";
 import type { TrainingMarkState } from "@/lib/training/training-mark";
 import {
-  type AfterDiveRow,
+  foldUnaccountedByTrip,
   listDepartureBoardedByTrip,
   listDepartureRollCallByTrip,
   seatRollCallRows,
@@ -30,29 +29,6 @@ export async function listUnaccountedForByTrip(
   tripIds: readonly string[],
 ): Promise<Map<string, Set<string>>> {
   return foldUnaccountedByTrip(await seatRollCallRows(db, shopId, tripIds));
-}
-
-export function foldUnaccountedByTrip(rows: readonly AfterDiveRow[]): Map<string, Set<string>> {
-  // Per trip and meeting day, oldest first: a later `boarded` settles an earlier "not back".
-  const marksByTrip = new Map<string, DayMark[]>();
-  for (const row of [...rows].reverse()) {
-    const marks = marksByTrip.get(row.tripId) ?? [];
-    marks.push({
-      subject: row.bookingId,
-      checkpoint: row.checkpoint,
-      status: row.status,
-      day: row.day,
-      id: row.id,
-      retracts: row.retracts,
-    });
-    marksByTrip.set(row.tripId, marks);
-  }
-  const byTrip = new Map<string, Set<string>>();
-  for (const [tripId, marks] of marksByTrip) {
-    const unaccounted = unaccountedSubjects(marks);
-    if (unaccounted.size > 0) byTrip.set(tripId, unaccounted);
-  }
-  return byTrip;
 }
 
 /**

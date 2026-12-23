@@ -103,6 +103,7 @@ function AddPanelTimingFields({
             a native time control would have. */}
         <Field label={t("schedule.builder.departs")}>
           <ForgivingInput
+            className={controlClass}
             kind="time"
             name="startTime"
             required
@@ -113,6 +114,7 @@ function AddPanelTimingFields({
         </Field>
         <Field label={t("schedule.builder.returns")}>
           <ForgivingInput
+            className={controlClass}
             kind="time"
             name="endTime"
             required

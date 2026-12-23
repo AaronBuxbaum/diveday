@@ -12,6 +12,7 @@ import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
 } from "@/lib/boarding/roll-call-causality";
+import { mustExist } from "@/lib/platform/must-exist";
 import type { SeedRollCallEvidenceInput } from "./roll-call-evidence";
 
 type EvidenceRow = Parameters<typeof scopedCausalEvidence>[0][number] & { seq: number };
@@ -73,7 +74,7 @@ function prefixProjection(scope: Scope, day: number, next?: EvidenceRow) {
   const evidence = scopedCausalEvidence(rows, scope.subject.checkpoint, scope.fallbackDay);
   if (next?.retractsEventId && !scope.rows.some((row) => row.id === next.retractsEventId)) {
     // A scalar writer cannot retract itself or a future row it has not inserted.
-    evidence[evidence.length - 1].retracts = undefined;
+    mustExist(evidence.at(-1), "the evidence being written").retracts = undefined;
   }
   return foldRollCallEvidence(evidence, scope.subject.checkpoint, eligible);
 }
@@ -204,7 +205,9 @@ export async function seedRollCallEvidenceBatch(
           ).rows;
     let cursor = 0;
     const authored = events.map((value) =>
-      value.seq === undefined ? { ...value, seq: Number(reserved[cursor++].seq) } : value,
+      value.seq === undefined
+        ? { ...value, seq: Number(mustExist(reserved[cursor++], "a reserved sequence number").seq) }
+        : value,
     );
     const seen = new Map<string, Set<string>>();
     let ties = false;

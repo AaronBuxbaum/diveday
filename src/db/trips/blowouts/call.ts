@@ -45,6 +45,7 @@ import {
 } from "@/lib/messages/notifications";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
 import { log } from "@/lib/platform/log";
+import { firstRow, mustExist } from "@/lib/platform/must-exist";
 import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { parseBlowoutPreferences } from "@/lib/trips/blowout-preferences";
@@ -266,7 +267,7 @@ async function setUpTripBlowout(
           sameCallTripIds,
         })
         .returning({ id: tripBlowouts.id });
-      blowoutId = created.id;
+      blowoutId = mustExist(created, "the call just recorded").id;
     }
 
     // Snapshot every seat the cancellation strands. `onConflictDoNothing`
@@ -339,10 +340,13 @@ async function finishTripBlowout(
     alsoCalled: [...new Set([...setup.sameCallTripIds, ...alsoCalled])],
   });
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(tripBlowoutDivers)
-    .where(eq(tripBlowoutDivers.blowoutId, setup.blowoutId));
+  const { total } = firstRow(
+    await db
+      .select({ total: count() })
+      .from(tripBlowoutDivers)
+      .where(eq(tripBlowoutDivers.blowoutId, setup.blowoutId)),
+    "the count of stranded divers",
+  );
 
   // The departure was just cancelled — the largest manifest change there is,
   // and the one a captain most needs off their phone rather than from a

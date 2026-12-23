@@ -224,7 +224,8 @@ function seatTrainingRoom(
     caps: ReadonlyMap<string, number>,
   ): boolean => {
     explored += 1;
-    if (index === ordered.length) {
+    const seatToPlace = ordered[index];
+    if (seatToPlace === undefined) {
       let isBetter = false;
       for (const { seat } of ordered) {
         const current = assignment.has(seat.id);
@@ -244,15 +245,16 @@ function seatTrainingRoom(
       return false;
     }
     if (explored >= searchLimit) return false;
-    for (let i = 0; i < index; i += 1) {
-      const previous = best.has(ordered[i].seat.id);
+    for (const [i, { seat: placedSeat }] of ordered.entries()) {
+      if (i >= index) break;
+      const previous = best.has(placedSeat.id);
       if (decisions[i] !== previous) {
         if (!decisions[i] && previous) return false;
         break;
       }
     }
 
-    const { seat, eligible, cap } = ordered[index];
+    const { seat, eligible, cap } = seatToPlace;
     for (const personId of eligible) {
       const newLoad = (loads.get(personId) ?? 0) + 1;
       const nextTightest = Math.min(cap, caps.get(personId) ?? cap);

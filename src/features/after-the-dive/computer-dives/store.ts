@@ -20,6 +20,7 @@ import {
   parseComputerFile,
   validateComputerParseOptions,
 } from "@/lib/after-the-dive/computer-import";
+import { firstRow } from "@/lib/platform/must-exist";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { createDuplicateIndex } from "./duplicate-index";
@@ -218,7 +219,10 @@ export async function commitComputerFiles(
     if (!dive || !input.timeOffsets || !Object.hasOwn(input.timeOffsets, key))
       throw new Error("invalid_selection");
     const offset = input.timeOffsets[key];
-    if (offset !== null && (!Number.isInteger(offset) || Math.abs(offset) > 840))
+    if (
+      offset === undefined ||
+      (offset !== null && (!Number.isInteger(offset) || Math.abs(offset) > 840))
+    )
       throw new Error("invalid_timezone");
     let record = dive.record;
     if (offset !== null) {
@@ -255,17 +259,20 @@ export async function commitComputerFiles(
       if (prior.selectionHash !== selectionHash) throw new Error("request_conflict");
       return { imported: prior.importedCount, skipped: prior.skippedCount };
     }
-    const [batch] = await tx
-      .insert(computerImportBatches)
-      .values({
-        shopId: scope.shopId,
-        personId: scope.personId,
-        requestKey: input.requestKey,
-        selectionHash,
-        importedCount: 0,
-        skippedCount: 0,
-      })
-      .returning();
+    const batch = firstRow(
+      await tx
+        .insert(computerImportBatches)
+        .values({
+          shopId: scope.shopId,
+          personId: scope.personId,
+          requestKey: input.requestKey,
+          selectionHash,
+          importedCount: 0,
+          skippedCount: 0,
+        })
+        .returning(),
+      "the import batch just recorded",
+    );
     let imported = 0;
     for (const dive of selected) {
       const { samples, ...record } = dive.record;

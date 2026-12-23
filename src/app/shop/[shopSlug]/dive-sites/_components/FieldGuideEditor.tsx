@@ -66,9 +66,10 @@ export function FieldGuideEditor({
   const move = (index: number, delta: number) =>
     setChosen((current) => {
       const target = index + delta;
-      if (target < 0 || target >= current.length) return current;
+      const moved = current[index];
+      if (!moved || target < 0 || target >= current.length) return current;
       const next = [...current];
-      const [moved] = next.splice(index, 1);
+      next.splice(index, 1);
       next.splice(target, 0, moved);
       return next;
     });

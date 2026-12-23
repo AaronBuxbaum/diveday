@@ -17,6 +17,7 @@ import {
   trips,
 } from "@/db/schema";
 import { isStaff } from "@/lib/accounts/authz";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 import { validRecoveryActivity } from "@/lib/trips/recovery-activities";
@@ -115,7 +116,7 @@ async function activeCount(tx: DbExecutor, shopId: string, activityId: string) {
         eq(recoveryActivityParticipants.status, "confirmed"),
       ),
     );
-  return row.n;
+  return mustExist(row, "the count of confirmed places").n;
 }
 function catchBusy(error: unknown): ActivityResult {
   if (isLockWaitRefusal(error)) return fail("busy");
@@ -388,7 +389,7 @@ export async function transitionRecoveryActivity(
                   confirmedByPersonId: input.actorPersonId,
                 })
                 .returning({ id: recoveryActivityParticipants.id });
-              participantId = inserted.id;
+              participantId = mustExist(inserted, "the place just confirmed").id;
             }
           }
           resultRevision++;
