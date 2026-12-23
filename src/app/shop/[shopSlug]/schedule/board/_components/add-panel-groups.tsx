@@ -256,13 +256,11 @@ export function RepeatGroup({
 /** The weekday pattern's usual crew, as removable chips that post with the form. */
 export function PatternCrew({
   crew,
-  setCrew,
+  removeCrew,
   crewNames,
 }: {
   crew: { id: string; name: string }[];
-  setCrew: (
-    update: (current: { id: string; name: string }[]) => { id: string; name: string }[],
-  ) => void;
+  removeCrew: (id: string) => void;
   crewNames: string;
 }) {
   const t = useStaffTranslations();
@@ -281,7 +279,7 @@ export function PatternCrew({
               <button
                 type="button"
                 aria-label={`${t("schedule.builder.remove")}: ${member.name}`}
-                onClick={() => setCrew((current) => current.filter((c) => c.id !== member.id))}
+                onClick={() => removeCrew(member.id)}
                 className="ms-1 rounded-full px-1 text-muted hover:text-foreground"
               >
                 <DiveDayIcon name="close" className="size-3.5" />
@@ -419,8 +417,7 @@ export function DayKindSelects({
   selectedBoatId,
   setSelectedBoatId,
   setCapacity,
-  lensId,
-  setLensId,
+  defaultLensId,
 }: {
   options: BuilderOptions | null;
   offeredModes: readonly DiveMode[];
@@ -429,8 +426,7 @@ export function DayKindSelects({
   selectedBoatId: string;
   setSelectedBoatId: (id: string) => void;
   setCapacity: (capacity: number) => void;
-  lensId: string;
-  setLensId: (id: string) => void;
+  defaultLensId: string | undefined;
 }) {
   const t = useStaffTranslations();
   return offeredModes.length > 1 ||
@@ -488,14 +484,7 @@ export function DayKindSelects({
           select keeps with no boats. */}
       {options?.lenses && options.lenses.length > 0 ? (
         <Field label={t("lenses.tripFieldLabel")} hint={t("schedule.builder.optional")}>
-          <select
-            name="lensId"
-            value={lensId}
-            onChange={(event) => {
-              setLensId(event.target.value);
-            }}
-            className={controlClass}
-          >
+          <select name="lensId" defaultValue={defaultLensId ?? ""} className={controlClass}>
             <option value="">{t("lenses.tripFieldNone")}</option>
             {options.lenses.map((lens) => (
               <option key={lens.id} value={lens.id}>

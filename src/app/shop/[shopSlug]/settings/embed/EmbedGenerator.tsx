@@ -21,6 +21,7 @@ import {
   partnerLinkUrl,
 } from "@/lib/public-site/embed-snippets";
 import { EmbedKindChoices } from "./EmbedKindChoices";
+import { type EmbedSubject, withKind } from "./embed-subject";
 import { SnippetField } from "./SnippetField";
 
 const FRAMED = new Set<EmbedKind>(["calendar", "grid", "departure", "courses", "reviews"]);
@@ -64,13 +65,11 @@ export function EmbedGenerator({
   previewHost: { brand: string | null; font: string | null };
 }) {
   const t = useStaffTranslations();
-  const [kind, setKind] = useState<EmbedKind>("calendar");
-  const [show, setShow] = useState<string>("");
+  const [subject, setSubject] = useState<EmbedSubject>({ kind: "calendar", show: "" });
+  const { kind, show } = subject;
   const [look, setLook] = useState<EmbedLook>("site");
   const [lang, setLang] = useState<string>("auto");
-  const [platform, setPlatform] = useState<Platform>("html");
   const [partner, setPartner] = useState("");
-  const [qr, setQr] = useState<string | null>(null);
   // Which frame has finished loading.
   const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
@@ -143,18 +142,6 @@ export function EmbedGenerator({
     return () => frame.removeEventListener("load", markLoaded);
   }, [frameKey, frameUrl]);
 
-  useEffect(() => {
-    if (kind !== "qr") return;
-    let cancelled = false;
-    void import("qrcode").then(async (QRCode) => {
-      const url = await QRCode.toDataURL(target, { margin: 1, width: 240 });
-      if (!cancelled) setQr(url);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [kind, target]);
-
   return (
     <div className="space-y-10">
       <SectionCard padding="lg" title={t("settings.embed.what")}>
@@ -165,11 +152,7 @@ export function EmbedGenerator({
                 kind={kind}
                 kinds={kinds}
                 name={ids.kind}
-                onChange={(next) => {
-                  // Trip ids and course slugs share a selector; crossing the boundary clears it.
-                  if ((next === "courses") !== (kind === "courses")) setShow("");
-                  setKind(next);
-                }}
+                onChange={(next) => setSubject(withKind(subject, next))}
               />
 
               {needsShow ? (
@@ -179,7 +162,7 @@ export function EmbedGenerator({
                 >
                   <select
                     value={show}
-                    onChange={(event) => setShow(event.target.value)}
+                    onChange={(event) => setSubject({ kind, show: event.target.value })}
                     className={controlClass}
                     required={kind === "departure"}
                   >
@@ -303,22 +286,7 @@ export function EmbedGenerator({
                       </div>
                     </>
                   ) : kind === "qr" ? (
-                    <div className="flex flex-col items-center gap-3 py-4">
-                      {qr ? (
-                        <>
-                          {/* biome-ignore lint/performance/noImgElement: a data URL drawn in the browser */}
-                          <img src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
-                          <a
-                            href={qr}
-                            download={`diveday-${shopSlug}.png`}
-                            className={buttonClass({ variant: "secondary" })}
-                          >
-                            {t("settings.embed.qrDownload")}
-                          </a>
-                        </>
-                      ) : null}
-                      <p className="break-all text-center text-xs text-muted">{target}</p>
-                    </div>
+                    <QrPreview target={target} shopSlug={shopSlug} />
                   ) : kind === "partner" ? (
                     <p className="break-all py-4 text-sm">{partnerUrl}</p>
                   ) : (
@@ -335,12 +303,40 @@ export function EmbedGenerator({
         </div>
       </SectionCard>
 
-      <SnippetCards
-        partnerUrl={kind === "partner" ? partnerUrl : null}
-        snippet={snippet}
-        platform={platform}
-        onPlatformChange={setPlatform}
-      />
+      <SnippetCards partnerUrl={kind === "partner" ? partnerUrl : null} snippet={snippet} />
+    </div>
+  );
+}
+
+function QrPreview({ target, shopSlug }: { target: string; shopSlug: string }) {
+  const t = useStaffTranslations();
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void import("qrcode").then(async (QRCode) => {
+      const url = await QRCode.toDataURL(target, { margin: 1, width: 240 });
+      if (!cancelled) setQr(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [target]);
+  return (
+    <div className="flex flex-col items-center gap-3 py-4">
+      {qr ? (
+        <>
+          {/* biome-ignore lint/performance/noImgElement: a data URL drawn in the browser */}
+          <img src={qr} alt={t("settings.embed.qrAlt")} width={240} height={240} />
+          <a
+            href={qr}
+            download={`diveday-${shopSlug}.png`}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {t("settings.embed.qrDownload")}
+          </a>
+        </>
+      ) : null}
+      <p className="break-all text-center text-xs text-muted">{target}</p>
     </div>
   );
 }
@@ -348,15 +344,12 @@ export function EmbedGenerator({
 function SnippetCards({
   partnerUrl,
   snippet,
-  platform,
-  onPlatformChange,
 }: {
   partnerUrl: string | null;
   snippet: string | null;
-  platform: Platform;
-  onPlatformChange: (platform: Platform) => void;
 }) {
   const t = useStaffTranslations();
+  const [platform, setPlatform] = useState<Platform>("html");
   const groupName = useId();
   if (partnerUrl !== null) {
     return (
@@ -388,7 +381,7 @@ function SnippetCards({
               name={`${groupName}-platform`}
               value={p}
               checked={platform === p}
-              onChange={() => onPlatformChange(p)}
+              onChange={() => setPlatform(p)}
               className="sr-only"
             />
             {t(`settings.embed.platforms.${p}.name`)}

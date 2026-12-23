@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useReducer, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import {
   ChoiceFieldset,
@@ -18,7 +18,7 @@ import { formatMoneyCents } from "@/lib/time/format";
 import { type PurchaseActionState, recordPurchaseAction } from "../purchase-actions";
 import { CustomerPicker } from "./CustomerPicker";
 import { PurchaseLineFields } from "./PurchaseLineFields";
-import type { PurchaseRow } from "./purchase-form-types";
+import { neighbourOf, nextRowId, ONE_BLANK_ROW, purchaseRowsReducer } from "./purchase-rows";
 
 export type PurchaseFormProps = {
   attemptId: string;
@@ -48,33 +48,17 @@ export function PurchaseForm({
   } as PurchaseActionState);
   const [intent, setIntent] = useState<"received" | "due">("received");
   const [payer, setPayer] = useState(customer?.id ?? WALK_IN);
-  const [method, setMethod] = useState("cash");
-  const [reference, setReference] = useState("");
-  const [note, setNote] = useState("");
-  const [tax, setTax] = useState("");
-  const [tip, setTip] = useState("");
-  const [rows, setRows] = useState<PurchaseRow[]>([
-    { id: 0, kind: "merchandise", description: "", quantity: "1", unitAmount: "" },
-  ]);
-  const [nextId, setNextId] = useState(1);
+  const [rows, changeRows] = useReducer(purchaseRowsReducer, ONE_BLANK_ROW);
   const inputs = useRef(new Map<number, HTMLInputElement>());
-  const [focusTarget, setFocusTarget] = useState<number | null>(null);
-  useEffect(() => {
-    if (focusTarget !== null) {
-      inputs.current.get(focusTarget)?.focus();
-      setFocusTarget(null);
-    }
-  }, [focusTarget]);
+  const added = useRef<number | null>(null);
   const total = purchaseFormTotal(rows, currency);
-  const change = (
-    id: number,
-    key: "kind" | "description" | "quantity" | "unitAmount",
-    value: string,
-  ) =>
-    setRows((previous) => previous.map((row) => (row.id === id ? { ...row, [key]: value } : row)));
   const due = intent === "due";
   return (
-    <form action={action} aria-label={t("orders.purchase.title")}>
+    <form
+      action={action}
+      onReset={(event) => event.preventDefault()}
+      aria-label={t("orders.purchase.title")}
+    >
       <input type="hidden" name="attemptId" value={attemptId} />
       <input type="hidden" name="currency" value={currency} />
       <input type="hidden" name="lineItemCount" value={rows.length} />
@@ -119,17 +103,23 @@ export function PurchaseForm({
           {rows.map((row, index) => (
             <PurchaseLineFields
               key={row.id}
-              {...{ row, index, currency, step, change }}
+              {...{ row, index, currency, step }}
+              change={(change) => changeRows({ type: "changed", id: row.id, change })}
               removable={rows.length > 1}
               descriptionRef={(node) => {
-                if (node) inputs.current.set(row.id, node);
-                else inputs.current.delete(row.id);
+                if (!node) {
+                  inputs.current.delete(row.id);
+                  return;
+                }
+                inputs.current.set(row.id, node);
+                if (added.current !== row.id) return;
+                added.current = null;
+                node.focus();
               }}
               remove={() => {
-                const remaining = rows.filter((entry) => entry.id !== row.id);
-                setRows(remaining);
-                const neighbour = remaining[Math.min(index, remaining.length - 1)];
-                if (neighbour) setFocusTarget(neighbour.id);
+                const neighbour = neighbourOf(rows, row.id);
+                if (neighbour) inputs.current.get(neighbour.id)?.focus();
+                changeRows({ type: "removed", id: row.id });
               }}
             />
           ))}
@@ -139,12 +129,8 @@ export function PurchaseForm({
             type="button"
             className={buttonClass({ variant: "secondary" })}
             onClick={() => {
-              setRows((previous) => [
-                ...previous,
-                { id: nextId, kind: "merchandise", description: "", quantity: "1", unitAmount: "" },
-              ]);
-              setFocusTarget(nextId);
-              setNextId((id) => id + 1);
+              added.current = nextRowId(rows);
+              changeRows({ type: "added" });
             }}
           >
             {t("orders.new.addItem")}
@@ -158,76 +144,54 @@ export function PurchaseForm({
             <input type="hidden" name="receiptReference" value="" />
             <p className="text-sm text-muted">{t("orders.purchase.dueHelp")}</p>
           </>
-        ) : (
-          <ChoiceFieldset
-            legend={t("orders.purchase.paymentHeading")}
-            bodyClassName="mt-3 space-y-4"
-          >
-            <Field label={t("orders.purchase.method")}>
-              <select
-                name="collection"
+        ) : null}
+        <ChoiceFieldset
+          legend={t("orders.purchase.paymentHeading")}
+          bodyClassName="mt-3 space-y-4"
+          hidden={due}
+          disabled={due}
+        >
+          <Field label={t("orders.purchase.method")}>
+            <select name="collection" className={controlClass}>
+              {METHODS.map((value) => (
+                <option key={value} value={value}>
+                  {t(`orders.collection.${value}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <FieldGrid columns={2}>
+            <Field
+              label={t("orders.purchase.tax")}
+              description={t("orders.purchase.taxHint")}
+              hint={t("orders.new.noteHint")}
+            >
+              <input
+                name="tax"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={step}
                 className={controlClass}
-                value={method}
-                onChange={(event) => setMethod(event.target.value)}
-              >
-                {METHODS.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`orders.collection.${value}`)}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
-            <FieldGrid columns={2}>
-              <Field
-                label={t("orders.purchase.tax")}
-                description={t("orders.purchase.taxHint")}
-                hint={t("orders.new.noteHint")}
-              >
-                <input
-                  name="tax"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step={step}
-                  className={controlClass}
-                  value={tax}
-                  onChange={(event) => setTax(event.target.value)}
-                />
-              </Field>
-              <Field label={t("orders.purchase.tip")} hint={t("orders.new.noteHint")}>
-                <input
-                  name="tip"
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step={step}
-                  className={controlClass}
-                  value={tip}
-                  onChange={(event) => setTip(event.target.value)}
-                />
-              </Field>
-              <Field label={t("orders.purchase.reference")} hint={t("orders.new.noteHint")}>
-                <input
-                  name="receiptReference"
-                  type="text"
-                  maxLength={100}
-                  className={controlClass}
-                  value={reference}
-                  onChange={(event) => setReference(event.target.value)}
-                />
-              </Field>
-            </FieldGrid>
-          </ChoiceFieldset>
-        )}
+            <Field label={t("orders.purchase.tip")} hint={t("orders.new.noteHint")}>
+              <input
+                name="tip"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step={step}
+                className={controlClass}
+              />
+            </Field>
+            <Field label={t("orders.purchase.reference")} hint={t("orders.new.noteHint")}>
+              <input name="receiptReference" type="text" maxLength={100} className={controlClass} />
+            </Field>
+          </FieldGrid>
+        </ChoiceFieldset>
         <Field label={t("orders.new.noteLabel")} hint={t("orders.new.noteHint")}>
-          <input
-            name="description"
-            type="text"
-            maxLength={200}
-            className={controlClass}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
+          <input name="description" type="text" maxLength={200} className={controlClass} />
         </Field>
         <p className="text-base font-medium">
           {due ? t("orders.localDue.gross") : t("orders.purchase.gross")}:{" "}

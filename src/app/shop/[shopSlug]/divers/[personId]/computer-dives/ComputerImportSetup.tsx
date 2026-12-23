@@ -1,12 +1,18 @@
-import { useEffect, useState } from "react";
+import { useReducer, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";
-import type {
-  ComputerCsvMapping,
-  ComputerLogbookProvider,
-} from "@/lib/after-the-dive/computer-import";
+import type { ComputerLogbookProvider } from "@/lib/after-the-dive/computer-import";
+import {
+  type CsvMappingDraft,
+  finishedMapping,
+  type LogbookFilesEvent,
+  logbookFilesReducer,
+  MAPPED_FIELDS,
+  MAX_MAPPED_BYTES,
+  NO_FILES,
+} from "./computer-csv-mapping";
 
 type Copy = StaffMessages["computerDives"];
 const guides: Partial<Record<ComputerLogbookProvider, string>> = {
@@ -19,8 +25,6 @@ const guides: Partial<Record<ComputerLogbookProvider, string>> = {
   suunto:
     "https://www.suunto.com/Support/faq-articles/suunto-app/what-type-of-files-can-i-export-from-the-suunto-app/",
 };
-const fields = ["date", "time", "duration", "maxDepth", "utcOffset", "device", "sourceId"] as const;
-type Columns = Partial<Record<(typeof fields)[number], string>>;
 
 /** Read bounded local bytes only; the server independently validates the selected mapping. */
 function fileBytes(file: File): Promise<Uint8Array> {
@@ -35,97 +39,40 @@ function fileBytes(file: File): Promise<Uint8Array> {
   });
 }
 
-export function useImportSource(files: File[]) {
+type LogbookFilesChange = Extract<LogbookFilesEvent, { type: "chosen" | "mappingToggled" }>;
+
+export function useImportSource() {
   const [provider, setProvider] = useState<ComputerLogbookProvider>("generic");
-  const [mappingEnabled, setMappingEnabled] = useState(false);
-  const [columns, setColumns] = useState<Columns>({});
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [dateFormat, setDateFormat] = useState<ComputerCsvMapping["dateFormat"] | "">("");
-  const [durationUnit, setDurationUnit] = useState<ComputerCsvMapping["durationUnit"] | "">("");
-  const [depthUnit, setDepthUnit] = useState<ComputerCsvMapping["depthUnit"] | "">("");
-  const [reading, setReading] = useState(false);
-  const [headerError, setHeaderError] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setColumns({});
-    setHeaders([]);
-    setDateFormat("");
-    setDurationUnit("");
-    setDepthUnit("");
-    setHeaderError(false);
-    setReading(false);
-    const file = files.find((entry) => /\.csv$/i.test(entry.name)) ?? files[0];
-    if (!mappingEnabled || !file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setHeaderError(true);
-      return;
-    }
-    setReading(true);
+  const [{ files, mapping }, dispatch] = useReducer(logbookFilesReducer, NO_FILES);
+
+  function changeFiles(event: LogbookFilesChange) {
+    dispatch(event);
+    const { mapping: next } = logbookFilesReducer({ files, mapping }, event);
+    if (next?.read.at !== "reading") return;
+    const { file } = next.read;
     void fileBytes(file)
       .then((bytes) => {
-        const inspected = inspectComputerCsvColumns(bytes, 2 * 1024 * 1024);
-        if (active) setHeaders(inspected);
+        const headers = inspectComputerCsvColumns(bytes, MAX_MAPPED_BYTES);
+        dispatch({ type: "headersRead", file, headers });
       })
-      .catch(() => {
-        if (active) setHeaderError(true);
-      })
-      .finally(() => {
-        if (active) setReading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [files, mappingEnabled]);
-  const mapped = Object.values(columns).filter(Boolean);
-  const valid =
-    !mappingEnabled ||
-    (!reading &&
-      !headerError &&
-      !!columns.date &&
-      !!dateFormat &&
-      (!columns.duration || !!durationUnit) &&
-      (!columns.maxDepth || !!depthUnit) &&
-      mapped.every((value) => headers.includes(value)) &&
-      new Set(mapped).size === mapped.length);
-  const csvMapping: ComputerCsvMapping | undefined =
-    mappingEnabled && valid
-      ? {
-          columns: Object.fromEntries(
-            Object.entries(columns).filter(([, value]) => value),
-          ) as ComputerCsvMapping["columns"],
-          dateFormat: dateFormat as ComputerCsvMapping["dateFormat"],
-          // Inactive units carry no mapped data; selected fields require an explicit choice above.
-          durationUnit: durationUnit || "seconds",
-          depthUnit: depthUnit || "m",
-        }
-      : undefined;
-  const resetSource = () => {
-    setProvider("generic");
-    setMappingEnabled(false);
-    setColumns({});
-    setDateFormat("");
-    setDurationUnit("");
-    setDepthUnit("");
-  };
+      .catch(() => dispatch({ type: "headersRefused", file }));
+  }
+
+  const csvMapping = mapping && finishedMapping(mapping);
   return {
     provider,
     setProvider,
-    mappingEnabled,
-    setMappingEnabled,
-    columns,
-    setColumns,
-    headers,
-    dateFormat,
-    setDateFormat,
-    durationUnit,
-    setDurationUnit,
-    depthUnit,
-    setDepthUnit,
-    reading,
-    headerError,
-    valid,
+    files,
+    chooseFiles: (chosen: File[]) => changeFiles({ type: "chosen", files: chosen }),
+    mapping,
+    toggleMapping: (on: boolean) => changeFiles({ type: "mappingToggled", on }),
+    dispatch,
+    valid: mapping === null || csvMapping !== null,
     options: { provider, ...(csvMapping ? { csvMapping } : {}) },
-    resetSource,
+    resetSource: () => {
+      setProvider("generic");
+      dispatch({ type: "cleared" });
+    },
   };
 }
 
@@ -183,27 +130,31 @@ export function CsvMapping({
   copy: Copy;
   disabled: boolean;
 }) {
+  const { mapping, dispatch } = source;
+  const headers = mapping?.read.at === "read" ? mapping.read.headers : [];
   return (
     <div className="space-y-4">
       <ChoiceRow
         type="checkbox"
-        checked={source.mappingEnabled}
+        checked={mapping !== null}
         disabled={disabled}
-        onChange={(event) => source.setMappingEnabled(event.target.checked)}
+        onChange={(event) => source.toggleMapping(event.target.checked)}
       >
         {copy.mapCsv}
       </ChoiceRow>
-      {source.mappingEnabled ? (
+      {mapping ? (
         <div className="space-y-4">
           <p className="text-sm text-muted">{copy.mappingHint}</p>
-          {source.reading ? <p role="status">{copy.mappingReading}</p> : null}
+          {mapping.read.at === "reading" ? <p role="status">{copy.mappingReading}</p> : null}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {fields.map((field) => (
+            {MAPPED_FIELDS.map((field) => (
               <Field
                 key={field}
                 label={copy.mapping[field]}
                 htmlFor={`csv-${field}`}
-                error={field === "date" && source.headerError ? copy.mappingError : undefined}
+                error={
+                  field === "date" && mapping.read.at === "refused" ? copy.mappingError : undefined
+                }
                 description={
                   field === "date"
                     ? copy.mappingDateHint
@@ -215,17 +166,17 @@ export function CsvMapping({
                 <select
                   id={`csv-${field}`}
                   className={controlClass}
-                  disabled={disabled || !source.headers.length}
+                  disabled={disabled || !headers.length}
                   required={field === "date"}
-                  value={source.columns[field] ?? ""}
+                  value={mapping.columns[field] ?? ""}
                   onChange={(event) =>
-                    source.setColumns({ ...source.columns, [field]: event.target.value })
+                    dispatch({ type: "columnMapped", field, header: event.target.value })
                   }
                 >
                   <option value="">
                     {field === "date" ? copy.mappingChoose : copy.mappingNone}
                   </option>
-                  {source.headers.map((header) => (
+                  {headers.map((header) => (
                     <option key={header} value={header}>
                       {header}
                     </option>
@@ -237,11 +188,14 @@ export function CsvMapping({
               <select
                 id="csv-date-format"
                 className={controlClass}
-                value={source.dateFormat}
+                value={mapping.dateFormat}
                 required
                 disabled={disabled}
                 onChange={(event) =>
-                  source.setDateFormat(event.target.value as Setup["dateFormat"])
+                  dispatch({
+                    type: "unitsChosen",
+                    units: { dateFormat: event.target.value as CsvMappingDraft["dateFormat"] },
+                  })
                 }
               >
                 <option value="">{copy.mapping.chooseFormat}</option>
@@ -252,16 +206,21 @@ export function CsvMapping({
                 ))}
               </select>
             </Field>
-            {source.columns.duration ? (
+            {mapping.columns.duration ? (
               <Field label={copy.mapping.durationUnit} htmlFor="csv-duration-unit">
                 <select
                   id="csv-duration-unit"
                   className={controlClass}
-                  value={source.durationUnit}
+                  value={mapping.durationUnit}
                   required
                   disabled={disabled}
                   onChange={(event) =>
-                    source.setDurationUnit(event.target.value as Setup["durationUnit"])
+                    dispatch({
+                      type: "unitsChosen",
+                      units: {
+                        durationUnit: event.target.value as CsvMappingDraft["durationUnit"],
+                      },
+                    })
                   }
                 >
                   <option value="">{copy.mapping.chooseUnit}</option>
@@ -270,16 +229,19 @@ export function CsvMapping({
                 </select>
               </Field>
             ) : null}
-            {source.columns.maxDepth ? (
+            {mapping.columns.maxDepth ? (
               <Field label={copy.mapping.depthUnit} htmlFor="csv-depth-unit">
                 <select
                   id="csv-depth-unit"
                   className={controlClass}
-                  value={source.depthUnit}
+                  value={mapping.depthUnit}
                   required
                   disabled={disabled}
                   onChange={(event) =>
-                    source.setDepthUnit(event.target.value as Setup["depthUnit"])
+                    dispatch({
+                      type: "unitsChosen",
+                      units: { depthUnit: event.target.value as CsvMappingDraft["depthUnit"] },
+                    })
                   }
                 >
                   <option value="">{copy.mapping.chooseUnit}</option>

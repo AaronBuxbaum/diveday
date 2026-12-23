@@ -276,6 +276,22 @@ describe("the address card with a geocoder", () => {
     }
   });
 
+  it("points at no row once a short query has closed the list", async () => {
+    const user = userEvent.setup();
+    suggest.mockResolvedValue({ status: "ok", suggestions: [RAINBOW_REEF] });
+    renderCard();
+
+    const box = screen.getByRole("combobox");
+    await user.type(box, "rainbow reef");
+    await screen.findByRole("option", { name: /Rainbow Reef/ });
+    await user.keyboard("{ArrowDown}");
+    expect(box).toHaveAttribute("aria-activedescendant");
+
+    await user.clear(box);
+    await waitFor(() => expect(screen.queryByRole("option")).not.toBeInTheDocument());
+    expect(box).not.toHaveAttribute("aria-activedescendant");
+  });
+
   it("retries a lookup interrupted by a short query and ignores its late response", async () => {
     vi.useFakeTimers();
     try {

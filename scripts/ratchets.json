@@ -22,14 +22,21 @@
     "e2e": 9925,
     "scripts": 9218,
     "src": 426,
-    "src/app": 29525,
-    "src/components": 8284,
+    "src/app": 29517,
+    "src/components": 8280,
     "src/db": 29114,
     "src/features": 21423,
     "src/i18n": 2369,
     "src/lib": 21199,
     "src/test": 2922,
     "src/worker": 565
+  },
+  "component-state": {
+    "//": "The most useState calls one component or hook makes, per file where that is over 5. Written by `node scripts/check-component-state.mjs --write`. Each number may only go down; see scripts/check-component-state.mjs.",
+    "src/features/boarding/manifest-deck/DeckFlow.tsx": 8,
+    "src/features/boarding/offline-manifest/OfflineManifestView.tsx": 6,
+    "src/features/boarding/offline-manifest/ReviewObservation.tsx": 7,
+    "src/features/boarding/offline-manifest/use-saved-manifest.ts": 9
   },
   "context-budget": {
     "note": "Words of agent context every session loads before reading any code. A ratchet: a count may never rise, and a fall is banked with `node scripts/check-context-budget.mjs --write`. See the module comment in scripts/check-context-budget.mjs.",
@@ -231,7 +238,6 @@
     "src/app/shop/[shopSlug]/divers/[personId]/_components/MergeCandidateList.tsx": 1,
     "src/app/shop/[shopSlug]/divers/[personId]/_components/WaiverDeliveryActions.tsx": 1,
     "src/app/shop/[shopSlug]/divers/[personId]/computer-dives/ComputerDives.tsx": 1,
-    "src/app/shop/[shopSlug]/divers/[personId]/computer-dives/ComputerImportSetup.tsx": 1,
     "src/app/shop/[shopSlug]/gear/rentals/_components/CounterRentalCart.tsx": 3,
     "src/app/shop/[shopSlug]/gear/work-orders/_components/WorkOrderAddLine.tsx": 1,
     "src/app/shop/[shopSlug]/gear/work-orders/_components/WorkOrderLineMenu.tsx": 3,
@@ -239,11 +245,10 @@
     "src/app/shop/[shopSlug]/orders/_components/ClearCreatedInvoice.tsx": 1,
     "src/app/shop/[shopSlug]/orders/_components/CustomerPicker.tsx": 5,
     "src/app/shop/[shopSlug]/orders/_components/OrderEditor.tsx": 4,
-    "src/app/shop/[shopSlug]/orders/_components/PurchaseForm.tsx": 1,
     "src/app/shop/[shopSlug]/orders/[id]/_components/CounterPaymentHold.tsx": 2,
     "src/app/shop/[shopSlug]/schedule/board/_components/ScheduleBoardNoticeView.tsx": 3,
     "src/app/shop/[shopSlug]/schedule/board/_components/ScheduleBuilder.tsx": 2,
-    "src/app/shop/[shopSlug]/schedule/board/_components/use-add-panel.ts": 4,
+    "src/app/shop/[shopSlug]/schedule/board/_components/use-add-panel.ts": 3,
     "src/app/shop/[shopSlug]/settings/_components/CertCheckReadiness.tsx": 1,
     "src/app/shop/[shopSlug]/settings/_components/SettingsRail.tsx": 4,
     "src/app/shop/[shopSlug]/settings/_components/SettingsSelection.tsx": 3,
@@ -450,7 +455,7 @@
       }
     ],
     "src/app/(token)": 21384,
-    "src/app/s": 19302
+    "src/app/s": 19227
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

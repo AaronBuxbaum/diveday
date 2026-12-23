@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type SubmitEvent, useEffect, useRef, useState, useTransition } from "react";
+import { type SubmitEvent, useEffect, useReducer, useRef, useState, useTransition } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
@@ -17,9 +17,9 @@ import {
   exportCsvAction,
   previewAction,
 } from "./computer-actions";
+import { importReviewReducer, readyToImport } from "./import-review";
 
 type Copy = StaffMessages["computerDives"];
-type Preview = Extract<Awaited<ReturnType<typeof previewAction>>, { ok: true }>["value"];
 type HistoryDive = {
   id: string;
   record: ParsedComputerDive;
@@ -257,15 +257,9 @@ function PreviewFacts({ record, copy }: { record: ParsedComputerDive; copy: Copy
 
 function useComputerDives(personId: string) {
   const router = useRouter();
-  const [files, setFiles] = useState<File[]>([]);
-  const source = useImportSource(files);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [reviewed, setReviewed] = useState<Set<string>>(new Set());
-  const [offsets, setOffsets] = useState<Record<string, string>>({});
-  const [confirmed, setConfirmed] = useState(false);
-  const [requestKey, setRequestKey] = useState("");
-  const [result, setResult] = useState<{ imported: number; skipped: number } | null>(null);
+  const source = useImportSource();
+  const [review, changeReview] = useReducer(importReviewReducer, null);
+  const reviewing = review !== null;
   const [error, setError] = useState(0);
   const [saved, setSaved] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -274,12 +268,12 @@ function useComputerDives(personId: string) {
   const returnToFiles = useRef(false);
   const previewHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (preview) previewHeading.current?.focus();
+    if (reviewing) previewHeading.current?.focus();
     else if (returnToFiles.current) {
       fileInput.current?.focus();
       returnToFiles.current = false;
     }
-  }, [preview]);
+  }, [reviewing]);
   const run = (action: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
@@ -295,20 +289,13 @@ function useComputerDives(personId: string) {
   };
   const reset = () => {
     returnToFiles.current = true;
-    setPreview(null);
-    setFiles([]);
+    changeReview({ type: "closed" });
     source.resetSource();
-    setSelected(new Set());
-    setReviewed(new Set());
-    setOffsets({});
-    setConfirmed(false);
-    setRequestKey("");
-    setResult(null);
     if (fileInput.current) fileInput.current.value = "";
   };
   const payload = () => {
     const data = new FormData();
-    for (const file of files) data.append("files", file);
+    for (const file of source.files) data.append("files", file);
     data.set("importOptions", JSON.stringify(source.options));
     return data;
   };
@@ -321,18 +308,18 @@ function useComputerDives(personId: string) {
         setError((value) => value + 1);
         return;
       }
-      setPreview(response.value);
-      setSelected(
-        new Set(response.value.dives.filter((dive) => !dive.duplicate).map((dive) => dive.key)),
-      );
-      setRequestKey(crypto.randomUUID());
-      setResult(null);
+      changeReview({
+        type: "opened",
+        preview: response.value,
+        requestKey: crypto.randomUUID(),
+      });
     });
   };
-  const ready = confirmed && selected.size > 0 && [...selected].every((key) => reviewed.has(key));
+  const ready = review !== null && readyToImport(review);
   const onCommit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!ready) return;
+    if (!review || !ready) return;
+    const { requestKey, selected, offsets } = review;
     run(async () => {
       const data = payload();
       data.set("requestKey", requestKey);
@@ -348,13 +335,9 @@ function useComputerDives(personId: string) {
         setError((value) => value + 1);
         return;
       }
-      setResult(response.value);
+      changeReview({ type: "committed", result: response.value });
       router.refresh();
     });
-  };
-  const change = () => {
-    setRequestKey(crypto.randomUUID());
-    setResult(null);
   };
   const mutate = (dive: HistoryDive, intent: "note" | "delete" | "restore", note = "") =>
     run(async () => {
@@ -385,20 +368,9 @@ function useComputerDives(personId: string) {
       URL.revokeObjectURL(url);
     });
   return {
-    files,
-    setFiles,
     source,
-    preview,
-    selected,
-    setSelected,
-    reviewed,
-    setReviewed,
-    offsets,
-    setOffsets,
-    confirmed,
-    setConfirmed,
-    result,
-    setResult,
+    review,
+    changeReview,
     error,
     saved,
     pending,
@@ -408,7 +380,6 @@ function useComputerDives(personId: string) {
     onPreview,
     ready,
     onCommit,
-    change,
     mutate,
     download,
   };
@@ -538,20 +509,9 @@ export function ComputerDives({
   copy: Copy;
 }) {
   const {
-    files,
-    setFiles,
     source,
-    preview,
-    selected,
-    setSelected,
-    reviewed,
-    setReviewed,
-    offsets,
-    setOffsets,
-    confirmed,
-    setConfirmed,
-    result,
-    setResult,
+    review,
+    changeReview,
     error,
     saved,
     pending,
@@ -561,12 +521,11 @@ export function ComputerDives({
     onPreview,
     ready,
     onCommit,
-    change,
     mutate,
     download,
   } = useComputerDives(personId);
   // Upload, review and history own independent actions.
-  const hasFileErrors = preview?.files.some((file) => file.error);
+  const hasFileErrors = review?.preview.files.some((file) => file.error);
   return (
     <div className="mt-6 space-y-10">
       {error > 0 ? <FormStatus occurrenceKey={error}>{copy.error}</FormStatus> : null}
@@ -577,7 +536,7 @@ export function ComputerDives({
       ) : null}
       <section className="space-y-5">
         <p>{copy.intro}</p>
-        <LogbookSource source={source} copy={copy} disabled={pending || preview !== null} />
+        <LogbookSource source={source} copy={copy} disabled={pending || review !== null} />
         <p className="text-sm text-muted">{copy.formats}</p>
         <a
           href={`/shop/${shopSlug}/divers/${personId}/computer-dives/template`}
@@ -594,27 +553,24 @@ export function ComputerDives({
               id="computer-files"
               type="file"
               multiple
-              disabled={pending || preview !== null}
+              disabled={pending || review !== null}
               className={controlClass}
-              onChange={(event) => {
-                setFiles(Array.from(event.target.files ?? []));
-                setResult(null);
-              }}
+              onChange={(event) => source.chooseFiles(Array.from(event.target.files ?? []))}
             />
           </Field>
-          <CsvMapping source={source} copy={copy} disabled={pending || preview !== null} />
+          <CsvMapping source={source} copy={copy} disabled={pending || review !== null} />
           <div className="flex flex-wrap gap-3">
             <button
               type="submit"
               className={buttonClass({ variant: "secondary" })}
-              disabled={pending || !files.length || preview !== null || !source.valid}
+              disabled={pending || !source.files.length || review !== null || !source.valid}
             >
               {pending ? copy.busy : copy.preview}
             </button>
           </div>
         </form>
       </section>
-      {preview ? (
+      {review ? (
         <section aria-labelledby="computer-preview" className="space-y-5">
           <h2
             id="computer-preview"
@@ -627,14 +583,14 @@ export function ComputerDives({
           <p className="text-sm text-muted">{copy.previewOnly}</p>
           <dl className="text-sm">
             <dt className="text-muted">{copy.target}</dt>
-            <dd className="font-medium">{preview.personName}</dd>
+            <dd className="font-medium">{review.preview.personName}</dd>
           </dl>
           {hasFileErrors ? (
             <div>
               <h3 className="font-medium">{copy.fileErrors}</h3>
               <ul className="list-inside list-disc text-sm text-warning-strong">
                 {byPlace(
-                  preview.files.filter((file) => file.error),
+                  review.preview.files.filter((file) => file.error),
                   (file) => (
                     <li>
                       {file.name}:{" "}
@@ -649,19 +605,20 @@ export function ComputerDives({
           ) : null}
           <form onSubmit={onCommit} className="space-y-6">
             <p className="text-sm text-muted">{copy.selectionHint}</p>
-            {byPlace(preview.dives, (dive, index) => (
+            {byPlace(review.preview.dives, (dive, index) => (
               <div className="space-y-4 border-t border-border pt-4">
                 <ChoiceRow
                   type="checkbox"
-                  checked={selected.has(dive.key)}
+                  checked={review.selected.has(dive.key)}
                   disabled={pending || dive.duplicate === "exact"}
-                  onChange={(event) => {
-                    const next = new Set(selected);
-                    if (event.target.checked) next.add(dive.key);
-                    else next.delete(dive.key);
-                    setSelected(next);
-                    change();
-                  }}
+                  onChange={(event) =>
+                    changeReview({
+                      type: "selected",
+                      key: dive.key,
+                      on: event.target.checked,
+                      requestKey: crypto.randomUUID(),
+                    })
+                  }
                 >
                   {copy.selected}:{" "}
                   {dive.record.localStart ??
@@ -684,7 +641,7 @@ export function ComputerDives({
                     <RecordDetails record={dive.record} copy={copy} />
                   </div>
                 </details>
-                {selected.has(dive.key) ? (
+                {review.selected.has(dive.key) ? (
                   <div className="space-y-3">
                     <p className="text-sm text-muted">{copy.keepZone}</p>
                     {dive.record.offsetMinutes === null && dive.record.localStart !== null ? (
@@ -700,27 +657,31 @@ export function ComputerDives({
                           max={840}
                           step={1}
                           className={controlClass}
-                          value={offsets[dive.key] ?? ""}
+                          value={review.offsets[dive.key] ?? ""}
                           disabled={pending}
-                          onChange={(event) => {
-                            setOffsets({ ...offsets, [dive.key]: event.target.value });
-                            setReviewed(new Set([...reviewed].filter((key) => key !== dive.key)));
-                            change();
-                          }}
+                          onChange={(event) =>
+                            changeReview({
+                              type: "offsetTyped",
+                              key: dive.key,
+                              offset: event.target.value,
+                              requestKey: crypto.randomUUID(),
+                            })
+                          }
                         />
                       </Field>
                     ) : null}
                     <ChoiceRow
                       type="checkbox"
-                      checked={reviewed.has(dive.key)}
+                      checked={review.reviewed.has(dive.key)}
                       disabled={pending}
-                      onChange={(event) => {
-                        const next = new Set(reviewed);
-                        if (event.target.checked) next.add(dive.key);
-                        else next.delete(dive.key);
-                        setReviewed(next);
-                        change();
-                      }}
+                      onChange={(event) =>
+                        changeReview({
+                          type: "reviewed",
+                          key: dive.key,
+                          on: event.target.checked,
+                          requestKey: crypto.randomUUID(),
+                        })
+                      }
                     >
                       {copy.confirmZone}
                     </ChoiceRow>
@@ -730,12 +691,15 @@ export function ComputerDives({
             ))}
             <ChoiceRow
               type="checkbox"
-              checked={confirmed}
+              checked={review.confirmed}
               disabled={pending}
-              onChange={(event) => {
-                setConfirmed(event.target.checked);
-                change();
-              }}
+              onChange={(event) =>
+                changeReview({
+                  type: "targetConfirmed",
+                  on: event.target.checked,
+                  requestKey: crypto.randomUUID(),
+                })
+              }
             >
               {copy.confirmTarget} <strong>{personName}</strong>
             </ChoiceRow>
@@ -745,7 +709,7 @@ export function ComputerDives({
                 disabled={pending || !ready}
                 className={buttonClass({ variant: "secondary" })}
               >
-                {pending ? copy.busy : result ? copy.retry : copy.commit}
+                {pending ? copy.busy : review.result ? copy.retry : copy.commit}
               </button>
               <button
                 type="button"
@@ -753,18 +717,22 @@ export function ComputerDives({
                 disabled={pending}
                 className={buttonClass({ variant: "secondary" })}
               >
-                {result ? copy.importMore : copy.cancel}
+                {review.result ? copy.importMore : copy.cancel}
               </button>
             </div>
-            {result ? (
+            {review.result ? (
               <div role="status" className="space-y-2">
                 <p className="font-medium">{copy.done}</p>
                 <dl className="flex flex-wrap gap-6">
-                  <Fact label={copy.imported} value={result.imported} unknown={copy.unknown} />
-                  <Fact label={copy.skipped} value={result.skipped} unknown={copy.unknown} />
+                  <Fact
+                    label={copy.imported}
+                    value={review.result.imported}
+                    unknown={copy.unknown}
+                  />
+                  <Fact label={copy.skipped} value={review.result.skipped} unknown={copy.unknown} />
                   <Fact
                     label={copy.fileErrors}
-                    value={preview.files.filter((file) => file.error !== null).length}
+                    value={review.preview.files.filter((file) => file.error !== null).length}
                     unknown={copy.unknown}
                   />
                 </dl>

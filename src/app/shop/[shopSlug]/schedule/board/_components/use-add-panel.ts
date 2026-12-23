@@ -1,7 +1,17 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { applyFormFields } from "@/components/apply-form-fields";
 import type { FormDraftProps } from "@/components/FormDraft";
 import { cachedListFormat } from "@/lib/time/intl-cache";
+import { diveDraftReducer, openingDiveDraft } from "./add-panel-dives";
+import { crewAboard, type PatternFill, patternFillReducer } from "./add-panel-pattern";
 import type {
   BuilderInitialCourse,
   BuilderInitialSite,
@@ -28,7 +38,6 @@ export function useAddPanel({
   initialSite,
   requestPlan,
   startExpanded,
-  defaultLensId,
 }: {
   locale: string;
   addDraft: FormDraftProps["draft"];
@@ -40,9 +49,7 @@ export function useAddPanel({
   initialSite?: BuilderInitialSite | null;
   requestPlan?: BuilderRequestPlan | null;
   startExpanded: boolean;
-  defaultLensId?: string;
 }) {
-  const [expanded, setExpanded] = useState(startExpanded);
   // Controlled, unlike every other select here: the catalogue arrives on its own
   // fetch, so an uncontrolled preselection from `?course=` would be reconciled
   // away the moment the real options replaced the stand-in row below.
@@ -63,64 +70,90 @@ export function useAddPanel({
         : ["boat"],
     [options],
   );
-  const defaultMode: DiveMode = offeredModes[0] ?? "boat";
-  const [diveMode, setDiveMode] = useState<DiveMode>(defaultMode);
-  // The options arrive after first paint, so a shop whose first offered mode is
-  // not `boat` would otherwise sit on a stale default until somebody touched
-  // the select — and submit `boat` if they never did.
-  useEffect(() => {
-    setDiveMode((current) => (offeredModes.includes(current) ? current : defaultMode));
-  }, [offeredModes, defaultMode]);
+  const [chosenMode, setDiveMode] = useState<DiveMode | null>(null);
+  const diveMode: DiveMode =
+    chosenMode && offeredModes.includes(chosenMode) ? chosenMode : (offeredModes[0] ?? "boat");
   const [selectedBoatId, setSelectedBoatId] = useState<string>("");
   const [capacity, setCapacity] = useState<number>(requestPlan?.suggestedCapacity ?? 12);
 
-  /**
-   * The two facts both depths ask for, held here so the disclosure can never eat them: collapsed
-   * they are the "Dives" box and the "Dive site" select, expanded they are the dive plan's own
-   * count and dive one's site.
-   */
-  const [plannedDives, setPlannedDives] = useState(2);
-  const [diveSiteId, setDiveSiteId] = useState(initialSite?.id ?? "");
-  /**
-   * The dive plan is mounted from the first expansion onward and only hidden afterwards — never
-   * unmounted, because React drops an unmounted subtree's state and those are typed dive briefings.
-   */
-  const [diveSeed, setDiveSeed] = useState<{ count: number; siteId: string } | null>(
-    startExpanded || initialSite ? { count: 2, siteId: initialSite?.id ?? "" } : null,
+  const [dives, changeDives] = useReducer(
+    diveDraftReducer,
+    { startExpanded, siteId: initialSite?.id ?? "" },
+    openingDiveDraft,
   );
-  const toggleExpanded = () => {
-    setExpanded((current) => {
-      if (!current && diveSeed === null) setDiveSeed({ count: plannedDives, siteId: diveSiteId });
-      return !current;
-    });
-  };
   /** The departure's date, mirrored so the repeat fieldset can seed its weekday. */
   const [startDate, setStartDate] = useState(dateIso);
 
-  /**
-   * **The tide at the chosen site**, one line under the site select (ADR
-   * 20260907-noaa-tide-predictions): that select's own description, and dive one's once the form is
-   * expanded, so it is set and read the way every field's description is.
-   */
-  const [tideLine, setTideLine] = useState<string | null>(null);
   /** The quick row's site select: always mounted, so the effect reaches the form through it. */
   const tideAnchor = useRef<HTMLSelectElement>(null);
-  // The two server reads here are props from a server render, and every server action on this page
-  // refreshes the route (the session read re-sets its cookie cache), which hands in fresh function
-  // objects.
+  const tideLine = useSiteTide({
+    loadTideWindow,
+    diveSiteId: dives.siteId,
+    startDate,
+    anchor: tideAnchor,
+  });
+  const weekday = useWeekdayPattern({
+    locale,
+    loadPattern,
+    dateIso,
+    options,
+    plain: addDraft === null && !initialCourse && !initialSite && !requestPlan,
+    openingMode: offeredModes[0] ?? "boat",
+  });
+
+  return {
+    expanded: dives.view === "full",
+    courseId,
+    setCourseId,
+    offeredModes,
+    diveMode,
+    setDiveMode,
+    selectedBoatId,
+    setSelectedBoatId,
+    capacity,
+    setCapacity,
+    plannedDives: dives.count,
+    setPlannedDives: (count: number) => changeDives({ type: "counted", count }),
+    diveSiteId: dives.siteId,
+    setDiveSiteId: (siteId: string) => changeDives({ type: "sited", siteId }),
+    diveSeed: dives.seed,
+    toggleExpanded: () => changeDives({ type: "toggled" }),
+    startDate,
+    setStartDate,
+    tideLine,
+    tideAnchor,
+    ...weekday,
+  };
+}
+
+/**
+ * **The tide at the chosen site**, one line under the site select (ADR
+ * 20260907-noaa-tide-predictions): that select's own description, and dive one's once the form is
+ * expanded, so it is set and read the way every field's description is.
+ */
+function useSiteTide({
+  loadTideWindow,
+  diveSiteId,
+  startDate,
+  anchor,
+}: {
+  loadTideWindow?: (input: BuilderTideWindowInput) => Promise<string | null>;
+  diveSiteId: string;
+  startDate: string;
+  anchor: RefObject<HTMLSelectElement | null>;
+}) {
+  const [tideLine, setTideLine] = useState<string | null>(null);
+  // Both server reads in this file arrive as fresh functions on every refresh of the route.
   const canAskTide = loadTideWindow !== undefined;
   const askTide = useEffectEvent((input: BuilderTideWindowInput) =>
     loadTideWindow ? loadTideWindow(input) : Promise.resolve(null),
-  );
-  const askPattern = useEffectEvent((date: string) =>
-    loadPattern ? loadPattern(date) : Promise.resolve(null),
   );
   useEffect(() => {
     if (!canAskTide || !diveSiteId) {
       setTideLine(null);
       return;
     }
-    const form = tideAnchor.current?.form ?? null;
+    const form = anchor.current?.form ?? null;
     let live = true;
     // Typing a time fires `change` per keystroke-committed box, so two asks can be in flight at
     // once and the network decides which lands last.
@@ -149,30 +182,46 @@ export function useAddPanel({
       live = false;
       form?.removeEventListener("change", ask);
     };
-  }, [canAskTide, diveSiteId, startDate]);
+  }, [canAskTide, diveSiteId, startDate, anchor]);
+  return tideLine;
+}
 
-  /** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
+/** **The add panel already knows the weekday** (ADR 20260906-before-you-ask, decision 3). */
+function useWeekdayPattern({
+  locale,
+  loadPattern,
+  dateIso,
+  options,
+  plain,
+  openingMode,
+}: {
+  locale: string;
+  loadPattern?: (dateIso: string) => Promise<BuilderPattern | null>;
+  dateIso: string;
+  options: BuilderOptions | null;
+  /** Opened with nothing of its own to say: no draft, course, site or request. */
+  plain: boolean;
+  openingMode: DiveMode;
+}) {
+  const askPattern = useEffectEvent((date: string) =>
+    loadPattern ? loadPattern(date) : Promise.resolve(null),
+  );
   // The form is `FieldGrid as="form"`, which takes no ref; the anchor below is
   // its first child, and `closest("form")` is the form.
   const patternAnchor = useRef<HTMLSpanElement>(null);
   const ownForm = () => patternAnchor.current?.closest("form") ?? null;
-  const plain = addDraft === null && !initialCourse && !initialSite && !requestPlan;
-  const [pattern, setPattern] = useState<BuilderPattern | null>(null);
-  const [patternApplied, setPatternApplied] = useState(false);
+  const [fill, changeFill] = useReducer(patternFillReducer, { at: "none" } satisfies PatternFill);
   // A slow pattern must never replace something the desk has started to edit.
   const patternEdited = useRef(false);
   const markPatternEdited = () => {
     patternEdited.current = true;
   };
-  /** The trip tag, controlled so "Start blank" can reset it. */
-  const [lensId, setLensId] = useState(defaultLensId ?? "");
-  const [crew, setCrew] = useState<BuilderPattern["crew"]>([]);
   const canAskPattern = loadPattern !== undefined;
   useEffect(() => {
     if (!plain || !canAskPattern) return;
     let live = true;
     void askPattern(dateIso).then((found) => {
-      if (live && found) setPattern(found);
+      if (live && found) changeFill({ type: "found", pattern: found });
     });
     return () => {
       live = false;
@@ -180,11 +229,11 @@ export function useAddPanel({
   }, [plain, canAskPattern, dateIso]);
   useEffect(() => {
     const element = patternAnchor.current?.closest("form");
-    if (!pattern || patternApplied || !options || !element || patternEdited.current) return;
-    applyFormFields(element, pattern.fields);
-    setCrew(pattern.crew);
-    setPatternApplied(true);
-  }, [pattern, patternApplied, options]);
+    if (fill.at !== "found" || !options || !element || patternEdited.current) return;
+    applyFormFields(element, fill.pattern.fields);
+    changeFill({ type: "filled" });
+  }, [fill, options]);
+  const pattern = fill.at === "filled" ? fill.pattern : null;
   const startBlank = () => {
     const element = ownForm();
     if (element) {
@@ -193,46 +242,23 @@ export function useAddPanel({
         startTime: "08:30",
         endTime: "12:30",
         capacity: "12",
-        diveMode: offeredModes[0] ?? "boat",
+        diveMode: openingMode,
+        lensId: "",
       });
     }
-    setCrew([]);
-    setPattern(null);
-    setLensId("");
+    changeFill({ type: "blanked" });
   };
+  const crew = crewAboard(fill);
   const crewNames = cachedListFormat(locale, { style: "long", type: "conjunction" }).format(
     crew.map((member) => member.name),
   );
 
   return {
-    expanded,
-    courseId,
-    setCourseId,
-    offeredModes,
-    diveMode,
-    setDiveMode,
-    selectedBoatId,
-    setSelectedBoatId,
-    capacity,
-    setCapacity,
-    plannedDives,
-    setPlannedDives,
-    diveSiteId,
-    setDiveSiteId,
-    diveSeed,
-    toggleExpanded,
-    startDate,
-    setStartDate,
-    tideLine,
-    tideAnchor,
     patternAnchor,
     pattern,
-    patternApplied,
     markPatternEdited,
-    lensId,
-    setLensId,
     crew,
-    setCrew,
+    removeCrew: (id: string) => changeFill({ type: "crewRemoved", id }),
     startBlank,
     crewNames,
   };

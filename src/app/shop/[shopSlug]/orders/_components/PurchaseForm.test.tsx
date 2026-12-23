@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderStaff } from "@/test/staff-intl";
+import { recordPurchaseAction } from "../purchase-actions";
 import { PurchaseForm } from "./PurchaseForm";
 
 vi.mock("../purchase-actions", () => ({ recordPurchaseAction: vi.fn() }));
@@ -76,4 +77,23 @@ it("labels an unpaid total as due and retains the received label when switching 
   fireEvent.click(screen.getByRole("radio", { name: "Already received" }));
   expect(screen.getByText("Total received:")).toBeVisible();
   expect(screen.getByText("$25.00")).toBeVisible();
+});
+
+it("keeps the receipt that was typed when the purchase is refused", async () => {
+  vi.mocked(recordPurchaseAction).mockResolvedValue({ error: "invalid" });
+  setup();
+  const type = (label: string | RegExp, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.change(screen.getByLabelText("Item", { selector: "input" }), {
+    target: { value: "Mask" },
+  });
+  type("Unit price (USD)", "12");
+  type(/External receipt or reference/, "Terminal 42");
+  type(/Included tip/, "3");
+  fireEvent.change(screen.getByLabelText("Paid by"), { target: { value: "bank_transfer" } });
+  fireEvent.click(screen.getByRole("button", { name: "Record received payment" }));
+  await waitFor(() => expect(screen.getByRole("alert")).toBeVisible());
+  expect(screen.getByLabelText(/External receipt or reference/)).toHaveValue("Terminal 42");
+  expect(screen.getByLabelText(/Included tip/)).toHaveValue(3);
+  expect(screen.getByLabelText("Paid by")).toHaveValue("bank_transfer");
 });

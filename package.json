@@ -47,6 +47,7 @@
     "check:comments": "node scripts/check-comments.mjs",
     "check:comment-total": "node scripts/check-comment-total.mjs",
     "check:effects": "node scripts/check-effects.mjs",
+    "check:component-state": "node scripts/check-component-state.mjs",
     "check:copy-types": "node scripts/check-copy-types.mjs",
     "check:form-controls": "node scripts/check-form-controls.mjs",
     "check:voice": "node scripts/check-voice.mjs",

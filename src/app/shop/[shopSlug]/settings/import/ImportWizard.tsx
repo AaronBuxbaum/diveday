@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { type ComponentProps, useActionState, useRef, useState, useTransition } from "react";
+import { type ComponentProps, useActionState, useReducer, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { SectionCard } from "@/components/ui/card";
@@ -10,14 +10,7 @@ import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui
 import { useHydrated } from "@/components/use-hydrated";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { importAssistSample } from "@/lib/ai/assists/import-mapping";
-import {
-  type ImportAssist,
-  type ImportField,
-  MANUAL_MAPPABLE_FIELDS,
-  type ManualImportMapping,
-  type PreparedImport,
-  prepareContactImport,
-} from "@/lib/records/import";
+import { type ImportAssist, MANUAL_MAPPABLE_FIELDS } from "@/lib/records/import";
 import { importRecoveryCsv, manualImportColumns } from "@/lib/records/import-manual-mapping";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -28,6 +21,7 @@ import {
 } from "./actions";
 import { ERROR_KEYS, ImportPreview, PREVIEW_LIMIT } from "./ImportPreview";
 import { ImportResult } from "./ImportResult";
+import { importDraftReducer, NO_IMPORT } from "./import-file";
 
 export type ImportWizardAssist = (csv: string) => Promise<ImportAssist | null>;
 
@@ -61,132 +55,72 @@ function ImportWizardVisit({
   const [state, formAction] = useActionState<ImportActionState, FormData>(importContactsAction, {
     status: "idle",
   });
-  const [fileReadFailed, setFileReadFailed] = useState(false);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [csvText, setCsvText] = useState("");
-  const [prepared, setPrepared] = useState<PreparedImport | null>(null);
-  // Claude's mapping for this file, once asked for, and whether asking found nothing.
-  const [matches, setMatches] = useState<Awaited<
-    ReturnType<typeof previewContactImportAction>
-  > | null>(null);
+  const [{ revision, file }, change] = useReducer(importDraftReducer, NO_IMPORT);
+  const read = file.at === "read" ? file : null;
+  const prepared = read?.prepared ?? null;
+  const manual = read?.manual ?? {};
+  const matches = read?.matches ?? null;
   const [checkingMatches, startCheckingMatches] = useTransition();
-  const [manual, setManual] = useState<ManualImportMapping>({});
-  const [mapped, setMapped] = useState<ImportAssist | null>(null);
-  const [mapNothing, setMapNothing] = useState(false);
   const [mapping, startMapping] = useTransition();
-  // Bumped whenever the file in hand changes.
-  const fileGeneration = useRef(0);
   const hydrated = useHydrated();
+  // The preview's today; the commit re-reads it on the server.
+  const today = () => calendarDateInTimezone(nowDate(), timeZone);
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
-    const generation = ++fileGeneration.current;
-    setFileName(file.name);
-    setPrepared(null);
-    setCsvText("");
-    setMapped(null);
-    setManual({});
-    setMatches(null);
-    setFileReadFailed(false);
-    let text: string;
+  async function onFile(source: File | undefined) {
+    if (!source) return;
+    change({ type: "chosen", source });
     try {
-      text = await file.text();
+      change({ type: "read", source, csv: await source.text(), today: today() });
     } catch {
-      if (generation === fileGeneration.current) setFileReadFailed(true);
-      return;
+      change({ type: "refused", source });
     }
-    if (generation !== fileGeneration.current) return;
-    setFileName(file.name);
-    setCsvText(text);
-    // The preview's today; the commit re-reads it on the server.
-    setPrepared(prepareContactImport(text, { today: calendarDateInTimezone(nowDate(), timeZone) }));
-    setMapped(null);
-    setManual({});
-    setMatches(null);
-    setMapNothing(false);
   }
 
   // Offered only when the file has a column or a level spelling the importer
   // could not read on its own, and the shop's assists are on.
   const canMap =
     assist !== undefined &&
-    prepared !== null &&
-    !prepared.fatal &&
-    mapped === null &&
-    importAssistSample(csvText) !== null;
+    read !== null &&
+    !read.prepared.fatal &&
+    read.assist.at !== "mapped" &&
+    importAssistSample(read.csv) !== null;
 
   function mapColumns() {
-    if (!assist) return;
-    const text = csvText;
-    const generation = fileGeneration.current;
+    if (!assist || !read) return;
+    const { csv } = read;
     startMapping(async () => {
-      let answer: ImportAssist | null = null;
-      try {
-        answer = await assist(text);
-      } catch {
-        answer = null;
-      }
-      if (generation !== fileGeneration.current) return;
-      const useful =
-        answer && (Object.keys(answer.headers).length > 0 || Object.keys(answer.levels).length > 0);
-      if (!answer || !useful) {
-        setMapNothing(true);
-        return;
-      }
-      fileGeneration.current += 1;
-      setMapped(answer);
-      setMatches(null);
-      // The same preparation the confirm re-runs on the server with this mapping.
-      setPrepared(
-        prepareContactImport(text, {
-          today: calendarDateInTimezone(nowDate(), timeZone),
-          assist: answer,
-          manual,
-        }),
-      );
+      const call = await callAction(() => assist(csv));
+      const answer = call.ok ? call.value : null;
+      change({ type: "assistAnswered", revision, answer, today: today() });
     });
   }
 
   function checkMatches() {
-    const generation = fileGeneration.current;
+    if (!read) return;
     const data = new FormData();
-    data.set("csv", csvText);
-    data.set("manual", JSON.stringify(manual));
-    if (mapped) data.set("assist", JSON.stringify(mapped));
+    data.set("csv", read.csv);
+    data.set("manual", JSON.stringify(read.manual));
+    if (read.assist.at === "mapped") data.set("assist", JSON.stringify(read.assist.answer));
     startCheckingMatches(async () => {
       const call = await callAction(() => previewContactImportAction(data));
-      if (generation === fileGeneration.current)
-        setMatches(call.ok ? call.value : { status: "error" });
+      change({
+        type: "matchesAnswered",
+        revision,
+        matches: call.ok ? call.value : { status: "error" },
+      });
     });
   }
 
-  function matchColumn(header: string, field: string) {
-    // A revised preview is a different request, including while a prior import is finishing.
-    fileGeneration.current += 1;
-    const next = { ...manual };
-    if (field) next[header] = field as ImportField;
-    else delete next[header];
-    setManual(next);
-    setMatches(null);
-    setPrepared(
-      prepareContactImport(csvText, {
-        today: calendarDateInTimezone(nowDate(), timeZone),
-        assist: mapped ?? undefined,
-        manual: next,
-      }),
-    );
-  }
-
-  const showResult = state.status === "done" && state.requestId === String(fileGeneration.current);
+  const showResult = state.status === "done" && state.requestId === String(revision);
   const columns =
-    prepared && (!prepared.fatal || prepared.fatal.code === "no_name_column")
-      ? manualImportColumns(csvText)
+    read && (!read.prepared.fatal || read.prepared.fatal.code === "no_name_column")
+      ? manualImportColumns(read.csv)
       : [];
   const recovery =
-    prepared && !prepared.fatal
+    read && !read.prepared.fatal
       ? importRecoveryCsv(
-          csvText,
-          prepared,
+          read.csv,
+          read.prepared,
           matches?.status === "ready"
             ? matches.rows.filter((row) => row.outcome === "conflict").map((row) => row.rowNumber)
             : [],
@@ -200,7 +134,7 @@ function ImportWizardVisit({
     <SectionCard padding="lg" title={t("settings.import.wizard.heading")} description={intro}>
       <div className="flex flex-wrap items-center gap-3">
         <label className={buttonClass({ variant: "secondary", className: "cursor-pointer" })}>
-          {fileName
+          {file.at !== "none"
             ? t("settings.import.wizard.chooseDifferentFile")
             : t("settings.import.wizard.chooseFile")}
           <input
@@ -211,11 +145,11 @@ function ImportWizardVisit({
             onChange={(event) => onFile(event.target.files?.[0])}
           />
         </label>
-        {fileName ? <span className="text-sm text-muted">{fileName}</span> : null}
+        {file.at !== "none" ? <span className="text-sm text-muted">{file.name}</span> : null}
       </div>
 
       <FormStatus tone="danger" className="mt-3">
-        {fileReadFailed
+        {file.at === "unreadable"
           ? t("settings.import.wizard.fileReadFailed")
           : prepared?.fatal
             ? t(ERROR_KEYS[prepared.fatal.code], prepared.fatal.params ?? {})
@@ -230,7 +164,16 @@ function ImportWizardVisit({
                 <select
                   className={controlClass}
                   value={manual[header] ?? ""}
-                  onChange={(event) => matchColumn(header, event.target.value)}
+                  onChange={(event) =>
+                    change({
+                      type: "columnMatched",
+                      header,
+                      field:
+                        MANUAL_MAPPABLE_FIELDS.find((field) => field === event.target.value) ??
+                        null,
+                      today: today(),
+                    })
+                  }
                 >
                   <option value="">{t("settings.import.wizard.ignoreColumn")}</option>
                   {MANUAL_MAPPABLE_FIELDS.filter(
@@ -276,7 +219,7 @@ function ImportWizardVisit({
             >
               {mapping ? t("assistsFront.import.mapping") : t("assistsFront.import.map")}
             </button>
-            {mapNothing ? (
+            {read?.assist.at === "nothing" ? (
               <span className="text-sm text-muted">{t("assistsFront.import.mapNothing")}</span>
             ) : null}
           </div>
@@ -303,20 +246,22 @@ function ImportWizardVisit({
         </div>
       ) : null}
 
-      {prepared && !prepared.fatal ? (
+      {read && !read.prepared.fatal ? (
         <ImportPreview
-          prepared={prepared}
+          prepared={read.prepared}
           outcomes={matches?.status === "ready" ? matches.rows : undefined}
           previewRows={previewRows}
           hiddenRows={hiddenRows}
           sourceSystem={sourceSystem ?? t("settings.import.wizard.oldSystem")}
           showResult={showResult}
           formAction={formAction}
-          csvText={csvText}
+          csvText={read.csv}
           manual={manual}
-          requestId={String(fileGeneration.current)}
+          requestId={String(revision)}
           state={state}
-          assistJson={assist && mapped ? JSON.stringify(mapped) : undefined}
+          assistJson={
+            assist && read.assist.at === "mapped" ? JSON.stringify(read.assist.answer) : undefined
+          }
           locale={locale}
         />
       ) : null}

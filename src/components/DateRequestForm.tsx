@@ -1,7 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { applyFormFields } from "@/components/apply-form-fields";
+import {
+  givenAnswers,
+  groupRequestFields,
+  type MissingAnswer,
+  missingAnswers,
+} from "@/components/date-request-answers";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
@@ -19,7 +26,6 @@ import { telHref } from "@/lib/messages/contact-links";
 import {
   COURSE_INQUIRY_EXPERIENCE,
   COURSE_INQUIRY_EXPERIENCE_KEYS,
-  type CourseInquiryExperience,
   type DateRequestCopy,
   type InquiryFormState,
 } from "@/lib/training/course-inquiry";
@@ -71,62 +77,30 @@ export function DateRequestForm({
   const t = useTranslations();
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<InquiryFormState>({});
-  const [interest, setInterest] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [preferredDate, setPreferredDate] = useState("");
-  const [alternateDate, setAlternateDate] = useState("");
-  const [timing, setTiming] = useState("");
-  const [diversInput, setDiversInput] = useState("1");
-  const [experience, setExperience] = useState<CourseInquiryExperience | "">("");
-  const [message, setMessage] = useState("");
-  const [charter, setCharter] = useState(false);
-  const [flexible, setFlexible] = useState(false);
+  const [missing, setMissing] = useState<readonly MissingAnswer[]>([]);
+  const composer = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (!askInterest || recoveryActivity) return;
-    const group = groupRequestContext(window.location.search);
-    if (!group) return;
-    setInterest(group.trip);
-    if (group.date) setPreferredDate(group.date);
-    if (group.count) setDiversInput(String(group.count));
-    setCharter(offerCharter);
+    if (!askInterest || recoveryActivity || !composer.current) return;
+    const fields = groupRequestFields(window.location.search, offerCharter);
+    if (fields) applyFormFields(composer.current, fields);
   }, [askInterest, offerCharter, recoveryActivity]);
-  const [contactMissing, setContactMissing] = useState(false);
-  const [interestMissing, setInterestMissing] = useState(false);
 
   const headingId = `${sectionId}-heading`;
+  const contactMissing = missing.includes("contact");
 
-  /**
-   * Requires what it is about (when asked) and an email or a phone, never both;
-   * evaluates all before returning so every refusal shows at once.
-   */
-  function requireAnswerable(): boolean {
-    const hasInterest = !askInterest || Boolean(interest.trim());
-    const hasContact = Boolean(email.trim() || phone.trim());
-    setInterestMissing(!hasInterest);
-    setContactMissing(!hasContact);
-    return hasInterest && hasContact;
+  function answered(answer: MissingAnswer) {
+    setMissing((current) => current.filter((gap) => gap !== answer));
   }
 
   function sendRequest() {
-    if (!requireAnswerable()) return;
-    const formData = new FormData();
-    if (askInterest && interest) formData.set("interest", interest);
-    if (recoveryActivity) formData.set("recoveryActivityId", recoveryActivity.id);
-    if (name) formData.set("name", name);
-    if (email) formData.set("email", email);
-    if (phone) formData.set("phone", phone);
-    if (preferredDate) formData.set("preferredDate", preferredDate);
-    if (alternateDate) formData.set("alternateDate", alternateDate);
-    if (flexible) formData.set("dateFlexible", "on");
-    if (timing) formData.set("timing", timing);
-    if (diversInput) formData.set("divers", diversInput);
-    if (experience) formData.set("experience", experience);
-    if (message) formData.set("message", message);
-    if (offerCharter && charter) formData.set("charter", "true");
+    if (!composer.current) return;
+    const answers = givenAnswers(new FormData(composer.current));
+    const gaps = missingAnswers(answers, askInterest);
+    setMissing(gaps);
+    if (gaps.length > 0) return;
+    if (recoveryActivity) answers.set("recoveryActivityId", recoveryActivity.id);
     startTransition(async () => {
-      setState(await submitRequest({}, formData));
+      setState(await submitRequest({}, answers));
     });
   }
 
@@ -145,47 +119,31 @@ export function DateRequestForm({
       <p className="mt-3 max-w-2xl text-muted">{copy.intro}</p>
       {state.error ? <ErrorToast message={state.error} /> : null}
 
-      <div className="mt-6 max-w-3xl">
+      <form ref={composer} className="mt-6 max-w-3xl">
         <FieldGrid columns={2} className="content-start gap-y-5">
           {askInterest ? (
             <Field
               label={copy.whatToDive}
               className="sm:col-span-2"
-              error={interestMissing ? t("inquiry.errors.interestRequired") : null}
+              error={missing.includes("interest") ? t("inquiry.errors.interestRequired") : null}
             >
-              {/* Native `required` draws the asterisk; the `type="button"` send means `requireAnswerable` stays the gate. */}
+              {/* Native `required` draws the asterisk; the `type="button"` send means `missingAnswers` stays the gate. */}
               <input
                 name="interest"
                 required
                 maxLength={200}
-                value={interest}
-                onChange={(event) => {
-                  setInterest(event.target.value);
-                  setInterestMissing(false);
-                }}
+                onChange={() => answered("interest")}
                 placeholder={copy.whatToDivePlaceholder}
                 className={controlClass}
               />
             </Field>
           ) : null}
-          {recoveryActivity ? null : (
-            <DateOptions
-              copy={copy}
-              preferredDate={preferredDate}
-              onPreferredDate={setPreferredDate}
-              timing={timing}
-              onTiming={setTiming}
-              flexible={flexible}
-              onFlexible={setFlexible}
-            />
-          )}
+          {recoveryActivity ? null : <DateOptions copy={copy} />}
           <Field label={copy.yourName} hint={t("common.optional")}>
             <input
               name="name"
               autoComplete="name"
               maxLength={120}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
               placeholder={copy.namePlaceholder}
               className={controlClass}
             />
@@ -203,11 +161,7 @@ export function DateRequestForm({
               inputMode="email"
               autoComplete="email"
               maxLength={200}
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setContactMissing(false);
-              }}
+              onChange={() => answered("contact")}
               placeholder={copy.emailPlaceholder}
               className={controlClass}
             />
@@ -219,11 +173,7 @@ export function DateRequestForm({
               autoComplete="tel"
               maxLength={30}
               aria-invalid={contactMissing}
-              value={phone}
-              onChange={(event) => {
-                setPhone(event.target.value);
-                setContactMissing(false);
-              }}
+              onChange={() => answered("contact")}
               placeholder={copy.phonePlaceholder}
               className={controlClass}
             />
@@ -234,8 +184,7 @@ export function DateRequestForm({
               type="number"
               min={1}
               max={MAX_PUBLIC_PARTY_SIZE}
-              value={diversInput}
-              onChange={(event) => setDiversInput(event.target.value)}
+              defaultValue={1}
               className={controlClass}
             />
           </Field>
@@ -244,8 +193,7 @@ export function DateRequestForm({
           <ChoiceRow
             type="checkbox"
             name="charter"
-            checked={charter}
-            onChange={(event) => setCharter(event.target.checked)}
+            value="true"
             className="mt-5 text-sm font-medium"
           >
             <span className="block">{copy.charterLabel}</span>
@@ -262,23 +210,12 @@ export function DateRequestForm({
           <FieldGrid columns={2} className="mt-4 content-start gap-y-5">
             {recoveryActivity ? null : (
               <Field label={copy.alternateDate} hint={t("common.optional")}>
-                <DateField
-                  name="alternateDate"
-                  value={alternateDate}
-                  onChange={(event) => setAlternateDate(event.target.value)}
-                />
+                <DateField name="alternateDate" />
               </Field>
             )}
             {recoveryActivity ? null : (
               <Field label={copy.whereYouAreUpTo}>
-                <select
-                  name="experience"
-                  value={experience}
-                  onChange={(event) =>
-                    setExperience(event.target.value as CourseInquiryExperience | "")
-                  }
-                  className={controlClass}
-                >
+                <select name="experience" className={controlClass}>
                   <option value="">{copy.chooseOne}</option>
                   {COURSE_INQUIRY_EXPERIENCE.map((option) => (
                     <option key={option} value={option}>
@@ -293,8 +230,6 @@ export function DateRequestForm({
                 name="message"
                 rows={4}
                 maxLength={1500}
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
                 placeholder={copy.messagePlaceholder}
                 className={textareaClassFor(4)}
               />
@@ -314,7 +249,7 @@ export function DateRequestForm({
           </button>
         </div>
         {contactLine}
-      </div>
+      </form>
     </>
   );
 
@@ -351,53 +286,25 @@ export function DateRequestForm({
 }
 
 /** The dates question: a first-choice day, when suits, and whether the dates can move. */
-function DateOptions({
-  copy,
-  preferredDate,
-  onPreferredDate,
-  timing,
-  onTiming,
-  flexible,
-  onFlexible,
-}: {
-  copy: DateRequestCopy;
-  preferredDate: string;
-  onPreferredDate: (value: string) => void;
-  timing: string;
-  onTiming: (value: string) => void;
-  flexible: boolean;
-  onFlexible: (value: boolean) => void;
-}) {
+function DateOptions({ copy }: { copy: DateRequestCopy }) {
   const t = useTranslations();
   return (
     <fieldset className="sm:col-span-2">
       <legend className={ITEM_TITLE_CLASS}>{copy.dateOptionsHeading}</legend>
       <FieldGrid columns={2} className="mt-3 gap-y-5">
         <Field label={copy.preferredDate} hint={t("common.optional")}>
-          <DateField
-            name="preferredDate"
-            value={preferredDate}
-            onChange={(event) => onPreferredDate(event.target.value)}
-          />
+          <DateField name="preferredDate" />
         </Field>
         <Field label={copy.whenSuits} hint={t("common.optional")}>
           <input
             name="timing"
             maxLength={200}
-            value={timing}
-            onChange={(event) => onTiming(event.target.value)}
             placeholder={copy.whenSuitsPlaceholder}
             className={controlClass}
           />
         </Field>
       </FieldGrid>
-      <ChoiceRow
-        type="checkbox"
-        name="dateFlexible"
-        checked={flexible}
-        onChange={(event) => onFlexible(event.target.checked)}
-        className="mt-4 text-sm font-medium"
-      >
+      <ChoiceRow type="checkbox" name="dateFlexible" className="mt-4 text-sm font-medium">
         {copy.datesFlexible}
       </ChoiceRow>
     </fieldset>
@@ -444,18 +351,4 @@ function DateRequestContactLine({
       .
     </p>
   ) : null;
-}
-
-/** URL context only prefills a request; it never identifies or reserves anyone. */
-function groupRequestContext(search: string) {
-  const query = new URLSearchParams(search);
-  const trip = query.get("groupTrip")?.trim().slice(0, 120);
-  if (!trip) return null;
-  const date = query.get("groupDate");
-  const count = Number(query.get("groupSize"));
-  return {
-    trip,
-    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
-    count: Number.isInteger(count) && count >= 1 && count <= MAX_PUBLIC_PARTY_SIZE ? count : null,
-  };
 }
