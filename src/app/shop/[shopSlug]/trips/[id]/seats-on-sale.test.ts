@@ -1,5 +1,4 @@
 import { and, asc, eq, gt } from "drizzle-orm";
-import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-next-server";
 import { trips } from "@/db/schema";
@@ -8,29 +7,15 @@ import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { callComponent, onlyDrawn } from "@/test/element-of";
+import { type Element, everyElement } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/staff-session";
+import { RosterSection } from "./_components/RosterSection";
 import { TripRosterContent, type TripRosterContentContext } from "./_components/TripRosterContent";
 import { ManageTripPageBody } from "./page-body";
 import "@/test/harness";
 
 const ctx = fileScopedShopContext();
-
-type Props = Record<string, unknown> & { children?: unknown };
-type Element = ReactElement<Props>;
-
-function everyElement(node: unknown, found: Element[] = []): Element[] {
-  if (node === null || typeof node !== "object") return found;
-  if (Array.isArray(node)) {
-    for (const child of node) everyElement(child, found);
-    return found;
-  }
-  if ("type" in node && "props" in node) {
-    const element = node as Element;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
-  }
-  return found;
-}
 
 function named(node: unknown, name: string): Element[] {
   return everyElement(node).filter(
@@ -70,11 +55,7 @@ async function rosterContext(tripId: string): Promise<TripRosterContentContext> 
     params: { shopSlug: shop.slug, id: tripId },
     searchParams: { phase: "filling" },
   });
-  const rosters = everyElement(page).filter((element) => element.type === TripRosterContent);
-  expect(rosters).toHaveLength(1);
-  const context = rosters[0]?.props.context as TripRosterContentContext | undefined;
-  if (!context) throw new Error("the trip page drew no roster");
-  return context;
+  return onlyDrawn(page, TripRosterContent).props.context;
 }
 
 function onHull(context: TripRosterContentContext, booked: number): TripRosterContentContext {
@@ -106,20 +87,19 @@ function onHull(context: TripRosterContentContext, booked: number): TripRosterCo
       demand: null,
       trip: { ...context.guests.trip, capacity: 14, sellableCapacity: 12, booked },
     },
-  } as TripRosterContentContext;
+  };
 }
 
 function drawn(context: TripRosterContentContext) {
   const roster = TripRosterContent({ context });
   const [card] = named(roster, "FillingCard");
   if (!card) throw new Error("no fill card while filling");
-  const fill = (card.type as (props: Props) => unknown)(card.props);
+  const fill = callComponent(card);
   const [seats] = named(fill, "FillSeatsCard");
-  const [section] = named(roster, "RosterSection");
   return {
     heading: seats?.props.heading,
     carry: named(fill, "CarryWaitlistForm").length,
-    rosterTrip: section?.props.trip as { capacity: number; booked: number } | undefined,
+    rosterTrip: onlyDrawn(roster, RosterSection).props.trip,
   };
 }
 
