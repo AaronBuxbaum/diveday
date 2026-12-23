@@ -78,6 +78,7 @@ function fixtureMessage(request: ClaudeRequest): ClaudeMessage {
     stop_sequence: null,
     stop_details: null,
     container: null,
+    diagnostics: null,
     usage: {
       input_tokens: 0,
       output_tokens: 0,
