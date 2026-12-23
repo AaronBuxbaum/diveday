@@ -130,12 +130,14 @@ function visibilityActionOf(node: ReactNode): (() => Promise<void>) | null {
     }
     return null;
   }
-  if (!isValidElement(node)) return null;
-  const props = node.props as { action?: unknown; children?: ReactNode };
-  if (node.type === "form" && typeof props.action === "function") {
-    return props.action as () => Promise<void>;
+  if (!isValidElement<{ action?: unknown; children?: ReactNode }>(node)) return null;
+  const { action, children } = node.props;
+  if (node.type === "form" && typeof action === "function") {
+    return async () => {
+      await action();
+    };
   }
-  return visibilityActionOf(props.children ?? null);
+  return visibilityActionOf(children ?? null);
 }
 
 async function renderPage() {

@@ -7,7 +7,7 @@ import { can, STAFF_ROLES } from "@/lib/accounts/authz";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { type Element, everyElement } from "@/test/server-tree";
+import { everyElement } from "@/test/server-tree";
 import {
   redirectedTo,
   SEEDED_OWNER_EMAIL,
@@ -39,6 +39,7 @@ vi.mock("@/features/money/dispute-sheet", async (importOriginal) => {
 });
 
 import { getDisputeSheet, recordDisputeSheetOpened } from "@/features/money/dispute-sheet";
+import { anElement } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
 import DisputeSheetPage from "./page";
 import { DisputeSheetPageBody } from "./page-body";
@@ -92,7 +93,7 @@ async function disputeSheet(orderId: string) {
     params: { shopSlug: shop.slug, id: orderId },
     searchParams: {},
   });
-  return { tree: tree as Element, owner };
+  return { tree: anElement(tree), owner };
 }
 
 describe("the dispute sheet page", () => {
@@ -158,7 +159,7 @@ describe("who may open the dispute sheet", () => {
       const claimed = allowed ? "crew" : "owner";
       const { orderId, page } = await openAs(role, claimed);
       if (allowed) {
-        const tree = (await page()) as Element;
+        const tree = anElement(await page());
         expect(tree.type).toBe(SheetDocument);
         expect(steps.log).toEqual(["read", "record"]);
       } else {
