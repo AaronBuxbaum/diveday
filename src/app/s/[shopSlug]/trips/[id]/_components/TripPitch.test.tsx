@@ -5,6 +5,7 @@ import type { PublicCrewMember } from "@/db/trips/trips";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { MARINE_LIFE_CATALOG } from "@/lib/sites/marine-life-catalog";
 import { aCreature, aDiveBriefing, type DiveBriefingOverrides } from "@/test/dive-briefing";
+import { instance } from "@/test/narrow";
 import { pitchHasDoor, pitchOpensOnDoor, TripPitch } from "./TripPitch";
 import type { DiveBriefing } from "./types";
 
@@ -76,7 +77,7 @@ describe("TripPitch", () => {
     const door = container.querySelector("[data-pitch-door-body]");
     if (!door) throw new Error("expected the pitch to render a door");
     for (const name of CREATURES.slice(3)) {
-      expect(within(door as HTMLElement).getByText(name)).toBeInTheDocument();
+      expect(within(instance(door, HTMLElement)).getByText(name)).toBeInTheDocument();
     }
   });
 
@@ -115,7 +116,7 @@ describe("TripPitch", () => {
         (node) => node.textContent === heading,
       );
       expect(anywhere).toHaveLength(1);
-      expect(door.contains(anywhere[0] as Node)).toBe(true);
+      expect(door.contains(instance(anywhere[0], Node))).toBe(true);
     }
   });
 
@@ -325,11 +326,13 @@ describe("the log entry behind the door (issue #2430)", () => {
     );
     const door = container.querySelector("[data-pitch-door-body]");
     if (!door) throw new Error("expected the door");
-    const preview = within(door as HTMLElement).getByTestId("log-entry-preview");
+    const preview = within(instance(door, HTMLElement)).getByTestId("log-entry-preview");
     expect(preview).toHaveAttribute("aria-hidden", "true");
     expect(within(preview).getByText("French Reef")).toBeInTheDocument();
     expect(
-      within(door as HTMLElement).getByText("After you dive, your log entry is waiting for you."),
+      within(instance(door, HTMLElement)).getByText(
+        "After you dive, your log entry is waiting for you.",
+      ),
     ).toBeInTheDocument();
     // Nobody has recorded anything yet: no shop signature on the promise of a card.
     expect(within(preview).queryByText(/Recorded by/)).not.toBeInTheDocument();

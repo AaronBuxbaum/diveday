@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { SegmentedControl } from "./SegmentedControl";
 import { SEGMENT_CORNER, segmentedGridTrackClass } from "./segmented";
 
@@ -200,7 +201,7 @@ describe("a track too narrow for one line", () => {
   function renderInRoom(room: number, option = 100) {
     const originalRect = Element.prototype.getBoundingClientRect;
     Element.prototype.getBoundingClientRect = function stubbed(this: Element) {
-      const nav = this as HTMLElement;
+      const nav = instance(this, HTMLElement);
       const width =
         this.tagName !== "NAV"
           ? option
@@ -357,7 +358,7 @@ describe("the pill's measured box", () => {
       else Reflect.deleteProperty(window, "devicePixelRatio");
     }
     const nav = screen.getByRole("navigation", { name: "Trip" });
-    return nav.querySelector('span[aria-hidden="true"]') as HTMLElement;
+    return instance(nav.querySelector('span[aria-hidden="true"]'), HTMLElement);
   }
 
   /** The pill's four edges where the page draws them, read back from what was written. */
@@ -492,7 +493,7 @@ describe("the pill after layout settles", () => {
     try {
       render(<SegmentedControl ariaLabel="Trip" items={items} currentKey="guests" />);
       const nav = screen.getByRole("navigation", { name: "Trip" });
-      const pill = nav.querySelector('span[aria-hidden="true"]') as HTMLElement;
+      const pill = instance(nav.querySelector('span[aria-hidden="true"]'), HTMLElement);
       expect(pill.style.width).toBe("60px");
       for (const option of nav.querySelectorAll("[data-key]")) expect(observed).toContain(option);
 
@@ -525,7 +526,7 @@ describe("the pill after layout settles", () => {
     try {
       render(<SegmentedControl ariaLabel="Trip" items={items} currentKey="guests" />);
       const nav = screen.getByRole("navigation", { name: "Trip" });
-      const pill = nav.querySelector('span[aria-hidden="true"]') as HTMLElement;
+      const pill = instance(nav.querySelector('span[aria-hidden="true"]'), HTMLElement);
       expect(pill.style.width).toBe("60px");
 
       width = 62;

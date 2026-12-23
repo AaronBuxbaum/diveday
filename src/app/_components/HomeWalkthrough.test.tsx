@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { HomeWalkthrough, type WalkBeat } from "./HomeWalkthrough";
 
 const BEATS: WalkBeat[] = [
@@ -116,7 +117,7 @@ describe("the homepage walkthrough", () => {
     mockMotion(true);
     const { container } = setup();
     const group = screen.getByRole("group", { name: "Walk" });
-    const frame = container.querySelector("[data-walk-frame]") as HTMLElement;
+    const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200 });
     fireEvent.pointerMove(group, { clientX: 100 });
     fireEvent.pointerUp(group, { clientX: 100 });
@@ -148,7 +149,7 @@ describe("the homepage walkthrough", () => {
     mockMotion(true);
     const { container } = setup();
     const group = screen.getByRole("group", { name: "Walk" });
-    const frame = container.querySelector("[data-walk-frame]") as HTMLElement;
+    const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     // Mostly down, then a long sideways drift: still the page scrolling.
     fireEvent.touchStart(frame, { touches: [{ clientX: 200, clientY: 50 }] });
     const down = fireEvent.touchMove(frame, { touches: [{ clientX: 195, clientY: 100 }] });
@@ -173,7 +174,7 @@ describe("the homepage walkthrough", () => {
     mockMotion(true);
     const { container } = setup();
     const group = screen.getByRole("group", { name: "Walk" });
-    const list = container.querySelector("[data-walk-list]") as HTMLElement;
+    const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200, clientY: 50 });
     fireEvent.pointerMove(group, { clientX: 170, clientY: 52 });
     expect(list.style.transform).toBe("translateX(-30px)");
@@ -193,7 +194,7 @@ describe("the homepage walkthrough", () => {
     mockMotion(true);
     const { container } = setup();
     const group = screen.getByRole("group", { name: "Walk" });
-    const list = container.querySelector("[data-walk-list]") as HTMLElement;
+    const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     fireEvent.pointerDown(group, { clientX: 200, clientY: 50 });
     fireEvent.pointerMove(group, { clientX: 190, clientY: 120 });
     expect(list.style.transform).toBe("");
@@ -202,14 +203,17 @@ describe("the homepage walkthrough", () => {
   it("goes back on a tap of a screen's left edge, as Instagram's stories do", () => {
     mockMotion(true);
     const { container } = setup();
-    const frame = container.querySelector("[data-walk-frame]") as HTMLElement;
+    const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     vi.spyOn(frame, "getBoundingClientRect").mockReturnValue({
       left: 0,
       width: 300,
     } as DOMRect);
     fireEvent.click(screen.getByRole("button", { name: "Next step" }));
     expect(screen.getByText("Second")).toBeInTheDocument();
-    const second = container.querySelector('[data-walk-step="b"] [data-walk-frame]') as HTMLElement;
+    const second = instance(
+      container.querySelector('[data-walk-step="b"] [data-walk-frame]'),
+      HTMLElement,
+    );
     vi.spyOn(second, "getBoundingClientRect").mockReturnValue({ left: 0, width: 300 } as DOMRect);
     fireEvent.pointerDown(second, { clientX: 20 });
     fireEvent.pointerUp(second, { clientX: 21 });
@@ -249,7 +253,7 @@ describe("the homepage walkthrough", () => {
   it("does not treat the release of a hold as a tap", () => {
     mockMotion(true);
     const { container } = setup();
-    const frame = container.querySelector("[data-walk-frame]") as HTMLElement;
+    const frame = instance(container.querySelector("[data-walk-frame]"), HTMLElement);
     fireEvent.pointerDown(frame, { clientX: 100 });
     act(() => void vi.advanceTimersByTime(1_000));
     fireEvent.pointerUp(frame, { clientX: 100 });
@@ -259,7 +263,7 @@ describe("the homepage walkthrough", () => {
   it("plays a beat as before, tap, after, and stays on the frame it was paused on", () => {
     mockMotion(false);
     const { container } = setup();
-    const list = container.querySelector("[data-walk-list]") as HTMLElement;
+    const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     const phase = () => list.getAttribute("data-walk-phase");
     expect(phase()).toBe("before");
     // The first card holds 7 s, then the tap starts 0.7 s in and the finished screen 1.8 s after that.
@@ -298,7 +302,7 @@ describe("the homepage walkthrough", () => {
         </ol>
       </HomeWalkthrough>,
     );
-    const list = container.querySelector("[data-walk-list]") as HTMLElement;
+    const list = instance(container.querySelector("[data-walk-list]"), HTMLElement);
     act(() => void vi.advanceTimersByTime(9_000));
     expect(list.getAttribute("data-walk-phase")).toBe("before");
     act(() => void vi.advanceTimersByTime(4_000));

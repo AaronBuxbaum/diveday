@@ -19,6 +19,7 @@ const ctx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { record } from "@/test/narrow";
 import { GET } from "./route";
 
 const sessionFor = (
@@ -111,13 +112,13 @@ describe("GET /api/offline-manifests/identity", () => {
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, personId));
 
     const response = await GET(whoami());
-    const body = (await response.json()) as Record<string, unknown>;
+    const body = record(await response.json());
 
     // Two top-level keys would be one too many: a sibling `tripCount` is a
     // roster-size leak even with no names in it, and this is where that gets
     // caught.
     expect(Object.keys(body)).toEqual(["shop"]);
-    expect(Object.keys(body.shop as Record<string, unknown>)).toEqual(["slug"]);
+    expect(Object.keys(record(body.shop))).toEqual(["slug"]);
     const serialized = JSON.stringify(body);
     for (const term of ["payloads", "manifests", "divers", "crew", "summary", "trip", "blocker"]) {
       expect(serialized).not.toContain(term);

@@ -32,6 +32,7 @@ let cookieJar: ReturnType<typeof requestWith>;
 
 import { closedCounterCode } from "@/db/waivers/waivers";
 import { checkRateLimit, rateLimitKey } from "@/lib/platform/rate-limit";
+import { text } from "@/test/narrow";
 import { autosaveWaiverDraftAction } from "./actions";
 
 async function counterSeat() {
@@ -152,8 +153,7 @@ describe("saving a counter draft on each step (issue 3985)", () => {
 
   it("refuses anything but a string posted as the link", async () => {
     const { shop } = await counterSeat();
-    expect(await autosaveWaiverDraftAction({} as unknown as string, firstStep(shop))).toBe(
-      "closed",
-    );
+    // @ts-expect-error a server action can be posted anything, so this posts an object as the link
+    expect(await autosaveWaiverDraftAction({}, firstStep(shop))).toBe("closed");
   });
 });

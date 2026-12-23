@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
 import { renderDiver } from "@/test/intl";
+import { instance } from "@/test/narrow";
 import { RentalFitForm } from "./RentalFitForm";
 import { defaultPricing, emptyFit } from "./RentalFitForm.test-support";
 
@@ -379,16 +380,22 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     expect(indicator).toHaveTextContent("Bringing own gear, so no rental needed");
 
     // Check BCD rental checkbox by selecting specifically input[type="checkbox"] label
-    const bcdCheckbox = screen.getByLabelText(/bcd/i, {
-      selector: 'input[type="checkbox"]',
-    }) as HTMLInputElement;
+    const bcdCheckbox = instance(
+      screen.getByLabelText(/bcd/i, {
+        selector: 'input[type="checkbox"]',
+      }),
+      HTMLInputElement,
+    );
     fireEvent.click(bcdCheckbox);
 
     // Indicator should now tell the user to select sizes
     expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
 
     // Select BCD size
-    const bcdSelect = container.querySelector('select[name="bcdSize"]') as HTMLSelectElement;
+    const bcdSelect = instance(
+      container.querySelector('select[name="bcdSize"]'),
+      HTMLSelectElement,
+    );
     fireEvent.change(bcdSelect, { target: { value: "L" } });
 
     // Indicator should now light up
@@ -416,9 +423,10 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
 
     // Select wetsuit size
-    const wetsuitSelect = container.querySelector(
-      'select[name="wetsuitSize"]',
-    ) as HTMLSelectElement;
+    const wetsuitSelect = instance(
+      container.querySelector('select[name="wetsuitSize"]'),
+      HTMLSelectElement,
+    );
     fireEvent.change(wetsuitSelect, { target: { value: "M" } });
 
     expect(indicator).toHaveTextContent("Sizes recorded");
@@ -466,7 +474,10 @@ describe("RentalFitForm Gear-Status Light-up Indicator", () => {
     expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
 
     // Select BCD size
-    const bcdSelect = container.querySelector('select[name="bcdSize"]') as HTMLSelectElement;
+    const bcdSelect = instance(
+      container.querySelector('select[name="bcdSize"]'),
+      HTMLSelectElement,
+    );
     fireEvent.change(bcdSelect, { target: { value: "L" } });
 
     // Should be confirmed even though fin size is not provided

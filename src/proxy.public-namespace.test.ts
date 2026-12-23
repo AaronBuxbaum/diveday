@@ -5,6 +5,7 @@ import type { proxy } from "@/proxy";
 import { fileScopedShopContext } from "@/test/db";
 import { TEST_FROZEN_CLOCK } from "@/test/frozen-clock";
 import "@/test/harness";
+import { record } from "@/test/narrow";
 import type { PublicRouteQuery } from "./features/public-site/public-route-shape";
 import { request, run } from "./proxy.test-support";
 
@@ -126,7 +127,7 @@ describe("the public namespace's edge refusal", () => {
     const capture = (line: unknown) => {
       if (typeof line !== "string") return;
       try {
-        lines.push(JSON.parse(line) as Record<string, unknown>);
+        lines.push(record(JSON.parse(line)));
       } catch {
         // Not a structured line; nothing under test writes one.
       }

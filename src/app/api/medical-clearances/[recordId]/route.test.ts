@@ -31,6 +31,7 @@ import { getShopById } from "@/db/shop-setup/shops";
 import { getMedicalClearanceDocument } from "@/db/waivers/waivers";
 import type { Role } from "@/lib/accounts/authz";
 import { readS3Object } from "@/lib/platform/storage";
+import { text } from "@/test/narrow";
 import { EMPTY_DB } from "@/test/sentinel-db";
 import { aShop } from "@/test/shop";
 import { staffSession } from "@/test/staff-session";
@@ -182,7 +183,7 @@ describe("GET /api/medical-clearances/[recordId]", () => {
 
     const response = await GET(request(), params());
     expect(response.status).toBe(404);
-    const line = warn.mock.calls.at(-1)?.[0] as string;
+    const line = text(warn.mock.calls.at(-1)?.[0]);
     expect(line).toContain("medical_clearance_read_failed");
     expect(line).toContain("record-1");
     // The key names the shop's own storage layout and this goes to CloudWatch.

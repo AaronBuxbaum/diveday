@@ -25,7 +25,7 @@ import "@/test/fake-rate-limit";
 import "@/test/fake-request-ip";
 
 /** Any real brand colour; the canonical demo's own, so no hex is typed here. */
-const BLUE = DEMO_SHOP_BRAND.brandColor as string;
+const BLUE = text(DEMO_SHOP_BRAND.brandColor);
 
 const ctx = fileScopedShopContext();
 
@@ -42,6 +42,7 @@ vi.mock("@/db/messages/notifications", () => ({
 
 import { sendNotification } from "@/db/messages/notifications";
 import { checkRateLimit } from "@/lib/platform/rate-limit";
+import { text } from "@/test/narrow";
 import { enterDemoAction, enterPreviewAction } from "./demo";
 import { announcePreviewActivity } from "./demo-instrumentation";
 

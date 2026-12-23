@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { ImageFileInput } from "./ImageFileInput";
 
 afterEach(cleanup);
@@ -90,7 +91,7 @@ describe("ImageFileInput", () => {
 
   it("refuses a wrong-type file by name, keeps nothing, and asks again", () => {
     render(<ImageFileInput name="photo" copy={COPY} />);
-    const input = screen.getByLabelText("Add a photo") as HTMLInputElement;
+    const input = instance(screen.getByLabelText("Add a photo"), HTMLInputElement);
     pick(input, [file("notes.pdf", "application/pdf")]);
 
     expect(screen.getByRole("alert")).toHaveTextContent("notes.pdf: use a JPG.");

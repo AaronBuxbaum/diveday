@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JsonLd } from "@/components/JsonLd";
 import { requestWith } from "@/test/harness";
+import { text } from "@/test/narrow";
 
 /** /pricing for the configured offer (ADR 20261108-configured-pricing). */
 
@@ -43,7 +44,7 @@ async function pricingBody(arm: string | null, locale: "en-US" | "es-ES" = "en-U
   if (!isValidElement(structuredDataElement)) throw new Error("no pricing JSON-LD component");
   const jsonLdProps = structuredDataElement.props as Parameters<typeof JsonLd>[0];
   const script = JsonLd(jsonLdProps);
-  const jsonLd = script?.props.dangerouslySetInnerHTML?.__html as string;
+  const jsonLd = text(script?.props.dangerouslySetInnerHTML?.__html);
   return { offer: body.props.offer, text: await textOf(tree), jsonLd, data: jsonLdProps.data };
 }
 

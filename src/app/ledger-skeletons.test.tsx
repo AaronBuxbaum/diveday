@@ -9,6 +9,7 @@ import { sectionCardClass } from "@/components/ui/card";
 import { LedgerRow, ledgerRowBoxClass } from "@/components/ui/ledger";
 import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import PublicReviewsLoading from "./s/[shopSlug]/reviews/loading";
 import PublicSiteLoading from "./s/[shopSlug]/sites/[siteSlug]/loading";
 import InboxLoading from "./shop/[shopSlug]/(inbox-section)/inbox/loading";
@@ -99,7 +100,7 @@ describe("the public reviews' rows", () => {
       element.classList.contains("last:border-b"),
     );
     // Between the aggregate and the first review, as the page draws it.
-    expect(histogram?.compareDocumentPosition(firstRow as Node)).toBe(
+    expect(histogram?.compareDocumentPosition(instance(firstRow, Node))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
     const heights = (element: Element) =>
@@ -253,10 +254,10 @@ describe("the gear register's skeleton", () => {
     const { container } = render(<GearLoading />);
     const groups = container.querySelectorAll(".animate-pulse > div:last-child > div");
     expect(groups).toHaveLength(2);
-    const wallRows = hairlineRows(groups[1] as HTMLElement);
+    const wallRows = hairlineRows(instance(groups[1], HTMLElement));
     expect(wallRows.length).toBeGreaterThan(0);
     for (const row of wallRows) expect(row.querySelector(".rounded-lg")).toBeNull();
-    for (const row of hairlineRows(groups[0] as HTMLElement)) {
+    for (const row of hairlineRows(instance(groups[0], HTMLElement))) {
       expect(row.querySelector(".rounded-lg")).not.toBeNull();
     }
   });

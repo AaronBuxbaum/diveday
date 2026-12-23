@@ -75,6 +75,7 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
   await import("@/features/platform/webhook-events");
 
 import * as Sentry from "@sentry/nextjs";
+import { text } from "@/test/narrow";
 import { POST } from "./route";
 
 beforeEach(() => {
@@ -503,7 +504,7 @@ describe("POST /api/webhooks/stripe — a failed handle releases its claim", () 
     const lines = [
       ...vi.mocked(console.log).mock.calls,
       ...vi.mocked(console.error).mock.calls,
-    ].map((call) => JSON.parse(call[0] as string));
+    ].map((call) => JSON.parse(text(call[0])));
     expect(lines).toContainEqual(
       expect.objectContaining({
         event: "stripe_webhook.handler_outcome",

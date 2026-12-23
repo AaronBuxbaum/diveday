@@ -16,6 +16,7 @@ const fileCtx = fileScopedShopContext();
 import { revalidatePath } from "next/cache";
 import { holdRescheduleNotice } from "@/db/trips/trip-rescheduled";
 import { moveTrip } from "@/db/trips/trips";
+import { instance } from "@/test/narrow";
 import { holdSendAction, releaseHeldSendAction, undoHeldSendAction } from "./held-sends";
 
 async function context() {
@@ -230,7 +231,7 @@ describe("holdSendAction wait-list invite", () => {
       const attempt = holdSendAction(waitlistForm(seat.tripId));
       if (allowed) {
         await attempt.catch((error: unknown) => {
-          expect((error as Error).message).not.toBe("not_authorized");
+          expect(instance(error, Error).message).not.toBe("not_authorized");
         });
       } else {
         await expect(attempt).rejects.toThrow(

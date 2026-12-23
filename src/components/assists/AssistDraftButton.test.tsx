@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { AssistDraftButton } from "./AssistDraftButton";
 
 afterEach(cleanup);
@@ -25,7 +26,7 @@ describe("AssistDraftButton", () => {
       </>,
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draft" })));
-    const field = document.getElementById("reply") as HTMLTextAreaElement;
+    const field = instance(document.getElementById("reply"), HTMLTextAreaElement);
     expect(field.value).toBe("Yes, two seats left.");
     expect(document.activeElement).toBe(field);
   });
@@ -58,7 +59,9 @@ describe("AssistDraftButton", () => {
         </>,
       );
       await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draft" })));
-      expect((document.getElementById("reply") as HTMLTextAreaElement).value).toBe("What I typed");
+      expect(instance(document.getElementById("reply"), HTMLTextAreaElement).value).toBe(
+        "What I typed",
+      );
       cleanup();
     }
   });
@@ -112,7 +115,7 @@ describe("AssistDraftButton", () => {
     expect(screen.getByText("Nothing came back to use.")).toBeInTheDocument();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draft" })));
     expect(screen.queryByText("Nothing came back to use.")).toBeNull();
-    expect((document.getElementById("reply") as HTMLTextAreaElement).value).toBe(
+    expect(instance(document.getElementById("reply"), HTMLTextAreaElement).value).toBe(
       "Yes, two seats left.",
     );
   });
@@ -148,6 +151,6 @@ describe("AssistDraftButton", () => {
       </>,
     );
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Draft" })));
-    expect((document.getElementById("locked") as HTMLInputElement).value).toBe("Signed");
+    expect(instance(document.getElementById("locked"), HTMLInputElement).value).toBe("Signed");
   });
 });

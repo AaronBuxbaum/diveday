@@ -20,6 +20,7 @@ import { recordEmailBounces } from "@/features/messages/email-bounces";
 import { confirmSnsSubscription, verifySnsMessage } from "@/features/messages/sns-webhook/rules";
 import { recordBookkeeperDeliveryOutcome } from "@/features/money/bookkeeper/store";
 import { __resetForTests as forgetWebhookRefusalReports } from "@/features/platform/webhook-refusal";
+import { text } from "@/test/narrow";
 import { POST } from "./route";
 
 function webhookRequest(body: string) {
@@ -461,7 +462,7 @@ describe("ses webhook route — structured logging", () => {
     await POST(webhookRequest("{}"));
 
     expect(console.log).toHaveBeenCalledTimes(1);
-    const line = JSON.parse(vi.mocked(console.log).mock.calls[0]?.[0] as string);
+    const line = JSON.parse(text(vi.mocked(console.log).mock.calls[0]?.[0]));
     expect(line).toEqual(
       expect.objectContaining({
         event: "ses_webhook.delivery_applied",

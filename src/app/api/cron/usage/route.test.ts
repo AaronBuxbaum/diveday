@@ -17,6 +17,7 @@ import * as Sentry from "@sentry/nextjs";
 import { collectUsageSamples } from "@/features/platform/usage/collect";
 import { claimUsageAlert, releaseUsageAlert } from "@/features/platform/usage-alert-ledger";
 import { notify } from "@/lib/messages/notifications";
+import { text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -32,7 +33,7 @@ function cronRequest(authorization?: string) {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 function samples(overrides: Record<string, UsageSample> = {}) {

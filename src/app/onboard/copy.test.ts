@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DIVER_MESSAGES } from "@/i18n/messages";
+import { record } from "@/test/narrow";
 
 /**
  * **The door's reassurance is one sentence** (ADR 20260827-first-light, decision 1; the sentence
@@ -21,7 +22,7 @@ describe("the /onboard price note", () => {
   });
 
   it.each(LOCALES)("carries no retired reassurance keys in %s", (_locale, messages) => {
-    const onboard = messages.account.onboard as Record<string, unknown>;
+    const onboard = record(messages.account.onboard);
     // The three claims and the old first clause, deleted at the call site and in both bundles in
     // the same change — never left behind for a later surface to quietly re-list.
     expect(onboard).not.toHaveProperty("reassurance");
@@ -35,6 +36,6 @@ describe("the /onboard price note", () => {
     const lead = messages.account.onboard.shopLinkUrlHint;
     expect(lead.trim()).toBe(lead);
     expect(lead).not.toMatch(/[.:]$/);
-    expect(messages.account.onboard as Record<string, unknown>).not.toHaveProperty("shopLinkHint");
+    expect(record(messages.account.onboard)).not.toHaveProperty("shopLinkHint");
   });
 });

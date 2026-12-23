@@ -12,6 +12,7 @@ vi.mock("@/features/records/backup-export", async (importOriginal) => {
 import * as Sentry from "@sentry/nextjs";
 import { listShopsDueForBackup, runShopBackup } from "@/features/records/backup-export";
 import type { BackupDueShop } from "@/features/records/backup-export/delivery-store";
+import { record, text } from "@/test/narrow";
 import { GET } from "./route";
 
 const FAKE_DB = SENTINEL_DB;
@@ -35,7 +36,7 @@ function dueShop(slug: string) {
 function summaryLine(): Record<string, unknown> {
   const calls = vi.mocked(console.log).mock.calls;
   expect(calls).toHaveLength(1);
-  return JSON.parse(calls[0]?.[0] as string);
+  return JSON.parse(text(calls[0]?.[0]));
 }
 
 beforeEach(() => {
@@ -184,7 +185,7 @@ describe("GET /api/cron/backup-export — the weekly pass", () => {
     // alarms even though the pass itself answers 200. Ids and codes only.
     const errorLines = vi
       .mocked(console.error)
-      .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>);
+      .mock.calls.map((call) => record(JSON.parse(text(call[0]))));
     expect(errorLines).toContainEqual(
       expect.objectContaining({
         event: "cron_backup_export.delivery_failed",

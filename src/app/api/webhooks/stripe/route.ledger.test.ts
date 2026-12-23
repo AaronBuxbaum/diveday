@@ -70,6 +70,7 @@ const { claimStripeWebhookEvent, hasNewerAccountUpdate, releaseStripeWebhookEven
   await import("@/features/platform/webhook-events");
 
 import * as Sentry from "@sentry/nextjs";
+import { text } from "@/test/narrow";
 import { POST } from "./route";
 
 beforeEach(() => {
@@ -309,7 +310,7 @@ describe("POST /api/webhooks/stripe — structured logging", () => {
   }
 
   function loggedLines(calls: unknown[][]) {
-    return calls.map((call) => JSON.parse(call[0] as string));
+    return calls.map((call) => JSON.parse(text(call[0])));
   }
 
   beforeEach(() => {

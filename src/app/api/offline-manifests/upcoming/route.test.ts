@@ -40,6 +40,7 @@ const ctx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { record } from "@/test/narrow";
 import { GET } from "./route";
 
 const staffSession = (
@@ -259,7 +260,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
     const { shop, personId } = await staffContext();
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
-    const body = (await (await GET(causalRequest())).json()) as Record<string, unknown>;
+    const body = record(await (await GET(causalRequest())).json());
     expect(Object.keys(body).sort()).toEqual([
       "mayHoldMedicalAlertWords",
       "payloads",
@@ -313,7 +314,7 @@ describe("GET /api/offline-manifests/upcoming", () => {
       const response = await GET(causalRequest());
       expect(response.status).toBe(401);
       // Not merely "no payloads" — nothing about the board comes back at all.
-      const body = (await response.json()) as Record<string, unknown>;
+      const body = record(await response.json());
       expect(body).not.toHaveProperty("payloads");
       expect(body).not.toHaveProperty("shop");
     });
@@ -503,7 +504,7 @@ it("does not provide a fresh roster to a reader without the causal protocol", as
   const response = await GET(new Request("http://localhost/api/offline-manifests/upcoming"));
   expect(response.status).toBe(426);
   expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  const body = (await response.json()) as Record<string, unknown>;
+  const body = record(await response.json());
   expect(body).toEqual({ error: "offline_update_required" });
 });
 

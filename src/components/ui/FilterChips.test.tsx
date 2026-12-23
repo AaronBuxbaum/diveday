@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { FilterChips } from "./FilterChips";
 
 afterEach(() => {
@@ -180,7 +181,8 @@ describe("the current chip on a phone", () => {
     return { scrollIntoView, scrollTo };
   }
 
-  const row = () => screen.getByRole("link", { name: "All divers" }).parentElement as HTMLElement;
+  const row = () =>
+    instance(screen.getByRole("link", { name: "All divers" }).parentElement, HTMLElement);
 
   it("scrolls the row, and only the row, so the current chip starts at its padding", () => {
     const { scrollIntoView, scrollTo } = stubLayout();

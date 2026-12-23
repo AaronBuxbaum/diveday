@@ -24,6 +24,7 @@ import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { EVERY_WEEKDAY } from "@/lib/trips/recurrence";
 import { seededShopContext } from "@/test/db";
+import { text } from "@/test/narrow";
 import { phaseCountingDb, report } from "@/test/render-phases";
 
 /**
@@ -129,7 +130,7 @@ async function readyBeforeTheDiveReads(db: AppDb, token: string) {
 
 /** One seat after the dive, for the tests that count phases and not reads. */
 async function readinessLinkForSeatAfterTheDive(plain: AppDb, shopId: string) {
-  return (await readinessLinksForSeatsAfterTheDive(plain, shopId))[0] as string;
+  return text((await readinessLinksForSeatsAfterTheDive(plain, shopId))[0]);
 }
 
 /**
@@ -338,7 +339,7 @@ describe("how many round trips a diver's page waits for, one after another", () 
     const { plain, shop } = await timedSeededShop();
     const { db, phases } = phaseCountingDb(plain.$client as PGlite);
     const [token] = await readinessLinksForSeatsBeforeTheDive(plain, shop.id);
-    await readyBeforeTheDiveReads(db, token as string);
+    await readyBeforeTheDiveReads(db, text(token));
     expect(report("ready before the dive phases", phases())).toBeLessThanOrEqual(
       READY_BEFORE_PHASE_CEILING,
     );
