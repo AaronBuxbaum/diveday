@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import {
   recoveryActivities,
   recoveryActivityEvents,
@@ -28,25 +29,32 @@ export async function reconcileRecoveryActivityIdentity(
     )
     .orderBy(asc(recoveryActivityParticipants.activityId), asc(recoveryActivityParticipants.id));
   for (const row of rows) {
-    const [activity] = await tx
-      .select()
-      .from(recoveryActivities)
-      .where(
-        and(eq(recoveryActivities.shopId, input.shopId), eq(recoveryActivities.id, row.activityId)),
-      )
-      .for("update");
+    const [activity] = await freshEachTurn(
+      tx
+        .select()
+        .from(recoveryActivities)
+        .where(
+          and(
+            eq(recoveryActivities.shopId, input.shopId),
+            eq(recoveryActivities.id, row.activityId),
+          ),
+        )
+        .for("update"),
+    );
     if (!activity) continue;
-    const [kept] = await tx
-      .select()
-      .from(recoveryActivityParticipants)
-      .where(
-        and(
-          eq(recoveryActivityParticipants.shopId, input.shopId),
-          eq(recoveryActivityParticipants.activityId, row.activityId),
-          eq(recoveryActivityParticipants.personId, input.survivorPersonId),
-          eq(recoveryActivityParticipants.status, "confirmed"),
+    const [kept] = await freshEachTurn(
+      tx
+        .select()
+        .from(recoveryActivityParticipants)
+        .where(
+          and(
+            eq(recoveryActivityParticipants.shopId, input.shopId),
+            eq(recoveryActivityParticipants.activityId, row.activityId),
+            eq(recoveryActivityParticipants.personId, input.survivorPersonId),
+            eq(recoveryActivityParticipants.status, "confirmed"),
+          ),
         ),
-      );
+    );
     if (kept && row.status === "confirmed")
       await tx
         .update(recoveryActivityParticipants)

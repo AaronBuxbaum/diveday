@@ -166,15 +166,13 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
   // `BookingPartyFields` owns the party-count control, so it reports changes back up rather than
   // this section duplicating that state — `MoneyBlock` multiplies the fare by it.
   const initialSize = initialBookingPartySize(context.requestedPartySize ?? 1, remaining);
-  const [partySize, setPartySize] = useState(initialSize);
-  const [holdChoice, setHoldChoice] = useState(false);
-  const [creditChoice, setCreditChoice] = useState(true);
-  const groupHold = Boolean(payAtBooking && partySize > 1 && holdChoice);
-  // What each person in the party is coming as, reported up by `BookingPartyFields` the same way
-  // the size is.
   const [partyTypes, setPartyTypes] = useState<ParticipantType[]>(() =>
     Array.from({ length: initialSize }, () => "diver"),
   );
+  const partySize = partyTypes.length;
+  const [holdChoice, setHoldChoice] = useState(false);
+  const [creditChoice, setCreditChoice] = useState(true);
+  const groupHold = Boolean(payAtBooking && partySize > 1 && holdChoice);
   const [memorySlotUnavailable, setMemorySlotUnavailable] = useState(false);
   const typesOffered = otherSeatOffers.length > 0;
   const typeOf = (index: number): ParticipantType =>
@@ -298,7 +296,6 @@ export function BookSpotSection({ context }: { context: BookSpotSectionContext }
           fieldErrors={state.fieldErrors}
           rememberForShop={!tripRef.embed ? tripRef.shopSlug : null}
           getTrustedServerTime={getReturningDiverServerTime}
-          onSizeChange={setPartySize}
           lead={knownDiver?.lead ?? null}
           onLeadEmailSettled={knownDiver || tripRef.embed ? undefined : offerHandoff}
           participantChoices={participantChoices}

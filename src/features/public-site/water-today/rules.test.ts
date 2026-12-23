@@ -44,9 +44,9 @@ describe("turnsOnDay", () => {
   it("keeps only the local day's highs and lows, in order", () => {
     const turns = turnsOnDay(
       [
-        { at: new Date("2026-07-22T02:00:00Z"), kind: "low", heightMeters: 0.1 },
-        { at: new Date("2026-07-21T15:00:00Z"), kind: "high", heightMeters: 0.7 },
-        { at: new Date("2026-07-21T03:00:00Z"), kind: "high", heightMeters: 0.7 },
+        { at: new Date("2026-07-22T02:00:00Z"), kind: "low" },
+        { at: new Date("2026-07-21T15:00:00Z"), kind: "high" },
+        { at: new Date("2026-07-21T03:00:00Z"), kind: "high" },
       ],
       "2026-07-21",
       EASTERN,

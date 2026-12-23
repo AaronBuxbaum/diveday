@@ -3,6 +3,7 @@ import { ownerLogins } from "@/db/accounts/owner-logins";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { pushTripAlert } from "@/db/messages/push-subscriptions";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import { shops, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema/index";
 import { notRehearsal } from "@/db/trips/trips";
 import { listRollCallGaps, type OpenRollCall } from "@/features/boarding/roll-call-gaps";
@@ -221,19 +222,21 @@ export async function sendStaleRollCallAlerts(
       if (gap) open.set(tripId, gap);
     }
     if (open.size === 0) continue;
-    const [shop] = await db
-      .select({
-        slug: shops.slug,
-        name: shops.name,
-        contactPhone: shops.contactPhone,
-        defaultLocale: shops.defaultLocale,
-        timezone: shops.timezone,
-        shoreAlertEmail: shops.shoreAlertEmail,
-        shoreAlertConsentAt: shops.shoreAlertConsentAt,
-      })
-      .from(shops)
-      .where(eq(shops.id, shopId))
-      .limit(1);
+    const [shop] = await freshEachTurn(
+      db
+        .select({
+          slug: shops.slug,
+          name: shops.name,
+          contactPhone: shops.contactPhone,
+          defaultLocale: shops.defaultLocale,
+          timezone: shops.timezone,
+          shoreAlertEmail: shops.shoreAlertEmail,
+          shoreAlertConsentAt: shops.shoreAlertConsentAt,
+        })
+        .from(shops)
+        .where(eq(shops.id, shopId))
+        .limit(1), // mutation-ok: an id names one row
+    );
     if (!shop) continue;
     const owners = await ownerLogins(db, shopId);
     const shore = shoreAlertRecipient({

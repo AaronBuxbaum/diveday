@@ -111,7 +111,6 @@ it("erases a diver who has nothing but a name", async () => {
     alreadyAnonymized: false,
     queuedMediaDeletions: 0,
     owedMediaDeletions: 0,
-    dischargedProcessorErasures: 0,
     owedProcessorErasures: 0,
   });
   const [person] = await db

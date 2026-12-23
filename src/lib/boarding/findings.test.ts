@@ -49,7 +49,7 @@ function everyAdvisory(): Advisory[] {
     } satisfies Advisory,
     {
       code: "divemaster_under_target",
-      params: { divers: 12, divemasterCount: 1, needed: 2, shortBy: 1 },
+      params: { divers: 12, divemasterCount: 1, needed: 2 },
     } satisfies Advisory,
     {
       code: "minimum_seats_short",

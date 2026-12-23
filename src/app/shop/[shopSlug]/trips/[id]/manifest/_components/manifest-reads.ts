@@ -80,11 +80,11 @@ export async function readManifestPage(
         })
       : new Map<string, SiteHistory>();
   });
-  const safety = Promise.all([roster, vesselRows]).then(([rows, vessels]) => {
+  const safety = Promise.all([roster, vesselRows]).then(([rows, vesselList]) => {
     const departure = rows?.manifests[0];
     return departure
       ? departureBoatSafetyOfManifest(db, shopId, departure, {
-          boatId: vessels.get(tripId)?.boatId ?? null,
+          boatId: vesselList.get(tripId)?.boatId ?? null,
           timeZone: shop.timezone,
           now: nowDate(),
         })

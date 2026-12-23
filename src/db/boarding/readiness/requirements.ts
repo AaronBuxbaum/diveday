@@ -82,7 +82,7 @@ export async function upsertTripRequirements(
 }
 
 /**
- * Every site a trip visits, for the cert gate — the site on every one of its
+ * Every site these trips visit, for the cert gate — the site on every one of its
  * ordered dives, never just the first. `trip_dives.dive_site_id` is nullable (a planned
  * dive with no site chosen yet is legal), and the `in (…)` simply never matches
  * those rows.
@@ -92,7 +92,7 @@ export async function upsertTripRequirements(
  * trip it is attached to. The choice is inherited from the depth advisory
  * rather than decided here — change both together or neither.
  */
-function tripVisitedSites(db: DbExecutor, shopId: string, tripId: string) {
+function tripVisitedSites(db: DbExecutor, shopId: string, tripIds: readonly string[]) {
   return (
     db
       .select({
@@ -111,7 +111,13 @@ function tripVisitedSites(db: DbExecutor, shopId: string, tripId: string) {
       // `dive_sites.shop_id` as well as the trip's: shop ownership is proven on
       // the query rather than assumed from a dive row's pointer (the CR-007
       // house rule).
-      .where(and(eq(trips.id, tripId), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)))
+      .where(
+        and(
+          inArray(trips.id, [...tripIds]),
+          eq(trips.shopId, shopId),
+          eq(diveSites.shopId, shopId),
+        ),
+      )
   );
 }
 
@@ -130,8 +136,37 @@ export async function getTripSiteRequirement(
   shopId: string,
   tripId: string,
 ): Promise<SiteCertRequirement | null> {
-  const rows = await tripVisitedSites(db, shopId, tripId);
+  const rows = await tripVisitedSites(db, shopId, [tripId]);
   return combineSiteRequirements(rows);
+}
+
+/** `getTripRequirements` and `getTripSiteRequirement` for many trips; a trip with neither is absent. */
+export async function tripRequirementsFor(
+  db: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+): Promise<{
+  own: Map<string, typeof tripRequirements.$inferSelect>;
+  site: Map<string, SiteCertRequirement>;
+}> {
+  // mutation-ok: no ids match no departure; this only saves the reads
+  if (tripIds.length === 0) return { own: new Map(), site: new Map() };
+  const [ownRows, siteRows] = await queryAll(db, [
+    () =>
+      db
+        .select()
+        .from(tripRequirements)
+        .where(
+          and(eq(tripRequirements.shopId, shopId), inArray(tripRequirements.tripId, [...tripIds])),
+        ),
+    () => tripVisitedSites(db, shopId, tripIds),
+  ]);
+  const site = new Map<string, SiteCertRequirement>();
+  for (const [tripId, sites] of Map.groupBy(siteRows, (row) => row.tripId)) {
+    const requirement = combineSiteRequirements(sites);
+    if (requirement) site.set(tripId, requirement);
+  }
+  return { own: new Map(ownRows.map((row) => [row.tripId, row])), site };
 }
 
 /**
@@ -159,48 +194,10 @@ export async function tripRequirementSummaries(
   shopId: string,
   tripIds: string[],
 ): Promise<Map<string, SiteCertRequirement>> {
-  if (tripIds.length === 0) return new Map();
-  // `queryAll`, not `Promise.all`: this takes a `DbExecutor`, so it may be
-  // handed a transaction — one pinned client, where a fan-out is queued rather
-  // than parallel (src/db/client.ts).
-  const [ownRows, siteRows] = await queryAll(db, [
-    () =>
-      db
-        .select({
-          tripId: tripRequirements.tripId,
-          minimumCertificationLevel: tripRequirements.minimumCertificationLevel,
-          requiredSpecialties: tripRequirements.requiredSpecialties,
-          requiresNitrox: tripRequirements.requiresNitrox,
-        })
-        .from(tripRequirements)
-        .where(and(eq(tripRequirements.shopId, shopId), inArray(tripRequirements.tripId, tripIds))),
-    () =>
-      db
-        .select({
-          tripId: trips.id,
-          minimumCertificationLevel: diveSites.minimumCertificationLevel,
-          requiredSpecialties: diveSites.requiredSpecialties,
-          requiresNitrox: diveSites.requiresNitrox,
-        })
-        .from(trips)
-        .innerJoin(
-          diveSites,
-          sql`${diveSites.id} in (
-            select ${tripDives.diveSiteId} from ${tripDives} where ${tripDives.tripId} = ${trips.id}
-          )`,
-        )
-        .where(
-          and(inArray(trips.id, tripIds), eq(trips.shopId, shopId), eq(diveSites.shopId, shopId)),
-        ),
-  ]);
-
-  const byTrip = new Map<string, SiteCertRequirement>();
-  for (const row of [...ownRows, ...siteRows]) {
-    byTrip.set(row.tripId, unionRequirements(byTrip.get(row.tripId), parseRequirement(row)));
-  }
-
+  const { own, site } = await tripRequirementsFor(db, shopId, tripIds);
   const demanding = new Map<string, SiteCertRequirement>();
-  for (const [tripId, requirement] of byTrip) {
+  for (const tripId of new Set([...own.keys(), ...site.keys()])) {
+    const requirement = unionRequirements(parseRequirement(own.get(tripId)), site.get(tripId));
     if (!requirementDemandsNothing(requirement)) demanding.set(tripId, requirement);
   }
   return demanding;

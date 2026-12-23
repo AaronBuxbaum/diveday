@@ -172,7 +172,7 @@ for (const [name, [route, sourceRoute]] of Object.entries(routes)) {
       if (name === "manifest") {
         // Deck starts at Home; open the named person's working row through
         // the real controls before measuring a usable roll-call surface.
-        await expect(await manifestRow(page, "Priya Sharma")).toBeVisible();
+        await manifestRow(page, "Priya Sharma");
       } else if (name === "catalog") {
         await expect(
           page.getByRole("heading", {

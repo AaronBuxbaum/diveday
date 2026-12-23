@@ -55,7 +55,6 @@ function completeness(
 ): TripManifest["completeness"] {
   return {
     complete: false,
-    diversAccountedFor: false,
     crewAccountedFor: false,
     reason: "divers_not_back_aboard",
     crewReason: null,
@@ -129,7 +128,7 @@ describe("the missing are named, not just counted", () => {
 
   it("says nothing when everybody is accounted for", () => {
     renderPanel({
-      completeness: completeness({ reason: null, complete: true, diversAccountedFor: true }),
+      completeness: completeness({ reason: null, complete: true }),
       summary: summary({ notBoarded: 0, notBackAboard: 0, boarded: 3 }),
       notBackAboardDivers: [],
     });
@@ -154,7 +153,6 @@ describe("the closed checkpoint (ADR 20260901-diveday-reimagined, slice 13h)", (
       completeness: completeness({
         reason: null,
         complete: true,
-        diversAccountedFor: true,
         crewAccountedFor: true,
       }),
       summary: summary({ notBoarded: 0, notBackAboard: 0, boarded: 3 }),
@@ -193,7 +191,7 @@ describe("the closed checkpoint (ADR 20260901-diveday-reimagined, slice 13h)", (
     // One diver never left the dock (ashore, carried forward); the other seven
     // are all back. The glass is full — the roll call has nobody to wait for.
     renderPanel({
-      completeness: completeness({ reason: null, complete: true, diversAccountedFor: true }),
+      completeness: completeness({ reason: null, complete: true }),
       summary: summary({
         totalDivers: 8,
         boarded: 7,

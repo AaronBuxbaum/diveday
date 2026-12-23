@@ -1,11 +1,19 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ChoiceFieldset, ChoicePill } from "@/components/ui/form";
 import { InfoHint } from "@/components/ui/InfoHint";
+import {
+  changeGearPlan,
+  type GearPlan,
+  type GearPlanEvent,
+  gearPlanOf,
+  gearRules,
+  rentedKindsOf,
+} from "@/features/gear/gear-source";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import {
   chargedRentalKinds,
@@ -18,17 +26,15 @@ import {
   type RentableItemKind,
   type RentalPricing,
   SUIT_KINDS,
-  type SuitChoice,
-  suitFlags,
 } from "@/lib/gear/rentals";
 import { SUIT_CHOICE_TABLE } from "@/lib/gear/suit-choice-table";
 import type { ShopCurrency } from "@/lib/money/money";
 import { formatMoneyCents } from "@/lib/time/format";
 import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
-import { GearSourceChoice, useGearSource } from "./GearSourceChoice";
+import { GearSourceChoice } from "./GearSourceChoice";
 import { CourseGearLine, GearStatus } from "./RentalFitParts";
 import { ItemPrice, RENTABLE_ITEM_HINT_KEYS, widestItemPrice } from "./RentalItemPrices";
-import { RentalSizeFields } from "./RentalSizeFields";
+import { RentalSizeFields, type RentalSizeValues } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
 /** The diver's rental-fit capture — the action of `/ready`'s "Gear and setup" checklist row. */
@@ -91,40 +97,44 @@ export function RentalFitForm({
   // drysuit is their own.
   const storedSuit = defaultSuitChoice(rentalFit, rentalItems);
   const suitOptions = offeredSuitChoices(rentalItems, storedSuit);
-  const [suit, setSuit] = useState<SuitChoice>(storedSuit);
   const ticked = offered.filter((item) => !SUIT_KINDS.has(item.kind));
   const nitroxOffered = nitroxAvailableOn(rentalItems, course);
   const showPricing = hasAnyRentalPricing(pricing);
   const widestPrice = widestItemPrice(priced, pricing, currency, locale);
-  const [tickedKinds, setTickedKinds] = useState(
+  const rules = gearRules({ ticked, fee, suitOptions, storedSuit });
+  const [plan, changePlan] = useReducer(
+    (current: GearPlan, event: GearPlanEvent) => changeGearPlan(rules, current, event),
+    null,
     () =>
-      new Set(
-        ticked
-          // On a course with gear in its fee, a student with no fit on file starts from what the
-          // fee includes: nothing they would pay for is assumed.
-          .filter(
-            (item) =>
-              rentalFit?.[item.field] ?? (includesGear ? fee.has(item.kind) : item.defaultRented),
-          )
-          .map((item) => item.kind),
+      gearPlanOf(
+        rules,
+        new Set(
+          ticked
+            // On a course with gear in its fee, a student with no fit on file starts from what the
+            // fee includes: nothing they would pay for is assumed.
+            .filter(
+              (item) =>
+                rentalFit?.[item.field] ?? (includesGear ? fee.has(item.kind) : item.defaultRented),
+            )
+            .map((item) => item.kind),
+        ),
+        storedSuit,
       ),
   );
-  const gear = useGearSource({ ticked, fee, suitOptions, storedSuit, tickedKinds, suit });
-  // Everything the diver is renting: the ticks, plus the suit when it is ours.
-  const suitRented = suitFlags(suit);
-  const rentedKinds = new Set<RentableItemKind>(tickedKinds);
-  if (suitRented.rentsWetsuit) rentedKinds.add("wetsuit");
-  if (suitRented.rentsDrysuit) rentedKinds.add("drysuit");
+  const { suit, kinds: tickedKinds } = plan;
+  const rentedKinds = rentedKindsOf(plan);
   // Trimmed to match `optionsWithStored`, which compares a trimmed value against the grid.
-  const [bcdSize, setBcdSize] = useState((rentalFit?.bcdSize ?? "").trim());
-  const [wetsuitSize, setWetsuitSize] = useState((rentalFit?.wetsuitSize ?? "").trim());
-  const [drysuitSize, setDrysuitSize] = useState((rentalFit?.drysuitSize ?? "").trim());
-  const [finSize, setFinSize] = useState(rentalFit?.finSize ?? "");
-  const [bootSize, setBootSize] = useState(rentalFit?.bootSize ?? "");
+  const [sizes, setSizes] = useState<RentalSizeValues>(() => ({
+    bcd: (rentalFit?.bcdSize ?? "").trim(),
+    wetsuit: (rentalFit?.wetsuitSize ?? "").trim(),
+    drysuit: (rentalFit?.drysuitSize ?? "").trim(),
+    fin: rentalFit?.finSize ?? "",
+    boot: rentalFit?.bootSize ?? "",
+  }));
 
-  const bcdOk = !rentedKinds.has("bcd") || !!bcdSize;
-  const wetsuitOk = !rentedKinds.has("wetsuit") || !!wetsuitSize;
-  const drysuitOk = !rentedKinds.has("drysuit") || !!drysuitSize;
+  const bcdOk = !rentedKinds.has("bcd") || !!sizes.bcd;
+  const wetsuitOk = !rentedKinds.has("wetsuit") || !!sizes.wetsuit;
+  const drysuitOk = !rentedKinds.has("drysuit") || !!sizes.drysuit;
   const isConfirmed = rentedKinds.size > 0 && bcdOk && wetsuitOk && drysuitOk;
 
   const [nitroxRequested, setNitroxRequested] = useState(wantsNitrox);
@@ -163,15 +173,8 @@ export function RentalFitForm({
       <form action={action} className="mt-4 flex flex-col gap-4">
         {includesGear ? null : (
           <GearSourceChoice
-            value={gear.source}
-            onChange={(source) => {
-              gear.setSource(source);
-              const next = gear.apply(source);
-              if (next) {
-                setTickedKinds(next.kinds);
-                setSuit(next.suit);
-              }
-            }}
+            value={plan.source}
+            onChange={(source) => changePlan({ type: "sourceAnswered", source })}
           />
         )}
         <ChoiceFieldset legend={t("rental.suitLegend")}>
@@ -189,10 +192,7 @@ export function RentalFitForm({
                   name="suit"
                   value={choice}
                   checked={suit === choice}
-                  onChange={() => {
-                    setSuit(choice);
-                    gear.setSource(gear.sourceOf(tickedKinds, choice));
-                  }}
+                  onChange={() => changePlan({ type: "suitChosen", suit: choice })}
                   aside={
                     hintKey || (hasAnyRentalPricing(pricing) && priceCents !== undefined) ? (
                       <>
@@ -238,13 +238,9 @@ export function RentalFitForm({
                     type="checkbox"
                     name={name}
                     checked={tickedKinds.has(kind)}
-                    onChange={(event) => {
-                      const next = new Set(tickedKinds);
-                      if (event.target.checked) next.add(kind);
-                      else next.delete(kind);
-                      setTickedKinds(next);
-                      gear.setSource(gear.sourceOf(next, suit));
-                    }}
+                    onChange={(event) =>
+                      changePlan({ type: "kindTicked", kind, on: event.target.checked })
+                    }
                     aside={
                       <>
                         {hintKey ? (
@@ -319,20 +315,8 @@ export function RentalFitForm({
           includedBoots={personal.includes("boots")}
           rentalFit={rentalFit}
           suit={suit}
-          sizes={{
-            bcd: bcdSize,
-            wetsuit: wetsuitSize,
-            drysuit: drysuitSize,
-            fin: finSize,
-            boot: bootSize,
-          }}
-          onSize={(field, value) => {
-            if (field === "bcd") setBcdSize(value);
-            else if (field === "wetsuit") setWetsuitSize(value);
-            else if (field === "drysuit") setDrysuitSize(value);
-            else if (field === "boot") setBootSize(value);
-            else setFinSize(value);
-          }}
+          sizes={sizes}
+          onSize={(field, value) => setSizes((current) => ({ ...current, [field]: value }))}
         />
         <div>
           <SubmitButton

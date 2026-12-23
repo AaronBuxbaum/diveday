@@ -23,7 +23,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: true,
         crewAccountedFor: false,
         reason: "crew_none_assigned",
         crewReason: "crew_none_assigned",
@@ -139,7 +138,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: false,
         crewAccountedFor: false,
         reason: "divers_awaiting",
         crewReason: "crew_none_assigned",
@@ -465,7 +463,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: false,
         crewAccountedFor: false,
         reason: "divers_awaiting",
         crewReason: "crew_none_assigned",
@@ -574,7 +571,6 @@ describe("offline manifest policy", () => {
       crew: [],
       completeness: {
         complete: false,
-        diversAccountedFor: false,
         crewAccountedFor: false,
         reason: "divers_awaiting",
         crewReason: "crew_none_assigned",

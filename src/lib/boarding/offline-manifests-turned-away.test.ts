@@ -29,7 +29,6 @@ function released(over: { turnedAway?: boolean }): TripManifest {
     crew: [],
     completeness: {
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: false,
       reason: "divers_awaiting",
       crewReason: "crew_none_assigned",

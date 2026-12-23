@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useRef } from "react";
+import { type InputEvent, useRef } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, DateField } from "@/components/ui/form";
 import { QueryForm } from "@/components/ui/QueryForm";
@@ -80,7 +80,7 @@ export function OrdersToolbar({
 
   const submit = () => formRef.current?.requestSubmit();
 
-  function applySearchOnInput(event: FormEvent<HTMLInputElement>) {
+  function applySearchOnInput(event: InputEvent<HTMLInputElement>) {
     search.cancel();
     const value = event.currentTarget.value.trim();
     if (value === q) return;

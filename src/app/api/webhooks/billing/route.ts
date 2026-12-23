@@ -54,11 +54,11 @@ export const POST = webhookRoute({
   },
   run: async ({ event, config }) => {
     log("billing_webhook.event_received", "info", { eventId: event.id, eventType: event.type });
-    const logOutcome = (outcome: string, extra: LogContext = {}) =>
+    const logOutcome = (outcomeName: string, extra: LogContext = {}) =>
       log("billing_webhook.handler_outcome", "info", {
         eventId: event.id,
         eventType: event.type,
-        outcome,
+        outcome: outcomeName,
         ...extra,
       });
 

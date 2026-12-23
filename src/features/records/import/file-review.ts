@@ -33,8 +33,10 @@ export async function previewGearImport(
   return prepared.rows.map((row) => {
     const unitRefused = row.issues.some((issue) => !issue.includes("assignment")) || !row.label;
     const item =
-      units.find((item) => item.label === row.label) ??
-      (row.serialNumber ? units.find((item) => item.serialNumber === row.serialNumber) : undefined);
+      units.find((unitByLabel) => unitByLabel.label === row.label) ??
+      (row.serialNumber
+        ? units.find((unitBySerial) => unitBySerial.serialNumber === row.serialNumber)
+        : undefined);
     const unit = item ?? {
       id: `file:${row.rowNumber}`,
       label: row.label,

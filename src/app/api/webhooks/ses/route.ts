@@ -100,7 +100,7 @@ export const POST = snsWebhookRoute({
     // one did. Matched by the message's shop tag and the address
     // on file; the line carries the shop and the outcome, never the address.
     for (const outcome of sesBookkeeperOutcomesFromData(data, nowDate())) {
-      const result = await recordBookkeeperDeliveryOutcome(db, {
+      const bookkeeperResult = await recordBookkeeperDeliveryOutcome(db, {
         shopId: outcome.shopId,
         recipient: outcome.recipient,
         outcome: outcome.outcome,
@@ -110,7 +110,7 @@ export const POST = snsWebhookRoute({
         providerMessageId: event.providerMessageId,
         shopId: outcome.shopId,
         outcome: outcome.outcome,
-        result,
+        result: bookkeeperResult,
       });
     }
     return new Response(null, { status: 200 });

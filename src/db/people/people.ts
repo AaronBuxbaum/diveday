@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { freshEachTurn, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookings,
   includingRemoved,
@@ -341,15 +341,17 @@ export async function writeTargetPersonId(
   const seen = new Set<string>();
   for (let hop = 0; hop < 256; hop += 1) {
     seen.add(at);
-    const [row] = await db
-      .select({
-        mergedInto: peopleWithRemoved.mergedIntoPersonId,
-        anonymizedAt: peopleWithRemoved.anonymizedAt,
-        deletedAt: peopleWithRemoved.deletedAt,
-      })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, shopId)))
-      .limit(1);
+    const [row] = await freshEachTurn(
+      db
+        .select({
+          mergedInto: peopleWithRemoved.mergedIntoPersonId,
+          anonymizedAt: peopleWithRemoved.anonymizedAt,
+          deletedAt: peopleWithRemoved.deletedAt,
+        })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, shopId)))
+        .limit(1),
+    );
     if (!row) return null;
     if (!row.mergedInto || seen.has(row.mergedInto))
       return row.anonymizedAt || row.deletedAt ? null : at;
@@ -380,14 +382,16 @@ export async function survivingPersonNames(
   const firstHop = new Map<string, string>();
   const lastName = new Map<string, string>();
   for (let hop = 0; hop < 8 && frontier.length > 0; hop += 1) {
-    const rows = await db
-      .select({
-        id: peopleWithRemoved.id,
-        fullName: peopleWithRemoved.fullName,
-        mergedInto: peopleWithRemoved.mergedIntoPersonId,
-      })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, frontier)));
+    const rows = await freshEachTurn(
+      db
+        .select({
+          id: peopleWithRemoved.id,
+          fullName: peopleWithRemoved.fullName,
+          mergedInto: peopleWithRemoved.mergedIntoPersonId,
+        })
+        .from(includingRemoved(peopleWithRemoved))
+        .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(peopleWithRemoved.id, frontier))),
+    );
     const next: string[] = [];
     for (const row of rows) {
       lastName.set(row.id, row.fullName);

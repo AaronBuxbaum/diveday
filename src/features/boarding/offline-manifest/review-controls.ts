@@ -1,4 +1,4 @@
-import { type Dispatch, type MutableRefObject, useEffect, useMemo, useState } from "react";
+import { type Dispatch, type RefObject, useEffect, useMemo, useState } from "react";
 import type { CopyCaveat } from "@/features/boarding/manifest-deck";
 import {
   type OfflineManifestEnvelope,
@@ -40,8 +40,8 @@ export function offlineReviewControls({
 }: {
   resolveTenant: () => Promise<string | null>;
   getTenantRound: () => number | null;
-  verifiedTenantSlugRef: MutableRefObject<string | null>;
-  selectedTripStorageRef: MutableRefObject<SelectedTripStorageState>;
+  verifiedTenantSlugRef: RefObject<string | null>;
+  selectedTripStorageRef: RefObject<SelectedTripStorageState>;
   tripId: string | null;
   dispatchSaved: Dispatch<SavedCopyAction>;
 }) {

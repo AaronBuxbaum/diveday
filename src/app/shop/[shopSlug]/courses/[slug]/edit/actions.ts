@@ -284,19 +284,24 @@ async function persistCourseContent(input: {
     ["includes", value.includes],
     ["excludes", value.excludes],
     ...faqs.flatMap<[string, string]>((faq) =>
-      [faq.question, faq.answer].map((text): [string, string] => ["faqsJson", text]),
+      [faq.question, faq.answer].map((faqText): [string, string] => ["faqsJson", faqText]),
     ),
     ...scheduleDays.flatMap<[string, string]>((day) =>
-      [day.title, ...day.items].map((text): [string, string] => ["scheduleDaysJson", text]),
+      [day.title, ...day.items].map((scheduleText): [string, string] => [
+        "scheduleDaysJson",
+        scheduleText,
+      ]),
     ),
     ...learningMaterials.flatMap<[string, string]>((material) =>
-      [material.name, material.note ?? ""].map((text): [string, string] => [
+      [material.name, material.note ?? ""].map((materialText): [string, string] => [
         "learningMaterialsJson",
-        text,
+        materialText,
       ]),
     ),
   ];
-  const broken = depthChecked.find(([, text]) => courseDepthPlaceholderIssues(text).length > 0);
+  const broken = depthChecked.find(
+    ([, depthText]) => courseDepthPlaceholderIssues(depthText).length > 0,
+  );
   if (broken) redirect(`${base}?error=depth-placeholder&field=${broken[0]}`);
 
   // **The course page's one Save writes its forms and its Spanish too**.

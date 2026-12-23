@@ -130,8 +130,6 @@ export type LastMinuteRecipientReview<T> = {
    * or a diver who said they hold no card at all.
    */
   below: number;
-  /** Recipients who answered nothing — the optional question, skipped. */
-  notSaid: number;
 };
 
 /** Whether the departure asks for anything, not only a level: a Deep-and-nitrox charter often leaves it blank. */
@@ -299,12 +297,7 @@ export function reviewLastMinuteRecipients<T extends LastMinuteRecipientLevel>(
 ): LastMinuteRecipientReview<T> {
   const below: LastMinuteRecipientRow<T>[] = [];
   const rest: LastMinuteRecipientRow<T>[] = [];
-  let notSaid = 0;
   for (const recipient of recipients) {
-    // Silence only: a "not certified yet" answer is not counted as no reply.
-    if (!recipient.certification?.level && !recipient.certification?.noCertificationDeclared) {
-      notSaid += 1;
-    }
     // One evaluation of "is this person under the bar", feeding both the
     // ordering and the row's own words — never two.
     if (ranksBelow(recipient, requirement)) below.push({ recipient, belowRequirement: true });
@@ -317,6 +310,5 @@ export function reviewLastMinuteRecipients<T extends LastMinuteRecipientLevel>(
     hidden: ordered.length - shown.length,
     total: recipients.length,
     below: below.length,
-    notSaid,
   };
 }

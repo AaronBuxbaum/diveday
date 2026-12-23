@@ -96,7 +96,7 @@ export function depthRangeText(
   if (!low || !unitWord || !reader) return written;
   const unit: DepthUnit = /^f/i.test(unitWord) ? "feet" : "meters";
   if (unit === reader) return written;
-  const convert = (value: string) => depthInUnit(depthToMeters(Number(value), unit), reader);
+  const convert = (amount: string) => depthInUnit(depthToMeters(Number(amount), unit), reader);
   const value = high ? `${convert(low)}–${convert(high)}` : `${convert(low)}`;
   return withReaderUnit(t, written, t(`common.units.${reader}`, { value }));
 }

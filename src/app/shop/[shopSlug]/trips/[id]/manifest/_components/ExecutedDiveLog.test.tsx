@@ -43,10 +43,8 @@ const labels: ExecutedDiveLabels = {
   visibility: "Visibility",
   current: "Current",
   onMorningReport: "Shown on your public Morning Report",
-  notRecordedDepth: "Depth was not recorded",
   observedSpecies: "Seen on this dive",
   observedSpeciesHint: "Divers read this on their recap.",
-  observedSpeciesNone: "Nothing to note",
   speciesAddTyped: "Add “{name}”",
   speciesPlaceholder: "Something else? Search species",
   planChangeReason: "Why the plan changed",
@@ -84,6 +82,9 @@ function renderLog(
   multiDay = false,
   tripStartTime = "",
   morningReportOn = false,
+  action: Parameters<typeof ExecutedDiveLog>[0]["action"] = vi.fn(async () => ({
+    status: "ok" as const,
+  })),
 ) {
   return render(
     <ExecutedDiveLog
@@ -109,7 +110,7 @@ function renderLog(
       ]}
       speciesBySite={{ "site-1": [{ slug: "blue-tang", name: "Blue tang" }] }}
       executed={executed}
-      action={vi.fn(async () => ({ status: "ok" as const }))}
+      action={action}
       labels={labels}
       timeZone="America/New_York"
       depthUnit={depthUnit}
@@ -313,6 +314,17 @@ describe("the executed-dive record is collapsed", () => {
     expect(document.querySelector<HTMLInputElement>('input[name="planChangeNote"]')?.value).toBe(
       "",
     );
+  });
+
+  it("keeps what the divemaster typed when the save is refused", async () => {
+    const refuse = vi.fn(async () => ({ status: "error" as const, reason: "invalid" as const }));
+    renderLog("Dive 1", [], true, "meters", false, "", false, refuse);
+    await userEvent.type(screen.getByLabelText("Visibility (optional)"), "20 m");
+    await userEvent.type(screen.getByLabelText("Current (optional)"), "Strong");
+    await userEvent.click(screen.getByRole("button", { name: labels.save }));
+    expect(await screen.findByText(labels.refusals.invalid)).toBeInTheDocument();
+    expect(screen.getByLabelText("Visibility (optional)")).toHaveValue("20 m");
+    expect(screen.getByLabelText("Current (optional)")).toHaveValue("Strong");
   });
 
   it("renders only the dive the crew is standing at", () => {

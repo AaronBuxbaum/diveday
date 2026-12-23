@@ -93,6 +93,7 @@ describe("moving on after a receipt", () => {
       { status: "cleared", retractsClientEventId: "priya-event" },
     ]);
     expect(person()).toBe("Priya Shah");
+    expect(deckScreen()).toBe("person");
     expect(document.querySelector("[data-deck-receipt]")).toBeNull();
   });
 });

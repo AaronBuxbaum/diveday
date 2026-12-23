@@ -37,7 +37,6 @@ it("omits photos from both confirmed and held seats in the offline copy", () => 
     crew: [],
     completeness: {
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: false,
       reason: "divers_awaiting",
       crewReason: "crew_none_assigned",

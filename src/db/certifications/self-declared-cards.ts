@@ -298,7 +298,7 @@ async function recordLevel(
     .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
 
   // The shared predicate, not `selfDeclaredAt !== null`, which let an anonymous post overwrite a sighted card's level.
-  if (live.some((card) => !isUnsightedSelfDeclaration(card))) return "card_on_file";
+  if (live.some((liveCard) => !isUnsightedSelfDeclaration(liveCard))) return "card_on_file";
 
   // Any real card of the other kinds settles it too: since admission believes the level (ADR
   // 20260820-attested-at-booking-verified-at-boarding), a stranger's typing must not add to a half-known record.

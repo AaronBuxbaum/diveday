@@ -12,7 +12,7 @@ import { specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb } from "@/db/client";
 import { contactReplaced, revokeLinksSentToOldContact } from "@/db/people/contact-change";
 import { createPerson } from "@/db/people/people";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { freshEachTurn, isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { cards, includingRemoved, people, peopleWithRemoved, shops } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { ingestImageUrl } from "@/features/platform/storage";
@@ -366,11 +366,13 @@ export async function commitContactImport(
 
       const applyUpdate = async (id: string) => {
         const [before] = phone
-          ? await tx
-              .select({ phone: peopleWithRemoved.phone })
-              .from(includingRemoved(peopleWithRemoved))
-              .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)))
-              .limit(1)
+          ? await freshEachTurn(
+              tx
+                .select({ phone: peopleWithRemoved.phone })
+                .from(includingRemoved(peopleWithRemoved))
+                .where(and(eq(peopleWithRemoved.id, id), eq(peopleWithRemoved.shopId, shopId)))
+                .limit(1),
+            )
           : [];
         await tx
           .update(peopleWithRemoved)
@@ -430,18 +432,20 @@ export async function commitContactImport(
           summary.peopleCreated += 1;
         } catch (error) {
           if (!isUniqueConstraintViolation(error)) throw error;
-          const [winner] = await tx
-            .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-            .from(peopleWithRemoved)
-            .where(
-              and(
-                eq(peopleWithRemoved.shopId, shopId),
-                sql`lower(${peopleWithRemoved.email}) = lower(${row.email ?? ""})`,
-                isNull(peopleWithRemoved.deletedAt),
-              ),
-            )
-            .limit(1)
-            .for("no key update");
+          const [winner] = await freshEachTurn(
+            tx
+              .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+              .from(peopleWithRemoved)
+              .where(
+                and(
+                  eq(peopleWithRemoved.shopId, shopId),
+                  sql`lower(${peopleWithRemoved.email}) = lower(${row.email ?? ""})`,
+                  isNull(peopleWithRemoved.deletedAt),
+                ),
+              )
+              .limit(1)
+              .for("no key update"),
+          );
           if (!winner) throw error;
           if (!sameImportIdentity(winner.fullName, row.fullName)) {
             if (emailKey) identityConflicts.add(emailKey);

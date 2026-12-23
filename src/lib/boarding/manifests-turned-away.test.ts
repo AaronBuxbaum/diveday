@@ -73,7 +73,6 @@ describe("a trip of eleven with one turned away and ten aboard (#2907)", () => {
       ready: 10,
     });
     expect(manifest.summary.byType).toEqual({ diver: 10, snorkeler: 0, rider: 0 });
-    expect(manifest.completeness.diversAccountedFor).toBe(true);
     expect(manifest.completeness.reason).not.toBe("divers_awaiting");
     // She keeps her row: the crew can still see who the desk sent home.
     expect(manifest.divers).toHaveLength(11);
@@ -88,7 +87,6 @@ describe("a trip of eleven with one turned away and ten aboard (#2907)", () => {
       divers: boatOfEleven(boardedAt()),
     });
     expect(manifest.summary).toMatchObject({ totalDivers: 10, awaiting: 0, unaccountedFor: 0 });
-    expect(manifest.completeness.diversAccountedFor).toBe(true);
   });
 
   it("keeps the count row summing to the people the boat counts", () => {
@@ -129,7 +127,6 @@ describe("a turned-away seat the boat has since answered for", () => {
       ],
     });
     expect(manifest.summary).toMatchObject({ totalDivers: 2, notBackAboard: 1, unaccountedFor: 1 });
-    expect(manifest.completeness.diversAccountedFor).toBe(false);
     expect(manifest.completeness.reason).toBe("divers_not_back_aboard");
   });
 });
@@ -145,7 +142,6 @@ describe("what a turn-away never does", () => {
       ],
     });
     expect(manifest.summary).toMatchObject({ totalDivers: 2, awaiting: 1, notHere: 1 });
-    expect(manifest.completeness.diversAccountedFor).toBe(false);
   });
 
   it("never makes a boat of only turned-away seats read complete", () => {

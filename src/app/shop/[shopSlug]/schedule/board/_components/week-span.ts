@@ -10,7 +10,6 @@ export type WeekSpan = WeekDeparture &
     seatsLabel: string;
     /** "3 days" — how long the course runs, where a boat says when it leaves. */
     runsLabel: string;
-    /** 1-based column the bar starts in, and how many columns it covers. */
+    /** 1-based column the bar starts in. */
     startColumn: number;
-    columnSpan: number;
   };

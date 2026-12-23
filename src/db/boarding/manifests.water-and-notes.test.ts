@@ -208,7 +208,6 @@ describe("the manifest and Today agree about who is still in the water (DOM-H3)"
     expect(manifest?.summary.unaccountedFor).toBe(1);
     expect(manifest?.completeness).toMatchObject({
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: true,
       reason: "divers_not_back_aboard",
     });

@@ -76,7 +76,31 @@ function needText(t: StaffTranslator, blocker: ReadinessBlocker): string {
         : readinessBlockerText(t, blocker);
     case "nitrox_missing":
       return t("divers.certifications.tripNeeds.nitrox");
-    default:
+    case "requirements_not_configured":
+    case "identity_unconfirmed":
+    case "waiver_not_sent":
+    case "waiver_lapsed":
+    case "waiver_runs_out":
+    case "waiver_pending":
+    case "medical_review":
+    case "medical_not_cleared":
+    case "waiver_seal_failed":
+    case "guardian_signature_missing":
+    case "course_form_unsigned":
+    case "course_form_guardian_missing":
+    case "training_mark_invalid":
+    case "certification_pending":
+    case "certification_self_declared":
+    case "certification_in_training":
+    case "certification_not_yet":
+    case "specialty_pending":
+    case "specialty_import_unconfirmed":
+    case "nitrox_pending":
+    case "nitrox_self_declared":
+    case "under_minimum_age":
+    case "payment_due":
+    case "payment_refunded":
+    case "readiness_unavailable":
       return readinessBlockerText(t, blocker);
   }
 }

@@ -131,8 +131,8 @@ export function MeetingDaysField({
   const ownHours = hours ?? [];
   const setHour = (index: number, edge: "start" | "end", value: string) => {
     const next = laterOffsets.map((_, day) => ownHours[day] ?? null);
-    const current = next[index] ?? { start: firstStart ?? "", end: firstEnd ?? "" };
-    next[index] = { ...current, [edge]: value };
+    const dayHours = next[index] ?? { start: firstStart ?? "", end: firstEnd ?? "" };
+    next[index] = { ...dayHours, [edge]: value };
     setHours(next);
   };
 

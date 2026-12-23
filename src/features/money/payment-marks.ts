@@ -10,7 +10,7 @@ import {
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { bookingPaymentsFor, setBookingPayment } from "@/db/money/payments";
 import { paidOnlyExtras, paidTowardFareCents } from "@/db/money/seat-fare";
 import { asBoolean } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema/index";
@@ -225,7 +225,7 @@ export type PartySplitRead =
   | { kind: "refused" }
   | { kind: "not_found" };
 
-type SeatPayments = Map<string, (BookingPayment & { paidOnlyExtras: boolean }) | null>;
+type SeatPayments = Map<string, BookingPayment & { paidOnlyExtras: boolean }>;
 
 type PartyInput = { shopId: string; tripId: string; leadBookingId: string; amountCents: number };
 
@@ -274,14 +274,17 @@ async function readPartySplit(
       .sort((a, b) => a.personName.localeCompare(b.personName, "en") || a.id.localeCompare(b.id)),
   ];
   const facts = await paymentMarkFactsForTrip(db, input.shopId, input.tripId);
-  const payments: SeatPayments = new Map();
-  for (const seat of inOrder) {
-    const payment = await getBookingPayment(db, input.shopId, seat.id);
-    payments.set(
-      seat.id,
-      payment && { ...payment, paidOnlyExtras: facts.get(seat.id)?.paidOnlyExtras ?? false }, // mutation-ok: every seat read here has facts
-    );
-  }
+  const paid = await bookingPaymentsFor(
+    db,
+    input.shopId,
+    inOrder.map((seat) => seat.id),
+  );
+  const payments: SeatPayments = new Map(
+    [...paid].map(([seatId, payment]) => [
+      seatId,
+      { ...payment, paidOnlyExtras: facts.get(seatId)?.paidOnlyExtras ?? false }, // mutation-ok: every seat read here has facts
+    ]),
+  );
   const split = splitPartyPayment(
     input.amountCents,
     inOrder.map((seat) => {

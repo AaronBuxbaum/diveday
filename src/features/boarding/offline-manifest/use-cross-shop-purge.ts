@@ -1,10 +1,4 @@
-import {
-  type Dispatch,
-  type MutableRefObject,
-  type SetStateAction,
-  useEffect,
-  useRef,
-} from "react";
+import { type Dispatch, type RefObject, type SetStateAction, useEffect, useRef } from "react";
 import {
   listOfflineManifests,
   loadOfflineManifest,
@@ -32,7 +26,7 @@ export function useCrossShopPurge({
   tenantChangeRevision,
 }: {
   tripId: string;
-  tenantSlugRef: MutableRefObject<string | null>;
+  tenantSlugRef: RefObject<string | null>;
   getTenantRound: () => number | null;
   resolveTenant: () => Promise<string | null>;
   dispatchSaved: Dispatch<SavedCopyAction>;

@@ -1,3 +1,4 @@
+import type { GearItemKind } from "@/lib/gear/gear";
 import { gearServiceKeepsUnitBack, groupUnitsForSize } from "@/lib/gear/gear";
 import { sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
 
@@ -11,7 +12,7 @@ import { sizedRentalKindOfGearKind } from "@/lib/gear/rentals";
  * matched the bare number would quietly undo that warning.
  */
 type ProposalNeed = {
-  kind: string;
+  kind: GearItemKind;
   size: string | null;
   sizeIsAStart?: true;
 };

@@ -68,7 +68,7 @@ describe("the roster's unmet-demand panel", () => {
     const demanded: TripRosterContentContext = {
       ...context,
       soldElsewhere: false,
-      guests: { ...context.guests, demand: { unmetSeats: 3, waitlistThreshold: 3 } },
+      guests: { ...context.guests, demand: { unmetSeats: 3 } },
     };
     const headings = everyElement(TripRosterContent({ context: demanded })).filter(
       (element) =>

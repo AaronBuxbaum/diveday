@@ -115,6 +115,17 @@ describe("what a seat owes after its deposit", () => {
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBe(PRICE - 6_000);
   });
 
+  it("is nothing once the seat reads paid, even below the list price", async () => {
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "paid",
+      amountCents: 6_000,
+      currency: "usd",
+    });
+    expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
+  });
+
   it("leaves the balance of a card deposit payable online", async () => {
     await payDeposit();
     expect((await depositBalanceOf(ctx.db, ctx.shop.id, seat))?.deskCollects).toBe(false);

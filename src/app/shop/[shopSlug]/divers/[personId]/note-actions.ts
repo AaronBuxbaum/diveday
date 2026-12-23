@@ -19,10 +19,14 @@ const noteIdForm = z.object({ noteId: text() });
 export const addDiverNoteAction = defineAnswer({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-notes", "notes");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      rawPersonId,
+      "not-authorized-notes",
+      "notes",
+    );
+    const { base, db, staff, personId } = context;
     const note = await addDiverNote(db, {
       shopId: staff.user.shopId,
       personId,
@@ -38,10 +42,14 @@ export const addDiverNoteAction = defineAnswer({
 export const deleteDiverNoteAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-notes", "notes");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      rawPersonId,
+      "not-authorized-notes",
+      "notes",
+    );
+    const { base, db, staff, personId } = context;
     const noteId = readForm(noteIdForm, ctx.form).noteId;
     const deleted = await deleteDiverNote(db, {
       shopId: staff.user.shopId,

@@ -1,4 +1,5 @@
 import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import type { BlockerCategory } from "@/lib/boarding/readiness-blocker-codes";
 import { keysOf } from "@/lib/platform/typed-record";
 
 /**
@@ -101,45 +102,41 @@ export function reasonTone(reasons: readonly FixReason[]): "danger" | "warning" 
   return reasons.length > 0 ? "warning" : "muted";
 }
 
+const ADVISORY_REMEDY: Record<AdvisoryReason, FixRemedy> = {
+  more_holds: "confirm_identity",
+  earlier_refusal: "review_medical",
+  earlier_referral: "review_medical",
+  waiver_unsigned: "send_waiver",
+  payment_unpaid: "take_payment",
+  contact_missing: "add_contact",
+  fit_needed: "fit_gear",
+  drysuit: "fit_gear",
+  help_requested: "arrange_help",
+  re_entry_ask: "open",
+  depth: "open",
+  recency: "open",
+};
+
+const CATEGORY_REMEDY: Record<BlockerCategory, FixRemedy> = {
+  waiver: "send_waiver",
+  certification: "review_cards",
+  payment: "open",
+  setup: "open",
+};
+
+const BLOCKER_REMEDY: Partial<Record<ReadinessBlockerCode, FixRemedy>> = {
+  identity_unconfirmed: "confirm_identity",
+  medical_review: "review_medical",
+  medical_not_cleared: "review_medical",
+  waiver_seal_failed: "review_medical",
+  course_form_unsigned: "course_forms",
+  course_form_guardian_missing: "course_forms",
+  payment_due: "take_payment",
+};
+
 export function remedyFor(reason: FixReason): FixRemedy {
-  switch (reason) {
-    case "identity_unconfirmed":
-    case "more_holds":
-      return "confirm_identity";
-    case "medical_review":
-    case "medical_not_cleared":
-    case "waiver_seal_failed":
-    case "earlier_refusal":
-    case "earlier_referral":
-      return "review_medical";
-    case "course_form_unsigned":
-    case "course_form_guardian_missing":
-      return "course_forms";
-    case "waiver_unsigned":
-      return "send_waiver";
-    case "payment_unpaid":
-    case "payment_due":
-      return "take_payment";
-    case "contact_missing":
-      return "add_contact";
-    case "fit_needed":
-    case "drysuit":
-      return "fit_gear";
-    case "help_requested":
-      return "arrange_help";
-    case "re_entry_ask":
-    case "depth":
-    case "recency":
-      return "open";
-  }
-  switch (READINESS_BLOCKERS[reason].category) {
-    case "waiver":
-      return "send_waiver";
-    case "certification":
-      return "review_cards";
-    default:
-      return "open";
-  }
+  if (!isBlockerReason(reason)) return ADVISORY_REMEDY[reason];
+  return BLOCKER_REMEDY[reason] ?? CATEGORY_REMEDY[READINESS_BLOCKERS[reason].category];
 }
 
 /**

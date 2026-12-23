@@ -2,8 +2,10 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import {
   capRefundsToSeats,
+  checkoutChargedCents,
   countRefundToSeat,
   heldForSeatByCheckout,
+  seatShare,
   shareNotReturnedToSeat,
 } from "@/db/money/checkout-shares";
 import { checkoutContextFor } from "@/db/money/checkouts.test-support";
@@ -11,7 +13,11 @@ import {
   payPartyDeposit,
   SEAT_DEPOSIT_CENTS,
 } from "@/db/money/refunds/shared-deposit.test-support";
-import { checkoutsOfEitherPurpose } from "@/db/schema";
+import {
+  checkoutBookingsOfEitherPurpose,
+  checkoutsOfEitherPurpose,
+  fareCheckouts,
+} from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { DEPOSIT_CENTS, seatPaidByTwoCheckouts } from "@/test/seat-paid-by-two-checkouts";
 
@@ -44,6 +50,20 @@ it("holds a checkout's money only for the seat and the shop it was paid for", as
       checkoutId: deposit,
     }),
   ).toBe(0);
+});
+
+it("reads a seat's share of a charge in SQL as a whole number of cents", async () => {
+  const two = await seatPaidByTwoCheckouts(ctx.db, ctx.shop.id);
+  await two.pay("deposit");
+  const rows = await ctx.db
+    .select({ cents: seatShare(checkoutChargedCents) })
+    .from(fareCheckouts)
+    .innerJoin(
+      checkoutBookingsOfEitherPurpose,
+      eq(checkoutBookingsOfEitherPurpose.checkoutId, fareCheckouts.id),
+    )
+    .where(eq(fareCheckouts.id, two.checkoutIds.deposit));
+  expect(rows).toEqual([{ cents: DEPOSIT_CENTS }]);
 });
 
 it("keeps a seat's returned share apart from what the shared checkout still holds", async () => {

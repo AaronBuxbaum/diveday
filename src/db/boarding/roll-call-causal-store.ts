@@ -98,6 +98,10 @@ function projectCausalEvents(
   return projected;
 }
 
+function latestMark(marks: readonly CausalEvent[]): CausalEvent | undefined {
+  return marks.toSorted((a, b) => b.seq - a.seq)[0];
+}
+
 /** Keep only eligible rows, replacing each day's latest row with the effective fold. */
 function effectiveCausalRows<T extends { event: CausalEvent; day: number }>(
   rows: readonly T[],
@@ -212,7 +216,7 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
   rows: readonly T[],
 ) {
   if (rows.length === 0) return [];
-  const trips = [...new Set(rows.map(({ event }) => event.tripId))];
+  const tripIds = [...new Set(rows.map(({ event }) => event.tripId))];
   const shops = [...new Set(rows.map(({ event }) => event.shopId))];
   const seats = [
     ...new Set(rows.flatMap(({ event }) => (event.bookingId ? [event.bookingId] : []))),
@@ -229,7 +233,7 @@ async function offlineSourcesForRows<T extends { event: CausalEvent; day: number
     .from(rollCallEventsBothSubjects)
     .where(
       and(
-        inArray(rollCallEventsBothSubjects.tripId, trips),
+        inArray(rollCallEventsBothSubjects.tripId, tripIds),
         inArray(rollCallEventsBothSubjects.shopId, shops),
         eq(rollCallEventsBothSubjects.source, "offline"),
         or(
@@ -375,7 +379,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
     )
       continue;
     const key = recountKey(event, day);
-    const current = event.bookingId ? byId.get(event.bookingId) : undefined;
+    const currentMark = event.bookingId ? byId.get(event.bookingId) : undefined;
     const crew = event.crewPersonId
       ? crewById.get(`${event.tripId}:${event.crewPersonId}`)
       : undefined;
@@ -405,21 +409,18 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
             laterDay: true,
           });
     const resolved = keys.some((candidate) => {
-      const live = (liveByKey.get(candidate.key) ?? []).reduce<CausalEvent | undefined>(
-        (latest, candidate) => (!latest || latest.seq < candidate.seq ? candidate : latest),
-        undefined,
-      );
+      const live = latestMark(liveByKey.get(candidate.key) ?? []);
       return (
         live !== undefined &&
         live.seq > event.seq &&
         (live.statementStatus ?? live.status) !== "cleared" &&
         (!candidate.laterDay || (live.statementStatus ?? live.status) === "boarded") &&
         (candidate.key === key || live.captureContext?.liveRecountVerified === true) &&
-        ((current !== undefined &&
-          current.shopId === event.shopId &&
-          current.tripId === event.tripId &&
-          live.offlineMeetingGeneration === current.meeting &&
-          live.offlineAssignmentGeneration === current.assignment) ||
+        ((currentMark !== undefined &&
+          currentMark.shopId === event.shopId &&
+          currentMark.tripId === event.tripId &&
+          live.offlineMeetingGeneration === currentMark.meeting &&
+          live.offlineAssignmentGeneration === currentMark.assignment) ||
           (crew !== undefined &&
             crew.shopId === event.shopId &&
             live.offlineMeetingGeneration === crew.meeting &&
@@ -431,10 +432,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
   // A current, witnessed physical count can answer the present checkpoint without
   // assigning an unknown historical observation to a made-up day.
   for (const [key, events] of liveByKey) {
-    const live = events.reduce<CausalEvent | undefined>(
-      (latest, candidate) => (!latest || latest.seq < candidate.seq ? candidate : latest),
-      undefined,
-    );
+    const live = latestMark(events);
     if (
       !live ||
       live.meetingDay === null ||
@@ -668,7 +666,7 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
               reconcilesEvidence: event.reconcilesEvidence,
               retracts: event.retractsEventId
                 ? canonicalRollCallEvidenceId(
-                    rows.find((row) => row.event.id === event.retractsEventId)?.event ?? {
+                    rows.find((hit) => hit.event.id === event.retractsEventId)?.event ?? {
                       id: event.retractsEventId,
                     },
                   )
@@ -686,7 +684,7 @@ export async function manifestRollCallReads(db: DbExecutor, shopId: string, trip
     );
     const validated = new Map(
       scopedCausalEvidence(
-        scoped.map((row) => row.event),
+        scoped.map((scopedRow) => scopedRow.event),
         e.checkpoint,
         windows.length > 1 ? -1 : 0,
       ).map((node) => [node.id, node]),

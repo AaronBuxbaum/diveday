@@ -104,7 +104,8 @@ export function addRefusalLanding(refusal: Exclude<TripDetailsResult, { ok: true
       return { builder: "end-before-start", outcome: "end_before_start" };
     case "days_out_of_order":
       return { builder: "days-out-of-order", outcome: "invalid" };
-    default:
+    case "invalid":
+    case "price_required_by_gate":
       return null;
   }
 }

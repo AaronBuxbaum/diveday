@@ -16,8 +16,6 @@ import { type DiveMode, type DockDayRhythm, dockDayOffsets } from "./diver-plann
 export type TidePrediction = {
   at: Date;
   kind: "high" | "low";
-  /** Height above MLLW, metres — carried for the record, not compared. */
-  heightMeters: number;
 };
 
 /**

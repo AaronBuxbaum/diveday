@@ -41,6 +41,12 @@
       },
       "a11y": {
         "useButtonType": "error"
+      },
+      "nursery": {
+        "useExhaustiveSwitchCases": {
+          "level": "error",
+          "options": { "requireExplicitCase": true }
+        }
       }
     },
     "domains": {
@@ -51,6 +57,32 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*.test-support.*",
+        "!**/*-test-fixtures.*",
+        "!**/*.spec.ts",
+        "!**/*.stories.tsx",
+        "!src/test/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noParameterAssign": "error",
+            "useDefaultParameterLast": "error"
+          },
+          "suspicious": {
+            "noEvolvingTypes": "error",
+            "noShadow": "error",
+            "useErrorMessage": "error"
+          }
+        }
+      }
+    },
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx"],
       "linter": {
@@ -213,6 +245,17 @@
     {
       "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
       "plugins": ["./scripts/lint-rules/redirectInTry.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/test/**",
+        "!src/db/seed/**"
+      ],
+      "plugins": ["./scripts/lint-rules/queryInLoop.grit"]
     },
     {
       "includes": ["src/i18n/locales/**/*.json"],

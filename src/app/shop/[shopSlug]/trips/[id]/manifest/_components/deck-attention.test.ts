@@ -20,7 +20,6 @@ function accountedManifest(overrides: Partial<TripManifest> = {}): TripManifest 
     completeness: {
       ...base.completeness,
       complete: true,
-      diversAccountedFor: true,
       crewAccountedFor: true,
       reason: null,
       crewReason: null,

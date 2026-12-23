@@ -205,12 +205,9 @@ export function AddPanel({
     tideAnchor,
     patternAnchor,
     pattern,
-    patternApplied,
     markPatternEdited,
-    lensId,
-    setLensId,
     crew,
-    setCrew,
+    removeCrew,
     startBlank,
     crewNames,
   } = useAddPanel({
@@ -224,7 +221,6 @@ export function AddPanel({
     initialSite,
     requestPlan,
     startExpanded,
-    defaultLensId: price.defaults?.lensId,
   });
   const onCourse = initialCourse !== null && courseId === initialCourse.id;
   const coursePriceLabel = selectedCoursePriceLabel(courseId, options?.courses, initialCourse);
@@ -242,11 +238,7 @@ export function AddPanel({
       {returnWeek ? <input type="hidden" name="boardWeek" value={returnWeek} /> : null}
       {carryFrom ? <input type="hidden" name="carryFrom" value={carryFrom} /> : null}
       <span ref={patternAnchor} className="contents" />
-      <PatternNote
-        pattern={patternApplied ? pattern : null}
-        weekdayNames={more.weekdayNames}
-        startBlank={startBlank}
-      />
+      <PatternNote pattern={pattern} weekdayNames={more.weekdayNames} startBlank={startBlank} />
       {/* Nothing you typed is lost (ADR 20260906-before-you-ask, decision 3):
           the desk's half-filled panel picks up here, and the line says so. */}
       <FormDraft
@@ -290,8 +282,7 @@ export function AddPanel({
         selectedBoatId={selectedBoatId}
         setSelectedBoatId={setSelectedBoatId}
         setCapacity={setCapacity}
-        lensId={lensId}
-        setLensId={setLensId}
+        defaultLensId={price.defaults?.lensId}
       />
       <FieldGrid columns={2} className="gap-y-4">
         <CapacityField
@@ -392,8 +383,8 @@ export function AddPanel({
         />
       )}
       <RepeatGroup more={more} startDate={startDate} expanded={expanded} />
-      <PatternCrew crew={crew} setCrew={setCrew} crewNames={crewNames} />
-      {pattern?.alsoUsual && patternApplied ? (
+      <PatternCrew crew={crew} removeCrew={removeCrew} crewNames={crewNames} />
+      {pattern?.alsoUsual ? (
         <ChoiceRow
           type="checkbox"
           name="alsoUsualStart"

@@ -26,9 +26,9 @@ describe("parseTidePredictions", () => {
     const parsed = parseTidePredictions({
       predictions: [NOAA_PAYLOAD.predictions[1], NOAA_PAYLOAD.predictions[0]],
     });
-    expect(parsed?.map((turn) => [turn.at.toISOString(), turn.kind, turn.heightMeters])).toEqual([
-      ["2026-07-21T00:52:00.000Z", "low", 0.133],
-      ["2026-07-21T06:45:00.000Z", "high", 0.697],
+    expect(parsed?.map((turn) => [turn.at.toISOString(), turn.kind])).toEqual([
+      ["2026-07-21T00:52:00.000Z", "low"],
+      ["2026-07-21T06:45:00.000Z", "high"],
     ]);
   });
 

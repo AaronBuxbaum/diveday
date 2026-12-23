@@ -258,7 +258,7 @@ export function DayStation({
 
       {/* **Home said with people unaccounted for**: the tap is never refused, so the card
           says so in the manifest strip's words rather than look as settled as a counted boat. */}
-      {home && stage?.notCounted ? (
+      {home && stage.notCounted ? (
         <p className="mt-3 text-sm font-medium text-warning">
           {t("manifest.stage.homeNotCounted", { count: stage.notCounted })}
         </p>

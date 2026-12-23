@@ -255,7 +255,7 @@ export async function OrdersIndexPageBody({
         shopId={shop.id}
         filter={orderFilter}
         seats={seatsFilter}
-        hrefFor={(seats) => hrefWith({ seats })}
+        hrefFor={(seatFilter) => hrefWith({ seats: seatFilter })}
         t={t}
       />
 

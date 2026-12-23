@@ -212,8 +212,8 @@ describe("every handle a notification carries is reachable by the erasure sweep"
     expect(
       sample,
       `${kind} declares ${extra.join(", ")} beside \`to\`, so the person it is *about* is not the ` +
-        "person it is addressed to. Add a case to `notificationSubjectEmail` or " +
-        "`notificationSubjectPhone` (kinds.ts) so legal erasure can reach a queued row for them, " +
+        "person it is addressed to. Set `subjectEmail` or " +
+        "`subjectPhone` in `notificationKindPolicy` (kind-policy.ts) so legal erasure can reach a queued row for them, " +
         "and a sample here.",
     ).toBeDefined();
     if (!sample) return;

@@ -66,7 +66,7 @@ describe("readDockBoard", () => {
       expect(person.name).toMatch(/^\S+( \S\.)?$/);
       expect(["ready", "see_desk"]).toContain(person.mark);
     }
-    expect((departure?.ready ?? 0) + (departure?.seeDesk ?? 0)).toBe(3);
+    expect(departure?.people).toHaveLength(3);
   });
 
   it("leaves off a seat that did not come, and names nobody once a departure is cancelled", async () => {

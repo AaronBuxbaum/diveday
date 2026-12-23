@@ -93,41 +93,43 @@ function literalKeys(type: MaybeNode): string[] {
 /** The fields of a type, or null when it is not an object type. */
 function fieldsOf(type: MaybeNode, lookup: TypeLookup, depth = 0): Slot[] | null {
   if (!type || depth > 8) return null;
-  switch (type.type) {
-    case "TSParenthesizedType":
-      return fieldsOf(type.typeAnnotation, lookup, depth + 1);
-    case "TSTypeLiteral":
-      return membersToSlots(type.members, lookup);
-    case "TSInterfaceBody":
-      return membersToSlots(type.body, lookup);
-    case "TSIntersectionType":
-      return type.types.flatMap((part) => fieldsOf(part, lookup, depth + 1) ?? unseen);
-    case "TSUnionType": {
-      const branches = type.types.map((part) => fieldsOf(part, lookup, depth + 1));
-      const objects = branches.filter((slots): slots is Slot[] => slots !== null);
-      if (objects.length === 0) return null;
-      return objects.find(isSeen) ?? objects[0] ?? null;
-    }
-    case "TSTypeReference":
-      return referencedFields(
-        keyName(type.typeName),
-        type.typeArguments?.params ?? [],
-        lookup,
-        depth,
-      );
-    case "TSInterfaceDeclaration": {
-      const own = fieldsOf(type.body, lookup, depth + 1) ?? unseen;
-      const inherited = type.extends.flatMap(
-        (heritage) =>
-          referencedFields(keyName(heritage.expression), [], lookup, depth + 1) ?? unseen,
-      );
-      return [...inherited, ...own];
-    }
-    case "TSTypeAliasDeclaration":
-      return fieldsOf(type.typeAnnotation, lookup, depth + 1);
-    default:
-      return null;
+  if (type.type === "TSParenthesizedType") {
+    return fieldsOf(type.typeAnnotation, lookup, depth + 1);
   }
+  if (type.type === "TSTypeLiteral") {
+    return membersToSlots(type.members, lookup);
+  }
+  if (type.type === "TSInterfaceBody") {
+    return membersToSlots(type.body, lookup);
+  }
+  if (type.type === "TSIntersectionType") {
+    return type.types.flatMap((part) => fieldsOf(part, lookup, depth + 1) ?? unseen);
+  }
+  if (type.type === "TSUnionType") {
+    const branches = type.types.map((part) => fieldsOf(part, lookup, depth + 1));
+    const objects = branches.filter((slots): slots is Slot[] => slots !== null);
+    if (objects.length === 0) return null;
+    return objects.find(isSeen) ?? objects[0] ?? null;
+  }
+  if (type.type === "TSTypeReference") {
+    return referencedFields(
+      keyName(type.typeName),
+      type.typeArguments?.params ?? [],
+      lookup,
+      depth,
+    );
+  }
+  if (type.type === "TSInterfaceDeclaration") {
+    const own = fieldsOf(type.body, lookup, depth + 1) ?? unseen;
+    const inherited = type.extends.flatMap(
+      (heritage) => referencedFields(keyName(heritage.expression), [], lookup, depth + 1) ?? unseen,
+    );
+    return [...inherited, ...own];
+  }
+  if (type.type === "TSTypeAliasDeclaration") {
+    return fieldsOf(type.typeAnnotation, lookup, depth + 1);
+  }
+  return null;
 }
 
 function referencedFields(
@@ -186,28 +188,29 @@ function slot(name: string, optional: boolean, type: MaybeNode, lookup: TypeLook
 
 function firstListed(value: MaybeNode, lookup: TypeLookup, depth: number): TypedFill | undefined {
   if (!value || depth > 8) return undefined;
-  switch (value.type) {
-    case "TSAsExpression":
-    case "TSSatisfiesExpression":
-    case "ParenthesizedExpression":
-      return firstListed(value.expression, lookup, depth + 1);
-    case "ArrayExpression": {
-      const first = value.elements[0];
-      return first?.type === "Literal" && typeof first.value === "string"
-        ? { value: first.value }
-        : undefined;
-    }
-    case "CallExpression":
-      return keyName(value.callee) === "pgEnum"
-        ? firstListed(value.arguments[1], lookup, depth + 1)
-        : undefined;
-    case "Identifier": {
-      const listed = lookup(`${VALUE}${value.name}`);
-      return firstListed(listed, inScope(listed, lookup), depth + 1);
-    }
-    default:
-      return undefined;
+  if (
+    value.type === "TSAsExpression" ||
+    value.type === "TSSatisfiesExpression" ||
+    value.type === "ParenthesizedExpression"
+  ) {
+    return firstListed(value.expression, lookup, depth + 1);
   }
+  if (value.type === "ArrayExpression") {
+    const first = value.elements[0];
+    return first?.type === "Literal" && typeof first.value === "string"
+      ? { value: first.value }
+      : undefined;
+  }
+  if (value.type === "CallExpression") {
+    return keyName(value.callee) === "pgEnum"
+      ? firstListed(value.arguments[1], lookup, depth + 1)
+      : undefined;
+  }
+  if (value.type === "Identifier") {
+    const listed = lookup(`${VALUE}${value.name}`);
+    return firstListed(listed, inScope(listed, lookup), depth + 1);
+  }
+  return undefined;
 }
 
 function listedIn(query: MaybeNode, lookup: TypeLookup, depth: number): TypedFill | undefined {
@@ -223,43 +226,45 @@ function listedIn(query: MaybeNode, lookup: TypeLookup, depth: number): TypedFil
 
 function typedFill(type: MaybeNode, lookup: TypeLookup, depth = 0): TypedFill | undefined {
   if (!type || depth > 8) return undefined;
-  switch (type.type) {
-    case "TSParenthesizedType":
-      return typedFill(type.typeAnnotation, lookup, depth + 1);
-    case "TSLiteralType": {
-      const literal = literalValue(type.literal);
-      return typeof literal === "string" ||
-        typeof literal === "number" ||
-        typeof literal === "boolean"
-        ? { value: literal }
-        : undefined;
-    }
-    case "TSBooleanKeyword":
-      return { value: false };
-    case "TSNumberKeyword":
-      return { value: FILLED_NUMBER };
-    case "TSUnionType":
-      return type.types
-        .map((member) => typedFill(member, lookup, depth + 1))
-        .find((fill) => fill !== undefined);
-    case "TSIndexedAccessType": {
-      return type.indexType.type === "TSNumberKeyword"
-        ? listedIn(unparenthesized(type.objectType), lookup, depth)
-        : undefined;
-    }
-    case "TSTypeReference": {
-      const name = keyName(type.typeName);
-      if (name === "Date") return { like: "now" };
-      const declared = name ? lookup(name) : undefined;
-      return declared?.type === "TSTypeAliasDeclaration"
-        ? typedFill(declared.typeAnnotation, inScope(declared, lookup), depth + 1)
-        : undefined;
-    }
-    case "TSTypeAliasDeclaration":
-      return typedFill(type.typeAnnotation, lookup, depth + 1);
-    default:
-      return undefined;
+  if (type.type === "TSParenthesizedType") {
+    return typedFill(type.typeAnnotation, lookup, depth + 1);
   }
+  if (type.type === "TSLiteralType") {
+    const literal = literalValue(type.literal);
+    return typeof literal === "string" ||
+      typeof literal === "number" ||
+      typeof literal === "boolean"
+      ? { value: literal }
+      : undefined;
+  }
+  if (type.type === "TSBooleanKeyword") {
+    return { value: false };
+  }
+  if (type.type === "TSNumberKeyword") {
+    return { value: FILLED_NUMBER };
+  }
+  if (type.type === "TSUnionType") {
+    return type.types
+      .map((member) => typedFill(member, lookup, depth + 1))
+      .find((fill) => fill !== undefined);
+  }
+  if (type.type === "TSIndexedAccessType") {
+    return type.indexType.type === "TSNumberKeyword"
+      ? listedIn(unparenthesized(type.objectType), lookup, depth)
+      : undefined;
+  }
+  if (type.type === "TSTypeReference") {
+    const name = keyName(type.typeName);
+    if (name === "Date") return { like: "now" };
+    const declared = name ? lookup(name) : undefined;
+    return declared?.type === "TSTypeAliasDeclaration"
+      ? typedFill(declared.typeAnnotation, inScope(declared, lookup), depth + 1)
+      : undefined;
+  }
+  if (type.type === "TSTypeAliasDeclaration") {
+    return typedFill(type.typeAnnotation, lookup, depth + 1);
+  }
+  return undefined;
 }
 
 function unparenthesized(type: TSType): TSType {

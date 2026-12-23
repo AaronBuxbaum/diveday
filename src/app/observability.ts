@@ -58,29 +58,29 @@ const CREDENTIAL_HEADERS = new Set(["cookie", "authorization", "stripe-signature
  * taken out, and the body, cookies, environment and credential headers deleted outright, the second
  * layer behind `SENTRY_DATA_COLLECTION` for anything an integration attaches regardless.
  */
-export function redactEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+export function redactEvent(raw: Sentry.ErrorEvent): Sentry.ErrorEvent {
   // Native Sentry rules scrub messages, but verified stack filenames bypass them.
-  if (event.exception?.values) {
-    event = {
-      ...event,
-      exception: {
-        ...event.exception,
-        values: event.exception.values.map((error) => ({
-          ...error,
-          ...(error.stacktrace && {
-            stacktrace: {
-              ...error.stacktrace,
-              frames: error.stacktrace.frames?.map((frame) => ({
-                ...frame,
-                ...(frame.filename && { filename: redactCapabilityUrl(frame.filename) }),
-                ...(frame.abs_path && { abs_path: redactCapabilityUrl(frame.abs_path) }),
-              })),
-            },
-          }),
-        })),
-      },
-    };
-  }
+  const event = raw.exception?.values
+    ? {
+        ...raw,
+        exception: {
+          ...raw.exception,
+          values: raw.exception.values.map((error) => ({
+            ...error,
+            ...(error.stacktrace && {
+              stacktrace: {
+                ...error.stacktrace,
+                frames: error.stacktrace.frames?.map((frame) => ({
+                  ...frame,
+                  ...(frame.filename && { filename: redactCapabilityUrl(frame.filename) }),
+                  ...(frame.abs_path && { abs_path: redactCapabilityUrl(frame.abs_path) }),
+                })),
+              },
+            }),
+          })),
+        },
+      }
+    : raw;
   const request = event.request;
   if (!request) return event;
   if (request.url) {

@@ -61,11 +61,13 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
         const days = meetings.filter((day) => day.tripId === row.tripId);
         return days.length ? days : [row];
       });
-    const shifts = windows.map(({ startsAt, endsAt }) => ({
+    const paddedShifts = windows.map(({ startsAt, endsAt }) => ({
       startsAt: new Date(startsAt.getTime() - 30 * 60_000),
       endsAt: new Date(endsAt.getTime() + 30 * 60_000),
     }));
-    const busyDays = new Set(shifts.flatMap((shift) => touchedDays(shift, DEMO_SHOP_TIMEZONE)));
+    const busyDays = new Set(
+      paddedShifts.flatMap((shift) => touchedDays(shift, DEMO_SHOP_TIMEZONE)),
+    );
     // A fortnight of ordinary shop work, with staggered rest days. A sailing
     // takes precedence in this fictional rota; never manufacture an absence
     // over a boat that another scenario has assigned to this person.
@@ -83,12 +85,12 @@ export async function seedStaffRoster(db: DbExecutor, shopId: string): Promise<v
           createdByPersonId: person.id,
         });
       } else {
-        shifts.push({ startsAt: at(offset, 8), endsAt: at(offset, 16) });
+        paddedShifts.push({ startsAt: at(offset, 8), endsAt: at(offset, 16) });
       }
     }
-    shifts.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-    const merged: typeof shifts = [];
-    for (const shift of shifts) {
+    paddedShifts.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+    const merged: typeof paddedShifts = [];
+    for (const shift of paddedShifts) {
       const previous = merged.at(-1);
       if (previous && previous.endsAt >= shift.startsAt) {
         if (shift.endsAt > previous.endsAt) previous.endsAt = shift.endsAt;

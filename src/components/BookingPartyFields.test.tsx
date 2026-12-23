@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SMS_CONSENT_ONCE_FILLED } from "@/components/SmsConsentNote";
 import { SEGMENT_CORNER, segmentedTrackClass } from "@/components/ui/segmented";
@@ -499,6 +500,37 @@ describe("the age beside Under 18 (issue #4897)", () => {
     typeAge("8");
     expect(screen.getByText(/The shop will be in touch/)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /^age/i })).toBeValid();
+  });
+
+  it("keeps a kind of seat chosen before the page was ready", async () => {
+    const onTypesChange = vi.fn();
+    const form = (
+      <DiverIntlProvider
+        locale="en-US"
+        timeZone="America/New_York"
+        namespaces={["party", "participants"]}
+      >
+        <BookingPartyFields
+          maxPartySize={1}
+          onTypesChange={onTypesChange}
+          participantChoices={[
+            { type: "diver", label: "Diving" },
+            { type: "snorkeler", label: "Snorkeling" },
+          ]}
+        />
+      </DiverIntlProvider>
+    );
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(form);
+    const joiningAs = () => screen.getByRole("combobox", { name: /joining as/i });
+    fireEvent.change(joiningAs(), { target: { value: "snorkeler" } });
+    const root = await act(async () => hydrateRoot(container, form));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Pat" } });
+    expect(joiningAs()).toHaveValue("snorkeler");
+    expect(onTypesChange).toHaveBeenLastCalledWith(["snorkeler"]);
+    await act(async () => root.unmount());
+    container.remove();
   });
 
   describe("by kind of seat", () => {

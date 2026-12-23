@@ -8,11 +8,11 @@ import { isFormDraftKind } from "@/lib/platform/form-drafts";
 
 type DraftOrigin = Pick<DiveDaySession["user"], "shopId" | "personId" | "sessionId">;
 
-function sameOrigin(origin: DraftOrigin, session: DiveDaySession): boolean {
+function sameOrigin(draftOrigin: DraftOrigin, session: DiveDaySession): boolean {
   return (
-    origin.shopId === session.user.shopId &&
-    origin.personId === session.user.personId &&
-    origin.sessionId === session.user.sessionId
+    draftOrigin.shopId === session.user.shopId &&
+    draftOrigin.personId === session.user.personId &&
+    draftOrigin.sessionId === session.user.sessionId
   );
 }
 

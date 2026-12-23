@@ -39,7 +39,11 @@ export function owedAfterCancelReasonOf(
       return "refund_failed";
     case "no_policy":
       return "no_policy";
-    default:
+    case "credit_returned":
+    case "forfeit":
+    case "in_progress":
+    case "refunded":
+    case "unpaid":
       return null;
   }
 }

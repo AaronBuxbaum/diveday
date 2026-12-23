@@ -297,7 +297,6 @@ export function rollCallCompleteness(input: {
           : crewReason;
   return {
     complete: diversAccountedFor && crewAccountedFor,
-    diversAccountedFor,
     crewAccountedFor,
     reason,
     crewReason,
