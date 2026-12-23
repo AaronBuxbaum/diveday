@@ -21,7 +21,8 @@
  *   show. The words live in the message bundles; this file owns the lists.
  */
 
-import { isOneOf } from "@/lib/platform/is-one-of";
+import { isOneOf } from "../platform/is-one-of.ts";
+import { keysOf } from "../platform/typed-record.ts";
 
 export const BRAND_DISPLAY_FONTS = {
   bricolage_grotesque: {
@@ -58,9 +59,8 @@ export const BRAND_DISPLAY_FONTS = {
 
 export type BrandDisplayFontCode = keyof typeof BRAND_DISPLAY_FONTS;
 
-export const BRAND_DISPLAY_FONT_CODES = Object.keys(
-  BRAND_DISPLAY_FONTS,
-) as readonly BrandDisplayFontCode[];
+export const BRAND_DISPLAY_FONT_CODES: readonly BrandDisplayFontCode[] =
+  keysOf(BRAND_DISPLAY_FONTS);
 
 export function isBrandDisplayFontCode(value: unknown): value is BrandDisplayFontCode {
   return typeof value === "string" && value in BRAND_DISPLAY_FONTS;

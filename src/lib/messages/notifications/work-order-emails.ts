@@ -4,7 +4,7 @@ import type { DiverLocale } from "@/i18n/settings";
 import type { GearServiceKind } from "@/lib/gear/gear";
 import { shortenForText } from "@/lib/gear/work-order-follow-up";
 import { escapeHtml } from "@/lib/platform/html";
-import { type CalendarDate, formatCalendarDate } from "@/lib/time/calendar-date";
+import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { cachedListFormat } from "@/lib/time/intl-cache";
 import type { NotificationEmail } from "./email";
 import { notificationGreeting } from "./greeting";
@@ -109,7 +109,7 @@ export function gearServiceDueEmail(input: GearServiceDueEmailInput): Notificati
   const greeting = notificationGreeting(t, input.diverName);
   // A calendar date with no instant in it: formatted through UTC so the day
   // never shifts (`formatCalendarDate`).
-  const date = formatCalendarDate(input.dueOn as CalendarDate, input.locale);
+  const date = formatCalendarDate(input.dueOn, input.locale);
   const piece = customerGearPieceText(t, input.piece);
   const due = customerGearDueText(t, { clock: input.clock, piece, date });
   const dueHtml = customerGearDueText(t, {
@@ -139,7 +139,7 @@ export function gearServiceDueText(
   const due = customerGearDueText(t, {
     clock: input.clock,
     piece: customerGearPieceText(t, input.piece),
-    date: formatCalendarDate(input.dueOn as CalendarDate, locale),
+    date: formatCalendarDate(input.dueOn, locale),
   });
   return `${input.shopName}: ${due} ${t("notifications.gearServiceDue.dropBySms")}`;
 }

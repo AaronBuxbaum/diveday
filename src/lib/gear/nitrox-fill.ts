@@ -13,5 +13,5 @@ export type NitroxFillMethod = (typeof NITROX_FILL_METHODS)[number];
 
 /** Narrows an untrusted form value to a fill method, or null. */
 export function parseNitroxFillMethod(value: unknown): NitroxFillMethod | null {
-  return isOneOf(NITROX_FILL_METHODS, value) ? (value as NitroxFillMethod) : null;
+  return isOneOf(NITROX_FILL_METHODS, value) ? value : null;
 }

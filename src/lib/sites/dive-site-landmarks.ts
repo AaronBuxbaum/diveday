@@ -19,6 +19,7 @@
 import { isManagedStorageUrl } from "@/lib/platform/blob-host";
 import { isOneOf } from "@/lib/platform/is-one-of";
 import { safeJson } from "@/lib/platform/safe-json";
+import { isRecord } from "@/lib/platform/unknown-value";
 
 /**
  * The categorical "type" of a named landmark — a code, not a rendered word.
@@ -111,13 +112,8 @@ export function parseDiveSiteLandmarks(raw: unknown): DiveSiteLandmark[] {
       if (name) landmarks.push({ name, kind: "pointOfInterest", note: "" });
       continue;
     }
-    if (typeof entry !== "object" || entry === null) continue;
-    const { name, kind, note, photoUrl } = entry as {
-      name?: unknown;
-      kind?: unknown;
-      note?: unknown;
-      photoUrl?: unknown;
-    };
+    if (!isRecord(entry)) continue;
+    const { name, kind, note, photoUrl } = entry;
     if (typeof name !== "string") continue;
     const trimmed = name.trim().slice(0, MAX_LANDMARK_NAME);
     if (!trimmed) continue;

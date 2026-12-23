@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { StructuredCall } from "@/lib/ai/claude/structured";
 import type { CallTranscript } from "@/lib/ai/claude/transcript";
 import { isOneOf } from "@/lib/platform/is-one-of";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { numbersCameFrom, sameNumberWords } from "./facts";
 
 /**
@@ -224,10 +225,10 @@ export const HEALTH_ANSWER_NOT_KEPT = "[answer not kept: health question]";
  */
 export function keepUnlessHealth(transcript: CallTranscript): CallTranscript {
   const answer = transcript.answer;
-  let parsed: { medical?: unknown; reply?: unknown } | null = null;
+  let parsed: Record<string, unknown> | null = null;
   try {
     const json: unknown = answer ? JSON.parse(answer) : null;
-    if (json && typeof json === "object") parsed = json as { medical?: unknown; reply?: unknown };
+    if (isRecord(json)) parsed = json;
   } catch {
     parsed = null;
   }

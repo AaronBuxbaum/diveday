@@ -1,5 +1,6 @@
 import type { TripRequirement } from "@/db/schema";
 import { isDiver, type ParticipantType } from "@/lib/bookings/participant-types";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { NO_REQUIREMENT, requirementDemandsNothing } from "@/lib/waivers/requirement";
 import {
   type BlockerCategory,
@@ -170,10 +171,8 @@ export const REMINDER_ACTION_CODES = [
 
 export type ReminderActionCode = (typeof REMINDER_ACTION_CODES)[number];
 
-const REMINDER_ACTIONABLE_CODES: ReadonlySet<ReminderActionCode> = new Set(REMINDER_ACTION_CODES);
-
 function isReminderActionCode(code: ReadinessBlockerCode): code is ReminderActionCode {
-  return REMINDER_ACTIONABLE_CODES.has(code as ReminderActionCode);
+  return isOneOf(REMINDER_ACTION_CODES, code);
 }
 
 const NAMES_THE_WAIVER: ReadonlySet<ReadinessBlockerCode> = new Set([

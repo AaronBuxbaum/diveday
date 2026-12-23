@@ -191,7 +191,7 @@ function excludeQualifiedReturns(
           item.meetingDay < meetingDay &&
           eligible.has(item.id),
       )
-      .map((item) => item.meetingDay as number),
+      .flatMap((item) => (item.meetingDay === undefined ? [] : [item.meetingDay])),
   );
   if (missingDays.size === 0) return;
   const checkpoints = new Set<Checkpoint>();

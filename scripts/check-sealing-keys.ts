@@ -21,6 +21,7 @@
  * two ways back). Reasoning and the rotation steps: docs/engineering/infrastructure-runbook.md, "Rotating
  * the secret-sealing key".
  */
+
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { storedSealings } from "@/db/accounts/account-security";
@@ -33,6 +34,7 @@ import {
   SECRET_KEY_VARIABLE,
   secretKeyFromEnvironment,
 } from "@/lib/platform/secret-box";
+import { fieldOf } from "../src/lib/platform/unknown-value.ts";
 
 import { sealedSamplesFailureText, sealingKeysFailureText } from "./sealing-keys-message.mjs";
 
@@ -57,7 +59,7 @@ async function main(): Promise<number> {
   pool.on("error", (error) => {
     console.error(`${NAME}: pool ${redacted(error)}.`);
   });
-  const db = drizzle({ client: pool }) as unknown as AppDb;
+  const db: AppDb = drizzle({ client: pool });
   try {
     const result = keyringOpensStored(key.key, await storedSealings(db));
     const samples = keyringOpensSamples(key.key, await sealedSecretSamples(db));
@@ -78,9 +80,8 @@ async function main(): Promise<number> {
 /** The name and code only: a pg error message can quote a row. */
 function redacted(error: unknown): string {
   // drizzle wraps the driver's error, so its SQLSTATE is on the cause.
-  const failure = error as { code?: unknown; cause?: { code?: unknown } } | undefined;
-  const code = failure?.code ?? failure?.cause?.code;
-  return `${(error as Error | undefined)?.name ?? "an error"}${typeof code === "string" ? ` (${code})` : ""}`;
+  const code = fieldOf(error, "code") ?? fieldOf(fieldOf(error, "cause"), "code");
+  return `${error instanceof Error ? error.name : "an error"}${typeof code === "string" ? ` (${code})` : ""}`;
 }
 
 function fail(error: unknown): never {

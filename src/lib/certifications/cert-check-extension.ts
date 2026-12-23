@@ -155,10 +155,9 @@ const AGENCY_KEY = /^[a-z]{2,10}$/;
 export function parseExtensionHello(data: Record<string, unknown>): ExtensionHello | null {
   if (data.ok !== true || typeof data.version !== "string") return null;
   if (!versionAtLeast(data.version, "0.0.0")) return null;
-  const keys = (value: unknown) =>
-    Array.isArray(value) && value.length <= 20 && value.every((key) => AGENCY_KEY.test(String(key)))
-      ? (value as string[])
-      : null;
+  const isKey = (key: unknown): key is string => typeof key === "string" && AGENCY_KEY.test(key);
+  const keys = (value: unknown): string[] | null =>
+    Array.isArray(value) && value.length <= 20 && value.every(isKey) ? value : null;
   const agencies = keys(data.agencies);
   const elearning = keys(data.elearning);
   const blocked = keys(data.blocked ?? []);
@@ -221,19 +220,16 @@ export function dryRunPassed(run: ExtensionDryRun | null): boolean {
  * whether this browser keeps the extension off PADI's hosts. Nothing was
  * looked up to say so.
  */
-export type PadiSession = "signed_in" | "signed_out" | "no_tab" | "no_access";
-
-const PADI_SESSIONS: readonly unknown[] = ["signed_in", "signed_out", "no_tab", "no_access"];
+const PADI_SESSIONS = ["signed_in", "signed_out", "no_tab", "no_access"] as const;
+export type PadiSession = (typeof PADI_SESSIONS)[number];
 
 export function parsePadiSession(data: Record<string, unknown>): PadiSession | null {
-  return data.ok === true && PADI_SESSIONS.includes(data.padi) ? (data.padi as PadiSession) : null;
+  return data.ok === true && isOneOf(PADI_SESSIONS, data.padi) ? data.padi : null;
 }
 
 /** The extension's reason, or `fill_failed` for anything it did not say plainly. */
 export function extensionFailureReason(reason: unknown): ExtensionFailureReason {
-  return isOneOf(EXTENSION_FAILURE_REASONS, reason)
-    ? (reason as ExtensionFailureReason)
-    : "fill_failed";
+  return isOneOf(EXTENSION_FAILURE_REASONS, reason) ? reason : "fill_failed";
 }
 
 export function extensionVersion(): string | null {

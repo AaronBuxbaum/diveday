@@ -13,6 +13,8 @@ import {
   standing,
 } from "@/lib/boarding/readiness";
 import { certificationRank } from "@/lib/certifications/certification-levels";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   markedTrainingRequirement,
   type TrainingDiveCourse,
@@ -216,30 +218,29 @@ const PARAM = "-";
  */
 export function encodeTripAdmissionRefusal(refusal: TripAdmissionRefusal): string {
   return refusal
-    .map((blocker) => {
-      const shape = REFUSAL_CODES[blocker.code as RefusalCode];
+    .map(({ code, params: held }) => {
+      const shape = isOneOf(keysOf(REFUSAL_CODES), code) ? REFUSAL_CODES[code] : undefined;
       // mutation-ok: a param is a non-empty code or absent, so ?? and || both give an empty string for absent
-      const params = shape ? shape.params.map((name) => blocker.params?.[name] ?? "") : [];
-      return [blocker.code, ...params].join(PARAM);
+      const params = shape ? shape.params.map((name) => held?.[name] ?? "") : [];
+      return [code, ...params].join(PARAM);
     })
     .join(BLOCKER);
 }
 
-function decodeBlocker(item: string): ReadinessBlocker | null {
+function decodeBlocker(item: string): (ReadinessBlocker & { code: RefusalCode }) | null {
   const [code, ...values] = item.split(PARAM);
-  if (!code || !Object.hasOwn(REFUSAL_CODES, code)) return null;
-  const shape = REFUSAL_CODES[code as RefusalCode];
+  if (!isOneOf(keysOf(REFUSAL_CODES), code)) return null;
+  const shape = REFUSAL_CODES[code];
   if (values.length !== shape.params.length) return null;
   const params: NonNullable<ReadinessBlocker["params"]> = {};
   for (const [index, name] of shape.params.entries()) {
-    // `values` is exactly `shape.params` long: checked above.
-    const value = values[index] as string;
+    const value = values[index];
     if (name === "specialty") {
-      if (!Object.hasOwn(SPECIALTY_CODES, value)) return null;
-      params.specialty = value as DiveSpecialty;
+      if (!isOneOf(keysOf(SPECIALTY_CODES), value)) return null;
+      params.specialty = value;
     } else {
-      if (!Object.hasOwn(LEVEL_CODES, value)) return null;
-      params[name] = value as CertificationLevel;
+      if (!isOneOf(keysOf(LEVEL_CODES), value)) return null;
+      params[name] = value;
     }
   }
   // The sale only says "holds {held}, needs {required}" when held is below it.
@@ -250,9 +251,7 @@ function decodeBlocker(item: string): ReadinessBlocker | null {
   ) {
     return null;
   }
-  return shape.params.length > 0
-    ? { code: code as RefusalCode, params }
-    : { code: code as RefusalCode };
+  return shape.params.length > 0 ? { code, params } : { code };
 }
 
 /**
@@ -270,7 +269,7 @@ export function decodeTripAdmissionRefusal(
   for (const item of value.split(BLOCKER)) {
     const blocker = decodeBlocker(item);
     if (!blocker) return null;
-    const rank = REFUSAL_CODES[blocker.code as RefusalCode].rank;
+    const rank = REFUSAL_CODES[blocker.code].rank;
     // Level, then specialties, then nitrox; only specialties repeat, each once.
     if (rank < lastRank || (rank === lastRank && rank !== 1)) return null;
     if (blocker.params?.specialty) {

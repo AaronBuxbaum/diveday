@@ -227,7 +227,7 @@ function signedMetadata(record: WaiverSealedFields): { [key: string]: IntegrityV
     recordedByPersonId: record.recordedByPersonId,
     consentedAt: dateValue(record.consentedAt),
     signedAt: dateValue(record.signedAt),
-    medicalAnswers: (record.medicalAnswers as IntegrityValue | null) ?? null,
+    medicalAnswers: record.medicalAnswers ?? null,
     medicalReviewRequired: record.medicalReviewRequired,
     // The guardian's half of a minor's release (ADR
     // 20260907-guardian-co-signature): who co-signed, as what, when, and by

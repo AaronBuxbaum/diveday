@@ -10,7 +10,6 @@ import {
   type PostcardImage,
   type PostcardPalette,
 } from "@/lib/after-the-dive/postcard-image";
-import { fieldOf } from "@/lib/platform/unknown-value";
 
 /**
  * **The line a diver writes for themselves, and the picture it goes on** —
@@ -237,7 +236,7 @@ async function shareCard(canvas: HTMLCanvasElement, fileName: string): Promise<b
     await navigator.share({ files: [file] });
   } catch (error) {
     // `AbortError` is the cancel button. Anything else genuinely failed.
-    if (fieldOf(error, "name") !== "AbortError") throw error;
+    if ((error as DOMException | null)?.name !== "AbortError") throw error;
   }
   return true;
 }
@@ -283,7 +282,7 @@ async function borrowSiteMark(): Promise<CanvasImageSource | null> {
     const svg = host?.querySelector("svg");
     if (!host || !svg) return null;
     const hostStyle = getComputedStyle(host);
-    const clone = document.importNode(svg, true);
+    const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("width", "240");
     clone.setAttribute("height", "168");

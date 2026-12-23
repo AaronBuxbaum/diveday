@@ -54,7 +54,11 @@ export const RELEASE_COURTESY_ES: readonly (readonly [english: string, spanish: 
  * Follows UHMS/DMSC's own Spanish form (10346 SPA, version date 2026-01-01), corrected where it
  * departs from the English a diver answers.
  */
-export const MEDICAL_COURTESY_ES = {
+export const MEDICAL_COURTESY_ES: {
+  questionnaireId: string;
+  version: number;
+  byId: Record<string, string>;
+} = {
   questionnaireId: "rstc",
   version: 3,
   byId: {
@@ -127,5 +131,5 @@ export const MEDICAL_COURTESY_ES = {
     box_g_4: "Acidez frecuente, regurgitación o enfermedad por reflujo gastroesofágico (ERGE).",
     box_g_5: "Colitis ulcerosa o enfermedad de Crohn activa o no controlada.",
     box_g_6: "Cirugía bariátrica en los últimos 12 meses.",
-  } as Record<string, string>,
+  },
 };

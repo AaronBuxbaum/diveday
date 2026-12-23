@@ -1,4 +1,5 @@
 import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { ActivityCode } from "@/lib/records/activity";
 
 /**
@@ -186,9 +187,7 @@ export const ACTIVITY_CODE_KINDS: Record<ActivityCode, ShopActivityKind> = {
 
 /** The `activity_events` codes one kind covers, for the reader's `code in (…)`. */
 export function activityCodesOfKind(kind: ShopActivityKind): ActivityCode[] {
-  return (Object.keys(ACTIVITY_CODE_KINDS) as ActivityCode[]).filter(
-    (code) => ACTIVITY_CODE_KINDS[code] === kind,
-  );
+  return keysOf(ACTIVITY_CODE_KINDS).filter((code) => ACTIVITY_CODE_KINDS[code] === kind);
 }
 
 /**

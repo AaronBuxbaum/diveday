@@ -1,5 +1,6 @@
 "use client";
 import { offlineSnapshotTokenClaims } from "@/lib/boarding/offline-manifest-events";
+import { isOfflineManifestPayload } from "@/lib/boarding/offline-manifest-shapes";
 import {
   isOfflineManifestExpired,
   OFFLINE_MANIFEST_MAX_RETENTION_MS,
@@ -18,7 +19,7 @@ import {
   withMedicalAlertWords,
 } from "@/lib/boarding/offline-medical-alerts";
 import { log } from "@/lib/platform/log";
-import { isRecord } from "@/lib/platform/unknown-value";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { OfflineStorageBlocked, offlineBlobStore, type SealedManifestRecord } from "./blob-store";
 import { announceManifestChange, type OfflineManifestChangeReason } from "./changes";
@@ -143,6 +144,24 @@ function additionalData(version: number, tripId: string): ArrayBuffer {
 type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "arrivalEvents"> & {
   snapshot: Pick<OfflineManifestPayload, "shop" | "manifests" | "erasureEpochToken">;
 };
+
+function isCopyQueues(value: unknown): value is CopyQueues {
+  return (
+    isRecord(value) &&
+    isOfflineManifestPayload(value.snapshot) &&
+    Array.isArray(value.events) &&
+    Array.isArray(value.checklistEvents) &&
+    Array.isArray(value.arrivalEvents)
+  );
+}
+
+function isSavedEnvelope(value: unknown): value is OfflineManifestEnvelope {
+  return (
+    isCopyQueues(value) &&
+    typeof fieldOf(value.snapshot, "savedAt") === "string" &&
+    typeof fieldOf(value.snapshot, "expiresAt") === "string"
+  );
+}
 
 function carriedQueues(
   queues: CopyQueues | null,
@@ -349,7 +368,9 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
       key,
       record.ciphertext,
     );
-    envelope = JSON.parse(new TextDecoder().decode(plaintext)) as OfflineManifestEnvelope;
+    const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+    if (!isSavedEnvelope(saved)) throw new Error("The saved copy is not a manifest");
+    envelope = saved;
   } catch (error) {
     // Unreadable and expired: clean it up rather than leave bytes nobody can delete.
     if (isOfflineManifestExpired(record)) await discardUnreadableRecord(tripId, record, key);
@@ -380,7 +401,8 @@ async function openOtherVersionRecord(
       key,
       record.ciphertext,
     );
-    return JSON.parse(new TextDecoder().decode(plaintext)) as CopyQueues;
+    const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+    return isCopyQueues(saved) ? saved : null;
   } catch {
     return null;
   }

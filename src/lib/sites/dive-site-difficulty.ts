@@ -55,7 +55,7 @@ export type SiteLibraryGroupLabel = (typeof SITE_LIBRARY_GROUPS)[number];
 export function parseDiveSiteDifficulty(value: unknown): DiveSiteDifficulty | null {
   if (typeof value !== "string") return null;
   const code = value.trim().toLowerCase();
-  return isOneOf(DIVE_SITE_DIFFICULTIES, code) ? (code as DiveSiteDifficulty) : null;
+  return isOneOf(DIVE_SITE_DIFFICULTIES, code) ? code : null;
 }
 
 /**

@@ -16,7 +16,7 @@ const dir = path.join(process.cwd(), "src", "content", "coverage");
 const showMissing = process.argv.includes("--missing");
 const rows = readdirSync(dir)
   .filter((file) => file.endsWith(".json"))
-  .map((file) => JSON.parse(readFileSync(path.join(dir, file), "utf8")) as CoverageDenominator)
+  .map((file): CoverageDenominator => JSON.parse(readFileSync(path.join(dir, file), "utf8")))
   .sort((a, b) => a.area.localeCompare(b.area));
 
 let counted = 0;
@@ -43,11 +43,11 @@ if (rows.length) {
 }
 
 // The species half: one denominator per group in src/content/species-coverage.json.
-const species = JSON.parse(
-  readFileSync(path.join(process.cwd(), "src", "content", "species-coverage.json"), "utf8"),
-) as {
+const species: {
   groups: { group: string; rows: { name: string; slug: string | null; excluded?: string }[] }[];
-};
+} = JSON.parse(
+  readFileSync(path.join(process.cwd(), "src", "content", "species-coverage.json"), "utf8"),
+);
 console.log("\nspecies");
 for (const group of species.groups) {
   const counted = group.rows.filter((row) => !row.excluded);

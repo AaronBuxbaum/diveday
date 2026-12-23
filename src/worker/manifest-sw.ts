@@ -252,14 +252,17 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function askingPageUrl(source: ExtendableMessageEvent["source"]): URL | null {
+  return source && "url" in source && source.url ? new URL(source.url) : null;
+}
+
 self.addEventListener("message", (event) => {
   if (event.data?.type === "KEEP_READY_PAGE") {
     // The first visit renders before this worker controls the page, so the
     // page asks once. Only in the diver's own registration, only for the page
     // that asked (its own path), and only a readiness link.
     const port = event.ports[0];
-    const source = event.source as Client | null;
-    const sourceUrl = source?.url ? new URL(source.url) : null;
+    const sourceUrl = askingPageUrl(event.source);
     const path = sourceUrl
       ? readyPagePath(new URL(sourceUrl.pathname, self.location.origin), self.location.origin)
       : null;
@@ -291,8 +294,7 @@ self.addEventListener("message", (event) => {
     // the `?cancelled=` load; the cancelled card asks here instead. Only the
     // page that asked, by its own path, so one booking cannot drop another's.
     const port = event.ports[0];
-    const source = event.source as Client | null;
-    const sourceUrl = source?.url ? new URL(source.url) : null;
+    const sourceUrl = askingPageUrl(event.source);
     const path = sourceUrl
       ? readyPagePath(new URL(sourceUrl.pathname, self.location.origin), self.location.origin)
       : null;
@@ -518,7 +520,7 @@ function showManifestNotification(
   title: string,
   payload: { tripId?: string; body?: string; url?: string },
 ): Promise<void> {
-  return self.registration.showNotification(title, {
+  const options: NotificationOptions & { renotify: boolean } = {
     body: payload.body,
     // Collapses on the device as well as on the server: a second push for
     // the same trip replaces the first rather than stacking.
@@ -531,11 +533,8 @@ function showManifestNotification(
     // swallowed everything after it.
     renotify: true,
     data: { url: payload.url },
-    // `renotify` ships in Chrome and is what makes a replaced notification
-    // still alert, but lib.dom does not declare it — so the object is cast
-    // rather than the property dropped, which would silence every change
-    // after the day's first.
-  } as NotificationOptions & { renotify: boolean });
+  };
+  return self.registration.showNotification(title, options);
 }
 
 /**

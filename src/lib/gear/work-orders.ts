@@ -315,8 +315,8 @@ export function suggestCareDueOn(input: {
  * when the gap is not a whole-month interval, which is then not carried.
  */
 export function wholeMonthsBetween(from: CalendarDate, to: CalendarDate): number | null {
-  const [fromYear, fromMonth] = from.split("-").map(Number) as [number, number];
-  const [toYear, toMonth] = to.split("-").map(Number) as [number, number];
+  const [fromYear = 0, fromMonth = 0] = from.split("-").map(Number);
+  const [toYear = 0, toMonth = 0] = to.split("-").map(Number);
   const months = (toYear - fromYear) * 12 + (toMonth - fromMonth);
   if (months <= 0) return null;
   return shiftCalendarDateMonths(from, months) === to ? months : null;

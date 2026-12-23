@@ -178,7 +178,7 @@ export function yesNo(value: FormValue): boolean | null {
 /** A code from a fixed list, or null for anything else, blank included. */
 function oneOf<T extends string>(list: readonly T[], value: FormValue): T | null {
   const code = text(value);
-  return code !== null && isOneOf(list, code) ? (code as T) : null;
+  return code !== null && isOneOf(list, code) ? code : null;
 }
 
 function isHandoverKind(value: string): value is IncidentHandoverKind {
