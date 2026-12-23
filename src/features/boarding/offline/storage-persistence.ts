@@ -8,9 +8,6 @@ import { type OfflineBlobStore, offlineBlobStore } from "./blob-store";
  */
 export type OfflineStoragePersistence = "granted" | "refused";
 
-/** Claimed before asking, so two saves ask once. */
-const ASKING = "asking";
-
 let askedIn: OfflineBlobStore | undefined;
 
 export async function askToKeepOfflineCopiesOnce(): Promise<void> {
@@ -22,10 +19,7 @@ export async function askToKeepOfflineCopiesOnce(): Promise<void> {
   if (askedIn === store) return;
   askedIn = store;
   try {
-    const claimed = await store.updateMeta("storage-persistence", (previous) =>
-      previous === undefined ? ASKING : undefined,
-    );
-    if (claimed !== ASKING) return;
+    if ((await offlineStoragePersistence()) !== undefined) return;
     const granted: unknown = await Promise.resolve(Reflect.apply(persist, storage, [])).catch(
       () => false,
     );
