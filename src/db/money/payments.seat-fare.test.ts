@@ -163,7 +163,7 @@ async function payRestOnline() {
         stripeStatus: "open",
         paymentStatus: "unpaid",
         checkoutUrl: "https://checkout.stripe.com/c/pay/rest",
-        settledTotalCents: request.lineItems[0]?.unitAmountCents ?? 0,
+        amountTotalCents: request.lineItems[0]?.unitAmountCents ?? 0,
         taxAmountCents: null,
         stripeCustomerId: null,
         expiresAt: new Date("2099-01-01T00:00:00Z"),
