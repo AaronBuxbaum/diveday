@@ -130,8 +130,7 @@ export async function getBookedCard(
     trip: { id: row.tripId, title: row.tripTitle, startsAt: row.startsAt, endsAt: row.endsAt },
     courseSession: row.tripCourseId !== null,
     days: (row.meetingDayRows ?? []).map((day, index) => ({
-      startsAt: new Date(day.startsAt),
-      endsAt: new Date(day.endsAt),
+      ...day,
       meetingPlace: courseDays[index]?.meetingPlace,
     })),
     greetingName: identityHeld ? row.identityBookedAs?.trim() || "" : row.personName,

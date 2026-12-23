@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { authorizesNitroxFill } from "@/db/gear/nitrox";
 import { countOpenOrdersBySeat } from "@/db/money/orders";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   cards,
@@ -141,7 +142,7 @@ async function readSeatWork(
       rentalItems: shops.rentalItems,
       contactName: peopleWithRemoved.emergencyContactName,
       contactPhone: peopleWithRemoved.emergencyContactPhone,
-      nitroxCard: sql<boolean>`exists (${db
+      nitroxCard: sql`exists (${db
         .select({ one: sql`1` })
         .from(cards)
         .where(
@@ -153,7 +154,7 @@ async function readSeatWork(
             // not authorize a fill (ADR 20260724-import-verified-cards).
             authorizesNitroxFill,
           ),
-        )})`.mapWith(Boolean),
+        )})`.mapWith(asBoolean),
     })
     .from(bookings)
     .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))

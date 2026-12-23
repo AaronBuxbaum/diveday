@@ -1,15 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getViewSelectedFields,
-  isNotNull,
-  isNull,
-  ne,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, getViewSelectedFields, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { type AboardHold, heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
 import { seatCheckedIn, standingArrivalStatus } from "@/db/boarding/arrival-provenance";
@@ -29,7 +18,7 @@ import { paidOnlyExtras } from "@/db/money/seat-fare";
 import { createPerson, findOrCreatePerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordTripActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation, unshownOrder } from "@/db/platform/query-helpers";
+import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import {
   bookingPayments,
   bookings,
@@ -45,7 +34,6 @@ import {
   trips,
   tripsWithDeleted,
   waiverRecords,
-  waiverTemplates,
 } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips";
 import { confirmClaimedSeat } from "@/db/waivers/waiver-issue";
@@ -53,6 +41,7 @@ import { WAIVER_STATE_COLUMNS } from "@/db/waivers/waiver-record-columns";
 import { supersedeLiveWaivers } from "@/db/waivers/waiver-records";
 import { type ThreadWaiverKey, threadWaiverKey } from "@/db/waivers/waivers-completion";
 import { openWaiverInThread } from "@/db/waivers/waivers-requests";
+import { currentWaiverGenerationColumn } from "@/db/waivers/waivers-templates";
 import { seatIsHeld } from "@/lib/boarding/no-show";
 import { hasArrived } from "@/lib/boarding/presence";
 import { hasVerifiedCertificationAtLeast } from "@/lib/boarding/readiness";
@@ -542,13 +531,7 @@ export async function issuePartySeatClaims(
         riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       waiver: WAIVER_STATE_COLUMNS,
-      // In the same statement: no extra round trip on a page the render-cost ratchet counts.
-      generation: sql<number | null>`(${db
-        .select({ materialGeneration: waiverTemplates.materialGeneration })
-        .from(waiverTemplates)
-        .where(and(eq(waiverTemplates.shopId, input.shopId), isNull(waiverTemplates.deletedAt)))
-        .orderBy(...unshownOrder(desc(waiverTemplates.createdAt), desc(waiverTemplates.id)))
-        .limit(1)})`,
+      generation: currentWaiverGenerationColumn(db, input.shopId),
       leadTripId: partyLead.tripId,
       course: courses,
       paymentStatus: bookingPayments.status,
@@ -632,7 +615,7 @@ export async function issuePartySeatClaims(
       waiverSigned: row.waiver
         ? isCompletedWaiverCurrent(
             row.waiver,
-            row.generation === null ? null : Number(row.generation),
+            row.generation,
             waiverClockInstant({ now, startsAt: row.trip.startsAt, endsAt: row.trip.endsAt }),
           )
         : false,

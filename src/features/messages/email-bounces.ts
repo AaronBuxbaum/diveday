@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { emailBounces, includingRemoved, peopleWithRemoved, shops } from "@/db/schema/index";
 import type { SesBounceReport } from "@/features/messages/email-events";
@@ -93,7 +93,7 @@ export async function listEmailBounces(
     lt(emailBounces.occurredAt, range.endsAt),
   );
   const { total } = firstRow(
-    await db.select({ total: sql<number>`count(*)::int` }).from(emailBounces).where(inRange),
+    await db.select({ total: count() }).from(emailBounces).where(inRange),
     "the count of bounces",
   );
   const rows = await db

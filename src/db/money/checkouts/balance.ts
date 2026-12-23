@@ -8,6 +8,7 @@ import {
   getShopTax,
 } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { asBoolean } from "@/db/platform/sql-values";
 import { bookingPayments, bookings, courses, divePackageEntitlements, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatListPriceCents } from "@/lib/money/deposits";
@@ -38,7 +39,10 @@ export async function depositBalanceOf(
       paymentStatus: bookingPayments.status,
       provider: bookingPayments.provider,
       fareHeldCents,
-      diveSpent: sql<boolean>`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`,
+      diveSpent:
+        sql`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`.mapWith(
+          asBoolean,
+        ),
       invoiceOpen: fareInvoiceOpen,
     })
     .from(bookings)

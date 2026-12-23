@@ -66,12 +66,7 @@ export async function buildOfflineManifestCopies(
         const snapshot = await nextOfflineManifestSnapshotWithWindows(tx, shop.id, tripId);
         if (snapshot === null) return null;
         const { revision: snapshotRevision } = snapshot;
-        const meetingWindows = snapshot.meetingWindows.length
-          ? snapshot.meetingWindows.map((day) => ({
-              startsAt: new Date(day.startsAt),
-              endsAt: new Date(day.endsAt),
-            }))
-          : undefined;
+        const meetingWindows = snapshot.meetingWindows.length ? snapshot.meetingWindows : undefined;
         const snapshotId = randomUUID();
         const witnessEnabled = offlineRollCallWitnessEnabled();
         // Generations before the roster: a witness may go stale, a stale roster never looks current.

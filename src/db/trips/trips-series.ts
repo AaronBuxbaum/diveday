@@ -19,6 +19,7 @@ import { departuresMayBeAtSea } from "@/db/boarding/aboard-at-sea";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
 import { queryAll, unshownOrder } from "@/db/platform/query-helpers";
+import { asInstant, countWhere } from "@/db/platform/sql-values";
 import {
   boats,
   bookingPayments,
@@ -794,8 +795,8 @@ export async function getTripSeriesSummary(
   if (!row) return null;
   const [counts] = await db
     .select({
-      scheduled: sql<number>`count(*) filter (where ${trips.status} = 'scheduled')::int`,
-      future: sql<number>`count(*) filter (where ${trips.status} = 'scheduled' and ${trips.startsAt} >= ${now})::int`,
+      scheduled: countWhere(eq(trips.status, "scheduled")),
+      future: countWhere(sql`${trips.status} = 'scheduled' and ${trips.startsAt} >= ${now}`),
     })
     .from(trips)
     // Same reasoning as the skips read above: the shop condition travels with
@@ -805,8 +806,8 @@ export async function getTripSeriesSummary(
   // money with the shop: the confirm says both before anybody taps it.
   const [reach] = await db
     .select({
-      divers: sql<number>`count(${bookings.id})::int`,
-      paid: sql<number>`count(${bookings.id}) filter (where ${inArray(bookingPayments.status, [...capturedPaymentStatuses])})::int`,
+      divers: count(bookings.id),
+      paid: countWhere(inArray(bookingPayments.status, [...capturedPaymentStatuses])),
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
@@ -868,9 +869,7 @@ export async function listRunningPublicSeries(
       intervalWeeks: tripSeries.intervalWeeks,
       weekdayMask: tripSeries.weekdayMask,
       title: trips.title,
-      soonest: sql<Date>`min(${trips.startsAt}) over (partition by ${trips.seriesId})`.mapWith(
-        trips.startsAt,
-      ),
+      soonest: sql`min(${trips.startsAt}) over (partition by ${trips.seriesId})`.mapWith(asInstant),
     })
     .from(tripSeries)
     .innerJoin(trips, and(eq(trips.seriesId, tripSeries.id), eq(trips.shopId, tripSeries.shopId)))

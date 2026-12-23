@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   inArray,
@@ -17,6 +18,7 @@ import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { allOf } from "@/db/platform/conditions";
 import { queueAndAttemptMediaDeletion } from "@/db/platform/media-deletions";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   includingRemoved,
@@ -184,7 +186,7 @@ export async function canAddRecapPhoto(
     return { ok: false, reason: "cancelled" };
   }
   const [{ count: existing } = { count: 0 }] = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: count() })
     .from(recapPhotos)
     .where(and(eq(recapPhotos.shopId, booking.shopId), eq(recapPhotos.bookingId, bookingId)));
   if (existing >= MAX_RECAP_PHOTOS_PER_BOOKING) return { ok: false, reason: "limit" };
@@ -224,7 +226,7 @@ export async function addRecapPhoto(
     }
 
     const [{ count: existing } = { count: 0 }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
+      .select({ count: count() })
       .from(recapPhotos)
       .where(
         and(eq(recapPhotos.shopId, booking.shopId), eq(recapPhotos.bookingId, input.bookingId)),
@@ -273,7 +275,7 @@ export async function listRecapPhotosForTrips(
       diverName: peopleWithRemoved.fullName,
       bookingId: recapPhotos.bookingId,
       tripId: recapPhotos.tripId,
-      sharedWithBoat: sql<boolean>`${recapPhotos.sharedWithBoatAt} is not null`,
+      sharedWithBoat: sql`${recapPhotos.sharedWithBoatAt} is not null`.mapWith(asBoolean),
     })
     .from(recapPhotos)
     .innerJoin(bookings, eq(bookings.id, recapPhotos.bookingId))
@@ -357,7 +359,7 @@ export async function canAddCrewRecapPhoto(
   if (trip?.status !== "scheduled") return { ok: false, reason: "not_found" };
   if (trip.endsAt > now) return { ok: false, reason: "not_ended" };
   const [{ count: existing } = { count: 0 }] = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: count() })
     .from(tripRecapPhotos)
     .where(and(eq(tripRecapPhotos.shopId, input.shopId), eq(tripRecapPhotos.tripId, input.tripId)));
   return existing >= MAX_CREW_RECAP_PHOTOS_PER_TRIP ? { ok: false, reason: "limit" } : { ok: true };
@@ -402,7 +404,7 @@ export async function addCrewRecapPhoto(
       return { ok: false, reason: "not_found" } as const;
     }
     const [{ count: existing } = { count: 0 }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
+      .select({ count: count() })
       .from(tripRecapPhotos)
       .where(
         and(eq(tripRecapPhotos.shopId, input.shopId), eq(tripRecapPhotos.tripId, input.tripId)),

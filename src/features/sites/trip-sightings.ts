@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asInstant, asInteger, asText } from "@/db/platform/sql-values";
 import {
   diveSiteCreatures,
   diveSites,
@@ -302,10 +303,10 @@ export async function siteSightings(
         .select({
           diveSiteId: tripSightings.diveSiteId,
           speciesSlug: tripSightings.speciesSlug,
-          customName: sql<string | null>`min(${tripSightings.customName})`,
-          dives: sql<number>`count(distinct ${tripSightings.tripId})::int`,
-          total: sql<number>`sum(${tripSightings.count})::int`,
-          lastSeenAt: sql<Date>`max(${tripsWithDeleted.startsAt})`,
+          customName: sql`min(${tripSightings.customName})`.mapWith(asText).nullable(),
+          dives: countDistinct(tripSightings.tripId),
+          total: sql`sum(${tripSightings.count})::int`.mapWith(asInteger),
+          lastSeenAt: sql`max(${tripsWithDeleted.startsAt})`.mapWith(asInstant),
         })
         .from(tripSightings)
         .innerJoin(
@@ -338,11 +339,9 @@ export async function siteSightings(
     list.push({
       speciesSlug: row.speciesSlug,
       customName: row.customName,
-      dives: Number(row.dives),
-      total: Number(row.total),
-      // PGlite hands `max(timestamptz)` back as a Date; a driver that answers
-      // with a string would otherwise reach a formatter as one.
-      lastSeenAt: row.lastSeenAt instanceof Date ? row.lastSeenAt : new Date(row.lastSeenAt),
+      dives: row.dives,
+      total: row.total,
+      lastSeenAt: row.lastSeenAt,
     });
     talliesBySite.set(row.diveSiteId, list);
   }
@@ -374,7 +373,7 @@ export async function listShopPickedSpecies(db: DbExecutor, shopId: string): Pro
   const rows = await db
     .select({
       catalogSlug: diveSiteCreatures.catalogSlug,
-      sites: sql<number>`count(distinct ${diveSiteCreatures.diveSiteId})::int`,
+      sites: countDistinct(diveSiteCreatures.diveSiteId),
     })
     .from(diveSiteCreatures)
     .innerJoin(diveSites, eq(diveSites.id, diveSiteCreatures.diveSiteId))

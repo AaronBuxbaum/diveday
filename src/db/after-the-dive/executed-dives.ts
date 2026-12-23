@@ -3,6 +3,7 @@ import { newestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordDeskLine } from "@/db/platform/operations";
+import { asBoolean } from "@/db/platform/sql-values";
 import {
   bookings,
   crewMarks,
@@ -114,7 +115,7 @@ export async function diveDaysBefore(
       exceedsNoDecoLimits: tripsWithDeleted.exceedsNoDecoLimits,
       // The desk's words on this seat (`deskCountsDiveDay`), which only this
       // reader lets the roll call outrank; see `sailedByRollCall`.
-      deskCounts: sql<boolean>`${deskCountsDiveDay(tripsWithDeleted)}`,
+      deskCounts: sql`${deskCountsDiveDay(tripsWithDeleted)}`.mapWith(asBoolean),
     })
     .from(bookings)
     .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))

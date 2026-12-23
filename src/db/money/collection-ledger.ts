@@ -1,5 +1,6 @@
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   bookings,
   checkoutsOfEitherPurpose,
@@ -155,7 +156,7 @@ export async function recordOrderCollection(
       order.passThroughCents,
   );
   const [lost] = await db
-    .select({ cents: sql<string>`coalesce(sum(${paymentDisputes.amountCents}), 0)` })
+    .select({ cents: sql`coalesce(sum(${paymentDisputes.amountCents}), 0)`.mapWith(asInteger) })
     .from(paymentDisputes)
     .where(
       and(
@@ -167,7 +168,7 @@ export async function recordOrderCollection(
     );
   const held = ["void", "refunded"].includes(order.status)
     ? 0
-    : Math.max(0, order.amountPaidCents - Number(lost?.cents ?? 0));
+    : Math.max(0, order.amountPaidCents - (lost?.cents ?? 0));
   const originalTip = Number(
     order.counterReceipt?.tipCents ?? first?.evidence.originalTipCents ?? order.tipCents,
   );
@@ -219,7 +220,7 @@ export async function recordCheckoutCollection(
   const net = Math.max(0, gross - (checkout.taxCents ?? 0));
   const basis = Math.max(0, net - checkout.passThroughCents);
   const [lost] = await db
-    .select({ cents: sql<string>`coalesce(sum(${paymentDisputes.amountCents}), 0)` })
+    .select({ cents: sql`coalesce(sum(${paymentDisputes.amountCents}), 0)`.mapWith(asInteger) })
     .from(paymentDisputes)
     .where(
       and(
@@ -229,8 +230,7 @@ export async function recordCheckoutCollection(
         isNotNull(paymentDisputes.reversedAt),
       ),
     );
-  const kept =
-    gross > 0 ? Math.max(0, gross - checkout.refundedCents - Number(lost?.cents ?? 0)) : 0;
+  const kept = gross > 0 ? Math.max(0, gross - checkout.refundedCents - (lost?.cents ?? 0)) : 0;
   const balanceCents = gross > 0 ? collectionShareCents(basis, kept, gross) : 0;
   await recordCollectionBalance(db, {
     shopId,

@@ -204,6 +204,7 @@ export const RULE_FILES = {
     "cronGate",
     "forgivingNeverList",
     "unknownCast",
+    "rawSqlType",
     "architecture",
     "import-cycles",
     "id-params",

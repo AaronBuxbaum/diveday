@@ -7,9 +7,11 @@
  * rental lines, each less its share of what was refunded. Shop-scoped on
  * every table.
  */
+
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts } from "@/db/schema";
 import {
   bookingPayments,
@@ -34,7 +36,7 @@ export async function getTripMoney(
       db
         .select({
           bookingId: bookings.id,
-          live: sql<boolean>`(${seatNotCancelled})`,
+          live: sql`(${seatNotCancelled})`.mapWith(asBoolean),
           paymentStatus: bookingPayments.status,
           amountCents: bookingPayments.amountCents,
         })
@@ -68,7 +70,9 @@ export async function getTripMoney(
       db
         .select({
           bookingId: orders.bookingId,
-          cents: sql<string>`sum(${orderLineItems.quantity} * ${orderLineItems.unitAmountCents})`,
+          cents: sql`sum(${orderLineItems.quantity} * ${orderLineItems.unitAmountCents})`.mapWith(
+            asInteger,
+          ),
           totalCents: orders.totalCents,
           refundedCents: orders.refundedCents,
         })
@@ -88,16 +92,12 @@ export async function getTripMoney(
   const rental = new Map<string, number>();
   for (const row of [...gear, ...rentalLines]) {
     if (!row.bookingId) continue;
-    const kept = netOfRefund(
-      Number(row.cents ?? 0),
-      Number(row.totalCents ?? 0),
-      Number(row.refundedCents ?? 0),
-    );
+    const kept = netOfRefund(row.cents, row.totalCents, row.refundedCents);
     rental.set(row.bookingId, (rental.get(row.bookingId) ?? 0) + kept);
   }
   return tallyTripMoney(
     seats.map((seat) => ({
-      live: Boolean(seat.live),
+      live: seat.live,
       paymentStatus: seat.paymentStatus,
       amountCents: seat.amountCents,
       owedCents: facts.get(seat.bookingId)?.balanceOwedCents ?? null,

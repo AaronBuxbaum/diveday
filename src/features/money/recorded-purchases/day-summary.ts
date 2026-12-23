@@ -1,6 +1,7 @@
 import { and, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { loadActiveStaffRoles } from "@/db/accounts/authz";
 import type { AppDb } from "@/db/client";
+import { asText } from "@/db/platform/sql-values";
 import { activityEvents, type OrderCollection, orders } from "@/db/schema";
 import { retentionCutoff } from "@/features/records/retention";
 import { isStaff } from "@/lib/accounts/authz";
@@ -43,7 +44,7 @@ export async function recordedPurchaseDay(
     );
   const returns = await db
     .select({
-      amount: sql<string | null>`${activityEvents.params} ->> 'amountCents'`,
+      amount: sql`${activityEvents.params} ->> 'amountCents'`.mapWith(asText).nullable(),
       currency: orders.currency,
     })
     .from(activityEvents)

@@ -1,6 +1,7 @@
 import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { cache } from "react";
 import type { AppDb } from "@/db/client";
+import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { gearItems, orders, shops, trips } from "@/db/schema";
 
 /**
@@ -33,9 +34,9 @@ async function readShopRenderFacts(db: AppDb, shopId: string): Promise<ShopRende
     .where(and(eq(gearItems.shopId, shopId), isNull(gearItems.deletedAt)));
   const [row] = await db
     .select({
-      tripCount: sql<number>`(${tripCount})`.mapWith(Number),
-      everTakenAnOrder: sql<boolean>`exists (${anyOrder})`,
-      gearItemCount: sql<number>`(${gearCount})`.mapWith(Number),
+      tripCount: sql`(${tripCount})`.mapWith(asInteger),
+      everTakenAnOrder: sql`exists (${anyOrder})`.mapWith(asBoolean),
+      gearItemCount: sql`(${gearCount})`.mapWith(asInteger),
     })
     .from(shops)
     .where(eq(shops.id, shopId));

@@ -15,6 +15,7 @@ import {
 import type { DbExecutor } from "@/db/client";
 import { packageOrderStillBacks } from "@/db/money/dive-packages";
 import { queryAll } from "@/db/platform/query-helpers";
+import { asBoolean, asInteger } from "@/db/platform/sql-values";
 import { fareCheckouts } from "@/db/schema";
 import {
   bookingPayments,
@@ -171,7 +172,7 @@ export async function counterTaxIncluded(
   endUtc: Date,
 ): Promise<number> {
   const [row] = await db
-    .select({ total: sql<string>`coalesce(sum(${orders.amountPaidCents}), 0)` })
+    .select({ total: sql`coalesce(sum(${orders.amountPaidCents}), 0)`.mapWith(asInteger) })
     .from(orders)
     .where(
       and(
@@ -185,7 +186,7 @@ export async function counterTaxIncluded(
         lt(orders.paidAt, endUtc),
       ),
     );
-  return Number(row?.total ?? 0);
+  return row?.total ?? 0;
 }
 
 /**
@@ -202,13 +203,13 @@ async function moneyOut(
   endUtc: Date,
 ): Promise<{ refundedCents: number; discountedCents: number; disputesLostCents: number }> {
   const [orderRefunds] = await db
-    .select({ total: sql<string>`coalesce(sum(${orders.refundedCents}), 0)` })
+    .select({ total: sql`coalesce(sum(${orders.refundedCents}), 0)`.mapWith(asInteger) })
     .from(orders)
     .where(and(eq(orders.shopId, shopId), gte(orders.paidAt, startUtc), lt(orders.paidAt, endUtc)));
   const [checkoutMoney] = await db
     .select({
-      refunded: sql<string>`coalesce(sum(${fareCheckouts.refundedCents}), 0)`,
-      discounted: sql<string>`coalesce(sum(${fareCheckouts.discountOffCents}), 0)`,
+      refunded: sql`coalesce(sum(${fareCheckouts.refundedCents}), 0)`.mapWith(asInteger),
+      discounted: sql`coalesce(sum(${fareCheckouts.discountOffCents}), 0)`.mapWith(asInteger),
     })
     .from(fareCheckouts)
     .where(
@@ -220,7 +221,7 @@ async function moneyOut(
       ),
     );
   const [lostDisputes] = await db
-    .select({ total: sql<string>`coalesce(sum(${paymentDisputes.amountCents}), 0)` })
+    .select({ total: sql`coalesce(sum(${paymentDisputes.amountCents}), 0)`.mapWith(asInteger) })
     .from(paymentDisputes)
     .where(
       and(
@@ -230,9 +231,9 @@ async function moneyOut(
       ),
     );
   return {
-    refundedCents: Number(orderRefunds?.total ?? 0) + Number(checkoutMoney?.refunded ?? 0),
-    discountedCents: Number(checkoutMoney?.discounted ?? 0),
-    disputesLostCents: Number(lostDisputes?.total ?? 0),
+    refundedCents: (orderRefunds?.total ?? 0) + (checkoutMoney?.refunded ?? 0),
+    discountedCents: checkoutMoney?.discounted ?? 0,
+    disputesLostCents: lostDisputes?.total ?? 0,
   };
 }
 
@@ -270,8 +271,11 @@ async function moneyParts(
       unitAmountCents: orderLineItems.unitAmountCents,
       amountPaidCents: orders.amountPaidCents,
       totalCents: orders.totalCents,
-      workOrder: sql<boolean>`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`,
-      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
+      workOrder:
+        sql`exists (select 1 from ${workOrderBills} where ${workOrderBills.orderId} = ${orders.id} and ${workOrderBills.shopId} = ${shopId})`.mapWith(
+          asBoolean,
+        ),
+      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
     })
     .from(orderLineItems)
     .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
@@ -296,13 +300,16 @@ async function moneyParts(
   // and its pass-through nowhere.
   const checkoutSeats = await db
     .select({
-      tripCents: sql<number>`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`,
+      tripCents:
+        sql`coalesce(${checkoutBookingsOfEitherPurpose.tripCents}, ${fareCheckouts.amountPerDiverCents})`.mapWith(
+          asInteger,
+        ),
       gearCents: checkoutBookingsOfEitherPurpose.gearCents,
       totalCents: fareCheckouts.totalCents,
       settledTotalCents: fareCheckouts.settledTotalCents,
       taxCents: fareCheckouts.taxCents,
       refundedCents: fareCheckouts.refundedCents,
-      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
+      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
     })
     .from(checkoutBookingsOfEitherPurpose)
     .innerJoin(
@@ -335,8 +342,11 @@ async function moneyParts(
   // still holds, so a part refund is already off it.
   const markedSeats = await db
     .select({
-      amountCents: sql<number>`case when ${bookingPayments.provider} = 'mixed' then ${bookingPayments.manualHeldCents} else ${bookingPayments.amountCents} end`,
-      courseTrip: sql<boolean>`${tripsWithDeleted.courseId} is not null`,
+      amountCents:
+        sql`case when ${bookingPayments.provider} = 'mixed' then ${bookingPayments.manualHeldCents} else ${bookingPayments.amountCents} end`.mapWith(
+          asInteger,
+        ),
+      courseTrip: sql`${tripsWithDeleted.courseId} is not null`.mapWith(asBoolean),
     })
     .from(bookingPayments)
     .innerJoin(
@@ -368,7 +378,10 @@ async function moneyParts(
   // shop's own calendar days. It names no line of its own, so it is one.
   const [importedNet] = await db
     .select({
-      cents: sql<string>`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else -${importedPaymentHistory.amountCents} end), 0)`,
+      cents:
+        sql`coalesce(sum(case when ${importedPaymentHistory.direction} = 'payment' then ${importedPaymentHistory.amountCents} else -${importedPaymentHistory.amountCents} end), 0)`.mapWith(
+          asInteger,
+        ),
     })
     .from(importedPaymentHistory)
     .where(
@@ -395,8 +408,8 @@ async function moneyParts(
       continue;
     }
     const line = revenueLineForOrderItem(row.kind, {
-      workOrder: Boolean(row.workOrder),
-      courseTrip: Boolean(row.courseTrip),
+      workOrder: row.workOrder,
+      courseTrip: row.courseTrip,
     });
     if (!line) continue;
     parts.push({
@@ -413,8 +426,8 @@ async function moneyParts(
         group.map((row) => ({
           ...row,
           kind: row.kind,
-          workOrder: Boolean(row.workOrder),
-          courseTrip: Boolean(row.courseTrip),
+          workOrder: row.workOrder,
+          courseTrip: row.courseTrip,
         })),
         Math.max(
           0,
@@ -427,7 +440,7 @@ async function moneyParts(
     const keptRatio = checkoutKeptRatio(row);
     parts.push({
       line: row.courseTrip ? "courses" : "funDives",
-      cents: Number(row.tripCents),
+      cents: row.tripCents,
       keptRatio,
     });
     parts.push({ line: "rentals", cents: row.gearCents, keptRatio });
@@ -439,7 +452,7 @@ async function moneyParts(
       keptRatio: 1,
     });
   }
-  parts.push({ line: "imported", cents: Number(importedNet?.cents ?? 0), keptRatio: 1 });
+  parts.push({ line: "imported", cents: importedNet?.cents ?? 0, keptRatio: 1 });
   return parts;
 }
 
@@ -462,7 +475,7 @@ export async function packageDivesOwedAt(
 ): Promise<{ dives: number; valueCents: number }> {
   const rows = await db
     .select({
-      dives: sql<number>`count(distinct ${divePackageEntitlements.id})`,
+      dives: countDistinct(divePackageEntitlements.id),
       unitAmountCents: orderLineItems.unitAmountCents,
       diveCount: divePackages.diveCount,
     })
@@ -502,7 +515,7 @@ export async function packageDivesOwedAt(
   let dives = 0;
   let valueCents = 0;
   for (const row of rows) {
-    const count = Number(row.dives);
+    const count = row.dives;
     dives += count;
     valueCents += count * packageDiveValueCents(row);
   }
@@ -526,7 +539,7 @@ async function returningDivers(
   const [row] = await db
     .select({
       total: countDistinct(bookings.personId),
-      returning: sql<number>`count(distinct ${bookings.personId}) filter (where exists (
+      returning: sql`count(distinct ${bookings.personId}) filter (where exists (
         select 1 from ${bookings} as earlier
         join ${tripsWithDeleted} as earlier_trip on earlier_trip.id = earlier.trip_id
         where earlier.shop_id = ${shopId}
@@ -537,7 +550,7 @@ async function returningDivers(
           and earlier_trip.deleted_at is null
           and not earlier_trip.is_rehearsal
           and earlier_trip.starts_at < ${startUtc.toISOString()}::timestamptz
-      ))`,
+      ))`.mapWith(asInteger),
     })
     .from(bookings)
     .innerJoin(
@@ -555,5 +568,5 @@ async function returningDivers(
         lt(tripsWithDeleted.startsAt, endUtc),
       ),
     );
-  return { total: Number(row?.total ?? 0), returning: Number(row?.returning ?? 0) };
+  return { total: row?.total ?? 0, returning: row?.returning ?? 0 };
 }

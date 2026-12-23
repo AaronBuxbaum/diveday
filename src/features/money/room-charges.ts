@@ -1,5 +1,6 @@
-import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { asInteger } from "@/db/platform/sql-values";
 import { orders } from "@/db/schema/index";
 
 export type RoomChargeTotal = {
@@ -26,8 +27,8 @@ export async function roomChargesByHotel(
     .select({
       hotel: orders.roomHotel,
       currency: orders.currency,
-      totalCents: sql<number>`coalesce(sum(${orders.amountPaidCents}), 0)::int`,
-      orders: sql<number>`count(*)::int`,
+      totalCents: sql`coalesce(sum(${orders.amountPaidCents}), 0)::int`.mapWith(asInteger),
+      orders: count(),
     })
     .from(orders)
     .where(

@@ -151,7 +151,7 @@ async function resolveImportDocuments(rows: readonly PreparedRow[]): Promise<{
 }
 
 function fillBlank(column: AnyPgColumn, value: string) {
-  return sql<string>`coalesce(nullif(btrim(${column}), ''), ${value})`;
+  return sql`coalesce(nullif(btrim(${column}), ''), ${value})`;
 }
 
 /** Worded by the caller: `src/db` returns codes. */

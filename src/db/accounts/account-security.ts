@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { asInteger } from "@/db/platform/sql-values";
 import {
   accountPasskeys,
   accountSecurity,
@@ -254,13 +255,13 @@ export async function storedSealings(db: DbExecutor): Promise<StoredSealing[]> {
     .select({
       sealed: accountSecurity.totpSecretSealed,
       codesKeyId: accountSecurity.recoveryCodesKeyId,
-      codes: sql<number>`jsonb_array_length(${accountSecurity.recoveryCodeHashes})`,
+      codes: sql`jsonb_array_length(${accountSecurity.recoveryCodeHashes})`.mapWith(asInteger),
     })
     .from(accountSecurity)
     .where(isNotNull(accountSecurity.totpEnabledAt));
   return rows.map((row) => ({
     sealed: row.sealed,
-    codesKeyId: Number(row.codes) > 0 ? row.codesKeyId : null,
+    codesKeyId: row.codes > 0 ? row.codesKeyId : null,
   }));
 }
 

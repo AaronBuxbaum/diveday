@@ -6,6 +6,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { lockDemoShopIdentityChanges } from "@/db/demo/demo-account-guard";
 import { createPerson, selectActivePersonByEmail } from "@/db/people/people";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
+import { asText } from "@/db/platform/sql-values";
 import {
   accountSessions,
   accountSignInChallenges,
@@ -97,7 +98,9 @@ export type StaffMember = {
  */
 export async function listShopSpokenLanguages(db: DbExecutor, shopId: string): Promise<string[]> {
   const rows = await db
-    .selectDistinct({ language: sql<string>`jsonb_array_elements_text(${people.spokenLanguages})` })
+    .selectDistinct({
+      language: sql`jsonb_array_elements_text(${people.spokenLanguages})`.mapWith(asText),
+    })
     .from(people)
     .innerJoin(personRoles, eq(personRoles.personId, people.id))
     .innerJoin(userAccounts, eq(userAccounts.personId, people.id))
