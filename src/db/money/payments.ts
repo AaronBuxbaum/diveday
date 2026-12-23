@@ -552,7 +552,7 @@ export async function bookingPaymentsFor(
   shopId: string,
   bookingIds: readonly string[],
 ): Promise<Map<string, BookingPayment>> {
-  if (bookingIds.length === 0) return new Map();
+  if (bookingIds.length === 0) return new Map(); // mutation-ok: no ids match no seat; this only saves the read
   const rows = await db
     .select()
     .from(bookingPayments)

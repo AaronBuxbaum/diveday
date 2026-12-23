@@ -185,7 +185,7 @@ export async function retirePendingCheckoutIfRepriced(
       ...tax,
       passThroughCents: passThroughTotalCents(
         parsePassThroughFee((await getShopById(db, shopId))?.passThroughFee),
-        diverCount ?? 0,
+        diverCount,
       ),
     })
   ) {

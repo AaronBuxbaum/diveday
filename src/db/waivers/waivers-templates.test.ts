@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   bookings,
   peopleWithRemoved,
+  shops,
   tripsWithDeleted,
   waiverMaterialityDecisions,
   waiverRecords,
@@ -26,6 +27,7 @@ import { completeWaiver } from "./waivers-completion";
 import { recordInPersonWaiver } from "./waivers-in-person";
 import { issueWaiverRequest } from "./waivers-requests";
 import {
+  currentWaiverGenerationColumn,
   getCurrentWaiverGeneration,
   getCurrentWaiverTemplate,
   recordWaiverTemplate,
@@ -67,6 +69,16 @@ describe("waiver records (in-memory PGlite)", () => {
     expect(history.map((row) => row.version)).toEqual(
       Array.from({ length: seeded + 1 }, (_, index) => seeded + 1 - index),
     );
+  });
+
+  it("reads the current generation as a column, and null for a shop with no release", async () => {
+    const { db, shop } = await waiverContext();
+    const read = async (shopId: string) =>
+      (await db.select({ generation: currentWaiverGenerationColumn(shopId) }).from(shops))[0];
+    expect(await read(shop.id)).toEqual({
+      generation: (await getCurrentWaiverTemplate(db, shop.id))?.materialGeneration,
+    });
+    expect(await read(randomUUID())).toEqual({ generation: null });
   });
 
   it("gives concurrent saves distinct, gapless versions instead of colliding (CR-015)", async () => {

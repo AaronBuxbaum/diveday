@@ -25,6 +25,7 @@ import { queryAll } from "@/db/platform/query-helpers";
 import { asInteger } from "@/db/platform/sql-values";
 import { orders } from "@/db/schema/index";
 import type { ShopCurrency } from "@/lib/money/money";
+import { firstRow } from "@/lib/platform/must-exist";
 
 export type Owed = {
   currency: ShopCurrency;
@@ -38,7 +39,7 @@ export async function readOwed(
   now: Date,
 ): Promise<Owed> {
   const currency = shop.currency;
-  const [[openOrders], seats] = await queryAll(db, [
+  const [orderRows, seats] = await queryAll(db, [
     () =>
       db
         .select({
@@ -55,15 +56,7 @@ export async function readOwed(
     () => owedSeatsAfterSailing(db, shop.id, now),
   ]);
 
-  return {
-    currency,
-    orders: {
-      count: openOrders?.count ?? 0,
-      cents: openOrders?.cents ?? 0,
-      oldestAt: openOrders?.oldestAt ?? null,
-    },
-    seats,
-  };
+  return { currency, orders: firstRow(orderRows, "the open orders' total"), seats };
 }
 
 /** Whether there is anything owed at all; the line and the email say nothing when not. */

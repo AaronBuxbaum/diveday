@@ -62,7 +62,17 @@ async function missingOnAnOldCopyThenCountedAboard(role: "diver" | "crew") {
     .where(eq(rollCallEventsBothSubjects.id, written.id))
     .returning();
   if (!counted) throw new Error("the live count was not written");
-  return { db, stale, counted };
+  const undo = async () => {
+    const [undone] = await seedRollCallEvidence(db, {
+      ...mark,
+      status: "cleared",
+      source: "live",
+      offlineMeetingGeneration: trip.offlineMeetingGeneration,
+    });
+    if (!undone) throw new Error("the later undo was not written");
+    return undone;
+  };
+  return { db, stale, counted, undo };
 }
 
 describe.each(["diver", "crew"] as const)("a %s's proven live count", (role) => {
@@ -76,6 +86,19 @@ describe.each(["diver", "crew"] as const)("a %s's proven live count", (role) => 
 
     expect(recount).toEqual(new Set([recountKey(stale, -1), `current:${recountKey(counted, 0)}`]));
     expect(rows.map(({ event }) => event.id)).toEqual([counted.id]);
+  });
+
+  it("settles nothing once a later mark took the count back, in whatever order they are read", async () => {
+    const { db, stale, counted, undo } = await missingOnAnOldCopyThenCountedAboard(role);
+    const marks = [
+      { event: stale, day: 0 },
+      { event: counted, day: 0 },
+      { event: await undo(), day: 0 },
+    ];
+    for (const rows of [marks, marks.toReversed()]) {
+      const { recount } = await rollCallProjectionForDb(db, rows, { allSubjectEvents: true });
+      expect(recount).toEqual(new Set([recountKey(stale, 0)]));
+    }
   });
 
   it("leaves nothing for review when the earlier mark's day is known", async () => {

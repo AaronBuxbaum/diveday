@@ -98,6 +98,10 @@ function projectCausalEvents(
   return projected;
 }
 
+function latestMark(marks: readonly CausalEvent[]): CausalEvent | undefined {
+  return marks.toSorted((a, b) => b.seq - a.seq)[0];
+}
+
 /** Keep only eligible rows, replacing each day's latest row with the effective fold. */
 function effectiveCausalRows<T extends { event: CausalEvent; day: number }>(
   rows: readonly T[],
@@ -405,10 +409,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
             laterDay: true,
           });
     const resolved = keys.some((candidate) => {
-      const live = (liveByKey.get(candidate.key) ?? []).reduce<CausalEvent | undefined>(
-        (latest, mark) => (!latest || latest.seq < mark.seq ? mark : latest),
-        undefined,
-      );
+      const live = latestMark(liveByKey.get(candidate.key) ?? []);
       return (
         live !== undefined &&
         live.seq > event.seq &&
@@ -431,10 +432,7 @@ export async function rollCallProjectionForDb<T extends { event: CausalEvent; da
   // A current, witnessed physical count can answer the present checkpoint without
   // assigning an unknown historical observation to a made-up day.
   for (const [key, events] of liveByKey) {
-    const live = events.reduce<CausalEvent | undefined>(
-      (latest, candidate) => (!latest || latest.seq < candidate.seq ? candidate : latest),
-      undefined,
-    );
+    const live = latestMark(events);
     if (
       !live ||
       live.meetingDay === null ||

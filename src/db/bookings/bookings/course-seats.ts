@@ -65,9 +65,8 @@ import { requirementDemandsNothing, unionRequirements } from "@/lib/waivers/requ
  */
 export async function tripCourseCrewCounts(tx: DbExecutor, trip: ShopTrip): Promise<CourseCrew> {
   const { shopId, tripId } = trip;
-  return (
-    (await tripCourseCrewCountsFor(tx, shopId, [tripId])).get(tripId) ?? NO_COURSE_SESSION.crew
-  );
+  const crews = await tripCourseCrewCountsFor(tx, shopId, [tripId]);
+  return crews.get(tripId) ?? NO_COURSE_SESSION.crew; // mutation-ok: a crew is an object, so ?? and || agree
 }
 
 export async function tripCourseCrewCountsFor(
