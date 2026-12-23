@@ -41,7 +41,7 @@ async function storedRecord() {
   return stored;
 }
 
-async function resealUnder(version: number, envelope: Partial<OfflineManifestEnvelope>) {
+async function resealUnder(version: number, envelope: Partial<OfflineManifestEnvelope> | null) {
   const store = offlineBlobStore();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
@@ -216,6 +216,23 @@ describe("saveOfflineManifest over a copy it cannot read", () => {
       },
     ]);
   });
+
+  it.each([
+    ["no manifest, under this version", OFFLINE_MANIFEST_RECORD_VERSION, {}],
+    ["no manifest, under another version", PREVIOUS_VERSION, {}],
+    ["nothing, under this version", OFFLINE_MANIFEST_RECORD_VERSION, null],
+    ["nothing, under another version", PREVIOUS_VERSION, null],
+  ])(
+    "refuses a copy holding %s, and names its roll call when replaced",
+    async (_name, version, held) => {
+      await savedWithPendingRollCall();
+      await resealUnder(version, held);
+
+      await expect(loadOfflineManifest(tripId)).rejects.toThrow();
+      expect((await saveOfflineManifest(freshPayload())).events).toEqual([]);
+      expect(await readDiscardedOfflineRecords()).toMatchObject([{ tripId, pendingEvents: 1 }]);
+    },
+  );
 
   it("writes no notice when the refresh is refused and the unreadable copy stays", async () => {
     await savedWithPendingRollCall();

@@ -92,6 +92,16 @@ describe("parseShopQuestions", () => {
     expect(parseShopQuestions("[]")).toEqual({ ok: false, reason: "malformed" });
   });
 
+  it.each([
+    ["an entry that is not a question", null, "malformed"],
+    ["a list in place of a question", [insured], "malformed"],
+    ["a prompt that is not text", { ...dives, prompt: 3 }, "malformed"],
+    ["options that are not a list", { ...heard, options: "A" }, "options_count"],
+    ["an option that is not text", { ...heard, options: ["A", 3] }, "malformed"],
+  ])("refuses %s and names its place", (_name, entry, reason) => {
+    expect(parseShopQuestions([insured, entry])).toEqual({ ok: false, reason, index: 1 });
+  });
+
   it("holds a choice to 2 to 8 distinct options of at most 80 characters", () => {
     expect(parseShopQuestions([{ ...heard, options: ["Only one"] }])).toMatchObject({
       reason: "options_count",
