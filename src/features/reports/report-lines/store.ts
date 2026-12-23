@@ -38,7 +38,6 @@ import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import {
   checkoutKeptRatio,
   counterReceiptRevenueParts,
-  type OrderLineKind,
   orderKeptRatio,
   packageDiveValueCents,
   type RevenueLine,
@@ -408,7 +407,7 @@ async function moneyParts(
       counterGroups.set(row.orderId, group);
       continue;
     }
-    const line = revenueLineForOrderItem(row.kind as OrderLineKind, {
+    const line = revenueLineForOrderItem(row.kind, {
       workOrder: row.workOrder,
       courseTrip: row.courseTrip,
     });
@@ -426,7 +425,7 @@ async function moneyParts(
       ...counterReceiptRevenueParts(
         group.map((row) => ({
           ...row,
-          kind: row.kind as OrderLineKind,
+          kind: row.kind,
           workOrder: row.workOrder,
           courseTrip: row.courseTrip,
         })),

@@ -1,3 +1,5 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
+
 /**
  * **Why Stripe says a refund failed, narrowed to Stripe's own words.**
  *
@@ -20,11 +22,8 @@ export const REFUND_FAILURE_REASONS = [
 
 export type RefundFailureReason = (typeof REFUND_FAILURE_REASONS)[number];
 
-const KNOWN: ReadonlySet<string> = new Set(REFUND_FAILURE_REASONS);
-
 /** `null` when Stripe gives no reason; a documented code, or `unknown`, otherwise. */
 export function refundFailureReasonOf(raw: unknown): RefundFailureReason | null {
   if (raw === null || raw === undefined) return null;
-  if (typeof raw === "string" && KNOWN.has(raw)) return raw as RefundFailureReason;
-  return "unknown";
+  return isOneOf(REFUND_FAILURE_REASONS, raw) ? raw : "unknown";
 }

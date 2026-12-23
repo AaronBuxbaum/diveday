@@ -67,7 +67,7 @@ export async function readPassContent(
   };
   const [crew, dives, stage, windows] = await queryAll(db, [
     () => tripPublicCrew(db, shopId, trip.id),
-    () => listTripDives(db as Parameters<typeof listTripDives>[0], shopId, trip.id),
+    () => listTripDives(db, shopId, trip.id),
     () => latestTripStage(db, shopId, trip.id),
     () => meetingWindowsByTrip(db, shopId, [trip.id]),
   ]);

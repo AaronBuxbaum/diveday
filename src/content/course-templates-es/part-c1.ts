@@ -194,7 +194,7 @@ export const COPY_ES_C1: Record<string, CourseTemplateCopyEs> = {
     durationText: "Dos a tres días · aguas confinadas y escenarios en aguas abiertas",
     groupSizeText: "Grupos pequeños — cada buceador hace todos los escenarios",
     prerequisiteNote:
-      "SDI Open Water Scuba Diver o equivalente, además de RCP y primeros auxilios vigentes. Si no los tienes, podemos impartir RCP y primeros auxilios junto con el curso. Completarás un cuestionario médico; algunas respuestas requieren la autorización de un médico antes de bucear. Impartimos Rescue Diver a partir de los 18 años. SDI permite buceadores desde los 10 con el consentimiento de un padre o tutor, pero este curso está pensado para rescates de talla adulta.",
+      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver o equivalente; o una certificación Open Water y una bitácora con 15 inmersiones en aguas abiertas. También necesitas certificaciones vigentes de RCP y primeros auxilios para adultos y niños y, donde la ley local lo permita, de proveedor de oxígeno (SDI First Response o equivalente). Podemos impartirlas junto con el curso. Completarás un cuestionario médico; algunas respuestas requieren la autorización de un médico antes de bucear. Impartimos Rescue Diver a partir de los 18 años. SDI permite buceadores desde los 10 con el consentimiento de un padre o tutor, pero este curso está pensado para rescates de talla adulta.",
     includes: [
       "Tarjeta de certificación digital de SDI",
       "Sesiones de habilidades de rescate en aguas confinadas",
@@ -202,7 +202,7 @@ export const COPY_ES_C1: Record<string, CourseTemplateCopyEs> = {
       "Tanques, plomos y equipo de rescate",
     ],
     excludes: [
-      "Certificación de RCP y primeros auxilios, si la necesitas",
+      "Certificaciones de RCP, primeros auxilios y proveedor de oxígeno, si las necesitas",
       "Alquiler de equipo personal",
     ],
     scheduleDays: [
@@ -227,7 +227,7 @@ export const COPY_ES_C1: Record<string, CourseTemplateCopyEs> = {
       {
         question: "¿Necesito capacitación en primeros auxilios antes?",
         answer:
-          "Necesitas certificación vigente de RCP y primeros auxilios antes de que se emita la tarjeta. Si no tienes una, avísanos al reservar y la impartimos junto con el curso.",
+          "Necesitas certificaciones vigentes de RCP y primeros auxilios para adultos y niños, además de la de proveedor de oxígeno donde la ley local lo permita. Si no las tienes, avísanos al reservar y podemos organizarlas junto con el curso.",
       },
     ],
   },

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
 import { createShopPromoCode } from "@/db/money/shop-promos";
-import { bookings, paymentOperationIntents } from "@/db/schema";
+import { bookings, paymentOperationIntents, shopStripeAccounts } from "@/db/schema";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakePromotions, recordingCheckout } from "@/test/fakes";
@@ -27,6 +27,20 @@ it("reaches neither Stripe nor the seats while another attempt holds them", asyn
     .from(bookings)
     .where(inArray(bookings.id, bookingIds));
   expect(seats.map((seat) => seat.claim)).toEqual([other.intentId, other.intentId]);
+});
+
+it("never starts a checkout on an account Stripe does not let charge", async () => {
+  const { db, shop, reef, bookingIds } = await checkoutContext();
+  await db
+    .update(shopStripeAccounts)
+    .set({ chargesEnabled: false })
+    .where(eq(shopStripeAccounts.shopId, shop.id));
+
+  const stripe = recordingCheckout();
+  expect(
+    await startBookingCheckout(db, startInput(shop.id, reef.id, bookingIds), stripe.provider),
+  ).toEqual({ ok: false, reason: "not_connected" });
+  expect(stripe.requests).toEqual([]);
 });
 
 it("puts an attempt refused for a used-up code on record as failed", async () => {

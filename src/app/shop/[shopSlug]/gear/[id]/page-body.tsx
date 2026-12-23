@@ -4,35 +4,24 @@ import { StaffPage } from "@/app/shop/[shopSlug]/_components/StaffPage";
 import { FlashParams } from "@/components/FlashParams";
 import { ShopPageHeader } from "@/components/ShopPageHeader";
 import { StaffNoticeBanner } from "@/components/StaffNoticeBanner";
-import { SubmitButton } from "@/components/SubmitButton";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { SectionCard } from "@/components/ui/card";
 import { getGearItemDetail } from "@/db/gear/gear";
-import {
-  gearItemKindLabel,
-  gearPhaseLabel,
-  gearReturnOutcomeLabel,
-  gearServiceStateText,
-} from "@/i18n/gear-labels";
+import { gearItemKindLabel, gearServiceStateText } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { gearServiceState, reservationPhase } from "@/lib/gear/gear";
+import { gearServiceState } from "@/lib/gear/gear";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
 import { calendarDateInTimezone, formatCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import type { StaffPageBodyProps } from "../../_components/declare-staff-page";
-import {
-  checkOutGearReservationAction,
-  releaseGearReservationAction,
-  returnGearReservationAction,
-} from "../actions";
 import { GearItemNotes, NoteDoor } from "./_components/GearItemNotes";
 import { aboardText, gearUnitHull } from "./_components/KindFacts";
 import { ServiceCard } from "./_components/ServiceCard";
 import { ServiceLogDoor } from "./_components/ServiceLogDoor";
+import { OpenReservations, RentalRecord } from "./_components/UnitReservations";
 import { DeleteUnitFoot } from "./_components/UnitStatus";
 import { UnitSummary } from "./_components/UnitSummary";
 import { DETAILS_REFUSALS, NOTICES, SERVICE_NOTICES } from "./_components/unit-notices";
@@ -151,88 +140,13 @@ export async function GearUnitPageBody({
         {deletedAt ? null : openReservations.length === 0 ? (
           <p className="text-sm text-muted">{t("gear.unit.where.inShop")}</p>
         ) : (
-          <SectionCard padding="lg" title={t("gear.unit.where.title")}>
-            <ul className="flex flex-col gap-3">
-              {openReservations.map((reservation) => {
-                const phase = reservationPhase(reservation, todayLocal);
-                return (
-                  <li
-                    key={reservation.reservationId}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-2"
-                  >
-                    <div className="w-full min-w-0 sm:w-auto sm:flex-1">
-                      <p className="font-medium">
-                        {reservation.tripTitle
-                          ? t("gear.returns.holderWithTrip", {
-                              name: reservation.personName,
-                              tripTitle: reservation.tripTitle,
-                            })
-                          : t("gear.returns.holder", { name: reservation.personName })}
-                      </p>
-                      <p className="mt-0.5 text-sm text-muted">
-                        {t("gear.unit.where.window", {
-                          from: formatCalendarDate(reservation.reservedFrom, locale),
-                          until: formatCalendarDate(reservation.reservedUntil, locale),
-                        })}
-                      </p>
-                    </div>
-                    <Badge tone={phase === "overdue" ? "warning" : "neutral"} size="sm">
-                      {gearPhaseLabel(t, phase)}
-                    </Badge>
-                    <div className="flex gap-2">
-                      {reservation.checkedOutAt === null ? (
-                        <>
-                          <form action={checkOutGearReservationAction}>
-                            <input type="hidden" name="gearItemId" value={item.id} />
-                            <input
-                              type="hidden"
-                              name="reservationId"
-                              value={reservation.reservationId}
-                            />
-                            <SubmitButton
-                              pendingLabel={t("gear.returns.checkingOut")}
-                              className={buttonClass({ variant: "secondary", size: "sm" })}
-                            >
-                              {t("gear.returns.checkOut")}
-                            </SubmitButton>
-                          </form>
-                          <form action={releaseGearReservationAction}>
-                            <input type="hidden" name="gearItemId" value={item.id} />
-                            <input
-                              type="hidden"
-                              name="reservationId"
-                              value={reservation.reservationId}
-                            />
-                            <SubmitButton
-                              pendingLabel={t("gear.unit.where.releasing")}
-                              className={buttonClass({ variant: "ghost", size: "sm" })}
-                            >
-                              {t("gear.unit.where.release")}
-                            </SubmitButton>
-                          </form>
-                        </>
-                      ) : (
-                        <form action={returnGearReservationAction}>
-                          <input type="hidden" name="gearItemId" value={item.id} />
-                          <input
-                            type="hidden"
-                            name="reservationId"
-                            value={reservation.reservationId}
-                          />
-                          <SubmitButton
-                            pendingLabel={t("gear.returns.returning")}
-                            className={buttonClass({ variant: "secondary", size: "sm" })}
-                          >
-                            {t("gear.returns.markReturned")}
-                          </SubmitButton>
-                        </form>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </SectionCard>
+          <OpenReservations
+            gearItemId={item.id}
+            reservations={openReservations}
+            todayLocal={todayLocal}
+            locale={locale}
+            t={t}
+          />
         )}
 
         <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={PULL_WORDS}>
@@ -285,57 +199,12 @@ export async function GearUnitPageBody({
         )}
 
         {hasRentals ? (
-          <SectionCard padding="none" title={t("gear.unit.rentals.title")}>
-            <ul className="divide-y divide-border">
-              {settled.map((reservation) => (
-                <li key={reservation.reservationId} className="px-4 py-3 sm:px-5">
-                  <p className="text-sm font-medium">
-                    {reservation.tripTitle
-                      ? t("gear.returns.holderWithTrip", {
-                          name: reservation.personName,
-                          tripTitle: reservation.tripTitle,
-                        })
-                      : t("gear.returns.holder", { name: reservation.personName })}
-                  </p>
-                  <p className="mt-0.5 text-sm text-muted">
-                    {t("gear.unit.where.window", {
-                      from: formatCalendarDate(reservation.reservedFrom, locale),
-                      until: formatCalendarDate(reservation.reservedUntil, locale),
-                    })}
-                  </p>
-                  {reservation.returnOutcome ? (
-                    <p
-                      className={`mt-1 text-sm ${
-                        reservation.returnOutcome === "service_concern"
-                          ? "text-warning-strong"
-                          : "text-muted"
-                      }`}
-                    >
-                      {gearReturnOutcomeLabel(t, reservation.returnOutcome)}
-                      {reservation.returnNote ? ` · ${reservation.returnNote}` : ""}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-              {priorAssignments.map((assignment) => (
-                <li key={assignment.id} className="px-4 py-3 sm:px-5">
-                  <p className="text-sm font-medium">
-                    {t("gear.unit.rentals.importedAssignment", { name: assignment.personName })}
-                  </p>
-                  <p className="mt-0.5 text-sm text-muted">
-                    {t("gear.unit.where.window", {
-                      from: formatCalendarDate(assignment.assignedFrom, locale),
-                      until: formatCalendarDate(assignment.assignedUntil, locale),
-                    })}
-                    {assignment.statusLabel ? ` · ${assignment.statusLabel}` : ""}
-                  </p>
-                  {assignment.note ? (
-                    <p className="mt-0.5 text-xs text-muted">{assignment.note}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
+          <RentalRecord
+            settled={settled}
+            priorAssignments={priorAssignments}
+            locale={locale}
+            t={t}
+          />
         ) : null}
 
         {(deletedAt && notes.length === 0) || notesOnLine ? null : (
