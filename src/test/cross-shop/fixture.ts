@@ -521,7 +521,7 @@ async function holdReceiptsOnCancelledSeat(
       {
         ...hold,
         errorMessage: SETTLEMENT_SOURCE_MISMATCH,
-        checkoutId: picked.checkoutId as string,
+        orderId: picked.orderId as string,
         stripeObjectId: "py_swept_mismatch",
       },
     ])

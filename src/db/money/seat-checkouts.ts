@@ -1,6 +1,7 @@
-import { and, eq, inArray, max, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, max, ne, notExists, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { heldForSeatByCheckout, shareNotReturnedToSeat } from "@/db/money/checkouts";
+import { undrawnSettlementHold } from "@/db/money/payment-operations";
 import type { BookingPayment } from "@/db/schema";
 import {
   bookingPaymentEvents,
@@ -8,6 +9,7 @@ import {
   checkoutBookingsOfEitherPurpose,
   fareCheckouts,
   orders,
+  paymentOperationIntents,
 } from "@/db/schema";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
 
@@ -109,6 +111,18 @@ async function invoicesThatPaidSeat(
         inArray(orders.status, ["paid", "partly_refunded", "refunded"]),
         "orderId" in besides ? ne(orders.id, besides.orderId) : undefined,
         onlyInvoiceIds ? inArray(orders.stripeInvoiceId, onlyInvoiceIds) : undefined,
+        notExists(
+          db
+            .select({ id: paymentOperationIntents.id })
+            .from(paymentOperationIntents)
+            .where(
+              and(
+                eq(paymentOperationIntents.shopId, shopId),
+                eq(paymentOperationIntents.orderId, orders.id),
+                undrawnSettlementHold(),
+              ),
+            ),
+        ),
       ),
     );
   return { heldCents: row?.heldCents ?? 0, refundedCents: row?.refundedCents ?? 0 };
