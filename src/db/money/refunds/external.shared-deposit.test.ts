@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { shareNotReturnedToSeat } from "@/db/money/checkouts";
+import { shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { checkoutContextFor, REEF_PRICE_CENTS } from "@/db/money/checkouts.test-support";
 import { getBookingPayment } from "@/db/money/payments";
 import { refundBookingOnShopCancellation } from "@/db/money/refunds";

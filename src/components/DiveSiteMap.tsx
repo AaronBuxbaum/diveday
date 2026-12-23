@@ -53,10 +53,10 @@ export function canDrawRoute(site: DiveSiteRouteMap): boolean {
  */
 export function DiveSiteMap({ site, t }: { site: DiveSiteRouteMap; t: DiverTranslator }) {
   const query = routeMapQuery(site);
-  if (!query || !hasRoute(site.routePoints)) return null;
-  const path = routePathD(site.routePoints);
   const start = site.routePoints[0];
-  const finish = site.routePoints[site.routePoints.length - 1];
+  const finish = site.routePoints.at(-1);
+  if (!query || !start || !finish || !hasRoute(site.routePoints)) return null;
+  const path = routePathD(site.routePoints);
   // Crop in on the route itself. A shop draws on the whole frame — that is the
   // editor's rule — so a short swim around one mooring lands in the middle
   // fifth of a picture that is mostly open water. One transform on the wrapper

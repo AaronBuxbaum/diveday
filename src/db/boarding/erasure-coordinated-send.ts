@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { DbExecutor } from "@/db/client";
-import { currentSendActor, scopedSendActor, withSendActor } from "@/db/messages/notifications";
+import { currentSendActor, scopedSendActor, withSendActor } from "@/db/messages/send-actor";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import { isTransactionExecutor } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, shops } from "@/db/schema";

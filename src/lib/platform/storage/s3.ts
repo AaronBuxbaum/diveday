@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { type Environment, liveEnvironment } from "@/lib/platform/env";
 import { thrownErrorToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
@@ -17,6 +18,16 @@ export const s3StorageConfigSchema = z.object({
 });
 
 export type S3StorageConfig = z.infer<typeof s3StorageConfigSchema>;
+
+export function mediaStorageConfigFromEnvironment(env: Environment = liveEnvironment()) {
+  return s3StorageConfigSchema.safeParse({
+    bucket: env.MEDIA_BUCKET_NAME,
+    region: env.MEDIA_AWS_REGION,
+    accessKeyId: env.MEDIA_AWS_ACCESS_KEY_ID,
+    secretAccessKey: env.MEDIA_AWS_SECRET_ACCESS_KEY,
+    publicUrlBase: env.MEDIA_PUBLIC_URL_BASE,
+  });
+}
 
 export function signS3Request(input: {
   method: string;

@@ -1,0 +1,8 @@
+export function mustExist<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`Expected ${what}, found nothing`);
+  return value;
+}
+
+export function firstRow<T>(rows: readonly T[], what: string): T {
+  return mustExist(rows[0], what);
+}

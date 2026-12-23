@@ -86,7 +86,8 @@ export function tipBoundsCents(currency: ShopCurrency): { minCents: number; maxC
 }
 
 /** The suggested tip buttons, in a US-dollar-sized currency's major units. */
-const TIP_PRESETS_MAJOR = [5, 10, 20];
+const TIP_PRESETS_MAJOR = { low: 5, middle: 10, high: 20 };
+export type TipPresets = [low: number, middle: number, high: number];
 
 /**
  * The recap page's suggested tip amounts, in this currency's major units.
@@ -98,9 +99,10 @@ const TIP_PRESETS_MAJOR = [5, 10, 20];
  * buttons and every one of them bounced with a range error
  * (security-reviewer finding). Presets and bounds now cannot drift apart.
  */
-export function tipPresetsMajor(currency: ShopCurrency): number[] {
+export function tipPresetsMajor(currency: ShopCurrency): TipPresets {
   const scale = approxMajorUnitsPerUsd(currency);
-  return TIP_PRESETS_MAJOR.map((amount) => amount * scale);
+  const { low, middle, high } = TIP_PRESETS_MAJOR;
+  return [low * scale, middle * scale, high * scale];
 }
 
 /**

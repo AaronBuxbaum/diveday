@@ -17,11 +17,13 @@ describe("authoritative CI type gate", () => {
     expect(readFileSync("tsconfig.json", "utf8")).toContain('".next/types/**/*.ts"');
   });
 
-  it("checks only the independent worker when the required build owns the full app check", () => {
+  it("checks the worker and the stricter product programs when the required build owns the full app check", () => {
     const run = vi.fn(() => ({ status: 0 }));
     expect(typecheckCI(run, true)).toBe(0);
     expect(run.mock.calls.map((call) => call[1])).toEqual([
+      ["exec", "next", "typegen"],
       ["exec", "tsc", "--noEmit", "-p", "src/worker"],
+      ["typecheck:product"],
     ]);
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
     expect(workflow).toContain(
@@ -35,8 +37,19 @@ describe("authoritative CI type gate", () => {
     expect(readFileSync("next.config.ts", "utf8")).toContain("useTypeScriptCli: true");
   });
 
+  it("holds product code to checked indexing in the app and the worker", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(scripts.typecheck).toContain("pnpm typecheck:product");
+    for (const config of ["tsconfig.product.json", "src/worker/tsconfig.product.json"]) {
+      expect(scripts["typecheck:product"]).toContain(`tsc --noEmit -p ${config}`);
+      expect(JSON.parse(readFileSync(config, "utf8")).compilerOptions).toEqual({
+        noUncheckedIndexedAccess: true,
+      });
+    }
+  });
+
   it("fails the safeguards gate on an independent worker diagnostic", () => {
-    const run = vi.fn(() => ({ status: 1 }));
+    const run = vi.fn().mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({ status: 1 });
     expect(typecheckCI(run, true)).toBe(1);
   });
 

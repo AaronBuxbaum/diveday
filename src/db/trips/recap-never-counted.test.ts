@@ -5,9 +5,9 @@ import { bookingArrivalEvents, notificationDeliveries } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import {
   bookingsLeftAtTheDock,
-  getRecapPageData,
   readDockEvidence,
-} from "@/features/after-the-dive/recap/store";
+} from "@/features/after-the-dive/recap/recap-dock.store";
+import { getRecapPageData } from "@/features/after-the-dive/recap/store";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";

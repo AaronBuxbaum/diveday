@@ -9,7 +9,6 @@ import {
   readTypedTime,
   type TypedReading,
 } from "@/lib/people/forgiving-fields";
-import { controlClass } from "./form";
 
 export type ForgivingKind = "time" | "phone" | "name" | "money";
 
@@ -45,7 +44,7 @@ export function ForgivingInput({
   /** ISO 3166-1 alpha-2, for a national number. */
   country?: string | null;
   copy: ForgivingCopy;
-  className?: string;
+  className: string;
   /** For a panel that previews the result. */
   onCanonicalChange?: (canonical: string) => void;
 } & Omit<
@@ -122,7 +121,7 @@ export function ForgivingInput({
           }
           input.onKeyDown?.(event);
         }}
-        className={className ?? controlClass}
+        className={className}
       />
       <input type="hidden" name={name} value={canonical} />
       {showReading ? (

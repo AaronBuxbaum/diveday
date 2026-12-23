@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { countRefundToSeat } from "@/db/money/checkouts";
+import { countRefundToSeat } from "@/db/money/checkout-shares";
 import {
   cancelledSeatHoldWithMoney,
   drawDownCancelledSeatHold,

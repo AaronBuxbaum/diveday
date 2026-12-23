@@ -2,6 +2,7 @@ import { diverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { escapeHtml } from "@/lib/platform/html";
 import { seatFillPercent } from "@/lib/reports/weekly-digest";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import {
   formatCalendarDateRange,
   formatDateTimeTz,
@@ -271,7 +272,7 @@ function blockFor(
  * not have to guess whose Monday it is.
  */
 function zoneNote(input: WeeklyDigestEmailInput, t: ReturnType<typeof diverTranslator>): string {
-  const [year, month, day] = input.thisWeekFrom.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(input.thisWeekFrom);
   // Noon UTC on the week's Monday: well inside that day in every zone, so the
   // name is the one in force this week (EDT, not EST, in October).
   const zone = formatTimeZoneName(

@@ -6,6 +6,7 @@
  */
 
 import type { MonthRef } from "./calendar";
+import { calendarDateParts } from "./calendar-date-parts";
 import { cachedFormatter } from "./intl-cache";
 
 export type WallTime = {
@@ -167,8 +168,7 @@ export function shopDaysBounds(
   timeZone: string,
 ): { from: Date; to: Date } {
   const midnight = (date: string) => {
-    const [year, month, day] = date.split("-").map(Number);
-    return { year, month, day, hour: 0, minute: 0 };
+    return { ...calendarDateParts(date), hour: 0, minute: 0 };
   };
   return {
     from: wallTimeToUtc(midnight(firstDay), timeZone),
