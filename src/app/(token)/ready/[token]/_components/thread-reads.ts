@@ -1,11 +1,11 @@
 import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
-import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
+import { readPlannedFlySafe, readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips/trips";
-import type { ReadyThreadData } from "@/features/boarding/ready-page";
+import { type ReadyThreadData, seatOwnerFacts } from "@/features/boarding/ready-page";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { resolvePaymentReceipt } from "./payment-receipt";
@@ -31,6 +31,7 @@ export async function readReadyThread(
   const { data, bookingId } = input;
   const { shop, detail } = data;
   const live = data.kind === "live" ? data : null;
+  const personId = seatOwnerFacts(data)?.personId ?? null;
   const [
     partySeatClaims,
     [fullShop, fullTrip, tripDives, changeEvents, publicCrew, boatStage],
@@ -63,11 +64,13 @@ export async function readReadyThread(
     live?.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
     packageDivesForBooking(db, {
       shopId: shop.id,
-      personId: data.person.id,
+      personId,
       bookingId,
       timeZone: detail.shop.timezone,
     }),
-    readPlannedFlySafe(db, data),
+    personId
+      ? readPlannedFlySafe(db, { ...data, person: { id: personId } })
+      : readUnconfirmedFlySafe(db, data),
   ]);
   return {
     partySeatClaims,

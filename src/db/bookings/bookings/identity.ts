@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { revokeBookingCapabilities } from "@/db/bookings/booking-capabilities";
+import { partFromEarlierParty } from "@/db/bookings/held-party";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
@@ -474,6 +475,7 @@ export async function splitBookingIdentity(
           emergencyContactPhone: heldContact?.phone ?? null,
         },
       });
+      await partFromEarlierParty(tx, input.shopId, seatIds);
       await tx
         .update(bookings)
         .set({

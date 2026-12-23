@@ -76,7 +76,6 @@ function pageFacts({ shop, trip }: FactOverrides): Pick<CancelledReadyPage, "sho
 }
 
 const SEAT_ANSWERS = {
-  person: { id: "person-1" },
   departureCancelled: false,
   participantType: "diver",
   lastDivedBand: null,
@@ -114,6 +113,7 @@ const THREAD_FACTS = {
 } satisfies Omit<HeldReadyPage, "kind" | "shop" | "trip" | "detail">;
 
 const NOTHING_ON_FILE = {
+  personId: "person-1",
   rentalFit: null,
   welcomeOffer: null,
   welcomeShared: false,
