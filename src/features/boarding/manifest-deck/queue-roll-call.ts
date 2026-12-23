@@ -90,6 +90,7 @@ export async function queueRollCallOnPhone({
   note,
   clientEventId,
   observedEvidenceIds,
+  meetingDay,
 }: {
   tripId: string;
   checkpoint: RollCallCheckpoint;
@@ -98,6 +99,8 @@ export async function queueRollCallOnPhone({
   note?: string;
   clientEventId: string;
   observedEvidenceIds: string[];
+  /** The day the live page sends DiveDay: one id must name one day, whatever day the copy was saved on. */
+  meetingDay?: number;
 }): Promise<PhoneRollCallOutcome> {
   let envelope: OfflineManifestEnvelope | null = null;
   try {
@@ -107,6 +110,7 @@ export async function queueRollCallOnPhone({
       ...offlineRollCallInput(envelope, subject, statement, checkpoint, note),
       clientEventId,
       observedEvidenceIds,
+      ...(meetingDay === undefined ? {} : { meetingDay }),
     });
     const event = next.events.at(-1);
     return event

@@ -108,6 +108,7 @@ export async function recordLiveTap(tap: LiveTap, heard: HeardLater): Promise<Ke
         note: tap.note,
         clientEventId,
         observedEvidenceIds: tap.observedEvidenceIds,
+        meetingDay: tap.context?.meetingDay,
       });
   const receipt: OfflineRecordReceipt = {
     ok: true,
