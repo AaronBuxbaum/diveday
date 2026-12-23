@@ -41,7 +41,7 @@ async function storedRecord() {
   return stored;
 }
 
-async function resealUnder(version: number, envelope: OfflineManifestEnvelope) {
+async function resealUnder(version: number, envelope: Partial<OfflineManifestEnvelope>) {
   const store = offlineBlobStore();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
@@ -77,6 +77,24 @@ async function savedWithPendingRollCall() {
 }
 
 describe("loadOfflineManifest", () => {
+  it.each(["checklistEvents", "arrivalEvents"] as const)(
+    "opens a copy saved without %s and carries its unsent roll call through a refresh",
+    async (missing) => {
+      const { [missing]: _missing, ...older } = await savedWithPendingRollCall();
+      await resealUnder(OFFLINE_MANIFEST_RECORD_VERSION, older);
+
+      expect(await loadOfflineManifest(tripId)).toMatchObject({
+        [missing]: [],
+        events: [{ syncStatus: "pending" }],
+      });
+      await saveOfflineManifest(freshPayload());
+      expect((await loadOfflineManifest(tripId))?.events).toMatchObject([
+        { syncStatus: "pending" },
+      ]);
+      expect(await readDiscardedOfflineRecords()).toEqual([]);
+    },
+  );
+
   it("refuses a copy sealed under the previous record version and keeps it stored", async () => {
     const envelope = await savedWithPendingRollCall();
     await resealUnder(PREVIOUS_VERSION, envelope);
