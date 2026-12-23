@@ -220,7 +220,11 @@ async function forgetCheckInsForTheOldDay(
 ): Promise<void> {
   await tx
     .update(bookings)
-    .set({ arrivalTrailAfterSeq: arrivalTrailHighWater, seatReopenedAt: input.now })
+    .set({
+      arrivalTrailAfterSeq: arrivalTrailHighWater,
+      seatReopenedAt: input.now,
+      runningLateAt: null,
+    })
     .where(and(eq(bookings.tripId, input.tripId), eq(bookings.shopId, input.shopId)));
 }
 
