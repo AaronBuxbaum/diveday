@@ -5,13 +5,11 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
 import { getTripWithBookedOnce, listTripDives } from "@/db/trips/trips";
-import type { getReadyPageData } from "@/features/boarding/ready";
+import type { ReadyThreadData } from "@/features/boarding/ready-page";
 import { diverCrewWithAway } from "@/features/crew-and-boats/crew-away-diver";
 import { latestTripStage } from "@/features/trips/trip-stages";
 import { resolvePaymentReceipt } from "./payment-receipt";
 import type { ReadyActionReads } from "./ready-date-actions";
-
-type ReadyData = NonNullable<Awaited<ReturnType<typeof getReadyPageData>>>;
 
 /**
  * **The thread's one wave before the dive**: everything under the masthead,
@@ -22,7 +20,7 @@ type ReadyData = NonNullable<Awaited<ReturnType<typeof getReadyPageData>>>;
 export async function readReadyThread(
   db: AppDb,
   input: {
-    data: ReadyData;
+    data: ReadyThreadData;
     bookingId: string;
     partyClaimsPromise: ReadyActionReads["partyClaimsPromise"];
     /** Straight off Stripe's hosted page, when the webhook may still be in flight. */
@@ -32,6 +30,7 @@ export async function readReadyThread(
 ) {
   const { data, bookingId } = input;
   const { shop, detail } = data;
+  const live = data.kind === "live" ? data : null;
   const [
     partySeatClaims,
     [fullShop, fullTrip, tripDives, changeEvents, publicCrew, boatStage],
@@ -55,10 +54,14 @@ export async function readReadyThread(
       bookingId,
       input.paymentMayBeInFlight,
       data.trip.seatPriceCents,
-      input.delivered && !data.identityHeld,
-      data,
+      input.delivered && live !== null,
+      {
+        payment: data.payment,
+        depositBalanceCents: data.depositBalanceCents,
+        payableBalanceCents: live?.payableBalanceCents ?? null,
+      },
     ),
-    data.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
+    live?.asksCourseForms ? getCourseFormsForBooking(db, shop.id, bookingId) : null,
     packageDivesForBooking(db, {
       shopId: shop.id,
       personId: data.person.id,

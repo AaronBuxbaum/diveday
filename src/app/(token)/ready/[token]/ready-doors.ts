@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import { go, type TokenDoor } from "@/features/platform/token-action";
 import {
   checkRateLimit,
@@ -39,7 +40,7 @@ export const readyWriteDoor: TokenDoor<z.ZodString, ReadyOpened> = {
   bound: z.string(),
   open: async (token) => {
     const opening = await readyDoor.open(token);
-    if (opening.ok && opening.opened.data.identityHeld) {
+    if (opening.ok && !seatOwnerFacts(opening.opened.data)) {
       return { ok: false, landing: go(base(token)) };
     }
     return opening;

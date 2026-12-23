@@ -19,9 +19,8 @@ shop, and authorizes nothing. The two `Cancelled` flags are there so the page
 can decline the fast path for a seat or departure that is already gone and
 fall through to the full loader, which owns those terminal cards.
 
-The greeting follows {@link getReadyPageData}'s rule word for word: a booking
-whose identity is held greets the name it was booked under, never the
-matched record's (`src/features/boarding/ready.test.ts` holds the two to each other).
+A booking whose identity is held greets the name it was booked under, never
+the matched record's (`src/features/boarding/ready.test.ts` pins it).
 
 **It reads no readiness, deliberately**, which is why the card it feeds
 claims a seat and never boarding ("You've got a seat", not "You're on the boat"). A diver held

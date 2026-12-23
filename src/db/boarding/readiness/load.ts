@@ -9,8 +9,6 @@ import {
   courses,
   diveSites,
   includingDeleted,
-  includingRemoved,
-  peopleWithRemoved,
   shops,
   tripDives,
   tripRequirements,
@@ -178,7 +176,6 @@ export async function getBookingsReadiness(
 export type BookingReadinessDetail = {
   shop: { name: string; timezone: string };
   trip: { id: string; title: string; startsAt: Date; endsAt: Date };
-  person: { fullName: string };
   requirement: Awaited<ReturnType<typeof getTripRequirements>>;
   /**
    * The itinerary's combined site gate (`combineSiteRequirements`), or null. Kept beside `requirement` (what the shop
@@ -190,7 +187,6 @@ export type BookingReadinessDetail = {
   /** A standing training mark lowered the card the departure asks to nothing: the checklist says so. */
   trainingNoCardAsked: boolean;
   readiness: NonNullable<Awaited<ReturnType<typeof getBookingReadiness>>>;
-  cancelled: boolean;
 };
 
 /** The no-login readiness page's data by booking id alone (the signed link is the capability); null when anything is missing. */
@@ -202,17 +198,14 @@ export async function getBookingReadinessDetail(
     .select({
       shopId: bookings.shopId,
       tripId: bookings.tripId,
-      status: bookings.status,
       tripTitle: tripsWithDeleted.title,
       startsAt: tripsWithDeleted.startsAt,
       endsAt: tripsWithDeleted.endsAt,
-      personName: peopleWithRemoved.fullName,
       shopName: shops.name,
       timezone: shops.timezone,
     })
     .from(bookings)
     .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, bookings.tripId))
-    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
     .innerJoin(shops, eq(shops.id, bookings.shopId))
     .where(eq(bookings.id, bookingId))
     .limit(1);
@@ -229,7 +222,6 @@ export async function getBookingReadinessDetail(
   return {
     shop: { name: row.shopName, timezone: row.timezone },
     trip: { id: row.tripId, title: row.tripTitle, startsAt: row.startsAt, endsAt: row.endsAt },
-    person: { fullName: row.personName },
     requirement,
     // Null on the fallback path above: a booking the roster no longer knows has
     // already fallen through to `unavailableReadiness()`, so there is no gate
@@ -238,7 +230,6 @@ export async function getBookingReadinessDetail(
     statedFree: match?.statedFree ?? false,
     trainingNoCardAsked: match?.trainingNoCardAsked ?? false,
     readiness,
-    cancelled: row.status === "cancelled",
   };
 }
 

@@ -55,9 +55,8 @@ export async function DiverReadinessPage({
   const { detail, shop } = data;
   const locale = await requestLocale(shop.defaultLocale);
   const t = diverTranslator(locale);
-  const yourDays = <OwnPhotoAndDays {...{ db, token, bookingId, data, delivered, locale, t }} />;
 
-  if (detail.cancelled) {
+  if (data.kind === "cancelled") {
     // The shop took this seat off the boat and this diver still holds a live link: the read above
     // won a race against the capability revoke.
     return alone(null) ?? cancelledNoticeForReady(db, data, bookingId, locale, t);
@@ -70,7 +69,15 @@ export async function DiverReadinessPage({
   const { contactEmail, contactPhone } = shop;
   const shopContact = { name: detail.shop.name, contactEmail, contactPhone };
 
-  if (data.seatReleased) return releasedSeat(db, shop.id, bookingId, locale, shopContact, t);
+  if (data.kind === "released") return releasedSeat(db, shop.id, bookingId, locale, shopContact, t);
+
+  const yourDays =
+    data.kind === "live" ? (
+      <OwnPhotoAndDays
+        {...{ db, token, bookingId, delivered, locale, t }}
+        data={{ shop, detail, identityHeld: false }}
+      />
+    ) : null;
 
   const notice = noticeFromParam(
     saved ? `saved-${saved}` : error ? `error-${error}` : pay ? `pay-${pay}` : undefined,

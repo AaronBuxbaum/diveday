@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { getDb } from "@/db/client";
-import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import { aLiveReadyPage, type LiveReadyPageOverrides } from "@/test/ready-page";
 import { resolvePaymentReceipt } from "./payment-receipt";
 
 const db = vi.hoisted(() => ({
@@ -25,7 +25,7 @@ async function receiptFor(
   returnedFromCheckout: boolean,
   fullPriceCents: number | null,
   maySeeCreditBalance = false,
-  overrides: ReadyPageDataOverrides = {},
+  overrides: LiveReadyPageOverrides = {},
 ) {
   const payment = (await db.getBookingPayment()) ?? null;
   return resolvePaymentReceipt(
@@ -35,7 +35,7 @@ async function receiptFor(
     returnedFromCheckout,
     fullPriceCents,
     maySeeCreditBalance,
-    aReadyPageData({ payment, ...overrides }),
+    aLiveReadyPage({ payment, ...overrides }),
   );
 }
 

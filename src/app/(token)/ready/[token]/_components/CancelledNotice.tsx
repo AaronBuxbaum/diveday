@@ -3,7 +3,7 @@ import { EntryDone } from "@/components/account/EntryShell";
 import { buttonClass } from "@/components/ui/button";
 import type { AppDb } from "@/db/client";
 import { getBookingPayment } from "@/db/money/payments";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { CancelledReadyPage } from "@/features/boarding/ready-page";
 import { partySeatsKeptAfterLeadCancel } from "@/features/bookings/seat-claims";
 import { nextPublicTripInSeries } from "@/features/trips/series-next";
 import type { DiverTranslator } from "@/i18n/messages";
@@ -97,7 +97,7 @@ export async function cancelledNotice(
  */
 export async function cancelledNoticeForReady(
   db: AppDb,
-  data: ReadyPageData,
+  data: CancelledReadyPage,
   bookingId: string,
   locale: string,
   t: DiverTranslator,

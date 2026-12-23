@@ -8,7 +8,7 @@ import {
   Field,
   textareaClassFor,
 } from "@/components/ui/form";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import type { DiverTranslator } from "@/i18n/messages";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { DIVE_RECENCY_BANDS } from "@/lib/certifications/dive-recency";
@@ -69,7 +69,7 @@ export function DayOfDetails({
   t,
 }: {
   token: string;
-  data: ReadyPageData;
+  data: LiveReadyPage;
   /** The step was just saved (`?saved=day-of`). */
   saved: boolean;
   t: DiverTranslator;
@@ -184,7 +184,7 @@ export function DayOfDetails({
               name="note"
               rows={2}
               maxLength={300}
-              defaultValue={data.rentalFit?.note ?? ""}
+              defaultValue={data.diver.rentalFit?.note ?? ""}
               className={textareaClassFor(2)}
             />
           </Field>
@@ -324,12 +324,12 @@ export function DayOfDetails({
             sees it and for how long, and the box is the way back as much as the
             way in (`welcomeAsked` tells the save an unticked box is an answer).
             Nothing is shared until the diver ticks it and saves. */}
-        {data.welcomeOffer ? (
+        {data.diver.welcomeOffer ? (
           <div className="py-5">
             <h3 className="text-base font-semibold">
-              {data.welcomeOffer.kind === "first_trip"
+              {data.diver.welcomeOffer.kind === "first_trip"
                 ? t("ready.welcomeFirstTripQuestion")
-                : t("ready.welcomeReturningQuestion", { years: data.welcomeOffer.years })}
+                : t("ready.welcomeReturningQuestion", { years: data.diver.welcomeOffer.years })}
             </h3>
             <p className="mt-1 text-sm text-muted">{t("ready.welcomeAudience")}</p>
             <input type="hidden" name="welcomeAsked" value="1" />
@@ -337,12 +337,12 @@ export function DayOfDetails({
               type="checkbox"
               name="welcomeShare"
               value="on"
-              defaultChecked={data.welcomeShared}
+              defaultChecked={data.diver.welcomeShared}
               className="mt-3 text-base"
             >
               {t("ready.welcomeShareLabel")}
             </ChoiceRow>
-            {data.welcomeShared ? (
+            {data.diver.welcomeShared ? (
               <p className="mt-2 text-sm font-medium text-success-strong">
                 {t("ready.welcomeShared")}
               </p>

@@ -3,6 +3,7 @@
 import { uploadRecapPhotos } from "@/app/(token)/recap/[token]/photo-upload";
 import { recapTokenFor } from "@/db/after-the-dive/recap-links";
 import { getDb } from "@/db/client";
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import { defineTokenAction, go, leave } from "@/features/platform/token-action";
 import { bounceTarget } from "./action-helpers";
 import { readyDoor } from "./ready-doors";
@@ -23,7 +24,7 @@ export const uploadRecapPhotoFromReadyAction = defineTokenAction({
   door: readyDoor,
   run: async (context, _input, { form }) => {
     const { token } = context;
-    if (context.data.identityHeld) return go(bounceTarget(token, "invalid"));
+    if (!seatOwnerFacts(context.data)) return go(bounceTarget(token, "invalid"));
     const recapToken = await recapTokenFor(await getDb(), {
       shopId: context.data.shop.id,
       bookingId: context.bookingId,

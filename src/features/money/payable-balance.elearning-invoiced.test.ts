@@ -9,6 +9,7 @@ import { getReadyPageData } from "@/features/boarding/ready";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -38,7 +39,7 @@ it("does not ask a student online for the e-learning the desk has already invoic
   if (!deposit.ok) throw new Error(deposit.reason);
   await markCheckoutPaidBySessionId(ctx.db, deposit.checkout.stripeSessionId, undefined, DEPOSIT);
   advanceClock();
-  expect((await getReadyPageData(ctx.db, seat))?.payableBalanceCents).toBe(
+  expect(liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents).toBe(
     TUITION + E_LEARNING - DEPOSIT,
   );
 
@@ -64,6 +65,6 @@ it("does not ask a student online for the e-learning the desk has already invoic
   );
   expect(invoiced).toMatchObject({ ok: true });
 
-  const online = (await getReadyPageData(ctx.db, seat))?.payableBalanceCents ?? 0;
+  const online = liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents ?? 0;
   expect(DEPOSIT + E_LEARNING + online).toBeLessThanOrEqual(TUITION + E_LEARNING);
 });

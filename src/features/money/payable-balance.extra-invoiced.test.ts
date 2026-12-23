@@ -12,6 +12,7 @@ import { HOUR_MS } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms, recordingCheckout } from "@/test/fakes";
+import { liveSeat } from "@/test/ready-page";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
@@ -45,7 +46,7 @@ beforeEach(async () => {
   advanceClock();
 });
 
-const readyBalance = async () => (await getReadyPageData(ctx.db, seat))?.payableBalanceCents;
+const readyBalance = async () => liveSeat(await getReadyPageData(ctx.db, seat)).payableBalanceCents;
 
 async function weekOutReminder() {
   const email = fakeEmail();

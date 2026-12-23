@@ -1,12 +1,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { heldAtTheDoor } from "@/db/boarding/aboard-at-sea";
-import { type BookingReadinessDetail, getBookingReadinessDetail } from "@/db/boarding/readiness";
+import { getBookingReadinessDetail } from "@/db/boarding/readiness";
 import { peopleMinorDeclared } from "@/db/bookings/minor-declared";
 import type { AppDb } from "@/db/client";
 import { diveDayCountForSeat } from "@/db/day/welcome-cues";
-import { type DiverRentalFit, type RentalFitItem, toDiverRentalFit } from "@/db/gear/rental-fit";
-import type { PendingMoveAsk } from "@/db/messages/inbound-messages";
-import type { getBookingPayment } from "@/db/money/payments";
+import { toDiverRentalFit } from "@/db/gear/rental-fit";
 import { canAcceptPayments } from "@/db/money/stripe-accounts";
 import {
   bookings,
@@ -24,39 +22,22 @@ import {
   type CarriedPreparation,
   carriedPreparation,
 } from "@/features/boarding/carried-preparation";
-import type { HelpRequest } from "@/features/messages/help-requests";
 import { mayPayBalanceOnline } from "@/features/money/payable-balance";
 import { siteSightings } from "@/features/sites/trip-sightings";
-import { seatIsHeld } from "@/lib/boarding/no-show";
 import { canSayRunningLate, runningLateShown } from "@/lib/boarding/running-late";
-import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { asLevelCard } from "@/lib/certifications/card-ledger";
-import type { DiveRecencyBand } from "@/lib/certifications/dive-recency";
-import {
-  type OfferableWelcomeCue,
-  offerableWelcomeCue,
-  type WelcomeHello,
-} from "@/lib/day/welcome-cue";
-import type { RentableItemKind, RentalPricing } from "@/lib/gear/rentals";
+import { offerableWelcomeCue } from "@/lib/day/welcome-cue";
 import { publicAppUrl } from "@/lib/messages/notifications/index";
 import { seatListPriceCents, withinCancellationWindow } from "@/lib/money/deposits";
-import type { DeskPayment } from "@/lib/money/desk-payment";
 import { isCapturedPaymentStatus } from "@/lib/money/payment-source";
 import { type DiveDayMilestone, diveDayMilestone } from "@/lib/people/visit-milestones";
 import { publicCoursePath } from "@/lib/public-site/public-routes";
 import { type TicketSighting, ticketSighting } from "@/lib/sites/sightings";
 import { nowDate } from "@/lib/time/clock";
-import type { CoursePersonalGear } from "@/lib/training/course-personal-gear";
-import {
-  type CourseLearningMaterial,
-  type CourseScheduleDay,
-  courseDaysForMeetings,
-  readLearningMaterials,
-} from "@/lib/training/courses";
-import type { ReEntryAsk } from "@/lib/training/re-entry";
-import type { DiveIntent } from "@/lib/trips/dive-intent";
+import { courseDaysForMeetings, readLearningMaterials } from "@/lib/training/courses";
 import { hasSailed } from "@/lib/trips/trips";
 import { shopWaiverStanding } from "@/lib/waivers/waivers";
+import type { ReadyPageData, ReadyThreadData } from "./ready-page";
 import { meetingDayRows, readyPageReads } from "./ready-page-reads";
 
 /**
@@ -184,165 +165,6 @@ async function bookedTicket(
   return { photoUrl, sighting: ticketSighting(sites, seen, now) };
 }
 
-/**
- * Everything the `/ready` page needs, from the same queries the staff surfaces use, so it can never
- * disagree with them. Readiness itself comes from the fail-closed engine.
- */
-export type ReadyPageData = {
-  paymentSettled?: boolean;
-  groupHoldUntil?: Date | null;
-  detail: BookingReadinessDetail;
-  shop: {
-    id: string;
-    slug: string;
-    defaultLocale: string;
-    currency: string;
-    contactEmail: string | null;
-    contactPhone: string | null;
-    /** Rendered only when something real is on file, never a guessed or partial address. */
-    address: {
-      street: string | null;
-      locality: string | null;
-      region: string | null;
-      postalCode: string | null;
-      country: string | null;
-    };
-    rentalItems: string[];
-    rentalPricing: RentalPricing;
-    dockCallMinutes: number;
-    walletPassesEnabled: boolean;
-    deskPayment: DeskPayment | null;
-  };
-  trip: {
-    id: string;
-    plannedDives: number;
-    meetingPointLabel: string | null;
-    meetingPointAddress: string | null;
-    arrivalLandmark: string | null;
-    arrivalParkingNote: string | null;
-    arrivalTransitNote: string | null;
-    arrivalLookFor: string | null;
-    arrivalFirstInteraction: string | null;
-    /** Only what the gear step needs. Null on an ordinary charter. */
-    course: {
-      nitroxCompatible: boolean;
-      includedRentalKinds: RentableItemKind[];
-      includedPersonalGear: CoursePersonalGear[];
-      scheduleDays: CourseScheduleDay[];
-    } | null;
-    /** `seatListPriceCents`: the fare for its participant type, or null on an unpriced trip. */
-    seatPriceCents: number | null;
-  };
-  person: {
-    id: string;
-    email: string | null;
-    /** First-hand only (ADR 20260731-per-person-notification-locale). */
-    locale: string | null;
-  };
-  /**
-   * A two-field projection, never the `people` row, so a new column never reaches a bearer-token page
-   * (ADR 20260904-reef-all-the-way-down).
-   */
-  emergencyContact: { name: string | null; phone: string | null };
-  /**
-   * Staff have not confirmed this seat's diver (`identity_unconfirmed_at`): the link may be in someone
-   * else's hands, so nothing read off that record comes back and the actions refuse to write onto it.
-   */
-  identityHeld: boolean;
-  /**
-   * While held, the name the seat was booked under: the matched name would tell the booker whose record
-   * their email reached.
-   */
-  greetingName: string;
-  /** Read only to tell whether the shop held this diver's fit before the booking existed (`carriedFacts`). */
-  bookingCreatedAt: Date;
-  carriedFactsConfirmedAt: Date | null;
-  /** Null unless the name, item and time are all on file. */
-  fitConfirmation: { staffFullName: string; item: RentalFitItem; confirmedAt: Date } | null;
-  wantsNitrox: boolean;
-  /** Gates nothing (ADR 20260821-currency-is-what-catches-people). */
-  lastDivedBand: DiveRecencyBand | null;
-  /** Gates nothing (ADR 20260904-reef-all-the-way-down). */
-  diveIntent: DiveIntent | null;
-  /** Asked only of an `easing_back` diver; gates nothing. */
-  reEntryAsk: ReEntryAsk | null;
-  /** Easing back, far enough out (`reEntryWindowOpen`), and for the third offer a published refresher course. */
-  refresherCourseOffered: boolean;
-  /** Present only when the level gate is unmet by "I'm not certified yet"; the intro course or null. */
-  certificationNotYet: { introCourse: { title: string; href: string } | null } | null;
-  reEntryOffersOpen: boolean;
-  nitroxCardVerified: boolean;
-  /** Only decides whether the fit form asks for a card; never a fill or boarding gate. */
-  nitroxCardOnFile: boolean;
-  /** False while the seat is held. Decides only the logbook suggestion; never a gate. */
-  holdsCertification: boolean;
-  /** On a course session only (0 elsewhere). */
-  meetingDayCount: number;
-  meetingDays: { startsAt: Date; endsAt: Date }[];
-  /** Projected: staff-only fit columns never reach the diver's browser. */
-  rentalFit: DiverRentalFit | null;
-  helpRequest: HelpRequest | null;
-  helpRequestsOn: boolean;
-  canPay: boolean;
-  payment: Awaited<ReturnType<typeof getBookingPayment>>;
-  depositBalanceCents: number | null;
-  payableBalanceCents: number | null;
-  paymentsAtShop: boolean;
-  offersHotelPickup: boolean;
-  lunchAboard: boolean;
-  dietaryNote: string | null;
-  /** Priced, unpaid and uncollectable here: owed at the shop, the party's unclaimed seats included. */
-  owesAtShop: boolean;
-  /** ADR 20261007-participant-types: a snorkeler or rider is not asked a diver's questions. */
-  participantType: ParticipantType;
-  /** On a course session, or a training dive for a course seat whose forms are signed on the enrollment. */
-  asksCourseForms: boolean;
-  /** A preview mirroring `refundBookingOnCancellation`. Never trust it for the refund: cancel re-derives it. */
-  cancelPreview: "refund" | "forfeit" | "no_policy" | "unpaid";
-  hotelPickupLocation: string | null;
-  pickupTime: string | null;
-  /** Mirrors `selfCancelBooking`'s pre-checks exactly, so the page never draws a control that is refused. */
-  canCancelBooking: boolean;
-  /**
-   * After the departure the page says the shop could not take them. The category is never carried
-   * (H-20261015-who-may-turn-someone).
-   */
-  turnedAway: boolean;
-  /** Before the day is over: only that the shop released it, with no category or day-of controls. */
-  seatReleased: boolean;
-  /**
-   * The same moment a seat may be released, never on a held or party member's seat; capacity is
-   * `addPartySeat`'s own.
-   */
-  canAddSeat: boolean;
-  /** A fact about the lead and the shop; which seats are owed is `PartySeatClaim.payable`. */
-  canPayPartySeats: boolean;
-  /** `open` is `canSayRunningLate` now; `saidAt` is when the diver said it, on a seat still to arrive. */
-  runningLate: { open: boolean; saidAt: Date | null };
-  /**
-   * Open while a paid, releasable, unheld own seat could ask; a receipt while one stands
-   * (H-20261014-ask-to-move). The move itself is staff's.
-   */
-  moveAsk: "open" | PendingMoveAsk | null;
-  /**
-   * `trips.status`, not the booking's: a blow-out leaves every seat `booked`, so `detail.cancelled` alone
-   * would tell a stranded diver to pack.
-   */
-  departureCancelled: boolean;
-  /** A first trip with the shop or a long-gap return, whether or not they said yes; null asks nothing. */
-  welcomeOffer: OfferableWelcomeCue | null;
-  welcomeShared: boolean;
-  welcomeHello: WelcomeHello | null;
-  /** Through `readLearningMaterials`, so only `https:` links reach the page. */
-  learningMaterials: CourseLearningMaterial[];
-  elearningCode: string | null;
-  elearningSold: boolean;
-  /** On this departure or another of the same course. */
-  courseMaterialsDone: boolean;
-  courseSession?: boolean;
-  courseStarted: boolean;
-};
-
 export async function getReadyPageData(
   db: AppDb,
   bookingId: string,
@@ -372,71 +194,10 @@ export async function getReadyPageData(
     materialsDoneElsewhere,
     pendingMoveAsk,
     elearningCode,
-    holdsCertification,
     meetingDayCount,
     meetingDays,
   } = page;
-  // `partly_refunded` settles too, or the page would invite a second full payment. `startBookingCheckout`
-  // refuses it server-side as well.
-  const settled = isCapturedPaymentStatus(payment?.status) || payment?.status === "waived";
-
-  // A snorkeler is never asked for the dive fare.
-  const perDiverPriceCents = seatListPriceCents(trip, trip.course, row.participantType);
-  const canPay = Boolean(
-    seatIsHeld(row.status) &&
-      perDiverPriceCents &&
-      !settled &&
-      payment?.status !== "refunded" &&
-      canAcceptPayments(stripeAccount) &&
-      publicAppUrl(),
-  );
-
-  // `captured`, not `settled`: a waived booking has nothing to give back.
-  const captured = isCapturedPaymentStatus(payment?.status);
-  const cancelPreview: ReadyPageData["cancelPreview"] = !captured
-    ? "unpaid"
-    : trip.cancellationWindowHours
-      ? withinCancellationWindow(trip, now)
-        ? "refund"
-        : "forfeit"
-      : "no_policy";
-
-  const identityHeld = row.identityUnconfirmedAt !== null;
-  const canCancelBooking =
-    row.status === "booked" &&
-    !row.checkedIn &&
-    !hasSailed(trip.startsAt, now) &&
-    // H-20261015-aboard-diver-removal-at.
-    !(
-      await heldAtTheDoor(db, {
-        shopId: row.shopId,
-        tripId: row.tripId,
-        startsAt: trip.startsAt,
-        now,
-        bookingIds: [bookingId],
-      })
-    ).has(bookingId);
-  // A lead the page could charge pays before adding anyone: the link is shared, and unpaid seats could fill the boat.
-  const canAddSeat =
-    canCancelBooking && !identityHeld && row.partyLeadBookingId === null && (settled || !canPay);
-  // Past the free window a paid cancel returns nothing right away.
-  const moveAskable =
-    canCancelBooking &&
-    !identityHeld &&
-    (cancelPreview === "forfeit" || cancelPreview === "no_policy");
-  const moveAsk: ReadyPageData["moveAsk"] =
-    moveAskable && trip.status !== "cancelled" ? (pendingMoveAsk ?? "open") : null;
-
-  const canPayPartySeats =
-    canCancelBooking &&
-    !identityHeld &&
-    row.partyLeadBookingId === null &&
-    canAcceptPayments(stripeAccount) &&
-    Boolean(publicAppUrl()) &&
-    Boolean(row.personEmail);
-
-  return {
-    detail,
+  const facts = {
     shop: {
       id: row.shopId,
       slug: row.slug,
@@ -475,72 +236,86 @@ export async function getReadyPageData(
             scheduleDays: trip.course.scheduleDays,
           }
         : null,
-      seatPriceCents: perDiverPriceCents,
+      // A snorkeler is never asked for the dive fare.
+      seatPriceCents: seatListPriceCents(trip, trip.course, row.participantType),
     },
-    person: {
-      id: row.personId,
-      email: row.personEmail,
-      locale: row.personLocale,
-    },
-    emergencyContact: identityHeld
-      ? { name: null, phone: null }
-      : { name: row.emergencyContactName, phone: row.emergencyContactPhone },
-    identityHeld,
-    greetingName: identityHeld ? row.identityBookedAs?.trim() || "" : detail.person.fullName,
-    bookingCreatedAt: row.bookingCreatedAt,
-    carriedFactsConfirmedAt: row.carriedFactsConfirmedAt,
-    fitConfirmation: identityHeld ? null : fitConfirmation,
-    wantsNitrox: row.wantsNitrox,
+    detail: { shop: detail.shop, trip: detail.trip },
+  };
+  if (row.status === "cancelled") return { ...facts, kind: "cancelled" };
+
+  const seat = {
+    ...facts,
+    person: { id: row.personId },
+    departureCancelled: trip.status !== "scheduled",
     participantType: row.participantType,
-    asksCourseForms: Boolean(trip.course) || row.trainingEnrollmentBookingId !== null,
     lastDivedBand: row.lastDivedBand,
     diveIntent: row.diveIntent,
     reEntryAsk: row.reEntryAsk,
     reEntryOffersOpen,
     refresherCourseOffered,
-    certificationNotYet:
-      !identityHeld &&
-      detail.readiness.blockers.some((blocker) => blocker.code === "certification_not_yet")
-        ? {
-            introCourse: introCourse
-              ? { title: introCourse.title, href: publicCoursePath(row.slug, introCourse.slug) }
-              : null,
-          }
-        : null,
-    nitroxCardVerified: !identityHeld && nitroxVerified.has(row.personId),
-    nitroxCardOnFile: !identityHeld && nitroxOnFile.has(row.personId),
-    holdsCertification,
-    meetingDayCount,
-    meetingDays,
-    rentalFit: identityHeld ? null : toDiverRentalFit(rentalFit),
-    helpRequest,
+    offersHotelPickup: row.offersHotelPickup,
     // Only the question goes once pickups are off; a promised pickup still happens.
     hotelPickupLocation: row.hotelPickupLocation,
-    pickupTime: row.pickupTime,
-    canPay,
-    payment,
-    depositBalanceCents: depositBalance?.balanceCents ?? null,
-    payableBalanceCents:
-      depositBalance &&
-      !depositBalance.invoiceOpen &&
-      mayPayBalanceOnline(row, row.personEmail, stripeAccount)
-        ? depositBalance.balanceCents
-        : null,
-    paymentsAtShop: !canAcceptPayments(stripeAccount) || !publicAppUrl(),
-    offersHotelPickup: row.offersHotelPickup,
-    helpRequestsOn: row.helpRequestsOn,
     lunchAboard: row.tripLunchAboard,
     dietaryNote: row.dietaryNote,
-    paymentSettled: settled,
-    groupHoldUntil: row.groupHoldUntil,
-    owesAtShop: Boolean(perDiverPriceCents) && !settled && !canPay,
-    cancelPreview,
-    canCancelBooking,
-    turnedAway: row.status === "no_show" && row.turnedAwayAt !== null,
-    seatReleased: row.status === "no_show",
-    canAddSeat,
-    moveAsk,
-    canPayPartySeats,
+    helpRequest,
+  };
+  const identityHeld = row.identityUnconfirmedAt !== null;
+  const owner = {
+    rentalFit: toDiverRentalFit(rentalFit),
+    // `offerableWelcomeCue`: this page asks before consent; staff surfaces read the consented one.
+    welcomeOffer: offerableWelcomeCue({
+      lastDivedAt: welcomeInputs.get(bookingId)?.lastDivedAt ?? null,
+      nonDiver: welcomeInputs.get(bookingId)?.nonDiver ?? false,
+      tripEndsAt: trip.endsAt,
+      now,
+    }),
+    welcomeShared: row.welcomeSharedAt !== null,
+    welcomeHello: row.welcomeSharedAt !== null ? row.welcomeHello : null,
+  };
+  if (row.status === "no_show") {
+    return { ...seat, kind: "released", diver: identityHeld ? null : owner };
+  }
+
+  // `partly_refunded` settles too, or the page would invite a second full payment. `startBookingCheckout`
+  // refuses it server-side as well.
+  const settled = isCapturedPaymentStatus(payment?.status) || payment?.status === "waived";
+  // `captured`, not `settled`: a waived booking has nothing to give back.
+  const captured = isCapturedPaymentStatus(payment?.status);
+  const cancelPreview: ReadyThreadData["cancelPreview"] = !captured
+    ? "unpaid"
+    : trip.cancellationWindowHours
+      ? withinCancellationWindow(trip, now)
+        ? "refund"
+        : "forfeit"
+      : "no_policy";
+  const canCancelBooking =
+    !row.checkedIn &&
+    !hasSailed(trip.startsAt, now) &&
+    // H-20261015-aboard-diver-removal-at.
+    !(
+      await heldAtTheDoor(db, {
+        shopId: row.shopId,
+        tripId: row.tripId,
+        startsAt: trip.startsAt,
+        now,
+        bookingIds: [bookingId],
+      })
+    ).has(bookingId);
+  const chargesOnline = canAcceptPayments(stripeAccount) && Boolean(publicAppUrl());
+
+  const thread = {
+    ...seat,
+    meetingDayCount,
+    meetingDays,
+    pickupTime: row.pickupTime,
+    courseSession: row.tripCourseId !== null,
+    courseStarted: trip.startsAt.getTime() <= now.getTime(),
+    learningMaterials: readLearningMaterials(trip.course?.learningMaterials),
+    elearningCode,
+    elearningSold: (trip.course?.eLearningPriceCents ?? 0) > 0,
+    courseMaterialsDone: row.courseMaterialsDoneAt !== null || materialsDoneElsewhere,
+    bookingCreatedAt: row.bookingCreatedAt,
     runningLate: {
       open: canSayRunningLate({
         bookingStatus: row.status,
@@ -555,22 +330,68 @@ export async function getReadyPageData(
         runningLateAt: row.runningLateAt,
       }),
     },
-    departureCancelled: trip.status !== "scheduled",
-    // `offerableWelcomeCue`: this page asks before consent; staff surfaces read the consented one.
-    welcomeOffer: offerableWelcomeCue({
-      lastDivedAt: welcomeInputs.get(bookingId)?.lastDivedAt ?? null,
-      nonDiver: welcomeInputs.get(bookingId)?.nonDiver ?? false,
-      tripEndsAt: trip.endsAt,
-      now,
-    }),
-    welcomeShared: row.welcomeSharedAt !== null,
-    welcomeHello: row.welcomeSharedAt !== null ? row.welcomeHello : null,
-    learningMaterials: readLearningMaterials(trip.course?.learningMaterials),
-    elearningCode,
-    elearningSold: (trip.course?.eLearningPriceCents ?? 0) > 0,
-    courseMaterialsDone: row.courseMaterialsDoneAt !== null || materialsDoneElsewhere,
-    courseSession: row.tripCourseId !== null,
-    courseStarted: trip.startsAt.getTime() <= now.getTime(),
+    payment,
+    paymentSettled: settled,
+    paymentsAtShop: !chargesOnline,
+    depositBalanceCents: depositBalance?.balanceCents ?? null,
+    groupHoldUntil: row.groupHoldUntil,
+    canCancelBooking,
+    cancelPreview,
+  };
+  if (identityHeld) return { ...thread, kind: "held" };
+
+  const priced = Boolean(facts.trip.seatPriceCents);
+  const canPay = priced && !settled && payment?.status !== "refunded" && chargesOnline;
+  const releasableLead = canCancelBooking && row.partyLeadBookingId === null;
+  // Past the free window a paid cancel returns nothing right away.
+  const moveAskable =
+    canCancelBooking && (cancelPreview === "forfeit" || cancelPreview === "no_policy");
+
+  return {
+    ...thread,
+    kind: "live",
+    detail: {
+      ...facts.detail,
+      requirement: detail.requirement,
+      siteRequirement: detail.siteRequirement,
+      statedFree: detail.statedFree,
+      trainingNoCardAsked: detail.trainingNoCardAsked,
+      readiness: detail.readiness,
+    },
+    diver: {
+      ...owner,
+      email: row.personEmail,
+      emergencyContact: { name: row.emergencyContactName, phone: row.emergencyContactPhone },
+      fitConfirmation,
+      nitroxCardVerified: nitroxVerified.has(row.personId),
+      nitroxCardOnFile: nitroxOnFile.has(row.personId),
+      holdsCertification: row.holdsAnyCertification,
+      certificationNotYet: detail.readiness.blockers.some(
+        (blocker) => blocker.code === "certification_not_yet",
+      )
+        ? {
+            introCourse: introCourse
+              ? { title: introCourse.title, href: publicCoursePath(row.slug, introCourse.slug) }
+              : null,
+          }
+        : null,
+    },
+    wantsNitrox: row.wantsNitrox,
+    carriedFactsConfirmedAt: row.carriedFactsConfirmedAt,
+    helpRequestsOn: row.helpRequestsOn,
+    asksCourseForms: Boolean(trip.course) || row.trainingEnrollmentBookingId !== null,
+    canPay,
+    payableBalanceCents:
+      depositBalance &&
+      !depositBalance.invoiceOpen &&
+      mayPayBalanceOnline(row, row.personEmail, stripeAccount)
+        ? depositBalance.balanceCents
+        : null,
+    owesAtShop: priced && !settled && !canPay,
+    // A lead the page could charge pays before adding anyone: the link is shared, and unpaid seats could fill the boat.
+    canAddSeat: releasableLead && (settled || !canPay),
+    canPayPartySeats: releasableLead && chargesOnline && Boolean(row.personEmail),
+    moveAsk: moveAskable && trip.status !== "cancelled" ? (pendingMoveAsk ?? "open") : null,
   };
 }
 

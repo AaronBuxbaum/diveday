@@ -1,6 +1,7 @@
 import type { getDb } from "@/db/client";
 import type { CarriedPreparation as CarriedPreparationItem } from "@/features/boarding/carried-preparation";
-import { carriedPreparationForDiver, type ReadyPageData } from "@/features/boarding/ready";
+import { carriedPreparationForDiver } from "@/features/boarding/ready";
+import { type ReadySeatData, seatOwnerFacts } from "@/features/boarding/ready-page";
 import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
 
 /**
@@ -14,16 +15,17 @@ export async function CarriedPreparation({
   t,
 }: {
   db: Awaited<ReturnType<typeof getDb>>;
-  data: ReadyPageData;
+  data: ReadySeatData;
   t: DiverTranslator;
 }) {
   // What the shop holds belongs to the matched diver record, and a held seat's
   // link may be someone else's.
-  if (data.identityHeld) return null;
+  const diver = seatOwnerFacts(data);
+  if (!diver) return null;
   const carried = await carriedPreparationForDiver(db, {
     shopId: data.shop.id,
     personId: data.person.id,
-    hasRentalFit: data.rentalFit !== null,
+    hasRentalFit: diver.rentalFit !== null,
   });
   if (carried.length === 0) return null;
   return (

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { seatOwnerFacts } from "@/features/boarding/ready-page";
 import { changePrivatePersonPhoto } from "@/features/people/person-photo";
 import { defineTokenAnswer } from "@/features/platform/token-action";
 import { MAX_IMAGE_BYTES } from "@/lib/platform/storage";
@@ -16,7 +17,7 @@ export const saveOwnPhotoAction = defineTokenAnswer({
   run: async (context, _input, { form: formData }): Promise<OwnPhotoState> => {
     if (!context.ok) return { outcome: context.reason };
     const { token } = context;
-    if (!context.delivered || context.data.identityHeld) return { outcome: "invalid" };
+    if (!context.delivered || !seatOwnerFacts(context.data)) return { outcome: "invalid" };
 
     const remove = formData.get("remove") === "1";
     const selected = formData.get("photo");

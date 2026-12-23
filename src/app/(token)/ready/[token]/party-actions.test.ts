@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { redirectedTo as landingOf } from "@/test/harness";
-import { aReadyPageData } from "@/test/ready-page";
+import { aHeldReadyPage, aLiveReadyPage } from "@/test/ready-page";
 import { EMPTY_DB } from "@/test/sentinel-db";
 
 /**
@@ -38,7 +38,7 @@ function withLead(identityHeld = false) {
     bookingId: LEAD,
     ownLocale: null,
     delivered: true,
-    data: aReadyPageData({ identityHeld }),
+    data: identityHeld ? aHeldReadyPage() : aLiveReadyPage(),
   });
 }
 

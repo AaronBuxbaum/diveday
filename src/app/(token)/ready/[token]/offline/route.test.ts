@@ -5,6 +5,15 @@ import { RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
 import { checkRateLimit, refuseRateLimit } from "@/test/fake-rate-limit";
 import { CALLER_IP } from "@/test/fake-request-ip";
 import "@/test/harness";
+import { toDiverRentalFit } from "@/db/gear/rental-fit";
+import { aRentalFit } from "@/test/diver-profile";
+import {
+  aCancelledReadyPage,
+  aHeldReadyPage,
+  aLiveReadyPage,
+  aReleasedReadyPage,
+  type LiveReadyPageOverrides,
+} from "@/test/ready-page";
 import { EMPTY_DB } from "@/test/sentinel-db";
 
 const verifyBookingCapability = vi.fn();
@@ -24,7 +33,8 @@ vi.mock("@/db/trips/trips", () => ({
 }));
 vi.mock("@/db/trips/trip-change-events", () => ({ listTripChangeEvents: async () => [] }));
 vi.mock("@/db/safety/fly-safe-plan", () => ({ readPlannedFlySafe: async () => null }));
-vi.mock("@/lib/boarding/readiness-summary", () => ({
+vi.mock("@/lib/boarding/readiness-summary", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/boarding/readiness-summary")>()),
   buildDiverChecklist: () => [
     { state: "done", detailCode: "waiver_done" },
     { state: "action", detailCode: "certification_missing" },
@@ -40,30 +50,21 @@ const call = () =>
   });
 
 /** Everything the page loader holds, including what a snapshot must never carry. */
-function pageData(overrides: Record<string, unknown> = {}) {
-  return {
-    detail: {
-      cancelled: false,
-      shop: { name: "Blue Mantis Dive", timezone: "America/Cancun" },
-      trip: {
-        id: "trip-uuid-secret",
-        title: "Two-Tank Reef",
-        startsAt: new Date("2099-01-02T13:00:00Z"),
-        endsAt: new Date("2099-01-02T17:00:00Z"),
-      },
-    },
-    departureCancelled: false,
-    seatReleased: false,
-    identityHeld: false,
-    pickupTime: null,
-    hotelPickupLocation: null,
+const DETAIL = {
+  shop: { name: "Blue Mantis Dive", timezone: "America/Cancun" },
+  trip: {
+    id: "trip-uuid-secret",
+    title: "Two-Tank Reef",
+    startsAt: new Date("2099-01-02T13:00:00Z"),
+  },
+};
+
+function pageData(overrides: LiveReadyPageOverrides = {}) {
+  return aLiveReadyPage({
+    detail: DETAIL,
     bookingCreatedAt: new Date("2098-12-01T00:00:00Z"),
-    participantType: "diver",
-    rentalFit: null,
     shop: {
-      id: "shop-1",
       slug: "blue-mantis",
-      defaultLocale: "en-US",
       contactPhone: "+52 984 555 0100",
       contactEmail: "dock@bluemantis.example",
       address: {
@@ -73,26 +74,17 @@ function pageData(overrides: Record<string, unknown> = {}) {
         postalCode: null,
         country: null,
       },
-      dockCallMinutes: 30,
       rentalItems: ["secret rental"],
     },
-    trip: {
-      id: "trip-uuid-secret",
-      course: null,
-      meetingPointLabel: null,
-      meetingPointAddress: null,
-      arrivalLandmark: "Blue awning",
-      arrivalParkingNote: null,
-      arrivalTransitNote: null,
-      arrivalLookFor: null,
-      arrivalFirstInteraction: null,
-      seatPriceCents: 987654,
+    trip: { id: "trip-uuid-secret", arrivalLandmark: "Blue awning", seatPriceCents: 987654 },
+    person: { id: "person-secret" },
+    diver: {
+      email: "diver@example.com",
+      emergencyContact: { name: "Sam", phone: "555-0199" },
+      rentalFit: toDiverRentalFit(aRentalFit({ note: "secret fit note" })),
     },
-    person: { id: "person-secret", email: "diver@example.com", locale: null },
-    emergencyContact: { name: "Sam", phone: "555-0199" },
-    greetingName: "Secret Diver",
     ...overrides,
-  };
+  });
 }
 
 beforeEach(() => {
@@ -133,7 +125,7 @@ describe("GET /ready/[token]/offline", () => {
       "trip-uuid-secret",
       "person-secret",
       "diver@example.com",
-      "Secret Diver",
+      "secret fit note",
       "Sam",
       "555-0199",
       "secret rental",
@@ -155,21 +147,14 @@ describe("GET /ready/[token]/offline", () => {
 
   it.each([
     ["a booking that no longer loads", null],
-    ["a cancelled seat", pageData({ detail: { ...pageData().detail, cancelled: true } })],
+    ["a cancelled seat", aCancelledReadyPage({ detail: DETAIL })],
     ["a departure called off", pageData({ departureCancelled: true })],
-    ["a seat the shop released", pageData({ seatReleased: true })],
-    ["a held identity", pageData({ identityHeld: true })],
+    ["a seat the shop released", aReleasedReadyPage({ detail: DETAIL })],
+    ["a held identity", aHeldReadyPage({ detail: DETAIL })],
     [
       "a boat already home",
       pageData({
-        detail: {
-          ...pageData().detail,
-          trip: {
-            ...pageData().detail.trip,
-            startsAt: new Date("2000-01-02T13:00:00Z"),
-            endsAt: new Date("2000-01-02T17:00:00Z"),
-          },
-        },
+        detail: { trip: { startsAt: new Date("2000-01-02T13:00:00Z") } },
       }),
     ],
   ])("answers 404, so the phone clears its copy, for %s", async (_case, data) => {
@@ -211,6 +196,9 @@ it.each([true, false])(
         trip: {
           ...data.trip,
           course: {
+            nitroxCompatible: false,
+            includedRentalKinds: [],
+            includedPersonalGear: [],
             scheduleDays: [
               { title: "Pool day", meetingPlace: "Training pool entrance", items: [] },
               ...(!fullPlan ? [{ title: "Ocean day", meetingPlace: "Shop dock", items: [] }] : []),

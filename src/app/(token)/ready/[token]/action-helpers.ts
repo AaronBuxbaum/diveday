@@ -4,7 +4,8 @@ import {
 } from "@/db/bookings/booking-capabilities";
 import { getDb } from "@/db/client";
 import { recordDiverOwnLocale } from "@/db/people/people";
-import { getReadyPageData, type ReadyPageData } from "@/features/boarding/ready";
+import { getReadyPageData } from "@/features/boarding/ready";
+import { type ReadySeatData, seatOwnerFacts } from "@/features/boarding/ready-page";
 import { requestFirstHandLocale } from "@/i18n/request";
 import type { DiverLocale } from "@/i18n/settings";
 import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -39,7 +40,7 @@ export function bounceTarget(token: string, reason: "rate_limited" | "invalid"):
 export type ReadyContext = {
   db: AwaitedDb;
   bookingId: string;
-  data: ReadyPageData;
+  data: ReadySeatData;
   /**
    * What *this* request's `Accept-Language` asked for, or null when it carried
    * nothing DiveDay speaks. Already recorded on the person by `contextFor`;
@@ -82,7 +83,7 @@ export async function contextFor(token: string): Promise<ReadyContextResult> {
   const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
   if (!capability) return { ok: false, reason: "invalid" };
   const data = await getReadyPageData(db, capability.bookingId);
-  if (!data || data.detail.cancelled) return { ok: false, reason: "invalid" };
+  if (!data || data.kind === "cancelled") return { ok: false, reason: "invalid" };
   // The readiness link is the diver's own capability, so every action reaching
   // this point is the diver acting on their own booking from their own device
   // — first-hand evidence of the language they read (docs ADR
@@ -92,7 +93,7 @@ export async function contextFor(token: string): Promise<ReadyContextResult> {
   const ownLocale = await requestFirstHandLocale();
   // Not on a held seat: the request's language is the link holder's, who may
   // not be the diver record the seat was matched to.
-  if (!data.identityHeld) {
+  if (seatOwnerFacts(data)) {
     await recordDiverOwnLocale(db, {
       shopId: data.shop.id,
       personId: data.person.id,

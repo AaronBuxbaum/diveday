@@ -1,4 +1,4 @@
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import type { latestTripStage } from "@/features/trips/trip-stages";
 import type { DiverTranslator } from "@/i18n/messages";
 import { checklistDetailText } from "@/i18n/readiness-summary-labels";
@@ -52,7 +52,7 @@ export function boatStageLine(
 /** Use the already-authorized ready data, including the real meeting windows. */
 export function readyBoatStageLine(
   stage: Awaited<ReturnType<typeof latestTripStage>>,
-  data: ReadyPageData,
+  data: LiveReadyPage,
   locale: DiverLocale,
   t: DiverTranslator,
 ) {
@@ -74,7 +74,7 @@ export function readyBoatStageLine(
  * `tripOnRecord` is whether the trip page's own read found the departure;
  * without it the thread quotes no fare.
  */
-export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, locale: DiverLocale) {
+export function readyThreadFacts(data: LiveReadyPage, tripOnRecord: boolean, locale: DiverLocale) {
   const { detail, shop } = data;
   // What one seat on this departure costs. Null on an unpriced trip, which
   // then quotes nothing rather than guessing — see `resolvePaymentReceipt`,
@@ -127,7 +127,7 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
   // this asks whether the question was answered, never whether anything was
   // rented. `fitStatedAt`, not the row's existence: the note below writes the
   // same `rental_fit_profiles` row without stating a fit (schema.ts).
-  const hasRentalFit = data.rentalFit?.fitStatedAt != null;
+  const hasRentalFit = data.diver.rentalFit?.fitStatedAt != null;
   // The diver has answered the currency question at least once.
   const hasLastDived = data.lastDivedBand != null;
   // Whether to ask for a nitrox card nothing has asked for yet — the rule
@@ -135,8 +135,8 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
   // the card disclosure and the rental form's request lock are two surfaces
   // that must answer it identically.
   const offerNitroxCard = nitroxCardWanted(shop.rentalItems, data.trip.course, {
-    verified: data.nitroxCardVerified,
-    onFile: data.nitroxCardOnFile,
+    verified: data.diver.nitroxCardVerified,
+    onFile: data.diver.nitroxCardOnFile,
   });
   /**
    * ...and whether this page can actually make that offer. The disclosure
@@ -171,7 +171,8 @@ export function readyThreadFacts(data: ReadyPageData, tripOnRecord: boolean, loc
    * either side of this again.
    */
   const carriedFacts =
-    data.rentalFit?.fitStatedAt != null && data.rentalFit.fitStatedAt < data.bookingCreatedAt;
+    data.diver.rentalFit?.fitStatedAt != null &&
+    data.diver.rentalFit.fitStatedAt < data.bookingCreatedAt;
 
   return {
     items,
@@ -198,7 +199,7 @@ export function readyStepLine(
   }: {
     t: DiverTranslator;
     facts: ReadyThreadFacts;
-    lastDivedBand: ReadyPageData["lastDivedBand"];
+    lastDivedBand: LiveReadyPage["lastDivedBand"];
     /** The Pay step's settled line (`payStepLines`). */
     paidLine: string;
   },

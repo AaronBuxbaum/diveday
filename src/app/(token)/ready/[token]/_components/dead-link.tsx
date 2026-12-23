@@ -57,7 +57,7 @@ export async function readyDeadLink({
     const resolved = await resolveRevokedBookingCapability(db, { token, purpose: "readiness" });
     if (resolved) {
       const data = await getReadyPageData(db, resolved.bookingId);
-      if (data?.detail.cancelled) {
+      if (data?.kind === "cancelled") {
         const locale = await requestLocale(data.shop.defaultLocale);
         return cancelledNoticeForReady(db, data, resolved.bookingId, locale, anonT);
       }
@@ -92,7 +92,7 @@ export async function readyDeadLink({
     // A cancelled *booking* keeps its own path above; this is the diver whose seat is still live
     // under a departure that is not (`callTripBlowout` cancels the trip and leaves every booking
     // active, because whether each seat is refunded stays a per-booking staff decision).
-    if (data?.departureCancelled && !data.detail.cancelled) {
+    if (data && data.kind !== "cancelled" && data.departureCancelled) {
       const locale = await requestLocale(data.shop.defaultLocale);
       // The move offer only on a link the strict stranded check accepts, the one the action itself
       // opens with: a revoked link still reads the card, and is offered nothing on it.

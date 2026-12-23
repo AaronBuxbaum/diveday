@@ -1,13 +1,12 @@
 import { SectionCard } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
-import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { getDiverPhotoState } from "@/features/people/person-photo";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { MAX_IMAGE_MB } from "@/lib/platform/storage";
 import { saveOwnPhotoAction } from "../person-photo-actions";
 import { OwnPhotoControl } from "./OwnPhotoControl";
-import { YourDays } from "./YourDays";
+import { YourDays, type YourDaysSeat } from "./YourDays";
 
 export function OwnPhotoAndDays({
   db,
@@ -21,7 +20,7 @@ export function OwnPhotoAndDays({
   db: AppDb;
   token: string;
   bookingId: string;
-  data: ReadyPageHead;
+  data: YourDaysSeat;
   delivered: boolean;
   locale: DiverLocale;
   t: DiverTranslator;

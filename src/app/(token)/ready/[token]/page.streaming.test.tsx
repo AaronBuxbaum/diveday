@@ -3,7 +3,13 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { ReadyPageData } from "@/features/boarding/ready-page";
+import {
+  aCancelledReadyPage,
+  aHeldReadyPage,
+  aLiveReadyPage,
+  aReleasedReadyPage,
+} from "@/test/ready-page";
 import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/platform/render-connection", () => ({
@@ -40,9 +46,26 @@ const trip = {
 };
 afterEach(() => vi.clearAllMocks());
 describe("the booked opening with optional date actions", () => {
-  it.each([false, true])(
-    "returns the narrow booked card before readiness resolves, cancelled-race=%s",
-    async (cancelled) => {
+  it.each([
+    ["a live seat", aLiveReadyPage({ detail: { trip } }), true],
+    ["a held seat", aHeldReadyPage({ detail: { trip } }), true],
+    ["a released seat", aReleasedReadyPage({ detail: { trip } }), false],
+    ["a cancelled seat", aCancelledReadyPage({ detail: { trip } }), false],
+    [
+      "a departure called off",
+      aLiveReadyPage({ departureCancelled: true, detail: { trip } }),
+      false,
+    ],
+    [
+      "a boat already home",
+      aLiveReadyPage({
+        detail: { trip: { startsAt: new Date("2000-01-02T13:00:00Z") } },
+      }),
+      false,
+    ],
+  ] as const)(
+    "returns the narrow booked card before readiness resolves to %s",
+    async (_standing, loaded, opensClaims) => {
       const pending = Promise.withResolvers<ReadyPageData | null>();
       vi.mocked(getReadyPageData).mockReturnValueOnce(pending.promise);
       vi.mocked(getBookedCard).mockResolvedValueOnce({
@@ -69,14 +92,10 @@ describe("the booked opening with optional date actions", () => {
       expect(result.props.dateActions.props.fallback).toBeNull();
       expect(getReadyPageData).toHaveBeenCalledTimes(1);
       expect(issuePartySeatClaims).not.toHaveBeenCalled();
-      pending.resolve({
-        detail: { cancelled, trip },
-        departureCancelled: false,
-        seatReleased: false,
-      } as ReadyPageData);
+      pending.resolve(loaded);
       await pending.promise;
       await Promise.resolve();
-      if (cancelled) expect(issuePartySeatClaims).not.toHaveBeenCalled();
+      if (!opensClaims) expect(issuePartySeatClaims).not.toHaveBeenCalled();
       else
         expect(issuePartySeatClaims).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
           shopId: "shop",

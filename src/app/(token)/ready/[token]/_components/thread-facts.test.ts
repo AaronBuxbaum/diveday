@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { toDiverRentalFit } from "@/db/gear/rental-fit";
 import type { TripRequirement } from "@/db/schema";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import { diverTranslator } from "@/i18n/messages";
 import { DIVER_LOCALES } from "@/i18n/settings";
 import type { ThreadStep } from "@/lib/boarding/thread-steps";
 import { nowDate } from "@/lib/time/clock";
 import { aRentalFit } from "@/test/diver-profile";
-import { aReadyPageData, type ReadyPageDataOverrides } from "@/test/ready-page";
+import { aLiveReadyPage, type LiveReadyPageOverrides } from "@/test/ready-page";
 import { aTripRequirement, type TripRequirementOverrides } from "@/test/trip-requirement";
 import { boatStageLine, readyBoatStageLine, readyStepLine, readyThreadFacts } from "./thread-facts";
 
@@ -33,8 +33,8 @@ function fitStatedAt(at: Date) {
   return toDiverRentalFit(aRentalFit({ fitStatedAt: at }));
 }
 
-function data(overrides: ReadyPageDataOverrides = {}): ReadyPageData {
-  return aReadyPageData({
+function data(overrides: LiveReadyPageOverrides = {}): LiveReadyPage {
+  return aLiveReadyPage({
     detail: {
       requirement: requirement(),
       siteRequirement: null,
@@ -46,10 +46,7 @@ function data(overrides: ReadyPageDataOverrides = {}): ReadyPageData {
     shop: { currency: "usd", rentalItems: ["nitrox"] },
     trip: { seatPriceCents: 18_000, course: null },
     participantType: "diver",
-    rentalFit: null,
     lastDivedBand: null,
-    nitroxCardVerified: false,
-    nitroxCardOnFile: false,
     bookingCreatedAt: new Date("2026-07-20T12:00:00Z"),
     ...overrides,
   });
@@ -75,7 +72,7 @@ describe("readyThreadFacts", () => {
     expect(blank.hasLastDived).toBe(false);
     const answered = readyThreadFacts(
       data({
-        rentalFit: fitStatedAt(new Date("2026-07-21T09:00:00Z")),
+        diver: { rentalFit: fitStatedAt(new Date("2026-07-21T09:00:00Z")) },
         lastDivedBand: "never",
       }),
       true,
@@ -86,8 +83,8 @@ describe("readyThreadFacts", () => {
   });
 
   it("carries facts only when the sizes predate this booking", () => {
-    const before = data({ rentalFit: fitStatedAt(new Date("2026-06-01T09:00:00Z")) });
-    const after = data({ rentalFit: fitStatedAt(new Date("2026-07-21T09:00:00Z")) });
+    const before = data({ diver: { rentalFit: fitStatedAt(new Date("2026-06-01T09:00:00Z")) } });
+    const after = data({ diver: { rentalFit: fitStatedAt(new Date("2026-07-21T09:00:00Z")) } });
     expect(readyThreadFacts(before, true, ENGLISH).carriedFacts).toBe(true);
     expect(readyThreadFacts(after, true, ENGLISH).carriedFacts).toBe(false);
   });
@@ -102,7 +99,7 @@ describe("readyThreadFacts", () => {
       },
     });
     expect(readyThreadFacts(noCertStep, true, ENGLISH).nitroxCardEntryOffered).toBe(false);
-    const cardOnFile = data({ nitroxCardOnFile: true });
+    const cardOnFile = data({ diver: { nitroxCardOnFile: true } });
     expect(readyThreadFacts(cardOnFile, true, ENGLISH).nitroxCardEntryOffered).toBe(false);
   });
 });

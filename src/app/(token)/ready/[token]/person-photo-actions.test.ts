@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { aReadyPageData } from "@/test/ready-page";
+import { aHeldReadyPage, aLiveReadyPage } from "@/test/ready-page";
 import "@/test/harness";
 import { EMPTY_DB as db } from "@/test/sentinel-db";
 
@@ -20,7 +20,7 @@ beforeEach(() => {
     bookingId: "booking-1",
     ownLocale: null,
     delivered: true,
-    data: aReadyPageData(),
+    data: aLiveReadyPage(),
   });
   vi.mocked(changePrivatePersonPhoto).mockResolvedValue("saved");
 });
@@ -36,7 +36,7 @@ describe("saveOwnPhotoAction", () => {
       bookingId: "booking-1",
       ownLocale: null,
       delivered,
-      data: aReadyPageData({ identityHeld }),
+      data: identityHeld ? aHeldReadyPage() : aLiveReadyPage(),
     });
     const removal = new FormData();
     removal.set("remove", "1");

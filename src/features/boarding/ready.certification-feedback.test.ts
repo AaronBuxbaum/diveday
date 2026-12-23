@@ -9,6 +9,7 @@ import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { liveSeat } from "@/test/ready-page";
 import { getReadyPageData } from "./ready";
 
 const ctx = fileScopedShopContext();
@@ -46,7 +47,7 @@ describe("saved certification feedback", () => {
       requiresWaiver: true,
       requiresPayment: true,
     });
-    const before = await getReadyPageData(db, bookingId);
+    const before = liveSeat(await getReadyPageData(db, bookingId));
     if (!before) throw new Error("missing ready page");
     expect(before.detail.readiness.blockers).toContainEqual({ code: "certification_missing" });
     await createCertification(db, {
@@ -58,9 +59,9 @@ describe("saved certification feedback", () => {
       selfDeclaredAt: nowDate(),
     });
     for (let reload = 0; reload < 2; reload++) {
-      const data = await getReadyPageData(db, bookingId);
-      expect(data?.detail.readiness.status).toBe("blocked");
-      expect(data?.detail.readiness.blockers).toEqual(
+      const data = liveSeat(await getReadyPageData(db, bookingId));
+      expect(data.detail.readiness.status).toBe("blocked");
+      expect(data.detail.readiness.blockers).toEqual(
         expect.arrayContaining([
           {
             code: "certification_insufficient",
@@ -74,7 +75,7 @@ describe("saved certification feedback", () => {
           { code: "nitrox_missing" },
         ]),
       );
-      expect(data?.detail.readiness.blockers.map((blocker) => blocker.code)).not.toContain(
+      expect(data.detail.readiness.blockers.map((blocker) => blocker.code)).not.toContain(
         "certification_missing",
       );
     }

@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import { diverTranslator } from "@/i18n/messages";
 import { aDiveSite, aTripDive } from "@/test/dive-briefing";
-import { aPartySeatClaim, aReadyPageData } from "@/test/ready-page";
+import {
+  aHeldReadyPage,
+  aLiveReadyPage,
+  aPartySeatClaim,
+  type LiveReadyPageOverrides,
+} from "@/test/ready-page";
 import { aShop } from "@/test/shop";
 import { aTrip } from "@/test/trip";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { type ReadyThreadSectionsContext, ThreadSections } from "./ThreadSections";
 
 const seen = vi.hoisted(() => ({
@@ -83,26 +89,32 @@ const FULL_SHOP = aShop({
   addressCountry: "US",
 });
 
+const CHARGED = aTripRequirement({ requiresPayment: true });
+const AIR_ONLY_COURSE = {
+  nitroxCompatible: false,
+  includedRentalKinds: [],
+  includedPersonalGear: [],
+  scheduleDays: [],
+};
+
+const PAGE = {
+  detail: {
+    trip: { title: "Two-Tank Reef" },
+    shop: { name: "Blue Mantis Divers", timezone: "America/New_York" },
+  },
+  shop: { dockCallMinutes: 30, rentalItems: ["nitrox"] },
+  canCancelBooking: true,
+  meetingDayCount: 1,
+};
+
+function page(over: LiveReadyPageOverrides = {}): LiveReadyPage {
+  return aLiveReadyPage({ ...PAGE, ...over });
+}
+
 function context(over: Partial<ReadyThreadSectionsContext> = {}): ReadyThreadSectionsContext {
   return {
     token: "tok",
-    data: aReadyPageData({
-      detail: {
-        trip: { title: "Two-Tank Reef" },
-        shop: { name: "Blue Mantis Divers", timezone: "America/New_York" },
-      },
-      shop: { dockCallMinutes: 30, rentalItems: ["nitrox"] },
-      trip: { id: "trip-1", course: null },
-      participantType: "diver",
-      wantsNitrox: false,
-      nitroxCardVerified: false,
-      pickupTime: null,
-      rentalFit: null,
-      canCancelBooking: true,
-      cancelPreview: "unpaid",
-      meetingDayCount: 1,
-      meetingDays: [],
-    }),
+    data: page(),
     locale: "en-US",
     t,
     fullShop: FULL_SHOP,
@@ -130,25 +142,20 @@ describe("ThreadSections", () => {
   });
 
   it("opens payment for an active held seat without a normal payment checklist step", () => {
-    const c = context();
-    Object.assign(c.data, {
-      groupHoldUntil: new Date("2026-11-11T12:00:00Z"),
-      canPay: true,
-      identityHeld: false,
-    });
-    render(<ThreadSections context={c} />);
+    const data = page({ groupHoldUntil: new Date("2026-11-11T12:00:00Z"), canPay: true });
+    render(<ThreadSections context={context({ data })} />);
     expect(screen.getByRole("button", { name: t("ready.payForTrip") })).toBeTruthy();
   });
 
   it("adds no hold-payment door to expired, unpaid-unavailable, or identity-held seats", () => {
-    for (const fields of [
-      { groupHoldUntil: null, canPay: true, identityHeld: false },
-      { groupHoldUntil: new Date("2026-11-11T12:00:00Z"), canPay: false, identityHeld: false },
-      { groupHoldUntil: new Date("2026-11-11T12:00:00Z"), canPay: true, identityHeld: true },
+    const groupHoldUntil = new Date("2026-11-11T12:00:00Z");
+    for (const data of [
+      page({ groupHoldUntil: null, canPay: true }),
+      page({ groupHoldUntil, canPay: false }),
+      page({ groupHoldUntil, canPay: true, detail: { requirement: CHARGED } }),
+      aHeldReadyPage({ ...PAGE, groupHoldUntil }),
     ]) {
-      const c = context();
-      Object.assign(c.data, fields);
-      render(<ThreadSections context={c} />);
+      render(<ThreadSections context={context({ data })} />);
       expect(screen.queryByRole("button", { name: t("ready.payForTrip") })).toBeNull();
       cleanup();
     }
@@ -229,28 +236,21 @@ describe("ThreadSections", () => {
   // Loop 5, row 9: a planning aid once a verified card backs the request,
   // never a fill authorization, and nothing at all otherwise.
   it("says the nitrox depths to plan with only behind a verified card on a nitrox seat", () => {
-    const with_ = (fields: Partial<ReadyPageData>) => {
-      const c = context();
-      Object.assign(c.data, fields);
-      return c;
-    };
+    const asked = { wantsNitrox: true, diver: { nitroxCardVerified: true } };
     // No request, no card, or a seat the shop cannot fill: nothing at all.
-    for (const fields of [
-      { wantsNitrox: false, nitroxCardVerified: true },
-      { wantsNitrox: true, nitroxCardVerified: false },
-      {
-        wantsNitrox: true,
-        nitroxCardVerified: true,
-        trip: { id: "trip-1", course: { nitroxCompatible: false } },
-      },
+    for (const data of [
+      page({ ...asked, wantsNitrox: false }),
+      page({ ...asked, diver: { nitroxCardVerified: false } }),
+      page({ ...asked, trip: { course: AIR_ONLY_COURSE } }),
       // A snorkeler's seat is never filled, whatever their card says.
-      { wantsNitrox: true, nitroxCardVerified: true, participantType: "snorkeler" },
-    ] as Partial<ReadyPageData>[]) {
-      render(<ThreadSections context={with_(fields)} />);
+      page({ ...asked, participantType: "snorkeler" }),
+      aHeldReadyPage(PAGE),
+    ]) {
+      render(<ThreadSections context={context({ data })} />);
       expect(screen.queryByTestId("ready-nitrox-plan")).toBeNull();
       cleanup();
     }
-    render(<ThreadSections context={with_({ wantsNitrox: true, nitroxCardVerified: true })} />);
+    render(<ThreadSections context={context({ data: page(asked) })} />);
     const plan = screen.getByTestId("ready-nitrox-plan");
     expect(plan.textContent).toContain("32%: stay above 33\u00a0m / 110\u00a0ft");
     // #3916: a verified card may cover EAN32 only, so 36% is never named.
@@ -261,9 +261,8 @@ describe("ThreadSections", () => {
   // Dive-domain review, row 9, F1 and F2: the figure is the gas's oxygen
   // limit, never the diver's depth, and a richer fill is shallower.
   it("calls the figure the mix's oxygen limit, says training and the plan still apply, and that richer is shallower", () => {
-    const c = context();
-    Object.assign(c.data, { wantsNitrox: true, nitroxCardVerified: true });
-    render(<ThreadSections context={c} />);
+    const data = page({ wantsNitrox: true, diver: { nitroxCardVerified: true } });
+    render(<ThreadSections context={context({ data })} />);
     const text = screen.getByTestId("ready-nitrox-plan").textContent ?? "";
     expect(text).not.toMatch(/depth limit/i);
     expect(text).toContain("oxygen limit (MOD)");
@@ -327,8 +326,11 @@ describe("ThreadSections", () => {
   });
 
   it("offers no cancel door the booking would refuse, and nothing without the trip on record", () => {
-    const closed = context({ fullShop: undefined, fullTrip: null });
-    closed.data.canCancelBooking = false;
+    const closed = context({
+      data: page({ canCancelBooking: false }),
+      fullShop: undefined,
+      fullTrip: null,
+    });
     render(<ThreadSections context={closed} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("arrival")).toBeNull();
@@ -338,9 +340,9 @@ describe("ThreadSections", () => {
   /** H-20261014-ask-to-move: past the free window, the ask comes before the forfeit. */
   it("offers Ask to move above the cancel once a cancel would forfeit, with the shop's phone", () => {
     const past = context({
+      data: page({ moveAsk: "open", cancelPreview: "forfeit" }),
       fullShop: aShop({ name: "Blue Mantis Divers", contactPhone: "+1 305-555-0100" }),
     });
-    Object.assign(past.data, { moveAsk: "open", cancelPreview: "forfeit" });
     const { container } = render(<ThreadSections context={past} />);
     expect(
       screen.getByText(
@@ -354,16 +356,16 @@ describe("ThreadSections", () => {
   });
 
   it("says the ask was sent instead of offering it twice, and shows nothing before the window closes", () => {
-    const asked = context();
-    Object.assign(asked.data, {
-      moveAsk: { note: "Any Saturday", sentAt: new Date("2026-07-21T13:30:00Z") },
+    const asked = context({
+      data: page({
+        moveAsk: { note: "Any Saturday", sentAt: new Date("2026-07-21T13:30:00Z") },
+      }),
     });
     render(<ThreadSections context={asked} />);
     expect(screen.getByText(t("ready.moveAsk.asked", { shop: "Blue Mantis Divers" }))).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ask to move" })).toBeNull();
     cleanup();
-    const early = context();
-    Object.assign(early.data, { moveAsk: null });
+    const early = context({ data: page({ moveAsk: null }) });
     render(<ThreadSections context={early} />);
     expect(screen.queryByRole("button", { name: "Ask to move" })).toBeNull();
   });

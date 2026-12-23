@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import type { getDb } from "@/db/client";
 import { diverTranslator } from "@/i18n/messages";
+import { aCancelledReadyPage, aLiveReadyPage } from "@/test/ready-page";
 import { readyDeadLink } from "./dead-link";
 
 const db = vi.hoisted(() => ({
@@ -52,6 +53,13 @@ vi.mock("./TripCancelledCard", () => ({
     return <p>departure-cancelled</p>;
   },
 }));
+
+const SHOP = { id: "s1", slug: "blue-mantis" };
+const CANCELLED_PAGE = aCancelledReadyPage({
+  shop: SHOP,
+  detail: { shop: { name: "Blue Mantis" } },
+});
+const STRANDED_PAGE = aLiveReadyPage({ departureCancelled: true, shop: SHOP });
 
 const t = diverTranslator("en-US");
 const handle = {} as Awaited<ReturnType<typeof getDb>>;
@@ -134,15 +142,7 @@ describe("readyDeadLink", () => {
 
   it("confirms the diver's own cancel from the booking's payment row", async () => {
     db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
-    db.getReadyPageData.mockResolvedValue({
-      detail: {
-        cancelled: true,
-        trip: { title: "Two-Tank Reef" },
-        shop: { name: "Blue Mantis", timezone: "America/New_York" },
-      },
-      trip: { id: "t1" },
-      shop: { id: "s1", slug: "blue-mantis" },
-    });
+    db.getReadyPageData.mockResolvedValue(CANCELLED_PAGE);
     db.getBookingPayment.mockResolvedValue(null);
     db.partySeatsKeptAfterLeadCancel.mockResolvedValue([]);
     await show("1");
@@ -152,15 +152,7 @@ describe("readyDeadLink", () => {
 
   it("tells a party lead which of the seats they booked stayed (batch 6 item 10)", async () => {
     db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
-    db.getReadyPageData.mockResolvedValue({
-      detail: {
-        cancelled: true,
-        trip: { title: "Two-Tank Reef" },
-        shop: { name: "Blue Mantis", timezone: "America/New_York" },
-      },
-      trip: { id: "t1" },
-      shop: { id: "s1", slug: "blue-mantis" },
-    });
+    db.getReadyPageData.mockResolvedValue(CANCELLED_PAGE);
     db.getBookingPayment.mockResolvedValue(null);
     db.partySeatsKeptAfterLeadCancel.mockResolvedValue(["Pia Ortiz"]);
     await show("1");
@@ -178,21 +170,12 @@ describe("readyDeadLink", () => {
 
   it("tells a diver stranded by a called-off departure the truth, not that the link expired", async () => {
     db.resolveRevokedBookingCapability.mockResolvedValue({ bookingId: "b1" });
-    db.getReadyPageData.mockResolvedValue({
-      departureCancelled: true,
-      detail: { cancelled: false },
-      shop: { defaultLocale: "en-US" },
-    });
+    db.getReadyPageData.mockResolvedValue(STRANDED_PAGE);
     await show();
     expect(screen.getByText("departure-cancelled")).toBeTruthy();
     expect(db.staleBookingCapabilityForToken).not.toHaveBeenCalled();
   });
 
-  const STRANDED_PAGE = {
-    departureCancelled: true,
-    detail: { cancelled: false },
-    shop: { id: "s1", defaultLocale: "en-US" },
-  };
   const OPEN = {
     state: "open",
     offer: { tripId: "t2", title: "Two-Tank Reef", startsAt: new Date("2026-10-29T16:00:00Z") },

@@ -1,12 +1,17 @@
 import { SectionCard } from "@/components/ui/card";
 import type { AppDb } from "@/db/client";
-import type { ReadyPageHead } from "@/features/boarding/ready-head";
 import { listYourDays } from "@/features/bookings/your-days";
 import type { DiverTranslator } from "@/i18n/messages";
 import type { DiverLocale } from "@/i18n/settings";
 import { formatOrdinal, formatShortDate, formatTime } from "@/lib/time/format";
 import { openYourDayAction } from "../your-days-actions";
 import { YourDayRow, type YourDayRowWords } from "./YourDayRow";
+
+export type YourDaysSeat = {
+  shop: { id: string };
+  detail: { shop: { name: string; timezone: string } };
+  identityHeld: boolean;
+};
 
 /**
  * **"Your days with Blue Mantis Divers"**: a regular's other bookings with the
@@ -25,7 +30,7 @@ export async function YourDays({
   t,
 }: {
   /** This page's own reads: the booking it opened and what was read for it. */
-  ready: { db: AppDb; token: string; bookingId: string; data: ReadyPageHead; delivered: boolean };
+  ready: { db: AppDb; token: string; bookingId: string; data: YourDaysSeat; delivered: boolean };
   locale: DiverLocale;
   t: DiverTranslator;
 }) {

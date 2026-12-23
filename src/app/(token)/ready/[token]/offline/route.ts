@@ -41,12 +41,7 @@ export const GET = tokenRoute({
     const capability = await verifyBookingCapability(db, { token, purpose: "readiness" });
     const data = capability ? await getReadyPageData(db, capability.bookingId) : null;
     const keepNothing =
-      !data ||
-      data.detail.cancelled ||
-      data.departureCancelled ||
-      data.seatReleased ||
-      data.identityHeld ||
-      theBoatIsHome(data.detail.trip);
+      data?.kind !== "live" || data.departureCancelled || theBoatIsHome(data.detail.trip);
     return keepNothing ? null : data;
   },
   run: async ({ opened: data }) => {
@@ -68,7 +63,7 @@ export const GET = tokenRoute({
       .map((item) => item.detailCode);
     const packing = packingConfidence(
       fullShop?.packingList ?? [],
-      data.rentalFit,
+      data.diver.rentalFit,
       (fullShop?.briefingMinutes ?? 15) > 0,
       data.trip.course?.includedRentalKinds ?? [],
       [],

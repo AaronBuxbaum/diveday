@@ -1,4 +1,4 @@
-import type { ReadyPageData } from "@/features/boarding/ready";
+import type { LiveReadyPage } from "@/features/boarding/ready-page";
 import type { DiverTranslator } from "@/i18n/messages";
 import { atShopMoneyLine, atShopRentalLines } from "./pay-step-lines";
 
@@ -11,7 +11,7 @@ export function AtShopMoney({
 }: {
   t: DiverTranslator;
   locale: string;
-  data: ReadyPageData;
+  data: LiveReadyPage;
   fullTrip: Parameters<typeof atShopMoneyLine>[4];
   partySeatClaims: Parameters<typeof atShopMoneyLine>[5];
 }) {
@@ -21,7 +21,7 @@ export function AtShopMoney({
     t,
     locale,
     data.shop.currency,
-    data,
+    { ...data, rentalFit: data.diver.rentalFit },
     fullTrip,
     partySeatClaims,
   );
