@@ -157,26 +157,30 @@ export async function openPersonRelease(
   return openRelease(db, { ...input, expectedPersonId: input.personId });
 }
 
-/** H-20261007-after-physician-says-no: when a physician's "no" stands over the person, when it was recorded. */
-async function standingRefusalAt(
+/** H-20261007-after-physician-says-no: whom a physician's "no" stands over, and when each was recorded. */
+async function standingRefusals(
   db: DbExecutor,
   shopId: string,
-  personId: string,
+  personIds: string[],
   at: Date,
-): Promise<Date | null | undefined> {
+): Promise<Map<string, Date>> {
   // mutation-ok: a template's material generation starts at 1, so ?? and || agree
   const generation = (await getCurrentWaiverTemplate(db, shopId))?.materialGeneration ?? null;
-  const effective = effectiveWaiverForBooking({
-    bookingWaiver: null,
-    personSignedWaivers:
-      (await listSignedWaiversByPerson(db, shopId, [personId])).get(personId) ?? [],
-    currentTemplateVersion: generation,
-    now: at,
-  });
-  // mutation-ok: only a standing refusal carries a decline stamp, so the check and the stamp agree
-  return waiverStanding(effective) === "medical_not_cleared"
-    ? effective?.medicalClearanceDeclinedAt
-    : null;
+  const signed = await listSignedWaiversByPerson(db, shopId, personIds);
+  const refusals = new Map<string, Date>();
+  for (const [personId, personSignedWaivers] of signed) {
+    const effective = effectiveWaiverForBooking({
+      bookingWaiver: null,
+      personSignedWaivers,
+      currentTemplateVersion: generation,
+      now: at,
+    });
+    // mutation-ok: only a standing refusal carries a decline stamp, so the check and the stamp agree
+    if (waiverStanding(effective) !== "medical_not_cleared") continue;
+    if (effective?.medicalClearanceDeclinedAt)
+      refusals.set(personId, effective.medicalClearanceDeclinedAt);
+  }
+  return refusals;
 }
 
 async function mayRetireRefusal(db: DbExecutor, shopId: string, actorPersonId: string | null) {
@@ -206,26 +210,44 @@ export async function refusalHoldsSend(
     ...(input.personId ? [{ personId: input.personId, bookingId: null }] : []),
     ...seats,
   ];
-  for (const target of targets) {
-    const refusedAt = await standingRefusalAt(db, input.shopId, target.personId, at);
-    if (!refusedAt) continue;
-    const [given] = await db
-      .select({ id: waiverRecords.id })
-      .from(waiverRecords)
-      .where(
-        and(
-          eq(waiverRecords.shopId, input.shopId),
-          eq(waiverRecords.personId, target.personId),
-          target.bookingId
-            ? eq(waiverRecords.bookingId, target.bookingId)
-            : isNull(waiverRecords.bookingId),
-          eq(waiverRecords.status, "pending"),
-          isNull(waiverRecords.supersededAt),
-          gt(waiverRecords.createdAt, refusedAt),
+  if (targets.length === 0) return false;
+  const refusals = await standingRefusals(
+    db,
+    input.shopId,
+    targets.map((target) => target.personId),
+    at,
+  );
+  const refused = targets.flatMap((target) => {
+    const refusedAt = refusals.get(target.personId);
+    return refusedAt ? [{ ...target, refusedAt }] : [];
+  });
+  if (refused.length === 0) return false;
+  const given = await db
+    .select({ personId: waiverRecords.personId, bookingId: waiverRecords.bookingId })
+    .from(waiverRecords)
+    .where(
+      and(
+        eq(waiverRecords.shopId, input.shopId),
+        eq(waiverRecords.status, "pending"),
+        isNull(waiverRecords.supersededAt),
+        or(
+          ...refused.map((target) =>
+            and(
+              eq(waiverRecords.personId, target.personId),
+              target.bookingId
+                ? eq(waiverRecords.bookingId, target.bookingId)
+                : isNull(waiverRecords.bookingId),
+              gt(waiverRecords.createdAt, target.refusedAt),
+            ),
+          ),
         ),
-      );
-    if (!given) return !(await mayRetireRefusal(db, input.shopId, input.actorPersonId));
-  }
+      ),
+    );
+  const held = refused.some(
+    (target) =>
+      !given.some((row) => row.personId === target.personId && row.bookingId === target.bookingId),
+  );
+  if (held) return !(await mayRetireRefusal(db, input.shopId, input.actorPersonId));
   return false;
 }
 
@@ -449,10 +471,10 @@ async function openRelease(
           !isUnclearedReferral(standing) || signatureTime(clean) > signatureTime(standing),
       ),
     );
-    const refusedAt = await standingRefusalAt(tx, input.shopId, personId, clockAt);
+    const refusedAt = (await standingRefusals(tx, input.shopId, [personId], clockAt)).get(personId);
     // H-20261007-after-physician-says-no: a standing refusal outranks every clean signature older than it.
     const outrankedByRefusal = (candidateRecord: (typeof current)[number]) =>
-      refusedAt instanceof Date &&
+      refusedAt !== undefined &&
       isCleanCompletion(candidateRecord) &&
       // mutation-ok: no clean signature shares the refusal's instant; the no is recorded after it
       signatureTime(candidateRecord) < refusedAt.getTime();

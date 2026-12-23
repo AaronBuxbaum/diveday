@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { oldestMarkFirst } from "@/db/boarding/roll-call-order";
 import { markBookingId, markCrewPersonId } from "@/db/boarding/roll-call-subject";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -21,10 +21,13 @@ import { hasReturned } from "@/lib/trips/trips";
 import {
   type SafetyCrewMember,
   type SafetyMonth,
+  type SafetyMonthInput,
   type SafetyYear,
   summarizeSafetyMonth,
   summarizeSafetyYear,
 } from "./rules";
+
+type SafetyPeriod = { shopId: string; from: Date; to: Date; timeZone: string; now?: Date };
 
 /**
  * **The Safety tab's month, read from existing records** (ADR
@@ -38,16 +41,15 @@ import {
  *
  * Owner/manager reading. The page gates it; this reads only `shopId`'s rows.
  */
-export async function getSafetyMonth(
+export async function getSafetyMonth(db: DbExecutor, period: SafetyPeriod): Promise<SafetyMonth> {
+  return summarizeSafetyMonth((await readSafetyPeriod(db, period))(period.from, period.to));
+}
+
+/** One set of reads for the whole period; the answer hands back the records of any span inside it. */
+async function readSafetyPeriod(
   db: DbExecutor,
-  {
-    shopId,
-    from,
-    to,
-    timeZone,
-    now = nowDate(),
-  }: { shopId: string; from: Date; to: Date; timeZone: string; now?: Date },
-): Promise<SafetyMonth> {
+  { shopId, from, to, timeZone, now = nowDate() }: SafetyPeriod,
+): Promise<(spanFrom: Date, spanTo: Date) => SafetyMonthInput> {
   const tripRows = (
     await db
       .select({
@@ -73,10 +75,9 @@ export async function getSafetyMonth(
   // `summarizeSafetyMonth`, as Today passes it over.
   const tripIds = tripRows.map((trip) => trip.id);
 
-  const [certOverrideRow] = await db
-    .select({ n: count() })
+  const overrides = await db
+    .select({ occurredAt: activityEvents.occurredAt })
     .from(activityEvents)
-
     .where(
       and(
         eq(activityEvents.shopId, shopId),
@@ -86,17 +87,18 @@ export async function getSafetyMonth(
         lt(activityEvents.occurredAt, to),
       ),
     );
-  const certOverrides = certOverrideRow?.n ?? 0;
+  const overridesIn = (spanFrom: Date, spanTo: Date) =>
+    overrides.filter(({ occurredAt }) => occurredAt >= spanFrom && occurredAt < spanTo).length;
 
   if (tripIds.length === 0) {
-    return summarizeSafetyMonth({
+    return (spanFrom, spanTo) => ({
       timeZone,
       departures: [],
       diverEvents: [],
       crewEvents: [],
       credentials: [],
       personNames: new Map(),
-      certOverrides,
+      certOverrides: overridesIn(spanFrom, spanTo),
     });
   }
 
@@ -199,35 +201,39 @@ export async function getSafetyMonth(
     crewByTrip.set(row.tripId, list);
   }
 
-  return summarizeSafetyMonth({
-    timeZone,
-    departures: tripRows.map((trip) => ({
-      tripId: trip.id,
-      title: trip.title,
-      startsAt: trip.startsAt,
-      endsAt: trip.endsAt,
-      plannedDives: trip.plannedDives,
-      diveMode: trip.diveMode,
-      bookingIds: bookingsByTrip.get(trip.id) ?? [],
-      crew: crewByTrip.get(trip.id) ?? [],
-    })),
-    diverEvents,
-    crewEvents,
-    // Recorded transaction times do not prove commit before departure.
-    credentials: [],
-    unavailableCredentialPeople: new Set(crewIds),
-    personNames: new Map(names.map((row) => [row.id, row.fullName])),
-    certOverrides,
-  });
+  const personNames = new Map(names.map((row) => [row.id, row.fullName]));
+  return (spanFrom, spanTo) => {
+    const departures = tripRows.filter(({ startsAt }) => startsAt >= spanFrom && startsAt < spanTo);
+    const inSpan = new Set(departures.map((trip) => trip.id));
+    return {
+      timeZone,
+      departures: departures.map((trip) => ({
+        tripId: trip.id,
+        title: trip.title,
+        startsAt: trip.startsAt,
+        endsAt: trip.endsAt,
+        plannedDives: trip.plannedDives,
+        diveMode: trip.diveMode,
+        bookingIds: bookingsByTrip.get(trip.id) ?? [],
+        crew: crewByTrip.get(trip.id) ?? [],
+      })),
+      diverEvents: diverEvents.filter((event) => inSpan.has(event.tripId)),
+      crewEvents: crewEvents.filter((event) => inSpan.has(event.tripId)),
+      // Recorded transaction times do not prove commit before departure.
+      credentials: [],
+      unavailableCredentialPeople: new Set(crewIds),
+      personNames,
+      certOverrides: overridesIn(spanFrom, spanTo),
+    };
+  };
 }
 
 /**
  * **The Safety year**: each month
- * of `year` read as its own month view reads it, folded by
+ * of `year` counted as its own month view counts it, folded by
  * `summarizeSafetyYear`, so the year is the sum of the twelve pages it
- * stands for. Months after `now` have nothing back and are not read. One
- * month at a time: twelve reads of one shop, never concurrent on one
- * executor.
+ * stands for. Months after `now` have nothing back and are not read. The
+ * records are read once for the whole year.
  */
 export async function getSafetyYear(
   db: DbExecutor,
@@ -236,13 +242,21 @@ export async function getSafetyYear(
   timeZone: string,
   now: Date = nowDate(),
 ): Promise<SafetyYear> {
-  const months: SafetyMonth[] = [];
-  for (let month = 1; month <= 12; month++) {
-    const { from, to } = shopMonthBounds({ year, month }, timeZone);
-    if (from >= now) break;
-    months.push(await getSafetyMonth(db, { shopId, from, to, timeZone, now }));
-  }
-  return summarizeSafetyYear(months);
+  const months = Array.from({ length: 12 }, (_, index) =>
+    shopMonthBounds({ year, month: index + 1 }, timeZone),
+  ).filter(({ from }) => from < now);
+  const [first, last] = [months[0], months.at(-1)];
+  if (!first || !last) return summarizeSafetyYear([]);
+  const recordsIn = await readSafetyPeriod(db, {
+    shopId,
+    from: first.from,
+    to: last.to,
+    timeZone,
+    now,
+  });
+  return summarizeSafetyYear(
+    months.map(({ from, to }) => summarizeSafetyMonth(recordsIn(from, to))),
+  );
 }
 
 /**

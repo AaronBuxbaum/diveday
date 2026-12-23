@@ -1,10 +1,11 @@
-import { and, asc, eq, gt, isNull, lte, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gt, isNull, lte, ne, notExists, sql } from "drizzle-orm";
 import { seatCheckedIn } from "@/db/boarding/arrival-provenance";
-import { tripAdmissionFor, tripCourseCrewCounts } from "@/db/bookings/bookings";
+import { tripRequirementsFor } from "@/db/boarding/readiness";
+import { tripAdmissionFor, tripCourseCrewCountsFor } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk } from "@/db/messages/inbound-messages";
 import { bookings, courses, trips, tripsWithDeleted } from "@/db/schema/index";
-import { heldSeatCounts, seatHeld, sellableCapacity, tripSellableSeatsSql } from "@/db/trips/trips";
+import { heldSeatCountsFor, seatHeld, tripSellableSeatsSql } from "@/db/trips/trips";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { courseSeatCapacity, courseSession } from "@/lib/training/course-ratios";
@@ -67,7 +68,10 @@ export async function strandedMoveOffer(
       ? tripsWithDeleted.snorkelerPriceCents
       : tripsWithDeleted.riderPriceCents;
   const candidates = await db
-    .select()
+    .select({
+      ...getTableColumns(tripsWithDeleted),
+      sellableCapacity: tripSellableSeatsSql(tripsWithDeleted),
+    })
     .from(tripsWithDeleted)
     .where(
       and(
@@ -101,23 +105,28 @@ export async function strandedMoveOffer(
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id))
     .limit(MOVE_OFFER_CANDIDATES);
 
+  const candidateIds = candidates.map((target) => target.id);
+  const divesCourse = seat.courseId !== null && isDiver(seat.participantType);
+  const divesCharter = seat.courseId === null && isDiver(seat.participantType);
+  const [heldByTrip, crewByTrip, requirements] = await Promise.all([
+    heldSeatCountsFor(db, shopId, candidateIds),
+    tripCourseCrewCountsFor(db, shopId, divesCourse ? candidateIds : []),
+    tripRequirementsFor(db, shopId, divesCharter ? candidateIds : []),
+  ]);
   for (const target of candidates) {
     const id = target.id;
     const price = seatListPriceCents(target, course, seat.participantType);
     if (price === null || price > paid) continue;
-    const held = await heldSeatCounts(db, shopId, id);
-    const capacity = await sellableCapacity(db, target);
+    const held = heldByTrip.get(id) ?? { aboard: 0, divers: 0 };
+    const capacity = target.sellableCapacity;
     if (seatRefusal(seat.participantType, { ...target, capacity }, held)) continue;
     if (target.courseId && isDiver(seat.participantType)) {
-      const { instructorCount, assistantCount } = await tripCourseCrewCounts(db, {
-        shopId,
-        tripId: id,
-      });
-      if (instructorCount === 0) continue;
+      const crew = crewByTrip.get(id);
+      if (!crew || crew.instructorCount === 0) continue;
       const seatCap = courseSeatCapacity(
         courseSession(course, target.diveMode),
-        instructorCount,
-        assistantCount,
+        crew.instructorCount,
+        crew.assistantCount,
       );
       if (seatCap !== null && held.divers >= seatCap) continue;
     }
@@ -127,6 +136,10 @@ export async function strandedMoveOffer(
       person: { id: seat.personId },
       identityUnconfirmed: false,
       participantType: seat.participantType,
+      tripRequirements: async () => [
+        requirements.own.get(id) ?? null,
+        requirements.site.get(id) ?? null,
+      ],
     });
     if (!admission.admitted) continue;
     return { tripId: id, title: target.title, startsAt: target.startsAt };

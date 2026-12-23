@@ -204,6 +204,7 @@ export const RULE_FILES = {
     "forgivingNeverList",
     "unknownCast",
     "rawSqlType",
+    "queryInLoop",
     "architecture",
     "import-cycles",
     "id-params",

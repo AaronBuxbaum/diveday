@@ -22,6 +22,7 @@ import {
   loadActiveStaffRoles,
   loadActiveStaffRolesByPerson,
   requireActiveStaffId,
+  tripsPersonReadsMedicalAlertsOn,
 } from "./authz";
 
 let seq = 0;
@@ -326,6 +327,44 @@ describe("the medical alert for the crew (canPersonReadMedicalAlertOnTrip, issue
       ).toBe(false);
       // No departure in hand (the signed record): owner and manager only.
       expect(await canPersonReadMedicalAlert(db, shop.id, person)).toBe(false);
+    }
+  });
+
+  it("answers for many departures what it answers for each", async () => {
+    const { db, shop } = ctx;
+    const rows = await db
+      .select({ id: trips.id })
+      .from(trips)
+      .where(eq(trips.shopId, shop.id))
+      .limit(4);
+    const tripIds = rows.map((row) => row.id);
+    const [byManager, bySelf, byDisabled] = tripIds;
+    if (!byManager || !bySelf || !byDisabled) throw new Error("expected seeded departures");
+    const otherShop = "00000000-0000-0000-0000-000000000000";
+    const manager = await makeStaff(db, shop.id, ["manager"]);
+    const disabled = await makeStaff(db, shop.id, ["manager"], { status: "disabled" });
+    const crew = await makeStaff(db, shop.id, ["crew"]);
+    await db.insert(tripAssignments).values([
+      { shopId: shop.id, tripId: byManager, personId: crew, assignedByPersonId: manager },
+      { shopId: shop.id, tripId: bySelf, personId: crew, assignedByPersonId: crew },
+      { shopId: shop.id, tripId: byDisabled, personId: crew, assignedByPersonId: disabled },
+    ]);
+
+    for (const [shopId, personId, expected] of [
+      [shop.id, crew, [byManager]],
+      [shop.id, manager, tripIds],
+      [shop.id, disabled, []],
+      [otherShop, crew, []],
+      [otherShop, manager, []],
+    ] as const) {
+      const together = await tripsPersonReadsMedicalAlertsOn(db, { shopId, personId, tripIds });
+      const oneByOne: string[] = [];
+      for (const tripId of tripIds) {
+        if (await canPersonReadMedicalAlertOnTrip(db, { shopId, personId, tripId }))
+          oneByOne.push(tripId);
+      }
+      expect([...together].sort()).toEqual([...expected].sort());
+      expect(oneByOne.sort()).toEqual([...expected].sort());
     }
   });
 

@@ -1,5 +1,4 @@
-import type { AppDb } from "@/db/client";
-import { depositBalanceOf } from "@/db/money/checkouts";
+import type { DepositBalance } from "@/db/money/checkouts";
 import type { bookings, courses, PaymentStatus } from "@/db/schema/index";
 import type { ParticipantPricing } from "@/lib/bookings/participant-types";
 import { seatListPriceCents } from "@/lib/money/deposits";
@@ -16,12 +15,11 @@ type PartySeat = {
   course: typeof courses.$inferSelect | null;
 };
 
-export async function seatPayableByLead(
-  db: AppDb,
-  shopId: string,
+export function seatPayableByLead(
   { booking, leadTripId, paymentStatus, trip, course }: PartySeat,
+  balance: DepositBalance | undefined,
   now: Date,
-): Promise<{ payable: boolean; payableBalance: boolean }> {
+): { payable: boolean; payableBalance: boolean } {
   const leadMayPay =
     booking.status === "booked" &&
     (!booking.groupHoldUntil || booking.groupHoldUntil > now) &&
@@ -29,8 +27,7 @@ export async function seatPayableByLead(
     booking.tripId === leadTripId;
   if (!leadMayPay || paymentStatus === "waived") return { payable: false, payableBalance: false };
   if (paymentStatus === "deposit_paid") {
-    const balance = await depositBalanceOf(db, shopId, booking.id);
-    const owes = balance !== null && !balance.deskCollects;
+    const owes = balance !== undefined && !balance.deskCollects;
     return { payable: owes, payableBalance: owes };
   }
   const priced = seatListPriceCents(trip, course, booking.participantType) !== null;

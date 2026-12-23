@@ -1314,15 +1314,13 @@ export async function lockCourseFormSeatRows(
   const tripIds = [
     ...new Set([snapshot.tripId, ...(enrollmentTripId ? [enrollmentTripId] : [])]),
   ].sort();
-  for (const tripId of tripIds) {
-    const [trip] = await tx
-      .select({ id: tripsWithDeleted.id })
-      .from(includingDeleted(tripsWithDeleted))
-      .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
-      .limit(1)
-      .for("no key update");
-    if (!trip) return null;
-  }
+  const tripRows = await tx
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(inArray(tripsWithDeleted.id, tripIds), eq(tripsWithDeleted.shopId, shopId)))
+    .orderBy(tripsWithDeleted.id)
+    .for("no key update");
+  if (tripRows.length !== tripIds.length) return null;
   const [seat] = await lockSeatRows(
     tx
       .select({

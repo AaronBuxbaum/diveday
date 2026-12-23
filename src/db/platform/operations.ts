@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { writeTargetPersonId } from "@/db/people/people";
+import { inLongList } from "@/db/platform/query-helpers";
 import {
   activityEvents,
   bookings,
@@ -279,23 +280,21 @@ export async function recordMedicalAnswersExported(
     .where(and(eq(people.id, input.actorPersonId), eq(people.shopId, input.shopId)))
     .limit(1);
   if (!actor) throw new Error("The export's reader is not a staffer of this shop.");
-  // Chunked: one statement binds ids, then eight values per row, and a shop with
+  const divers = await db
+    .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(
+        eq(peopleWithRemoved.shopId, input.shopId),
+        inLongList(peopleWithRemoved.id, input.personIds),
+      ),
+    );
+  // Chunked: one statement binds eight values per row, and a shop with
   // thousands of answered divers must not fail the export for ever at 65,535.
-  const unique = [...new Set(input.personIds)];
   const occurredAt = nowDate();
-  for (let from = 0; from < unique.length; from += 2000) {
-    const divers = await db
-      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(
-          eq(peopleWithRemoved.shopId, input.shopId),
-          inArray(peopleWithRemoved.id, unique.slice(from, from + 2000)),
-        ),
-      );
-    if (divers.length === 0) continue;
+  for (let from = 0; from < divers.length; from += 2000) {
     await db.insert(activityEvents).values(
-      divers.map((diver) => ({
+      divers.slice(from, from + 2000).map((diver) => ({
         shopId: input.shopId,
         tripId: null,
         bookingId: null,
@@ -328,28 +327,28 @@ export async function recordScheduledBackupMedicalAnswers(
     params: { count: String(unique.length), delivery: input.deliveryId },
     occurredAt,
   });
+  const told = await db
+    .select({ id: activityEvents.subjectPersonId })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.shopId, input.shopId),
+        eq(activityEvents.code, "scheduled_backup_holds_medical_answers"),
+        inLongList(activityEvents.subjectPersonId, unique),
+      ),
+    );
+  const already = new Set(told.map((row) => row.id));
+  const divers = await db
+    .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(
+      and(eq(peopleWithRemoved.shopId, input.shopId), inLongList(peopleWithRemoved.id, unique)),
+    );
+  const first = divers.filter((diver) => !already.has(diver.id));
   // Chunked as `recordMedicalAnswersExported` is, for the same bind limit.
-  for (let from = 0; from < unique.length; from += 2000) {
-    const chunk = unique.slice(from, from + 2000);
-    const told = await db
-      .select({ id: activityEvents.subjectPersonId })
-      .from(activityEvents)
-      .where(
-        and(
-          eq(activityEvents.shopId, input.shopId),
-          eq(activityEvents.code, "scheduled_backup_holds_medical_answers"),
-          inArray(activityEvents.subjectPersonId, chunk),
-        ),
-      );
-    const already = new Set(told.map((row) => row.id));
-    const divers = await db
-      .select({ id: peopleWithRemoved.id, name: peopleWithRemoved.fullName })
-      .from(includingRemoved(peopleWithRemoved))
-      .where(and(eq(peopleWithRemoved.shopId, input.shopId), inArray(peopleWithRemoved.id, chunk)));
-    const first = divers.filter((diver) => !already.has(diver.id));
-    if (first.length === 0) continue;
+  for (let from = 0; from < first.length; from += 2000) {
     await db.insert(activityEvents).values(
-      first.map((diver) => ({
+      first.slice(from, from + 2000).map((diver) => ({
         shopId: input.shopId,
         actorPersonId: null,
         systemReason: "scheduled_backup" as const,

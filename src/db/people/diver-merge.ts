@@ -866,7 +866,7 @@ export async function mergeDiverRecords(input: {
           emergencyContactName: contactFrom.emergencyContactName,
           emergencyContactPhone: contactFrom.emergencyContactPhone,
           dateOfBirth,
-          // A merged record is no single booking's: `seatPersonIsThisBookings` stays shut.
+          // A merged record is no single booking's: `seatsWithTheirOwnPerson` stays shut.
           createdByBookingId: null,
           // A staffer's "18 or older" (H-20261007-held-seat-split-into) travels with its author, only while no date answers it.
           ...(dateOfBirth

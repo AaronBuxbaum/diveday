@@ -85,31 +85,31 @@ export async function issuedCardsForTrip(
   shopId: string,
   tripId: string,
 ): Promise<Map<string, SessionIssuedCard>> {
+  const rows = await db
+    .select({
+      kind: cards.kind,
+      personId: cards.personId,
+      certificationId: cards.id,
+      agency: cards.agency,
+      issuedAt: cards.issuedByShopAt,
+      processedAt: cards.processedWithAgencyAt,
+      sessionEndsAt: tripsWithDeleted.endsAt,
+    })
+    .from(cards)
+    .innerJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
+    .where(
+      and(
+        eq(cards.shopId, shopId),
+        eq(cards.issuedFromTripId, tripId),
+        isNotNull(cards.issuedByShopAt),
+        isNull(cards.deletedAt),
+      ),
+    )
+    .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
   const byPerson = new Map<string, SessionIssuedCard>();
   for (const kind of CARD_KINDS) {
-    const rows = await db
-      .select({
-        personId: cards.personId,
-        certificationId: cards.id,
-        agency: cards.agency,
-        issuedAt: cards.issuedByShopAt,
-        processedAt: cards.processedWithAgencyAt,
-        sessionEndsAt: tripsWithDeleted.endsAt,
-      })
-      .from(cards)
-      .innerJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
-      .where(
-        and(
-          eq(cards.shopId, shopId),
-          eq(cards.kind, kind),
-          eq(cards.issuedFromTripId, tripId),
-          isNotNull(cards.issuedByShopAt),
-          isNull(cards.deletedAt),
-        ),
-      )
-      .orderBy(...unshownOrder(asc(cards.createdAt), asc(cards.id)));
     for (const row of rows) {
-      if (!row.issuedAt || byPerson.has(row.personId)) continue;
+      if (row.kind !== kind || !row.issuedAt || byPerson.has(row.personId)) continue;
       byPerson.set(row.personId, {
         kind,
         certificationId: row.certificationId,

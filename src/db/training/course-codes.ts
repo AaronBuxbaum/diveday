@@ -1,5 +1,6 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
+import { freshEachTurn } from "@/db/platform/query-helpers";
 import { bookings, courseElearningCodes, courses, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
@@ -117,19 +118,21 @@ export async function issueCourseCode(
   // Another desk may take the same code between the read and the write; the guarded update then
   // matches nothing and the loop takes the next one.
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const [next] = await db
-      .select({ id: courseElearningCodes.id })
-      .from(courseElearningCodes)
-      .where(
-        and(
-          eq(courseElearningCodes.shopId, input.shopId),
-          eq(courseElearningCodes.courseId, seat.courseId),
-          isNull(courseElearningCodes.bookingId),
-          isNull(courseElearningCodes.deletedAt),
-        ),
-      )
-      .orderBy(asc(courseElearningCodes.createdAt), asc(courseElearningCodes.code))
-      .limit(1);
+    const [next] = await freshEachTurn(
+      db
+        .select({ id: courseElearningCodes.id })
+        .from(courseElearningCodes)
+        .where(
+          and(
+            eq(courseElearningCodes.shopId, input.shopId),
+            eq(courseElearningCodes.courseId, seat.courseId),
+            isNull(courseElearningCodes.bookingId),
+            isNull(courseElearningCodes.deletedAt),
+          ),
+        )
+        .orderBy(asc(courseElearningCodes.createdAt), asc(courseElearningCodes.code))
+        .limit(1),
+    );
     if (!next) return { ok: false, reason: "none_left" };
     const [taken] = await db
       .update(courseElearningCodes)

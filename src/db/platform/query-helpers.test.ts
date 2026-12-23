@@ -1,10 +1,12 @@
-import { asc, desc, sql } from "drizzle-orm";
+import { asc, desc, type SQL, sql } from "drizzle-orm";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { QueryBuilder } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { waiverRecords } from "@/db/schema";
+import { cards, peopleWithRemoved, shops, waiverRecords } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
 import {
+  freshEachTurn,
+  inLongList,
   isTransactionExecutor,
   queryAll,
   queryBatches,
@@ -147,5 +149,46 @@ describe("queryBatches", () => {
     ).rejects.toBe(error);
     expect(started).toEqual([0, 1]);
     await expect(queryBatches(db, [], 0)).rejects.toThrow(RangeError);
+  });
+});
+
+describe("inLongList", () => {
+  it("matches uuid and text columns, an empty list matches nothing, and a list past the parameter limit runs", async () => {
+    const db = await unseededTestDb();
+    const [shop] = await db
+      .insert(shops)
+      .values({ name: "Reef", slug: "long-list", timezone: "UTC" })
+      .returning();
+    if (!shop) throw new Error("shop insert failed");
+    const people = await db
+      .insert(peopleWithRemoved)
+      .values(["Ada", 'Bo "B, {x}\\ Li', "Cy"].map((fullName) => ({ shopId: shop.id, fullName })))
+      .returning();
+    const [ada, bo] = people;
+    if (!ada || !bo) throw new Error("people insert failed");
+    const named = async (where: SQL) =>
+      (await db.select({ id: peopleWithRemoved.id }).from(peopleWithRemoved).where(where))
+        .map((row) => row.id)
+        .sort();
+
+    const many = Array.from({ length: 70_000 }, () => crypto.randomUUID());
+    expect(await named(inLongList(peopleWithRemoved.id, [...many, ada.id, bo.id]))).toEqual(
+      [ada.id, bo.id].sort(),
+    );
+    expect(await named(inLongList(peopleWithRemoved.fullName, [bo.fullName]))).toEqual([bo.id]);
+    expect(await named(inLongList(peopleWithRemoved.id, []))).toEqual([]);
+    expect(
+      await db
+        .select()
+        .from(cards)
+        .where(inLongList(cards.level, ["open_water"])),
+    ).toEqual([]);
+  });
+});
+
+describe("freshEachTurn", () => {
+  it("hands back the very query it was given, unsent", () => {
+    const query = Promise.resolve(1);
+    expect(freshEachTurn(query)).toBe(query);
   });
 });
