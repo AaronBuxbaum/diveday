@@ -49,10 +49,10 @@ function savedReadKey(tripId: string, payload: OfflineManifestPayload): string |
     : null;
 }
 
-/** `shop_changed` means a newer verification round took the write: nothing to report. */
+/** A changed shop or a newer verification round took the write: nothing to report. */
 function failureMessage(error: unknown, otherwise: string, copy: OfflineManifestSyncCopy): string {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
-  if (code === "shop_changed") return "";
+  if (code === "shop_changed" || code === "round_superseded") return "";
   if (code === "sync_paused") return copy.reconcilePaused;
   if (code === "sign_in_required") return copy.reconcileSignIn;
   return otherwise;

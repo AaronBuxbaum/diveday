@@ -27,7 +27,7 @@ import {
   rejectedOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";
 import { offlineReviewControls, useCopyCaveat, useFreshnessTick } from "./review-controls";
-import { savedCopyReducer } from "./saved-copy";
+import { type SavedCopyAction, savedCopyReducer } from "./saved-copy";
 import { useSelectedTripEnvelopeHandler } from "./selected-trip-envelope";
 import { initialTripStatusMessage } from "./trip-status";
 import { useCrossShopPurge } from "./use-cross-shop-purge";
@@ -45,6 +45,7 @@ import {
   useSelectedTripStorage,
 } from "./use-selected-trip-storage";
 import { useSerializedReconcile } from "./use-serialized-reconcile";
+import { useSupersededRound } from "./use-superseded-round";
 
 const EMPTY_SAVED_COPY = {
   envelope: null,
@@ -442,6 +443,133 @@ function useOnTenantVerified({
   );
 }
 
+function useReconcileOnce({
+  tripId,
+  t,
+  resolveTenant,
+  signedOutRef,
+  noteSignedOut,
+  tenantSlugRef,
+  verifiedTenantSlugRef,
+  lastTripSyncRef,
+  selectedTripStorageRef,
+  listRef,
+  handleTenantChanged,
+  tripInventoryReadyRef,
+  getTenantRound,
+  verifyAgain,
+  onRoundSuperseded,
+  onRoundLanded,
+  dispatchSaved,
+  setMessage,
+}: {
+  tripId: string;
+  t: OfflineManifestTranslator;
+  lastTripSyncRef: MutableRefObject<TripSyncResult | null>;
+  selectedTripStorageRef: MutableRefObject<SelectedTripStorageState>;
+  verifiedTenantSlugRef: MutableRefObject<string | null>;
+  listRef: MutableRefObject<OfflineManifestEnvelope[] | null>;
+  tripInventoryReadyRef: { current: boolean };
+  handleTenantChanged: () => void;
+  verifyAgain: () => void;
+  dispatchSaved: Dispatch<SavedCopyAction>;
+  setMessage: Dispatch<SetStateAction<string>>;
+} & Pick<
+  ReturnType<typeof useOfflineTenant>,
+  "resolveTenant" | "signedOutRef" | "noteSignedOut" | "tenantSlugRef" | "getTenantRound"
+> &
+  ReturnType<typeof useSupersededRound>) {
+  return useCallback(async () => {
+    if (!tripId || !navigator.onLine) return;
+    // Never submit a foreign pending copy under this shop's session.
+    const slug = await beginTripSyncAttempt(
+      lastTripSyncRef,
+      resolveTenant,
+      signedOutRef,
+      setMessage,
+      t,
+    );
+    if (!slug) return;
+    const held = await loadOfflineManifest(tripId).catch(() => null);
+    if (!held) return;
+    if (held.snapshot.shop.slug !== slug) {
+      // A retained foreign record stays in IndexedDB, but its loss references are no longer authorized.
+      if (discardedNoteMessage([...held.events, ...held.checklistEvents], t)) setMessage("");
+      if (verifiedTenantSlugRef.current === held.snapshot.shop.slug) verifyAgain();
+      return;
+    }
+    const syncRound = getTenantRound();
+    try {
+      const changeRevisionAtSync = selectedTripStorageRef.current.changeRevision,
+        next = await syncOfflineManifest(tripId, slug, syncRound ?? undefined, {
+          refreshWhenQuiet: true,
+        });
+      if (!next) return;
+      onRoundLanded();
+      // Answered under the previous session: never paint it on the now-authorized surface.
+      if (tenantSlugRef.current !== slug) return;
+      lastTripSyncRef.current = { tripId, shopSlug: slug, envelope: next };
+      if (changeRevisionAtSync !== selectedTripStorageRef.current.changeRevision) {
+        // A write committed meanwhile: its stored record is authoritative.
+        selectedTripStorageRef.current.reload();
+        return;
+      }
+      dispatchSaved({ type: "loaded", envelope: next });
+      // All three queues: a pending checklist tap or arrival is evidence too.
+      const foreignPending = hasForeignPendingManifestChanges(
+        listRef.current ?? [],
+        verifiedTenantSlugRef.current,
+      );
+      setMessage(
+        reconciledTripMessage(
+          next,
+          t,
+          foreignPending || !selectedTripInventoryIsReady(tripInventoryReadyRef),
+        ),
+      );
+    } catch (error) {
+      if (isShopChangedError(error)) {
+        handleTenantChanged();
+        return;
+      }
+      if (errorCode(error) === "round_superseded") {
+        if (onRoundSuperseded(slug, syncRound) === "waiting") {
+          setMessage(reconciledTripMessage(held, t, true));
+        } else {
+          await beginTripSyncAttempt(lastTripSyncRef, resolveTenant, signedOutRef, setMessage, t);
+        }
+        return;
+      }
+      if (tenantSlugRef.current !== slug) return;
+      if (errorCode(error) === "sign_in_required") {
+        noteSignedOut(true);
+        setMessage("");
+        return;
+      }
+      setMessage(offlineSyncErrorMessage(error, t));
+    }
+  }, [
+    tripId,
+    t,
+    resolveTenant,
+    signedOutRef,
+    noteSignedOut,
+    tenantSlugRef,
+    handleTenantChanged,
+    tripInventoryReadyRef,
+    getTenantRound,
+    verifyAgain,
+    onRoundSuperseded,
+    onRoundLanded,
+    verifiedTenantSlugRef,
+    lastTripSyncRef,
+    selectedTripStorageRef,
+    listRef,
+    dispatchSaved,
+    setMessage,
+  ]);
+}
+
 export function useSavedManifest(t: OfflineManifestTranslator) {
   const searchParams = useSearchParams();
   const tripId = useMemo(() => searchParams.get("trip") ?? "", [searchParams]);
@@ -527,6 +655,14 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     setTenantChangeRevision((revision) => revision + 1);
   }, [t, invalidateTenantLookup, tripInventoryReadyRef]);
 
+  const verifyAgain = useCallback(() => setTenantChangeRevision((revision) => revision + 1), []);
+  const { onRoundSuperseded, onRoundLanded } = useSupersededRound({
+    tenantSlugRef,
+    getTenantRound,
+    invalidateTenantLookup,
+    verifyAgain,
+  });
+
   const tripNoticeForEnvelope = useCallback(
     (saved: OfflineManifestEnvelope | null) => {
       if (!saved) return "";
@@ -557,75 +693,26 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
 
   const refreshDiscarded = useDiscardedRefresh(setDiscarded);
 
-  const reconcileOnce = useCallback(async () => {
-    if (!tripId || !navigator.onLine) return;
-    // Never submit a foreign pending copy under this shop's session.
-    const slug = await beginTripSyncAttempt(
-      lastTripSyncRef,
-      resolveTenant,
-      signedOutRef,
-      setMessage,
-      t,
-    );
-    if (!slug) return;
-    const held = await loadOfflineManifest(tripId).catch(() => null);
-    if (!held) return;
-    if (held.snapshot.shop.slug !== slug) {
-      // A retained foreign record stays in IndexedDB, but its loss references are no longer authorized.
-      if (discardedNoteMessage([...held.events, ...held.checklistEvents], t)) setMessage("");
-      return;
-    }
-    try {
-      const changeRevisionAtSync = selectedTripStorageRef.current.changeRevision,
-        next = await syncOfflineManifest(tripId, slug, getTenantRound() ?? undefined, {
-          refreshWhenQuiet: true,
-        });
-      if (!next) return;
-      // Answered under the previous session: never paint it on the now-authorized surface.
-      if (tenantSlugRef.current !== slug) return;
-      lastTripSyncRef.current = { tripId, shopSlug: slug, envelope: next };
-      if (changeRevisionAtSync !== selectedTripStorageRef.current.changeRevision) {
-        // A write committed meanwhile: its stored record is authoritative.
-        selectedTripStorageRef.current.reload();
-        return;
-      }
-      dispatchSaved({ type: "loaded", envelope: next });
-      // All three queues: a pending checklist tap or arrival is evidence too.
-      const foreignPending = hasForeignPendingManifestChanges(
-        listRef.current ?? [],
-        verifiedTenantSlugRef.current,
-      );
-      setMessage(
-        reconciledTripMessage(
-          next,
-          t,
-          foreignPending || !selectedTripInventoryIsReady(tripInventoryReadyRef),
-        ),
-      );
-    } catch (error) {
-      if (isShopChangedError(error)) {
-        handleTenantChanged();
-        return;
-      }
-      if (tenantSlugRef.current !== slug) return;
-      if (errorCode(error) === "sign_in_required") {
-        noteSignedOut(true);
-        setMessage("");
-        return;
-      }
-      setMessage(offlineSyncErrorMessage(error, t));
-    }
-  }, [
+  const reconcileOnce = useReconcileOnce({
     tripId,
     t,
     resolveTenant,
     signedOutRef,
     noteSignedOut,
     tenantSlugRef,
+    verifiedTenantSlugRef,
+    lastTripSyncRef,
+    selectedTripStorageRef,
+    listRef,
     handleTenantChanged,
     tripInventoryReadyRef,
     getTenantRound,
-  ]);
+    verifyAgain,
+    onRoundSuperseded,
+    onRoundLanded,
+    dispatchSaved,
+    setMessage,
+  });
 
   // One sync at a time, at most one waiting, so repeated taps never POST the same events twice.
   const reconcile = useSerializedReconcile(reconcileOnce);
@@ -639,6 +726,8 @@ export function useSavedManifest(t: OfflineManifestTranslator) {
     setList,
     setMessage,
     handleTenantChanged,
+    onRoundSuperseded,
+    onRoundLanded,
   });
 
   const onListPurged = useCallback(

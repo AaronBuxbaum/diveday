@@ -135,7 +135,7 @@ describe("overlapping verified-tenant purge rounds", () => {
 
     await expect(
       saveOfflineManifest(blueMantis, { tenantRound: delayedShopBRound }),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
     expect(await loadOfflineManifest(tripId)).toBeNull();
 
     await saveOfflineManifest(reefRunners, { tenantRound: currentShopARound });
@@ -188,7 +188,7 @@ describe("overlapping verified-tenant purge rounds", () => {
     releaseResponse();
 
     await expect(delayedSync).rejects.toMatchObject({
-      code: "shop_changed",
+      code: "round_superseded",
     } satisfies Partial<OfflineManifestError>);
     expect((await loadOfflineManifest(tripId))?.checklistEvents[0]).toMatchObject({
       syncStatus: "pending",

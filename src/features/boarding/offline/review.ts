@@ -40,7 +40,7 @@ export async function prepareOfflineRollCallConfirmation(
       throw new OfflineManifestError("not_allowed");
     event.reviewConfirmation ??= { clientEventId: crypto.randomUUID(), status, context };
     if (!(await persistEnvelope(envelope, tenantRound, "record")))
-      throw new OfflineManifestError("shop_changed");
+      throw new OfflineManifestError("round_superseded");
     return {
       confirmationId: event.reviewConfirmation.clientEventId,
       context: event.reviewConfirmation.context,
@@ -67,7 +67,7 @@ export async function completeOfflineRollCallConfirmation(
       throw new OfflineManifestError("not_allowed");
     event.reviewResolution = "confirmed";
     if (!(await persistEnvelope(envelope, tenantRound, "record")))
-      throw new OfflineManifestError("shop_changed");
+      throw new OfflineManifestError("round_superseded");
     return envelope;
   });
 }
@@ -93,7 +93,7 @@ export async function releaseOfflineRollCallConfirmation(
       throw new OfflineManifestError("not_allowed");
     delete event.reviewConfirmation;
     if (!(await persistEnvelope(envelope, tenantRound, "record")))
-      throw new OfflineManifestError("shop_changed");
+      throw new OfflineManifestError("round_superseded");
     return envelope;
   });
 }
@@ -126,7 +126,7 @@ export async function discardOfflineRollCallReview(
           : item,
       );
     if (!(await persistEnvelope(envelope, tenantRound, "record")))
-      throw new OfflineManifestError("shop_changed");
+      throw new OfflineManifestError("round_superseded");
     return envelope;
   });
 }

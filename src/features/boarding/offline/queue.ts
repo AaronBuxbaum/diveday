@@ -328,7 +328,7 @@ async function discardSyncReceiptNotes(
     current.events = current.events.map(clear);
     current.checklistEvents = current.checklistEvents.map(clear);
     if (!(await persistEnvelope(current, tenantRound, "sync")))
-      throw new OfflineManifestError("shop_changed");
+      throw new OfflineManifestError("round_superseded");
   });
 }
 
@@ -490,7 +490,7 @@ export async function syncOfflineManifest(
     );
     current.arrivalEvents = current.arrivalEvents.map((event) => applyResult(event));
     const persisted = await persistEnvelope(current, tenantRound, "sync");
-    if (!persisted) throw new OfflineManifestError("shop_changed");
+    if (!persisted) throw new OfflineManifestError("round_superseded");
     return current;
   });
 }

@@ -421,7 +421,7 @@ describe("repeated stale roster reads", () => {
 
 describe("useOfflineManifestSync when a save is refused", () => {
   it("says nothing when a newer verification round took the write", async () => {
-    vi.mocked(saveOfflineManifest).mockRejectedValue(new OfflineManifestError("shop_changed"));
+    vi.mocked(saveOfflineManifest).mockRejectedValue(new OfflineManifestError("round_superseded"));
     const { result } = renderHook(() => useOfflineManifestSync(payload, copy));
     await waitFor(() => expect(saveOfflineManifest).toHaveBeenCalled());
     await waitFor(() => expect(result.current.busy).toBe(false));

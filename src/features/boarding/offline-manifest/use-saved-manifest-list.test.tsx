@@ -243,6 +243,8 @@ describe("useSavedManifestList", () => {
       setList: vi.fn(),
       setMessage: vi.fn(),
       handleTenantChanged: vi.fn(),
+      onRoundSuperseded: vi.fn((): "verifying" | "waiting" => "verifying"),
+      onRoundLanded: vi.fn(),
       initialListMessage: vi.fn(
         (saved: OfflineManifestEnvelope[], shop: string) => `initial ${saved.length} ${shop}`,
       ),
@@ -350,6 +352,36 @@ describe("useSavedManifestList", () => {
     await run([copy("trip-1", "blue-mantis", 1), copy("trip-3", "blue-mantis", 1)], "blue-mantis");
     expect(handleTenantChanged).toHaveBeenCalledTimes(1);
     expect(setList).not.toHaveBeenCalled();
+  });
+
+  it("leaves the list as it is while a newer round is verified, and never quarantines", async () => {
+    sync.mockRejectedValue(Object.assign(new Error("round"), { code: "round_superseded" }));
+    const { run, setList, handleTenantChanged, onRoundSuperseded } = listing();
+    await run([copy("trip-1", "blue-mantis", 1), copy("trip-3", "blue-mantis", 1)], "blue-mantis");
+    expect(onRoundSuperseded).toHaveBeenCalledExactlyOnceWith("blue-mantis", 4);
+    expect(handleTenantChanged).not.toHaveBeenCalled();
+    expect(setList).not.toHaveBeenCalled();
+  });
+
+  it("lists what is waiting once a newer round is not checked again", async () => {
+    sync.mockRejectedValue(Object.assign(new Error("round"), { code: "round_superseded" }));
+    const { run, setMessage, onRoundSuperseded, onRoundLanded } = listing();
+    onRoundSuperseded.mockReturnValue("waiting");
+    await run([copy("trip-1", "blue-mantis", 1)], "blue-mantis");
+    expect(setMessage).toHaveBeenLastCalledWith("reconciled 1 blue-mantis");
+    expect(onRoundLanded).not.toHaveBeenCalled();
+  });
+
+  it("quarantines when one trip meets a real switch and another only a newer round", async () => {
+    sync.mockImplementation(async (tripId) => {
+      throw Object.assign(new Error("no"), {
+        code: tripId === "trip-1" ? "round_superseded" : "shop_changed",
+      });
+    });
+    const { run, handleTenantChanged, onRoundSuperseded } = listing();
+    await run([copy("trip-1", "blue-mantis", 1), copy("trip-3", "blue-mantis", 1)], "blue-mantis");
+    expect(handleTenantChanged).toHaveBeenCalledTimes(1);
+    expect(onRoundSuperseded).not.toHaveBeenCalled();
   });
 
   it.each([

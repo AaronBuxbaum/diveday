@@ -470,3 +470,11 @@ snapshot/sync data after a newer tenant verification. The row carries only the s
 pending-event count outside the encrypted envelope so the transaction can recheck those conditions
 without decrypting inside IndexedDB; neither field contains a person name or note. Missing metadata
 fails closed by retaining the row. The offline shell version advances with the service-worker change.
+
+**Amendment (2026-12-23): a write lost to a newer round is not a shop switch.** The store refuses it as
+`round_superseded`, apart from `shop_changed` (the server's 409, or a payload or copy naming another
+shop). On `shop_changed` the saved copy still hides its roster at once. On `round_superseded` the roster
+stays on screen and a verification decides: the one this tab already began, or one fresh check when
+another tab or the worker began the round. A second loss before any sync lands starts no further check,
+so two tabs cannot answer each other's rounds without end; the next focus, reconnect or send asks again.
+The tradeoff: after a real switch in another tab, the previous roster stays up until that check answers.

@@ -207,10 +207,10 @@ describe("saveOfflineManifest over a copy it cannot read", () => {
 
     await expect(
       saveOfflineManifest(freshPayload(), { tenantRound: staleRound }),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
     await expect(
       saveOfflineManifest(freshPayload(), { tenantRound: staleRound }),
-    ).rejects.toMatchObject({ code: "shop_changed" });
+    ).rejects.toMatchObject({ code: "round_superseded" });
 
     expect(await readDiscardedOfflineRecords()).toEqual([]);
   });
