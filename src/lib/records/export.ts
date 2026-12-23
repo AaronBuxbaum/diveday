@@ -517,7 +517,6 @@ export async function fetchExportPhotos(
   const deadline = new AbortController();
   const deadlineTimer = setTimeout(() => deadline.abort(), limits.totalPhotoTimeoutMs);
   let consumedBytes = 0;
-  let nextIndex = 0;
   type Result = { photo?: ExportPhoto; entry: ExportMediaEntry };
   const results: Result[] = new Array(unique.length);
   const fetchPhoto = async (url: string): Promise<Result> => {
@@ -620,11 +619,11 @@ export async function fetchExportPhotos(
       deadline.signal.removeEventListener("abort", abortAtDeadline);
     }
   };
+  const photosToFetch = unique.entries();
   await Promise.all(
     Array.from({ length: Math.min(limits.photoConcurrency, unique.length) }, async () => {
-      while (nextIndex < unique.length) {
-        const index = nextIndex++;
-        results[index] = await fetchPhoto(unique[index]);
+      for (const [index, photo] of photosToFetch) {
+        results[index] = await fetchPhoto(photo);
       }
     }),
   );

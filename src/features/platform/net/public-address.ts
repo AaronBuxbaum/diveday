@@ -49,8 +49,9 @@ function isUnsafeIPv4(ip: string): boolean {
   if (parts.length !== 4 || parts.some((part) => !/^\d{1,3}$/.test(part))) {
     return true; // malformed — refuse rather than guess
   }
-  const [a, b, c] = parts.map(Number);
-  if ([a, b, c, Number(parts[3])].some((part) => part > 255)) return true;
+  const [a, b, c, d] = parts.map(Number);
+  if (a === undefined || b === undefined || c === undefined || d === undefined) return true;
+  if ([a, b, c, d].some((part) => part > 255)) return true;
   if (a === 0 || a === 10 || a === 127) return true;
   if (a === 169 && b === 254) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
@@ -69,19 +70,21 @@ function parseIPv6(ip: string): number[] | null {
   let text = ip;
   const groups: number[] = [];
   // A trailing dotted quad ("::ffff:127.0.0.1") is the last two groups.
-  const dotted = text.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  const [, beforeQuad, quadText] = text.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/) ?? [];
   let tail: number[] = [];
-  if (dotted) {
-    const quad = dotted[2].split(".").map(Number);
-    if (quad.some((part) => part > 255)) return null;
-    tail = [(quad[0] << 8) | quad[1], (quad[2] << 8) | quad[3]];
-    text = dotted[1].endsWith("::") ? dotted[1] : dotted[1].slice(0, -1);
+  if (beforeQuad !== undefined && quadText !== undefined) {
+    const [a, b, c, d] = quadText.split(".").map(Number);
+    if (a === undefined || b === undefined || c === undefined || d === undefined) return null;
+    if ([a, b, c, d].some((part) => part > 255)) return null;
+    tail = [(a << 8) | b, (c << 8) | d];
+    text = beforeQuad.endsWith("::") ? beforeQuad : beforeQuad.slice(0, -1);
   }
   const halves = text.split("::");
-  if (halves.length > 2) return null;
+  const [beforeGap, afterGap] = halves;
+  if (beforeGap === undefined || halves.length > 2) return null;
   const parse = (half: string) => (half === "" ? [] : half.split(":"));
-  const head = parse(halves[0]);
-  const rest = halves.length === 2 ? parse(halves[1]) : [];
+  const head = parse(beforeGap);
+  const rest = afterGap === undefined ? [] : parse(afterGap);
   for (const group of [...head, ...rest]) {
     if (!/^[0-9a-f]{1,4}$/i.test(group)) return null;
   }
@@ -103,6 +106,8 @@ function isUnsafeIPv6(ip: string): boolean {
   const groups = parseIPv6(ip.split("%")[0] ?? "");
   if (!groups) return true; // malformed — refuse rather than guess
   const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
+  if (g0 === undefined || g1 === undefined || g2 === undefined) return true;
+  if (g6 === undefined || g7 === undefined) return true;
   const zeroTo = (end: number) => groups.slice(0, end).every((group) => group === 0);
   // ::ffff:0:0/96 (mapped) and ::ffff:0:0:0/96 (translated).
   if (zeroTo(5) && g5 === 0xffff) return isUnsafeIPv4(embeddedIPv4(g6, g7));

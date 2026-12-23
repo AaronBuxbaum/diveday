@@ -12,7 +12,6 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { withErasureCoordinatedBookingSend } from "@/db/boarding/erasure-coordinated-send";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
@@ -44,6 +43,7 @@ import {
   sealFlySafeExposures,
 } from "./fly-safe-exposures";
 import { readReminderFlySafeHours } from "./fly-safe-plan";
+import { lockLiveFlySafeBooking } from "./fly-safe-queued";
 
 /**
  * Correct an interval that no longer matches the diver's current itinerary.
@@ -62,38 +62,6 @@ export const FLY_SAFE_CORRECTION_WINDOW_MS = 48 * HOUR_MS;
 export const FLY_SAFE_CORRECTION_LEASE_MS = 15 * 60 * 1000;
 const MAX_AUTOMATIC_CORRECTION_CLAIMS = 3;
 const FLY_SAFE_QUERY_CONCURRENCY = 4;
-
-async function lockLiveFlySafeBooking(tx: DbExecutor, shopId: string, bookingId: string) {
-  await lockBoardingCertificationEvidence(tx, shopId, "boarding");
-  const [snapshot] = await tx
-    .select({ personId: bookings.personId })
-    .from(bookings)
-    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)));
-  if (!snapshot) return null;
-  const [person] = await tx
-    .select({ id: peopleWithRemoved.id })
-    .from(peopleWithRemoved)
-    .where(
-      and(
-        eq(peopleWithRemoved.id, snapshot.personId),
-        eq(peopleWithRemoved.shopId, shopId),
-        isNull(peopleWithRemoved.deletedAt),
-        isNull(peopleWithRemoved.anonymizedAt),
-      ),
-    )
-    .for("no key update");
-  if (!person) return null;
-  const [seat] = await lockSeatRows(
-    tx
-      .select()
-      .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId))),
-  );
-  // The evidence fence serializes merge/reassignment and erasure before this
-  // read. Return the current subject's seat even when it differs from the
-  // reminder's snapshot so recordFlySafeTold can clear a stale exposure.
-  return seat ?? null;
-}
 
 /** Preserve input order while keeping database-backed work to a small fixed fan-out. */
 export async function mapFlySafeConcurrent<T, R>(
@@ -427,84 +395,6 @@ export async function correctFlySafeForPerson(
   input: { shopId: string; personId: string; now?: Date; emailProvider?: NotificationProvider },
 ): Promise<FlySafeCorrectionOutcome> {
   return correctFlySafeForPeople(db, { ...input, personIds: [input.personId] });
-}
-
-/** Recheck the recipient provenance before a queued correction reaches a provider. */
-export async function queuedFlySafeCorrectionState(
-  db: DbExecutor,
-  notification: Extract<Notification, { kind: "fly_safe_correction" }>,
-): Promise<"valid" | "stale" | "unavailable"> {
-  const [seat] = await db
-    .select({ sealed: bookings.flySafeRecipientSealed })
-    .from(bookings)
-    .innerJoin(people, and(eq(people.id, bookings.personId), eq(people.shopId, bookings.shopId)))
-    .where(
-      and(
-        eq(bookings.id, notification.seatId),
-        eq(bookings.shopId, notification.shopId),
-        seatHeld,
-        isNull(people.anonymizedAt),
-      ),
-    )
-    .limit(1);
-  if (!seat) return "stale";
-  if (!notification.correctionId) {
-    await db
-      .update(bookings)
-      .set({ flySafeRecipientUnknown: true, flySafeCorrectedAt: null })
-      .where(
-        and(
-          eq(bookings.id, notification.seatId),
-          eq(bookings.shopId, notification.shopId),
-          isNotNull(bookings.flySafeHoursTold),
-        ),
-      );
-    return "stale";
-  }
-  if (!seat.sealed) return "stale";
-  const entries = openFlySafeExposures(seat.sealed, notification.shopId, notification.seatId);
-  if (!entries) return "unavailable";
-  return entries.some(
-    (entry) => entry.correctionId === notification.correctionId && entry.email === notification.to,
-  )
-    ? "valid"
-    : "stale";
-}
-
-/** A rejected outbox row can only re-arm the recommendation it belongs to. */
-export async function rearmFailedFlySafeCorrection(
-  db: DbExecutor,
-  input: { shopId: string; bookingId: string; correctionId: string },
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    const seat = await lockLiveFlySafeBooking(tx, input.shopId, input.bookingId);
-    if (!seat) return;
-    const entries = seat.flySafeRecipientSealed
-      ? openFlySafeExposures(seat.flySafeRecipientSealed, input.shopId, input.bookingId)
-      : null;
-    const exposure = entries?.find((value) => value.correctionId === input.correctionId);
-    if (!exposure && seat.flySafeCorrectionId !== input.correctionId) return;
-    if (exposure) {
-      exposure.corrected = false;
-      exposure.correctionId = null;
-    }
-    const sealed = entries ? sealFlySafeExposures(entries, input.shopId, input.bookingId) : null;
-    await tx
-      .update(bookings)
-      .set({
-        flySafeCorrectedAt: null,
-        flySafeRecipientSealed: sealed ?? seat.flySafeRecipientSealed,
-        flySafeRecipientUnknown: seat.flySafeRecipientUnknown || !entries || !sealed,
-        ...(seat.flySafeCorrectionId === input.correctionId
-          ? {
-              flySafeCorrectionId: null,
-              flySafeCorrectionLeaseId: null,
-              flySafeCorrectionLeaseUntil: null,
-            }
-          : {}),
-      })
-      .where(and(eq(bookings.shopId, input.shopId), eq(bookings.id, input.bookingId)));
-  });
 }
 
 /**

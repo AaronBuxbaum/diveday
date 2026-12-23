@@ -6,7 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EntryDone, EntryShell, entryMainClass } from "@/components/account/EntryShell";
 import { ExpiredLinkCard } from "@/components/ExpiredLinkCard";
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
 import { diverTranslator } from "@/i18n/messages";
 import { sourceFiles } from "@/test/source";

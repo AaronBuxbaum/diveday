@@ -1,6 +1,6 @@
 import { and, eq, inArray, max, ne, notExists, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { heldForSeatByCheckout, shareNotReturnedToSeat } from "@/db/money/checkouts";
+import { heldForSeatByCheckout, shareNotReturnedToSeat } from "@/db/money/checkout-shares";
 import { undrawnSettlementHold } from "@/db/money/payment-operations";
 import type { BookingPayment } from "@/db/schema";
 import {

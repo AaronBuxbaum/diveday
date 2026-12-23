@@ -111,16 +111,16 @@ export function hasRoute(points: readonly RoutePoint[]): boolean {
  * caller draws no `<path>` at all rather than a zero-length one.
  */
 export function routePathD(points: readonly RoutePoint[]): string {
-  if (!hasRoute(points)) return "";
+  const [start, ...rest] = points;
+  if (!start || !hasRoute(points)) return "";
   const round = (value: number) => Math.round(value * 100) / 100;
-  let d = `M ${round(points[0].x)} ${round(points[0].y)}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
+  let d = `M ${round(start.x)} ${round(start.y)}`;
+  let previous = start;
+  let current = start;
+  for (const [index, next] of rest.entries()) {
     // The two points either side of this segment, with the ends duplicated so
     // the first and last segments bend the same way the interior ones do.
-    const previous = points[index - 1] ?? points[index];
-    const current = points[index];
-    const next = points[index + 1];
-    const after = points[index + 2] ?? next;
+    const after = rest[index + 1] ?? next;
     const control1 = {
       x: current.x + (next.x - previous.x) / 6,
       y: current.y + (next.y - previous.y) / 6,
@@ -130,6 +130,8 @@ export function routePathD(points: readonly RoutePoint[]): string {
       y: next.y - (after.y - current.y) / 6,
     };
     d += ` C ${round(control1.x)} ${round(control1.y)}, ${round(control2.x)} ${round(control2.y)}, ${round(next.x)} ${round(next.y)}`;
+    previous = current;
+    current = next;
   }
   return d;
 }

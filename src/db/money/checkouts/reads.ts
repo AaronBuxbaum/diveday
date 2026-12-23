@@ -9,8 +9,6 @@ import {
   checkoutsOfEitherPurpose,
   fareCheckouts,
 } from "@/db/schema";
-import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
-import { taxAddedCents } from "@/lib/money/tax";
 
 /** The most recent checkout linked to any of these bookings. */
 export async function latestCheckoutForBookingIds(
@@ -92,29 +90,6 @@ export async function getLatestCheckoutForBooking(
   return latestCheckoutForBookingIds(db, shopId, [bookingId]);
 }
 
-/**
- * The most this checkout can have captured, for the branch where Stripe
- * reported no `amount_total` of its own (PAY-M3).
- *
- * `totalCents` is what DiveDay asked for and equals the sum of the per-booking
- * asks, so prorating against it just hands every booking its own ask back —
- * fine for an undiscounted session, wrong for a discounted one, where those
- * shares sum above what the single shared payment intent actually captured and
- * the first party member to cancel can drain more than their share of it.
- *
- * `discount_off_cents` is the whole answer: what the promotion took off *this*
- * session, recorded when the session was created from whichever promotion the
- * caller applied and however Stripe was told (a fixed coupon sparing the
- * pass-through fee, or the percent code over the gross). Never re-derived from
- * whatever deal happens to be live on the trip: that would discount full-price
- * divers on a promoted trip and under-refund people who owe nothing.
- *
- * Reads only rows, never Stripe: this runs inside the completion transaction.
- */
-export function attributableTotalCents(checkout: BookingCheckout): number {
-  return checkout.totalCents - (checkout.discountOffCents ?? 0);
-}
-
 /** The fare a deposit took, as a column beside a joined `bookings` and `booking_payments`; null when no deposit checkout took it. */
 export const depositFareCents = sql<
   number | null
@@ -123,126 +98,6 @@ export const depositFareCents = sql<
 export const paidTowardFareCents = sql<
   number | null
 >`coalesce(${depositFareCents}, ${bookingPayments.amountCents})`;
-
-type CheckoutSeatAsk = {
-  bookingId: string;
-  tripCents: number | null;
-  gearCents: number;
-  passThroughCents: number;
-};
-
-export function seatAsks(
-  checkout: Pick<BookingCheckout, "amountPerDiverCents">,
-  linked: CheckoutSeatAsk[],
-): SettlementShare[] {
-  return linked.map((row) => ({
-    key: row.bookingId,
-    askedCents:
-      (row.tripCents ?? checkout.amountPerDiverCents) + row.gearCents + row.passThroughCents,
-  }));
-}
-
-/** Stripe's settled total, else the most this session could have captured (PAY-M3). */
-export function capturedTotalCents(checkout: BookingCheckout): number {
-  return (
-    checkout.settledTotalCents ??
-    attributableTotalCents(checkout) + taxAddedCents(checkout, checkout.taxCents)
-  );
-}
-
-async function seatShareOfCheckout(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  checkoutId: string,
-): Promise<{ notReturnedToSeatCents: number; leftOnCheckoutCents: number } | null> {
-  const seats = await db
-    .select({
-      checkout: getViewSelectedFields(fareCheckouts),
-      bookingId: checkoutBookingsOfEitherPurpose.bookingId,
-      tripCents: checkoutBookingsOfEitherPurpose.tripCents,
-      gearCents: checkoutBookingsOfEitherPurpose.gearCents,
-      passThroughCents: checkoutBookingsOfEitherPurpose.passThroughCents,
-      refundedToSeatCents: checkoutBookingsOfEitherPurpose.refundedToSeatCents,
-    })
-    .from(checkoutBookingsOfEitherPurpose)
-    .innerJoin(fareCheckouts, eq(fareCheckouts.id, checkoutBookingsOfEitherPurpose.checkoutId))
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, shopId),
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkoutId),
-      ),
-    );
-  const seat = seats.find((row) => row.bookingId === bookingId);
-  if (!seat) return null;
-  const { checkout, refundedToSeatCents } = seat;
-  const capturedCents = capturedTotalCents(checkout);
-  // mutation-ok: the seat is one of `seats`, so it always has an allocation
-  const share = allocateSettledTotal(seatAsks(checkout, seats), capturedCents).get(bookingId) ?? 0;
-  return {
-    notReturnedToSeatCents: Math.max(0, share - refundedToSeatCents),
-    leftOnCheckoutCents: Math.max(0, capturedCents - checkout.refundedCents),
-  };
-}
-
-export async function heldForSeatByCheckout(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  checkoutId: string,
-): Promise<number> {
-  const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
-  return share ? Math.min(share.notReturnedToSeatCents, share.leftOnCheckoutCents) : 0;
-}
-
-export async function shareNotReturnedToSeat(
-  db: DbExecutor,
-  shopId: string,
-  bookingId: string,
-  checkoutId: string,
-): Promise<number> {
-  const share = await seatShareOfCheckout(db, shopId, bookingId, checkoutId);
-  return share ? share.notReturnedToSeatCents : 0;
-}
-
-export async function capRefundsToSeats(
-  db: DbExecutor,
-  checkout: { shopId: string; id: string },
-  checkoutRefundedCents: number,
-): Promise<number> {
-  const seats = await db
-    .update(checkoutBookingsOfEitherPurpose)
-    .set({
-      refundedToSeatCents: sql`least(${checkoutBookingsOfEitherPurpose.refundedToSeatCents}, ${checkoutRefundedCents}::int)`,
-    })
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, checkout.shopId),
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, checkout.id),
-      ),
-    )
-    .returning({ id: checkoutBookingsOfEitherPurpose.id });
-  return seats.length;
-}
-
-export async function countRefundToSeat(
-  db: DbExecutor,
-  seat: { shopId: string; bookingId: string; checkoutId: string },
-  refundCents: number,
-): Promise<void> {
-  await db
-    .update(checkoutBookingsOfEitherPurpose)
-    .set({
-      refundedToSeatCents: sql`greatest(0, ${checkoutBookingsOfEitherPurpose.refundedToSeatCents} + ${refundCents})`,
-    })
-    .where(
-      and(
-        eq(checkoutBookingsOfEitherPurpose.shopId, seat.shopId),
-        eq(checkoutBookingsOfEitherPurpose.bookingId, seat.bookingId),
-        eq(checkoutBookingsOfEitherPurpose.checkoutId, seat.checkoutId),
-      ),
-    );
-}
 
 /**
  * Record the `cus_…` Stripe created for this session, once Stripe says one

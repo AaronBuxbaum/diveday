@@ -28,6 +28,27 @@ describe("check-pr-body receipts", () => {
     expect(problem).toMatch(/not in this branch's history/);
   });
 
+  it("accepts a receipt on its own, with no line in the body repeating it", () => {
+    const silent = "## Reviews launched\n\nnone\n";
+    expect(
+      bodyProblems({ body: silent, files, receipts: [receipt], onBranch: () => true }),
+    ).toEqual([]);
+    expect(
+      bodyProblems({ body: silent, files, receipts: [receipt], onBranch: () => false }),
+    ).toHaveLength(1);
+    const blocked = {
+      source: "b.md",
+      text: renderReceipt({
+        agent: "dive-domain-expert",
+        head: HEAD,
+        report: "Verdict: BLOCKED\nBlocked: no diff\n## Findings\n## Dropped\n- none",
+      }),
+    };
+    expect(
+      bodyProblems({ body: silent, files, receipts: [blocked], onBranch: () => true }),
+    ).toHaveLength(1);
+  });
+
   it("asks no receipt of a not-needed line", () => {
     const skipped = "## Reviews launched\n\n- `dive-domain-expert`: not needed because copy only\n";
     expect(bodyProblems({ body: skipped, files, receipts: [] })).toEqual([]);

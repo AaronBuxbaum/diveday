@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { Wordmark } from "@/components/Logo";
-import { EYEBROW_CLASS, SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
+import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
 import { byPlace } from "@/components/ui/by-place";
 import { Bone, Pending } from "@/components/ui/pending";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";

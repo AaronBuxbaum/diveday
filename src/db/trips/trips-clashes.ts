@@ -17,7 +17,7 @@ import type { AppDb } from "@/db/client";
 import { boats, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
-import { tripShiftPlan } from "./trips-schedule";
+import { tripShiftPlan } from "./trip-shift";
 
 /**
  * **Two departures in each other's way** — the overlap rule both clash readers

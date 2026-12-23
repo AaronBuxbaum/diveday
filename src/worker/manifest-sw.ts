@@ -771,25 +771,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const counterMatch = event.request.mode === "navigate" && url.pathname.match(COUNTER_PATTERN);
-  if (counterMatch) {
-    const tripId = counterMatch[1];
+  const counterTripId =
+    event.request.mode === "navigate" ? url.pathname.match(COUNTER_PATTERN)?.[1] : undefined;
+  if (counterTripId) {
     event.respondWith(
       // Network-first, exactly like the live manifest below: the counter is
       // never served from cache, and this only ever substitutes the device's
       // own offline copy once the network fails or stops answering.
       networkFirst(
         (signal) => fetch(event.request, { signal }),
-        (why) => offlineShellRedirect(why, new URLSearchParams({ trip: tripId })),
+        (why) => offlineShellRedirect(why, new URLSearchParams({ trip: counterTripId })),
       ),
     );
     return;
   }
 
   if (event.request.mode === "navigate") {
-    const liveManifestMatch = url.pathname.match(LIVE_MANIFEST_PATTERN);
-    if (liveManifestMatch) {
-      const tripId = liveManifestMatch[1];
+    const tripId = url.pathname.match(LIVE_MANIFEST_PATTERN)?.[1];
+    if (tripId) {
       event.respondWith(
         // Network-first: the live manifest is never served from cache — this
         // only ever substitutes the device's own offline copy, once the

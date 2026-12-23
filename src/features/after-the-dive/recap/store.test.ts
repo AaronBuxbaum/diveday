@@ -25,8 +25,9 @@ import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
 import { wholeCards } from "@/test/whole-card";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
+import { bookingsLeftAtTheDock } from "./recap-dock.store";
 import { hasSentTripRecap } from "./recap-send.store";
-import { bookingsLeftAtTheDock, getRecapPageData, getRecapPageState } from "./store";
+import { getRecapPageData, getRecapPageState } from "./store";
 
 import { recapFixtureContext } from "./store.test-support";
 

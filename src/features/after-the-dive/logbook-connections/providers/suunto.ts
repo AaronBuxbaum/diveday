@@ -62,13 +62,18 @@ export const suuntoProvider: LogbookProviderAdapter = {
     validateConfig(config);
     requireInput(tokens.accessToken);
     const parts = tokens.accessToken.split(".");
-    if (parts.length !== 3 || !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) {
+    const encodedClaims = parts[1];
+    if (
+      encodedClaims === undefined ||
+      parts.length !== 3 ||
+      !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))
+    ) {
       throw new LogbookProviderError("invalid_response");
     }
     let claims: Record<string, unknown>;
     try {
-      const payload = Buffer.from(parts[1], "base64url");
-      if (payload.byteLength > 8192 || payload.toString("base64url") !== parts[1]) {
+      const payload = Buffer.from(encodedClaims, "base64url");
+      if (payload.byteLength > 8192 || payload.toString("base64url") !== encodedClaims) {
         throw new LogbookProviderError("invalid_response");
       }
       claims = objectResponse(

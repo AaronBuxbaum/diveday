@@ -50,6 +50,7 @@ import {
   isValidCalendarDate,
   shiftCalendarDate,
 } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { nowDate } from "@/lib/time/clock";
 import { utcToWallTime, type WallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import {
@@ -114,8 +115,7 @@ type InstanceTemplate = {
 /** The wall-clock time of day of an instant, placed on a different calendar date. */
 function timeOfDayOnDate(instant: Date, date: CalendarDate, timeZone: string): WallTime {
   const wall = utcToWallTime(instant, timeZone);
-  const [year, month, day] = date.split("-").map(Number);
-  return { year, month, day, hour: wall.hour, minute: wall.minute };
+  return { ...calendarDateParts(date), hour: wall.hour, minute: wall.minute };
 }
 
 /**

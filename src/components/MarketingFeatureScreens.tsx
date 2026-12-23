@@ -1,6 +1,6 @@
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { RouteWaypoint } from "@/components/RouteWaypoint";
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { GroupLabel, groupLabelClass } from "@/components/ui/group-label";
 import {
@@ -141,12 +141,9 @@ export function BookingCardFallback({ locale }: { locale: DiverLocale }) {
 }
 
 /** The seeded Molasses Reef route (`src/db/seed/dive-sites.ts`), in the map frame's 0 to 100 units. */
-const MOLASSES_ROUTE = [
-  { x: 16, y: 67 },
-  { x: 44, y: 29 },
-  { x: 72, y: 52 },
-  { x: 84, y: 78 },
-];
+const MOLASSES_START = { x: 16, y: 67 };
+const MOLASSES_FINISH = { x: 84, y: 78 };
+const MOLASSES_ROUTE = [MOLASSES_START, { x: 44, y: 29 }, { x: 72, y: 52 }, MOLASSES_FINISH];
 
 /**
  * **A dive site's briefing, as a diver reads it** on the public trip page
@@ -162,8 +159,6 @@ const MOLASSES_ROUTE = [
  */
 export function SiteBriefingFallback({ locale }: { locale: DiverLocale }) {
   const t = diverTranslator(locale);
-  const start = MOLASSES_ROUTE[0];
-  const finish = MOLASSES_ROUTE[MOLASSES_ROUTE.length - 1];
   const sightings = [
     {
       line: t("fallback.siteBriefing.seenStingray"),
@@ -237,8 +232,8 @@ export function SiteBriefingFallback({ locale }: { locale: DiverLocale }) {
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
-            <RouteWaypoint point={start} className="border-primary bg-surface" />
-            <RouteWaypoint point={finish} className="border-surface bg-primary" />
+            <RouteWaypoint point={MOLASSES_START} className="border-primary bg-surface" />
+            <RouteWaypoint point={MOLASSES_FINISH} className="border-surface bg-primary" />
           </div>
           <figcaption className="border-t border-border bg-surface px-4 py-2.5 text-xs @md:border-t-0 @md:border-s">
             <p className="font-medium">{t("fallback.siteBriefing.routeLabel")}</p>
