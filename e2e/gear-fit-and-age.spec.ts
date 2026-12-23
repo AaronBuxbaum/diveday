@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { DEMO_SHOP_SLUG } from "../src/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAs, signedInAsOwner, test } from "./fixtures";
 import {
   acceptAgeAttestation,
@@ -73,8 +74,7 @@ test.describe("staff", () => {
     request,
   }) => {
     const seeded = await seedFacts(request, ["troublePanels", "droppedRental"]);
-    const { droppedRental } = seeded as { droppedRental?: { fullName: string } };
-    if (!droppedRental) throw new Error("the fact found no fit to contradict");
+    const droppedRental = factValue(seeded, "droppedRental");
 
     const tripPath = await tripPathByTitle(page, SHOP, "Two-Tank Reef — Molasses & French");
     await page.goto(`${tripPath}/prep`);

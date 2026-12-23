@@ -1,4 +1,5 @@
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   capture,
@@ -21,7 +22,7 @@ for (const scheme of ["light", "dark"] as const) {
       privateShopSignIn: false,
     });
     test(`a diver selects their photo (${scheme})`, async ({ page, privateShop }) => {
-      const { delivered } = privateShop.values.diverPhotoReadiness as { delivered: string };
+      const { delivered } = factValue(privateShop.values, "diverPhotoReadiness");
       await page.goto(`/ready/${delivered}`);
       await expect(page.getByRole("heading", { name: t("ready.ownPhoto.heading") })).toBeVisible();
       await page

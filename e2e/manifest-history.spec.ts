@@ -1,9 +1,12 @@
 import type { Page } from "@playwright/test";
+import { z } from "zod";
 import { readManifestHistoryCookie } from "../src/app/shop/[shopSlug]/trips/[id]/manifest/_components/manifest-history-cookie";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { manifestRow, openDeckDetails, openManifestPerson, personPanel } from "./helpers";
+
+const readCount = z.object({ count: z.number().nullable() });
 
 /**
  * The first visit's device copy, claimed and saved: the snapshot POST answered. A return
@@ -61,7 +64,7 @@ async function manifestReadCounter(page: Page, action: "reset" | "read" | "clear
     data: { tripId: DEMO_TODAY_TRIP_ID, action },
   });
   expect(response.ok()).toBe(true);
-  return (await response.json()) as { count: number | null };
+  return readCount.parse(await response.json());
 }
 
 async function holdManifestRefresh(
@@ -462,7 +465,7 @@ test("a cached return observes one roster read through confirmation with route p
       data: { tripId: DEMO_TODAY_TRIP_ID, action },
     });
     expect(response.ok()).toBe(true);
-    return (await response.json()) as { count: number | null };
+    return readCount.parse(await response.json());
   };
   await counter("reset");
   const copyClaimed = deviceCopyClaimed(page);

@@ -1,7 +1,7 @@
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import type { BrandBadgeCode } from "../src/lib/shop-setup/brand";
+import { parseBrandBadges } from "../src/lib/shop-setup/brand";
 import { expect, settleStaffHydration, test } from "./fixtures";
 import { openSettingsRow, STAFF_DAY_HEADING } from "./helpers";
 import { mintOnboardFormPath } from "./setup-link";
@@ -75,7 +75,9 @@ test("a new demo shows its example brand and images in settings", async ({ page 
   if (!slug) throw new Error("Demo shop slug missing");
   await page.goto(`/shop/${slug}/settings/profile`);
   await expect(page.getByText(staff("settings.main.profile.demoBadgesHint"))).toBeVisible();
-  for (const code of DEMO_SHOP_BRAND.brandBadges as BrandBadgeCode[]) {
+  const badges = parseBrandBadges([...DEMO_SHOP_BRAND.brandBadges]);
+  expect(badges).toHaveLength(DEMO_SHOP_BRAND.brandBadges.length);
+  for (const code of badges) {
     await expect(
       page.getByRole("checkbox", { name: staff(`settings.main.profile.badgeLabels.${code}`) }),
     ).toBeChecked();

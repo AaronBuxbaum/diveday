@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   capture,
@@ -46,7 +47,7 @@ for (const viewport of [
         .locator("..");
       await expect(returns.getByRole("listitem")).toHaveText("USD · $10.00");
       await capture(page, `recorded-receipt-day-${viewport.name}`, "light");
-      const fact = privateShop.values.operationsVisual as { orderId: string };
+      const fact = factValue(privateShop.values, "operationsVisual");
       await page.goto(`/shop/${privateShop.slug}/orders/${fact.orderId}`);
       await expect(page.getByText("COUNTER-1042", { exact: false })).toBeVisible();
       await capture(page, `recorded-receipt-return-${viewport.name}`, "light");

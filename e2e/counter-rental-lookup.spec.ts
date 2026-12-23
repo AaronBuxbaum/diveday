@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { gearItemKindLabel } from "../src/i18n/gear-labels";
 import { staffTranslator } from "../src/i18n/staff-messages";
-import type { RentalLookupFleet } from "../src/test/shop-facts/rental-lookup-state";
+import { factValue } from "./fact-values";
 import { expect, settleAddPanel, signedInAsOwner, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 
@@ -44,7 +44,7 @@ test.describe("counter rental lookup at 390px", () => {
     request,
   }, info) => {
     const seeded = await seedFacts(request, ["troublePanels", "rentalLookup"]);
-    const { rentalLookup } = seeded as { rentalLookup: RentalLookupFleet };
+    const rentalLookup = factValue(seeded, "rentalLookup");
     const chooseTank = async () => {
       const gear = page.getByRole("region", { name: t("counterRentals.new.gearHeading") });
       await expect(
@@ -83,7 +83,7 @@ test.describe("counter rental lookup at 390px", () => {
     request,
   }, info) => {
     const seeded = await seedFacts(request, ["troublePanels", "rentalLookup"]);
-    const { rentalLookup } = seeded as { rentalLookup: RentalLookupFleet };
+    const rentalLookup = factValue(seeded, "rentalLookup");
     expect(rentalLookup.personId).toBeTruthy();
     await page.goto(`/shop/blue-mantis/gear?add=rental&personId=${rentalLookup.personId}`);
     const gear = page.getByRole("region", { name: t("counterRentals.new.gearHeading") });

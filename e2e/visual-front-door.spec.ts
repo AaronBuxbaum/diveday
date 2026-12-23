@@ -1,5 +1,7 @@
 /** Visual captures: the front door: marketing, pricing, sign-in and its notices, onboarding, the legal and switching pages, the feature pages, and a freshly set-up shop. */
+
 import type { Page } from "@playwright/test";
+import { z } from "zod";
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { type FeaturePageSlug, featurePagePath } from "../src/lib/public-site/feature-pages";
@@ -19,6 +21,10 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const emailPreviews = z.object({
+  previews: z.array(z.object({ kind: z.string(), message: z.object({ html: z.string() }) })),
+});
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -308,9 +314,7 @@ for (const scheme of ["light", "dark"] as const) {
       }) => {
         const response = await request.get("/api/test/email-previews");
         expect(response.ok()).toBe(true);
-        const { previews } = (await response.json()) as {
-          previews: { kind: string; message: { html: string } }[];
-        };
+        const { previews } = emailPreviews.parse(await response.json());
         const reminder = previews.find((preview) => preview.kind === "trip_reminder_24h");
         if (!reminder) throw new Error("no night-before reminder preview");
         await page.setContent(reminder.message.html);

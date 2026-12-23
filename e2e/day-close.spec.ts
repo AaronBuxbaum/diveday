@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { expect, test } from "./fixtures";
 import {
@@ -9,6 +10,7 @@ import {
 } from "./helpers";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { seedFacts } from "./shop-facts";
+import { eveningAnswer } from "./wire-shapes";
 
 /**
  * **The evening, on the shop home** — ADR 20260827-clearwater-surface-language,
@@ -72,7 +74,7 @@ test.describe("the evening on the home", () => {
     const { evening } = await seedFacts(request, [
       { name: "evening", heads: "closed", last: "just-in" },
     ]);
-    const { departures } = evening as { departures: { id: string }[] };
+    const { departures } = eveningAnswer.parse(evening);
     const justIn = departures.at(-1);
     if (!justIn) throw new Error("the evening fixture moved no departures");
 
@@ -201,7 +203,7 @@ test.describe("the clock fixture", () => {
 
   test("starts the next test back on the frozen clock", async ({ request }) => {
     const response = await request.get("/api/test/clock");
-    expect(((await response.json()) as { now: string }).now).toBe(
+    expect(z.object({ now: z.string() }).parse(await response.json()).now).toBe(
       new Date(E2E_FROZEN_CLOCK).toISOString(),
     );
   });

@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 /**
  * Visual captures: a boat's certificate and safety kit, each on a shop of its own.
  *
@@ -31,8 +32,7 @@ for (const scheme of ["light", "dark"] as const) {
           page,
           privateShop,
         }) => {
-          const boatSafety = privateShop.values.boatSafety as { tripId: string } | undefined;
-          if (!boatSafety) throw new Error("the fact found no reef departure on a boat");
+          const boatSafety = factValue(privateShop.values, "boatSafety");
           await page.goto(`/shop/${privateShop.slug}/trips/${boatSafety.tripId}`);
           await openTripAbout(page);
           await page.getByText(/Certificate: \d+ passengers?/).waitFor();
@@ -49,8 +49,7 @@ for (const scheme of ["light", "dark"] as const) {
           page,
           privateShop,
         }) => {
-          const boatSafety = privateShop.values.boatSafety as { tripId: string } | undefined;
-          if (!boatSafety) throw new Error("the fact found no reef departure on a boat");
+          const boatSafety = factValue(privateShop.values, "boatSafety");
           await page.goto(`/shop/${privateShop.slug}/trips/${boatSafety.tripId}/manifest`);
           await openDeckDetails(page);
           await page

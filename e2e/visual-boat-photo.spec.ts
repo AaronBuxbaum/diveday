@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 import {
@@ -24,11 +25,8 @@ for (const scheme of ["light", "dark"] as const) {
       request,
       privateShop,
     }) => {
-      const { boatPhoto } = await seedFacts(request, ["boatPhoto"], { slug: privateShop.slug });
-      const { boat, trip } = boatPhoto as {
-        boat: { id: string; name: string };
-        trip: { id: string };
-      };
+      const values = await seedFacts(request, ["boatPhoto"], { slug: privateShop.slug });
+      const { boat, trip } = factValue(values, "boatPhoto");
       await page.goto(`/s/${privateShop.slug}`);
       const opener = page.getByRole("button", { name: boat.name, exact: true });
       const photo = opener.locator("img");

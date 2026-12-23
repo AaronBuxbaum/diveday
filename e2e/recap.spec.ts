@@ -1,8 +1,10 @@
 import sharp from "sharp";
+import { z } from "zod";
 import { AFTER_STATE_TEST_IDS } from "../src/app/(token)/ready/[token]/_components/after-state-test-ids";
 import { DEMO_RECAP_BOOKING_ID } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { signRecapToken } from "../src/lib/after-the-dive/recap-links";
+import { text } from "../src/test/narrow";
 import { expect, makeActivitySafe, signedInAsOwner, test } from "./fixtures";
 import {
   guestAction,
@@ -106,7 +108,7 @@ test("the recap link hands out no share affordance, and its unfurl card reveals 
   // route-group file gets a hashed `opengraph-image-<hash>` name, so the bare path 404s.
   const advertised = await page.locator('meta[property="og:image"]').getAttribute("content");
   expect(advertised, "the recap page advertises its unfurl card").toBeTruthy();
-  const cardPath = new URL(advertised as string, "http://x").pathname.replace(
+  const cardPath = new URL(text(advertised), "http://x").pathname.replace(
     /\/recap\/[^/]+\//,
     "/recap/not-a-real-token/",
   );
@@ -149,7 +151,7 @@ test("a booking canceled after the recap page loaded gets an honest notice, not 
   // A guarded read-only fixture endpoint, instead of walking the directory to find the trip.
   const fixture = await request.get("/api/test/demo-recap-trip");
   expect(fixture.status()).toBe(200);
-  const { tripId } = (await fixture.json()) as { tripId: string };
+  const { tripId } = z.object({ tripId: z.string() }).parse(await fixture.json());
   expect(tripId).toMatch(/^[0-9a-f-]{36}$/i);
   await staffPage.goto(`/shop/blue-mantis/trips/${tripId}`);
   const diverRow = await rosterRow(staffPage, "Priya Sharma");

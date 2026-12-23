@@ -391,8 +391,10 @@ export const ADVANCED_CHARTER = "Advanced Drift — French Reef Wall";
 export const DEEP_CHARTER = "Deep Adventure — USCGC Duane";
 export const AOW_COURSE = "Advanced Open Water Diver — two-day course";
 
+type RendererPage = Pick<Page, "close" | "evaluate" | "isClosed" | "url">;
+
 /** Can the page answer a trivial evaluate within `RENDERER_PROBE_MS`? `false` is "wedged, not slow". */
-async function probeRenderer(page: Page): Promise<boolean> {
+async function probeRenderer(page: RendererPage): Promise<boolean> {
   return Promise.race([
     page
       .evaluate(() => true)
@@ -409,7 +411,7 @@ async function probeRenderer(page: Page): Promise<boolean> {
  * useful Playwright teardown screenshot. Closing its target from the browser
  * process releases the test context; the caller keeps the wedge diagnosis.
  */
-async function closeWedgedPage(page: Page): Promise<void> {
+async function closeWedgedPage(page: RendererPage): Promise<void> {
   if (page.isClosed()) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const closed = await Promise.race([
@@ -435,7 +437,7 @@ async function closeWedgedPage(page: Page): Promise<void> {
  * `degraded`; a pass that throws still throws: a broken page is not a stalled one.
  */
 export async function withRendererBound<T>(
-  page: Page,
+  page: RendererPage,
   what: string,
   budgetMs: number,
   work: Promise<T>,
@@ -561,13 +563,13 @@ async function paintWholeDocument(page: Page) {
               // No source selected never settles (`pending` speaks for those); complete ones decode too: bytes arrived is not a paintable frame.
               .filter((image) => image.currentSrc !== "")
               .map(
-                (image) =>
+                (image): Promise<unknown> =>
                   Promise.race([
                     image.decode().catch(() => undefined),
                     new Promise((resolve) =>
                       setTimeout(resolve, Math.max(0, imageDeadline - performance.now())),
                     ),
-                  ]) as Promise<unknown>,
+                  ]),
               ),
           );
           const selectionStable = selectionOf() === selectionBefore;
@@ -1510,7 +1512,7 @@ export async function rewriteSavedOfflineRecord(
       const read = <T>(db: IDBDatabase, store: string, key: string) =>
         new Promise<T | undefined>((resolve, reject) => {
           const request = db.transaction(store, "readonly").objectStore(store).get(key);
-          request.onsuccess = () => resolve(request.result as T | undefined);
+          request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error ?? new Error("could not read the store"));
         });
 
@@ -1529,7 +1531,7 @@ export async function rewriteSavedOfflineRecord(
           key,
           record.ciphertext,
         );
-        const envelope = JSON.parse(new TextDecoder().decode(plaintext)) as {
+        const envelope: {
           snapshot: {
             shop: { slug: string; name: string };
             snapshotId: string;
@@ -1538,7 +1540,10 @@ export async function rewriteSavedOfflineRecord(
             manifests: Array<{ divers: Array<{ bookingId: string }> }>;
           };
           events: unknown[];
-        };
+        } = JSON.parse(new TextDecoder().decode(plaintext));
+        if (!envelope.snapshot?.shop || !Array.isArray(envelope.events)) {
+          throw new Error("the saved record is not a roll call copy");
+        }
 
         if (change.shop) envelope.snapshot.shop = { ...envelope.snapshot.shop, ...change.shop };
         if (change.expiresAt) envelope.snapshot.expiresAt = change.expiresAt;

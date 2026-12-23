@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { daysFromNow, openDeckDetails, tripPathByTitle } from "./helpers";
 
@@ -234,8 +235,7 @@ test.describe("a seeded lapse on the demo's reef boat", () => {
     page,
     privateShop,
   }) => {
-    const boatSafety = privateShop.values.boatSafety as { tripId: string } | undefined;
-    if (!boatSafety) throw new Error("the fact found no reef departure on a boat");
+    const boatSafety = factValue(privateShop.values, "boatSafety");
 
     await page.goto(`/shop/${privateShop.slug}/trips/${boatSafety.tripId}/manifest`);
     await openDeckDetails(page);

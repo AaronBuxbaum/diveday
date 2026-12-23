@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { mintOnboardFormPath } from "./setup-link";
 import { seedFacts } from "./shop-facts";
@@ -8,19 +9,15 @@ import type { AuditCapture } from "./visual-audit-capture";
 const copy = diverTranslator("en-US");
 
 async function accountLink(page: Page, email: string, purpose: string) {
-  const { accountToken } = await seedFacts(page.request, [
-    { name: "accountToken", email, purpose },
-  ]);
-  return (accountToken as { token: string }).token;
+  const values = await seedFacts(page.request, [{ name: "accountToken", email, purpose }]);
+  return factValue(values, "accountToken").token;
 }
 
 async function visualLink(page: Page, shopSlug: string, family: string, state = "active") {
-  const { visualLink: link } = await seedFacts(
-    page.request,
-    [{ name: "visualLink", family, state }],
-    { slug: shopSlug },
-  );
-  return (link as { path: string }).path;
+  const values = await seedFacts(page.request, [{ name: "visualLink", family, state }], {
+    slug: shopSlug,
+  });
+  return factValue(values, "visualLink").path;
 }
 
 /** Real one-shot links are grouped only where consumption creates the next state. */
@@ -120,12 +117,10 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
       await page.getByLabel("Contact email").fill("desk.review@example.com");
       await page.getByRole("button", { name: "Save contact details" }).click();
       await expect(page.getByText("Awaiting confirmation")).toBeVisible();
-      const { contactEmailConfirmation } = await seedFacts(
-        page.request,
-        ["contactEmailConfirmation"],
-        { slug: privateShop.slug },
-      );
-      const { token } = contactEmailConfirmation as { token: string };
+      const confirmation = await seedFacts(page.request, ["contactEmailConfirmation"], {
+        slug: privateShop.slug,
+      });
+      const { token } = factValue(confirmation, "contactEmailConfirmation");
       await page.goto(`/confirm-contact/${token}`);
       await page.getByRole("button", { name: copy("contactConfirm.submit") }).waitFor();
       await capture(page, "contact-confirm-active", "light");
@@ -232,7 +227,7 @@ export function registerAccountAuditCaptures(capture: AuditCapture, flowTimeout:
         await expect(page.getByRole("heading", { name: "You’re on the list" })).toBeVisible();
         const fact = family === "courtesy" ? "courtesyEmailUnsubscribe" : "interestUnsubscribe";
         const values = await seedFacts(page.request, [{ name: fact, email }]);
-        const { token } = values[fact] as { token: string };
+        const { token } = factValue(values, fact);
         await page.goto(`/unsubscribe/${token}`);
         await page.getByRole("button", { name: "Stop these emails" }).waitFor();
         if (family === "courtesy") await capture(page, "courtesy-unsubscribe-active", "light");

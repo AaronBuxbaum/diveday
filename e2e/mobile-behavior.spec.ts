@@ -16,6 +16,12 @@ import {
   openThreadStep,
 } from "./helpers";
 
+declare global {
+  interface Window {
+    recordMobileTouch: () => Promise<void>;
+  }
+}
+
 const diver = diverTranslator("en-US");
 const staff = staffTranslator("en-US");
 const touchEvents = new WeakMap<Page, number>();
@@ -30,7 +36,7 @@ test.beforeEach(async ({ page, browserName, isMobile, hasTouch }, testInfo) => {
   });
   await page.addInitScript(() => {
     document.addEventListener("touchstart", () => {
-      void (window as unknown as { recordMobileTouch: () => Promise<void> }).recordMobileTouch();
+      void window.recordMobileTouch();
     });
   });
 });
