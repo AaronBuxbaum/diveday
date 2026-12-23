@@ -88,7 +88,7 @@ describe("GET /api/cron/weekly-digest", () => {
 
   /**
    * A Tuesday afternoon UTC is past Monday 20:00 in the latest zone, so no shop
-   * anywhere can be due: the pass checks in and never opens the database.
+   * anywhere can be due: the pass reads no shop, checks in and records that it ran.
    */
   it("checks in and reads no shop when no shop anywhere is in its Monday", async () => {
     vi.stubEnv("DIVEDAY_CLOCK", "2026-10-13T13:00:00.000Z");
