@@ -100,7 +100,7 @@ describe("rowOutstanding, from the seat's facts and three drawn parts", () => {
         ...drawn,
         paymentSource: "Marked paid at the counter",
       });
-      renderStaff(<>{paymentRemedy}</>);
+      renderStaff(<div>{paymentRemedy}</div>);
       expect(screen.getByText(/^Payment:/)).toHaveTextContent(line);
       expect(screen.queryAllByText(/Marked paid/)).toHaveLength(paidOnlyExtras ? 0 : 1);
     },

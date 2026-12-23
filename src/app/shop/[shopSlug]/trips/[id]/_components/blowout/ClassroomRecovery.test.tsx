@@ -114,6 +114,7 @@ function preparedOffer() {
           notifiedAt: null,
           textedAt: null,
           paymentStatus: null,
+          paidOnlyExtras: false,
           offeredTrips: [],
           rebooked: false,
           recoveryEvents: [],

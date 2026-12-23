@@ -16,7 +16,7 @@ const sharedFacts = knownFactNames().filter((name) => {
 });
 
 async function rowsOf(db: AppDb, query: SQL): Promise<Record<string, unknown>[]> {
-  return (await db.execute(query)).rows;
+  return (await db.execute<Record<string, unknown>>(query)).rows;
 }
 
 async function keptSettings(db: AppDb, shopId: string) {

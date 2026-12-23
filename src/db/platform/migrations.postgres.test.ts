@@ -74,20 +74,20 @@ function migrationFolders(dir: string): string[] {
  * fresh install did?").
  */
 async function schemaFingerprint(db: PostgresTestDatabase["db"]): Promise<string[]> {
-  const columns = await db.execute(sql`
+  const columns = await db.execute<Record<string, unknown>>(sql`
     select table_name, column_name, data_type, is_nullable, column_default,
            character_maximum_length, numeric_precision, numeric_scale
       from information_schema.columns
      where table_schema = 'public'
      order by table_name, column_name
   `);
-  const constraints = await db.execute(sql`
+  const constraints = await db.execute<Record<string, unknown>>(sql`
     select conrelid::regclass::text as rel, conname, pg_get_constraintdef(oid) as def
       from pg_constraint
      where connamespace = 'public'::regnamespace
      order by rel, conname
   `);
-  const indexes = await db.execute(sql`
+  const indexes = await db.execute<Record<string, unknown>>(sql`
     select tablename, indexname, indexdef
       from pg_indexes
      where schemaname = 'public'

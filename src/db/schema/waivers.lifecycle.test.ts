@@ -4,12 +4,10 @@ import { fileScopedShopContext, seededShopContext } from "@/test/db";
 
 const ctx = fileScopedShopContext();
 
-async function rows<T extends Record<string, unknown>>(query: SQL) {
-  return (await ctx.db.execute<T>(query)).rows;
-}
-
 async function liveCompletedRelease() {
-  const [row] = await rows<{ id: string; booking_id: string }>(sql`
+  const {
+    rows: [row],
+  } = await ctx.db.execute<{ id: string; booking_id: string }>(sql`
     select id, booking_id from waiver_records
     where shop_id = ${ctx.shop.id} and status = 'completed' and superseded_at is null
       and booking_id is not null

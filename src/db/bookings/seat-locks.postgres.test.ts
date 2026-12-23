@@ -123,7 +123,7 @@ describePostgres("lockSeat on a real server", () => {
     // The foreign-key check of an insert referencing the trip, as a statement.
     const shared = await pg
       .connect()
-      .execute(sql`select id from trips where id = ${tripId} for key share nowait`);
+      .execute<{ id: string }>(sql`select id from trips where id = ${tripId} for key share nowait`);
     expect(shared.rows).toHaveLength(1);
     release();
     await holder;
