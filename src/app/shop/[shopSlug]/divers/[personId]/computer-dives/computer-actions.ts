@@ -79,7 +79,7 @@ export const commitAction = defineAnswer({
     return refusable("computer_dives_commit", ctx.shopId, async () => {
       const selectedKeys = data
         .getAll("selected")
-        .filter((value): value is string => typeof value === "string");
+        .filter((key): key is string => typeof key === "string");
       const requestKey = data.get("requestKey");
       const confirmedPersonId = data.get("confirmedPersonId");
       const offsets = data.get("timeOffsets");

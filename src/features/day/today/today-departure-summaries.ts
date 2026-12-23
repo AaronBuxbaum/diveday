@@ -390,14 +390,14 @@ export type DepartureTrip = HorizonReadinessEvidence["trips"][number];
 export async function departureCardFacts(
   db: AppDb,
   shopId: string,
-  trips: readonly DepartureTrip[],
+  departures: readonly DepartureTrip[],
   meetingWindows: Awaited<ReturnType<typeof meetingWindowsByTrip>>,
 ) {
-  const tripIds = trips.map((t) => t.id);
+  const tripIds = departures.map((t) => t.id);
   // Intents: one query for the whole day; an absent entry means nobody said.
   // The hull, by a lookup on the trip ids in hand, not a join into `pagedUpcomingTripsWithCounts`, which feeds public pages.
   const boatIds = [
-    ...new Set(trips.map((trip) => trip.boatId).filter((id): id is string => Boolean(id))),
+    ...new Set(departures.map((trip) => trip.boatId).filter((id): id is string => Boolean(id))),
   ];
   const [diveIntents, boatRows, assignments, plannedSites] = await Promise.all([
     diveIntentTallyForTrips(db, shopId, tripIds),
@@ -478,7 +478,7 @@ type DepartureCardInputs = Awaited<ReturnType<typeof departureCardFacts>> & {
 };
 
 export function summarizeDepartures(
-  trips: readonly DepartureTrip[],
+  departures: readonly DepartureTrip[],
   inputs: DepartureCardInputs,
   now: Date,
   timeZone: string,
@@ -494,7 +494,7 @@ export function summarizeDepartures(
     meetingWindows,
     plannedSites,
   } = inputs;
-  return trips.map((trip) => {
+  return departures.map((trip) => {
     const rows = readinessByTrip.get(trip.id) ?? [];
     const blockedRows = rows.filter((row) => row.readiness.status === "blocked");
     const rollCall = departureRollCall.get(trip.id) ?? new Map();

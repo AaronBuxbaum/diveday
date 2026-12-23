@@ -52,6 +52,32 @@
   },
   "overrides": [
     {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!**/*.test-support.*",
+        "!**/*-test-fixtures.*",
+        "!**/*.spec.ts",
+        "!**/*.stories.tsx",
+        "!src/test/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noParameterAssign": "error",
+            "useDefaultParameterLast": "error"
+          },
+          "suspicious": {
+            "noEvolvingTypes": "error",
+            "noShadow": "error",
+            "useErrorMessage": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/**/*.ts", "src/**/*.tsx"],
       "linter": {
         "rules": {

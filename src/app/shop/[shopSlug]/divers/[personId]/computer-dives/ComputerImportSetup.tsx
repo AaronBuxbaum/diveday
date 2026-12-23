@@ -32,7 +32,7 @@ function fileBytes(file: File): Promise<Uint8Array> {
     reader.onload = () =>
       reader.result instanceof ArrayBuffer
         ? resolve(new Uint8Array(reader.result))
-        : reject(new Error());
+        : reject(new Error("file_not_read_as_bytes"));
     reader.readAsArrayBuffer(file);
   });
 }

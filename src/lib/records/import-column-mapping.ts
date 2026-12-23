@@ -13,12 +13,12 @@ import {
 export function mapImportColumns(csv: string, mapping: unknown, allowed: readonly string[]) {
   if (new TextEncoder().encode(csv).length > MAX_IMPORT_BYTES)
     return { error: "file_too_large" } as const;
-  const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim()));
+  const grid = parseCsv(csv).filter((row) => row.some((value) => value.trim()));
   const [sourceHeaders] = grid;
   if (!sourceHeaders) return { error: "file_empty" } as const;
   if (widestRow(grid) > MAX_IMPORT_COLUMNS) return { error: "too_many_columns" } as const;
   if (grid.length - 1 > MAX_IMPORT_ROWS) return { error: "too_many_rows" } as const;
-  if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
+  if (grid.some((row) => row.some((value) => value.length > MAX_IMPORT_CELL_LENGTH)))
     return { error: "cell_too_long" } as const;
   if (!Array.isArray(mapping)) return { error: "invalid_mapping" } as const;
   const headers = mapping.filter((field) => isOneOf(allowed, field));

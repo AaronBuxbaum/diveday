@@ -196,8 +196,8 @@ export const enterDemoAction = definePublicAction({
 
     let pendingSignIn = false;
     try {
-      const auth = await getAuth();
-      const signedIn = await auth.api.signInDiveDayCredentials({
+      const demoAuth = await getAuth();
+      const signedIn = await demoAuth.api.signInDiveDayCredentials({
         body: { email: targetEmail, password: DEMO_BYPASS_PASSWORD },
         headers: await demoSignInHeaders(),
       });
@@ -354,8 +354,8 @@ async function switchDemoRole(role: string, shopSlug: string, start?: string): P
 
     let pendingSignIn = false;
     try {
-      const auth = await getAuth();
-      const signedIn = await auth.api.signInDiveDayCredentials({
+      const demoAuth = await getAuth();
+      const signedIn = await demoAuth.api.signInDiveDayCredentials({
         body: { email: targetEmail, password: DEMO_BYPASS_PASSWORD },
         headers: await demoSignInHeaders(),
       });

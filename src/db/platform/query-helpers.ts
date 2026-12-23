@@ -37,7 +37,7 @@ export async function queryAll(
   queries: readonly (() => Promise<unknown>)[],
 ): Promise<unknown[]> {
   if (!isTransactionExecutor(db)) return Promise.all(queries.map((run) => run()));
-  const results = [];
+  const results: unknown[] = [];
   for (const run of queries) results.push(await run());
   return results;
 }

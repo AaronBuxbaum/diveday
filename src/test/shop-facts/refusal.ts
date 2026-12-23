@@ -9,12 +9,15 @@
  * gate is, so the caller cannot tell the two apart.
  */
 export class FactRefused extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: 404 | 409 = 409,
-    readonly detail: Record<string, unknown> = {},
-  ) {
+  readonly code: string;
+  readonly status: 404 | 409;
+  readonly detail: Record<string, unknown>;
+
+  constructor(code: string, status: 404 | 409 = 409, detail: Record<string, unknown> = {}) {
     super(`fact refused: ${code}`);
     this.name = "FactRefused";
+    this.code = code;
+    this.status = status;
+    this.detail = detail;
   }
 }

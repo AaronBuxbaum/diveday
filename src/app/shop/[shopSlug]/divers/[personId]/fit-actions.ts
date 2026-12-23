@@ -34,10 +34,9 @@ const profileSchema = z.object({
 export const saveProfileAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-fit", "fit");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-fit", "fit");
+    const { base, db, staff, personId } = context;
     // The gate is on *overriding* a stated request, not on writing the record
     // (H-20260724-initial-gear-policy-sizing, ADR 20260724-gear-fit-fallback). A diver with nothing on file has
     // stated nothing to override, so recording their sizes for the first time is
@@ -93,10 +92,9 @@ export const saveProfileAction = defineAction({
 export const setNeedsStaffFitAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-fit", "fit");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(ctx, rawPersonId, "not-authorized-fit", "fit");
+    const { base, db, staff, personId } = context;
     const roles = await loadActiveStaffRoles(db, staff.user.shopId, staff.user.personId);
     if (!roles || !isStaff(roles)) {
       return land(backTo(base, "not-authorized-fit", "fit"));

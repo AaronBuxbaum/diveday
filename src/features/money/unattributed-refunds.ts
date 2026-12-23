@@ -172,12 +172,12 @@ export async function listUnattributedRefunds(
     const seats: UnattributedRefundSeat[] = [];
     for (const { bookingId, diverName, checkoutId } of seatRows) {
       if (checkoutId !== row.checkoutId) continue;
-      const held = await seatHeldFromCheckout(db, shopId, bookingId, {
+      const seatHeld = await seatHeldFromCheckout(db, shopId, bookingId, {
         id: checkoutId,
         stripeSessionId: row.stripeSessionId,
       });
-      if (held && held.heldCents > 0)
-        seats.push({ bookingId, diverName, heldCents: held.heldCents });
+      if (seatHeld && seatHeld.heldCents > 0)
+        seats.push({ bookingId, diverName, heldCents: seatHeld.heldCents });
     }
     return seats;
   };

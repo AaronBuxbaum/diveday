@@ -422,12 +422,12 @@ export function DeckFlow({
   return (
     <DeckMutationContext.Provider
       value={{
-        saved: (id, status, evidence) => {
+        saved: (id, nextStatus, evidence) => {
           if (!people.some((item) => item.id === id)) return;
           setSelected(id);
-          setReceipt(status === "cleared" ? null : { id, status, ...evidence });
+          setReceipt(nextStatus === "cleared" ? null : { id, status: nextStatus, ...evidence });
           setException(false);
-          setScreen(status === "cleared" ? "person" : "receipt");
+          setScreen(nextStatus === "cleared" ? "person" : "receipt");
         },
         setBusy,
         observedAt,

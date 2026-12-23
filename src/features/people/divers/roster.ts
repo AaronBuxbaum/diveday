@@ -320,9 +320,9 @@ export async function listDiverSummaries(
   // roster-wide in one click, so what used to be incidental is systemic
   // (`security-reviewer` finding).
   return {
-    divers: page.rows.map(({ person, lastDivedAt }) => ({
-      ...person,
-      lastDivedAt,
+    divers: page.rows.map((row) => ({
+      ...row.person,
+      lastDivedAt: row.lastDivedAt,
       dateOfBirth: null,
       diveInsurance: null,
       emergencyContactName: null,

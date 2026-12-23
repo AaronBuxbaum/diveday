@@ -33,8 +33,10 @@ export type LogbookProviderErrorCode =
 
 /** Never attach provider bodies, original exceptions, URLs or credentials. */
 export class LogbookProviderError extends Error {
-  constructor(public readonly code: LogbookProviderErrorCode) {
+  readonly code: LogbookProviderErrorCode;
+  constructor(code: LogbookProviderErrorCode) {
     super(code);
+    this.code = code;
     this.name = "LogbookProviderError";
   }
 }

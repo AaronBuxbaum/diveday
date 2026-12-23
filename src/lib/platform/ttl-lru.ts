@@ -5,12 +5,15 @@
 export class TtlLru<V> {
   private readonly entries = new Map<string, { value: V; storedAt: number }>();
 
-  constructor(
-    private readonly maxEntries: number,
-    private readonly ttlMs: number,
-    private readonly now: () => number = () => performance.now(),
-  ) {
+  private readonly maxEntries: number;
+  private readonly ttlMs: number;
+  private readonly now: () => number;
+
+  constructor(maxEntries: number, ttlMs: number, now: () => number = () => performance.now()) {
     if (maxEntries < 1) throw new RangeError(`TtlLru: maxEntries must be at least 1`);
+    this.maxEntries = maxEntries;
+    this.ttlMs = ttlMs;
+    this.now = now;
   }
 
   get(key: string): V | undefined {
@@ -52,11 +55,13 @@ type AsyncEntry<V> = { expiresAt: number; value: Promise<V> };
 export class AsyncTtlCache<K, V> {
   private readonly entries = new Map<K, AsyncEntry<V>>();
 
-  constructor(
-    private readonly maxEntries: number,
-    private readonly now: () => number,
-  ) {
+  private readonly maxEntries: number;
+  private readonly now: () => number;
+
+  constructor(maxEntries: number, now: () => number) {
     if (maxEntries < 1) throw new RangeError(`AsyncTtlCache: maxEntries must be at least 1`);
+    this.maxEntries = maxEntries;
+    this.now = now;
   }
 
   getOrLoad(

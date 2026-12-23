@@ -333,17 +333,17 @@ export async function getStaffingView(
   const crewingByPerson = new Map<string, StaffCrewingTrip[]>();
   for (const entry of tripMap.values()) {
     for (const personId of entry.crew) {
-      const trips = crewingByPerson.get(personId) ?? [];
-      trips.push({
+      const crewed = crewingByPerson.get(personId) ?? [];
+      crewed.push({
         tripId: entry.trip.id,
         title: entry.trip.title,
         meetings: meetingsFor(entry.trip),
       });
-      crewingByPerson.set(personId, trips);
+      crewingByPerson.set(personId, crewed);
     }
   }
-  for (const trips of crewingByPerson.values()) {
-    trips.sort(
+  for (const crewedTrips of crewingByPerson.values()) {
+    crewedTrips.sort(
       (a, b) =>
         (a.meetings[0]?.startsAt.getTime() ?? 0) - (b.meetings[0]?.startsAt.getTime() ?? 0) ||
         compareByTitleThenId(a, b),

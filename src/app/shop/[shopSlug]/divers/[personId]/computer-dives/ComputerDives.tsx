@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import { type SubmitEvent, useEffect, useRef, useState, useTransition } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
@@ -321,7 +321,7 @@ function useComputerDives(personId: string) {
     data.set("importOptions", JSON.stringify(source.options));
     return data;
   };
-  const onPreview = (event: FormEvent<HTMLFormElement>) => {
+  const onPreview = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!source.valid) return;
     run(async () => {
@@ -339,7 +339,7 @@ function useComputerDives(personId: string) {
     });
   };
   const ready = confirmed && selected.size > 0 && [...selected].every((key) => reviewed.has(key));
-  const onCommit = (event: FormEvent<HTMLFormElement>) => {
+  const onCommit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!ready) return;
     run(async () => {

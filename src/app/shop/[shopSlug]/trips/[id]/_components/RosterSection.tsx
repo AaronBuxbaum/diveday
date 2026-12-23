@@ -226,7 +226,7 @@ export function RosterSection({
                 context={context}
               />
             ))}
-            {crewNotCountedLines(record?.crewNotCountedAfterDive, locale).map(({ dive, names }) => (
+            {crewNotCountedLines(record.crewNotCountedAfterDive, locale).map(({ dive, names }) => (
               <p key={dive} className="px-4 py-2 text-sm font-semibold text-danger">
                 {t("manifest.stage.crewNotCountedAfterDive", { dive, names })}
               </p>

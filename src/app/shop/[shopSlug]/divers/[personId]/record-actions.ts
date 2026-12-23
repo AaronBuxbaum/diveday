@@ -31,10 +31,14 @@ export const mergeDiverAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: mergeForm,
-  run: async (ctx, form, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-merge", "merge");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, form, rawPersonId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      rawPersonId,
+      "not-authorized-merge",
+      "merge",
+    );
+    const { base, db, staff, personId } = context;
     if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "mergeDiver"))) {
       return land(backTo(base, "not-authorized-merge"));
     }
@@ -84,15 +88,14 @@ export const mergeDiverAction = defineAction({
 export const deletePersonAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
+  run: async (ctx, _input, rawPersonId) => {
     const context = await requireDiverActionContext(
       ctx,
-      personId,
+      rawPersonId,
       "not-authorized-delete",
       "remove",
     );
-    personId = context.personId;
-    const { base, db, staff } = context;
+    const { base, db, staff, personId } = context;
     // Soft-deleting a person frees their email and pulls them from shop work —
     // owner/manager only (H-20260724-staff-role-reach, ADR 20260724-role-authorization).
     if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "deleteDiver"))) {
@@ -123,10 +126,14 @@ export const deletePersonAction = defineAction({
 export const erasePersonAction = defineAction({
   gate: "staff",
   bound: diverBound,
-  run: async (ctx, _input, personId) => {
-    const context = await requireDiverActionContext(ctx, personId, "not-authorized-erase", "erase");
-    personId = context.personId;
-    const { base, db, staff } = context;
+  run: async (ctx, _input, rawPersonId) => {
+    const context = await requireDiverActionContext(
+      ctx,
+      rawPersonId,
+      "not-authorized-erase",
+      "erase",
+    );
+    const { base, db, staff, personId } = context;
     if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
       return land(backTo(base, "not-authorized-erase", "erase"));
     }
@@ -188,15 +195,14 @@ export const eraseGuardianEmailAction = defineAction({
   gate: "staff",
   bound: diverBound,
   input: guardianEmailForm,
-  run: async (ctx, { email, confirmEmail: typed }, personId) => {
+  run: async (ctx, { email, confirmEmail: typed }, rawPersonId) => {
     const context = await requireDiverActionContext(
       ctx,
-      personId,
+      rawPersonId,
       "not-authorized-guardian-email",
       "guardian-email",
     );
-    personId = context.personId;
-    const { base, db, staff } = context;
+    const { base, db, staff, personId } = context;
     if (!(await canPerson(db, staff.user.shopId, staff.user.personId, "erasePersonalData"))) {
       return land(backTo(base, "not-authorized-guardian-email", "guardian-email"));
     }
