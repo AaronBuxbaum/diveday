@@ -296,7 +296,6 @@
   "scripts/prune-visual-bucket-lib.test.mjs": 167,
   "scripts/public-schedule-canary.test.mjs": 772,
   "scripts/publish-canvas.test.mjs": 92,
-  "scripts/ratchet.test.mjs": 137,
   "scripts/reg-suit-caller.test.mjs": 107,
   "scripts/reg-suit-config.test.mjs": 67,
   "scripts/reg-suit-keys.test.mjs": 67,

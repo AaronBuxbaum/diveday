@@ -28,7 +28,7 @@ const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const SKIPPED = [/^src\/content\//];
 
 const DIRECTIVE =
-  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|(?:effect|length|file-length|state|copy-type|source-read|harness-mock|db-client-mock|db-mock|english|voice)-ok:\s*\S)/;
+  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S|(?:effect|length|file-length|state|copy-type|source-read|harness-mock|db-client-mock|db-mock|english|voice)-ok:\s*\S)/;
 const SLASH_COMMENT_DRILL_EXCUSE = /^\s*mutation-ok:\s*\S.{6,}\S\s*$/;
 const LINT_IGNORE = /^\s*\*?\s*biome-ignore(?!-end)\b/;
 const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
