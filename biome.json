@@ -1104,6 +1104,7 @@
         "!src/test/**",
         "!src/app/shop/\\[shopSlug\\]/trips/\\[id\\]/course-actions.ts",
         "!src/db/boarding/readiness/shop-issued.ts",
+        "!src/db/boarding/readiness/card-verbs.test-support.ts",
         "!src/db/boarding/readiness/index.ts"
       ],
       "plugins": ["./scripts/lint-rules/shopIssuedOneDoor.grit"]
