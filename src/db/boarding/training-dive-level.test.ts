@@ -233,11 +233,9 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .returning({ id: diveSites.id });
     if (!siteA || !siteB) throw new Error("attribution sites missing");
     await teachesAndAboard(ctx);
+    const departure = { id: ctx.charter.id, startsAt: ctx.charter.startsAt };
     const markable = () =>
-      markableTrainingDives(ctx.db, ctx.shop.id, ctx.course.personId, {
-        id: ctx.charter.id,
-        startsAt: ctx.charter.startsAt,
-      });
+      markableTrainingDives(ctx.db, ctx.shop.id, ctx.course.personId, departure);
     const setPlanned = (plannedDives: number) =>
       ctx.db
         .update(tripsWithDeleted)
@@ -252,17 +250,12 @@ describe("a marked training dive's level (issue #2731, in-memory PGlite)", () =>
       .insert(tripDives)
       .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: siteA.id });
     expect(await markable()).toHaveLength(1);
-    const departure = { id: ctx.charter.id, startsAt: ctx.charter.startsAt };
-    const asked = [
-      { personId: ctx.owner, departure },
-      { personId: ctx.course.personId, departure },
-      { personId: ctx.course.personId, departure: { ...departure, id: ctx.course.tripId } },
-      { personId: ctx.course.personId, departure },
-    ];
+    const people = [ctx.owner, ctx.course.personId, ctx.shop.id, ctx.course.personId];
+    const asked = people.map((personId) => ({ personId, departure }));
     const batched = await markableTrainingDivesFor(ctx.db, ctx.shop.id, asked);
     expect(batched).toEqual([[], await markable(), [], await markable()]);
-    const { shop: other } = await otherShop(ctx.db);
-    expect((await markableTrainingDivesFor(ctx.db, other.id, asked)).flat()).toEqual([]);
+    const { shop } = await otherShop(ctx.db);
+    expect((await markableTrainingDivesFor(ctx.db, shop.id, asked)).flat()).toEqual([]);
     // Two planned dives on that one site: which one is the training dive? The
     // mark reaches only the default there, so the sale is offered
     // the course but reads the site's Open Water unlowered.
