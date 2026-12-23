@@ -15,6 +15,7 @@ import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { flushUrgentCrewNotices, recordCrewCalledOff } from "@/db/crew-and-boats/crew-notices";
 import { releaseUnclaimedGearReservationsForTrips } from "@/db/gear/gear";
+import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSystemTripActivity } from "@/db/platform/operations";
 import {
   bookings,
@@ -359,6 +360,17 @@ export async function reinstateTrip(
       })
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
+    if (trip) {
+      // The seats sail again, so credit the call-off returned can be spent on them again. A seat
+      // the diver cancelled keeps its own cancel's story.
+      const seats = await tx
+        .select({ id: bookings.id })
+        .from(bookings)
+        .where(and(eq(bookings.shopId, shopId), eq(bookings.tripId, tripId), seatNotCancelled));
+      for (const seat of seats) {
+        await resetReturnedTripCreditForReopenedBooking(tx, shopId, seat.id);
+      }
+    }
     return trip ? { ok: true, trip } : { ok: false, reason: "not_found" };
   });
 }

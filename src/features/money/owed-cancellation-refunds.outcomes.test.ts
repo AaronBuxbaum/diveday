@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createBookingParty } from "@/db/bookings/bookings";
+import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import {
   getBookingPayment,
@@ -149,6 +149,7 @@ describe("refundOwedCancellationByCard", () => {
   ])("clears the mark on $status", async (outcome) => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     refunds.onShopCancellation.mockResolvedValueOnce(outcome);
     await refundOwedCancellationByCard(db, { shopId: shop.id, bookingId });
@@ -163,6 +164,7 @@ describe("refundOwedCancellationByCard", () => {
   it("keeps the mark when the card refund fails", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     refunds.onShopCancellation.mockResolvedValueOnce({ status: "failed" });
     await refundOwedCancellationByCard(db, { shopId: shop.id, bookingId });
@@ -174,6 +176,7 @@ describe("markOwedCancellationReturned", () => {
   it("clears a seat that holds no money, and says so", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
@@ -198,6 +201,7 @@ describe("markOwedCancellationReturned", () => {
       currency: "usd",
       amountCents: 5000,
     });
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("demo staff missing");
@@ -226,6 +230,7 @@ describe("clearCancellationRefundOwed", () => {
   it("answers true when it cleared the shop's own seat", async () => {
     const { db, shop } = ctx;
     const bookingId = await seat(db, shop.id);
+    await cancelBooking(db, shop.id, bookingId);
     await markCancellationRefundOwed(db, { shopId: shop.id, bookingId, ...OWED });
     expect(await clearCancellationRefundOwed(db, { shopId: shop.id, bookingId })).toBe(true);
     expect(await owedMark(db, shop.id, bookingId)).toBeNull();
