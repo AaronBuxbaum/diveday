@@ -212,9 +212,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
   // 20261008-course-learning-materials).
   const materialsDone =
     courseMaterialsDoneByPerson?.get(person.id) ??
-    (booking.courseMaterialsDoneAt
-      ? { at: booking.courseMaterialsDoneAt, byName: null as string | null }
-      : null);
+    (booking.courseMaterialsDoneAt ? { at: booking.courseMaterialsDoneAt, byName: null } : null);
   // Which outline steps this student has been ticked through, each with its own "Nov 5 · Ana"
   // line once done. The shop's word: nothing in readiness or boarding reads it.
   const courseProgress = courseSteps.map((title) => {
