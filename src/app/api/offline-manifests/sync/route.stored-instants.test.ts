@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import "@/test/harness";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { auth } from "@/db/accounts/auth";
 import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
 import { createChecklistItem } from "@/db/boarding/pre-departure-check";

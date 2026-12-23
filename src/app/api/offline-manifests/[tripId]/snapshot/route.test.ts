@@ -8,7 +8,6 @@ import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { nextOfflineManifestSnapshotRevision } from "@/features/boarding/offline-manifest-snapshots";
 import type { Role } from "@/lib/accounts/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import type { OfflineManifestSnapshotResponse } from "@/lib/boarding/offline-manifests";
 import {
   ROLL_CALL_PROTOCOL_HEADER,
   ROLL_CALL_PROTOCOL_HEADERS,

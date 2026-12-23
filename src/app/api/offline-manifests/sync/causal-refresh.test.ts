@@ -8,7 +8,6 @@ import { tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
