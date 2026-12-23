@@ -17,24 +17,10 @@ describe("authoritative CI type gate", () => {
     expect(readFileSync("tsconfig.json", "utf8")).toContain('".next/types/**/*.ts"');
   });
 
-  it("checks the worker and the stricter product programs when the required build owns the full app check", () => {
-    const run = vi.fn(() => ({ status: 0 }));
-    expect(typecheckCI(run, true)).toBe(0);
-    expect(run.mock.calls.map((call) => call[1])).toEqual([
-      ["exec", "next", "typegen"],
-      ["exec", "tsc", "--noEmit", "-p", "src/worker"],
-      ["typecheck:product"],
-    ]);
+  it("runs whatever the build does, because the e2e build checks no types", () => {
     const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-    expect(workflow).toContain(
-      "needs.changes.outputs.code == 'true' && needs.changes.outputs.browser != 'false' && '--build-checks-app'",
-    );
-    expect(workflow).toContain(
-      "if: github.event_name != 'schedule' && needs.changes.outputs.code == 'true' && needs.changes.outputs.browser != 'false'",
-    );
-    expect(workflow.slice(workflow.indexOf("  ci-result:"))).toContain("- build");
-    // Next's configured native CLI checks all tsconfig inputs, including tests.
-    expect(readFileSync("next.config.ts", "utf8")).toContain("useTypeScriptCli: true");
+    expect(workflow).toMatch(/run: node scripts\/typecheck-ci\.mjs\n/);
+    expect(workflow.slice(workflow.indexOf("  ci-result:"))).toContain("- repo-safeguards");
   });
 
   it("holds product code to the strict compiler settings in the app and the worker", () => {
@@ -50,11 +36,6 @@ describe("authoritative CI type gate", () => {
         erasableSyntaxOnly: true,
       });
     }
-  });
-
-  it("fails the safeguards gate on an independent worker diagnostic", () => {
-    const run = vi.fn().mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({ status: 1 });
-    expect(typecheckCI(run, true)).toBe(1);
   });
 
   it("does not accept stale routes after generation fails", () => {

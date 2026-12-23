@@ -217,8 +217,8 @@ describe("next.config.ts outputFileTracingExcludes", () => {
 
 /**
  * Vercel runs no typecheck (the 8 GB builder cannot hold the checker); CI
- * gates types. Local `pnpm build` and CI keep their current in-build/typecheck
- * behavior.
+ * gates types in its safeguards job, so the e2e build skips them too. Local
+ * `pnpm build` keeps its check.
  */
 describe("next.config.ts typescript", () => {
   it("keeps Next's in-build type check for local builds", async () => {
@@ -234,14 +234,14 @@ describe("next.config.ts typescript", () => {
     ).toBeUndefined();
   });
 
-  it("retains the authoritative in-build application check for every GitHub E2E build", async () => {
+  it("leaves the e2e build's types to the safeguards job, and any other CI build's to the build", async () => {
     const config = await loadConfig({
       ...CONFIGURED,
       VERCEL: "",
       GITHUB_ACTIONS: "true",
       DIVEDAY_E2E: "1",
     });
-    expect(config.typescript?.ignoreBuildErrors).toBeUndefined();
+    expect(config.typescript?.ignoreBuildErrors).toBe(true);
     const ordinary = await loadConfig({
       ...CONFIGURED,
       VERCEL: "",
