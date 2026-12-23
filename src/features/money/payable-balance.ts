@@ -23,7 +23,7 @@ export async function payableBalanceCents(
   email: string | null,
 ): Promise<number | null> {
   const balance = await depositBalanceOf(db, shopId, booking.id);
-  if (!balance) return null;
+  if (!balance || balance.invoiceOpen) return null;
   const account = await getShopStripeAccount(db, shopId);
   return mayPayBalanceOnline(booking, email, account) ? balance.balanceCents : null;
 }

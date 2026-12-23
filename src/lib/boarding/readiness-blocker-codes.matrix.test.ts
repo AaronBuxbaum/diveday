@@ -552,6 +552,7 @@ describe("what every readiness blocker means, everywhere it is read", () => {
           state: row.checklistState,
           detailCode: code,
           actionable: [],
+          blockers: [],
         }),
         code,
       ).toBe(diver(row.checklistKey));
@@ -584,6 +585,7 @@ describe("what every readiness blocker means, everywhere it is read", () => {
         state: row.checklistState,
         detailCode: code,
         actionable: [],
+        blockers: [],
       }),
       ...(isWaiverCode(code) ? [waiverBatchLabelText(staff, code)] : []),
     ];

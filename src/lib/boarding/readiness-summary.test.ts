@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { TripRequirement } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
-import type { ReadinessBlockerCode, ReadinessResult } from "./readiness";
-import { buildDiverChecklist, reminderReadiness } from "./readiness-summary";
+import { READINESS_BLOCKERS, type ReadinessBlockerCode, type ReadinessResult } from "./readiness";
+import { buildDiverChecklist, REMINDER_ACTION_CODES, reminderReadiness } from "./readiness-summary";
 
 function requirement(overrides: Partial<TripRequirement> = {}): TripRequirement {
   return {
@@ -94,6 +94,13 @@ describe("buildDiverChecklist", () => {
       { participantType: "diver" },
     );
     expect(items.map((item) => item.category)).toEqual(["waiver"]);
+  });
+
+  it("shows no waiver line on a trip that asks for no waiver", () => {
+    const items = buildDiverChecklist(requirement({ requiresWaiver: false }), ready, {
+      participantType: "diver",
+    });
+    expect(items.map((item) => item.category)).toEqual(["certification", "payment"]);
   });
 
   it("marks a fully ready diver's items done", () => {
@@ -374,6 +381,48 @@ describe("reminderReadiness", () => {
       outstanding: [],
       medicalReview: false,
     });
+  });
+
+  it.each<{ blockers: ReadinessBlockerCode[]; outstanding: string[]; medicalReview: boolean }>([
+    {
+      blockers: ["medical_review", "course_form_unsigned"],
+      outstanding: ["course_form_unsigned"],
+      medicalReview: true,
+    },
+    {
+      blockers: ["certification_missing", "nitrox_missing"],
+      outstanding: ["certification_missing", "nitrox_missing"],
+      medicalReview: false,
+    },
+    {
+      blockers: ["certification_self_declared", "nitrox_missing"],
+      outstanding: ["certification_self_declared", "nitrox_missing"],
+      medicalReview: false,
+    },
+    {
+      blockers: ["course_form_unsigned", "course_form_unsigned"],
+      outstanding: ["course_form_unsigned"],
+      medicalReview: false,
+    },
+    { blockers: ["waiver_not_sent"], outstanding: ["waiver_not_sent"], medicalReview: false },
+    {
+      blockers: ["medical_not_cleared"],
+      outstanding: ["medical_not_cleared"],
+      medicalReview: false,
+    },
+  ])("names every blocker of $blockers", ({ blockers, outstanding, medicalReview }) => {
+    expect(from({ status: "blocked", blockers: blockers.map((code) => ({ code })) })).toEqual({
+      outstanding,
+      medicalReview,
+    });
+  });
+
+  it("can name every blocker that is on the diver, except money already given back", () => {
+    const onTheDiver = Object.entries(READINESS_BLOCKERS)
+      .filter(([, row]) => row.checklistState === "action")
+      .map(([code]) => code);
+    const named: readonly string[] = REMINDER_ACTION_CODES;
+    expect(onTheDiver.filter((code) => !named.includes(code))).toEqual(["payment_refunded"]);
   });
 
   it("is empty for a fully-ready diver", () => {

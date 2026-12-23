@@ -129,7 +129,7 @@ export async function refundSeat<Outcome extends { status: string }>(
         operation: entry.operation,
       });
       // After the seat, never before it: the seat-then-checkout order.
-      await countCheckoutRefund(tx, plan);
+      await countCheckoutRefund(tx, plan, input.bookingId);
     });
     await resolvePaymentOperation(db, intent.id, { status: "succeeded" });
     refundedCents += plan.refundCents;

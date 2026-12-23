@@ -7,6 +7,8 @@ import {
   startBookingCheckout,
 } from "@/db/money/checkouts";
 import { checkoutContextFor, startInput } from "@/db/money/checkouts.test-support";
+import { createOrder } from "@/db/money/orders";
+import { fakeInvoicing } from "@/db/money/orders.test-support";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus } from "@/db/money/stripe-accounts";
 import { bookings, checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
@@ -15,6 +17,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, recordingCheckout } from "@/test/fakes";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 const PRICE = 18_000;
@@ -119,6 +122,23 @@ describe("what a seat owes after its deposit", () => {
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
   });
 
+  it("is unknown for a deposit taken partly by card and partly at the desk", async () => {
+    await payDeposit();
+    const card = await getBookingPayment(ctx.db, ctx.shop.id, seat);
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "deposit_paid",
+      amountCents: DEPOSIT,
+      currency: "usd",
+      provider: "mixed",
+      providerRef: card?.providerRef,
+      manualHeldCents: 1_000,
+      method: "cash",
+    });
+    expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
+  });
+
   it("is nothing before a deposit, for another shop, on a cancelled seat or a cancelled trip", async () => {
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBeNull();
     await payDeposit();
@@ -204,6 +224,36 @@ describe("paying the rest online", () => {
       status: "deposit_paid",
     });
     expect((await startBalanceCheckout(ctx.db, input(), stripe().provider)).ok).toBe(true);
+  });
+
+  it("refuses a balance the desk has already invoiced, and still says what is owed", async () => {
+    await payDeposit();
+    const [booking] = await ctx.db.select().from(bookings).where(eq(bookings.id, seat));
+    if (!booking) throw new Error("seat missing");
+    const invoiced = await createOrder(
+      ctx.db,
+      {
+        shopId: ctx.shop.id,
+        personId: booking.personId,
+        bookingId: seat,
+        createdByPersonId: await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL),
+        lineItems: [
+          { kind: "trip_fee", description: "Balance", quantity: 1, unitAmountCents: BALANCE },
+        ],
+      },
+      fakeInvoicing(),
+    );
+    expect(invoiced).toMatchObject({ ok: true });
+    expect(await depositBalanceOf(ctx.db, ctx.shop.id, seat)).toMatchObject({
+      balanceCents: BALANCE,
+      invoiceOpen: true,
+    });
+    expect(await startBalanceCheckout(ctx.db, input(), stripe().provider)).toEqual({
+      ok: false,
+      reason: "already_paid",
+    });
+    const other = ctx.bookingIds[1] as string;
+    expect((await startBalanceCheckout(ctx.db, input(other), stripe().provider)).ok).toBe(true);
   });
 
   it("refuses when the shop cannot take cards", async () => {
