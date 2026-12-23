@@ -47,6 +47,28 @@ export function shellBuildId(html: string): string | null {
   return tag ? (/\bcontent="([^"]*)"/i.exec(tag)?.[1] ?? null) : null;
 }
 
+async function refuseOtherBuild(
+  build: OfflineShellCacheEnv["build"],
+  shell: Response,
+): Promise<void> {
+  if (!build) return;
+  const served = shellBuildId(await shell.text());
+  if (served !== build.id) {
+    throw new Error(
+      `Offline manifest shell is build ${served ?? "unknown"}, not this worker's build ${build.id}`,
+    );
+  }
+}
+
+export async function cacheVisitedShell(
+  env: Omit<OfflineShellCacheEnv, "fetch">,
+  visited: Response,
+): Promise<void> {
+  await refuseOtherBuild(env.build, visited.clone());
+  const cache = await env.caches.open(env.cacheName);
+  await cache.put(env.shellPath, visited);
+}
+
 /**
  * Fetch the shell and every listed asset, and only then write anything.
  *
@@ -75,17 +97,9 @@ export function shellBuildId(html: string): string | null {
 export async function cacheOfflineShell(env: OfflineShellCacheEnv): Promise<void> {
   const response = await env.fetch(env.shellPath, { credentials: "same-origin" });
   if (!response.ok) throw new Error("Offline manifest shell could not be loaded");
-  const build = env.build;
-  if (build) {
-    const served = shellBuildId(await response.clone().text());
-    if (served !== build.id) {
-      throw new Error(
-        `Offline manifest shell is build ${served ?? "unknown"}, not this worker's build ${build.id}`,
-      );
-    }
-  }
+  await refuseOtherBuild(env.build, response.clone());
   const held = await heldAssets(env);
-  const missing = (build?.assets ?? []).filter((asset) => !held.has(asset));
+  const missing = (env.build?.assets ?? []).filter((asset) => !held.has(asset));
   // A few at a time: hundreds of chunks at once starve a boat tablet's connection and fail the
   // whole install on a timeout.
   const entries: [string, Response][] = [];
