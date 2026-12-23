@@ -66,7 +66,20 @@ export function refusedRollCallTaps(events: readonly OfflineRollCallEvent[]): Se
 
 export type PhoneRollCallOutcome =
   | { ok: true; event: OfflineRollCallEvent; waiting: number }
-  | { ok: false; reason: "no_copy" | "not_allowed" | "error" };
+  | { ok: false; reason: "no_copy" | "blocked" | "error" };
+
+/** Whether the saved copy itself holds this diver as blocked: the one refusal it may name as theirs. */
+function blockedInCopy(
+  envelope: OfflineManifestEnvelope,
+  subject: Subject,
+  checkpoint: RollCallCheckpoint,
+): boolean {
+  if (!("bookingId" in subject)) return false;
+  const diver = envelope.snapshot.manifests
+    .find((manifest) => manifest.checkpoint === checkpoint)
+    ?.divers.find((entry) => entry.bookingId === subject.bookingId);
+  return diver !== undefined && diver.readiness.status !== "ready";
+}
 
 /** Every live tap is kept here before it is sent (ADR 20261222-one-local-first-deck). */
 export async function queueRollCallOnPhone({
@@ -77,6 +90,7 @@ export async function queueRollCallOnPhone({
   note,
   clientEventId,
   observedEvidenceIds,
+  meetingDay,
 }: {
   tripId: string;
   checkpoint: RollCallCheckpoint;
@@ -85,14 +99,18 @@ export async function queueRollCallOnPhone({
   note?: string;
   clientEventId: string;
   observedEvidenceIds: string[];
+  /** The day the live page sends DiveDay: one id must name one day, whatever day the copy was saved on. */
+  meetingDay?: number;
 }): Promise<PhoneRollCallOutcome> {
+  let envelope: OfflineManifestEnvelope | null = null;
   try {
-    const envelope = await loadOfflineManifest(tripId);
+    envelope = await loadOfflineManifest(tripId);
     if (!envelope) return { ok: false, reason: "no_copy" };
     const next = await appendOfflineRollCall(tripId, {
       ...offlineRollCallInput(envelope, subject, statement, checkpoint, note),
       clientEventId,
       observedEvidenceIds,
+      ...(meetingDay === undefined ? {} : { meetingDay }),
     });
     const event = next.events.at(-1);
     return event
@@ -101,7 +119,9 @@ export async function queueRollCallOnPhone({
   } catch (error) {
     if (error instanceof OfflineManifestError) {
       if (error.code === "unavailable") return { ok: false, reason: "no_copy" };
-      if (error.code === "not_allowed") return { ok: false, reason: "not_allowed" };
+      // A copy saved before this person was on the trip refuses too, and says nothing about them.
+      if (error.code === "not_allowed" && envelope && blockedInCopy(envelope, subject, checkpoint))
+        return { ok: false, reason: "blocked" };
     }
     return { ok: false, reason: "error" };
   }

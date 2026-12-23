@@ -384,6 +384,10 @@ async function writeSeat(
         // A new booking, so no turn-away from the row's last life.
         turnedAwayReason: null,
         turnedAwayAt: null,
+        // Nor the refund its last cancel left owed: a later cancel decides again.
+        cancellationRefundOwedAt: null,
+        cancellationRefundOwedReason: null,
+        cancellationRefundOwedBy: null,
         // A reactivated row takes this booking's type; nitrox rides along only for a diver (column check).
         participantType,
         bookedAs: participantType,

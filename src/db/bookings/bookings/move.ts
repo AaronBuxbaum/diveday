@@ -12,6 +12,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { releaseUnclaimedGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { getBookingPayment } from "@/db/money/payments";
+import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSeatChange } from "@/db/platform/operations";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import {
@@ -438,6 +439,8 @@ async function moveBookingIn(
         isNull(inboundMessages.answeredAt),
       ),
     );
+  // Credit a call-off returned was returned for the old departure: the seat's new one may take it.
+  await resetReturnedTripCreditForReopenedBooking(tx, shopId, booking.id);
   await settlePackageCoverage(tx, {
     shopId,
     personId: booking.personId,
