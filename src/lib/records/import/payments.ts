@@ -55,8 +55,8 @@ export function parseImportedMoney(
   if (!amountLabel) return null;
   const explicitCurrency = currencyLabel?.trim().toLowerCase();
   // The first three-letter word that is a currency: a leading "Paid" or "Pay" is not one.
-  const codeInAmount = [...amountLabel.matchAll(/\b([a-z]{3})\b/gi)]
-    .map((found) => found[1].toLowerCase())
+  const codeInAmount = [...amountLabel.matchAll(/\b[a-z]{3}\b/gi)]
+    .map((found) => found[0].toLowerCase())
     .find((word) => isShopCurrency(word));
   const dollarCurrencies = new Set(["usd", "cad", "aud", "nzd", "sgd"]);
   const prefixedDollar = amountLabel.match(/\b(us|ca|au|nz|sg)\$/i)?.[1]?.toLowerCase();

@@ -8,6 +8,7 @@ import { DECLARABLE_CERTIFICATION_LEVELS } from "@/lib/certifications/dive-decla
 import { publicSchedulePath, publicTripPath } from "@/lib/public-site/public-routes";
 import { addMonths, type MonthRef, monthKey } from "@/lib/time/calendar";
 import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { formatRelativeDay, formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
 import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips/trips";
@@ -58,8 +59,7 @@ export function scheduleRollingWindow({
     weekStartsOnFor(locale),
   );
   const at = (day: string) => {
-    const [year, month, date] = day.split("-").map(Number);
-    return wallTimeToUtc({ year, month, day: date, hour: 0, minute: 0 }, tz);
+    return wallTimeToUtc({ ...calendarDateParts(day), hour: 0, minute: 0 }, tz);
   };
   return {
     window,

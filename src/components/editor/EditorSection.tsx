@@ -357,7 +357,7 @@ export function sectionPreview(body: Element): string {
 }
 
 function pairedPreview(controls: NodeListOf<Element>): string {
-  const [first, second] = [...controls].map((c) => (c as HTMLInputElement).value.trim());
+  const [first = "", second = ""] = [...controls].map((c) => (c as HTMLInputElement).value.trim());
   if (!first && !second) return "";
   const fill = (template: string | null | undefined, values: Record<string, string>) =>
     (template ?? "").replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? "");

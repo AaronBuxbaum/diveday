@@ -27,6 +27,7 @@ export const GUARDS = [
   ["effects", "check-effects.mjs"],
   ["copy-types", "check-copy-types.mjs"],
   ["route-doors", "check-route-doors.mjs"],
+  ["client-values", "check-client-values.mjs"],
   ["form-controls", "check-form-controls.mjs"],
   ["voice", "check-voice.mjs"],
   ["db-concurrency", "check-db-concurrency.mjs"],
@@ -140,6 +141,7 @@ export const RULE_FILES = {
     "page-length",
     "effects",
     "route-doors",
+    "client-values",
     "form-controls",
     "image-sizes",
     "loading-skeletons",
@@ -178,7 +180,6 @@ export const RULE_FILES = {
     "db-mocks",
     "migrations",
     "migration-graph",
-    "import-cycles",
     "search-expressions",
   ],
   domain: [
@@ -200,6 +201,7 @@ export const RULE_FILES = {
     "forgivingNeverList",
     "unknownCast",
     "architecture",
+    "import-cycles",
     "assist-prompts",
   ],
   i18n: [

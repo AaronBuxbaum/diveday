@@ -56,9 +56,8 @@ export function isDemoSeatFor(
   shopId: string,
   now: number = nowMs(),
 ): boolean {
-  const seat = value ? SEAT.exec(value) : null;
-  if (!seat) return false;
-  const [, nonce, expiry, signature] = seat;
+  const [, nonce, expiry, signature] = (value ? SEAT.exec(value) : null) ?? [];
+  if (!nonce || !signature) return false;
   const expiresAt = Number(expiry);
   if (!(expiresAt > now)) return false;
   return tagMatches(signature, seatSignature(shopId, nonce, expiresAt));

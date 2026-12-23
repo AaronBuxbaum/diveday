@@ -1,6 +1,6 @@
 import { ClosingCtaSkeleton } from "@/app/_components/ClosingCtaSkeleton";
 import { SkeletonLineBars, type SkeletonLines } from "@/components/ShopPageHeader";
-import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
+import { MIGRATION_GUIDES, type MigrationGuideSlug } from "@/lib/public-site/migration-guides";
 import { HubGuideRowSkeleton } from "./HubGuideRow";
 
 /*
@@ -15,11 +15,13 @@ export const HUB_CLOSING_ROW_CLASS = "border-b border-border py-4";
 export const HUB_PREVIEW_BAND_CLASS = "border-y border-border bg-surface";
 export const HUB_PREVIEW_BOX_CLASS = "mx-auto max-w-4xl px-6 py-16 lg:py-20";
 
+type HubRow = "spreadsheet" | "alongside" | MigrationGuideSlug;
+
 /**
  * How far each guide's summary wraps in its hub row, keyed by the guide's slug (`spreadsheet` for
  * the spreadsheet guide): counted in en-US on the hub's capture, 28px lines at 390 and 1280.
  */
-export const HUB_ROW_SUMMARY_LINES: Record<string, SkeletonLines> = {
+export const HUB_ROW_SUMMARY_LINES: Record<HubRow, SkeletonLines> = {
   spreadsheet: { base: 3, sm: 1 },
   alongside: { base: 4, sm: 2 },
   peek: { base: 3, sm: 2 },
@@ -29,6 +31,12 @@ export const HUB_ROW_SUMMARY_LINES: Record<string, SkeletonLines> = {
   smartwaiver: { base: 5, sm: 2 },
   rezdy: { base: 4, sm: 2 },
 };
+
+const HUB_ROWS: HubRow[] = [
+  "spreadsheet",
+  "alongside",
+  ...MIGRATION_GUIDES.map((guide) => guide.slug),
+];
 
 /**
  * What the static shell paints while the hub's localized body resolves (K-406).
@@ -71,11 +79,9 @@ export function SwitchHubBodySkeleton() {
 
       <section className={HUB_LIST_SECTION_CLASS}>
         <ul className="border-t border-border">
-          {["spreadsheet", "alongside", ...MIGRATION_GUIDES.map((guide) => guide.slug)].map(
-            (slug) => (
-              <HubGuideRowSkeleton key={slug} summaryLines={HUB_ROW_SUMMARY_LINES[slug]} />
-            ),
-          )}
+          {HUB_ROWS.map((row) => (
+            <HubGuideRowSkeleton key={row} summaryLines={HUB_ROW_SUMMARY_LINES[row]} />
+          ))}
         </ul>
         <div className={HUB_CLOSING_ROW_CLASS}>
           <div>

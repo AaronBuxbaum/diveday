@@ -220,7 +220,7 @@ function refusedShopQuestion(
  * which `pnpm check:copy` reads — correctly, by its own rule — as a JSX text
  * node in a `.tsx` file.
  */
-type IssuePaths = ReadonlySet<PropertyKey>;
+type IssuePaths = ReadonlySet<PropertyKey | undefined>;
 
 /** The guardian controls, in tab order, for the fallback error banner. */
 const GUARDIAN_FIELDS = [

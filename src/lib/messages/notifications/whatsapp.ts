@@ -70,8 +70,9 @@ export function templateParameter(value: string): string {
     : collapsed;
 }
 
+const sentMessageSchema = z.object({ id: z.string().min(1) });
 const sendResponseSchema = z.object({
-  messages: z.array(z.object({ id: z.string().min(1) })).min(1),
+  messages: z.tuple([sentMessageSchema], sentMessageSchema),
 });
 
 /** Meta's error envelope; free-text `message` is never read (it can quote the recipient). */

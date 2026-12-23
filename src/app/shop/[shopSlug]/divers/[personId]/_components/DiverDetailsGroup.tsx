@@ -113,6 +113,7 @@ export function DiverDetailsGroup({
             exactly that. */}
         <Field label={t("divers.header.fullNameLabel")}>
           <ForgivingInput
+            className={controlClass}
             kind="name"
             name="fullName"
             required
@@ -137,6 +138,7 @@ export function DiverDetailsGroup({
         </Field>
         <Field label={t("divers.header.phoneLabel")} hint={t("divers.header.optionalHint")}>
           <ForgivingInput
+            className={controlClass}
             kind="phone"
             name="phone"
             autoComplete="tel"

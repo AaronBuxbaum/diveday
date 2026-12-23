@@ -1894,7 +1894,7 @@
         "src/db/messages/notifications.sender-profile.test.ts": 3383,
         "src/db/messages/notifications.switch-retry.test.ts": 1044,
         "src/db/messages/notifications.test.ts": 2113,
-        "src/db/messages/notifications/send-actor.test.ts": 122,
+        "src/db/messages/send-actor.test.ts": 122,
         "src/db/messages/push-subscriptions.test.ts": 3772,
         "src/db/messages/seat-diver-consequence-failures.test.ts": 3889,
         "src/db/messages/send-holds.test.ts": 825,

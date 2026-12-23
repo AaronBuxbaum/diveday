@@ -5,6 +5,7 @@ import {
   calendarDateWeekday,
   isValidCalendarDate,
 } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { formatMoneyScanned, weekdayNames } from "@/lib/time/format";
 import { cachedFormatter } from "@/lib/time/intl-cache";
 import { CALLING_CODES, isE164 } from "./phone";
@@ -102,7 +103,7 @@ export function formatWallTime(canonical: string, locale = "en-US"): string {
 // Calendar date
 
 function shiftDate(date: CalendarDate, days: number): CalendarDate {
-  const [year, month, day] = date.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(date);
   const shifted = new Date(Date.UTC(year, month - 1, day + days));
   return calendarDateInTimezone(shifted, "UTC");
 }
@@ -188,7 +189,7 @@ function shiftYear(date: CalendarDate): string {
 
 /** "Sat, Aug 29" — the weekday always beside the date, because that is the word the desk thinks in. */
 export function formatTypedDate(date: CalendarDate, locale = "en-US"): string {
-  const [year, month, day] = date.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(date);
   return cachedFormatter("dt", Intl.DateTimeFormat, locale, {
     weekday: "short",
     month: "short",

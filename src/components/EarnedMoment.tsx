@@ -1,4 +1,4 @@
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 
 /**

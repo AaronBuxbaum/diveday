@@ -1,4 +1,5 @@
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
+import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { nowDate } from "@/lib/time/clock";
 
 /** Nobody diving today was born before this. A date under it is a typo, not a diver. */
@@ -86,7 +87,7 @@ export function isMinorOnDate(dateOfBirth: CalendarDate, onDate: CalendarDate): 
  * Returns 0 on the day itself.
  */
 export function daysUntilBirthday(dateOfBirth: CalendarDate, onDate: CalendarDate): number {
-  const [year, month, day] = onDate.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(onDate);
   const birthMonth = Number(dateOfBirth.slice(5, 7));
   const birthDay = Number(dateOfBirth.slice(8, 10));
 
@@ -105,7 +106,7 @@ export function daysUntilBirthday(dateOfBirth: CalendarDate, onDate: CalendarDat
  * Returns 0 on the day itself — the mirror of `daysUntilBirthday`.
  */
 export function daysSinceBirthday(dateOfBirth: CalendarDate, onDate: CalendarDate): number {
-  const [year, month, day] = onDate.split("-").map(Number);
+  const { year, month, day } = calendarDateParts(onDate);
   const birthMonth = Number(dateOfBirth.slice(5, 7));
   const birthDay = Number(dateOfBirth.slice(8, 10));
 

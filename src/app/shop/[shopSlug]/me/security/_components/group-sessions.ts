@@ -1,3 +1,5 @@
+import { firstRow } from "@/lib/platform/must-exist";
+
 /**
  * **Active sessions, one row per device**. A staffer who signs in from the same laptop every
  * morning collects a session a day, and the list read as thirty identical "Chrome · Linux" rows.
@@ -37,7 +39,7 @@ export function groupSessions<T extends GroupableSession>(rows: readonly T[]): S
     return {
       deviceLabel,
       isCurrent: sorted.some((session) => session.isCurrent),
-      lastSeenAt: sorted[0].lastSeenAt,
+      lastSeenAt: firstRow(sorted, "a session in the group").lastSeenAt,
       sessions: sorted,
     };
   });

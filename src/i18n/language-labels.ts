@@ -1,3 +1,4 @@
+import { primaryLanguage } from "@/lib/text/primary-language";
 import { cachedDisplayNames } from "@/lib/time/intl-cache";
 
 /**
@@ -95,7 +96,7 @@ export function languageNameIn(code: string, locale: string): string | null {
  * the one label every reader of it recognises.
  */
 export function localeEndonym(locale: string): string {
-  const language = locale.split("-")[0];
+  const language = primaryLanguage(locale);
   const name = languageNameIn(language, locale) ?? languageEndonym(language) ?? locale;
   // `[...name]` splits by code point, so a first letter outside the BMP is
   // raised whole rather than by its leading surrogate half.

@@ -1,10 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  heldForSeatByCheckout,
-  markCheckoutPaidBySessionId,
-  startBookingCheckout,
-} from "@/db/money/checkouts";
+import { capturedTotalCents, heldForSeatByCheckout, seatAsks } from "@/db/money/checkout-shares";
+import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import {
   checkoutContextFor,
   REEF_PRICE_CENTS,
@@ -13,7 +10,6 @@ import {
 import { checkoutsOfEitherPurpose } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
-import { capturedTotalCents, seatAsks } from "./reads";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());
 

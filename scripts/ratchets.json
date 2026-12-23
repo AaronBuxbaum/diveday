@@ -24,10 +24,10 @@
     "src": 426,
     "src/app": 29560,
     "src/components": 8290,
-    "src/db": 29121,
+    "src/db": 29118,
     "src/features": 21523,
     "src/i18n": 2369,
-    "src/lib": 21210,
+    "src/lib": 21209,
     "src/test": 2922,
     "src/worker": 565
   },
@@ -317,15 +317,13 @@
       {
         "why": "the people table export became peopleWithRemoved (the live_people view took the old name); Biome re-wrapped lines around the longer name",
         "files": {
-          "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905",
-          "src/db/safety/fly-safe-correction.ts": "1151 -> 1154"
+          "src/db/bookings/interest-offers.optout.test.ts": "0 -> 905"
         }
       },
       {
         "why": "the trips table export became tripsWithDeleted (the live_trips view took the old name) and the shared trip SQL helpers take the trip source; Biome re-wrapped lines around the longer name",
         "files": {
           "src/db/bookings/interest-offers.optout.test.ts": "905 -> 912",
-          "src/db/safety/fly-safe-correction.ts": "1154 -> 1160",
           "src/db/trips/trip-rescheduled.ts": "0 -> 902"
         }
       },
@@ -333,12 +331,6 @@
         "why": "removedRowsRead: every unfiltered read of peopleWithRemoved/tripsWithDeleted now names its intent with includingRemoved()/includingDeleted(), and the longer call re-wraps lines",
         "files": {
           "src/db/trips/trip-rescheduled.ts": "902 -> 903"
-        }
-      },
-      {
-        "why": "seatLock: every booking row lock now goes through lockSeatRows(query) from @/db/bookings/seat-locks, and the wrapping call re-indents each locked query",
-        "files": {
-          "src/db/safety/fly-safe-correction.ts": "1160 -> 1162"
         }
       },
       {
@@ -373,11 +365,11 @@
     "src/db/bookings/interest-offers.optout.test.ts": 912,
     "src/db/bookings/interest-offers.ts": 961,
     "src/db/bookings/interests.ts": 1000,
-    "src/db/export/index.ts": 1420,
+    "src/db/export/index.ts": 1417,
     "src/db/people/diver-merge.ts": 1029,
     "src/db/people/person-columns.ts": 1648,
     "src/db/platform/operations.ts": 985,
-    "src/db/safety/fly-safe-correction.ts": 1162,
+    "src/db/safety/fly-safe-correction.ts": 1052,
     "src/db/safety/incident-reports.ts": 1419,
     "src/db/schema/payments.ts": 1093,
     "src/db/sites/dive-sites.ts": 1429,
@@ -387,7 +379,7 @@
     "src/db/waivers/waiver-issue.ts": 1202,
     "src/db/waivers/waivers-completion.ts": 1204,
     "src/features/people/divers/store.test.ts": 2768,
-    "src/lib/boarding/offline-manifests.ts": 1189,
+    "src/lib/boarding/offline-manifests.ts": 1126,
     "src/lib/waivers/waivers.ts": 1299
   },
   "harness-module-mocks": {
@@ -399,7 +391,7 @@
     "src/app/shop/[shopSlug]/trips/[id]/_components/MedicalAlertsPacketSheet.render.test.ts": 1,
     "src/components/MarketingNavView.test.tsx": 1,
     "src/db/accounts/auth-prerender.test.ts": 2,
-    "src/db/messages/notifications/send-actor.test.ts": 2,
+    "src/db/messages/send-actor.test.ts": 2,
     "src/features/day/staff-home.test.ts": 1
   },
   "source-reading-tests": {

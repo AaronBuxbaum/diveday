@@ -660,8 +660,9 @@ function keepOverviewFitted(
     .map(([latitude, longitude]) => `${String(latitude)},${String(longitude)}`)
     .join(";");
   const fitOverview = () => {
-    if (coordinates.length === 1) {
-      map.setView(coordinates[0], Math.min(map.getZoom(), zoom), { animate: false });
+    const [onlySite] = coordinates;
+    if (onlySite && coordinates.length === 1) {
+      map.setView(onlySite, Math.min(map.getZoom(), zoom), { animate: false });
     } else {
       map.fitBounds(coordinates, { padding: [68, 68], animate: false });
     }

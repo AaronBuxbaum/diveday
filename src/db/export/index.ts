@@ -1366,19 +1366,16 @@ export async function loadShopExportCounts(
       scoped("shop_text_translations.csv", "shopTextTranslations"),
   };
 
-  const files = Object.keys(tasks) as (keyof typeof EXPORT_FILE_NOTES)[];
-  const values = await queryBatches(
+  const files = Object.keys(EXPORT_FILE_NOTES) as (keyof typeof EXPORT_FILE_NOTES)[];
+  return queryBatches(
     db,
-    files.map((file) => tasks[file]),
+    files.map((file) => async () => ({
+      file,
+      note: EXPORT_FILE_NOTES[file],
+      count: await tasks[file](),
+    })),
     4,
   );
-  const counts = Object.fromEntries(files.map((file, index) => [file, values[index]]));
-
-  return (Object.keys(EXPORT_FILE_NOTES) as (keyof typeof EXPORT_FILE_NOTES)[]).map((file) => ({
-    file,
-    note: EXPORT_FILE_NOTES[file],
-    count: counts[file],
-  }));
 }
 
 /** How many of the shop's deals land in one of the two files `deals` splits into. */

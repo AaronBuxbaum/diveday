@@ -124,7 +124,8 @@ export function SeenSaid({
               }
               if (event.key === "Enter" && expanded && active >= 0) {
                 event.preventDefault();
-                choose(suggestions[active].name);
+                const highlighted = suggestions[active];
+                if (highlighted) choose(highlighted.name);
               }
             }}
             className={`${controlClass} w-full`}

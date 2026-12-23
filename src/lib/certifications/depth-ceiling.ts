@@ -138,15 +138,16 @@ export function diverDepthLimit(
     }
   }
   const uncertain = reasons.size ? { verificationReasons: [...reasons] } : {};
+  const [firstVerified] = verified;
   const level =
-    verified.length === 0
+    firstVerified === undefined
       ? null
       : verified.reduce<CertificationLevel>(
           (best, certification) =>
             certificationRank(certification.level) > certificationRank(best)
               ? certification.level
               : best,
-          verified[0].level,
+          firstVerified.level,
         );
 
   // The junior band, when it applies, is always the stricter answer — a

@@ -135,14 +135,15 @@ export function prepareGearImport(csv: string): PreparedGearImport {
   if (new TextEncoder().encode(csv).length > MAX_IMPORT_BYTES)
     return { rows: [], unmappedColumns: [], fatal: "file_too_large" };
   const grid = parseCsv(csv).filter((row) => row.some((cell) => cell.trim() !== ""));
-  if (grid.length === 0) return { rows: [], unmappedColumns: [], fatal: "file_empty" };
+  const [writtenHeaders] = grid;
+  if (!writtenHeaders) return { rows: [], unmappedColumns: [], fatal: "file_empty" };
   if (widestRow(grid) > MAX_IMPORT_COLUMNS)
     return { rows: [], unmappedColumns: [], fatal: "too_many_columns" };
   if (grid.length - 1 > MAX_GEAR_IMPORT_ROWS)
     return { rows: [], unmappedColumns: [], fatal: "too_many_rows" };
   if (grid.some((row) => row.some((cell) => cell.length > MAX_IMPORT_CELL_LENGTH)))
     return { rows: [], unmappedColumns: [], fatal: "cell_too_long" };
-  const headers = grid[0].map(normalizeImportKey);
+  const headers = writtenHeaders.map(normalizeImportKey);
   const indexes = new Map<string, number>();
   const unmappedColumns: string[] = [];
   headers.forEach((header, index) => {
@@ -151,7 +152,7 @@ export function prepareGearImport(csv: string): PreparedGearImport {
       ([, names]) => names.includes(header),
     )?.[0];
     if (field && !indexes.has(field)) indexes.set(field, index);
-    else if (!field) unmappedColumns.push(grid[0][index] ?? header);
+    else if (!field) unmappedColumns.push(writtenHeaders[index] ?? header);
   });
   if (!indexes.has("label")) return { rows: [], unmappedColumns, fatal: "no_gear_column" };
 

@@ -1,6 +1,6 @@
 import { and, eq, or } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { notificationHeldForRehearsal, REHEARSAL_HELD_DELIVERY } from "@/db/demo/rehearsals";
+import { notificationHeldForRehearsal, REHEARSAL_HELD_DELIVERY } from "@/db/demo/rehearsal-holds";
 import { emailBounces } from "@/db/schema";
 import type { Notification, NotificationDelivery } from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
@@ -18,10 +18,8 @@ const SUPPRESSED_RECIPIENT_DELIVERY = {
 
 /** Codes for a send held on purpose: nothing was meant to leave, so no one chases it. */
 export const HELD_SEND_ERROR_CODES: readonly string[] = [
-  // Literals, not the constants: `rehearsals.ts` sits in an import cycle with
-  // this file, and a constant read at load time can still be undefined.
-  "rehearsal_departure",
-  "recipient_suppressed",
+  REHEARSAL_HELD_DELIVERY.errorCode,
+  SUPPRESSED_RECIPIENT_DELIVERY.errorCode,
   "demo_shop_held",
 ];
 
