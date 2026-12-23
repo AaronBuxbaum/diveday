@@ -272,7 +272,7 @@ export function flySafeMessageKey(
 export type PlannedFlySafeInput = {
   plannedDives: number;
   endsAt: Date | null;
-  divedRecently: boolean | "unknown";
+  divedRecently: boolean;
   exceedsNoDecoLimits?: boolean;
   decompressionRecently?: boolean;
   /** This diver's next live seat with the shop after this one, or null. */
@@ -284,10 +284,11 @@ export type PlannedFlySafeReason = Exclude<FlySafeReason, "dives_recorded">;
 
 export type PlannedFlySafe = { from: Date; reason: PlannedFlySafeReason; hours: number };
 
+export type UndatedFlySafe = Pick<PlannedFlySafe, "hours">;
+
 export function plannedFlySafeFrom(input: PlannedFlySafeInput): PlannedFlySafe | null {
   if (input.exceedsNoDecoLimits || input.decompressionRecently) return null;
   if (!input.endsAt) return null;
-  if (input.divedRecently === "unknown" && input.plannedDives <= 1) return null;
   const reason: PlannedFlySafeReason =
     input.plannedDives > 1 ? "dives_planned" : input.divedRecently ? "earlier_day" : "one_dive";
   const hours = reason === "one_dive" ? input.hours.single : input.hours.repetitive;

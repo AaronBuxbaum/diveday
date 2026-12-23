@@ -42,7 +42,7 @@ describe("readPlannedFlySafe", () => {
   ) =>
     readPlannedFlySafe(ctx.db, {
       shop: { id: ctx.shop.id },
-      personId,
+      person: { id: personId },
       participantType,
       detail: { shop: { timezone: ctx.shop.timezone }, trip },
     });
@@ -106,7 +106,7 @@ describe("readPlannedFlySafe", () => {
     expect(
       await readPlannedFlySafe(ctx.db, {
         shop: { id: "00000000-0000-4000-8000-000000000000" },
-        personId: booking.personId,
+        person: { id: booking.personId },
         participantType: "diver",
         detail: { shop: { timezone: ctx.shop.timezone }, trip },
       }),
@@ -118,7 +118,7 @@ describe("readPlannedFlySafe", () => {
     const hoursFor = (trip: Awaited<ReturnType<typeof departure>>, personId: string) =>
       readReminderFlySafeHours(ctx.db, {
         shop: { id: ctx.shop.id },
-        personId,
+        person: { id: personId },
         participantType: "diver",
         detail: { shop: { timezone: ctx.shop.timezone }, trip },
       });
@@ -159,7 +159,7 @@ describe("readPlannedFlySafe", () => {
       expect(
         await readReminderFlySafeHours(ctx.db, {
           shop: { id: ctx.shop.id },
-          personId: booking.personId,
+          person: { id: booking.personId },
           participantType: "snorkeler",
           detail: { shop: { timezone: ctx.shop.timezone }, trip },
         }),

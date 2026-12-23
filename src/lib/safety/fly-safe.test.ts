@@ -567,15 +567,6 @@ describe("plannedFlySafeFrom", () => {
     expect(plannedFlySafeFrom({ ...plan, nextDiveStartsAt: from })?.from).toEqual(from);
   });
 
-  it("never says the single-dive wait when the diver's earlier days are unknown", () => {
-    const unknown = { ...plan, divedRecently: "unknown" } as const;
-    expect(plannedFlySafeFrom(unknown)).toBeNull();
-    expect(plannedFlySafeFrom({ ...unknown, plannedDives: 2 })).toMatchObject({
-      reason: "dives_planned",
-      hours: 24,
-    });
-  });
-
   it("picks the sentence whose reason clause matches", () => {
     expect(plannedFlySafeMessageKey("one_dive")).toBe("flySafePlanned");
     expect(plannedFlySafeMessageKey("dives_planned")).toBe("flySafePlannedDivesPlanned");

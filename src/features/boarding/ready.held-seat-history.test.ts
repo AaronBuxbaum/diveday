@@ -49,6 +49,15 @@ async function bookHeld(tripId: string) {
   return bookingId;
 }
 
+async function seatOn(tripId: string) {
+  const [row] = await ctx.db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(eq(bookings.tripId, tripId));
+  if (!row) throw new Error("no seat on that departure");
+  return row.id;
+}
+
 async function personOf(bookingId: string) {
   const [row] = await ctx.db
     .select({ personId: bookings.personId })
@@ -85,18 +94,35 @@ describe("a held seat's link says nothing about the matched person's history", (
   });
 
   it.each([
+    ["two days before", -48],
     ["the day before", -24],
     ["the morning after", 20],
-  ])("plans the same flight whether or not they dive %s", async (_when, offsetHours) => {
-    const one = await bookHeld((await departure("One tank", 0)).id);
-    const two = await bookHeld((await departure("Two tank", 0, 2)).id);
-    const other = await departure("Other", offsetHours);
-    const longerWait = { reason: "dives_planned", hours: 24 };
-    expect((await threadOf(one)).flySafePlan).toBeNull();
-    expect((await threadOf(two)).flySafePlan).toMatchObject(longerWait);
-    await book(other.id);
-    expect((await threadOf(one)).flySafePlan).toBeNull();
-    expect((await threadOf(two)).flySafePlan).toMatchObject(longerWait);
+  ])(
+    "says the same wait, and no clock time, whether or not they dive %s",
+    async (_when, offsetHours) => {
+      const one = await bookHeld((await departure("One tank", 0)).id);
+      const two = await bookHeld((await departure("Two tank", 0, 2)).id);
+      const other = await departure("Other", offsetHours);
+      expect((await threadOf(one)).flySafePlan).toEqual({ hours: 24 });
+      expect((await threadOf(two)).flySafePlan).toEqual({ hours: 24 });
+      await bookHeld(other.id);
+      await ctx.db
+        .update(tripsWithDeleted)
+        .set({ exceedsNoDecoLimits: true })
+        .where(eq(tripsWithDeleted.id, other.id));
+      expect((await threadOf(one)).flySafePlan).toEqual({ hours: 24 });
+      expect((await threadOf(two)).flySafePlan).toEqual({ hours: 24 });
+      expect((await threadOf(await seatOn(other.id))).flySafePlan).toBeNull();
+    },
+  );
+
+  it("says no wait to a held snorkeler", async () => {
+    const seat = await bookHeld((await departure("Reef", 0)).id);
+    await ctx.db
+      .update(bookings)
+      .set({ participantType: "snorkeler" })
+      .where(eq(bookings.id, seat));
+    expect((await threadOf(seat)).flySafePlan).toBeNull();
   });
 
   it("does not show their finished course materials from another session", async () => {

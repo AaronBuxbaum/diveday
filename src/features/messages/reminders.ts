@@ -141,7 +141,7 @@ async function nightBeforeFlySafe(
 }> {
   const flySafeHours = await readReminderFlySafeHours(db, {
     shop: { id: seat.shop.id },
-    personId: seat.person.id,
+    person: { id: seat.person.id },
     participantType: seat.booking.participantType,
     detail: { shop: { timezone: seat.shop.timezone }, trip: seat.trip },
   });

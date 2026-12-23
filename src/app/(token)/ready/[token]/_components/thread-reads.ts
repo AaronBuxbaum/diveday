@@ -1,6 +1,6 @@
 import type { AppDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
-import { readPlannedFlySafe } from "@/db/safety/fly-safe-plan";
+import { readPlannedFlySafe, readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
@@ -68,7 +68,9 @@ export async function readReadyThread(
       bookingId,
       timeZone: detail.shop.timezone,
     }),
-    readPlannedFlySafe(db, { ...data, personId }),
+    personId
+      ? readPlannedFlySafe(db, { ...data, person: { id: personId } })
+      : readUnconfirmedFlySafe(db, data),
   ]);
   return {
     partySeatClaims,
