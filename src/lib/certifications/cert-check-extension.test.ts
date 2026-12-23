@@ -414,8 +414,18 @@ describe("the extension's copy of the protocol", () => {
   });
 
   const PORTALS = [
-    ["padi", "https://pro.padi.com/smp", "https://pro.padi.com/login"],
-    ["ssi", "https://my.divessi.com/mydivers", "https://my.divessi.com/login/login"],
+    [
+      "padi",
+      "https://pro.padi.com/smp",
+      "https://pro.padi.com/login",
+      "https://www.padi.com/mypadi",
+    ],
+    [
+      "ssi",
+      "https://my.divessi.com/mydivers",
+      "https://my.divessi.com/login/login",
+      "https://www.divessi.com/",
+    ],
   ] as const;
 
   it("processes with the agencies the app offers, each on a site the manifest names", () => {
@@ -428,7 +438,7 @@ describe("the extension's copy of the protocol", () => {
     }
   });
 
-  describe.each(PORTALS)("processing with %s", (agency, portal, signIn) => {
+  describe.each(PORTALS)("processing with %s", (agency, portal, signIn, otherHost) => {
     const processing = { agency, processing: true, before: portal, after: portal };
 
     it("opens the student page for the staffer, and comes back when they close it", async () => {
@@ -442,7 +452,7 @@ describe("the extension's copy of the protocol", () => {
     });
 
     it.each([
-      ["sent to another host", { before: "https://www.example.test/home" }, []],
+      ["sent to another host", { before: otherHost }, []],
       ["sent to a sign-in address", { before: signIn }, []],
       ["showing a password box", { asksToSignIn: true }, ["fillStudentForm"]],
     ])("leaves a sign-in open and fills nothing, %s", async (_name, page, ran) => {
