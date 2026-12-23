@@ -1,5 +1,6 @@
 import { and, eq, getViewSelectedFields, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { fareHeldCents, fareInvoiceOpen } from "@/db/money/seat-fare";
 import {
   canAcceptPayments,
   getShopCurrency,
@@ -7,36 +8,23 @@ import {
   getShopTax,
 } from "@/db/money/stripe-accounts";
 import { checkoutProviderFromEnvironment } from "@/db/money/stripe-providers";
-import type { BookingPayment } from "@/db/schema";
-import {
-  bookingPayments,
-  bookings,
-  courses,
-  divePackageEntitlements,
-  orderLineItems,
-  orders,
-  trips,
-} from "@/db/schema";
+import { bookingPayments, bookings, courses, divePackageEntitlements, trips } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
 import { nowDate } from "@/lib/time/clock";
 import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
-import { depositFareCents, latestCheckoutForBookingIds } from "./reads";
+import { latestCheckoutForBookingIds } from "./reads";
 import { checkoutCoversExactly, hasPageFor, stillQuotesCurrentCharge } from "./reprice";
 
 export type DepositBalance = {
   balanceCents: number;
   tripId: string;
   tripTitle: string;
-  invoiceOpen: boolean;
+  deskCollects: boolean;
 };
 
-/**
- * What a seat still owes after its deposit: the list price less the *fare* the deposit took, never less the gear, tax
- * or shop fee paid beside it (ADR 20260721-deposit-cancellation-policy). Null wherever that fare is not known for
- * certain, which leaves the balance to the desk. With `invoiceOpen` the desk is already collecting it.
- */
+/** What a part-paid seat still owes, or null where its fare is not known for certain (ADR 20260721-deposit-cancellation-policy). */
 export async function depositBalanceOf(
   db: DbExecutor,
   shopId: string,
@@ -47,10 +35,11 @@ export async function depositBalanceOf(
       trip: getViewSelectedFields(trips),
       course: courses,
       participantType: bookings.participantType,
-      payment: getViewSelectedFields(bookingPayments),
-      depositFareCents,
+      paymentStatus: bookingPayments.status,
+      provider: bookingPayments.provider,
+      fareHeldCents,
       diveSpent: sql<boolean>`exists (select 1 from ${divePackageEntitlements} where ${divePackageEntitlements.shopId} = ${bookings.shopId} and ${divePackageEntitlements.bookingId} = ${bookings.id})`,
-      invoiceOpen: sql<boolean>`exists (select 1 from ${orders} where ${orders.shopId} = ${bookings.shopId} and ${orders.bookingId} = ${bookings.id} and ${orders.status} = 'open' and exists (select 1 from ${orderLineItems} where ${orderLineItems.orderId} = ${orders.id} and ${orderLineItems.kind} in ('trip_fee', 'course_fee', 'e_learning_fee')))`,
+      invoiceOpen: fareInvoiceOpen,
     })
     .from(bookings)
     .innerJoin(trips, and(eq(trips.id, bookings.tripId), eq(trips.shopId, bookings.shopId)))
@@ -60,26 +49,20 @@ export async function depositBalanceOf(
     )
     .leftJoin(courses, eq(courses.id, trips.courseId))
     .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId), seatHeld));
-  if (seat?.payment.status !== "deposit_paid" || seat.diveSpent) return null;
+  if (seat?.paymentStatus !== "deposit_paid" || seat.diveSpent) return null;
   if (seat.trip.isRehearsal || seat.trip.status === "cancelled") return null;
+  if (seat.provider === "mixed") return null;
 
   const listCents = seatListPriceCents(seat.trip, seat.course, seat.participantType);
-  const fareCents = fareTheDepositTook(seat.payment, seat.depositFareCents);
+  const fareCents = seat.fareHeldCents;
   if (listCents === null || fareCents === null || listCents <= fareCents) return null;
+  const paidAtCounter = seat.provider !== null && seat.provider !== "stripe";
   return {
     balanceCents: listCents - fareCents,
     tripId: seat.trip.id,
     tripTitle: seat.trip.title,
-    invoiceOpen: seat.invoiceOpen,
+    deskCollects: seat.invoiceOpen || paidAtCounter,
   };
-}
-
-function fareTheDepositTook(
-  payment: Pick<BookingPayment, "provider" | "amountCents">,
-  depositFareCents: number | null,
-): number | null {
-  if (payment.provider === null) return payment.amountCents;
-  return payment.provider === "stripe" ? depositFareCents : null;
 }
 
 /** Hosted checkout for the rest of one seat's fare. It settles like any fare, which moves the seat to `paid`. */
@@ -97,7 +80,7 @@ export async function startBalanceCheckout(
 ): Promise<StartCheckoutOutcome> {
   const { shopId, bookingId } = input;
   const balance = await depositBalanceOf(db, shopId, bookingId);
-  if (!balance || balance.invoiceOpen) return { ok: false, reason: "already_paid" };
+  if (!balance || balance.deskCollects) return { ok: false, reason: "already_paid" };
   const account = await getShopStripeAccount(db, shopId);
   if (!account || !canAcceptPayments(account)) return { ok: false, reason: "not_connected" };
   const { balanceCents, tripId } = balance;

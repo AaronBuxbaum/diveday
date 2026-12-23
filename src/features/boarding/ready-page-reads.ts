@@ -21,6 +21,7 @@ import {
 import { courseCodesByBooking } from "@/db/training/course-codes";
 import { getTripWithBookedOnce } from "@/db/trips/trips";
 import { getHelpRequestForBooking } from "@/features/messages/help-requests";
+import { getOrderBookingContext } from "@/features/money/order-booking";
 import { courseMaterialsDoneByPerson } from "@/features/training/course-materials";
 import { firstActiveIntroCourse, hasActiveRefresherCourse } from "@/features/training/courses";
 import { noCertificationStands } from "@/lib/boarding/readiness";
@@ -110,7 +111,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     materialsDoneElsewhere,
     rentalFit,
     helpRequest,
-    [payment, depositBalance],
+    [payment, depositBalance, deskBalanceCents],
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,
@@ -140,6 +141,9 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
           paid,
           paid?.status === "deposit_paid"
             ? await depositBalanceOf(db, row.shopId, bookingId)
+            : null,
+          paid?.status === "deposit_paid" && paid.provider === "mixed"
+            ? ((await getOrderBookingContext(db, row.shopId, bookingId))?.balanceOwedCents ?? null)
             : null,
         ] as const,
     ),
@@ -178,6 +182,7 @@ export async function readyPageReads(db: AppDb, bookingId: string, now: Date) {
     helpRequest,
     payment,
     depositBalance,
+    deskBalanceCents,
     stripeAccount,
     nitroxVerified,
     nitroxOnFile,

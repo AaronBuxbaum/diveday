@@ -10,8 +10,8 @@ import {
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { paidTowardFareCents } from "@/db/money/checkouts";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { paidTowardFareCents } from "@/db/money/seat-fare";
 import {
   bookingPaymentEvents,
   bookingPayments,
@@ -28,6 +28,7 @@ import { depositAmountUnrecorded } from "@/lib/money/deposits";
 import type { ShopCurrency } from "@/lib/money/money";
 
 import {
+  addsToHeldMoney,
   heldAfterDepositReceipt,
   heldAfterMark,
   type ManualPaymentMethodCode,
@@ -266,16 +267,14 @@ async function readPartySplit(
   }
   const split = splitPartyPayment(
     input.amountCents,
-    inOrder.map((seat) => ({
-      bookingId: seat.id,
-      owedCents: facts.get(seat.id)?.balanceOwedCents ?? null,
-      handMarkRefused:
-        Boolean(payments.get(seat.id)?.provider) &&
-        !(
-          payments.get(seat.id)?.status === "deposit_paid" &&
-          ["stripe", "mixed"].includes(payments.get(seat.id)?.provider ?? "")
-        ),
-    })),
+    inOrder.map((seat) => {
+      const payment = payments.get(seat.id);
+      return {
+        bookingId: seat.id,
+        owedCents: facts.get(seat.id)?.balanceOwedCents ?? null,
+        handMarkRefused: payment != null && payment.provider !== null && !addsToHeldMoney(payment),
+      };
+    }),
   );
   if (split.kind === "over") return { kind: "over", owedCents: split.owedCents };
   if (split.kind === "nothing_owed") return { kind: "nothing_owed" };

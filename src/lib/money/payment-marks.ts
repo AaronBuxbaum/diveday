@@ -1,3 +1,4 @@
+import type { OrderCollection } from "@/db/schema";
 import { readTypedMoney } from "@/lib/people/forgiving-fields";
 import { uuidParam } from "@/lib/platform/uuid";
 import { majorToMinor } from "./money";
@@ -318,6 +319,10 @@ export function owedBeforeHandMark(
     : (facts?.balanceOwedCents ?? null);
 }
 
+const COUNTER_INVOICE_PROVIDERS: ReadonlySet<string | null> = new Set<
+  Exclude<OrderCollection, "stripe_invoice" | "local_invoice">
+>(["cash", "card_machine", "bank_transfer", "other", "room_charge"]);
+
 /** Whether a new manual receipt must add to money already held. */
 export function addsToHeldMoney(previous: {
   status: string;
@@ -325,6 +330,7 @@ export function addsToHeldMoney(previous: {
   manualHeldCents?: number;
   provider: string | null;
 }): boolean {
+  if (COUNTER_INVOICE_PROVIDERS.has(previous.provider)) return previous.status === "deposit_paid";
   if (previous.status === "deposit_paid")
     return (
       previous.provider === null || previous.provider === "stripe" || previous.provider === "mixed"
@@ -334,6 +340,22 @@ export function addsToHeldMoney(previous: {
     (previous.provider === null ||
       (previous.provider === "mixed" && previous.amountCents === previous.manualHeldCents))
   );
+}
+
+function besideCounterInvoice(
+  invoice: Parameters<typeof heldAfterDepositReceipt>[0],
+  reading: Parameters<typeof heldAfterDepositReceipt>[1],
+) {
+  const { amountCents, provider, providerRef, method } = invoice;
+  if (reading.kind === "no_money")
+    return { amountCents, manualHeldCents: 0, provider, providerRef, method };
+  return {
+    amountCents: (amountCents ?? 0) + reading.amountCents, // mutation-ok: a settled invoice always names its amount
+    manualHeldCents: reading.amountCents,
+    provider: "mixed",
+    providerRef,
+    method: reading.method,
+  };
 }
 
 /** An additional receipt keeps online money and manually received money separate. */
@@ -348,6 +370,8 @@ export function heldAfterDepositReceipt(
   },
   reading: Extract<ManualPaymentMarkReading, { kind: "money" | "no_money" }>,
 ) {
+  if (COUNTER_INVOICE_PROVIDERS.has(previous.provider))
+    return besideCounterInvoice(previous, reading);
   const online = previous.provider === "stripe" || previous.provider === "mixed";
   const manualBefore =
     previous.provider === "mixed"

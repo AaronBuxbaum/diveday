@@ -2088,7 +2088,7 @@
   checkout instead of the full fare. Charged now and labelled a deposit on the Stripe page; the
   booking becomes **deposit paid** (which clears the readiness payment gate) with the balance still
   owed: the diver pays it online ("Pay the rest now", `startBalanceCheckout`), or the desk collects
-  it. Off by default; only ever a *partial*
+  it. A paid invoice that does not cover the fare leaves the seat here too. Off by default; only ever a *partial*
   of the fare (a value at or above the price charges full). DiveDay ships no default amount — the
   value is the shop's commercial term. See
   [20260721-deposit-cancellation-policy](../../architecture/decisions/20260721-deposit-cancellation-policy.md).

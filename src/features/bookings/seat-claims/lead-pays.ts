@@ -30,7 +30,7 @@ export async function seatPayableByLead(
   if (!leadMayPay || paymentStatus === "waived") return { payable: false, payableBalance: false };
   if (paymentStatus === "deposit_paid") {
     const balance = await depositBalanceOf(db, shopId, booking.id);
-    const owes = balance !== null && !balance.invoiceOpen;
+    const owes = balance !== null && !balance.deskCollects;
     return { payable: owes, payableBalance: owes };
   }
   const priced = seatListPriceCents(trip, course, booking.participantType) !== null;

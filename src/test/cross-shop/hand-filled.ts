@@ -108,6 +108,10 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
+    "money/seat-fare.ts:seatFareCovered",
+    (p) => [{ shopId: p.shop.id, bookingId: p.values.depositBookingId, seat: null }],
+  ],
+  [
     "money/checkout-shares.ts:heldForSeatByCheckout",
     (p) => [
       {

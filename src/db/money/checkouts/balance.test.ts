@@ -115,6 +115,22 @@ describe("what a seat owes after its deposit", () => {
     expect(await owed(ctx.db, ctx.shop.id, seat)).toBe(PRICE - 6_000);
   });
 
+  it("leaves the balance of a card deposit payable online", async () => {
+    await payDeposit();
+    expect((await depositBalanceOf(ctx.db, ctx.shop.id, seat))?.deskCollects).toBe(false);
+  });
+
+  it("leaves the balance of a hand-marked deposit payable online", async () => {
+    await setBookingPayment(ctx.db, {
+      shopId: ctx.shop.id,
+      bookingId: seat,
+      status: "deposit_paid",
+      amountCents: 6_000,
+      currency: "usd",
+    });
+    expect((await depositBalanceOf(ctx.db, ctx.shop.id, seat))?.deskCollects).toBe(false);
+  });
+
   it("is nothing once the desk took the whole fare as a deposit", async () => {
     await setBookingPayment(ctx.db, {
       shopId: ctx.shop.id,
@@ -307,7 +323,7 @@ describe("paying the rest online", () => {
     expect(invoiced).toMatchObject({ ok: true });
     expect(await depositBalanceOf(ctx.db, ctx.shop.id, seat)).toMatchObject({
       balanceCents: BALANCE,
-      invoiceOpen: true,
+      deskCollects: true,
     });
     expect(await startBalanceCheckout(ctx.db, input(), stripe().provider)).toEqual({
       ok: false,
