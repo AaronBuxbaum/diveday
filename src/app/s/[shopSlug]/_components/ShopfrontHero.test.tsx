@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { instance } from "@/test/narrow";
 import { ShopfrontHero } from "./ShopfrontHero";
 import { hasShopfrontStoryContent } from "./ShopfrontStory";
 
@@ -15,7 +16,7 @@ const NO_REVIEWS = { count: 0, average: null, suppressedCount: 0 };
 
 /** What a sighted reader sees on a line — the star row's spoken label is not part of it. */
 function visibleText(element: HTMLElement): string {
-  const clone = element.cloneNode(true) as HTMLElement;
+  const clone = instance(element.cloneNode(true), HTMLElement);
   for (const hidden of clone.querySelectorAll(".sr-only")) hidden.remove();
   return (clone.textContent ?? "").replace(/\s+/g, " ").trim();
 }

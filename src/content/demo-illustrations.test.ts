@@ -1,10 +1,8 @@
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  DEMO_ILLUSTRATIONS,
-  type DemoIllustrationScene,
-  demoIllustration,
-} from "./demo-illustrations";
+import { mustExist } from "@/lib/platform/must-exist";
+import { keysOf } from "@/test/keys";
+import { DEMO_ILLUSTRATIONS, demoIllustration } from "./demo-illustrations";
 import ledger from "./photo-records.json";
 import { demoPlaceholderAllowed } from "./photo-rules";
 
@@ -29,10 +27,13 @@ describe("fictional demo artwork provenance", () => {
   });
 
   it("records each reviewed delivery image separately from licensed photographs", () => {
-    for (const scene of Object.keys(DEMO_ILLUSTRATIONS) as DemoIllustrationScene[]) {
+    for (const scene of keysOf(DEMO_ILLUSTRATIONS)) {
       const { url, alt } = demoIllustration(scene);
       const file = url.slice(1);
-      const record = ledger.demoPlaceholders[file as keyof typeof ledger.demoPlaceholders];
+      const record = mustExist(
+        Object.entries(ledger.demoPlaceholders).find(([name]) => name === file)?.[1],
+        `the ledger record of ${file}`,
+      );
       expect(
         demoPlaceholderAllowed({
           isDemo: true,

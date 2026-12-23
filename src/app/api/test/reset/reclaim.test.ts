@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -24,11 +25,13 @@ async function vacuumCounts(db: Awaited<ReturnType<typeof seededTestDb>>) {
   const result = await db.execute(
     sql`select relname, vacuum_count, analyze_count from pg_stat_user_tables where schemaname = 'public'`,
   );
-  const rows = (
-    result as unknown as {
-      rows: { relname: string; vacuum_count: number; analyze_count: number }[];
-    }
-  ).rows;
+  const { rows } = z
+    .looseObject({
+      rows: z.array(
+        z.looseObject({ relname: z.string(), vacuum_count: z.number(), analyze_count: z.number() }),
+      ),
+    })
+    .parse(result);
   return new Map(
     rows.map((row) => [
       row.relname,

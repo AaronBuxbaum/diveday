@@ -3,11 +3,14 @@
 import { act, cleanup, render } from "@testing-library/react";
 import type { useReportWebVitals } from "next/web-vitals";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { WebVitals } from "./web-vitals-client";
 
-const reports = vi.hoisted(() => ({
-  callback: undefined as Parameters<typeof useReportWebVitals>[0] | undefined,
-}));
+const reports = vi.hoisted(
+  (): { callback: Parameters<typeof useReportWebVitals>[0] | undefined } => ({
+    callback: undefined,
+  }),
+);
 vi.mock("next/web-vitals", () => ({
   useReportWebVitals: (callback: Parameters<typeof useReportWebVitals>[0]) => {
     reports.callback = callback;
@@ -24,7 +27,7 @@ function report(name = "CLS", value = 0.1, id = "metric-1") {
       rating: "good",
       entries: [],
       navigationType: "navigate",
-    } as Parameters<Parameters<typeof useReportWebVitals>[0]>[0]),
+    }),
   );
 }
 function hide() {
@@ -110,8 +113,7 @@ describe("web vitals visibility reporting", () => {
 });
 
 async function payload(index = 0) {
-  const blob = beacon.mock.calls[index]?.[1] as Blob | undefined;
-  if (!blob) throw new Error("no beacon body");
+  const blob = instance(beacon.mock.calls[index]?.[1], Blob);
   const text = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

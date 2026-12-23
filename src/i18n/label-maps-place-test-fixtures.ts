@@ -1,10 +1,6 @@
-import { codeRows, type LabelMapCase } from "./label-map-test-fixtures";
+import { codeRows, keysOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { diverTranslator } from "./messages";
 import { CURATED_TIMEZONE_KEYS } from "./timezone-picker-labels";
-
-function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
-  return Object.keys(map) as Code[];
-}
 
 /** Label maps that name a place or a direction: compass points and time zones. */
 export const PLACE_LABEL_MAP_CASES: readonly LabelMapCase[] = [

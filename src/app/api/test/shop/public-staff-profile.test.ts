@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import "@/test/harness";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { shops, tripsWithDeleted } from "@/db/schema";
@@ -36,12 +37,14 @@ it("publishes explicit fictional content from an available assigned instructor i
   const response = await POST(request(slug));
   expect(response.status).toBe(200);
   const { values } = await response.json();
-  const fact = values.publicStaffProfile as {
-    tripId: string;
-    courseSlug: string;
-    firstName: string;
-    description: string;
-  };
+  const fact = z
+    .looseObject({
+      tripId: z.string(),
+      courseSlug: z.string(),
+      firstName: z.string(),
+      description: z.string(),
+    })
+    .parse(values.publicStaffProfile);
   expect(fact.courseSlug).toBeTruthy();
   const [trip] = await ctx.db
     .select()

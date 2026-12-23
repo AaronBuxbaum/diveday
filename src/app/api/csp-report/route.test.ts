@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { requestWith } from "@/test/harness";
+import { record, text } from "@/test/narrow";
 import { POST } from "./route";
 
 /**
@@ -23,7 +24,7 @@ function report(body: unknown, headers: HeadersInit = {}): Request {
 function loggedLines(): Record<string, unknown>[] {
   return vi
     .mocked(console.warn)
-    .mock.calls.map((call) => JSON.parse(call[0] as string) as Record<string, unknown>)
+    .mock.calls.map((call) => record(JSON.parse(text(call[0]))))
     .filter((line) => line.event === "security.csp_violation");
 }
 

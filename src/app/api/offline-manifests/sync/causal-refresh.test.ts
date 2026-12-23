@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { refreshedReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -7,7 +8,6 @@ import { tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -76,10 +76,7 @@ for (const role of ["diver", "crew"] as const) {
       );
       expect(response.status).toBe(200);
       expect(response.headers.get("cache-control")).toContain("no-store");
-      const receipt = (await response.json()) as {
-        refreshedManifests: OfflineManifestUpcomingResponse;
-        results: { status: string }[];
-      };
+      const receipt = refreshedReceipt.parse(await response.json());
       expect(receipt.results[0].status).toBe("applied");
       const fresh = receipt.refreshedManifests.payloads[0];
       expect(receipt.refreshedManifests.shop.slug).toBe(shop.slug);
@@ -129,10 +126,7 @@ it("refreshes a quiet saved trip outside the upcoming window and refuses an unkn
     postRequest({ events: [], includeCausalSnapshots: true, refreshTripId: trip.id }),
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as {
-    refreshedManifests: OfflineManifestUpcomingResponse;
-    results: unknown[];
-  };
+  const body = refreshedReceipt.parse(await response.json());
   expect(body.results).toEqual([]);
   expect(body.refreshedManifests.payloads[0].manifests[0].trip.id).toBe(trip.id);
   expect(

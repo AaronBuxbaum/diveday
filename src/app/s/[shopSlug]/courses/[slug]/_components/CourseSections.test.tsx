@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Course } from "@/db/schema";
 import { diverTranslator } from "@/i18n/messages";
+import { aCourse } from "@/test/trip";
 import { CourseAdmission, CourseHero, courseHeroDate } from "./CourseHero";
 import { CourseFaqs, CourseGallery, CourseSchedule } from "./CourseSections";
 import { CourseSessions, courseFootBar } from "./CourseSessions";
@@ -11,8 +13,8 @@ import { CourseSessions, courseFootBar } from "./CourseSessions";
  * The course hero's price is a *list* price, so it follows `shops.currency` — a Cozumel shop quotes
  * pesos and a Tokyo shop quotes whole yen (task 35, docs ADR 20260731-shop-currency).
  */
-function course(overrides: Partial<Course> = {}): Course {
-  return {
+function course(overrides: Partial<Course> = {}) {
+  return aCourse({
     id: "course-1",
     shopId: "shop-1",
     title: "Open Water Diver",
@@ -37,7 +39,7 @@ function course(overrides: Partial<Course> = {}): Course {
     minimumCertificationLevel: null,
     isActive: true,
     ...overrides,
-  } as Course;
+  });
 }
 
 const t = diverTranslator("en-US");

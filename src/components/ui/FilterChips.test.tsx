@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computedStyle } from "@/test/browser-doubles";
+import { instance } from "@/test/narrow";
 import { FilterChips } from "./FilterChips";
 
 afterEach(() => {
@@ -144,11 +147,7 @@ describe("the current chip on a phone", () => {
     const original = window.getComputedStyle.bind(window);
     vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) =>
       isRow(el)
-        ? ({
-            direction,
-            paddingInlineStart: "16px",
-            paddingInlineEnd: "16px",
-          } as CSSStyleDeclaration)
+        ? computedStyle({ direction, paddingInlineStart: "16px", paddingInlineEnd: "16px" })
         : original(el, pseudo),
     );
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (
@@ -180,7 +179,8 @@ describe("the current chip on a phone", () => {
     return { scrollIntoView, scrollTo };
   }
 
-  const row = () => screen.getByRole("link", { name: "All divers" }).parentElement as HTMLElement;
+  const row = () =>
+    instance(screen.getByRole("link", { name: "All divers" }).parentElement, HTMLElement);
 
   it("scrolls the row, and only the row, so the current chip starts at its padding", () => {
     const { scrollIntoView, scrollTo } = stubLayout();

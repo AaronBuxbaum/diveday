@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { aShop } from "@/test/shop";
 import { ShopfrontStory } from "./ShopfrontStory";
 import { ShopWelcome } from "./ShopWelcome";
 
 const t = diverTranslator("en-US");
 const aggregate = { count: 83, average: 4.3, suppressedCount: 0 };
 type Shop = ComponentProps<typeof ShopWelcome>["shop"];
-const SHOP = {
+const SHOP: Shop = aShop({
   name: "Blue Mantis Divers",
   tagline: "Small boats",
   description: "A family-run shop beside the reef.",
@@ -18,7 +20,7 @@ const SHOP = {
   brandBadges: ["padi_5_star"],
   establishedYear: 1998,
   shopfrontPhotoUrls: ["/dive-sites/boat.jpg"],
-} as Shop;
+});
 
 afterEach(cleanup);
 

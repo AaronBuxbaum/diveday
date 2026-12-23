@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { medicalAlertsResponse } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -16,7 +17,6 @@ import {
   waiverRecords,
 } from "@/db/schema";
 import type { Role } from "@/lib/accounts/authz";
-import type { OfflineMedicalAlertsResponse } from "@/lib/boarding/offline-medical-alerts";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -125,7 +125,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
     const response = await call(tripId);
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    const body = (await response.json()) as OfflineMedicalAlertsResponse;
+    const body = medicalAlertsResponse.parse(await response.json());
     expect(body.words).toEqual({ [bookingId]: { text: ALERT, release: recordId } });
     expect(body.savedBy.personId).toBe(owner);
     expect(body.savedBy.name).not.toBe("");
@@ -161,7 +161,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
       .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, divemaster)));
     const response = await call(tripId);
     expect(response.status).toBe(200);
-    expect(((await response.json()) as OfflineMedicalAlertsResponse).words).toEqual({
+    expect(medicalAlertsResponse.parse(await response.json()).words).toEqual({
       [bookingId]: { text: ALERT, release: recordId },
     });
     expect((await savedLines(db, diverId)).map((line) => line.actor)).toEqual([divemaster]);
@@ -171,7 +171,7 @@ describe("POST /api/offline-manifests/[tripId]/medical-alerts (H-20261023-medica
     const { db, shop, tripId, diverId, owner } = await alerted();
     vi.mocked(auth).mockResolvedValue(session(shop.id, owner, ["owner"]));
     const other = await call(tripId, {}, { bookingIds: ["00000000-0000-4000-8000-000000000000"] });
-    expect(((await other.json()) as OfflineMedicalAlertsResponse).words).toEqual({});
+    expect(medicalAlertsResponse.parse(await other.json()).words).toEqual({});
     for (const body of [null, {}, { bookingIds: [] }, { bookingIds: ["everyone"] }])
       expect((await call(tripId, {}, body)).status).toBe(400);
     expect(await savedLines(db, diverId)).toEqual([]);

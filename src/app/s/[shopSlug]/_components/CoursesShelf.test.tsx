@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass, tapTargetLineClass } from "@/components/ui/button";
 import { diverTranslator } from "@/i18n/messages";
@@ -11,17 +13,19 @@ const dateProps = { shopSlug: "blue-mantis", locale: "en-US", timeZone: "America
 
 afterEach(cleanup);
 
-function course(n: number, overrides: Record<string, unknown> = {}) {
+type ShelfCourse = ComponentProps<typeof CoursesShelf>["courses"][number];
+
+function course(n: number, overrides: Partial<ShelfCourse> = {}): ShelfCourse {
   return {
     id: `course-${n}`,
     title: `Course ${n}`,
     summary: `What course ${n} teaches.`,
-    heroImageUrl: null as string | null,
+    heroImageUrl: null,
     heroImageAlt: `Course ${n}`,
     href: `/s/blue-mantis/courses/course-${n}`,
     price: "$195.00",
-    duration: null as string | null,
-    sessions: [] as { id: string; startsAt: Date; seatsLeft: number }[],
+    duration: null,
+    sessions: [],
     ...overrides,
   };
 }

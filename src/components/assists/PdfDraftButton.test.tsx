@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { type PdfDraftAnswer, PdfDraftButton } from "./PdfDraftButton";
 
 afterEach(cleanup);
@@ -26,7 +27,7 @@ async function draftWith(answer: PdfDraftAnswer) {
   const file = new File(["%PDF-1.7"], "release.pdf", { type: "application/pdf" });
   fireEvent.change(screen.getByLabelText(words.label), { target: { files: [file] } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: words.draft })));
-  return document.getElementById("release-body") as HTMLTextAreaElement;
+  return instance(document.getElementById("release-body"), HTMLTextAreaElement);
 }
 
 describe("PdfDraftButton", () => {

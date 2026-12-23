@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { ImageUploadTile } from "./ImageUploadTile";
 
 afterEach(() => {
@@ -26,7 +27,7 @@ function renderInForm() {
       <ImageUploadTile name="crewPhoto" copy={copy} />
     </form>,
   );
-  return { submit, input: screen.getByLabelText("Add a photo") as HTMLInputElement };
+  return { submit, input: instance(screen.getByLabelText("Add a photo"), HTMLInputElement) };
 }
 
 function pick(input: HTMLInputElement, file: File) {

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAP_REACHABILITY_PROBES } from "@/lib/sites/maps";
+import { anIntersectionEntry, anIntersectionObserver } from "@/test/browser-doubles";
+import { instance } from "@/test/narrow";
 import { MAP_GIVE_UP_MS, MapFrame } from "./MapFrame";
 
 // The map itself is Leaflet's; what is under test is when it may show.
@@ -48,7 +51,8 @@ const mapFrame = (
   />
 );
 
-const frame = () => render(mapFrame).container.querySelector("[data-map-state]") as HTMLElement;
+const frame = () =>
+  instance(render(mapFrame).container.querySelector("[data-map-state]"), HTMLElement);
 
 describe("MapFrame", () => {
   it("keeps the frame invisible until the provider answers, then shows it", () => {
@@ -123,8 +127,8 @@ describe("MapFrame", () => {
     const seen = (isIntersecting: boolean) =>
       act(() =>
         observers[0]?.callback(
-          [{ isIntersecting } as IntersectionObserverEntry],
-          {} as IntersectionObserver,
+          [anIntersectionEntry(iframe, isIntersecting)],
+          anIntersectionObserver(),
         ),
       );
     seen(false);

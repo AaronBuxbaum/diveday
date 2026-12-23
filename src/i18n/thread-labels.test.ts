@@ -2,14 +2,22 @@ import { describe, expect, it } from "vitest";
 import { READINESS_BLOCKERS, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
 import type { ChecklistDetailCode, DiverChecklistItem } from "@/lib/boarding/readiness-summary";
 import { THREAD_STEP_ORDER, type ThreadStepId } from "@/lib/boarding/thread-steps";
+import { keysOf } from "@/test/keys";
 import { diverTranslator } from "./messages";
 import { CERTIFICATION_NEXT_KEYS, SIGN_NEXT_KEYS, threadNextKey } from "./thread-labels";
 
 const item = (
   state: DiverChecklistItem["state"],
   code?: ReadinessBlockerCode,
-  detailCode?: ChecklistDetailCode,
-) => ({ state, code, detailCode }) as DiverChecklistItem;
+  detailCode: ChecklistDetailCode = code ?? "waiver_done",
+) => ({
+  category: "waiver" as const,
+  state,
+  code,
+  detailCode,
+  actionable: [],
+  blockers: [],
+});
 
 const next = (
   locale: "en-US" | "es-ES",
@@ -119,7 +127,7 @@ describe("threadNextKey", () => {
   });
 
   const codesIn = (category: string) =>
-    (Object.keys(READINESS_BLOCKERS) as ReadinessBlockerCode[])
+    keysOf(READINESS_BLOCKERS)
       .filter((code) => READINESS_BLOCKERS[code].category === category)
       .sort();
 

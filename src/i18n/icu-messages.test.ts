@@ -1,5 +1,8 @@
 import { createTranslator } from "next-intl";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { callable } from "@/test/callable";
+import { record } from "@/test/narrow";
 import { DIVER_MESSAGES } from "./messages";
 import { DIVER_LOCALES } from "./settings";
 import { STAFF_MESSAGES } from "./staff-messages";
@@ -21,7 +24,7 @@ function flatten(node: Record<string, unknown>, prefix = ""): Record<string, str
   for (const [key, value] of Object.entries(node)) {
     const dotted = prefix ? `${prefix}.${key}` : key;
     if (value && typeof value === "object") {
-      Object.assign(out, flatten(value as Record<string, unknown>, dotted));
+      Object.assign(out, flatten(record(value), dotted));
     } else {
       out[dotted] = String(value);
     }
@@ -114,10 +117,10 @@ function argsIn(message: string): Set<string> {
  * because next-intl copies the values object before formatting, which drops
  * any trap that isn't backed by a real own property.
  */
-function valuesFor(message: string, count: number): Record<string, unknown> {
-  const values: Record<string, unknown> = {};
+function valuesFor(message: string, count: number) {
+  const values: Record<string, number | ((chunks: ReactNode) => ReactNode)> = {};
   for (const name of argsIn(message)) values[name] = count;
-  for (const tag of tagsIn(message)) values[tag] = (chunks: unknown) => chunks;
+  for (const tag of tagsIn(message)) values[tag] = (chunks: ReactNode) => chunks;
   return values;
 }
 
@@ -189,10 +192,10 @@ describe.each(BUNDLES)("$name bundle", ({ messages }) => {
     const errors: string[] = [];
     const t = createTranslator({
       locale,
-      messages: messages[locale] as Record<string, unknown>,
+      messages: record(messages[locale]),
       onError: (error) => errors.push(error.message),
     });
-    const bundle = flatten(messages[locale] as Record<string, unknown>);
+    const bundle = flatten(record(messages[locale]));
 
     for (const [key, message] of Object.entries(bundle)) {
       // Each plural category is a separate branch of ICU to walk into: 0 and 1
@@ -202,7 +205,7 @@ describe.each(BUNDLES)("$name bundle", ({ messages }) => {
         // `.rich` rather than `t()`: it accepts plain values *and* the tag
         // callbacks that `<link>` style messages need, so one call covers both
         // shapes. The return value is discarded — compiling is the assertion.
-        t.rich(key as never, valuesFor(message, count) as never);
+        callable(t.rich)(key, valuesFor(message, count));
       }
     }
 
@@ -213,9 +216,9 @@ describe.each(BUNDLES)("$name bundle", ({ messages }) => {
     // A translation that quietly drops `{count}` (or renames it) formats
     // without complaint and prints a sentence with a hole in it. The English
     // bundle is the reference because it is the one the fallback returns.
-    const reference = flatten(messages["en-US"] as Record<string, unknown>);
+    const reference = flatten(record(messages["en-US"]));
     const drifted = DIVER_LOCALES.filter((locale) => locale !== "en-US").flatMap((locale) => {
-      const bundle = flatten(messages[locale] as Record<string, unknown>);
+      const bundle = flatten(record(messages[locale]));
       return Object.entries(reference).flatMap(([key, english]) => {
         const translated = bundle[key];
         if (translated === undefined) return [];

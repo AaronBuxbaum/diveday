@@ -4,17 +4,13 @@ import type { CertificationCardRowState } from "@/lib/certifications/certificati
 import { GUARDIAN_RELATIONSHIPS } from "@/lib/people/guardian";
 import { CERTIFICATION_ROW_STATE_BADGE } from "./card-labels";
 import { DIVER_GUARDIAN_RELATIONSHIP_KEYS } from "./guardian-labels";
-import { codeRows, everyCodeOf, type LabelMapCase } from "./label-map-test-fixtures";
+import { codeRows, everyCodeOf, keysOf, type LabelMapCase } from "./label-map-test-fixtures";
 import { rollCallLabelText } from "./manifest-labels";
 import { diverTranslator } from "./messages";
 import { STAFF_PASSENGER_COUNT_KEYS } from "./participant-labels";
 import { reminderActionText } from "./reminder-labels";
 import { staffTranslator } from "./staff-messages";
 import { type WaiverRowState, waiverRowStateText } from "./waiver-labels";
-
-function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
-  return Object.keys(map) as Code[];
-}
 
 const WAIVER_ROW_STATES = everyCodeOf<WaiverRowState>({
   none: true,

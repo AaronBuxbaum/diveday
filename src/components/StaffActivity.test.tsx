@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { callable } from "@/test/callable";
 import { StaffActivity } from "./StaffActivity";
 
 const copy = { title: "Session paused", body: "Reconnect", retry: "Try again", signIn: "Sign in" };
@@ -70,7 +72,7 @@ describe("staff activity", () => {
     const pointer = listeners.mock.calls.find(([name]) => name === "pointerdown")?.[1];
     if (typeof pointer !== "function") throw new Error("pointer handler missing");
     await act(async () => {
-      pointer({ isTrusted: true } as Event);
+      callable(pointer)({ isTrusted: true });
     });
     await act(async () => {
       finishPost(new Response(null, { status: 401 }));

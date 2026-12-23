@@ -1,21 +1,24 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { aShop } from "@/test/shop";
+import { aTrip } from "@/test/trip";
 import { BookingFinePrint } from "./BookingFinePrint";
-import type { Shop, Trip } from "./types";
+import type { Shop } from "./types";
 
 afterEach(cleanup);
 
 const NOTE = /anyone trying it can see what you type here/;
 
-const trip = {
+const trip = aTrip({
   cancellationWindowHours: 24,
   startsAt: new Date("2026-08-29T15:00:00Z"),
-} as Trip;
+});
 
 function shop(overrides: Partial<Shop>): Shop {
-  return { timezone: "America/New_York", slug: "blue-mantis", isDemo: true, ...overrides } as Shop;
+  return aShop({ timezone: "America/New_York", slug: "blue-mantis", isDemo: true, ...overrides });
 }
 
 /**

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 
@@ -21,8 +22,8 @@ function staffBar() {
   cleanup();
   render(<PublicStaffPreviewBar shopSlug="blue-mantis" words={WORDS} />);
   const link = screen.getByRole("link", { name: WORDS.board });
-  const row = link.parentElement as HTMLElement;
-  const sentence = screen.getByText(WORDS.short).parentElement as HTMLElement;
+  const row = instance(link.parentElement, HTMLElement);
+  const sentence = instance(screen.getByText(WORDS.short).parentElement, HTMLElement);
   return { link, row, sentence };
 }
 

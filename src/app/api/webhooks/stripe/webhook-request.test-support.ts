@@ -1,5 +1,4 @@
 import { createHmac } from "node:crypto";
-import type { AppDb } from "@/db/client";
 import { aBookingCheckout } from "@/test/stripe-money";
 
 export const secret = "whsec_test";
@@ -27,14 +26,6 @@ export function eventPayload(event: Record<string, unknown>) {
   // the whole suite realistic without touching every call site individually.
   return JSON.stringify({ livemode: true, ...event });
 }
-
-const NO_ROWS = { from: () => NO_ROWS, where: () => NO_ROWS, limit: async () => [] };
-
-export const FAKE_DB: AppDb = {
-  fake: "db",
-  select: () => NO_ROWS,
-  transaction: <T>(run: (tx: unknown) => Promise<T>): Promise<T> => run(FAKE_DB),
-} as never;
 
 export const PAID_CHECKOUT = aBookingCheckout({ id: "checkout_1", status: "completed" });
 
