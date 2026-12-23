@@ -73,8 +73,8 @@ const profileForm = z.object({
 function parsePick(value: string): ShopPick | null | "invalid" {
   if (value === "") return null;
   const [kind, id] = value.split(":");
-  const known = kind === "trip" || kind === "course";
-  return known && z.uuid().safeParse(id).success ? { kind, id: id as string } : "invalid";
+  if (kind !== "trip" && kind !== "course") return "invalid";
+  return id !== undefined && z.uuid().safeParse(id).success ? { kind, id } : "invalid";
 }
 
 /** The photo strip as posted: what to take off, and the files picked. */

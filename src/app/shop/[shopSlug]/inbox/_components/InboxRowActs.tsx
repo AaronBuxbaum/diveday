@@ -82,48 +82,47 @@ export function InboxRowActs({
     lateAction && message.channel !== "page" ? lateSeats.filter((seat) => !seat.runningLateAt) : [];
   const menuRow = (tone: "quiet" | "danger" = "quiet") => menuRowClass(tone, { gutter: false });
   type MenuAct = { key: string; node: ReactNode };
-  const more: MenuAct[] = (
-    [
-      email
-        ? {
-            key: "mail",
-            node: (
-              <a
-                href={mailtoHref(email, { subject: replySubject, body: `\n\n${quoted}` })}
-                className={menuRow()}
+  const moreOffered: (MenuAct | null)[] = [
+    email
+      ? {
+          key: "mail",
+          node: (
+            <a
+              href={mailtoHref(email, { subject: replySubject, body: `\n\n${quoted}` })}
+              className={menuRow()}
+            >
+              {t("inbox.replyByEmail")}
+            </a>
+          ),
+        }
+      : null,
+    ...lateOpen.map((seat) => ({
+      key: `late-${seat.bookingId}`,
+      node: lateRow(seat, menuRow()),
+    })),
+    ...seats.map((seat) => ({ key: `move-${seat.bookingId}`, node: moveRow(seat, menuRow()) })),
+    message.personId
+      ? null
+      : {
+          key: "delete",
+          node: (
+            <form action={deleteAction}>
+              <input type="hidden" name="messageId" value={message.id} />
+              <SubmitButton
+                pendingLabel={t("words.busy.deleting")}
+                className={menuRow("danger")}
+                confirmMessage={t("inbox.delete.confirm")}
+                // One "Delete" per row would name them all the same, so the
+                // accessible name carries the address the row is about.
+                ariaLabel={t("inbox.delete.actionFor", { address: message.fromAddress })}
               >
-                {t("inbox.replyByEmail")}
-              </a>
-            ),
-          }
-        : null,
-      ...lateOpen.map((seat) => ({
-        key: `late-${seat.bookingId}`,
-        node: lateRow(seat, menuRow()),
-      })),
-      ...seats.map((seat) => ({ key: `move-${seat.bookingId}`, node: moveRow(seat, menuRow()) })),
-      message.personId
-        ? null
-        : {
-            key: "delete",
-            node: (
-              <form action={deleteAction}>
-                <input type="hidden" name="messageId" value={message.id} />
-                <SubmitButton
-                  pendingLabel={t("words.busy.deleting")}
-                  className={menuRow("danger")}
-                  confirmMessage={t("inbox.delete.confirm")}
-                  // One "Delete" per row would name them all the same, so the
-                  // accessible name carries the address the row is about.
-                  ariaLabel={t("inbox.delete.actionFor", { address: message.fromAddress })}
-                >
-                  {t("inbox.delete.action")}
-                </SubmitButton>
-              </form>
-            ),
-          },
-    ] as (MenuAct | null)[]
-  ).filter((act): act is MenuAct => act !== null);
+                {t("inbox.delete.action")}
+              </SubmitButton>
+            </form>
+          ),
+        },
+  ];
+  const more = moreOffered.filter((act): act is MenuAct => act !== null);
   return (
     <RowMenu
       label={t("inbox.menu.label", { name })}

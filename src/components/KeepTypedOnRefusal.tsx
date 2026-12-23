@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { type DraftFieldPolicy, draftableFields } from "@/lib/platform/form-drafts";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { applyFormFields } from "./apply-form-fields";
 import { KEPT_PREFIX, keptTypedKey } from "./kept-typed-scope";
@@ -24,8 +25,8 @@ function readKept(form: string, scope: string): Record<string, string> | null {
     const raw = window.sessionStorage.getItem(keptTypedKey(form, scope));
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
-    const { at, fields: stored } = parsed as { at?: unknown; fields?: unknown };
+    if (!isRecord(parsed) || Array.isArray(parsed)) return null;
+    const { at, fields: stored } = parsed;
     if (typeof at !== "number" || nowMs() - at > KEPT_FOR_MS) return null;
     if (stored == null || typeof stored !== "object" || Array.isArray(stored)) return null;
     const fields: Record<string, string> = {};

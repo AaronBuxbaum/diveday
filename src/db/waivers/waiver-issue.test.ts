@@ -760,7 +760,8 @@ describe("getDiverWaiverChannelStates", () => {
     const { db, shop, personId } = await personWithNoWaiver();
 
     // No provider wired up, so the email cannot go out.
-    await issueAndDeliverPersonWaiver(db, shop.id, personId, { channel: "email" });
+    const actorPersonId = await shopStaffer(db, shop.id);
+    await issueAndDeliverPersonWaiver(db, shop.id, personId, { channel: "email", actorPersonId });
     await expect(getDiverWaiverChannelStates(db, shop.id, personId)).resolves.toMatchObject({
       email: "not_configured",
       sms: "unknown",
@@ -770,7 +771,7 @@ describe("getDiverWaiverChannelStates", () => {
     // erase what we already knew about the mail.
     await issueAndDeliverPersonWaiver(db, shop.id, personId, {
       channel: "link",
-      actorPersonId: await shopStaffer(db, shop.id),
+      actorPersonId,
     });
     await expect(getDiverWaiverChannelStates(db, shop.id, personId)).resolves.toMatchObject({
       email: "not_configured",

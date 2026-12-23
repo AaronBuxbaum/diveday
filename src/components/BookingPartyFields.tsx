@@ -132,6 +132,11 @@ export function BookingPartyFields({
     Array.from({ length: MAX_PUBLIC_PARTY_SIZE }, () => "diver" as const),
   );
   const asksType = (participantChoices?.length ?? 0) > 1;
+  const chooseType = (index: number, value: string) => {
+    const chosen = participantChoices?.find((choice) => choice.type === value)?.type;
+    if (!chosen || chosen === types[index]) return;
+    setTypes((current) => current.map((type, i) => (i === index ? chosen : type)));
+  };
   const limit = Math.max(1, Math.min(MAX_PUBLIC_PARTY_SIZE, maxPartySize));
   useEffect(() => onTypesChange?.(types.slice(0, size)), [types, size, onTypesChange]);
 
@@ -235,15 +240,11 @@ export function BookingPartyFields({
                       <select
                         name={`participantType-${index}`}
                         value={types[index] ?? "diver"}
-                        onChange={(event) => {
-                          const next = participantChoices.find(
-                            (choice) => choice.type === event.target.value,
-                          );
-                          if (!next) return;
-                          setTypes((current) =>
-                            current.map((type, i) => (i === index ? next.type : type)),
-                          );
+                        ref={(select) => {
+                          // A choice made before React took over is only in the page: keep it.
+                          if (select && !hydrated) chooseType(index, select.value);
                         }}
+                        onChange={(event) => chooseType(index, event.target.value)}
                         className={controlClass}
                       >
                         {participantChoices.map((choice) => (

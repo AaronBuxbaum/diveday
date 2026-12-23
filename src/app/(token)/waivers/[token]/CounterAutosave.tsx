@@ -79,8 +79,10 @@ export function CounterAutosave({
     };
     // A step is a section the diver leaves.
     const onFocusOut = (event: FocusEvent) => {
-      const from = (event.target as Element | null)?.closest("section, fieldset");
-      const to = (event.relatedTarget as Element | null)?.closest("section, fieldset");
+      const stepOf = (node: EventTarget | null) =>
+        node instanceof Element ? node.closest("section, fieldset") : null;
+      const from = stepOf(event.target);
+      const to = stepOf(event.relatedTarget);
       if (from && from !== to) soon(0);
     };
     const onChange = () => {

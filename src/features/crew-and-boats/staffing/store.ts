@@ -445,7 +445,7 @@ export async function crewShiftCoverage(
     .limit(1);
   const covering =
     personIds.length === 0
-      ? Promise.resolve([] as Array<{ personId: string; startsAt: Date; endsAt: Date }>)
+      ? Promise.resolve<{ personId: string; startsAt: Date; endsAt: Date }[]>([])
       : db
           .select({
             personId: staffShifts.personId,

@@ -293,7 +293,6 @@ export async function recordInPersonWaiver(
 ): Promise<InPersonWaiverOutcome> {
   const now = input.now ?? nowDate();
   if (!input.medicalAttested) return { ok: false, reason: "medical_attestation_required" };
-  const bookingSubject = "bookingId" in input.subject ? input.subject.bookingId : null;
   // Set only when this call wrote a new release, so the manifest events go out
   // after the commit and not for an idempotent no-op.
   let signedPersonId: string | null = null;
@@ -301,9 +300,10 @@ export async function recordInPersonWaiver(
     const attestedBy = await activeStaffAttestorId(tx, input.shopId, input.recordedByPersonId);
     if (!attestedBy) return { ok: false, reason: "staff_not_found" };
 
-    const signer = bookingSubject
-      ? await bookingSigner(tx, input.shopId, bookingSubject, now)
-      : await personSigner(tx, input.shopId, (input.subject as { personId: string }).personId, now);
+    const signer =
+      "bookingId" in input.subject
+        ? await bookingSigner(tx, input.shopId, input.subject.bookingId, now)
+        : await personSigner(tx, input.shopId, input.subject.personId, now);
     if (!signer.ok) return signer;
 
     const timezone = await shopTimezone(tx, input.shopId);

@@ -5,11 +5,12 @@ describe("mustExist", () => {
   it("hands back what is there, falsy values included", () => {
     expect(mustExist(0, "a count")).toBe(0);
     expect(mustExist("", "a name")).toBe("");
-    expect(mustExist(null, "an answer")).toBeNull();
+    expect(mustExist(false, "an answer")).toBe(false);
   });
 
   it("names what is missing", () => {
     expect(() => mustExist(undefined, "the saved order")).toThrow("Expected the saved order");
+    expect(() => mustExist(null, "the saved order")).toThrow("Expected the saved order");
   });
 });
 

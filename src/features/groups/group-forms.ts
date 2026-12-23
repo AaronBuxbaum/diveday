@@ -3,6 +3,7 @@ import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels"
 import { CERTIFICATION_AGENCIES } from "@/lib/certifications/certification-options";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { DIVER_EMAIL_MAX } from "@/lib/people/person-fields";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { calendarDateInTimezone, isValidCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { isValidTimeZone } from "@/lib/time/format";
@@ -88,7 +89,7 @@ export function parseJoinForm(values: { fullName: string; email: string }) {
 }
 
 function oneOf<T extends string>(list: readonly T[], value: string | undefined): T | null {
-  return list.includes(value as T) ? (value as T) : null;
+  return isOneOf(list, value) ? value : null;
 }
 
 /**

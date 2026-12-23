@@ -312,20 +312,16 @@ export async function seedBookings(
   // paid in the month their session
   // runs, so the two agree.
   const thisMonth = calendarDateInTimezone(nowDate(), DEMO_SHOP_TIMEZONE).slice(0, 7);
-  const paidThisMonth = (booking: { tripId: string } | undefined) => {
-    const trip = tripRows.find((row) => row.id === booking?.tripId);
+  const paidThisMonth = (booking: { tripId: string }) => {
+    const trip = tripRows.find((row) => row.id === booking.tripId);
     return (
       !trip?.courseId ||
       calendarDateInTimezone(trip.startsAt, DEMO_SHOP_TIMEZONE).slice(0, 7) <= thisMonth
     );
   };
-  const paymentSeed = paymentPlan
-    .filter((row) => row.booking !== undefined && paidThisMonth(row.booking))
-    .map((row) => ({
-      bookingId: (row.booking as (typeof bookingRows_)[number]).id,
-      status: row.status,
-      amountCents: row.amountCents,
-    }));
+  const paymentSeed = paymentPlan.flatMap(({ booking, status, amountCents }) =>
+    booking && paidThisMonth(booking) ? [{ bookingId: booking.id, status, amountCents }] : [],
+  );
   if (paymentSeed.length > 0) {
     await db
       .insert(bookingPaymentEvents)

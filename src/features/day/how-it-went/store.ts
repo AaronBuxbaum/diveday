@@ -7,6 +7,7 @@ import { activityEvents } from "@/db/schema/index";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import { isTurnAwayReason, type TurnAwayReason } from "@/lib/boarding/turn-away";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { type HowItWent, howItWent, seatsTurnedAway } from "./rules";
@@ -60,7 +61,7 @@ async function refusalsKept(
   const kept = new Map<string, { reason: TurnAwayReason | null; at: Date }>();
   for (const row of rows) {
     if (!row.bookingId) continue;
-    const reason = (row.params as { reason?: unknown } | null)?.reason;
+    const reason = fieldOf(row.params, "reason");
     kept.set(row.bookingId, {
       reason: typeof reason === "string" && isTurnAwayReason(reason) ? reason : null,
       at: row.occurredAt,

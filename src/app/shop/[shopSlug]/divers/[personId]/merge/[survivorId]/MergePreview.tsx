@@ -20,6 +20,7 @@ import { isMinorOnDate } from "@/lib/people/age";
 import { displayStoredPhoneWhole } from "@/lib/people/forgiving-fields";
 import { normalizePersonName } from "@/lib/people/person-name";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
   calendarDateInTimezone,
   formatCalendarDate,
@@ -195,7 +196,7 @@ function FullWidthRows({
 
 function moveRowsOf(t: StaffTranslator, source: DiverMergeSide, survivor: DiverMergeSide) {
   const moveRows: { key: string; label: string; source: number; survivor: number }[] = [];
-  for (const group of Object.keys(DIVER_MERGE_COUNT_GROUPS) as DiverMergeCountGroup[]) {
+  for (const group of keysOf(DIVER_MERGE_COUNT_GROUPS)) {
     moveRows.push({
       key: group,
       label: t(GROUP_KEYS[group]),

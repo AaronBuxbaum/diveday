@@ -148,7 +148,7 @@ async function submitInquiry(
           locale: toDiverLocale(shop.defaultLocale),
           shopName: shop.name,
           // Classroom context comes from the scoped live activity, never a posted title.
-          courseTitle: course?.title ?? activity?.title ?? (interest as string),
+          courseTitle: course?.title ?? activity?.title ?? interest ?? "",
           inquirerName: name,
           inquirerEmail: email,
           inquirerPhone: phone,

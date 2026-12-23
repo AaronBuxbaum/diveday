@@ -4,8 +4,9 @@ import { ChoiceRow, controlClass, Field } from "@/components/ui/form";
 import type { StaffMessages } from "@/i18n/staff-messages";
 import { inspectComputerCsvColumns } from "@/lib/after-the-dive/computer-csv-columns";
 import type { ComputerLogbookProvider } from "@/lib/after-the-dive/computer-import";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 import {
-  type CsvMappingDraft,
   finishedMapping,
   type LogbookFilesEvent,
   logbookFilesReducer,
@@ -95,9 +96,12 @@ export function LogbookSource({
           value={source.provider}
           disabled={disabled}
           className={controlClass}
-          onChange={(event) => source.setProvider(event.target.value as ComputerLogbookProvider)}
+          onChange={(event) => {
+            const next = keysOf(copy.providers).find((known) => known === event.target.value);
+            if (next) source.setProvider(next);
+          }}
         >
-          {(Object.keys(copy.providers) as ComputerLogbookProvider[]).map((provider) => (
+          {keysOf(copy.providers).map((provider) => (
             <option key={provider} value={provider}>
               {copy.providers[provider].label}
               {provider === "generic" ? "" : ` · ${copy.beta}`}
@@ -191,12 +195,11 @@ export function CsvMapping({
                 value={mapping.dateFormat}
                 required
                 disabled={disabled}
-                onChange={(event) =>
-                  dispatch({
-                    type: "unitsChosen",
-                    units: { dateFormat: event.target.value as CsvMappingDraft["dateFormat"] },
-                  })
-                }
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (isOneOf(["", "iso", "dmy", "mdy"] as const, next))
+                    dispatch({ type: "unitsChosen", units: { dateFormat: next } });
+                }}
               >
                 <option value="">{copy.mapping.chooseFormat}</option>
                 {(["iso", "dmy", "mdy"] as const).map((format) => (
@@ -214,14 +217,11 @@ export function CsvMapping({
                   value={mapping.durationUnit}
                   required
                   disabled={disabled}
-                  onChange={(event) =>
-                    dispatch({
-                      type: "unitsChosen",
-                      units: {
-                        durationUnit: event.target.value as CsvMappingDraft["durationUnit"],
-                      },
-                    })
-                  }
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (isOneOf(["", "seconds", "minutes"] as const, next))
+                      dispatch({ type: "unitsChosen", units: { durationUnit: next } });
+                  }}
                 >
                   <option value="">{copy.mapping.chooseUnit}</option>
                   <option value="seconds">{copy.mapping.seconds}</option>
@@ -237,12 +237,11 @@ export function CsvMapping({
                   value={mapping.depthUnit}
                   required
                   disabled={disabled}
-                  onChange={(event) =>
-                    dispatch({
-                      type: "unitsChosen",
-                      units: { depthUnit: event.target.value as CsvMappingDraft["depthUnit"] },
-                    })
-                  }
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (isOneOf(["", "m", "ft"] as const, next))
+                      dispatch({ type: "unitsChosen", units: { depthUnit: next } });
+                  }}
                 >
                   <option value="">{copy.mapping.chooseUnit}</option>
                   <option value="m">{copy.mapping.m}</option>

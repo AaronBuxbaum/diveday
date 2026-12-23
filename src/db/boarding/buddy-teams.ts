@@ -32,6 +32,7 @@ import {
 import { seatName } from "@/lib/bookings/held-seat";
 import { isDiver } from "@/lib/bookings/participant-types";
 import { ageOnDate } from "@/lib/people/age";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -322,14 +323,13 @@ async function readTeamMembers(
   const members: ResolvedMember[] = rows.map((row) =>
     row.bookingId
       ? { kind: "diver", bookingId: row.bookingId, fullName: seatName(row.diverName ?? "", row) }
-      : { kind: "crew", personId: row.crewPersonId as string, fullName: row.crewName ?? "" },
+      : { kind: "crew", personId: mustExist(row.crewPersonId, "id"), fullName: row.crewName ?? "" },
   );
   return sortMembers(members, memberKey);
 }
 
 /**
- * Append one act to the trail, names denormalised so it outlives the membership rows. `memberNames` is the
- * fuller side of the change, so consecutive entries diff to who joined or left.
+ * Append one act to the trail, by name so it outlives the rows. `memberNames` is the change's fuller side.
  */
 async function recordTeamEvent(
   tx: Tx,

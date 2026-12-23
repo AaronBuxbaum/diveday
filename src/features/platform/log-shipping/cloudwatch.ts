@@ -1,3 +1,4 @@
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowMs } from "@/lib/time/clock";
 import { batchRecords, type LogRecord, MAX_BATCH_RECORDS } from "./cloudwatch-batch";
@@ -136,14 +137,14 @@ async function createSdkSink(target: CloudWatchLogsConfig): Promise<CloudWatchLo
 /** Not through `log()`, which would re-buffer the report. Shape only: an AWS exception can echo request content. */
 function noteFailure(error: unknown): void {
   consecutiveFailures += 1;
-  const shape = error as { name?: unknown; $metadata?: { httpStatusCode?: unknown } };
+  const errorName = fieldOf(error, "name");
+  const httpStatus = fieldOf(fieldOf(error, "$metadata"), "httpStatusCode");
   const detail = {
     time: new Date(nowMs()).toISOString(),
     level: "warn",
     event: "cloudwatch_shipper.flush_failed",
-    error: typeof shape?.name === "string" ? shape.name : "unknown",
-    status:
-      typeof shape?.$metadata?.httpStatusCode === "number" ? shape.$metadata.httpStatusCode : null,
+    error: typeof errorName === "string" ? errorName : "unknown",
+    status: typeof httpStatus === "number" ? httpStatus : null,
     consecutiveFailures,
   };
   if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
@@ -201,7 +202,7 @@ async function drain(): Promise<void> {
         });
       } catch (error) {
         // A recycled instance reusing the name is normal; anything else is a real failure.
-        if ((error as { name?: string })?.name !== "ResourceAlreadyExistsException") throw error;
+        if (fieldOf(error, "name") !== "ResourceAlreadyExistsException") throw error;
       }
       streamCreated = true;
     }

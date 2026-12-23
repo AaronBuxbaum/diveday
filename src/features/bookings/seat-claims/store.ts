@@ -531,7 +531,7 @@ export async function issuePartySeatClaims(
         riderPriceCents: tripsWithDeleted.riderPriceCents,
       },
       waiver: WAIVER_STATE_COLUMNS,
-      generation: currentWaiverGenerationColumn(db, input.shopId),
+      generation: currentWaiverGenerationColumn(input.shopId),
       leadTripId: partyLead.tripId,
       course: courses,
       paymentStatus: bookingPayments.status,

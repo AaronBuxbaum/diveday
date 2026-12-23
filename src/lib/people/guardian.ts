@@ -1,4 +1,5 @@
 import type { WaiverRecord } from "@/db/schema";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { hasReturned } from "@/lib/trips/trips";
 import { isMinorOnDate } from "./age";
@@ -28,7 +29,7 @@ export const GUARDIAN_RELATIONSHIPS = ["parent", "legal_guardian"] as const;
 export type GuardianRelationship = (typeof GUARDIAN_RELATIONSHIPS)[number];
 
 export function isGuardianRelationship(value: unknown): value is GuardianRelationship {
-  return typeof value === "string" && (GUARDIAN_RELATIONSHIPS as readonly string[]).includes(value);
+  return isOneOf(GUARDIAN_RELATIONSHIPS, value);
 }
 
 /**

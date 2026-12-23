@@ -467,6 +467,16 @@ describe("setShopFreeTerm", () => {
     expect((await getShopSubscription(db, shop.id))?.stripeCustomerId).toBe("cus_a");
   });
 
+  it("counts no subscription that ended as one Stripe still charges", async () => {
+    const { db, shop } = ctx;
+    await ensureShopBillingCustomer(db, shop.id, "cus_a");
+    await applyBillingEffect(db, changed({ status: "canceled" }));
+    expect((await getShopSubscription(db, shop.id))?.stripeSubscriptionId).toBe("sub_a");
+    expect(await setShopFreeTerm(db, { shopSlug: shop.slug, endsOn: "2027-04-01" })).toMatchObject({
+      hasLiveSubscription: false,
+    });
+  });
+
   it("refuses an unknown shop and an impossible date", async () => {
     const { db, shop } = ctx;
     expect(await setShopFreeTerm(db, { shopSlug: "no-such-shop", endsOn: "2027-01-01" })).toEqual({

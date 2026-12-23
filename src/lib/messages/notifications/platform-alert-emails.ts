@@ -196,6 +196,9 @@ function usesToday(system: SetupCurrentSystem, guide: string | undefined): strin
  * how to reach them. Every value the requester typed is escaped.
  */
 export function setupRequestAlertEmail(input: SetupRequestAlertEmailInput): NotificationEmail {
+  const phoneRow: Array<[string, string]> = input.contactPhone
+    ? [["Phone", input.contactPhone]]
+    : [];
   const lines: Array<[string, string]> = [
     ["Shop", input.shopName],
     ["Where", input.region],
@@ -208,7 +211,7 @@ export function setupRequestAlertEmail(input: SetupRequestAlertEmailInput): Noti
     ["Name", input.contactName],
     // Typed by whoever filled the form; nothing has proved they own it.
     ["Email (unverified)", input.contactEmail],
-    ...(input.contactPhone ? [["Phone", input.contactPhone] as [string, string]] : []),
+    ...phoneRow,
     ["Language", input.requestLocale],
     ["From", input.source],
   ];

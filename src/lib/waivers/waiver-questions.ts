@@ -1,3 +1,5 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { isValidCalendarDate } from "@/lib/time/calendar-date";
 
 /**
@@ -82,7 +84,7 @@ export function shopAnswerField(questionId: string): string {
 }
 
 export function isShopQuestionKind(value: unknown): value is ShopQuestionKind {
-  return typeof value === "string" && (SHOP_QUESTION_KINDS as readonly string[]).includes(value);
+  return isOneOf(SHOP_QUESTION_KINDS, value);
 }
 
 export function isShopQuestionId(value: unknown): value is string {
@@ -181,10 +183,10 @@ export function parseShopQuestions(
   const seen = new Set<string>();
   const questions: ShopQuestion[] = [];
   for (const [index, entry] of raw.entries()) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+    const item: unknown = entry;
+    if (!isRecord(item) || Array.isArray(item)) {
       return { ok: false, reason: "malformed", index };
     }
-    const item = entry as Record<string, unknown>;
     if (!isShopQuestionId(item.id)) return { ok: false, reason: "bad_id", index };
     if (seen.has(item.id)) return { ok: false, reason: "duplicate_id", index };
     seen.add(item.id);
@@ -193,17 +195,13 @@ export function parseShopQuestions(
     if (typeof item.required !== "boolean") return { ok: false, reason: "malformed", index };
     let options: string[] | undefined;
     if (item.kind === "choice") {
-      if (!Array.isArray(item.options)) return { ok: false, reason: "options_count", index };
-      if (
-        item.options.length < SHOP_CHOICE_OPTIONS_MIN ||
-        item.options.length > SHOP_CHOICE_OPTIONS_MAX
-      ) {
+      const offered = item.options;
+      if (!Array.isArray(offered)) return { ok: false, reason: "options_count", index };
+      if (offered.length < SHOP_CHOICE_OPTIONS_MIN || offered.length > SHOP_CHOICE_OPTIONS_MAX) {
         return { ok: false, reason: "options_count", index };
       }
-      if (!item.options.every((option) => typeof option === "string")) {
-        return { ok: false, reason: "malformed", index };
-      }
-      options = item.options as string[];
+      options = offered.filter((option) => typeof option === "string");
+      if (options.length !== offered.length) return { ok: false, reason: "malformed", index };
     }
     const problem = shopQuestionProblem({ kind: item.kind, prompt: item.prompt, options });
     if (problem) return { ok: false, reason: problem, index };
@@ -446,8 +444,8 @@ export function restoreDraftShopAnswers(
   questions: readonly ShopQuestion[],
   draft: unknown,
 ): DraftShopAnswers {
-  if (!draft || typeof draft !== "object" || Array.isArray(draft)) return {};
-  const saved = draft as Record<string, unknown>;
+  if (!isRecord(draft) || Array.isArray(draft)) return {};
+  const saved = draft;
   const restored: DraftShopAnswers = {};
   for (const question of questions) {
     if (!Object.hasOwn(saved, question.id)) continue;

@@ -1,6 +1,6 @@
 import { getTableColumns } from "drizzle-orm";
 import { waiverRecords } from "@/db/schema";
-import { WAIVER_SEALED_FIELDS, type WaiverSealedField } from "@/lib/waivers/waiver-integrity";
+import type { WaiverSealedField } from "@/lib/waivers/waiver-integrity";
 import type { WaiverStateFields } from "@/lib/waivers/waivers";
 
 /**
@@ -58,6 +58,51 @@ const allColumns = getTableColumns(waiverRecords);
  * the delivery columns or the shop's later acts on the row, none of which a
  * seal covers or a signature log shows.
  */
-export const WAIVER_SEALED_COLUMNS = Object.fromEntries(
-  WAIVER_SEALED_FIELDS.map((field) => [field, allColumns[field]]),
-) as { [Field in WaiverSealedField]: (typeof allColumns)[Field] };
+export const WAIVER_SEALED_COLUMNS = {
+  id: allColumns.id,
+  shopId: allColumns.shopId,
+  bookingId: allColumns.bookingId,
+  personId: allColumns.personId,
+  templateId: allColumns.templateId,
+  templateTitle: allColumns.templateTitle,
+  templateVersion: allColumns.templateVersion,
+  templateBody: allColumns.templateBody,
+  status: allColumns.status,
+  signedName: allColumns.signedName,
+  signatureMethod: allColumns.signatureMethod,
+  recordedByPersonId: allColumns.recordedByPersonId,
+  consentedAt: allColumns.consentedAt,
+  signedAt: allColumns.signedAt,
+  medicalAnswers: allColumns.medicalAnswers,
+  medicalReviewRequired: allColumns.medicalReviewRequired,
+  shopAnswers: allColumns.shopAnswers,
+  medicalAlert: allColumns.medicalAlert,
+  signedVia: allColumns.signedVia,
+  guardianName: allColumns.guardianName,
+  guardianRelationship: allColumns.guardianRelationship,
+  guardianEmail: allColumns.guardianEmail,
+  guardianSignatureMethod: allColumns.guardianSignatureMethod,
+  guardianConsentedAt: allColumns.guardianConsentedAt,
+  guardianSignedAt: allColumns.guardianSignedAt,
+  completedAt: allColumns.completedAt,
+  importedFromLabel: allColumns.importedFromLabel,
+  importSourceDocumentUrl: allColumns.importSourceDocumentUrl,
+  importSourceMedicalDocumentUrl: allColumns.importSourceMedicalDocumentUrl,
+  createdAt: allColumns.createdAt,
+  anonymizedAt: allColumns.anonymizedAt,
+  anonymizedByPersonId: allColumns.anonymizedByPersonId,
+  movedFromPersonId: allColumns.movedFromPersonId,
+  movedAt: allColumns.movedAt,
+  movedByPersonId: allColumns.movedByPersonId,
+  guardianEmailErasedAt: allColumns.guardianEmailErasedAt,
+  guardianEmailErasedByPersonId: allColumns.guardianEmailErasedByPersonId,
+  integrityHash: allColumns.integrityHash,
+  integrityVersion: allColumns.integrityVersion,
+  medicalClearedAt: allColumns.medicalClearedAt,
+  medicalClearedByPersonId: allColumns.medicalClearedByPersonId,
+  medicalClearanceDeclinedAt: allColumns.medicalClearanceDeclinedAt,
+  medicalClearanceDeclinedByPersonId: allColumns.medicalClearanceDeclinedByPersonId,
+  medicalClearanceEvaluatedOn: allColumns.medicalClearanceEvaluatedOn,
+  medicalClearancePhysicianName: allColumns.medicalClearancePhysicianName,
+  medicalClearanceDocumentFromDiver: allColumns.medicalClearanceDocumentFromDiver,
+} satisfies Record<WaiverSealedField, unknown>;

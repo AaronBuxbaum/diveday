@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useMessages } from "next-intl";
 import { type ComponentProps, useRef, useState, useTransition } from "react";
 import { callAction } from "@/components/call-action";
 import { buttonClass } from "@/components/ui/button";
 import { byPlace } from "@/components/ui/by-place";
 import { ChoiceFieldset, controlClass, Field, FormStatus } from "@/components/ui/form";
 import { Table, TBody, Td, THead, Th, Tr } from "@/components/ui/table";
-import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
+import type { StaffMessageKey, StaffMessages, StaffTranslator } from "@/i18n/staff-messages";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { mustExist } from "@/lib/platform/must-exist";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { MAX_IMPORT_BYTES, parseCsv } from "@/lib/records/import";
 import { importCorrectionCsv, mapImportColumns } from "@/lib/records/import-column-mapping";
 import { normalizeImportKey } from "@/lib/records/import-key";
@@ -48,10 +50,16 @@ const COUNT_KEYS: Record<string, StaffMessageKey> = {
   creaturesSkipped: "gear.import.existing.creaturesSkipped",
 };
 
-function issueText(t: StaffTranslator, issue: string) {
-  const key = `gear.import.existing.issues.${issue}` as StaffMessageKey;
-  return t.has(key) && typeof t.raw(key) === "string"
-    ? t(key)
+type IssueCode = keyof StaffMessages["gear"]["import"]["existing"]["issues"];
+
+function isIssueCode(messages: unknown, issue: string): issue is IssueCode {
+  const issues = ["gear", "import", "existing", "issues"].reduce(fieldOf, messages);
+  return typeof fieldOf(issues, issue) === "string";
+}
+
+function issueText(t: StaffTranslator, messages: unknown, issue: string) {
+  return isIssueCode(messages, issue)
+    ? t(`gear.import.existing.issues.${issue}`)
     : t("gear.import.existing.unknownIssue");
 }
 
@@ -262,6 +270,7 @@ function PickedFileReview({
   onChange: (update: Partial<Picked>) => void;
   t: StaffTranslator;
 }) {
+  const messages = useMessages();
   return (
     <section className="min-w-0 space-y-4">
       <h3 className="break-words font-medium">{file.file.name}</h3>
@@ -354,7 +363,7 @@ function PickedFileReview({
                       : t("gear.import.existing.stale")}
                     {outcome?.issues.length ? (
                       <p className="break-words text-xs text-muted">
-                        {outcome.issues.map((issue) => issueText(t, issue)).join(" ")}
+                        {outcome.issues.map((issue) => issueText(t, messages, issue)).join(" ")}
                       </p>
                     ) : null}
                   </Td>

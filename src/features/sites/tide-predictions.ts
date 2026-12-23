@@ -1,5 +1,6 @@
 import { runtimeMode } from "@/lib/platform/runtime-mode";
 import { AsyncTtlCache } from "@/lib/platform/ttl-lru";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import type { TidePrediction } from "@/lib/sites/tides";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { calendarDateToUtcMidnight, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -51,19 +52,14 @@ function cacheFor(fetcher: Fetcher) {
   return created;
 }
 
-type PredictionsResponse = {
-  predictions?: unknown;
-  error?: unknown;
-};
-
 /**
  * NOAA writes `"1999-07-21 06:45"` with no zone marker; the request asked for
  * GMT, so that is what it is. A row that does not parse is dropped rather than
  * failing the day — one bad turn is not a reason to say nothing about the rest.
  */
 function parsePrediction(row: unknown): TidePrediction | null {
-  if (!row || typeof row !== "object") return null;
-  const { t, type } = row as { t?: unknown; type?: unknown };
+  if (!isRecord(row)) return null;
+  const { t, type } = row;
   if (typeof t !== "string" || (type !== "H" && type !== "L")) return null;
   // Shape first: V8's legacy parser reads "garbage:00Z" as the year 2000 rather
   // than refusing it, so a malformed row would otherwise become a real turn.
@@ -77,8 +73,7 @@ function parsePrediction(row: unknown): TidePrediction | null {
 }
 
 export function parseTidePredictions(payload: unknown): TidePrediction[] | null {
-  if (!payload || typeof payload !== "object") return null;
-  const { predictions } = payload as PredictionsResponse;
+  const predictions = fieldOf(payload, "predictions");
   if (!Array.isArray(predictions)) return null;
   const parsed = predictions
     .map(parsePrediction)

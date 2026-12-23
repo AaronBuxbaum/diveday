@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment } from "react";
+import { Fragment } from "react";
 import { byPlace } from "@/components/ui/by-place";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 
@@ -18,12 +18,10 @@ export function WalkTyped({ text, delay }: { text: string; delay: number }) {
     <span
       data-walk-type=""
       className="inline-block align-bottom"
-      style={
-        {
-          "--type-delay": `${delay}ms`,
-          "--type-ms": `${WALK_TYPE_CHAR_MS}ms`,
-        } as CSSProperties
-      }
+      style={{
+        "--type-delay": `${delay}ms`,
+        "--type-ms": `${WALK_TYPE_CHAR_MS}ms`,
+      }}
     >
       {words.map(([word, space]) => {
         const start = place;
@@ -33,7 +31,7 @@ export function WalkTyped({ text, delay }: { text: string; delay: number }) {
           <Fragment key={start}>
             <span className="whitespace-nowrap">
               {byPlace([...word], (char, i) => (
-                <span data-walk-char="" style={{ "--i": start + i } as CSSProperties}>
+                <span data-walk-char="" style={{ "--i": start + i }}>
                   {char}
                 </span>
               ))}
@@ -73,13 +71,7 @@ export function WalkField({
  * (`data-walk-cursor`, `globals.css`); the control's own change is timed by the caller to the same `at`.
  */
 export function WalkCursor({ at }: { at: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      data-walk-cursor=""
-      style={{ "--cursor-at": `${at}ms` } as CSSProperties}
-    ></span>
-  );
+  return <span aria-hidden="true" data-walk-cursor="" style={{ "--cursor-at": `${at}ms` }}></span>;
 }
 
 /**
@@ -97,7 +89,7 @@ export function WalkSelect({
   value: string;
   at: number;
 }) {
-  const delay = { "--late-delay": `${at}ms` } as CSSProperties;
+  const delay = { "--late-delay": `${at}ms` };
   return (
     <div>
       <p className="text-xs font-medium text-muted">{label}</p>
@@ -134,7 +126,7 @@ export function WalkSwap({
   from: React.ReactNode;
   to: React.ReactNode;
 }) {
-  const delay = { "--late-delay": `${at}ms` } as CSSProperties;
+  const delay = { "--late-delay": `${at}ms` };
   // Each screen fills the cell the taller one sets, so a short screen after a
   // tall one sits on its own ground, not above blank frame.
   return (
@@ -166,14 +158,10 @@ export function WalkSwap({
 export function WalkScroll({ ms, children }: { ms: number; children: React.ReactNode }) {
   return (
     <div data-walk-window="">
-      <div data-walk-scroll="" style={{ "--scroll-ms": `${ms}ms` } as CSSProperties}>
+      <div data-walk-scroll="" style={{ "--scroll-ms": `${ms}ms` }}>
         {children}
       </div>
-      <span
-        aria-hidden="true"
-        data-walk-swipe=""
-        style={{ "--scroll-ms": `${ms}ms` } as CSSProperties}
-      />
+      <span aria-hidden="true" data-walk-swipe="" style={{ "--scroll-ms": `${ms}ms` }} />
     </div>
   );
 }

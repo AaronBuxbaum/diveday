@@ -4,17 +4,16 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { useAfterIdle } from "@/components/use-after-idle";
 import { redactCapabilityUrl } from "@/lib/platform/capability-urls";
+import { isRecord } from "@/lib/platform/unknown-value";
 import { WebVitals } from "./web-vitals-client";
-
-type MutationSettledDetail = { action: string; durationMs: number };
 
 /** The single browser-to-vitals seam for client mutation timing. */
 function MutationDurations() {
   useEffect(() => {
     const onSettled = (event: Event) => {
-      const detail = (event as CustomEvent<MutationSettledDetail>).detail;
+      const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
       if (
-        !detail ||
+        !isRecord(detail) ||
         typeof detail.action !== "string" ||
         !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(detail.action) ||
         typeof detail.durationMs !== "number" ||

@@ -86,7 +86,7 @@ export async function turnBookingAway(
     if (!seat) return { ok: false, reason: "not_found" };
     const personName = seatName(seat.fullName, seat);
 
-    const readiness = await getBookingReadiness(tx as DbExecutor, input.shopId, seat.id);
+    const readiness = await getBookingReadiness(tx, input.shopId, seat.id);
     const gate = turnAwayGate({
       bookingStatus: seat.status,
       checkedIn: isCheckedIn(

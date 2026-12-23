@@ -129,7 +129,11 @@ export function SendHold<Outcome>({
     event.preventDefault();
     if (ticket) return;
     const form = event.currentTarget;
-    const submitter = event.nativeEvent.submitter as HTMLButtonElement | null;
+    const native = event.nativeEvent;
+    const submitter =
+      native instanceof SubmitEvent && native.submitter instanceof HTMLElement
+        ? native.submitter
+        : null;
     const formData = new FormData(form, submitter ?? undefined);
     let next: HeldTicket;
     try {

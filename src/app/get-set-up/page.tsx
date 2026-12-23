@@ -4,6 +4,7 @@ import { EntryShell } from "@/components/account/EntryShell";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { type DiverMessageKey, diverTranslator } from "@/i18n/messages";
 import { requestLocale } from "@/i18n/request";
+import { recordFrom } from "@/lib/platform/typed-record";
 import { MIGRATION_GUIDES } from "@/lib/public-site/migration-guides";
 import { eventSource } from "@/lib/reports/funnel";
 import {
@@ -47,9 +48,7 @@ export default async function GetSetUpPage({
     region: t("marketing.setUp.region"),
     currentSystem: t("marketing.setUp.currentSystem"),
     notSpecified: t("marketing.setUp.notSpecified"),
-    current: Object.fromEntries(
-      SETUP_CURRENT_SYSTEMS.map((system) => [system, t(SETUP_CURRENT_SYSTEM_KEYS[system])]),
-    ) as SetupRequestFormWords["current"],
+    current: recordFrom(SETUP_CURRENT_SYSTEMS, (system) => t(SETUP_CURRENT_SYSTEM_KEYS[system])),
     whichSystem: t("marketing.setUp.whichSystem"),
     anotherSystem: t("marketing.setUp.anotherSystem"),
     contactName: t("marketing.setUp.contactName"),

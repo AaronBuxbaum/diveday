@@ -214,11 +214,9 @@ export function declaredCardLookup(
  */
 function splitFullName(fullName: string): { firstName: string; lastName: string } | null {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return null;
-  return {
-    firstName: words[0] as string,
-    lastName: words.length > 1 ? (words.at(-1) as string) : "",
-  };
+  const [firstName, ...rest] = words;
+  if (firstName === undefined) return null;
+  return { firstName, lastName: rest.at(-1) ?? "" };
 }
 
 /**
@@ -232,8 +230,9 @@ export function alternateNameSplit(
   fullName: string,
 ): { firstName: string; lastName: string } | null {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
-  if (words.length < 3) return null;
-  return { firstName: words[0] as string, lastName: words.slice(1).join(" ") };
+  const [firstName, ...rest] = words;
+  if (firstName === undefined || rest.length < 2) return null;
+  return { firstName, lastName: rest.join(" ") };
 }
 
 /** Longest a name box typed by the staffer may be, as the extension's own check. */

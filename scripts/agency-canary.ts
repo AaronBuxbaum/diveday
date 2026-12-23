@@ -71,30 +71,29 @@ export function judgeCanary(input: {
 }
 
 type ExtensionWorker = typeof globalThis & {
-  AGENCIES: Record<string, unknown>;
-  check: (query: unknown, pages: unknown) => Promise<CanaryReply>;
-  run: (tabId: number, func: { name: string }, args?: unknown[]) => Promise<unknown>;
-  shapeOf: (tabId: number, spec: unknown, query: unknown) => Promise<PageForm | null>;
+  DiveDayCertCheck?: { AGENCIES: Record<string, unknown> };
+  check?: (query: unknown, pages: unknown) => Promise<CanaryReply>;
+  run?: (tabId: number, func: { name: string }, args?: unknown[]) => Promise<unknown>;
+  shapeOf?: (tabId: number, spec: unknown, query: unknown) => Promise<PageForm | null>;
 };
 
 async function checkOnce(worker: Worker, agency: CanaryAgency) {
   return worker.evaluate(
     async ({ agency, diver }) => {
-      const extension = globalThis as unknown as ExtensionWorker;
-      const pages = (
-        globalThis as unknown as { DiveDayCertCheck: { AGENCIES: Record<string, unknown> } }
-      ).DiveDayCertCheck.AGENCIES;
+      const extension: ExtensionWorker = globalThis;
+      const { check, run: original, shapeOf, DiveDayCertCheck } = extension;
+      if (!check || !original || !shapeOf || !DiveDayCertCheck)
+        throw new Error("the extension's worker did not load");
+      const pages = DiveDayCertCheck.AGENCIES;
       const query = { agency, ...diver };
-      const original = extension.run;
-      let shape: PageForm | null = null;
+      const seen: { shape: PageForm | null } = { shape: null };
       extension.run = async (tabId, func, args) => {
-        if (func.name === "fillAgencyForm")
-          shape = await extension.shapeOf(tabId, pages[agency], query);
+        if (func.name === "fillAgencyForm") seen.shape = await shapeOf(tabId, pages[agency], query);
         return original(tabId, func, args);
       };
       try {
-        const reply = await extension.check(query, pages);
-        return { reply, shape: shape as PageForm | null };
+        const reply = await check(query, pages);
+        return { reply, shape: seen.shape };
       } finally {
         extension.run = original;
       }
@@ -116,6 +115,7 @@ async function main() {
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   const forms: Partial<Record<CanaryAgency, PageForm>> = {};
+  const onRecord: Partial<Record<CanaryAgency, PageForm>> = recorded;
   let failed = false;
   try {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
@@ -124,7 +124,7 @@ async function main() {
       const { reply, shape } = await checkOnce(worker, agency);
       const form = shape && formOf(shape);
       if (form) forms[agency] = form;
-      const expected = (recorded as Partial<Record<CanaryAgency, PageForm>>)[agency] ?? null;
+      const expected = onRecord[agency] ?? null;
       const problems = judgeCanary({ agency, reply, form, expected, today });
       const answer = asksIfHuman(reply)
         ? "same form; its answer asked whether we are a person, so it was not read"

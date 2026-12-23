@@ -11,6 +11,7 @@ import { controlClass, DateField, Field, FieldGrid, textareaClassFor } from "@/c
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import { MAX_SCHEDULE_DAY_ITEMS, MAX_SCHEDULE_DAYS } from "@/lib/training/course-limits";
 import type { CourseScheduleDay } from "@/lib/training/courses";
+import { isScheduleDay } from "./draft-guards";
 import { draftFieldValue } from "./UnsavedChangesGuard";
 
 /**
@@ -44,8 +45,8 @@ export function DayByDayEditor({
     const draft = draftFieldValue(storageKey, "scheduleDaysJson");
     if (!draft || draft === JSON.stringify(initialDays)) return;
     try {
-      const saved = JSON.parse(draft) as CourseScheduleDay[];
-      if (!Array.isArray(saved)) return;
+      const saved: unknown = JSON.parse(draft);
+      if (!Array.isArray(saved) || !saved.every(isScheduleDay)) return;
       setDays(saved);
     } catch {
       return;

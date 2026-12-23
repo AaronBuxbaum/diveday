@@ -535,7 +535,7 @@ export async function bookkeeperNoticeRecipients(
   return [{ personId: null, fullName: null, email: shop.email, locale: null }];
 }
 
-/** Never throws: the act it reports already happened. Returns how many went. */
+/** Never throws: the act it reports already happened. */
 export async function tellOwnersAboutBookkeeper(
   db: AppDb,
   input: {
@@ -547,9 +547,9 @@ export async function tellOwnersAboutBookkeeper(
     origin?: string | null;
     provider?: NotificationProvider;
   },
-): Promise<number> {
+): Promise<void> {
   const origin = input.origin === undefined ? publicAppUrl() : input.origin;
-  if (!origin) return 0;
+  if (!origin) return;
   try {
     const [shop] = await db
       .select({
@@ -561,14 +561,13 @@ export async function tellOwnersAboutBookkeeper(
       .from(shops)
       .where(eq(shops.id, input.shopId))
       .limit(1);
-    if (!shop || shop.isDemo) return 0;
+    if (!shop || shop.isDemo) return;
     const recipients = await bookkeeperNoticeRecipients(db, {
       shopId: input.shopId,
       actorPersonId: input.actorPersonId ?? null,
     });
-    let sent = 0;
     for (const recipient of recipients) {
-      const notice = await sendNotification(
+      await sendNotification(
         db,
         {
           kind: "bookkeeper_notice",
@@ -584,15 +583,12 @@ export async function tellOwnersAboutBookkeeper(
         },
         input.provider,
       );
-      if (notice.status === "sent") sent += 1;
     }
-    return sent;
   } catch (error) {
     log("bookkeeper.owner_notice_failed", "error", {
       shopId: input.shopId,
       event: input.what.event,
       error: error instanceof Error ? error.name : "unknown",
     });
-    return 0;
   }
 }

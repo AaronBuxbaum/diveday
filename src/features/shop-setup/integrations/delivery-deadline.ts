@@ -64,9 +64,9 @@ export function untilAborted<T>(operation: () => PromiseLike<T>, signal: AbortSi
   });
 }
 
-export function responseJsonWithinDeadline<T>(
+export function responseJsonWithinDeadline(
   response: Pick<Response, "json">,
   signal: AbortSignal,
-): Promise<T> {
-  return untilAborted(() => response.json() as Promise<T>, signal);
+): Promise<unknown> {
+  return untilAborted<unknown>(() => response.json(), signal);
 }

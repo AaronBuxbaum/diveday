@@ -8,14 +8,14 @@ import {
   ITEM_TITLE_CLASS,
   SECTION_TITLE_CLASS,
 } from "@/components/ui/typography";
-import type { DiverTranslator } from "@/i18n/messages";
+import type { DiverMessageKeyUnder, DiverTranslator } from "@/i18n/messages";
 import { switchingHref } from "@/lib/reports/funnel";
 
 const TOOLS = ["calendar", "waiver", "clipboard"] as const;
 const TOOL_CHIPS = {
-  calendar: ["c0", "c1", "c2"],
-  waiver: ["c0", "c1"],
-  clipboard: ["c0", "c1"],
+  calendar: ["tools.calendar.has.c0", "tools.calendar.has.c1", "tools.calendar.has.c2"],
+  waiver: ["tools.waiver.has.c0", "tools.waiver.has.c1"],
+  clipboard: ["tools.clipboard.has.c0", "tools.clipboard.has.c1"],
 } as const;
 const WHERE_ROWS = ["seat", "release", "card", "sizes", "count"] as const;
 
@@ -26,7 +26,8 @@ const CHIP_PLAIN = `${CHIP} border border-border text-muted`;
 
 /** **One list instead of three tools** (marketing concept 04). */
 export function OneListBand({ t }: { t: DiverTranslator }) {
-  const k = (key: string) => `marketing.product.oneList.${key}` as never;
+  const k = <Key extends DiverMessageKeyUnder<"marketing.product.oneList">>(key: Key) =>
+    `marketing.product.oneList.${key}` as const;
   return (
     <section aria-labelledby="one-list-title" className="border-y border-border bg-surface">
       <div className="mx-auto max-w-6xl px-6 py-14 lg:py-20">
@@ -56,7 +57,7 @@ export function OneListBand({ t }: { t: DiverTranslator }) {
                   <p className="mt-2 flex flex-wrap gap-1.5">
                     {TOOL_CHIPS[tool].map((c) => (
                       <span key={c} className={CHIP_PLAIN}>
-                        {t(k(`tools.${tool}.has.${c}`))}
+                        {t(k(c))}
                       </span>
                     ))}
                   </p>

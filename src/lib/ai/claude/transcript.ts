@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { fieldOf, isRecord } from "@/lib/platform/unknown-value";
 import type { ClaudeMessage } from "./provider";
 
 /**
@@ -57,11 +58,9 @@ function mediaTypeOf(source: { media_type?: unknown }): string {
   return typeof value === "string" && MEDIA_TYPE.test(value) ? value : "unknown";
 }
 
-type SourceShape = { type?: unknown; media_type?: unknown; data?: unknown };
-
 /** `image/jpeg, 812 KB`, or how the bytes were given when they were not inline. */
-function describeSource(source: SourceShape | undefined, fallbackType: string): string {
-  if (!source || typeof source !== "object") return fallbackType;
+function describeSource(source: unknown, fallbackType: string): string {
+  if (!isRecord(source)) return fallbackType;
   if (source.type === "base64" || source.type === "text") {
     const data = typeof source.data === "string" ? source.data : "";
     const bytes = source.type === "base64" ? base64Bytes(data) : data.length;
@@ -80,9 +79,9 @@ function renderBlock(block: Anthropic.ContentBlockParam): string {
     case "text":
       return block.text;
     case "image":
-      return `[image: ${describeSource(block.source as SourceShape, "image")}, not kept]`;
+      return `[image: ${describeSource(block.source, "image")}, not kept]`;
     case "document":
-      return `[document: ${describeSource(block.source as SourceShape, "document")}, not kept]`;
+      return `[document: ${describeSource(block.source, "document")}, not kept]`;
     default:
       return `[${typeof block.type === "string" ? block.type.slice(0, 64) : "unknown"} block, not kept]`;
   }
@@ -109,7 +108,7 @@ export function fetchedUrls(messages: readonly ClaudeMessage[]): string | null {
   for (const message of messages) {
     for (const block of message.content) {
       if (block.type !== "server_tool_use" || block.name !== "web_fetch") continue;
-      const url = (block.input as { url?: unknown } | null)?.url;
+      const url = fieldOf(block.input, "url");
       if (typeof url !== "string" || url.length === 0 || url.length > MAX_URL_LENGTH) continue;
       if (/\s/.test(url) || urls.includes(url)) continue;
       urls.push(url);
@@ -121,7 +120,7 @@ export function fetchedUrls(messages: readonly ClaudeMessage[]): string | null {
 
 /** The Anthropic request id a response carries, when it is a plausible one. */
 export function requestIdOf(message: ClaudeMessage): string | null {
-  return plausibleRequestId((message as { _request_id?: unknown })._request_id);
+  return plausibleRequestId(fieldOf(message, "_request_id"));
 }
 
 /** `req_…`-shaped and short, or null: never a string a provider could fill with words. */

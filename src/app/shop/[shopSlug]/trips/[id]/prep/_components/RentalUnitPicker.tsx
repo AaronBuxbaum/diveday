@@ -5,6 +5,7 @@ import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { useStaffTranslations } from "@/i18n/use-staff-translations";
+import { keysOf } from "@/lib/platform/typed-record";
 import type { AssignGearUnitResult } from "../actions";
 
 /** One unit a diver could take, already filtered to what is free for the window. */
@@ -89,9 +90,8 @@ export function RentalUnitPicker({
         setConfirming(next);
         return;
       }
-      const key = Object.hasOwn(REFUSAL_KEYS, result.reason)
-        ? REFUSAL_KEYS[result.reason as keyof typeof REFUSAL_KEYS]
-        : "gear.prep.notice.assignFailed";
+      const known = keysOf(REFUSAL_KEYS).find((candidate) => candidate === result.reason);
+      const key = known ? REFUSAL_KEYS[known] : "gear.prep.notice.assignFailed";
       setRefusal(t(key, { kindLabel }));
     });
   }

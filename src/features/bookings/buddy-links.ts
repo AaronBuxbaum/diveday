@@ -15,8 +15,8 @@ export const BUDDY_COOKIE_PATH = "/s/";
 const BUDDY_REFERRAL_ID = /^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{16}$/;
 
 /** Says nothing about whether it verifies. */
-export function isBuddyReferralIdShape(candidate: string | null | undefined): boolean {
-  return Boolean(candidate) && BUDDY_REFERRAL_ID.test(candidate as string);
+export function isBuddyReferralIdShape(candidate: string | null | undefined): candidate is string {
+  return typeof candidate === "string" && BUDDY_REFERRAL_ID.test(candidate);
 }
 
 /** Shop then id, as `referrals.ts` encodes: one cookie covers `/s/`, so shop B must not get shop A's referral. Checked server-side. */
@@ -41,5 +41,5 @@ export function buddyReferralFromSearchParams(params: URLSearchParams): string |
   const values = params.getAll(BUDDY_PARAM);
   if (values.length !== 1) return null;
   const candidate = values[0];
-  return isBuddyReferralIdShape(candidate) ? (candidate as string) : null;
+  return isBuddyReferralIdShape(candidate) ? candidate : null;
 }

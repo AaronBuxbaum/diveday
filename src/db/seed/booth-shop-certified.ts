@@ -136,11 +136,10 @@ export async function seedShopCertified(
     }
   }
   if (back === 0) return;
-  const days = [
-    { startsAt: at(-back, 8, 0), endsAt: at(-back, 16, 0) },
-    { startsAt: at(-back + 1, 8, 0), endsAt: at(-back + 1, 16, 0) },
-  ];
-  const window = { startsAt: days[0]?.startsAt as Date, endsAt: days[1]?.endsAt as Date };
+  const saturday = { startsAt: at(-back, 8, 0), endsAt: at(-back, 16, 0) };
+  const sunday = { startsAt: at(-back + 1, 8, 0), endsAt: at(-back + 1, 16, 0) };
+  const days = [saturday, sunday];
+  const window = { startsAt: saturday.startsAt, endsAt: sunday.endsAt };
   const siteIds = new Map(
     (
       await db

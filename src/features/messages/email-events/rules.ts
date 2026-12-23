@@ -7,6 +7,8 @@ import {
   SES_SHOP_TAG,
   timestampFrom,
 } from "@/lib/messages/notifications/index";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { keysOf } from "@/lib/platform/typed-record";
 
 /**
  * Turns a verified SES event (the JSON carried inside an SNS `Notification`
@@ -153,16 +155,13 @@ function sesEventDetail(data: z.infer<typeof sesEventDataSchema>): string | null
 
 export function sesEmailEventFromData(data: SesEventData | null, now: Date): SesEmailEvent {
   if (!data) return { kind: "ignored" };
-  const status =
-    PROVIDER_STATUS_BY_SES_EVENT_TYPE[
-      data.eventType as keyof typeof PROVIDER_STATUS_BY_SES_EVENT_TYPE
-    ];
-  if (!status) return { kind: "ignored" };
+  const { eventType } = data;
+  if (!isOneOf(keysOf(PROVIDER_STATUS_BY_SES_EVENT_TYPE), eventType)) return { kind: "ignored" };
 
   return {
     kind: "delivery",
     providerMessageId: data.mail.messageId,
-    status,
+    status: PROVIDER_STATUS_BY_SES_EVENT_TYPE[eventType],
     detail: sesEventDetail(data),
     recipient: recipientOf(data),
     shopId: shopIdOf(data),

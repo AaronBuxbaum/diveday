@@ -73,7 +73,7 @@ export function bookingRefusalCode(reason: string): ErrorCode {
     divers_full: "divers-full",
     participant_type_unavailable: "type-unavailable",
   };
-  return Object.hasOwn(codes, reason) ? (codes[reason] as ErrorCode) : "unavailable";
+  return (Object.hasOwn(codes, reason) ? codes[reason] : undefined) ?? "unavailable";
 }
 
 /** A wait-list joiner's identity fields; the dive declaration is read apart. */

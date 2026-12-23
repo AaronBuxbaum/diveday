@@ -2,7 +2,11 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { rearmFailedFlySafeCorrection } from "@/db/safety/fly-safe-queued";
 import { notificationSendQueue } from "@/db/schema";
-import type { NotificationProvider, NotificationSender } from "@/lib/messages/notifications";
+import type {
+  Notification,
+  NotificationProvider,
+  NotificationSender,
+} from "@/lib/messages/notifications";
 import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { recordIndependentWaiverDelivery } from "./delivery";
@@ -17,7 +21,6 @@ import {
   type NotificationRetrySummary,
   rearmLostFlySafePayload,
   requeueExpiredNotificationClaims,
-  reviveQueuedNotification,
   switchedOffSinceQueued,
   terminalizeStaleRetry,
 } from "./drain-checks";
@@ -212,13 +215,12 @@ async function drainRetry(
   // would be due on every invocation rather than once a day, and two
   // overlapping cron runs could burn two of the fourteen passes the bound
   // above counts in wall-clock days.
-  const opened = openQueuedPayload(candidate.payloadSealed, key);
-  if (!opened) {
+  const notification = openQueuedPayload(candidate.payloadSealed, key);
+  if (!notification) {
     await parkUnreadableQueuedPayload(db, claimed);
     return "failed";
   }
 
-  const notification = reviveQueuedNotification(opened);
   const payloadBookingId = queuedSeatId(notification);
   if (
     (payloadBookingId &&
@@ -347,13 +349,12 @@ async function drainRetry(
   return settleDelivery(db, claimed, notification, delivery);
 }
 
-type RetriedNotification = ReturnType<typeof reviveQueuedNotification>;
 type RetryDelivery = Parameters<typeof settleIndependentWaiverRetry>[3];
 
 async function settleDelivery(
   db: AppDb,
   claimed: ClaimedRetry,
-  notification: RetriedNotification,
+  notification: Notification,
   delivery: RetryDelivery,
 ): Promise<RetryOutcome> {
   if (delivery.status === "sent") {
@@ -428,7 +429,7 @@ async function settleDelivery(
 
 function logDeliveryAbandoned(
   claimed: ClaimedRetry,
-  notification: RetriedNotification,
+  notification: Notification,
   delivery: RetryDelivery,
 ) {
   const failure = delivery.status === "failed" ? delivery : null;

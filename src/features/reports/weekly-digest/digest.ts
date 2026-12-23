@@ -51,6 +51,7 @@ import {
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
 import { shopPath } from "@/lib/platform/staff-notices";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import {
   type DigestWeeks,
   digestWeeks,
@@ -256,16 +257,13 @@ async function readEmergencyReads(
   return {
     total: readers.reduce((sum, entry) => sum + entry.count, 0),
     byReader: readers.map((entry) => ({ reader: digestName(entry.reader), count: entry.count })),
-    listed: rows.map((row) => {
-      const params = (row.params ?? {}) as { actor?: unknown; diver?: unknown };
-      return {
-        diver: digestName(params.diver),
-        reader: digestName(params.actor),
-        departureTitle: digestName(row.departureTitle),
-        departureStartsAt: row.departureStartsAt,
-        at: row.at,
-      };
-    }),
+    listed: rows.map((row) => ({
+      diver: digestName(fieldOf(row.params, "diver")),
+      reader: digestName(fieldOf(row.params, "actor")),
+      departureTitle: digestName(row.departureTitle),
+      departureStartsAt: row.departureStartsAt,
+      at: row.at,
+    })),
   };
 }
 

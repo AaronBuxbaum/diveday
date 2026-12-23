@@ -8,8 +8,7 @@ export function messageFallback(messages: unknown, key: string): string {
   const value = key
     .split(".")
     .reduce<unknown>(
-      (node, part) =>
-        node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined,
+      (node, part) => (node && typeof node === "object" ? Reflect.get(node, part) : undefined),
       messages,
     );
 

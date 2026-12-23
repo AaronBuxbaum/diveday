@@ -6,6 +6,7 @@ import { notify, publicAppUrl } from "@/lib/messages/notifications";
 import { trackEvent } from "@/lib/platform/analytics";
 import { readEnv } from "@/lib/platform/env";
 import { inlinedEnvironment } from "@/lib/platform/inlined-env";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { log } from "@/lib/platform/log";
 import { ONBOARDING_EMAIL } from "@/lib/platform/platform-mail";
 import { eventSource } from "@/lib/reports/funnel";
@@ -87,7 +88,5 @@ function errorCodeOf(error: unknown): string {
 }
 
 function currentSystemOf(value: string): SetupCurrentSystem | undefined {
-  return (SETUP_CURRENT_SYSTEMS as readonly string[]).includes(value)
-    ? (value as SetupCurrentSystem)
-    : undefined;
+  return isOneOf(SETUP_CURRENT_SYSTEMS, value) ? value : undefined;
 }

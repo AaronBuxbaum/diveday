@@ -12,8 +12,10 @@ import {
   notificationIdempotencyKey,
   notificationIsQueueable,
   notificationProviderFromEnvironment,
+  notificationSchema,
   notificationSubjectEmail,
   notificationSubjectPhone,
+  reviveDates,
 } from "@/lib/messages/notifications";
 import { errorClassToken } from "@/lib/platform/error-token";
 import { log } from "@/lib/platform/log";
@@ -102,14 +104,15 @@ export function logSendAbandoned(context: {
 }
 
 /**
- * Open a sealed payload, or null for no key, wrong key or tamper (AES-GCM). The caller parks the row
+ * Open a sealed payload, or null for a wrong key, tamper (AES-GCM) or no known message. The caller parks the row
  * (`sealed_payload_unreadable`) for re-offer rather than losing the notification.
  */
 export function openQueuedPayload(sealed: string, key: SecretKey): Notification | null {
   const plaintext = openSecret(sealed, key);
   if (plaintext === null) return null;
   try {
-    return JSON.parse(plaintext) as Notification;
+    const payload = reviveDates(notificationSchema, JSON.parse(plaintext));
+    return notificationSchema.safeParse(payload).data ?? null;
   } catch {
     return null;
   }

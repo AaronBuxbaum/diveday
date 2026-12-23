@@ -19,6 +19,7 @@ import { MENU_PANEL } from "@/components/ui/menu";
 import { SEGMENT_CORNER } from "@/components/ui/segmented";
 import { useExitAnimation } from "@/components/useExitAnimation";
 import { useMenuDismissal } from "@/components/useMenuDismissal";
+import { isOneOf } from "@/lib/platform/is-one-of";
 import { motionMs } from "@/lib/platform/motion";
 import {
   currentStaffSection,
@@ -224,12 +225,8 @@ export function ShopTabBar({ root, gates, items, blocked, copy }: NavProps) {
   const scrollCueRef = useRef<HTMLSpanElement>(null);
   const [scrollCue, setScrollCue] = useState<"none" | "left" | "right" | "both">("none");
   const current = currentStaffSection(pathname, root, gates);
-  const tabs = items.filter((item) =>
-    (STAFF_PHONE_TABS as readonly StaffSection[]).includes(item.section),
-  );
-  const rest = items.filter(
-    (item) => !(STAFF_PHONE_TABS as readonly StaffSection[]).includes(item.section),
-  );
+  const tabs = items.filter((item) => isOneOf(STAFF_PHONE_TABS, item.section));
+  const rest = items.filter((item) => !isOneOf(STAFF_PHONE_TABS, item.section));
   const moreActive = rest.some((item) => item.section === current);
   // biome-ignore lint/correctness/useExhaustiveDependencies: hydration replaces the keyed rail.
   useLayoutEffect(() => {

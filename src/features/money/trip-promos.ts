@@ -296,8 +296,9 @@ export async function lastMinuteDealOutcomes(
         .groupBy(checkoutsOfEitherPurpose.dealId),
   ]);
   const outcomes = new Map<string, DealOutcome>();
-  for (const row of seatRows) {
-    if (row.dealId) outcomes.set(row.dealId, { seats: row.seats, seatsCents: 0 });
+  for (const { dealId, seats } of seatRows) {
+    if (!dealId) continue; // mutation-ok: the query asks for named deals only
+    outcomes.set(dealId, { seats, seatsCents: 0 });
   }
   for (const row of moneyRows) {
     if (!row.dealId) continue;

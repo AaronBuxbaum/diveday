@@ -182,6 +182,15 @@ describe("pricingByPlan", () => {
     ]);
   });
 
+  it("answers zeros for a plan nobody is on", async () => {
+    const none = { setupRequests: 0, shops: 0, cardsAdded: 0, firstPaid: 0, activeNow: 0 };
+    const empty = { ...none, canceled: 0, revenue: [], volume: [] };
+    expect(await pricingByPlan(await unseededTestDb())).toEqual([
+      { plan: "flat_monthly", ...empty },
+      { plan: "percent_of_volume", ...empty },
+    ]);
+  });
+
   it("counts a shop that has paid one cent as paying", async () => {
     const db = await unseededTestDb();
     await shopOn(db, {
