@@ -23,10 +23,13 @@ import {
   sendableOfflineRollCallEvents,
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import {
   beginOfflineTenantVerificationRound,
   loadOfflineManifest,
+  NOTE_DISPOSITIONS,
   OfflineManifestError,
   type OfflineSyncResponse,
   type OfflineSyncResult,
@@ -239,6 +242,42 @@ export async function appendOfflineArrival(
  */
 export const SYNC_TIMEOUT_MS = 10_000;
 
+const SETTLED_STATUSES = ["applied", "duplicate", "rejected"] as const;
+
+function syncResponse(body: unknown): OfflineSyncResponse | null {
+  const results = fieldOf(body, "results");
+  if (!Array.isArray(results)) return null;
+  return {
+    results: results.flatMap(syncResult),
+    refreshedManifests: fieldOf(body, "refreshedManifests"),
+    snapshotRevisions: fieldOf(body, "snapshotRevisions"),
+  };
+}
+
+function syncResult(result: unknown): OfflineSyncResult[] {
+  const clientEventId = fieldOf(result, "clientEventId");
+  if (typeof clientEventId !== "string") return [];
+  const status = fieldOf(result, "status");
+  const storedOccurredAt = fieldOf(result, "storedOccurredAt");
+  const reason = fieldOf(result, "reason");
+  const disposition = fieldOf(result, "noteDisposition");
+  return [
+    {
+      clientEventId,
+      status: isOneOf(SETTLED_STATUSES, status) ? status : "unrecognized",
+      ...(typeof storedOccurredAt === "string" ? { storedOccurredAt } : {}),
+      ...(typeof reason === "string" ? { reason } : {}),
+      ...(disposition
+        ? {
+            noteDisposition: isOneOf(NOTE_DISPOSITIONS, disposition)
+              ? disposition
+              : "discarded_unverified_snapshot",
+          }
+        : {}),
+    },
+  ];
+}
+
 /**
  * One round trip under a deadline covering the body too. Every failure is `sync_unreachable`, except
  * `sync_paused` and `sign_in_required`; all leave events pending with their ids. An abandoned request may
@@ -271,15 +310,17 @@ async function postPendingEvents(batch: {
       // The staff session ended: say so rather than "no connection".
       if (response.status === 401) throw new OfflineManifestError("sign_in_required");
       if (response.status === 409 || response.status === 503) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        if (response.status === 409 && body?.error === "shop_changed")
+        const refusal = fieldOf(await response.json().catch(() => null), "error");
+        if (response.status === 409 && refusal === "shop_changed")
           throw new OfflineManifestError("shop_changed");
-        if (response.status === 503 && body?.error === "offline_sync_paused")
+        if (response.status === 503 && refusal === "offline_sync_paused")
           throw new OfflineManifestError("sync_paused");
       }
       throw new OfflineManifestError("sync_unreachable");
     }
-    return (await response.json()) as OfflineSyncResponse;
+    const answer = syncResponse(await response.json());
+    if (!answer) throw new OfflineManifestError("sync_unreachable");
+    return answer;
   })();
   try {
     // Raced as well as aborted: a fetch that ignores its signal cannot outlast the deadline.
@@ -415,7 +456,7 @@ export async function syncOfflineManifest(
   return withManifestLock(tripId, async () => {
     const current = await loadOfflineManifest(tripId);
     if (!current) return null;
-    const revision = body.snapshotRevisions?.[tripId];
+    const revision = fieldOf(body.snapshotRevisions, tripId);
     const syncedAtRevision =
       typeof revision === "number" && Number.isSafeInteger(revision) && revision >= 0
         ? revision
@@ -439,11 +480,7 @@ export async function syncOfflineManifest(
         return rollCall && postedIds.has(event.clientEventId)
           ? { ...event, reviewRequired: true, rejectionReason: "unanswered_observation" }
           : event;
-      if (
-        result.status !== "applied" &&
-        result.status !== "duplicate" &&
-        result.status !== "rejected"
-      )
+      if (result.status === "unrecognized")
         return rollCall
           ? { ...event, reviewRequired: true, rejectionReason: "unrecognized_observation" }
           : event;

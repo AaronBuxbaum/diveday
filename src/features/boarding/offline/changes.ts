@@ -1,17 +1,15 @@
 "use client";
+import { isOneOf } from "@/lib/platform/is-one-of";
+import { fieldOf } from "@/lib/platform/unknown-value";
 
 const MANIFEST_CHANGE_EVENT = "diveday-offline-manifest-change";
 const MANIFEST_CHANGE_CHANNEL = "diveday-offline-manifest-changes-v1";
 const MANIFEST_SOURCE_ID =
   globalThis.crypto?.randomUUID?.() ?? `manifest-${Math.random().toString(36).slice(2)}`;
 
-export type OfflineManifestChangeReason =
-  | "snapshot"
-  | "record"
-  | "sync"
-  | "medical-alerts"
-  | "delete"
-  | "unknown";
+const CHANGE_REASONS = ["snapshot", "record", "sync", "medical-alerts", "delete"] as const;
+
+export type OfflineManifestChangeReason = (typeof CHANGE_REASONS)[number] | "unknown";
 
 export type OfflineManifestChangeSource = {
   origin: "same-document" | "same-context-broadcast" | "other-context-broadcast";
@@ -25,7 +23,16 @@ type ManifestBrowserWindow = {
 };
 
 function manifestBrowserWindow(): ManifestBrowserWindow | undefined {
-  return (globalThis as typeof globalThis & { window?: ManifestBrowserWindow }).window;
+  const browserWindow = fieldOf(globalThis, "window");
+  return isManifestBrowserWindow(browserWindow) ? browserWindow : undefined;
+}
+
+function isManifestBrowserWindow(value: unknown): value is ManifestBrowserWindow {
+  return (
+    typeof fieldOf(value, "dispatchEvent") === "function" &&
+    typeof fieldOf(value, "addEventListener") === "function" &&
+    typeof fieldOf(value, "removeEventListener") === "function"
+  );
 }
 
 export type OfflineManifestChangeListener = (
@@ -34,22 +41,12 @@ export type OfflineManifestChangeListener = (
 ) => void;
 
 function manifestChangeReason(value: unknown): OfflineManifestChangeReason {
-  if (typeof value !== "object" || value === null || !("reason" in value)) return "unknown";
-  const reason = (value as { reason?: unknown }).reason;
-  return reason === "snapshot" ||
-    reason === "record" ||
-    reason === "sync" ||
-    reason === "medical-alerts" ||
-    reason === "delete"
-    ? reason
-    : "unknown";
+  const reason = fieldOf(value, "reason");
+  return isOneOf(CHANGE_REASONS, reason) ? reason : "unknown";
 }
 
 function manifestChangeOrigin(value: unknown): OfflineManifestChangeSource["origin"] {
-  if (typeof value !== "object" || value === null || !("sourceId" in value)) {
-    return "other-context-broadcast";
-  }
-  return (value as { sourceId?: unknown }).sourceId === MANIFEST_SOURCE_ID
+  return fieldOf(value, "sourceId") === MANIFEST_SOURCE_ID
     ? "same-context-broadcast"
     : "other-context-broadcast";
 }
@@ -89,7 +86,7 @@ export function subscribeOfflineManifestChanges(listener: OfflineManifestChangeL
   const browserWindow = manifestBrowserWindow();
   if (!browserWindow) return () => {};
   const onLocalChange = (event: Event) => {
-    const detail = (event as CustomEvent<unknown>).detail;
+    const detail = fieldOf(event, "detail");
     if (validTripChange(detail)) {
       listener(detail.tripId, { origin: "same-document", reason: manifestChangeReason(detail) });
     }

@@ -14,6 +14,7 @@ import type {
   OfflineManifestPayload,
   OfflineRollCallEvent,
 } from "@/lib/boarding/offline-manifests";
+import { fieldOf } from "@/lib/platform/unknown-value";
 import { ReviewRoster } from "./ReviewRoster";
 import { readReviewContext } from "./read-review-context";
 
@@ -94,12 +95,11 @@ export function ReviewObservation({
           confirmed: true,
         }),
       });
-      const receipt = (await response.json()) as {
-        confirmationId?: unknown;
-        status?: unknown;
-      } | null;
+      const receipt: unknown = await response.json();
       const named =
-        receipt?.confirmationId === prepared.confirmationId ? receipt.status : undefined;
+        fieldOf(receipt, "confirmationId") === prepared.confirmationId
+          ? fieldOf(receipt, "status")
+          : undefined;
       if (response.status === 409 && named === "not_applied") {
         onReviewEnvelope(
           await releaseOfflineRollCallConfirmation({
