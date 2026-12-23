@@ -13,11 +13,13 @@ import { z } from "zod";
 import { BROWSER_CLOCK_COOKIE, pinBrowserClock } from "../../e2e/browser-clock";
 import { makeActivitySafe } from "../../e2e/fixtures";
 import {
+  manifestRow,
   offlineCopySaved,
   openDeckDetails,
   openDeckPerson,
   openManifestPerson,
   openThreadStep,
+  personPanel,
   rosterRow,
   STAFF_DAY_HEADING,
   signInAs,
@@ -27,7 +29,6 @@ import {
 import { E2E_CRON_SECRET, E2E_TEST_ROUTE_SECRET } from "../../e2e/servers";
 import { DEMO_SHOP_TIMEZONE, demoTodayDepartureStart } from "../../src/db/seed/clock";
 import { diverTranslator } from "../../src/i18n/messages";
-import { staffTranslator } from "../../src/i18n/staff-messages";
 import { DAY_STATES, dayTimeline, renderTranscript, screenshotName } from "./lib.mjs";
 import {
   SIMULATION_BASE_URL,
@@ -67,7 +68,6 @@ const SEEDED_DEPARTURE_TITLE = "Two-Tank Reef — Molasses & French";
 const DIVER_NAME = "Sam Simulation";
 const CARD_NUMBER = "SIM-2026-0721";
 const diverCopy = diverTranslator("en-US");
-const staffCopy = staffTranslator("en-US");
 
 type StateResult = {
   id: string;
@@ -561,18 +561,10 @@ async function countEveryone(
       continue;
     }
     if (options.checkpoint === "departure") {
-      await page
-        .getByRole("button", { name: staffCopy("manifest.deck.exception"), exact: true })
+      await openManifestPerson(await manifestRow(page, name));
+      await personPanel(page)
+        .getByRole("button", { name: "Mark not boarded", exact: true })
         .click();
-      const row = page
-        .locator("#roll-call-list > ul > li")
-        .filter({ has: page.locator('button[aria-haspopup="dialog"]', { hasText: name }) })
-        .filter({ visible: true });
-      await openManifestPerson(row);
-      const dialog = page.getByRole("dialog");
-      const notBoard = dialog.getByRole("button", { name: "Mark not boarded" });
-      await notBoard.evaluate((button) => button.scrollIntoView({ block: "center" }));
-      await notBoard.click();
       const receipt = page.locator('[data-deck-screen="receipt"]');
       await expect(receipt.getByRole("heading", { name, exact: true })).toBeVisible();
       await expect(receipt.getByText("Staying ashore recorded", { exact: true })).toBeVisible();
