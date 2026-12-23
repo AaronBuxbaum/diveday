@@ -109,4 +109,10 @@ it("answers every diver and departure as the one-seat gate does", async () => {
     );
   }
   expect(batched).toEqual(single);
+
+  const alone = await tripAdmissionsFor(db, shop.id, [
+    { personId: open, trip: advancedOnly },
+    { personId: advanced, trip: advancedOnly },
+  ]);
+  expect(alone).toEqual([single[1], single[5]]);
 });
