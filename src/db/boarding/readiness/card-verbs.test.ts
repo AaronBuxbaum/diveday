@@ -26,6 +26,8 @@ async function cast() {
   const staff = await listStaff(db, shop.id);
   const instructor = staff.find((entry) => entry.roles.includes("instructor"));
   if (!instructor) throw new Error("seeded fixture missing an instructor");
+  const colleague = staff.find((entry) => entry.person.id !== instructor.person.id);
+  if (!colleague) throw new Error("seeded fixture needs a second staffer");
   const [course] = await db
     .select()
     .from(courses)
@@ -56,7 +58,15 @@ async function cast() {
   ]);
   const personId = party.ok ? party.bookings[0]?.personId : undefined;
   if (!personId) throw new Error("booking failed");
-  return { db, shopId: shop.id, personId, staffId: instructor.person.id, trip, course };
+  return {
+    db,
+    shopId: shop.id,
+    personId,
+    staffId: instructor.person.id,
+    colleagueId: colleague.person.id,
+    trip,
+    course,
+  };
 }
 
 type Cast = Awaited<ReturnType<typeof cast>>;
@@ -70,6 +80,7 @@ function kindShape(kind: Kind): CardValues {
 }
 
 async function fileCard(c: Cast, kind: Kind, values: CardValues = {}) {
+  const reviewed = values.reviewedAt || (values.status === "verified" && !values.importedAt);
   const [row] = await c.db
     .insert(cards)
     .values(
@@ -80,6 +91,8 @@ async function fileCard(c: Cast, kind: Kind, values: CardValues = {}) {
         agency: "padi",
         identifier: "ON-FILE-1",
         ...kindShape(kind),
+        ...(reviewed ? { reviewedByPersonId: c.colleagueId } : {}),
+        ...(values.issuedByShopAt ? { issuedByPersonId: c.colleagueId } : {}),
         ...values,
       }),
     )
