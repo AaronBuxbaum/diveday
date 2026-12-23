@@ -87,7 +87,6 @@ export async function getCurrentWaiverGeneration(
   return template ?? null;
 }
 
-/** The same generation as a column of another read, which then costs no round trip of its own. */
 export function currentWaiverGenerationColumn(db: DbExecutor, shopId: string) {
   return sql`(${db
     .select({ materialGeneration: waiverTemplates.materialGeneration })
