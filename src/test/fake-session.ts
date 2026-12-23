@@ -25,10 +25,14 @@ export const MADE_UP_SHOP = Object.freeze({
 
 export const MADE_UP_PERSON_ID = "made-up-person";
 
-const fake: { session: DiveDaySession | null; shop: MadeUpShop; revoked: boolean } = {
+const fake: {
+  session: DiveDaySession | null;
+  shop: Partial<MadeUpShop> & Pick<MadeUpShop, "id" | "slug">;
+  revoked: boolean;
+} = {
   session: null,
   revoked: false,
-  shop: { ...MADE_UP_SHOP } as MadeUpShop,
+  shop: MADE_UP_SHOP,
 };
 
 function refuseTheRealSignIn(): void {
@@ -55,7 +59,8 @@ async function fakeShopSurface(
   const session = await fakeGate();
   const { getDb } = await import("@/db/client");
   const db = await getDb();
-  const shop = fake.shop;
+  const { aShop } = await import("./shop");
+  const shop = aShop(fake.shop);
   if (shop.slug !== shopSlug) throw new NotFound();
   if (options.allow) {
     const { passesGate } = await import("@/features/accounts/person-gate");
@@ -96,7 +101,7 @@ export function signInAtFakeGate(
   who: MadeUpStaff = {},
 ): DiveDaySession {
   refuseTheRealSignIn();
-  const shop = { ...MADE_UP_SHOP, ...who.shop } as MadeUpShop;
+  const shop = { ...MADE_UP_SHOP, ...who.shop };
   fake.shop = shop;
   fake.session = {
     user: {
@@ -125,14 +130,14 @@ export function signOutAtFakeGate(): void {
   refuseTheRealSignIn();
   fake.session = null;
   fake.revoked = false;
-  fake.shop = { ...MADE_UP_SHOP } as MadeUpShop;
+  fake.shop = MADE_UP_SHOP;
   request.session = null;
 }
 
 beforeEach(() => {
   fake.session = null;
   fake.revoked = false;
-  fake.shop = { ...MADE_UP_SHOP } as MadeUpShop;
+  fake.shop = MADE_UP_SHOP;
   gate.requireStaffSession.mockReset().mockImplementation(fakeGate);
   gate.requireShopSurface.mockReset().mockImplementation(fakeShopSurface);
   gate.isLiveShopStaff.mockReset().mockImplementation(fakeLiveShopStaff);

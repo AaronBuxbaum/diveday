@@ -1,4 +1,5 @@
 import type { AppDb } from "@/db/client";
+import { appDb } from "@/test/app-db";
 import type { DbFunction } from "./discover";
 import type { TwoShops } from "./fixture";
 import { type Evidence, findShopAValues, shapeOf, stringsIn } from "./oracle";
@@ -52,6 +53,10 @@ function within<T>(promise: Promise<T>, key: string): Promise<T> {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+function messageOf(thrown: unknown): string {
+  return String(thrown instanceof Error ? thrown.message : thrown).slice(0, 160);
+}
+
 type Callable = (db: AppDb, ...args: unknown[]) => unknown;
 
 /** Call `fn` as `perspective` inside a rolled-back savepoint and judge the answer. */
@@ -84,21 +89,22 @@ export async function sweepCall(
     shape: "",
   };
   try {
-    await db.transaction(async (tx) => {
-      const writesBefore = await fixture.writeCount(tx as unknown as AppDb);
+    await db.transaction(async (transaction) => {
+      const tx = appDb(transaction);
+      const writesBefore = await fixture.writeCount(tx);
       let value: unknown;
       let threw: unknown;
       try {
-        value = await within(Promise.resolve(call(tx as unknown as AppDb, ...args)), key);
+        value = await within(Promise.resolve(call(tx, ...args)), key);
       } catch (error) {
         threw = error;
       }
       let changed: string[] = [];
       let linked: string[] = [];
       try {
-        if ((await fixture.writeCount(tx as unknown as AppDb)) !== writesBefore) {
-          changed = await fixture.changedTables(tx as unknown as AppDb);
-          linked = await fixture.crossLinks(tx as unknown as AppDb);
+        if ((await fixture.writeCount(tx)) !== writesBefore) {
+          changed = await fixture.changedTables(tx);
+          linked = await fixture.crossLinks(tx);
         }
       } catch {
         // The call left the savepoint aborted: nothing it wrote can stand.
@@ -106,17 +112,14 @@ export async function sweepCall(
       outcome = {
         key,
         answer: threw !== undefined ? "threw" : isNothing(value) ? "nothing" : "value",
-        error:
-          threw === undefined
-            ? undefined
-            : String((threw as Error)?.message ?? threw).slice(0, 160),
+        error: threw === undefined ? undefined : messageOf(threw),
         evidence: threw === undefined ? findShopAValues(value, fixture.fingerprint, excused) : [],
         changed,
         linked,
         shape:
           threw === undefined
             ? shapeOf(value, perspective.shop.id, fixture.fingerprint)
-            : `threw ${String((threw as Error)?.message ?? threw).slice(0, 160)}`,
+            : `threw ${messageOf(threw)}`,
       };
       throw new RolledBack();
     });

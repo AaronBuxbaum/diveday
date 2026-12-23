@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { ModuleDiagnostic, Reporter, TestModule, TestRunEndReason, Vitest } from "vitest/node";
+import type { ModuleDiagnostic, Reporter, TestRunEndReason } from "vitest/node";
 import { readEnv } from "../lib/platform/env";
 
 /**
@@ -71,13 +71,23 @@ export function collectDurations(
   return Object.fromEntries(entries);
 }
 
+type MeasuredRun = {
+  config: { coverage: { enabled: boolean }; shard?: { index: number; count: number } };
+};
+
+type MeasuredModule = {
+  moduleId: string;
+  project: { config: { root: string } };
+  diagnostic(): CostParts;
+};
+
 export default class DurationReporter implements Reporter {
-  private context?: Vitest;
-  onInit(context: Vitest): void {
+  private context?: MeasuredRun;
+  onInit(context: MeasuredRun): void {
     this.context = context;
   }
   onTestRunEnd(
-    testModules: ReadonlyArray<TestModule>,
+    testModules: ReadonlyArray<MeasuredModule>,
     errors: ReadonlyArray<unknown> = [],
     reason: TestRunEndReason = "passed",
   ): void {

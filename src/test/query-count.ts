@@ -1,6 +1,6 @@
-import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import type { AppDb } from "@/db/client";
+import { pgliteOf } from "./app-db";
 import { seededShopContext } from "./db";
 
 /**
@@ -61,13 +61,13 @@ export type QueryLog = {
 export function countQueries(db: AppDb): QueryLog {
   const statements: string[] = [];
   const counted = drizzle({
-    client: db.$client as PGlite,
+    client: pgliteOf(db),
     logger: {
       logQuery: (query: string) => {
         statements.push(query);
       },
     },
-  }) as unknown as AppDb;
+  });
 
   return {
     db: counted,

@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { AppDb } from "@/db/client";
 import { HOUR_MS } from "@/lib/time/clock";
+import { keysOf } from "@/test/keys";
 import { addASiteItsStationIsNowhereNear } from "./add-a-site-its-station-is-nowhere-near";
 import { answerTheNewestReview } from "./answer-the-newest-review";
 import { askForAPieceTheShopNoLongerRents } from "./ask-for-a-piece-the-shop-no-longer-rents";
@@ -189,7 +190,7 @@ function withArgs<Schema extends z.ZodType>(
   apply: (context: FactContext, args: z.output<Schema>) => Promise<unknown>,
   options: { privateOnly?: true } = {},
 ): FactSpec {
-  return { args, apply: (context, raw) => apply(context, raw as z.output<Schema>), ...options };
+  return { args, apply: (context, raw) => apply(context, args.parse(raw)), ...options };
 }
 
 function privateOnly(apply: Fact): FactSpec {
@@ -410,7 +411,7 @@ export const FACT_SETS = {
   ],
 } as const satisfies Record<string, readonly FactName[]>;
 
-const REGISTRY_ORDER = Object.keys(FACTS) as FactName[];
+const REGISTRY_ORDER = keysOf(FACTS);
 
 function specOf(name: FactName): FactSpec {
   const entry: Fact | FactSpec = FACTS[name];

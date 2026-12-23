@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { prepareScratchDatabase, type RunAdministrative } from "./postgres-cleanup";
 import type { FixturePool } from "./postgres-io";
@@ -6,7 +6,7 @@ import type { FixturePool } from "./postgres-io";
 function administrative(query: ReturnType<typeof vi.fn>, labels: string[]): RunAdministrative {
   return (label, work) => {
     labels.push(label);
-    return work({ query } as unknown as Pool, Date.now() + 10_000);
+    return work(Object.assign(new Pool(), { query }), Date.now() + 10_000);
   };
 }
 
@@ -70,7 +70,7 @@ describe("scratch database cleanup orchestration", () => {
       rows: text.includes("pg_stat_activity") ? [{ attached: 0 }] : [],
     }));
     const managed: FixturePool = {
-      pool: {} as Pool,
+      pool: new Pool(),
       close: vi.fn().mockRejectedValue(leak),
       cancel: vi.fn(),
     };

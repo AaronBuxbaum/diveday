@@ -87,20 +87,20 @@ export async function readSnapshot(
 
 // The key includes the checkout's content identity and cache directory. Different
 // worktrees never hydrate one another's fixtures, even in a shared cache.
-const globalForTemplate = globalThis as typeof globalThis & {
-  divedayTestDbTemplate?: Map<string, Promise<Uint8Array<ArrayBuffer> | null>>;
-  divedayTestDbFingerprints?: Map<string, Promise<string>>;
-  divedayTestDbManifests?: Map<string, Promise<TemplateManifest | null>>;
-};
+declare global {
+  var divedayTestDbTemplate: Map<string, Promise<Uint8Array<ArrayBuffer> | null>> | undefined;
+  var divedayTestDbFingerprints: Map<string, Promise<string>> | undefined;
+  var divedayTestDbManifests: Map<string, Promise<TemplateManifest | null>> | undefined;
+}
 
 /** An explicit successful ensure may repair a prior miss or publish changed inputs. */
 export function refreshTemplateReader(fingerprint: string): void {
-  globalForTemplate.divedayTestDbFingerprints ??= new Map();
-  globalForTemplate.divedayTestDbFingerprints.set(process.cwd(), Promise.resolve(fingerprint));
+  globalThis.divedayTestDbFingerprints ??= new Map();
+  globalThis.divedayTestDbFingerprints.set(process.cwd(), Promise.resolve(fingerprint));
   const generationKey = `${CACHE_DIR}:${fingerprint}`;
-  globalForTemplate.divedayTestDbManifests?.delete(generationKey);
-  for (const key of globalForTemplate.divedayTestDbTemplate?.keys() ?? []) {
-    if (key.startsWith(`${generationKey}:`)) globalForTemplate.divedayTestDbTemplate?.delete(key);
+  globalThis.divedayTestDbManifests?.delete(generationKey);
+  for (const key of globalThis.divedayTestDbTemplate?.keys() ?? []) {
+    if (key.startsWith(`${generationKey}:`)) globalThis.divedayTestDbTemplate?.delete(key);
   }
 }
 
@@ -108,8 +108,8 @@ export async function templateBytes(
   variant: TemplateVariant = "lean",
   providedGeneration?: string,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
-  globalForTemplate.divedayTestDbFingerprints ??= new Map();
-  const fingerprints = globalForTemplate.divedayTestDbFingerprints;
+  globalThis.divedayTestDbFingerprints ??= new Map();
+  const fingerprints = globalThis.divedayTestDbFingerprints;
   // Vitest global setup already hashes and validates once per run. Standalone
   // callers still compute the complete content fingerprint, never an mtime key.
   let fingerprint = providedGeneration
@@ -120,8 +120,8 @@ export async function templateBytes(
     fingerprints.set(process.cwd(), fingerprint);
   }
   const identity = await fingerprint;
-  globalForTemplate.divedayTestDbManifests ??= new Map();
-  const manifests = globalForTemplate.divedayTestDbManifests;
+  globalThis.divedayTestDbManifests ??= new Map();
+  const manifests = globalThis.divedayTestDbManifests;
   const generationKey = `${CACHE_DIR}:${identity}`;
   let generation = manifests.get(generationKey);
   if (!generation) {
@@ -132,8 +132,8 @@ export async function templateBytes(
   if (!manifest) return null;
   const entry = manifest.files[variant];
   const key = `${CACHE_DIR}:${identity}:${entry.sha256}`;
-  globalForTemplate.divedayTestDbTemplate ??= new Map();
-  const cache = globalForTemplate.divedayTestDbTemplate;
+  globalThis.divedayTestDbTemplate ??= new Map();
+  const cache = globalThis.divedayTestDbTemplate;
   let bytes = cache.get(key);
   if (!bytes) {
     bytes = readSnapshot(entry);

@@ -2,6 +2,7 @@ import type { Certification } from "@/db/schema";
 import type { SiteCertRequirement } from "@/lib/boarding/readiness";
 import type { TripAdmissionEvidence } from "@/lib/bookings/trip-admission";
 import type { TripLevelRequirement } from "@/lib/training/training-mark";
+import { aCertification } from "@/test/cards";
 
 /**
  * The admission tests' evidence and requirement builders: a verified card, the
@@ -9,11 +10,7 @@ import type { TripLevelRequirement } from "@/lib/training/training-mark";
  * demanded until a test says otherwise.
  */
 export function certification(overrides: Partial<Certification> = {}): Certification {
-  return {
-    status: "verified",
-    level: "open_water",
-    ...overrides,
-  } as Certification;
+  return aCertification({ status: "verified", level: "open_water", ...overrides });
 }
 
 export function evidence(overrides: Partial<TripAdmissionEvidence> = {}): TripAdmissionEvidence {

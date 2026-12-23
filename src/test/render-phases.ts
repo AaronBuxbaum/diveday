@@ -1,6 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import type { AppDb } from "@/db/client";
 import { readEnv } from "@/lib/platform/env";
 
 /**
@@ -86,6 +85,6 @@ export function phaseCountingDb(client: PGlite) {
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
-  const db = drizzle({ client: delayed as PGlite }) as unknown as AppDb;
+  const db = drizzle({ client: delayed });
   return { db, phases: () => rounds, slowly };
 }

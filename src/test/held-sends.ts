@@ -19,14 +19,21 @@ export type HeldRow = {
   runAt: Date;
 };
 
+function intentOf(row: typeof notificationSendQueue.$inferSelect): HeldSendPayload {
+  if (!row.intent) throw new Error(`queue row ${row.id} holds no send`);
+  return row.intent;
+}
+
 function heldWhere(match: { id?: string; shopId?: string; kind?: string }): SQL {
-  return and(
+  const held = and(
     isNotNull(notificationSendQueue.intent),
     eq(notificationSendQueue.status, "queued"),
     match.id ? eq(notificationSendQueue.id, match.id) : undefined,
     match.shopId ? eq(notificationSendQueue.shopId, match.shopId) : undefined,
     match.kind ? sql`${notificationSendQueue.intent}->>'kind' = ${match.kind}` : undefined,
-  ) as SQL;
+  );
+  if (!held) throw new Error("a held-send match has no condition");
+  return held;
 }
 
 export async function heldRows(
@@ -35,7 +42,7 @@ export async function heldRows(
 ): Promise<HeldRow[]> {
   const rows = await db.select().from(notificationSendQueue).where(heldWhere(match));
   return rows.map((row) => {
-    const payload = row.intent as HeldSendPayload;
+    const payload = intentOf(row);
     return {
       id: row.id,
       shopId: row.shopId,
@@ -54,20 +61,13 @@ export async function deleteHeldRows(
   await db.delete(notificationSendQueue).where(heldWhere(match));
 }
 
-/**
- * Write a held row directly. `payload` is unchecked on purpose, so a test can
- * plant one this release cannot read (a retired kind).
- */
 export async function insertHeldRow(
   db: DbExecutor,
-  input: { shopId: string; payload: unknown; actorPersonId: string | null; runAt: Date },
+  input: { shopId: string; payload: HeldSendPayload; actorPersonId: string | null; runAt: Date },
 ): Promise<HeldRow> {
-  const [row] = await db
-    .insert(notificationSendQueue)
-    .values(heldSendValues({ ...input, payload: input.payload as HeldSendPayload }))
-    .returning();
+  const [row] = await db.insert(notificationSendQueue).values(heldSendValues(input)).returning();
   if (!row) throw new Error("held row was not written");
-  const payload = row.intent as HeldSendPayload;
+  const payload = intentOf(row);
   return {
     id: row.id,
     shopId: row.shopId,

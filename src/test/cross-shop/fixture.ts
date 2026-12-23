@@ -13,6 +13,7 @@ import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { text } from "@/test/narrow";
 import { FILLED_NUMBER } from "./discover";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
@@ -30,9 +31,13 @@ import type { Perspective } from "./plan";
 
 type Shop = NonNullable<Awaited<ReturnType<typeof getShopBySlug>>>;
 
-async function rows<T>(db: AppDb, query: SQL): Promise<T[]> {
-  const result = (await db.execute(query)) as unknown as { rows?: T[] } | T[];
-  return Array.isArray(result) ? result : (result.rows ?? []);
+async function rows<T extends Record<string, unknown>>(db: AppDb, query: SQL) {
+  return (await db.execute<T>(query)).rows;
+}
+
+function pickedId(picked: Record<string, unknown>, name: string): string | undefined {
+  const id = picked[name];
+  return id === undefined ? undefined : text(id);
 }
 
 const ident = (name: string) => `"${name.replaceAll('"', '""')}"`;
@@ -460,7 +465,7 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
 /** Rows the seeded demo shop has none of, so every filled name has a value of A's. */
 async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, unknown>) {
   const owner = await ownerOf(db, a);
-  const tripId = picked.tripId as string | undefined;
+  const tripId = pickedId(picked, "tripId");
   if (!tripId) throw new Error("cross-shop fixture: shop A has no trip");
   const report = await startIncidentReport(db, {
     shopId: a.id,
@@ -474,7 +479,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     db,
     sql`select email as v from people where shop_id = ${a.id} and email is not null
           and deleted_at is null and anonymized_at is null and merged_into_person_id is null
-        order by id = ${(picked.personId as string | undefined) ?? null} desc nulls last, email limit 1`,
+        order by id = ${pickedId(picked, "personId") ?? null} desc nulls last, email limit 1`,
   );
   const issued = email ? await issueDiverSignIn(db, { shopId: a.id, email }) : null;
   const session = issued ? await startDiverSession(db, { token: issued.token }) : null;
@@ -484,9 +489,9 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
     actorPersonId: owner.person_id,
   });
-  const packageId = picked.packageId as string | undefined;
-  const orderId = picked.orderId as string | undefined;
-  const personId = picked.personId as string | undefined;
+  const packageId = pickedId(picked, "packageId");
+  const orderId = pickedId(picked, "orderId");
+  const personId = pickedId(picked, "personId");
   if (packageId && orderId && personId) {
     await grantPackageEntitlements(db, {
       shopId: a.id,
@@ -508,7 +513,7 @@ async function holdReceiptsOnCancelledSeat(
 ): Promise<string> {
   const hold = {
     shopId: a.id,
-    bookingId: picked.bookingId as string,
+    bookingId: text(picked.bookingId),
     kind: "refund" as const,
     amountCents: FILLED_NUMBER,
     errorMessage: SETTLEMENT_ON_CANCELLED_SEAT,
@@ -516,12 +521,12 @@ async function holdReceiptsOnCancelledSeat(
   const [byCheckout] = await db
     .insert(paymentOperationIntents)
     .values([
-      { ...hold, checkoutId: picked.checkoutId as string, stripeObjectId: "py_swept_checkout" },
-      { ...hold, orderId: picked.orderId as string, stripeObjectId: "py_swept_order" },
+      { ...hold, checkoutId: text(picked.checkoutId), stripeObjectId: "py_swept_checkout" },
+      { ...hold, orderId: text(picked.orderId), stripeObjectId: "py_swept_order" },
       {
         ...hold,
         errorMessage: SETTLEMENT_SOURCE_MISMATCH,
-        orderId: picked.orderId as string,
+        orderId: text(picked.orderId),
         stripeObjectId: "py_swept_mismatch",
       },
     ])

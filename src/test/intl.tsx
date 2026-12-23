@@ -6,15 +6,17 @@ import {
   DIVER_MESSAGES,
   SERVER_ONLY_DIVER_NAMESPACES,
 } from "@/i18n/messages";
+import { keysOf } from "@/test/keys";
 
 /** Every namespace a client may be handed — the test default, so a test
  * doesn't have to enumerate namespaces just to keep `useTranslations()`
  * working; production call sites narrow this list for real (see
  * DiverIntlProvider.tsx's doc comment). The server-only namespaces are left
  * out here as the provider leaves them out. */
-const ALL_DIVER_NAMESPACES = Object.keys(DIVER_MESSAGES["en-US"]).filter(
-  (namespace) => !(SERVER_ONLY_DIVER_NAMESPACES as readonly string[]).includes(namespace),
-) as ClientDiverMessageNamespace[];
+const ALL_DIVER_NAMESPACES = keysOf(DIVER_MESSAGES["en-US"]).filter(
+  (namespace): namespace is ClientDiverMessageNamespace =>
+    !SERVER_ONLY_DIVER_NAMESPACES.some((serverOnly) => serverOnly === namespace),
+);
 
 /**
  * Render a diver-facing Client Component the way the app does — inside

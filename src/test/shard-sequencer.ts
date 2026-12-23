@@ -152,7 +152,10 @@ export function partition<T>(
   index: number,
   count: number,
 ): T[] {
-  const bins = Array.from({ length: count }, () => ({ load: 0, items: [] as T[] }));
+  const bins = Array.from({ length: count }, (): { load: number; items: T[] } => ({
+    load: 0,
+    items: [],
+  }));
   const byWeight = items
     .map((entry, order) => ({ ...entry, order }))
     .sort((a, b) => b.weight - a.weight || a.order - b.order);
@@ -231,7 +234,9 @@ export function readDurations(root: string, coverage = false): Durations {
     );
     const parsed: unknown = JSON.parse(readFileSync(path.join(root, DURATIONS_FILE), "utf8"));
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return parsed as Durations;
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, number] => isDuration(entry[1])),
+    );
   } catch {
     return {};
   }
