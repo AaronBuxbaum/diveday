@@ -30,6 +30,7 @@ describe("checkoutsThatPaidSeat", () => {
         stripeSessionId: two.sessionIds.deposit,
         refundedCents: 0,
         capturedOnSeatCents: DEPOSIT_CENTS,
+        paidSinceRefund: true,
       },
     ]);
     await two.pay("balance");
@@ -43,12 +44,14 @@ describe("checkoutsThatPaidSeat", () => {
       stripeSessionId: two.sessionIds.deposit,
       refundedCents: 1_000,
       capturedOnSeatCents: DEPOSIT_CENTS,
+      paidSinceRefund: true,
     });
     expect(paidBy).toContainEqual({
       id: two.checkoutIds.balance,
       stripeSessionId: two.sessionIds.balance,
       refundedCents: 0,
       capturedOnSeatCents: DEPOSIT_CENTS + BALANCE_CENTS,
+      paidSinceRefund: true,
     });
   });
 
@@ -131,8 +134,20 @@ describe("heldOnOtherSources", () => {
 describe("paidAlongsidePointer", () => {
   const paidBy = {
     checkouts: [
-      { id: "a", stripeSessionId: "cs_a", refundedCents: 0, capturedOnSeatCents: 3_000 },
-      { id: "b", stripeSessionId: "cs_b", refundedCents: 0, capturedOnSeatCents: 10_000 },
+      {
+        id: "a",
+        stripeSessionId: "cs_a",
+        refundedCents: 0,
+        capturedOnSeatCents: 3_000,
+        paidSinceRefund: true,
+      },
+      {
+        id: "b",
+        stripeSessionId: "cs_b",
+        refundedCents: 0,
+        capturedOnSeatCents: 10_000,
+        paidSinceRefund: true,
+      },
     ],
     invoiceIds: ["in_c"],
   };

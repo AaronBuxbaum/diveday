@@ -12,20 +12,18 @@ import {
   lt,
   ne,
   not,
-  notExists,
   type SQL,
   sql,
   sum,
 } from "drizzle-orm";
-import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { checkoutStillHoldsSeatMoney } from "@/db/money/checkout-shares";
+import { paidSinceSeatWasRefunded } from "@/db/money/seat-checkouts";
 import { tipNetCents } from "@/db/money/tip-amounts";
 import { queryAll } from "@/db/platform/query-helpers";
 import { fareCheckouts, tipCheckouts } from "@/db/schema";
 import {
   boats,
-  bookingPaymentEvents,
   bookingPayments,
   bookings,
   checkoutBookingsOfEitherPurpose,
@@ -303,39 +301,6 @@ const seatHoldsMoney = (shopId: string) =>
     inArray(bookingPayments.status, [...COLLECTED_PAYMENT_STATUSES]),
   );
 
-const paidEntry = alias(bookingPaymentEvents, "paid_entry");
-const freshStart = alias(bookingPaymentEvents, "fresh_start");
-
-const paidSinceSeatWasRefunded = (db: DbExecutor, paymentRef: AnyPgColumn) =>
-  exists(
-    db
-      .select({ id: paidEntry.id })
-      .from(paidEntry)
-      .where(
-        and(
-          eq(paidEntry.shopId, bookings.shopId),
-          eq(paidEntry.bookingId, bookings.id),
-          eq(paidEntry.providerRef, paymentRef),
-          inArray(paidEntry.status, [...COLLECTED_PAYMENT_STATUSES]),
-          notExists(
-            db
-              .select({ id: freshStart.id })
-              .from(freshStart)
-              .where(
-                and(
-                  eq(freshStart.shopId, paidEntry.shopId),
-                  eq(freshStart.bookingId, paidEntry.bookingId),
-                  eq(freshStart.previousStatus, "refunded"),
-                  ne(freshStart.status, "refunded"),
-                  ne(freshStart.operation, "refund_failed"),
-                  sql`(${freshStart.occurredAt}, ${freshStart.seq}) > (${paidEntry.occurredAt}, ${paidEntry.seq})`,
-                ),
-              ),
-          ),
-        ),
-      ),
-  );
-
 async function monthlyCheckoutTaxAndFees(
   db: DbExecutor,
   shopId: string,
@@ -365,7 +330,7 @@ async function monthlyCheckoutTaxAndFees(
     .where(
       and(
         inWindow,
-        paidSinceSeatWasRefunded(db, fareCheckouts.stripeSessionId),
+        paidSinceSeatWasRefunded(bookings.shopId, bookings.id, fareCheckouts.stripeSessionId),
         checkoutStillHoldsSeatMoney,
       ),
     )
@@ -388,7 +353,7 @@ async function monthlyInvoiceTaxAndFees(db: DbExecutor, shopId: string, inWindow
         inWindow,
         eq(orders.shopId, shopId),
         inArray(orders.status, ["paid", "partly_refunded"]),
-        paidSinceSeatWasRefunded(db, orders.stripeInvoiceId),
+        paidSinceSeatWasRefunded(bookings.shopId, bookings.id, orders.stripeInvoiceId),
       ),
     )
     .groupBy(tripsWithDeleted.id);

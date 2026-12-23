@@ -434,6 +434,7 @@ export async function consumeEntitlementsForBooking(
     personId: string;
     bookingId: string;
     trip: { courseId: string | null; plannedDives: number };
+    atMost?: number;
     now?: Date;
   },
 ) {
@@ -450,7 +451,8 @@ export async function consumeEntitlementsForBooking(
     );
   const countToConsume = Math.max(
     0,
-    Math.trunc(input.trip.plannedDives) - Number(already?.total ?? 0),
+    Math.min(Math.trunc(input.trip.plannedDives), input.atMost ?? Number.POSITIVE_INFINITY) -
+      Number(already?.total ?? 0),
   );
   for (let index = 0; index < countToConsume; index += 1) {
     const held = await listSpendableEntitlements(tx, input.shopId, input.personId);
