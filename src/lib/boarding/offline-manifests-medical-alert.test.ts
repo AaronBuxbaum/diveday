@@ -103,3 +103,12 @@ describe("the dock copy of a medical alert", () => {
     expect("medicalAlert" in row).toBe(false);
   });
 });
+
+it("carries a diver's dietary note onto the dock copy", () => {
+  const payload = serializeManifests({
+    manifests: [manifestWith({ dietaryNote: "No shellfish" })],
+    shop,
+    resolveBlockerText: (blocker) => blocker.code,
+  });
+  expect(payload.manifests[0]?.divers[0]?.dietaryNote).toBe("No shellfish");
+});
