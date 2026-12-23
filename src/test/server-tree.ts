@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { isValidElement, type ReactElement } from "react";
+import { callable } from "./callable";
 
 export type Props = Record<string, unknown> & { children?: unknown };
 export type Element = ReactElement<Props>;
@@ -10,16 +11,12 @@ export async function drawn(
   through: ReadonlySet<unknown> = new Set(),
 ): Promise<unknown> {
   const settled = await node;
-  if (settled === null || typeof settled !== "object") return settled;
   if (Array.isArray(settled)) return Promise.all(settled.map((child) => drawn(child, through)));
-  if (!("type" in settled && "props" in settled)) return settled;
-  const element = settled as Element;
-  if (
-    typeof element.type === "function" &&
-    (element.type instanceof AsyncFunction || through.has(element.type))
-  ) {
-    const render = element.type as (props: Props) => unknown;
-    return drawn(render(element.props), through);
+  if (!isValidElement<Props>(settled)) return settled;
+  const element = settled;
+  if (element.type instanceof AsyncFunction || through.has(element.type)) {
+    if (typeof element.type === "function")
+      return drawn(callable(element.type)(element.props), through);
   }
   const entries = await Promise.all(
     Object.entries(element.props ?? {}).map(
@@ -35,10 +32,9 @@ export function everyElement(node: unknown, found: Element[] = []): Element[] {
     for (const child of node) everyElement(child, found);
     return found;
   }
-  if ("type" in node && "props" in node) {
-    const element = node as Element;
-    found.push(element);
-    for (const value of Object.values(element.props ?? {})) everyElement(value, found);
+  if (isValidElement<Props>(node)) {
+    found.push(node);
+    for (const value of Object.values(node.props ?? {})) everyElement(value, found);
   }
   return found;
 }

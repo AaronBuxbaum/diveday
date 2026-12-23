@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { CourseTeachingNoteForm } from "./CourseTeachingNoteForm";
 
@@ -18,7 +20,7 @@ it("offers an id-based Undo for a deleted note without sending its words back", 
   expect(await screen.findByRole("button", { name: "Undo" })).toBeVisible();
   await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue(""));
   await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
-  const form = undo.mock.calls.at(-1)?.[0] as FormData;
+  const form = instance(undo.mock.calls.at(-1)?.[0], FormData);
   expect(Object.fromEntries(form)).toEqual({
     undo: "course-teaching-note",
     undoTrip: "departure",

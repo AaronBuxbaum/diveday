@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   drawPostcard,
   POSTCARD_FRAME,
+  type PostcardCanvas,
   type PostcardImage,
   type PostcardPalette,
 } from "./postcard-image";
@@ -31,7 +32,7 @@ function recorder() {
     dashes: [],
     lines: [],
   };
-  const ctx = {
+  const ctx: PostcardCanvas = {
     font: "",
     fillStyle: "",
     strokeStyle: "",
@@ -40,7 +41,7 @@ function recorder() {
     textBaseline: "alphabetic",
     fillText: (text: string, x: number, y: number) => calls.fills.push({ text, x, y }),
     fillRect: (...rect: number[]) => calls.rects.push(rect),
-    drawImage: (...rest: unknown[]) => calls.lines.push(rest.slice(1) as number[]),
+    drawImage: (_mark: CanvasImageSource, ...box: number[]) => calls.lines.push(box),
     // A measurement that scales with the font actually set, so the wrap tests
     // exercise the real relationship between a 38px fact and a 936px measure.
     // Roughly half an em per character is close enough to a proportional face,
@@ -53,7 +54,7 @@ function recorder() {
     moveTo: () => {},
     lineTo: () => {},
     stroke: () => {},
-  } as unknown as CanvasRenderingContext2D;
+  };
   return { ctx, calls };
 }
 
@@ -65,6 +66,8 @@ const PALETTE: PostcardPalette = {
   accent: "rgb(0, 110, 130)",
   rule: "rgb(224, 220, 214)",
 };
+
+const SITE_DRAWING: ImageBitmap = { width: 240, height: 168, close: () => {} };
 
 function postcard(overrides: Partial<PostcardImage> = {}): PostcardImage {
   return {
@@ -178,7 +181,7 @@ describe("the exported postcard", () => {
     const withMark = recorder();
     const withoutMark = recorder();
     const card = postcard();
-    drawPostcard(withMark.ctx, card, PALETTE, {} as CanvasImageSource);
+    drawPostcard(withMark.ctx, card, PALETTE, SITE_DRAWING);
     drawPostcard(withoutMark.ctx, card, PALETTE, null);
     // Same words either way; the drawing is decoration beside facts that say
     // everything, exactly as it is on the page.

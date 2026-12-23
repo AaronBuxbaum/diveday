@@ -15,6 +15,7 @@ import {
 import type * as Seed from "@/db/seed";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
+import { record, text } from "@/test/narrow";
 import type * as Snapshot from "./demo-reset-snapshot";
 
 /**
@@ -69,10 +70,7 @@ const NONDETERMINISTIC: Record<string, string> = {
  */
 function normalize(data: Export): Map<string, string[]> {
   const parsed = new Map(
-    [...data].map(([table, rows]) => [
-      table,
-      rows.map((row) => JSON.parse(row) as Record<string, unknown>),
-    ]),
+    [...data].map(([table, rows]) => [table, rows.map((row) => record(JSON.parse(row)))]),
   );
   const strip = (table: string, row: Record<string, unknown>) =>
     JSON.stringify(
@@ -373,7 +371,7 @@ describe("the e2e demo reset's snapshot", () => {
     if (!trip?.boatId) throw new Error("test setup: no seeded departure on a boat");
     await db.transaction(async (tx) => {
       await tx.execute(sql`set local session_replication_role = replica`);
-      await tx.delete(boats).where(eq(boats.id, trip.boatId as string));
+      await tx.delete(boats).where(eq(boats.id, text(trip.boatId)));
     });
     const outcome = await resetDemoFromSnapshot(db, shop.id).then(
       (reset) => reset.mode,

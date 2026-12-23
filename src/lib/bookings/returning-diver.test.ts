@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadReturningDiver } from "@/lib/bookings/returning-diver.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { record } from "@/test/narrow";
 import {
   forgetReturningDiver,
   getOrCreateReturningDiverDeviceToken,
@@ -266,9 +267,9 @@ describe("opted-in returning-diver memory", () => {
     expect(freshToken).not.toBe(oldToken);
     const onClear = vi.fn();
     const unsubscribe = subscribeToReturningDiverClears(onClear);
-    const clearState = JSON.parse(
-      localStorage.getItem("diveday:returning-diver:clear:v2:blue-mantis") ?? "{}",
-    ) as { generation?: string; expiresAt?: number };
+    const clearState = record(
+      JSON.parse(localStorage.getItem("diveday:returning-diver:clear:v2:blue-mantis") ?? "{}"),
+    );
     window.dispatchEvent(
       new CustomEvent("diveday:returning-diver:cleared", {
         detail: {
@@ -384,9 +385,9 @@ describe("opted-in returning-diver memory", () => {
   it("expires clear fences with the tab slot lifetime", () => {
     const now = nowDate().getTime();
     expect(forgetReturningDiver("blue-mantis")).toBe("cleared");
-    const state = JSON.parse(
-      localStorage.getItem("diveday:returning-diver:clear:v2:blue-mantis") ?? "{}",
-    ) as { expiresAt?: number };
+    const state = record(
+      JSON.parse(localStorage.getItem("diveday:returning-diver:clear:v2:blue-mantis") ?? "{}"),
+    );
     expect(state.expiresAt).toBe(now + RETURNING_DIVER_DEVICE_SLOT_MS);
   });
 

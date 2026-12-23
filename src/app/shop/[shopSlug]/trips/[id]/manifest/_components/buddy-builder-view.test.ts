@@ -3,8 +3,8 @@ import type { PartyTeamPlan, TripBuddyTeam } from "@/db/boarding/buddy-teams";
 import { partyLeftReasonText } from "@/i18n/buddy-labels";
 import { partyLeftReason } from "@/lib/boarding/party-teams";
 import { buddyBuilderView } from "./buddy-builder-view";
-import { diver, t } from "./diver-roll-call-test-fixtures";
-import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
+import { diver, t } from "./diver-roll-call.test-support";
+import { crewMember, tripManifest } from "./manifest-page.test-support";
 
 const manifest = tripManifest({
   divers: [

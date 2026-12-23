@@ -11,6 +11,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { identifySavedRollCall } from "@/test/identified-offline-roll-call";
+import { instance } from "@/test/narrow";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestView } from "./OfflineManifestView";
 import { FROZEN_MS, identityResponse, richEnvelope, setOnline } from "./view-fixtures.test-support";
@@ -98,7 +99,7 @@ async function openPersonDetails(name = "Priya Shah") {
 function openException() {
   const panel = document.querySelector<HTMLDetailsElement>("details[data-roll-call-exception]");
   if (!panel) throw new Error("selected person's exception panel missing");
-  if (!panel.open) fireEvent.click(panel.querySelector("summary") as HTMLElement);
+  if (!panel.open) fireEvent.click(instance(panel.querySelector("summary"), HTMLElement));
   return panel;
 }
 
@@ -231,7 +232,10 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       await openPersonDetails();
 
       const confirm = screen.getByRole("button", { name: "Confirm Priya Shah is aboard" });
-      const panel = confirm.closest("details[data-roll-call-exception]") as HTMLDetailsElement;
+      const panel = instance(
+        confirm.closest("details[data-roll-call-exception]"),
+        HTMLDetailsElement,
+      );
       expect(panel.open).toBe(false);
       fireEvent.click(within(panel).getByText("Change this result"));
       expect(appendOfflineRollCall).not.toHaveBeenCalled();
@@ -265,7 +269,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       expect(
         retract.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      const sighting = confirm.closest("[data-roll-call-sighting]") as HTMLElement;
+      const sighting = instance(confirm.closest("[data-roll-call-sighting]"), HTMLElement);
       expect(sighting).not.toBeNull();
       expect(sighting.contains(retract)).toBe(false);
       expect(sighting).toHaveClass("border-t");
@@ -287,7 +291,8 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
       openException();
-      const priya = () => document.getElementById("offline-roll-call-diver-priya") as HTMLElement;
+      const priya = () =>
+        instance(document.getElementById("offline-roll-call-diver-priya"), HTMLElement);
       const nav = () => screen.getByRole("navigation", { name: "Roll-call checkpoint" });
 
       fireEvent.change(within(priya()).getByRole("textbox"), {
@@ -295,7 +300,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       });
       // Away to the dock, where the panel closes and no sentence is allowed.
       openDeckDetails();
-      fireEvent.click(within(nav()).getAllByRole("button")[0] as HTMLElement);
+      fireEvent.click(instance(within(nav()).getAllByRole("button")[0], HTMLElement));
       await selectPerson();
       expect(document.querySelector("details[data-roll-call-exception]")).toBeNull();
       // Her own mark at the dock, where the rule allows no sentence.

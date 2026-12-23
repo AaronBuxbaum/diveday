@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { Page, Request } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
+import { z } from "zod";
 import { DEV_STAFF_LOGINS } from "../src/db/demo/dev-credentials";
 import { DEMO_SHOP_TIMEZONE } from "../src/db/seed/clock";
 import { BASEMAP_TILE_HOSTS } from "../src/lib/sites/basemap";
@@ -13,6 +14,19 @@ import { assertDemoReset } from "./reset-check";
 import { E2E_FROZEN_CLOCK, e2eBaseURL } from "./servers";
 import { mintOnboardFormPath } from "./setup-link";
 import type { FactRequest } from "./shop-facts";
+
+declare global {
+  interface Window {
+    __frameBeat?: { last: number; longest: number; now: () => number };
+  }
+}
+
+const mintedShop = z.object({
+  slug: z.string(),
+  ownerEmail: z.string(),
+  password: z.string(),
+  values: z.record(z.string(), z.unknown()),
+});
 
 type StaffRole = keyof typeof DEV_STAFF_LOGINS;
 
@@ -28,19 +42,20 @@ export const STUB_BASEMAP_TILE = Buffer.from(
  */
 export function makeActivitySafe(page: Page): Page {
   // A locator built from a locator calls Locator.prototype directly: patch the prototype too.
-  const locatorPrototype = Object.getPrototypeOf(page.locator("body")) as Record<
-    PropertyKey,
-    unknown
-  >;
+  const locatorPrototype: Record<PropertyKey, unknown> = Object.getPrototypeOf(
+    page.locator("body"),
+  );
   const marker = Symbol.for("diveday.playwright.visible-locators");
   if (!locatorPrototype[marker]) {
     for (const method of ["getByText", "getByRole", "getByLabel", "getByPlaceholder"]) {
       const original = locatorPrototype[method];
       if (typeof original !== "function") continue;
       locatorPrototype[method] = function (this: object, ...args: unknown[]) {
-        const locator = Reflect.apply(original, this, args) as {
-          filter: (options: { visible: true }) => unknown;
-        };
+        const locator: { filter: (options: { visible: true }) => unknown } = Reflect.apply(
+          original,
+          this,
+          args,
+        );
         return locator.filter({ visible: true });
       };
     }
@@ -48,17 +63,14 @@ export function makeActivitySafe(page: Page): Page {
   }
 
   const rawGetByText = page.getByText.bind(page);
-  page.getByText = ((text: string | RegExp, options?: { exact?: boolean }) =>
-    rawGetByText(text, options).filter({ visible: true })) as Page["getByText"];
+  page.getByText = (text, options) => rawGetByText(text, options).filter({ visible: true });
   const rawGetByRole = page.getByRole.bind(page);
-  page.getByRole = ((role: Parameters<Page["getByRole"]>[0], options?: object) =>
-    rawGetByRole(role, options).filter({ visible: true })) as Page["getByRole"];
+  page.getByRole = (role, options) => rawGetByRole(role, options).filter({ visible: true });
   const rawGetByLabel = page.getByLabel.bind(page);
-  page.getByLabel = ((text: string | RegExp, options?: { exact?: boolean }) =>
-    rawGetByLabel(text, options).filter({ visible: true })) as Page["getByLabel"];
+  page.getByLabel = (text, options) => rawGetByLabel(text, options).filter({ visible: true });
   const rawGetByPlaceholder = page.getByPlaceholder.bind(page);
-  page.getByPlaceholder = ((text: string | RegExp, options?: { exact?: boolean }) =>
-    rawGetByPlaceholder(text, options).filter({ visible: true })) as Page["getByPlaceholder"];
+  page.getByPlaceholder = (text, options) =>
+    rawGetByPlaceholder(text, options).filter({ visible: true });
   settleStaffHydrationAfterNavigation(page);
   return page;
 }
@@ -173,19 +185,21 @@ export async function settleAddPanel(page: Page): Promise<void> {
 const SETTLED = Symbol.for("diveday.playwright.settles-staff-hydration");
 
 function settleStaffHydrationAfterNavigation(page: Page): void {
-  const flags = page as unknown as Record<symbol, boolean>;
-  if (flags[SETTLED]) return;
-  flags[SETTLED] = true;
+  if (Reflect.get(page, SETTLED)) return;
+  Reflect.set(page, SETTLED, true);
   for (const method of ["goto", "reload", "goBack", "goForward", "waitForURL"] as const) {
-    const original = (page[method] as (...args: unknown[]) => Promise<unknown>).bind(page);
-    (page as unknown as Record<string, unknown>)[method] = async (...args: unknown[]) => {
-      const result = await original(...args);
-      const options = args[method === "goto" || method === "waitForURL" ? 1 : 0] as
-        | { waitUntil?: string }
-        | undefined;
-      await settleStaffHydration(page, { requireTripBody: options?.waitUntil !== "commit" });
+    const original = page[method];
+    Reflect.set(page, method, async (...args: unknown[]) => {
+      const result: unknown = await Reflect.apply(original, page, args);
+      const options = args[method === "goto" || method === "waitForURL" ? 1 : 0];
+      const stopsAtCommit =
+        typeof options === "object" &&
+        options !== null &&
+        "waitUntil" in options &&
+        options.waitUntil === "commit";
+      await settleStaffHydration(page, { requireTripBody: !stopsAtCommit });
       return result;
-    };
+    });
   }
 }
 
@@ -253,11 +267,7 @@ async function longestFrameGap(page: Page): Promise<number> {
   if (page.isClosed()) return 0;
   return page
     .evaluate(() => {
-      const beat = (
-        window as unknown as {
-          __frameBeat?: { last: number; longest: number; now: () => number };
-        }
-      ).__frameBeat;
+      const beat = window.__frameBeat;
       return beat ? Math.max(beat.longest, beat.now() - beat.last) : 0;
     })
     .catch(() => 0);
@@ -528,12 +538,7 @@ export const test = base.extend<
           `${response.status()}. Body: ${await response.text()}`,
       );
     }
-    const minted = (await response.json()) as {
-      slug: string;
-      ownerEmail: string;
-      password: string;
-      values: Record<string, unknown>;
-    };
+    const minted = mintedShop.parse(await response.json());
     if (privateShopSignIn) {
       await signInAs(page, { email: minted.ownerEmail, password: minted.password });
     }
@@ -567,7 +572,7 @@ export const test = base.extend<
       const nativeFrame = window.requestAnimationFrame.bind(window);
       const nativeNow = performance.now.bind(performance);
       const beat = { last: nativeNow(), longest: 0, now: nativeNow };
-      (window as unknown as { __frameBeat: typeof beat }).__frameBeat = beat;
+      window.__frameBeat = beat;
       const tick = () => {
         const now = nativeNow();
         beat.longest = Math.max(beat.longest, now - beat.last);

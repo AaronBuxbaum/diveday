@@ -216,7 +216,7 @@ export function fakeClaudeMessage({
   /** What the SDK attaches as `_request_id` from the `request-id` header. */
   requestId?: string;
 }): ClaudeMessage {
-  const message = {
+  const message: ClaudeMessage = {
     id: "msg_fake",
     type: "message",
     role: "assistant",
@@ -226,6 +226,7 @@ export function fakeClaudeMessage({
     stop_sequence: null,
     stop_details: null,
     container: null,
+    diagnostics: null,
     usage: {
       input_tokens: 10,
       output_tokens: 5,
@@ -236,9 +237,10 @@ export function fakeClaudeMessage({
       output_tokens_details: null,
       server_tool_use: null,
       service_tier: null,
+      speed: null,
       ...usage,
     },
-  } as ClaudeMessage;
+  };
   // The SDK defines it the same way: present, but not enumerable.
   if (requestId) Object.defineProperty(message, "_request_id", { value: requestId });
   return message;

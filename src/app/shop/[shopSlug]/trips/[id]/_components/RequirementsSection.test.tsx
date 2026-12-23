@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { aCourse, aTrip } from "@/test/trip";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { RequirementsSection } from "./RequirementsSection";
@@ -153,8 +155,8 @@ describe("RequirementsSection, keeping Open Water", () => {
   it("offers the box while the level is still the default", () => {
     renderWith(true);
     const box = screen.getByLabelText("Keep this level, even for marked training dives");
-    expect((box as HTMLInputElement).name).toBe("keepLevelAsChosen");
-    expect((box as HTMLInputElement).checked).toBe(false);
+    expect(instance(box, HTMLInputElement).name).toBe("keepLevelAsChosen");
+    expect(instance(box, HTMLInputElement).checked).toBe(false);
   });
 
   it("does not offer it once a level has been chosen", () => {

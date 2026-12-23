@@ -13,12 +13,8 @@ import { redirectedTo } from "@/test/staff-session";
  */
 const ctx = fileScopedShopContext();
 
+import { callable } from "@/test/callable";
 import { signInAsPerson } from "@/test/harness";
-
-type Page = (props: {
-  params: Promise<Record<string, string>>;
-  searchParams: Promise<Record<string, string>>;
-}) => Promise<unknown>;
 
 type Column = keyof typeof shops.$inferInsert;
 
@@ -37,9 +33,9 @@ async function openSwitchedOff(
   const owner = (await listShopStaff(db, shop.id)).find((staff) => staff.roles.includes("owner"));
   if (!owner) throw new Error("the seed has no owner");
   await signInAsPerson(owner.personId, { claims: { roles: owner.roles } });
-  const page = (await load()).default as Page;
+  const page = callable((await load()).default);
   try {
-    return await redirectedTo(() =>
+    return await redirectedTo(async () =>
       page({
         params: Promise.resolve({ shopSlug: shop.slug, ...params }),
         searchParams: Promise.resolve({}),

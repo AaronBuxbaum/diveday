@@ -127,7 +127,7 @@ it("repositions and bounds an editor that grows asynchronously near the phone ba
     observe() {}
     unobserve() {}
     disconnect() {}
-  } as typeof ResizeObserver;
+  };
   vi.spyOn(window, "innerHeight", "get").mockReturnValue(800);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
     this: HTMLElement,

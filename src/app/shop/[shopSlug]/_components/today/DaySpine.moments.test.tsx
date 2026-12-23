@@ -38,6 +38,7 @@ import {
   renderSpine,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 afterEach(() => {
   cleanup();
@@ -176,7 +177,7 @@ describe("the good-news moments", () => {
     const firstStation = container.querySelector("ol li");
     expect(firstStation).not.toBeNull();
     expect(
-      line.compareDocumentPosition(firstStation as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      line.compareDocumentPosition(instance(firstStation, Node)) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 });
@@ -194,7 +195,7 @@ describe("the first morning", () => {
     const stations = container.querySelector("ol");
     expect(stations).not.toBeNull();
     expect(
-      group.compareDocumentPosition(stations as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      group.compareDocumentPosition(instance(stations, Node)) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -286,7 +287,8 @@ describe("the role lens", () => {
     const sessions = screen.getByTestId("your-sessions");
     const firstStation = container.querySelector("ol li");
     expect(
-      sessions.compareDocumentPosition(firstStation as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      sessions.compareDocumentPosition(instance(firstStation, Node)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 });
@@ -305,10 +307,9 @@ describe("the two horizon rows", () => {
     expect(fold?.open).toBe(false);
     expect(screen.getByText(/1 departure · 1 thing/)).toBeInTheDocument();
     // Folding hides; it never drops.
-    expect(within(fold as HTMLElement).getByRole("link", { name: /Night Dive/ })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/trips/t2",
-    );
+    expect(
+      within(instance(fold, HTMLElement)).getByRole("link", { name: /Night Dive/ }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/trips/t2");
   });
 
   it("uses the same row grammar for Tomorrow and This week", () => {
@@ -404,8 +405,10 @@ describe("the two horizon rows", () => {
     const week = container.querySelector("details");
     expect(week).not.toBeNull();
     expect(week).not.toHaveAttribute("open");
-    expect(within(week as HTMLElement).getByText("This week")).toBeInTheDocument();
-    expect(within(week as HTMLElement).queryByRole("link", { name: "Open the board" })).toBeNull();
+    expect(within(instance(week, HTMLElement)).getByText("This week")).toBeInTheDocument();
+    expect(
+      within(instance(week, HTMLElement)).queryByRole("link", { name: "Open the board" }),
+    ).toBeNull();
   });
 
   // Issue #2671: a rostered crew member away later this week is counted on the line.
@@ -423,7 +426,7 @@ describe("the two horizon rows", () => {
         action({ id: "friday", departure: boat("t8") }),
       ],
     });
-    const week = container.querySelector("details") as HTMLElement;
+    const week = instance(container.querySelector("details"), HTMLElement);
     expect(within(week).getByText("2 things, 1 crew member away")).toBeInTheDocument();
   });
 
@@ -439,7 +442,7 @@ describe("the two horizon rows", () => {
         }),
       ],
     });
-    const week = container.querySelector("details") as HTMLElement;
+    const week = instance(container.querySelector("details"), HTMLElement);
     expect(within(week).getByText("1 thing, 1 boat needs cover")).toBeInTheDocument();
   });
 

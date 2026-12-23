@@ -34,7 +34,7 @@ async function rolesOf(db: AppDb, personId: string): Promise<Role[]> {
     .select({ role: personRoles.role })
     .from(personRoles)
     .where(eq(personRoles.personId, personId));
-  return rows.map((row) => row.role as Role).sort();
+  return rows.map((row) => row.role).sort();
 }
 
 async function accountStatusOf(db: AppDb, personId: string): Promise<string> {

@@ -44,12 +44,7 @@ describe("who may run each action at the counter", () => {
     vi.mocked(getDb).mockResolvedValue(unreachableDb("the staff gate asks the database nothing"));
     signInAtFakeGate("captain", { personId: "person-1", shop: { id: "shop-1", slug: SHOP_SLUG } });
     for (const [name, action] of Object.entries(actions)) {
-      const to = await redirectedTo(() =>
-        (action as (tripId: string, form: FormData) => Promise<unknown>)(
-          FOCUS_TRIP_ID,
-          new FormData(),
-        ),
-      );
+      const to = await redirectedTo(() => action(FOCUS_TRIP_ID, new FormData()));
       expect([name, to]).toEqual([
         name,
         `/shop/${SHOP_SLUG}/trips/${FOCUS_TRIP_ID}?notice=invalid`,

@@ -50,9 +50,7 @@ describe("offlineDiverRowFacts, who the body is", () => {
     ],
   ] as const)("ends the status line for %j with %j", (change, word) => {
     const plain = firstRow({}).facts.statusLine;
-    expect(firstRow(change as Partial<Diver>).facts.statusLine).toBe(
-      word === null ? plain : `${plain} · ${word}`,
-    );
+    expect(firstRow(change).facts.statusLine).toBe(word === null ? plain : `${plain} · ${word}`);
   });
 
   it("gives every one of those words its own text", () => {
@@ -86,7 +84,7 @@ describe("offlineDiverFactLines, the paper's gear line", () => {
   });
 
   it("prints nothing for a seat whose identity is withheld", () => {
-    const { lines } = firstRow({ nitroxRequested: true, identityWithheld: true } as Partial<Diver>);
+    const { lines } = firstRow({ nitroxRequested: true, identityWithheld: true });
     expect(lines).toEqual({ gear: [], medical: [], other: [] });
   });
 
@@ -98,12 +96,12 @@ describe("offlineDiverFactLines, the paper's gear line", () => {
 });
 
 describe("offlineDiverRowFacts, readiness at the rail", () => {
-  const blocked = {
+  const blocked: Partial<Diver> = {
     readiness: {
       status: "blocked",
       blockers: [{ code: "waiver_not_sent", text: "Waiver not signed" }],
     },
-  } as Partial<Diver>;
+  };
 
   it("holds a blocked diver at departure and names the blocker", () => {
     const { facts } = firstRow(blocked);
@@ -148,7 +146,7 @@ describe("offlineDiverRowFacts, readiness at the rail", () => {
 });
 
 describe("offlineDiverRowFacts, running late", () => {
-  const late = { runningLateAt: "2026-08-01T12:50:00.000Z" } as Partial<Diver>;
+  const late = { runningLateAt: "2026-08-01T12:50:00.000Z" };
   const lateWord = (statusLine: string) => statusLine.includes("8:50");
 
   it("says a diver nobody has checked in is running late", () => {

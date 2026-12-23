@@ -560,7 +560,14 @@
   departure are cancelled with it and refunded under the same policy; a claimed seat (or one
   already checked in) stays, and the `/ready` confirm lists both before the tap. A cancelled seat
   with an address of its own gets its own cancellation notice (`cancelUnclaimedPartySeats`,
-  `settleReleasedPartySeats`, batch 6 item 10).
+  `settleReleasedPartySeats`, batch 6 item 10). While the organizer's seat is a **held seat**, its
+  link shows no party and acts on none (`leadMayActForParty`): no claim list, no companion names,
+  and its cancel or running-late mark covers that seat alone. The companions stay one party with
+  working claim links. Confirming the organizer brings the party back; splitting off a held seat
+  that was cancelled and reopened, or re-pointing it to another diver, parts the companions from
+  it. A seat whose departure changed day, or that was moved or re-pointed, counts as reopened here,
+  so a split then parts the diver's own friends too: they stay booked but lose the group and any
+  unclaimed claim link.
 - **Group hold** — an organizer's explicit reservation of two or more public-booking seats while
   the party pays per seat. It ends after 24 hours or at departure, whichever comes first. Captured
   payments (including deposits and partly refunded payments) and an explicit staff waiver keep
@@ -809,7 +816,7 @@
   start keeps the level it opened under, so a boarded student never turns not ready
   (`pullCourseTemplateUpdates`).
 - **Course progress** — which outline sessions of a course the instructor has ticked for a student (a note, not an agency skill sign-off), one tick per student and outline day, stamped with the staffer and the time (`course_session_progress`, [ADR 20261120-course-session-progress](../../architecture/decisions/20261120-course-session-progress.md)). It belongs to the student's course, not one departure, so a pool-night tick shows on the open-water weekend. It is the shop's word, never agency evidence, and never gates admission, readiness, the manifest or Certify. `src/features/training/course-progress.ts`.
-- **eLearning code** — one of the codes a shop bought from its agency for a course's eLearning, kept as a stock per course and handed to one student each (`course_elearning_codes`, [ADR 20261120-course-elearning-codes](../../architecture/decisions/20261120-course-elearning-codes.md)). Staff paste codes into the course editor; a code goes to a student from the roster, or automatically with the confirmation of a course that sells eLearning, and shows on the student's confirmation and prep page. The shop's own ledger: no agency issues codes through DiveDay, and a handed-out code is never evidence the theory is done (that is the materials tick). A secret of the shop: never on a public page or in a log.
+- **eLearning code** — one of the codes a shop bought from its agency for a course's eLearning, kept as a stock per course and handed to one student each (`course_elearning_codes`, [ADR 20261120-course-elearning-codes](../../architecture/decisions/20261120-course-elearning-codes.md)). Staff paste codes into the course editor; a code goes to a student from the roster, or automatically with the confirmation of a course that sells eLearning, and shows on the student's confirmation and prep page. When a canceled seat reopens as a **held seat**, its code counts as spent: it leaves the seat and never goes to another student, though staff may paste it again if it was unused. The shop's own ledger: no agency issues codes through DiveDay, and a handed-out code is never evidence the theory is done (that is the materials tick). A secret of the shop: never on a public page or in a log.
 - **Meeting day** — one dated window of a departure that meets on more than one day (a course on
   two Saturdays, a pool night then an open-water weekend), stored in `trip_schedule_days`. Each
   has its own hours and its own roll call: a result belongs to the meeting day it was taken on,

@@ -22,9 +22,10 @@ import type { PaymentSourceLookup } from "@/lib/money/payments/payment-sources";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import "@/test/fake-next-server";
+import { keysOf } from "@/lib/platform/typed-record";
 import { fakeCheckout } from "@/test/fakes";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
-import { type HandledStripeEventType, stripeWebhookHandlers } from "./stripe-webhook-handlers";
+import { type HandledStripeEventType, stripeWebhookHandlerFor } from "./stripe-webhook-handlers";
 import type { StripeWebhookEvent } from "./webhook";
 
 const ctx = fileScopedShopContext();
@@ -142,7 +143,7 @@ function stripeEvent(type: string, object: Record<string, unknown>): StripeWebho
     livemode: true,
     created: Math.floor(nowMs() / 1000),
     data: { object },
-  } as StripeWebhookEvent;
+  };
 }
 
 function paidSession(sessionId: string) {
@@ -156,8 +157,9 @@ function paidSession(sessionId: string) {
 }
 
 async function run(db: AppDb, event: StripeWebhookEvent, outcomes: string[] = []) {
-  const type = event.type as HandledStripeEventType;
-  return stripeWebhookHandlers[type]({
+  const handle = stripeWebhookHandlerFor(event.type);
+  if (!handle) throw new Error(`no handler for ${event.type}`);
+  return handle({
     db,
     event,
     occurredAt: new Date(nowMs()),
@@ -283,7 +285,7 @@ async function moneyState(db: AppDb) {
 }
 
 describe("every Stripe webhook handler, replayed", () => {
-  it.each(Object.keys(deliveries) as HandledStripeEventType[])(
+  it.each(keysOf(deliveries))(
     "%s leaves the same state when the same event runs twice",
     async (type) => {
       const s = await scene();

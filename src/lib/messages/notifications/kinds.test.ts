@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ZodArray, ZodObject, type ZodType } from "zod";
+import { text } from "@/test/narrow";
 import { firstLiteral, flatBranches, unwrapType } from "@/test/notification-branches";
+import { sampleNotifications, unwrap } from "@/test/notification-samples";
 import { NOTIFICATION_TRIP_TITLE_MAX } from "./kind-fields";
 import {
   notificationIdempotencyKey,
@@ -11,11 +13,6 @@ import {
 import { type Notification, notificationSchema } from "./kinds";
 import { reviveDates } from "./revive-dates";
 import { shopVoiceOf } from "./shop-voice";
-
-function unwrap(type: ZodType): { type?: string; format?: string } {
-  const inner = unwrapType(type);
-  return { type: inner.def.type, format: "format" in inner ? String(inner.format) : undefined };
-}
 
 /**
  * Every branch of the discriminated union, by its `kind`, with the fields that
@@ -78,18 +75,19 @@ describe("every handle a notification carries is reachable by the erasure sweep"
    * One sample per kind that carries a non-recipient handle, each field a
    * distinct value so the assertion below can tell which one came back.
    */
+  const INTEREST: Extract<Notification, { kind: "interest_received" }> = {
+    kind: "interest_received",
+    interestId: "00000000-0000-4000-8000-000000000001",
+    shopId: "00000000-0000-4000-8000-000000000002",
+    to: "desk@shop.invalid",
+    locale: "en-US",
+    shopName: "Blue Mantis Divers",
+    courseTitle: "Open Water",
+    inquirerEmail: "diver@example.invalid",
+    inquirerPhone: "+1 305 555 0134",
+  };
   const SUBJECT_SAMPLES: Record<string, Notification> = {
-    interest_received: {
-      kind: "interest_received",
-      interestId: "00000000-0000-4000-8000-000000000001",
-      shopId: "00000000-0000-4000-8000-000000000002",
-      to: "desk@shop.invalid",
-      locale: "en-US",
-      shopName: "Blue Mantis Divers",
-      courseTitle: "Open Water",
-      inquirerEmail: "diver@example.invalid",
-      inquirerPhone: "+1 305 555 0134",
-    } as Notification,
+    interest_received: INTEREST,
     // Addressed to the guardian and carrying no address for the minor at all:
     // this kind is never queued (`notificationIsQueueable`), so there is no row
     // for an erasure sweep to reach and nothing to lift into a column for it
@@ -106,7 +104,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       releaseVersion: 3,
       signedAt: new Date("2026-08-01T13:00:00.000Z"),
       timezone: "America/New_York",
-    } as Notification,
+    },
     signed_release_copy: {
       kind: "signed_release_copy",
       waiverRecordId: "00000000-0000-4000-8000-000000000007",
@@ -121,7 +119,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       signedAt: new Date("2026-08-01T13:00:00.000Z"),
       timezone: "America/New_York",
       medicalReviewPending: false,
-    } as Notification,
+    },
     operator_alert_new_account: {
       kind: "operator_alert",
       event: "new_account",
@@ -132,7 +130,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       ownerEmail: "dana@shop.invalid",
       shopName: "Blue Mantis Divers",
       shopSlug: "blue-mantis",
-    } as Notification,
+    },
     // Never queued in practice — it rides `notify()` with no shop — but its
     // handles are reachable all the same, so a future queued path is covered.
     operator_alert_setup_request: {
@@ -148,7 +146,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       contactPhone: "+1 305 555 0100",
       source: "pricing",
       requestLocale: "en-US",
-    } as Notification,
+    },
     // The bookkeeper's address, in a notice to an owner. Never
     // queued, but reachable all the same.
     bookkeeper_notice: {
@@ -164,7 +162,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       email: "books@ledger.invalid",
       month: "2026-09",
       at: new Date("2026-10-02T13:09:00Z"),
-    } as Notification,
+    },
   };
 
   it("finds every kind in the union", () => {
@@ -232,7 +230,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
   });
 
   it("says nothing for a kind whose subject is its recipient", () => {
-    const passwordChanged = {
+    const passwordChanged: Notification = {
       kind: "password_changed",
       userAccountId: "00000000-0000-4000-8000-000000000005",
       shopId: "00000000-0000-4000-8000-000000000006",
@@ -240,7 +238,7 @@ describe("every handle a notification carries is reachable by the erasure sweep"
       locale: "en-US",
       ownerName: "Dana Reyes",
       changedAt: new Date("2026-09-04T00:00:00Z"),
-    } as Notification;
+    };
     expect(notificationSubjectEmail(passwordChanged)).toBeNull();
     expect(notificationSubjectPhone(passwordChanged)).toBeNull();
   });
@@ -250,10 +248,9 @@ describe("every handle a notification carries is reachable by the erasure sweep"
     // so `undefined` would silently become a Drizzle default rather than a
     // null. A phone-only interest is the case that matters: it has no address at
     // all, which is the hole the first version of this fix shipped.
-    const phoneOnly = { ...SUBJECT_SAMPLES.interest_received } as Record<string, unknown>;
-    delete phoneOnly.inquirerEmail;
-    expect(notificationSubjectEmail(phoneOnly as Notification)).toBeNull();
-    expect(notificationSubjectPhone(phoneOnly as Notification)).toBe("+1 305 555 0134");
+    const phoneOnly: Notification = { ...INTEREST, inquirerEmail: undefined };
+    expect(notificationSubjectEmail(phoneOnly)).toBeNull();
+    expect(notificationSubjectPhone(phoneOnly)).toBe("+1 305 555 0134");
   });
 });
 
@@ -349,8 +346,8 @@ describe("every kind's tripTitle shortens a long title instead of rejecting it",
       const long = schema.safeParse("Reef ".repeat(100));
       expect(long.success).toBe(true);
       if (long.success) {
-        expect((long.data as string).length).toBeLessThanOrEqual(NOTIFICATION_TRIP_TITLE_MAX);
-        expect((long.data as string).endsWith("…")).toBe(true);
+        expect(text(long.data).length).toBeLessThanOrEqual(NOTIFICATION_TRIP_TITLE_MAX);
+        expect(text(long.data).endsWith("…")).toBe(true);
       }
       const exact = "x".repeat(NOTIFICATION_TRIP_TITLE_MAX);
       expect(schema.safeParse(exact)).toMatchObject({ success: true, data: exact });
@@ -609,94 +606,9 @@ describe("fly-safe correction queue identity", () => {
  * covered without anyone writing it a fixture.
  */
 describe("no queueable kind puts an address or a phone number in its key", () => {
-  type Def = Record<string, unknown> & { type: string };
-  const defOf = (type: unknown): Def => (type as { def: Def }).def;
-
-  /** A value of the schema's type; addresses and phones are told apart by the counter. */
-  function sampleOf(type: unknown, field: string, next: () => number): unknown {
-    const def = defOf(type);
-    switch (def.type) {
-      case "optional":
-      case "nullable":
-      case "default":
-      case "prefault":
-      case "readonly":
-      case "catch":
-      case "nonoptional":
-        return sampleOf(def.innerType, field, next);
-      case "pipe":
-        return sampleOf(def.in, field, next);
-      case "object":
-        return Object.fromEntries(
-          Object.entries(def.shape as Record<string, unknown>).map(([name, inner]) => [
-            name,
-            sampleOf(inner, name, next),
-          ]),
-        );
-      case "array":
-        return [sampleOf(def.element, field, next)];
-      case "union":
-        return sampleOf((def.options as unknown[])[0], field, next);
-      case "intersection":
-        return {
-          ...(sampleOf(def.left, field, next) as object),
-          ...(sampleOf(def.right, field, next) as object),
-        };
-      case "literal":
-        return (def.values as unknown[])[0];
-      case "enum":
-        return Object.values(def.entries as Record<string, unknown>)[0];
-      case "boolean":
-        return true;
-      case "number":
-        return next();
-      case "date":
-        return new Date(`2026-11-${String((next() % 28) + 1).padStart(2, "0")}T12:00:00.000Z`);
-      case "record":
-        return {};
-      case "string": {
-        const n = next();
-        if (def.format === "email") return `person${n}@example.invalid`;
-        if (def.format === "uuid") return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-        if (def.format === "url") return `https://diveday.invalid/p/${n}`;
-        if (/phone/i.test(field)) return `+1 305 555 ${String(1000 + n)}`;
-        return `${field}-${n}`;
-      }
-      default:
-        return `${field}-${next()}`;
-    }
-  }
-
-  /** Every branch, nested unions flattened, with the address and phone values its sample holds. */
-  function queueableSamples() {
-    let counter = 0;
-    const next = () => {
-      counter += 1;
-      return counter;
-    };
-    return flatBranches()
-      .map((option) => {
-        const shape: Record<string, ZodType> = option.def.shape;
-        const sample = sampleOf(option, "", next) as Record<string, unknown>;
-        const reach = Object.entries(shape)
-          .filter(
-            ([name, type]) =>
-              unwrap(type).format === "email" ||
-              (/phone/i.test(name) && unwrap(type).type === "string"),
-          )
-          .map(([name]) => sample[name])
-          .filter((value): value is string => typeof value === "string");
-        const name = sample.event
-          ? `${sample.kind}_${sample.event}`
-          : sample.purpose
-            ? `${sample.kind}_${sample.purpose}`
-            : String(sample.kind);
-        return { name, notification: sample as unknown as Notification, reach };
-      })
-      .filter(({ notification }) => notificationIsQueueable(notification));
-  }
-
-  const samples = queueableSamples();
+  const samples = sampleNotifications().filter(({ notification }) =>
+    notificationIsQueueable(notification),
+  );
 
   it("finds the queueable kinds, trip_conditions_hold among them", () => {
     // A floor, so the sweep below can never pass over an empty list.

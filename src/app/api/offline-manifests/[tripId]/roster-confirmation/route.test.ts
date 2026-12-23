@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { auth } from "@/db/accounts/auth";
 import { getDb } from "@/db/client";
+import { record } from "@/test/narrow";
 import "@/test/harness";
 import { signRosterConfirmation } from "@/features/boarding/offline-manifest-snapshots";
 import { EMPTY_DB } from "@/test/sentinel-db";
@@ -35,7 +36,7 @@ const params = Promise.resolve({ tripId });
 const request = (value: unknown) =>
   new Request("http://localhost/api/offline-manifests/test/roster-confirmation", {
     method: "POST",
-    body: JSON.stringify({ checkpoint: "departure", readCompletedAt, ...(value as object) }),
+    body: JSON.stringify({ checkpoint: "departure", readCompletedAt, ...record(value) }),
   });
 
 const signIn = (liveSessionId?: string) => {
@@ -157,11 +158,11 @@ it("refuses an oversized streaming confirmation before consuming the rest of its
       cancelled = true;
     },
   });
-  const streaming = new Request("http://localhost/api/offline-manifests/test/roster-confirmation", {
-    method: "POST",
-    body,
-    duplex: "half",
-  } as RequestInit & { duplex: "half" });
+  const init: RequestInit & { duplex: "half" } = { method: "POST", body, duplex: "half" };
+  const streaming = new Request(
+    "http://localhost/api/offline-manifests/test/roster-confirmation",
+    init,
+  );
   expect((await POST(streaming, { params })).status).toBe(413);
   expect(cancelled).toBe(true);
 });

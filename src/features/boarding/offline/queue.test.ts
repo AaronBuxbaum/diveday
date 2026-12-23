@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -7,11 +8,7 @@ import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished } from "vitest";
-import type {
-  OfflineArrivalEvent,
-  OfflineManifestPayload,
-  OfflineRollCallEvent,
-} from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { memoryBlobStore } from "@/test/offline-memory-blob-store";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { setOfflineBlobStore } from "./blob-store";
@@ -100,7 +97,7 @@ it("sends a check-in the counter has not heard yet, and never one it already has
   const sent: string[][] = [];
   server.use(
     http.post("/api/offline-manifests/sync", async ({ request }) => {
-      const body = (await request.json()) as { arrivalEvents: OfflineArrivalEvent[] };
+      const body = offlineSyncRequest(await request.json());
       const ids = body.arrivalEvents.map((event) => event.clientEventId);
       sent.push(ids);
       return HttpResponse.json(
@@ -140,7 +137,7 @@ it("says a newer round took the write when one began as the sync settled, and ke
   await appendOfflineRollCall(tripId, { bookingId, checkpoint: "departure", status: "boarded" });
   server.use(
     http.post("/api/offline-manifests/sync", async ({ request }) => {
-      const { events } = (await request.json()) as { events: OfflineRollCallEvent[] };
+      const { events } = offlineSyncRequest(await request.json());
       writesUntilNewerRound = 1;
       return HttpResponse.json(
         withRefreshedSyncFrame(

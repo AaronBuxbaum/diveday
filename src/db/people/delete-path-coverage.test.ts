@@ -1,8 +1,8 @@
 import { eq, getTableName, sql } from "drizzle-orm";
+import type { PgTransactionConfig } from "drizzle-orm/pg-core";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { AppDb, AppTransaction, DbExecutor } from "@/db/client";
-import * as schema from "@/db/schema";
 import {
   accountSessions,
   mediaDeletionAttempts,
@@ -20,6 +20,7 @@ import {
 import { RESET_KEEPS, RESET_PERSON_SCOPED } from "@/db/seed/reset-keeps";
 import { capturedDemoResetPlan, resetDemoFromSnapshot } from "@/features/demo/demo-reset-snapshot";
 import { seededTestDb } from "@/test/db";
+import { schemaTablesByName } from "@/test/schema-tables";
 import { PERSON_COLUMNS } from "./person-columns";
 
 /**
@@ -82,16 +83,9 @@ import { PERSON_COLUMNS } from "./person-columns";
  */
 function shopScopedTableNames(): string[] {
   const tables = new Map<string, { hasShopId: boolean; references: string[] }>();
-  for (const value of Object.values(schema)) {
-    // `getTableConfig` throws on everything in the schema that is not a table —
-    // the enums and the views — which is how they are skipped.
-    let config: ReturnType<typeof getTableConfig>;
-    try {
-      config = getTableConfig(value as Parameters<typeof getTableConfig>[0]);
-    } catch {
-      continue;
-    }
-    tables.set(getTableName(value as Parameters<typeof getTableName>[0]), {
+  for (const [name, table] of schemaTablesByName()) {
+    const config = getTableConfig(table);
+    tables.set(name, {
       hasShopId: config.columns.some((column) => column.name === "shop_id"),
       references: config.foreignKeys.map((key) => getTableName(key.reference().foreignTable)),
     });
@@ -133,16 +127,7 @@ function personColumnTables(): Set<string> {
 
 /** Every table in the schema, by name. */
 function allTableNames(): string[] {
-  const names: string[] = [];
-  for (const value of Object.values(schema)) {
-    try {
-      getTableConfig(value as Parameters<typeof getTableConfig>[0]);
-    } catch {
-      continue;
-    }
-    names.push(getTableName(value as Parameters<typeof getTableName>[0]));
-  }
-  return names;
+  return [...schemaTablesByName().keys()];
 }
 
 /**
@@ -202,8 +187,10 @@ async function recordDeletedTables(
           };
         }
         if (property === "transaction") {
-          return (callback: (tx: AppTransaction) => Promise<unknown>, ...rest: unknown[]) =>
-            inner.transaction((tx) => callback(wrap(tx)), ...(rest as []));
+          return (
+            callback: (tx: AppTransaction) => Promise<unknown>,
+            config?: PgTransactionConfig,
+          ) => inner.transaction((tx) => callback(wrap(tx)), config);
         }
         const value = Reflect.get(inner, property, receiver);
         return typeof value === "function" ? value.bind(inner) : value;

@@ -25,8 +25,11 @@ test("Details only folds its action links when their actual widths do not fit", 
     await expect
       .poll(() =>
         actions.evaluate((root) => {
-          const primary = root.firstElementChild as HTMLElement;
-          const rest = root.lastElementChild as HTMLElement;
+          const primary = root.firstElementChild;
+          const rest = root.lastElementChild;
+          if (!(primary instanceof HTMLElement) || !(rest instanceof HTMLElement)) {
+            throw new Error("the overflow actions are missing a side");
+          }
           const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
           const needed = primary.offsetWidth + gap + rest.scrollWidth > root.clientWidth;
           return needed === Boolean(root.querySelector(":scope > button"));

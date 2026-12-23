@@ -146,7 +146,7 @@ describe("stale roll-call alerts on a course that meets on two Saturdays", () =>
 
   it("does not let the morning's missing diver silence the afternoon's open count", async () => {
     const { db, marks } = await course([MORNING, AFTERNOON], 2);
-    const [missing, other] = marks as [(typeof marks)[number], (typeof marks)[number]];
+    const [missing, other] = marks;
     await missing("departure", "boarded", minutes(MORNING.startsAt, -10));
     await other("departure", "boarded", minutes(MORNING.startsAt, -10));
     await missing("after_dive_1", "not_boarded", minutes(MORNING.startsAt, 60));

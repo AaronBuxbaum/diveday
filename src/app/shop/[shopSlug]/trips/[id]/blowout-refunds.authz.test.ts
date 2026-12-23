@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { firstRow } from "@/lib/platform/must-exist";
 import "@/test/fake-analytics";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
@@ -82,7 +83,7 @@ async function paidDiver(db: AppDb, shopId: string, tripId: string, name: string
     },
   ]);
   if (!party.ok) throw new Error("could not book the diver");
-  const bookingId = party.bookings[0]?.bookingId as string;
+  const bookingId = firstRow(party.bookings, "the diver's booking").bookingId;
   await setBookingPayment(db, {
     shopId,
     bookingId,
@@ -131,10 +132,9 @@ describe("the single-departure blow-out", () => {
 
 describe("the day weather call", () => {
   const callDay = async (email: string, tripId: string) => {
-    const date = calendarDateInTimezone(
-      (await getTripWithBooked(ctx.db, ctx.shop.id, tripId))?.startsAt as Date,
-      ctx.shop.timezone,
-    );
+    const trip = await getTripWithBooked(ctx.db, ctx.shop.id, tripId);
+    if (!trip) throw new Error("trip missing");
+    const date = calendarDateInTimezone(trip.startsAt, ctx.shop.timezone);
     await signInAs(email);
     const form = new FormData();
     form.append("tripId", tripId);

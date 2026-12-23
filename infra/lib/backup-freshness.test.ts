@@ -1,12 +1,14 @@
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   parsePlatformBackupCensusKey,
   platformBackupCensusKey,
   platformBackupObjectKey,
 } from "../../src/features/records/backup-export";
 import { InfraStack } from "./infra-stack";
+import { resourcesOf } from "./template.test-support";
 
 /**
  * The watchdog over the platform backup (S19, ADR 20260812-platform-backup-runner).
@@ -75,20 +77,24 @@ describe("backup freshness watchdog", () => {
    * remember exists, for one ListObjectsV2 call.
    */
   it("is one watchdog, not one per bucket", () => {
-    const functions = template().findResources("AWS::Lambda::Function") as Record<
-      string,
-      { Properties?: { Code?: { ZipFile?: string } } }
-    >;
+    const functions = resourcesOf(
+      template(),
+      "AWS::Lambda::Function",
+      z
+        .looseObject({ Code: z.looseObject({ ZipFile: z.string().optional() }).optional() })
+        .optional(),
+    );
     const watchdogs = Object.values(functions).filter((fn) =>
       (fn.Properties?.Code?.ZipFile ?? "").includes("backup_freshness."),
     );
 
     expect(watchdogs).toHaveLength(1);
 
-    const schedules = template().findResources("AWS::Scheduler::Schedule") as Record<
-      string,
-      { Properties?: { Name?: string } }
-    >;
+    const schedules = resourcesOf(
+      template(),
+      "AWS::Scheduler::Schedule",
+      z.looseObject({ Name: z.string().optional() }).optional(),
+    );
     const freshness = Object.values(schedules).filter((schedule) =>
       (schedule.Properties?.Name ?? "").includes("freshness"),
     );
@@ -99,10 +105,23 @@ describe("backup freshness watchdog", () => {
   // write-only posture the uploader credential depends on. Worse for the dump
   // bucket, whose objects are every password hash in the platform.
   it("can never read, write or delete an object in either bucket", () => {
-    const policies = template().findResources("AWS::IAM::Policy") as Record<
-      string,
-      { Properties?: { PolicyDocument?: { Statement?: { Sid?: string; Action?: unknown }[] } } }
-    >;
+    const policies = resourcesOf(
+      template(),
+      "AWS::IAM::Policy",
+      z
+        .looseObject({
+          PolicyDocument: z
+            .looseObject({
+              Statement: z
+                .array(
+                  z.looseObject({ Sid: z.string().optional(), Action: z.unknown().optional() }),
+                )
+                .optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+    );
     const listing = Object.values(policies)
       .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? [])
       .filter(
@@ -121,15 +140,18 @@ describe("backup freshness watchdog", () => {
   });
 
   it("reports to the same alarm topic every other operational signal uses", () => {
-    const functions = template().findResources("AWS::Lambda::Function") as Record<
-      string,
-      {
-        Properties?: {
-          FunctionName?: string;
-          Environment?: { Variables?: Record<string, unknown> };
-        };
-      }
-    >;
+    const functions = resourcesOf(
+      template(),
+      "AWS::Lambda::Function",
+      z
+        .looseObject({
+          FunctionName: z.string().optional(),
+          Environment: z
+            .looseObject({ Variables: z.record(z.string(), z.unknown()).optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const watchdog = Object.values(functions).find(
       (fn) => fn.Properties?.FunctionName === "diveday-backup-freshness-check",
     );
@@ -148,14 +170,27 @@ describe("backup freshness watchdog", () => {
 describe("the platform backup uploader credential", () => {
   /** The one `WriteBackupBundlesOnly` statement, or a failure saying so. */
   function uploaderStatement(): { Sid?: string; Action?: unknown; Resource?: unknown } {
-    const policies = template().findResources("AWS::IAM::Policy") as Record<
-      string,
-      {
-        Properties?: {
-          PolicyDocument?: { Statement?: { Sid?: string; Action?: unknown; Resource?: unknown }[] };
-        };
-      }
-    >;
+    const policies = resourcesOf(
+      template(),
+      "AWS::IAM::Policy",
+      z
+        .looseObject({
+          PolicyDocument: z
+            .looseObject({
+              Statement: z
+                .array(
+                  z.looseObject({
+                    Sid: z.string().optional(),
+                    Action: z.unknown().optional(),
+                    Resource: z.unknown().optional(),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+    );
     const uploads = Object.values(policies)
       .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? [])
       .filter((statement) => statement.Sid === "WriteBackupBundlesOnly");
@@ -171,7 +206,9 @@ describe("the platform backup uploader credential", () => {
    * lets the resource be compared against a key the app actually builds.
    */
   function grantedKeyPattern(resource: unknown): string {
-    const join = (resource as { "Fn::Join"?: [string, unknown[]] })?.["Fn::Join"];
+    const join = z
+      .looseObject({ "Fn::Join": z.tuple([z.string(), z.array(z.unknown())]).optional() })
+      .parse(resource)?.["Fn::Join"];
     const tail = (join?.[1] ?? [])
       .filter((part): part is string => typeof part === "string")
       .join("");
@@ -260,16 +297,19 @@ describe("the dump watchdog, executed", () => {
 
   /** The watchdog's deployed source and environment, straight off the template. */
   function deployedWatchdog(): { source: string; env: Record<string, unknown> } {
-    const functions = template().findResources("AWS::Lambda::Function") as Record<
-      string,
-      {
-        Properties?: {
-          FunctionName?: string;
-          Code?: { ZipFile?: string };
-          Environment?: { Variables?: Record<string, string> };
-        };
-      }
-    >;
+    const functions = resourcesOf(
+      template(),
+      "AWS::Lambda::Function",
+      z
+        .looseObject({
+          FunctionName: z.string().optional(),
+          Code: z.looseObject({ ZipFile: z.string().optional() }).optional(),
+          Environment: z
+            .looseObject({ Variables: z.record(z.string(), z.unknown()).optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const watchdog = Object.values(functions).find(
       (fn) => fn.Properties?.FunctionName === "diveday-backup-freshness-check",
     );
@@ -478,10 +518,16 @@ describe("the dump watchdog, executed", () => {
 describe("the run census the watchdog reads out of its listing", () => {
   /** The inline Lambda source, exactly as it will be deployed. */
   function watchdogSource(): string {
-    const functions = template().findResources("AWS::Lambda::Function") as Record<
-      string,
-      { Properties?: { FunctionName?: string; Code?: { ZipFile?: string } } }
-    >;
+    const functions = resourcesOf(
+      template(),
+      "AWS::Lambda::Function",
+      z
+        .looseObject({
+          FunctionName: z.string().optional(),
+          Code: z.looseObject({ ZipFile: z.string().optional() }).optional(),
+        })
+        .optional(),
+    );
     const watchdog = Object.values(functions).find(
       (fn) => fn.Properties?.FunctionName === "diveday-backup-freshness-check",
     );

@@ -69,7 +69,7 @@ describe("course forms link authorization at signing", () => {
         ...link,
         token: issued.token,
         displayedDigest: "",
-        formVersionId: setup.form.versionId as string,
+        formVersionId: setup.form.versionId,
         signerName: setup.course.fullName,
         agreed: true,
       }),
@@ -84,7 +84,7 @@ describe("course forms link authorization at signing", () => {
         bookingId: setup.seat.id,
         token: "",
         displayedDigest: "",
-        formVersionId: setup.form.versionId as string,
+        formVersionId: setup.form.versionId,
         signerName: setup.course.fullName,
         agreed: true,
       }),
@@ -120,7 +120,7 @@ describe("course forms link authorization at signing", () => {
     const input = {
       shopId: setup.shop.id,
       bookingId: setup.seat.id,
-      formVersionId: setup.form.versionId as string,
+      formVersionId: setup.form.versionId,
       displayedDigest: courseFormDisplayDigest({
         shopId: setup.shop.id,
         bookingId: setup.seat.id,

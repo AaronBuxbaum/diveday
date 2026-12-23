@@ -589,10 +589,10 @@ describe("OfflineManifestView — list mode (no ?trip=)", () => {
     // exactly what the real interval does every 60 seconds.
     let tick: (() => void) | undefined;
     const originalSetInterval = globalThis.setInterval;
-    vi.stubGlobal("setInterval", ((callback: () => void, ms?: number) => {
+    vi.stubGlobal("setInterval", (callback: () => void, ms?: number) => {
       if (ms === 60_000) tick = callback;
       return originalSetInterval(callback, ms);
-    }) as typeof setInterval);
+    });
     const originalClock = process.env.DIVEDAY_CLOCK;
 
     try {

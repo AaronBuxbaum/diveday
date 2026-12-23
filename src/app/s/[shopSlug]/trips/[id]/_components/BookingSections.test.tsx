@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
+import { aTrip, type TripOverrides } from "@/test/trip";
 import { BookSpotSection } from "./BookSpotSection";
 import { TripFullSection } from "./TripFullSection";
-import type { Trip } from "./types";
 
 /**
  * The per-diver price on the booking form is a list price, so it follows `shops.currency` — Ingrid
  * booking a Cozumel dive is quoted pesos, not dollars (task 35, docs ADR 20260731-shop-currency).
  */
-function trip(overrides: Partial<Trip> = {}): Trip {
-  return {
+function trip(overrides: TripOverrides = {}) {
+  return aTrip({
     id: "trip-1",
     shopId: "shop-1",
     title: "Palancar Reef Two-Tank",
@@ -20,10 +21,9 @@ function trip(overrides: Partial<Trip> = {}): Trip {
     capacity: 8,
     booked: 2,
     plannedDives: 2,
-    course: null,
     conditionsHold: false,
     ...overrides,
-  } as Trip;
+  });
 }
 
 const tripRef = { shopSlug: "reef-shop", tripId: "trip-1", embed: false };

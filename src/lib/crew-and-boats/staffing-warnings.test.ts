@@ -298,7 +298,7 @@ describe("staffingWarnings: long days", () => {
     const available = {
       ...person(),
       shifts: [{ startsAt: at("2026-10-14", "06:00"), endsAt: at("2026-10-14", "20:00") }],
-    } as WarningPerson;
+    };
     expect(warn({ departures: [departure()], people: [available] })).toEqual([]);
   });
 

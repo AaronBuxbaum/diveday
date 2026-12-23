@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openIfClosed } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -83,10 +84,7 @@ for (const scheme of ["light", "dark"] as const) {
         request,
       }) => {
         const seeded = await seedFacts(request, ["troublePanels", "farStation"]);
-        const { farStation } = seeded as {
-          farStation?: { siteId: string; name: string; slug: string };
-        };
-        if (!farStation) throw new Error("the fact seeded no far-station site");
+        const farStation = factValue(seeded, "farStation");
 
         await page.goto(`/shop/blue-mantis/dive-sites/${farStation.siteId}`);
         await page.getByRole("heading", { level: 1, name: farStation.name }).waitFor();

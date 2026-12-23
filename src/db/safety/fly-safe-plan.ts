@@ -9,6 +9,7 @@ import {
   DEFAULT_FLY_SAFE_HOURS,
   type PlannedFlySafe,
   plannedFlySafeFrom,
+  type UndatedFlySafe,
 } from "@/lib/safety/fly-safe";
 
 /**
@@ -28,6 +29,19 @@ type PlannedFlySafeQuery = {
   participantType: ParticipantType;
   detail: { shop: { timezone: string }; trip: { id: string; startsAt: Date } };
 };
+
+export async function readUnconfirmedFlySafe(
+  db: DbExecutor,
+  input: Omit<PlannedFlySafeQuery, "person">,
+): Promise<UndatedFlySafe | null> {
+  if (input.participantType !== "diver") return null;
+  const [trip] = await db
+    .select({ exceedsNoDecoLimits: trips.exceedsNoDecoLimits })
+    .from(trips)
+    .where(and(eq(trips.id, input.detail.trip.id), eq(trips.shopId, input.shop.id)))
+    .limit(1);
+  return trip && !trip.exceedsNoDecoLimits ? { hours: DEFAULT_FLY_SAFE_HOURS.repetitive } : null;
+}
 
 export async function readPlannedFlySafe(
   db: DbExecutor,

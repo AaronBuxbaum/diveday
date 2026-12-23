@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import type { AssignGearUnitResult } from "../actions";
 import { RentalUnitPicker } from "./RentalUnitPicker";
@@ -34,7 +36,7 @@ function renderPicker(assign: Assign, defaultValue = "") {
       />
     </>,
   );
-  return screen.getByLabelText("Wetsuit") as HTMLSelectElement;
+  return instance(screen.getByLabelText("Wetsuit"), HTMLSelectElement);
 }
 
 /**

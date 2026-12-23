@@ -38,9 +38,7 @@ describe("the counter's redirects", () => {
     const landings = await Promise.all(
       Object.entries(actions).map(async ([name, action]) => [
         name,
-        await redirectedTo(() =>
-          (action as (tripId: string, form: FormData) => Promise<unknown>)(TRIP_ID, new FormData()),
-        ),
+        await redirectedTo(() => action(TRIP_ID, new FormData())),
       ]),
     );
     expect(landings.length).toBeGreaterThan(5);

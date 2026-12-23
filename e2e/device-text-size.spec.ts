@@ -3,6 +3,7 @@ import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { deckReceipt } from "./deck-receipt";
 import { exposeDeviceBody } from "./device-text-size-fixture";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import {
   manifestRow,
@@ -13,6 +14,12 @@ import {
   openTripTab,
 } from "./helpers";
 import { INSTALL_SAFARI_UA } from "./home-screen-install-helper";
+
+declare global {
+  interface Window {
+    deviceTextPaints?: string[];
+  }
+}
 
 async function measureOverflow(page: Page) {
   return page.evaluate(() => {
@@ -78,11 +85,7 @@ test.describe("device body scaling", () => {
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(
       true,
     );
-    await expect
-      .poll(() =>
-        page.evaluate(() => (window as Window & { deviceTextPaints?: string[] }).deviceTextPaints),
-      )
-      .toEqual(["32px"]);
+    await expect.poll(() => page.evaluate(() => window.deviceTextPaints)).toEqual(["32px"]);
     await expect(page.getByRole("textbox").first()).toBeVisible();
     await expect(page.locator("[data-device-text-probe]")).toHaveCount(0);
     const metrics = await page.evaluate(() => ({
@@ -396,7 +399,7 @@ test.describe("ordinary root with a reduced zoom viewport", () => {
     page,
     privateShop,
   }) => {
-    const fact = privateShop.values.causalRollCallConflict as { tripId: string; fullName: string };
+    const fact = factValue(privateShop.values, "causalRollCallConflict");
     await page.goto(
       `/shop/${privateShop.slug}/trips/${fact.tripId}/manifest?checkpoint=after_dive_1`,
     );

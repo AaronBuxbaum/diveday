@@ -5,10 +5,7 @@ import {
   completedWaiver,
 } from "@/test/substrate-fixtures/lib/incident-export-test-fixtures";
 import { buildIncidentExport, incidentExportContentHash } from "./incident-export";
-import {
-  INCIDENT_EXPORT_HASH_VERSION,
-  type IncidentExportHashVersion,
-} from "./incident-export-document";
+import { INCIDENT_EXPORT_HASH_VERSION } from "./incident-export-document";
 
 /**
  * **A retired refusal governing a seat prints as the refusal**.
@@ -154,7 +151,7 @@ describe("a superseded hold on the departure log (issue #3774)", () => {
     const { contentHash: _retiredHash, ...retiredBody } = retired;
     // Version 4 prints both the same way and so seals them the same.
     expect(incidentExportContentHash(retiredBody, 4)).toBe(incidentExportContentHash(body, 4));
-    for (const version of [1, 2, 3] as IncidentExportHashVersion[]) {
+    for (const version of [1, 2, 3] as const) {
       expect(incidentExportContentHash(retiredBody, version)).not.toBe(
         incidentExportContentHash(body, version),
       );

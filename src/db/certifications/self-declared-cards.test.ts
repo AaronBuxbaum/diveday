@@ -14,6 +14,7 @@ import { nowDate } from "@/lib/time/clock";
 import { chosenLevel, levelShort } from "@/test/admission-refusals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { aTripRequirement } from "@/test/trip-requirement";
 import { recordSelfDeclaredCards } from "./self-declared-cards";
 import { bornAtCounter, liveCards } from "./self-declared-cards.test-support";
 
@@ -210,11 +211,11 @@ describe("recordSelfDeclaredCards", () => {
       const blockers = calculateReadiness({
         participantType: "diver",
         timezone: "UTC",
-        requirement: {
+        requirement: aTripRequirement({
           requiresWaiver: false,
           minimumCertificationLevel: "rescue",
           requiredSpecialties: [],
-        } as unknown as Parameters<typeof calculateReadiness>[0]["requirement"],
+        }),
         waiver: null,
         certifications: [card],
       }).blockers;

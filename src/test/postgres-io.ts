@@ -106,28 +106,33 @@ export async function adminOperation<T>(
     );
     managed.cancel();
   }, timeoutMs);
-  let value: T | undefined;
-  let failure: unknown;
-  let failed = false;
+  let outcome: { value: T } | { failure: unknown };
   try {
-    value = await work(managed.pool, deadline);
-  } catch (error) {
-    failed = true;
-    failure = error;
+    outcome = { value: await work(managed.pool, deadline) };
+  } catch (failure) {
+    outcome = { failure };
   } finally {
     clearTimeout(timer);
-    try {
-      await managed.close();
-    } catch (error) {
-      failure = failed
-        ? new AggregateError([failure, error], `postgres fixture: ${label} and disposal failed`, {
-            cause: failure,
-          })
-        : error;
-      failed = true;
-    }
   }
-  if (timeout) throw new Error(timeout.message, { cause: failure });
-  if (failed) throw failure;
-  return value as T;
+  try {
+    await managed.close();
+  } catch (error) {
+    outcome = {
+      failure:
+        "failure" in outcome
+          ? new AggregateError(
+              [outcome.failure, error],
+              `postgres fixture: ${label} and disposal failed`,
+              { cause: outcome.failure },
+            )
+          : error,
+    };
+  }
+  if (timeout) {
+    throw new Error(timeout.message, {
+      cause: "failure" in outcome ? outcome.failure : undefined,
+    });
+  }
+  if ("failure" in outcome) throw outcome.failure;
+  return outcome.value;
 }

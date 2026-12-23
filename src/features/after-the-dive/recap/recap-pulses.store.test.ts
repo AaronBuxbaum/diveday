@@ -160,7 +160,8 @@ describe("submitRecapPulse", () => {
     const result = await submitRecapPulse(db, {
       bookingId: bookingIds[0],
       // A crafted form, and the one real code in it is all that survives.
-      categories: ["gear", "constructor", "__proto__", "refund"] as never,
+      // @ts-expect-error codes only a crafted form could post
+      categories: ["gear", "constructor", "__proto__", "refund"],
     });
     expect(result).toEqual({ ok: true, withdrawn: false });
     expect(await getRecapPulseForBooking(db, bookingIds[0])).toEqual({
@@ -260,7 +261,8 @@ describe("taking it back", () => {
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["gear"] });
     await db
       .update(recapPulses)
-      .set({ categories: ["gear", "sabotage"] as never })
+      // @ts-expect-error a code no writer stores
+      .set({ categories: ["gear", "sabotage"] })
       .where(eq(recapPulses.bookingId, bookingIds[0]));
 
     expect((await getRecapPulseForBooking(db, bookingIds[0]))?.categories).toEqual(["gear"]);

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { captureException } from "@/test/fake-sentry";
+import { instance } from "@/test/narrow";
 import { recordActionFailure, recovered } from "./action-failure";
 
 const TRIP = "00000000-0000-4000-8000-0000000000aa";
@@ -59,7 +60,7 @@ describe("recordActionFailure", () => {
     expect(captureException).toHaveBeenCalledOnce();
     const [sent, hint] = captureException.mock.calls[0] ?? [];
     expect(sent).toBeInstanceOf(Error);
-    const { message, stack, cause } = sent as Error;
+    const { message, stack, cause } = instance(sent, Error);
     expect(message).toBe("roll_call failed: 57014");
     expect(cause).toBeUndefined();
     expect(stack).toContain("driverError");

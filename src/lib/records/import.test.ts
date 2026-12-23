@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RENTAL_FIT_TEXT_LIMITS } from "@/lib/gear/rentals";
 import { prepareContactImport } from "@/test/import-fixture";
+import { text } from "@/test/narrow";
 import {
   IMPORT_FIELDS,
   importedPaymentDirection,
@@ -456,11 +457,11 @@ describe("imported payment evidence helpers", () => {
 });
 
 describe("priorVisitDedupeKey", () => {
-  const visit = {
+  const visit: Parameters<typeof priorVisitDedupeKey>[0] = {
     visitedOn: "2024-05-11",
     title: "Two-tank",
     amountLabel: "$165.00",
-    sourceReference: null as string | null,
+    sourceReference: null,
   };
 
   it("keys on the source's booking reference when there is one", () => {
@@ -536,7 +537,7 @@ describe("prepareContactImport — a declined cell is quoted, not reproduced (#1
     const value = issueFor(csv, code)?.params?.value;
     expect(value).toBeDefined();
     expect(longCell.length).toBeGreaterThan(100);
-    expect((value as string).length).toBeLessThanOrEqual(61);
+    expect(text(value).length).toBeLessThanOrEqual(61);
     expect(value).toMatch(/…$/);
   });
 

@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { CancelledRollCallBanner } from "./CancelledRollCallBanner";
-import { TRANSLATORS, t } from "./diver-roll-call-test-fixtures";
+import { TRANSLATORS, t } from "./diver-roll-call.test-support";
 
 afterEach(cleanup);
 

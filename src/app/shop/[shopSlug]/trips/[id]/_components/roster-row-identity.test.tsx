@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { firstRow } from "@/lib/platform/must-exist";
 import {
   emptyMedicalAnswers,
   flaggedMedicalPrompts,
@@ -11,20 +12,22 @@ import {
 } from "@/lib/waivers/medical";
 import { aRentalFit } from "@/test/diver-profile";
 import { aReadinessRow } from "@/test/readiness-row";
-import { aWaiverRecord } from "@/test/waiver-record";
-import { rowIdentity } from "./roster-row-identity";
+import { aReferredRelease, aSeatReadiness } from "@/test/seat-readiness";
 import {
   deepRow,
   entry,
   openGuestMenu,
-  readinessRow,
   renderRoster,
   seatFacts,
-  signedWaiver,
-} from "./roster-test-fixtures";
-import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooking } from "./types";
+  waiversOf,
+} from "./roster.test-support";
+import { groupRoster, waiverControls } from "./roster-model";
+import { rowIdentity } from "./roster-row-identity";
+import type { RentalFitByBooking } from "./types";
 
 afterEach(cleanup);
+
+const t = staffTranslator("en-US");
 
 /** H-20260724-one-person-per-email's flag gates **disclosure** as well as boarding. */
 describe("an unconfirmed identity withholds the matched person's record", () => {
@@ -33,14 +36,9 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     answers.responses.q3 = true;
     return answers;
   })();
-  const flaggedPrompt = flaggedMedicalPrompts(flaggedAnswers)[0] as string;
+  const flaggedPrompt = firstRow(flaggedMedicalPrompts(flaggedAnswers), "a flagged answer");
 
-  const heldRelease = aWaiverRecord({
-    id: "w-hold",
-    status: "medical_review",
-    medicalAnswers: flaggedAnswers,
-  });
-  const heldWaiver = aReadinessRow({ waiver: heldRelease, bookingWaiver: heldRelease });
+  const heldRelease = aReferredRelease({ id: "w-hold", medicalAnswers: flaggedAnswers });
 
   const matched = entry("u", "Marisol Vega", {
     dateOfBirth: "2012-05-04",
@@ -60,11 +58,9 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   ]);
 
   const unconfirmed = new Map([
-    ["u", readinessRow("blocked", [{ code: "identity_unconfirmed", params: undefined }])],
-  ]) as ReadinessByBooking;
-  const confirmed = new Map([
-    ["u", readinessRow("blocked", [{ code: "medical_review", params: undefined }])],
-  ]) as ReadinessByBooking;
+    ["u", aSeatReadiness(["identity_unconfirmed", "medical_review"], { waiver: heldRelease })],
+  ]);
+  const confirmed = new Map([["u", aSeatReadiness(["medical_review"], { waiver: heldRelease })]]);
 
   // The matched person's own blockers are facts about them, not the person at the counter: a held
   // row says only its identity question and its payment.
@@ -74,14 +70,11 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       readiness: new Map([
         [
           "u",
-          readinessRow("blocked", [
-            { code: "identity_unconfirmed", params: undefined },
-            { code: "medical_review", params: undefined },
-            { code: "payment_due", params: undefined },
-          ]),
+          aSeatReadiness(["identity_unconfirmed", "medical_review", "payment_due"], {
+            waiver: heldRelease,
+          }),
         ],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
+      ]),
       rentalFit,
     });
     expect(
@@ -100,15 +93,12 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       emergencyContactName: "Pilar Vega",
       emergencyContactPhone: "+34 600 111 222",
     });
-    (heldRow.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-      "2026-10-01T12:00:00Z",
-    );
+    heldRow.booking.identityUnconfirmedAt = new Date("2026-10-01T12:00:00Z");
     renderRoster({
       roster: [heldRow],
       readiness: new Map([
-        ["u", readinessRow("blocked", [{ code: "readiness_unavailable", params: undefined }])],
-      ]) as ReadinessByBooking,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
+        ["u", aReadinessRow({ waiver: heldRelease, bookingWaiver: heldRelease })],
+      ]),
       rentalFit,
     });
     expect(screen.queryByText(/Pilar Vega/)).toBeNull();
@@ -118,8 +108,8 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
   it("measures no depth advisory against the matched person, alone or shared with the boat", () => {
     // `junior_age` would say the matched person is a minor, and a ceiling or `no_card` what card
     // they hold.
-    const juniorDeep = aReadinessRow({
-      ...readinessRow("blocked", [{ code: "identity_unconfirmed", params: undefined }]),
+    const juniorDeep = aSeatReadiness(["identity_unconfirmed", "medical_review"], {
+      waiver: heldRelease,
       advisories: [
         {
           code: "depth_exceeds_ceiling",
@@ -135,8 +125,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     });
     renderRoster({
       roster: [matched],
-      readiness: new Map([["u", juniorDeep]]) as ReadinessByBooking,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
+      readiness: new Map([["u", juniorDeep]]),
     });
     expect(screen.queryByText(/allowed at their age/)).toBeNull();
     expect(screen.queryByText("Depth advisory")).toBeNull();
@@ -144,32 +133,26 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 
   it("leaves a held seat out of a shared depth advisory's count", () => {
     const seats = [entry("a", "Asha Osei"), entry("b", "Rene Marsh"), matched];
-    const heldDeep = aReadinessRow({
-      ...deepRow(),
-      readiness: { status: "blocked", blockers: [{ code: "identity_unconfirmed" }] },
+    const heldDeep = deepRow(["identity_unconfirmed", "medical_review"], { waiver: heldRelease });
+    const readinessByBooking = new Map([
+      ["a", deepRow()],
+      ["b", deepRow()],
+      ["u", heldDeep],
+    ]);
+    const { sharedFacts } = groupRoster({
+      t,
+      rows: { roster: seats, readinessByBooking, waiverByBooking: waiversOf(readinessByBooking) },
+      requiresPayment: false,
+      arrival: undefined,
+      controls: waiverControls(t),
     });
-    const { container } = renderRoster({
-      roster: seats,
-      readiness: new Map([
-        ["a", deepRow()],
-        ["b", deepRow()],
-        ["u", heldDeep],
-      ]) as ReadinessByBooking,
-      waivers: new Map([
-        ["a", signedWaiver],
-        ["b", signedWaiver],
-        ["u", heldWaiver],
-      ]) as WaiverByBooking,
-    });
-    const text = container.textContent ?? "";
-    expect(text).not.toMatch(/\b3 divers\b/);
+    expect(sharedFacts).toEqual([]);
   });
 
   it("prints none of the matched person's medical answers, age, emergency contact or sizes", () => {
     renderRoster({
       roster: [matched],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -194,7 +177,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -205,7 +187,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     );
     expect(
       within(openGuestMenu()).getByRole("link", {
-        name: staffTranslator("en-US")("trips.folio.openProfile"),
+        name: t("trips.folio.openProfile"),
       }),
     ).toHaveAttribute("href", `/shop/blue-mantis/divers/${matched.person.id}`);
     // Both answers stand in the open, outside the row's fold.
@@ -225,7 +207,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       renderRoster({
         roster: [matched],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
         heldSeatLastDiveDay: new Map([["u", lastDiveDay]]),
       });
@@ -270,7 +251,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       const { unmount } = renderRoster({
         roster: [heldSeat()],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
       });
       const optionalDate = document.querySelector<HTMLInputElement>('input[name="dateOfBirth"]');
@@ -286,7 +266,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       renderRoster({
         roster: [heldSeat()],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
         splitAsksDateOfBirth: true,
       });
@@ -302,7 +281,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       renderRoster({
         roster: [heldSeat()],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
       });
       const form = document.querySelector<HTMLInputElement>('input[name="email"]')?.form;
@@ -315,7 +293,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       const { unmount } = renderRoster({
         roster: [heldSeat()],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
       });
       expect(document.querySelector('input[name="sameNameSeatIds"]')).toBeNull();
@@ -340,7 +317,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       renderRoster({
         roster: [heldSeat()],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
         sameNameHeldSeats: new Map([["u", others]]),
       });
@@ -365,7 +341,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       const { unmount } = renderRoster({
         roster: [sameName],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
       });
       expect(document.querySelector('input[name="toPersonId"]')).toBeNull();
@@ -374,7 +349,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       renderRoster({
         roster: [sameName],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
         sameNamePeople: new Map([["u", [{ personId: "p-2", fullName: "Alex Kim" }]]]),
       });
@@ -391,7 +365,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       renderRoster({
         roster: [heldSeat()],
         readiness: unconfirmed,
-        waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
         rentalFit,
         sameNameHeldSeats: new Map([
           [
@@ -422,7 +395,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
         }),
       ],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -444,10 +416,9 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
         {
           ...matched,
           person: { ...matched.person, phone: "+13055550114" },
-        } as RosterEntry,
+        },
       ],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -472,7 +443,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -483,9 +453,8 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 
   it("says so when the record has no email or phone to ask", () => {
     renderRoster({
-      roster: [{ ...matched, person: { ...matched.person, email: null } } as RosterEntry],
+      roster: [{ ...matched, person: { ...matched.person, email: null } }],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -500,7 +469,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
       arrival: { controls: new Map(), below: new Map(), boarded: new Set() },
     });
@@ -512,7 +480,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: confirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -525,7 +492,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: confirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -541,7 +507,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: confirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -552,7 +517,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: unconfirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -563,7 +527,6 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     renderRoster({
       roster: [matched],
       readiness: confirmed,
-      waivers: new Map([["u", heldWaiver]]) as WaiverByBooking,
       rentalFit,
     });
 
@@ -582,8 +545,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 /** `rowIdentity` reads only the seat's own facts, so `seatFacts` is its whole input. */
 describe("rowIdentity, from the seat's facts alone", () => {
   const options = {
-    readiness: new Map([["i", readinessRow("ready")]]) as ReadinessByBooking,
-    waivers: new Map([["i", signedWaiver]]) as WaiverByBooking,
+    readiness: new Map([["i", aSeatReadiness()]]),
   };
 
   it("asks nothing of a seat whose identity is settled", () => {
@@ -595,10 +557,12 @@ describe("rowIdentity, from the seat's facts alone", () => {
 
   it("asks who a held seat is", () => {
     const held = entry("i", "Rene Marsh");
-    (held.booking as { identityUnconfirmedAt: Date | null }).identityUnconfirmedAt = new Date(
-      "2026-10-01T12:00:00Z",
+    held.booking.identityUnconfirmedAt = new Date("2026-10-01T12:00:00Z");
+    const { identityContact, identityCheck } = rowIdentity(
+      seatFacts(held, {
+        readiness: new Map([["i", aSeatReadiness(["identity_unconfirmed"])]]),
+      }),
     );
-    const { identityContact, identityCheck } = rowIdentity(seatFacts(held, options));
     expect(identityContact).not.toBeNull();
     expect(identityCheck).not.toBeNull();
   });
@@ -619,8 +583,7 @@ describe("a held seat's paid-for gear", () => {
     });
     const { container } = renderRoster({
       roster: [held],
-      readiness: new Map([["w", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map([["w", aSeatReadiness(["identity_unconfirmed"])]]),
     });
     const box = container.querySelector<HTMLInputElement>('input[name="applyPaidGear"]');
     expect(box?.checked).toBe(true);
@@ -634,8 +597,7 @@ describe("a held seat's paid-for gear", () => {
     Object.assign(held.booking, { identityUnconfirmedAt: new Date("2026-10-01T12:00:00Z") });
     const { container } = renderRoster({
       roster: [held],
-      readiness: new Map([["w", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map([["w", aSeatReadiness(["identity_unconfirmed"])]]),
     });
     expect(container.querySelector('input[name="applyPaidGear"]')).toBeNull();
   });
@@ -659,8 +621,7 @@ describe("a held seat's emergency contact at confirm", () => {
     });
     return renderRoster({
       roster: [held],
-      readiness: new Map([["w", readinessRow("ready")]]) as ReadinessByBooking,
-      waivers: new Map() as WaiverByBooking,
+      readiness: new Map([["w", aSeatReadiness(["identity_unconfirmed"])]]),
     });
   }
 

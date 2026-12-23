@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { firstFetchCall } from "@/test/fetch-calls";
+import { instance } from "@/test/narrow";
 import { allocatePrivatePersonPhoto, uploadPrivatePersonPhoto } from "./private-person-photo";
 
 const env = {
@@ -46,7 +47,7 @@ describe("private person photo storage", () => {
     expect(target.toString()).toBe(url);
     expect(target.toString()).not.toContain("Private");
     expect(options.signal).toBeInstanceOf(AbortSignal);
-    const uploaded = Buffer.from(await (options.body as Blob).arrayBuffer());
+    const uploaded = Buffer.from(await instance(options.body, Blob).arrayBuffer());
     const metadata = await sharp(uploaded).metadata();
     expect(metadata.format).toBe("jpeg");
     expect(metadata.exif).toBeUndefined();

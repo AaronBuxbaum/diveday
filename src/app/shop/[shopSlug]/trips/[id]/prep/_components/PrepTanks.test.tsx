@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import { PrepTanks, tanksLine } from "./PrepTanks";
-import { heldPrep, prepFor, t, viewOf } from "./prep-test-fixtures";
+import { heldPrep, prepFor, t, viewOf } from "./prep.test-support";
 
 afterEach(cleanup);
 

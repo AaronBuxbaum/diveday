@@ -1,6 +1,7 @@
 /** Visual captures: shop-wide states on private shops (empty emergency reference, no nitrox, a logo, trust warnings). */
 import { staffTranslator } from "../src/i18n/staff-messages";
 import { deckReceipt } from "./deck-receipt";
+import { factValue } from "./fact-values";
 import { expect, makeActivitySafe, test } from "./fixtures";
 import {
   manifestRow,
@@ -376,10 +377,11 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       test.setTimeout(FLOW_TIMEOUT_MS);
-      const { operationalTrust: state } = await seedFacts(
-        request,
-        [{ name: "operationalTrust", state: "capacity" }],
-        { slug: privateShop.slug },
+      const state = factValue(
+        await seedFacts(request, [{ name: "operationalTrust", state: "capacity" }], {
+          slug: privateShop.slug,
+        }),
+        "operationalTrust",
       );
       await page.goto(`/shop/${privateShop.slug}/trips/${state.tripId}/manifest`);
       await offlineCopySaved(page);
@@ -416,10 +418,11 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       test.setTimeout(FLOW_TIMEOUT_MS);
-      const { operationalTrust: state } = await seedFacts(
-        request,
-        [{ name: "operationalTrust", state: "ashore" }],
-        { slug: privateShop.slug },
+      const state = factValue(
+        await seedFacts(request, [{ name: "operationalTrust", state: "ashore" }], {
+          slug: privateShop.slug,
+        }),
+        "operationalTrust",
       );
       await page.goto(`/shop/${privateShop.slug}/trips/${state.tripId}?phase=ready`);
       await expect(
@@ -464,10 +467,11 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       test.setTimeout(FLOW_TIMEOUT_MS);
-      const { operationalTrust: state } = await seedFacts(
-        request,
-        [{ name: "operationalTrust", state: "intro" }],
-        { slug: privateShop.slug },
+      const state = factValue(
+        await seedFacts(request, [{ name: "operationalTrust", state: "intro" }], {
+          slug: privateShop.slug,
+        }),
+        "operationalTrust",
       );
       await page.goto(`/shop/${privateShop.slug}/trips/${state.tripId}?phase=ready`);
       await expect(
@@ -491,10 +495,11 @@ for (const scheme of ["light", "dark"] as const) {
       privateShop,
     }) => {
       test.setTimeout(FLOW_TIMEOUT_MS);
-      const { operationalTrust: state } = await seedFacts(
-        request,
-        [{ name: "operationalTrust", state: "historic" }],
-        { slug: privateShop.slug },
+      const state = factValue(
+        await seedFacts(request, [{ name: "operationalTrust", state: "historic" }], {
+          slug: privateShop.slug,
+        }),
+        "operationalTrust",
       );
       await page.goto(`/shop/${privateShop.slug}/trips/${state.tripId}/log`);
       await expect(
@@ -514,10 +519,11 @@ for (const scheme of ["light", "dark"] as const) {
         privateShop,
       }) => {
         test.setTimeout(FLOW_TIMEOUT_MS);
-        const { operationalTrust: state } = await seedFacts(
-          request,
-          [{ name: "operationalTrust", state: "historic" }],
-          { slug: privateShop.slug },
+        const state = factValue(
+          await seedFacts(request, [{ name: "operationalTrust", state: "historic" }], {
+            slug: privateShop.slug,
+          }),
+          "operationalTrust",
         );
         // Carry the English sign-in session to a Spanish reader, including its
         // navigator.language, which capture() checks against the baseline.

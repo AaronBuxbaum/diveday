@@ -16,6 +16,10 @@ import { SAFETY_LIST_IDS, SafetyLists } from "./_components/SafetyLists";
 // Invoked directly, outside Next's request scope: the db handle, better-auth and request headers
 // are stubbed and nothing else.
 
+import type { ComponentProps } from "react";
+import { PeriodNav } from "@/components/PeriodNav";
+import { elementOf } from "@/test/element-of";
+import { MonthFigures } from "../reports/_components/MonthFigures";
 import SafetyReportPage from "./page";
 
 function textIn(node: unknown, found: string[] = []): string[] {
@@ -40,15 +44,7 @@ function textIn(node: unknown, found: string[] = []): string[] {
 }
 
 /** The props handed to the shared `PeriodNav`, wherever it sits in the tree. */
-type PeriodProps = {
-  range: "month" | "year";
-  title: string;
-  monthHref: string;
-  yearHref: string;
-  prevHref: string | null;
-  nextHref: string | null;
-};
-function periodIn(node: unknown): PeriodProps | null {
+function periodIn(node: unknown): ComponentProps<typeof PeriodNav> | null {
   if (Array.isArray(node)) {
     for (const child of node) {
       const found = periodIn(child);
@@ -58,17 +54,16 @@ function periodIn(node: unknown): PeriodProps | null {
   }
   if (!isValidElement<{ children?: unknown; range?: unknown }>(node)) return null;
   if (node.props.range === "month" || node.props.range === "year") {
-    return node.props as unknown as PeriodProps;
+    return elementOf(node, PeriodNav).props;
   }
   return periodIn(node.props.children);
 }
 
 /** The figures handed to `MonthFigures`, label and value, wherever they sit in the tree. */
-function figuresIn(node: unknown): { label: string; value: string }[] {
+function figuresIn(node: unknown): ComponentProps<typeof MonthFigures>["figures"] {
   if (Array.isArray(node)) return node.flatMap((child) => figuresIn(child));
   if (!isValidElement<{ children?: unknown; figures?: unknown }>(node)) return [];
-  if (Array.isArray(node.props.figures))
-    return node.props.figures as { label: string; value: string }[];
+  if (Array.isArray(node.props.figures)) return elementOf(node, MonthFigures).props.figures;
   return figuresIn(node.props.children);
 }
 
@@ -81,7 +76,7 @@ function safetyListsIn(node: unknown): Parameters<typeof SafetyLists>[0] | null 
     return null;
   }
   if (!isValidElement<{ children?: unknown }>(node)) return null;
-  if (node.type === SafetyLists) return node.props as Parameters<typeof SafetyLists>[0];
+  if (node.type === SafetyLists) return elementOf(node, SafetyLists).props;
   return safetyListsIn(node.props.children);
 }
 
@@ -141,11 +136,7 @@ describe("the Safety page", () => {
 
   it("shows every yearly figure in the month, linking actionable evidence", async () => {
     const tree = await renderTree(["owner"]);
-    const figures = figuresIn(tree) as unknown as {
-      key: string;
-      label: string;
-      href?: string;
-    }[];
+    const figures = figuresIn(tree);
     expect(figures.map((figure) => figure.key)).toEqual([
       "rollCalls",
       "boarded",
@@ -155,7 +146,7 @@ describe("the Safety page", () => {
       "incidents",
     ]);
     const year = String(nowDate().getUTCFullYear());
-    const yearly = figuresIn(await renderTree(["owner"], { year })) as unknown as typeof figures;
+    const yearly = figuresIn(await renderTree(["owner"], { year }));
     expect(figures.map((figure) => figure.key)).toEqual(yearly.map((figure) => figure.key));
     const lists = safetyListsIn(tree);
     expect(lists).not.toBeNull();

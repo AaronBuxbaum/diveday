@@ -184,7 +184,7 @@ describe("seatParty", () => {
     const [kid] = await db
       .select({ lead: bookings.partyLeadBookingId, claimedAt: bookings.claimedAt })
       .from(bookings)
-      .where(eq(bookings.id, result.seats[1]?.bookingId as string));
+      .where(eq(bookings.id, result.seats[1]?.bookingId));
     expect(kid?.lead).not.toBeNull();
     expect(kid?.claimedAt).not.toBeNull();
   });
@@ -411,7 +411,7 @@ describe("seatParty", () => {
       ],
     });
     if (!result.ok) throw new Error(`expected a seated party, got ${result.reason}`);
-    const kidSeat = result.seats[1]?.bookingId as string;
+    const kidSeat = result.seats[1]?.bookingId;
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: kidSeat, now });
     if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
     expect(

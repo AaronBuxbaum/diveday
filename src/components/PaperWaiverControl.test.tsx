@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { PaperWaiverControl } from "@/components/PaperWaiverControl";
 import type { PaperWaiverCopy } from "@/components/paper-waiver-copy";
 import type { PaperWaiverFormState, PaperWaiverRefusal } from "@/lib/waivers/paper-waiver-form";
+import { instance } from "@/test/narrow";
 
 /**
  * **What the staffer is still holding after a refusal**.
@@ -91,7 +92,7 @@ async function fillInAMinorsRelease(user: ReturnType<typeof userEvent.setup>) {
 
 /** The one tick on a minor’s form, which is the only shape these tests render. */
 function medicalBox() {
-  return screen.getByLabelText(COPY.medicalAttestationMinorLabel) as HTMLInputElement;
+  return instance(screen.getByLabelText(COPY.medicalAttestationMinorLabel), HTMLInputElement);
 }
 
 afterEach(cleanup);

@@ -1,4 +1,4 @@
-import { type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
@@ -8,11 +8,12 @@ import {
   SETTLEMENT_SOURCE_MISMATCH,
 } from "@/db/money/payment-operations";
 import { startIncidentReport } from "@/db/safety/incident-reports";
-import { paymentOperationIntents } from "@/db/schema";
+import { bookings, courseElearningCodes, paymentOperationIntents } from "@/db/schema";
 import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
+import { text } from "@/test/narrow";
 import { FILLED_NUMBER } from "./discover";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
@@ -30,9 +31,9 @@ import type { Perspective } from "./plan";
 
 type Shop = NonNullable<Awaited<ReturnType<typeof getShopBySlug>>>;
 
-async function rows<T>(db: AppDb, query: SQL): Promise<T[]> {
-  const result = (await db.execute(query)) as unknown as { rows?: T[] } | T[];
-  return Array.isArray(result) ? result : (result.rows ?? []);
+function pickedId(picked: Record<string, unknown>, name: string): string | undefined {
+  const id = picked[name];
+  return id === undefined ? undefined : text(id);
 }
 
 const ident = (name: string) => `"${name.replaceAll('"', '""')}"`;
@@ -41,30 +42,34 @@ type Column = { table: string; column: string; type: string };
 type ForeignKey = { table: string; column: string; parent: string; parentColumn: string };
 
 async function readCatalog(db: AppDb) {
-  const columns = await rows<{ table_name: string; column_name: string; data_type: string }>(
-    db,
-    sql`select c.table_name, c.column_name, c.data_type
+  const columns = (
+    await db.execute<{
+      table_name: string;
+      column_name: string;
+      data_type: string;
+    }>(sql`select c.table_name, c.column_name, c.data_type
           from information_schema.columns c
           join information_schema.tables t
             on t.table_schema = c.table_schema and t.table_name = c.table_name
-         where c.table_schema = 'public' and t.table_type = 'BASE TABLE'`,
-  );
-  const keys = await rows<{ table_name: string; column_name: string }>(
-    db,
-    sql`select kcu.table_name, kcu.column_name
+         where c.table_schema = 'public' and t.table_type = 'BASE TABLE'`)
+  ).rows;
+  const keys = (
+    await db.execute<{
+      table_name: string;
+      column_name: string;
+    }>(sql`select kcu.table_name, kcu.column_name
           from information_schema.table_constraints tc
           join information_schema.key_column_usage kcu
             on kcu.constraint_name = tc.constraint_name and kcu.table_schema = tc.table_schema
-         where tc.table_schema = 'public' and tc.constraint_type = 'PRIMARY KEY'`,
-  );
-  const foreign = await rows<{
-    table_name: string;
-    column_name: string;
-    parent: string;
-    parent_column: string;
-  }>(
-    db,
-    sql`select cl.relname as table_name, a.attname as column_name,
+         where tc.table_schema = 'public' and tc.constraint_type = 'PRIMARY KEY'`)
+  ).rows;
+  const foreign = (
+    await db.execute<{
+      table_name: string;
+      column_name: string;
+      parent: string;
+      parent_column: string;
+    }>(sql`select cl.relname as table_name, a.attname as column_name,
                pcl.relname as parent, pa.attname as parent_column
           from pg_constraint con
           join pg_class cl on cl.oid = con.conrelid
@@ -72,8 +77,8 @@ async function readCatalog(db: AppDb) {
           join pg_class pcl on pcl.oid = con.confrelid
           join pg_attribute a on a.attrelid = con.conrelid and a.attnum = con.conkey[1]
           join pg_attribute pa on pa.attrelid = con.confrelid and pa.attnum = con.confkey[1]
-         where con.contype = 'f' and n.nspname = 'public' and array_length(con.conkey, 1) = 1`,
-  );
+         where con.contype = 'f' and n.nspname = 'public' and array_length(con.conkey, 1) = 1`)
+  ).rows;
   return {
     columns: columns.map((c) => ({
       table: c.table_name,
@@ -152,12 +157,13 @@ async function writeMarkers(db: AppDb, owned: Map<string, string>, columns: Colu
         column.type === "jsonb"
           ? `jsonb_typeof(x.${name}) = 'object'`
           : `coalesce(x.${name}, '') <> ''`;
-      const done = await rows<{ n: number }>(
-        db,
-        sql.raw(
-          `with changed as (update ${ident(table)} x set ${name} = ${value} where ${predicate} and ${guard} returning 1) select count(*)::int as n from changed`,
-        ),
-      );
+      const done = (
+        await db.execute<{ n: number }>(
+          sql.raw(
+            `with changed as (update ${ident(table)} x set ${name} = ${value} where ${predicate} and ${guard} returning 1) select count(*)::int as n from changed`,
+          ),
+        )
+      ).rows;
       marked += done[0]?.n ?? 0;
     }
   }
@@ -181,7 +187,7 @@ async function collectIds(
         `select x.${ident(key.column)}::text as id from ${ident(key.table)} x where ${owned.get(key.table)}`,
     );
   const ids = new Set<string>();
-  for (const row of await rows<{ id: string }>(db, sql.raw(selects.join(" union all ")))) {
+  for (const row of (await db.execute<{ id: string }>(sql.raw(selects.join(" union all ")))).rows) {
     ids.add(row.id);
   }
   return ids;
@@ -240,11 +246,11 @@ export type TwoShops = {
 };
 
 async function first(db: AppDb, query: SQL): Promise<string | undefined> {
-  return (await rows<{ v: string }>(db, query))[0]?.v;
+  return (await db.execute<{ v: string }>(query)).rows[0]?.v;
 }
 
 async function many(db: AppDb, query: SQL): Promise<string[]> {
-  return (await rows<{ v: string }>(db, query)).map((row) => row.v);
+  return (await db.execute<{ v: string }>(query)).rows.map((row) => row.v);
 }
 
 const MINTED_TYPES = new Set(["uuid", "timestamp with time zone", "timestamp without time zone"]);
@@ -282,11 +288,10 @@ async function targetsIn(
          order by ${seedOrder("people", "p", columns)} limit 5`),
   );
   const person = (
-    await rows<{ email: string | null; phone: string | null }>(
-      db,
+    await db.execute<{ email: string | null; phone: string | null }>(
       sql`select email, phone from people where id = ${personIds[0] ?? null}`,
     )
-  )[0];
+  ).rows[0];
   const any = (table: string) =>
     first(
       db,
@@ -384,16 +389,16 @@ async function targetsIn(
 
 async function ownerOf(db: AppDb, shop: Shop) {
   const owner = (
-    await rows<{ person_id: string; account_id: string | null }>(
-      db,
-      sql`select p.id::text as person_id, ua.id::text as account_id
+    await db.execute<{
+      person_id: string;
+      account_id: string | null;
+    }>(sql`select p.id::text as person_id, ua.id::text as account_id
             from people p
             join person_roles r on r.person_id = p.id and r.role = 'owner'
             left join user_accounts ua on ua.person_id = p.id
            where p.shop_id = ${shop.id}
-           order by p.id limit 1`,
-    )
-  )[0];
+           order by p.id limit 1`)
+  ).rows[0];
   if (!owner) throw new Error(`cross-shop fixture: shop ${shop.slug} has no owner`);
   return owner;
 }
@@ -460,7 +465,7 @@ async function callerIn(db: AppDb, shop: Shop): Promise<Record<string, unknown>>
 /** Rows the seeded demo shop has none of, so every filled name has a value of A's. */
 async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, unknown>) {
   const owner = await ownerOf(db, a);
-  const tripId = picked.tripId as string | undefined;
+  const tripId = pickedId(picked, "tripId");
   if (!tripId) throw new Error("cross-shop fixture: shop A has no trip");
   const report = await startIncidentReport(db, {
     shopId: a.id,
@@ -474,7 +479,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     db,
     sql`select email as v from people where shop_id = ${a.id} and email is not null
           and deleted_at is null and anonymized_at is null and merged_into_person_id is null
-        order by id = ${(picked.personId as string | undefined) ?? null} desc nulls last, email limit 1`,
+        order by id = ${pickedId(picked, "personId") ?? null} desc nulls last, email limit 1`,
   );
   const issued = email ? await issueDiverSignIn(db, { shopId: a.id, email }) : null;
   const session = issued ? await startDiverSession(db, { token: issued.token }) : null;
@@ -484,9 +489,9 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     payload: { kind: "departure_note", tripId, body: "Meet at the dock at seven." },
     actorPersonId: owner.person_id,
   });
-  const packageId = picked.packageId as string | undefined;
-  const orderId = picked.orderId as string | undefined;
-  const personId = picked.personId as string | undefined;
+  const packageId = pickedId(picked, "packageId");
+  const orderId = pickedId(picked, "orderId");
+  const personId = pickedId(picked, "personId");
   if (packageId && orderId && personId) {
     await grantPackageEntitlements(db, {
       shopId: a.id,
@@ -498,7 +503,9 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
     });
   }
   const holdId = await holdReceiptsOnCancelledSeat(db, a, picked);
+  await assignCourseCode(db, a, picked);
   return {
+    reopenedLeadBookingId: await reopenPartyLead(db, a, tripId),
     token: session.token,
     sendId: held.id,
     reportId: report.reportId,
@@ -514,7 +521,7 @@ async function holdReceiptsOnCancelledSeat(
 ): Promise<string> {
   const hold = {
     shopId: a.id,
-    bookingId: picked.bookingId as string,
+    bookingId: text(picked.bookingId),
     kind: "refund" as const,
     amountCents: FILLED_NUMBER,
     errorMessage: SETTLEMENT_ON_CANCELLED_SEAT,
@@ -522,18 +529,47 @@ async function holdReceiptsOnCancelledSeat(
   const [byCheckout] = await db
     .insert(paymentOperationIntents)
     .values([
-      { ...hold, checkoutId: picked.checkoutId as string, stripeObjectId: "py_swept_checkout" },
-      { ...hold, orderId: picked.orderId as string, stripeObjectId: "py_swept_order" },
+      { ...hold, checkoutId: text(picked.checkoutId), stripeObjectId: "py_swept_checkout" },
+      { ...hold, orderId: text(picked.orderId), stripeObjectId: "py_swept_order" },
       {
         ...hold,
         errorMessage: SETTLEMENT_SOURCE_MISMATCH,
-        orderId: picked.orderId as string,
+        orderId: text(picked.orderId),
         stripeObjectId: "py_swept_mismatch",
       },
     ])
     .returning({ id: paymentOperationIntents.id });
   if (!byCheckout) throw new Error("cross-shop fixture: no held receipt in shop A");
   return byCheckout.id;
+}
+
+async function assignCourseCode(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  await db.insert(courseElearningCodes).values({
+    shopId: a.id,
+    courseId: text(picked.courseId),
+    bookingId: text(picked.bookingId),
+    code: "SWEPT-ELEARNING",
+    assignedAt: nowDate(),
+  });
+}
+
+async function reopenPartyLead(db: AppDb, a: Shop, tripId: string): Promise<string> {
+  const [lead, member] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.shopId, a.id),
+        eq(bookings.tripId, tripId),
+        isNull(bookings.partyLeadBookingId),
+      ),
+    )
+    .orderBy(desc(bookings.id))
+    .limit(2);
+  if (!lead || !member) throw new Error("cross-shop fixture: no two seats to make a party of");
+  await db.update(bookings).set({ seatReopenedAt: nowDate() }).where(eq(bookings.id, lead.id));
+  await db.update(bookings).set({ partyLeadBookingId: lead.id }).where(eq(bookings.id, member.id));
+  return lead.id;
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
@@ -552,7 +588,9 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
 
   const query = fingerprintQuery(owned);
   const read = async (executor: AppDb) =>
-    new Map((await rows<{ t: string; h: string }>(executor, query)).map((row) => [row.t, row.h]));
+    new Map(
+      (await executor.execute<{ t: string; h: string }>(query)).rows.map((row) => [row.t, row.h]),
+    );
   const baseline = await read(db);
 
   const linkQuery = crossLinkQuery(
@@ -563,7 +601,10 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
   const readLinks = async (executor: AppDb) =>
     new Map(
       linkQuery
-        ? (await rows<{ l: string; n: number }>(executor, linkQuery)).map((row) => [row.l, row.n])
+        ? (await executor.execute<{ l: string; n: number }>(linkQuery)).rows.map((row) => [
+            row.l,
+            row.n,
+          ])
         : [],
     );
   const linkBaseline = await readLinks(db);
@@ -578,10 +619,11 @@ export async function buildTwoShops(db: AppDb): Promise<TwoShops> {
     asB: { shop: b, values: { ...targets, ...(await callerIn(db, b)) } },
     asA: { shop: a, values: { ...targets, ...(await callerIn(db, a)) } },
     async writeCount(executor) {
-      const counted = await rows<{ n: string | number }>(
-        executor,
-        sql`select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) as n from pg_stat_xact_user_tables`,
-      );
+      const counted = (
+        await executor.execute<{ n: string | number }>(
+          sql`select coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0) as n from pg_stat_xact_user_tables`,
+        )
+      ).rows;
       return Number(counted[0]?.n ?? 0);
     },
     async changedTables(executor) {

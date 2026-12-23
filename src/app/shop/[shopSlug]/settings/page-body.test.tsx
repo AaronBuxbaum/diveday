@@ -43,7 +43,11 @@ const ctx = fileScopedShopContext();
 const settingsModule = await import("./page-body");
 const settingsRowsModule = await import("./_components/SettingsRows");
 
+import { isValidElement } from "react";
+import { anElement, callComponent } from "@/test/element-of";
 import { Redirected, signInAsPerson } from "@/test/harness";
+import { record, text } from "@/test/narrow";
+import type { Props } from "@/test/server-tree";
 import SettingsPage from "./page";
 
 const { SETTINGS_GROUPS, SettingsGroup } = settingsModule;
@@ -97,17 +101,16 @@ const GROUP_COMPONENTS = new Set<unknown>(
 );
 
 async function expandGroups(node: unknown): Promise<ReactElement> {
-  return (await expand(node)) as ReactElement;
+  return anElement(await expand(node));
 }
 
 async function expand(node: unknown): Promise<unknown> {
   if (node === null || typeof node !== "object") return node;
   if (Array.isArray(node)) return Promise.all(node.map(expand));
-  if (!("type" in node) || !("props" in node)) return node;
-  const element = node as ReactElement<{ children?: unknown }>;
+  if (!isValidElement<Props>(node)) return node;
+  const element = node;
   if (GROUP_COMPONENTS.has(element.type)) {
-    const render = element.type as (props: unknown) => unknown;
-    return expand(await render(element.props));
+    return expand(await callComponent(element));
   }
   if (element.props?.children === undefined) return element;
   return {
@@ -249,8 +252,8 @@ function everyString(node: unknown, seen = new Set<unknown>()): string {
   if (!node || typeof node !== "object" || seen.has(node)) return "";
   seen.add(node);
   if (Array.isArray(node)) return node.map((child) => everyString(child, seen)).join("\n");
-  const props = (node as { props?: Record<string, unknown> }).props;
-  return Object.values(props ?? (node as Record<string, unknown>))
+  const props = isValidElement<Props>(node) ? node.props : record(node);
+  return Object.values(props)
     .map((value) => everyString(value, seen))
     .join("\n");
 }
@@ -405,8 +408,8 @@ describe("the data-compliance queues' drawing", () => {
     const strings = (node: unknown): string[] => {
       if (typeof node === "string") return [node];
       if (Array.isArray(node)) return node.flatMap(strings);
-      if (node && typeof node === "object" && "props" in node) {
-        return strings((node as ReactElement<{ children?: unknown }>).props.children);
+      if (isValidElement<Props>(node)) {
+        return strings(node.props.children);
       }
       return [];
     };
@@ -415,7 +418,9 @@ describe("the data-compliance queues' drawing", () => {
       for (const item of findElements<{ children?: unknown }>(panel.props.children, "li")) {
         items++;
         const children = [item.props.children].flat(Number.POSITIVE_INFINITY);
-        expect(children.filter((child) => (child as ReactElement)?.type === "form")).toEqual([]);
+        expect(children.filter((child) => isValidElement(child) && child.type === "form")).toEqual(
+          [],
+        );
         const holdingForms = children.filter((child) => findElements(child, "form").length > 0);
         expect(holdingForms).toHaveLength(1);
         expect(findElements(holdingForms[0], FactLine)).toHaveLength(0);
@@ -557,7 +562,7 @@ describe("the page's footer", () => {
     );
     expect(stacks).toHaveLength(1);
     const children = [stacks[0]?.props.children].flat(Number.POSITIVE_INFINITY);
-    const footer = children.at(-1) as ReactElement<{ className?: string }> | undefined;
+    const footer = anElement(children.at(-1));
     expect(footer?.type).toBe("footer");
     expect(footer?.props.className).not.toMatch(/(^|\s)m[ty]-/);
   });
@@ -583,9 +588,9 @@ function renderedSectionIds(node: unknown, found: string[] = []): string[] {
     return found;
   }
   if ("type" in node && "props" in node) {
-    const element = node as ReactElement<{ sectionId?: string; children?: unknown }>;
+    const element = anElement(node);
     if (element.type === settingsRowsModule.SettingsRow && element.props.sectionId)
-      found.push(element.props.sectionId);
+      found.push(text(element.props.sectionId));
     if (element.type === CounterQrCard) found.push("counterCard");
     renderedSectionIds(element.props?.children, found);
   }

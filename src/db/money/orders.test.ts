@@ -294,7 +294,8 @@ describe("orders", () => {
     ];
     for (const badItem of cases) {
       expect(
-        await createOrder(db, { ...base, lineItems: [badItem as never] }, fakeInvoicing()),
+        // @ts-expect-error each case breaks one bound of a line item
+        await createOrder(db, { ...base, lineItems: [badItem] }, fakeInvoicing()),
       ).toEqual({ ok: false, reason: "invalid" });
     }
 

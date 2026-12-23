@@ -5,7 +5,6 @@ import { eq } from "drizzle-orm";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import type { DiveDaySession } from "@/db/accounts/auth";
 import { getTripManifest } from "@/db/boarding/manifests";
 import { bookings, rollCallEventsBothSubjects } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
@@ -59,7 +58,7 @@ it("keeps an unavailable observation for review and syncs the independent observ
       email: "synthetic@example.com",
       roles: ["owner"],
     },
-  } as DiveDaySession);
+  });
   const initial = await buildOfflineManifestCopies(db, shop, personId, [trip.id]);
   const payload = initial.payloads[0];
   if (!payload) throw new Error("snapshot missing");

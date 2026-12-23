@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Certification, DiveSpecialty } from "@/db/schema";
 import type { TripLevelRequirement } from "@/lib/training/training-mark";
 import { levelShort, NO_NITROX, noLevel, noSpecialty } from "@/test/admission-refusals";
+import { aCertification } from "@/test/cards";
 import {
   decideTripAdmission,
   decodeTripAdmissionRefusal,
@@ -19,7 +20,7 @@ import {
  */
 
 function certification(overrides: Partial<Certification> = {}): Certification {
-  return { status: "verified", level: "open_water", ...overrides } as Certification;
+  return aCertification({ status: "verified", level: "open_water", ...overrides });
 }
 
 function evidence(overrides: Partial<TripAdmissionEvidence> = {}): TripAdmissionEvidence {
@@ -92,11 +93,12 @@ describe("the refusal survives a redirect", () => {
   });
 
   it("writes an empty slot for a param a blocker lacks, and the decoder refuses it", () => {
-    for (const refusal of [
+    const lacking: TripAdmissionRefusal[] = [
       [{ code: "specialty_missing" }],
       [{ code: "specialty_missing", params: {} }],
       [{ code: "certification_insufficient", params: { requiredLevel: "rescue" } }],
-    ] as TripAdmissionRefusal[]) {
+    ];
+    for (const refusal of lacking) {
       expect(decodeTripAdmissionRefusal(encodeTripAdmissionRefusal(refusal))).toBeNull();
     }
     expect(encodeTripAdmissionRefusal([{ code: "specialty_missing" }])).toBe("specialty_missing-");
@@ -113,7 +115,11 @@ describe("the refusal survives a redirect", () => {
     // Not a hand-picked list: whatever the gate can say, the wire can carry.
     let seen = 0;
     for (const minimumCertificationLevel of [null, "advanced_open_water", "rescue"] as const) {
-      for (const requiredSpecialties of [[], ["deep"], ["wreck", "night"]] as DiveSpecialty[][]) {
+      for (const requiredSpecialties of [
+        [],
+        ["deep"],
+        ["wreck", "night"],
+      ] satisfies DiveSpecialty[][]) {
         for (const requiresNitrox of [false, true]) {
           for (const held of [[], [certification({ level: "open_water" })]]) {
             const admission = decideTripAdmission({

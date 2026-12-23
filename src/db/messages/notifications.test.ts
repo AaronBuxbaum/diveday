@@ -575,7 +575,7 @@ describe("what the retry queue is allowed to hold", () => {
         releaseVersion: 3,
         signedAt: new Date("2026-08-01T13:00:00.000Z"),
         timezone: "America/New_York",
-      } as Notification,
+      },
       failsRetryably,
     );
 
@@ -612,7 +612,7 @@ describe("what the retry queue is allowed to hold", () => {
         inquirerName: "Elena Marsh",
         inquirerEmail: "elena@example.invalid",
         inquirerPhone: "+1 305 555 0134",
-      } as Notification,
+      },
       failsRetryably,
     );
 

@@ -210,10 +210,15 @@ export function classifyTestFile(file: string, source: string): ProjectName {
  * POSIX, sorted, and each appears in exactly one group.
  */
 export function partitionTestFiles(root: string): Record<ProjectName, string[]> {
-  const groups = Object.fromEntries(PROJECT_NAMES.map((name) => [name, [] as string[]])) as Record<
-    ProjectName,
-    string[]
-  >;
+  const groups: Record<ProjectName, string[]> = {
+    ui: [],
+    guards: [],
+    lib: [],
+    node: [],
+    db: [],
+    dbShared: [],
+    scripts: [],
+  };
   const files = new Set<string>();
   for (const glob of TEST_GLOBS) {
     for (const file of globSync(glob, { cwd: root, exclude: (f) => f.includes("node_modules") })) {

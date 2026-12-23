@@ -73,7 +73,7 @@ describe("an open count on a boat still out", () => {
   ) =>
     assembleDayCloseout({
       trips: [input],
-      gaps: Array.isArray(gaps) ? gaps : [gaps as CloseoutRollCallGap],
+      gaps: Array.isArray(gaps) ? gaps : [gaps],
       timeZone: TZ,
       now: at,
       ...options,

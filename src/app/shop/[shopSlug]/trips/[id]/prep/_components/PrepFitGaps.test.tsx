@@ -4,8 +4,9 @@ import { cleanup, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TripPrep } from "@/features/trips/trip-prep/store";
 import { buildDivePrepChecklist } from "@/lib/trips/dive-prep";
+import { instance } from "@/test/narrow";
 import { PrepFitGaps } from "./PrepFitGaps";
-import { byText, diver, everyPanelPrep, heldPrep, t, tokens, viewOf } from "./prep-test-fixtures";
+import { byText, diver, everyPanelPrep, heldPrep, t, tokens, viewOf } from "./prep.test-support";
 
 afterEach(cleanup);
 
@@ -21,7 +22,7 @@ describe("the packing list's geometry", () => {
   it("names every never-asked diver in one paragraph, as a comma list of links (B54)", () => {
     const { container } = renderFitGaps(everyPanelPrep());
     const lead = byText(container, t("tripPrep.missingSizesNobodyAskedLead"));
-    const paragraph = lead.parentElement as HTMLElement;
+    const paragraph = instance(lead.parentElement, HTMLElement);
     expect(paragraph.tagName).toBe("P");
     const names = within(paragraph).getAllByRole("link");
     expect(names.map((link) => link.textContent)).toEqual(["Theo Lindqvist", "Nadia Petrov"]);
@@ -39,20 +40,22 @@ describe("the packing list's geometry", () => {
     });
     const { container } = renderFitGaps(prep);
     const lead = byText(container, t("tripPrep.missingSizesNobodyAskedLead"));
-    const card = lead.closest("section") as HTMLElement;
+    const card = instance(lead.closest("section"), HTMLElement);
     for (const list of card.querySelectorAll("ul")) {
       expect(list.children.length).toBeGreaterThan(0);
     }
     // The never-asked block is the body's first child, with no margin of its own.
-    const block = lead.parentElement as HTMLElement;
+    const block = instance(lead.parentElement, HTMLElement);
     expect(block.previousElementSibling).toBeNull();
     expect(tokens(block).filter((token) => /^mt-/.test(token))).toEqual([]);
   });
 
   it("keeps the partial list and the never-asked block one gap apart when both are there (K-184)", () => {
     const { container } = renderFitGaps(everyPanelPrep());
-    const block = byText(container, t("tripPrep.missingSizesNobodyAskedLead"))
-      .parentElement as HTMLElement;
+    const block = instance(
+      byText(container, t("tripPrep.missingSizesNobodyAskedLead")).parentElement,
+      HTMLElement,
+    );
     expect(block.previousElementSibling?.tagName).toBe("UL");
     expect(tokens(block.parentElement)).toEqual(
       expect.arrayContaining(["flex", "flex-col", "gap-3"]),

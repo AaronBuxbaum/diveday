@@ -25,7 +25,7 @@ describe("diver email subjects", () => {
       // The chrome and DiveDay's content bundle together, the way
       // messages.ts composes them: a content file's name is its section.
       const contentDir = join(__dirname, "locales", locale, "content");
-      const bundle = {
+      const bundle: unknown = {
         ...JSON.parse(readFileSync(join(__dirname, "locales", locale, "diver.json"), "utf8")),
         ...Object.fromEntries(
           readdirSync(contentDir)
@@ -35,7 +35,7 @@ describe("diver email subjects", () => {
               JSON.parse(readFileSync(join(contentDir, name), "utf8")),
             ]),
         ),
-      } as unknown;
+      };
       const found = subjects(bundle);
       expect(found.length).toBeGreaterThan(5);
       expect(found.filter(([, text]) => text.includes("—"))).toEqual([]);

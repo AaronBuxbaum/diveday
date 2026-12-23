@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { record } from "@/test/narrow";
 import { bindManifestActions } from "./bound-actions";
 
 vi.mock("../actions", () => {
@@ -69,7 +70,7 @@ describe("bindManifestActions", () => {
       actions.answerSnag,
       actions.setTripStage,
     ]) {
-      expect((action as unknown as { context: unknown }).context).toEqual(narrow);
+      expect(record(action).context).toEqual(narrow);
     }
   });
 

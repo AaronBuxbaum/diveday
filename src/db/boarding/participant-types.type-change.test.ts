@@ -209,7 +209,7 @@ describe("setBookingParticipantType", () => {
       );
     expect(entry?.actorPersonId).toBe(staff.id);
     expect(entry?.params).toMatchObject({ from: "diver", type: "snorkeler", certCheck: "cleared" });
-    const params = entry?.params as Record<string, string> | undefined;
+    const params = entry?.params;
     expect(String(params?.cleared)).toContain("certification_");
 
     const desk = await db

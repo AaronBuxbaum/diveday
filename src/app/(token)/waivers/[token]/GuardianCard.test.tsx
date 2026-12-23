@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
+import { instance } from "@/test/narrow";
 import { GuardianCard } from "./GuardianCard";
 import { WAIVER_FIELD_ERROR } from "./waiver-fields";
 
@@ -37,10 +38,12 @@ describe("GuardianCard", () => {
         {null}
       </GuardianCard>,
     );
-    expect((document.getElementById("guardianName") as HTMLInputElement).value).toBe("Ana Lopez");
-    expect((document.getElementById("guardianAcknowledged") as HTMLInputElement).checked).toBe(
-      true,
+    expect(instance(document.getElementById("guardianName"), HTMLInputElement).value).toBe(
+      "Ana Lopez",
     );
+    expect(
+      instance(document.getElementById("guardianAcknowledged"), HTMLInputElement).checked,
+    ).toBe(true);
   });
 
   it("wires the agreement's refusal to the words under it", () => {

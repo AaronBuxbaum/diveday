@@ -1,7 +1,9 @@
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { InfraStack } from "./infra-stack";
+import { resourcesOf } from "./template.test-support";
 
 /**
  * The full-cluster `pg_dump` layer (S20, ADR 20260812-platform-database-dump).
@@ -47,20 +49,55 @@ type RenderedBucket = {
 
 /** The one synthesized bucket carrying this name, or undefined. */
 function bucketNamed(name: string): RenderedBucket | undefined {
-  const buckets = template().findResources("AWS::S3::Bucket") as Record<string, RenderedBucket>;
+  const buckets = resourcesOf(
+    template(),
+    "AWS::S3::Bucket",
+    z
+      .looseObject({
+        BucketName: z.unknown().optional(),
+        VersioningConfiguration: z.unknown().optional(),
+        LifecycleConfiguration: z
+          .looseObject({
+            Rules: z
+              .array(
+                z.looseObject({
+                  Id: z.string().optional(),
+                  Prefix: z.string().optional(),
+                  ExpirationInDays: z.number().optional(),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
+      })
+      .optional(),
+  );
   return Object.values(buckets).find((bucket) => bucket.Properties?.BucketName === name);
 }
 
 /** Every statement on the dump job's own role, by sid. */
 function dumpRoleStatements(): { Sid?: string; Action?: unknown; Resource?: unknown }[] {
-  const policies = template().findResources("AWS::IAM::Policy") as Record<
-    string,
-    {
-      Properties?: {
-        PolicyDocument?: { Statement?: { Sid?: string; Action?: unknown; Resource?: unknown }[] };
-      };
-    }
-  >;
+  const policies = resourcesOf(
+    template(),
+    "AWS::IAM::Policy",
+    z
+      .looseObject({
+        PolicyDocument: z
+          .looseObject({
+            Statement: z
+              .array(
+                z.looseObject({
+                  Sid: z.string().optional(),
+                  Action: z.unknown().optional(),
+                  Resource: z.unknown().optional(),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
+      })
+      .optional(),
+  );
   return Object.values(policies)
     .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? [])
     .filter(
@@ -78,41 +115,55 @@ function deployRoleStatements(): {
   NotResource?: unknown;
 }[] {
   const rendered = template();
-  const roles = rendered.findResources("AWS::IAM::Role") as Record<
-    string,
-    { Properties?: { RoleName?: string } }
-  >;
+  const roles = resourcesOf(
+    rendered,
+    "AWS::IAM::Role",
+    z.looseObject({ RoleName: z.string().optional() }).optional(),
+  );
   const roleId = Object.entries(roles).find(
     ([, role]) => role.Properties?.RoleName === "diveday-github-actions-cdk-deploy",
   )?.[0];
   if (!roleId) throw new Error("the infra deploy role is missing");
-  const policies = rendered.findResources("AWS::IAM::Policy") as Record<
-    string,
-    {
-      Properties?: {
-        Roles?: unknown[];
-        PolicyDocument?: {
-          Statement?: {
-            Sid?: string;
-            Effect?: string;
-            Action?: unknown;
-            Resource?: unknown;
-            NotResource?: unknown;
-          }[];
-        };
-      };
-    }
-  >;
+  const policies = resourcesOf(
+    rendered,
+    "AWS::IAM::Policy",
+    z
+      .looseObject({
+        Roles: z.array(z.unknown()).optional(),
+        PolicyDocument: z
+          .looseObject({
+            Statement: z
+              .array(
+                z.looseObject({
+                  Sid: z.string().optional(),
+                  Effect: z.string().optional(),
+                  Action: z.unknown().optional(),
+                  Resource: z.unknown().optional(),
+                  NotResource: z.unknown().optional(),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
+      })
+      .optional(),
+  );
   return Object.values(policies)
     .filter((policy) => JSON.stringify(policy.Properties?.Roles ?? []).includes(roleId))
     .flatMap((policy) => policy.Properties?.PolicyDocument?.Statement ?? []);
 }
 
 function buildSpecOf(rendered: Template): string {
-  const projects = rendered.findResources("AWS::CodeBuild::Project") as Record<
-    string,
-    { Properties?: { Name?: string; Source?: { BuildSpec?: string } } }
-  >;
+  const projects = resourcesOf(
+    rendered,
+    "AWS::CodeBuild::Project",
+    z
+      .looseObject({
+        Name: z.string().optional(),
+        Source: z.looseObject({ BuildSpec: z.string().optional() }).optional(),
+      })
+      .optional(),
+  );
   const project = Object.values(projects).find(
     (entry) => entry.Properties?.Name === "diveday-database-dump",
   );
@@ -238,15 +289,24 @@ describe("the weekly database dump", () => {
   });
 
   it("writes to the dump bucket, not the bundle bucket", () => {
-    const projects = template().findResources("AWS::CodeBuild::Project") as Record<
-      string,
-      {
-        Properties?: {
-          Name?: string;
-          Environment?: { EnvironmentVariables?: { Name?: string; Value?: unknown }[] };
-        };
-      }
-    >;
+    const projects = resourcesOf(
+      template(),
+      "AWS::CodeBuild::Project",
+      z
+        .looseObject({
+          Name: z.string().optional(),
+          Environment: z
+            .looseObject({
+              EnvironmentVariables: z
+                .array(
+                  z.looseObject({ Name: z.string().optional(), Value: z.unknown().optional() }),
+                )
+                .optional(),
+            })
+            .optional(),
+        })
+        .optional(),
+    );
     const project = Object.values(projects).find(
       (entry) => entry.Properties?.Name === "diveday-database-dump",
     );
@@ -300,9 +360,14 @@ describe("the weekly database dump", () => {
   });
 
   it("survives a cdk destroy, like the bundles", () => {
-    const buckets = template().findResources("AWS::S3::Bucket", {
-      DeletionPolicy: "Retain",
-    }) as Record<string, { Properties?: { BucketName?: unknown } }>;
+    const buckets = resourcesOf(
+      template(),
+      "AWS::S3::Bucket",
+      z.looseObject({ BucketName: z.unknown().optional() }).optional(),
+      {
+        DeletionPolicy: "Retain",
+      },
+    );
 
     expect(Object.values(buckets).map((bucket) => bucket.Properties?.BucketName)).toContain(
       "diveday-database-dumps",
@@ -328,16 +393,19 @@ describe("the weekly database dump", () => {
   });
 
   it("is watched by the same weekly check as the bundles", () => {
-    const functions = template().findResources("AWS::Lambda::Function") as Record<
-      string,
-      {
-        Properties?: {
-          FunctionName?: string;
-          Code?: { ZipFile?: string };
-          Environment?: { Variables?: Record<string, unknown> };
-        };
-      }
-    >;
+    const functions = resourcesOf(
+      template(),
+      "AWS::Lambda::Function",
+      z
+        .looseObject({
+          FunctionName: z.string().optional(),
+          Code: z.looseObject({ ZipFile: z.string().optional() }).optional(),
+          Environment: z
+            .looseObject({ Variables: z.record(z.string(), z.unknown()).optional() })
+            .optional(),
+        })
+        .optional(),
+    );
     const watchdog = Object.values(functions).find(
       (fn) => fn.Properties?.FunctionName === "diveday-backup-freshness-check",
     );

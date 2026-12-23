@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db/client";
 import "@/test/harness";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,9 +77,11 @@ describe("POST /api/test/shop", () => {
 
     const response = await POST(seedRequest(["partyWaiverCapacity"]));
     expect(response.status).toBe(200);
-    const body = (await valuesOf(response)) as {
-      partyWaiverCapacity?: { tripId: string; capacity: number };
-    };
+    const body = z
+      .looseObject({
+        partyWaiverCapacity: z.looseObject({ tripId: z.string(), capacity: z.number() }).optional(),
+      })
+      .parse(await valuesOf(response));
     expect(body.partyWaiverCapacity?.tripId).toBe(trip.id);
     expect(body.partyWaiverCapacity?.capacity).toBeGreaterThanOrEqual(20);
 
@@ -136,9 +139,11 @@ describe("POST /api/test/shop", () => {
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest(["checkedInBlocked"]));
-    const body = (await valuesOf(response)) as {
-      checkedInBlocked?: { tripId: string; personName: string };
-    };
+    const body = z
+      .looseObject({
+        checkedInBlocked: z.looseObject({ tripId: z.string(), personName: z.string() }).optional(),
+      })
+      .parse(await valuesOf(response));
     if (!body.checkedInBlocked) throw new Error("no checked-in blocked diver was made");
     const { tripId, personName } = body.checkedInBlocked;
     const row = (await listTripReadiness(db, shop.id, tripId)).find(
@@ -161,14 +166,16 @@ describe("POST /api/test/shop", () => {
     const { db, shop } = await seededShopContext();
     vi.mocked(getDb).mockResolvedValue(db);
 
-    const calm = (await valuesOf(await POST(seedRequest(["runningLate"])))) as {
-      gearConcern?: unknown;
-    };
+    const calm = z
+      .looseObject({ gearConcern: z.unknown().optional() })
+      .parse(await valuesOf(await POST(seedRequest(["runningLate"]))));
     expect(calm.gearConcern).toBeUndefined();
 
-    const body = (await valuesOf(await POST(seedRequest(["gearConcern"])))) as {
-      gearConcern?: { gearItemId: string; label: string };
-    };
+    const body = z
+      .looseObject({
+        gearConcern: z.looseObject({ gearItemId: z.string(), label: z.string() }).optional(),
+      })
+      .parse(await valuesOf(await POST(seedRequest(["gearConcern"]))));
     if (!body.gearConcern) throw new Error("no concern was returned");
     const detail = await getGearItemDetail(db, shop.id, body.gearConcern.gearItemId);
     if (!detail) throw new Error("the benched unit is missing");
@@ -198,9 +205,11 @@ describe("POST /api/test/shop", () => {
     const { db, shop } = await seededShopContext();
     vi.mocked(getDb).mockResolvedValue(db);
 
-    const body = (await valuesOf(await POST(seedRequest(["rentalWaiverWarning"])))) as {
-      rentalWaiverWarning?: { personId: string; label: string };
-    };
+    const body = z
+      .looseObject({
+        rentalWaiverWarning: z.looseObject({ personId: z.string(), label: z.string() }).optional(),
+      })
+      .parse(await valuesOf(await POST(seedRequest(["rentalWaiverWarning"]))));
     if (!body.rentalWaiverWarning) throw new Error("no rental was made");
     const page = await listGearRentals(db, shop.id, {
       todayLocal: calendarDateInTimezone(nowDate(), shop.timezone),
@@ -222,9 +231,11 @@ describe("POST /api/test/shop", () => {
     vi.mocked(getDb).mockResolvedValue(db);
 
     const response = await POST(seedRequest(["uncountedSeat"]));
-    const body = (await valuesOf(response)) as {
-      uncountedSeat?: { tripId: string; personName: string };
-    };
+    const body = z
+      .looseObject({
+        uncountedSeat: z.looseObject({ tripId: z.string(), personName: z.string() }).optional(),
+      })
+      .parse(await valuesOf(response));
     if (!body.uncountedSeat) throw new Error("no uncounted seat was made");
     const { tripId, personName } = body.uncountedSeat;
     const manifest = await getTripManifest(db, shop.id, tripId);
@@ -291,7 +302,9 @@ describe("POST /api/test/shop", () => {
 
       const response = await POST(seedRequest(["troublePanels", "gearOutt"]));
       expect(response.status).toBe(400);
-      const body = (await response.json()) as { unknown: string[]; known: string[] };
+      const body = z
+        .looseObject({ unknown: z.array(z.string()), known: z.array(z.string()) })
+        .parse(await response.json());
       expect(body.unknown).toEqual(["gearOutt"]);
       expect(body.known).toEqual(expect.arrayContaining(["gearOut", "troublePanels"]));
     }, 60_000);
@@ -338,7 +351,9 @@ describe("POST /api/test/shop", () => {
         seedRequest([{ name: "gearOut", hours: 3 }, "operationalTrust", { name: "evening" }]),
       );
       expect(response.status).toBe(400);
-      const body = (await response.json()) as { invalid: Array<{ name: string }> };
+      const body = z
+        .looseObject({ invalid: z.array(z.looseObject({ name: z.string() })) })
+        .parse(await response.json());
       expect(body.invalid.map((entry) => entry.name)).toEqual(["gearOut", "operationalTrust"]);
     }, 60_000);
 
@@ -404,7 +419,9 @@ describe("POST /api/test/shop", () => {
         }),
       );
       expect(seeded.status).toBe(200);
-      const values = (await valuesOf(seeded)) as { operationalTrust: { boatName: string } };
+      const values = z
+        .looseObject({ operationalTrust: z.looseObject({ boatName: z.string() }) })
+        .parse(await valuesOf(seeded));
       expect(values.operationalTrust.boatName).toBe("Trust I");
 
       await db.update(shops).set({ isDemo: false }).where(eq(shops.id, shop.id));
@@ -425,12 +442,16 @@ describe("POST /api/test/shop", () => {
         seedRequest(["todayCatchUp"], { mint: { slug: "door-minted-shop" } }),
       );
       expect(response.status).toBe(200);
-      const body = (await response.json()) as {
-        slug: string;
-        ownerEmail: string;
-        password: string;
-        values: { todayCatchUp?: { personName: string } };
-      };
+      const body = z
+        .looseObject({
+          slug: z.string(),
+          ownerEmail: z.string(),
+          password: z.string(),
+          values: z.looseObject({
+            todayCatchUp: z.looseObject({ personName: z.string() }).optional(),
+          }),
+        })
+        .parse(await response.json());
       expect(body.slug).toBe("door-minted-shop");
       expect(body.ownerEmail).toContain("door-minted-shop");
       expect(body.password).toBeTruthy();

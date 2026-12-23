@@ -1,6 +1,8 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { mustExist } from "../../src/lib/platform/must-exist";
 import { InfraStack } from "./infra-stack";
 
 /**
@@ -9,15 +11,24 @@ import { InfraStack } from "./infra-stack";
  * platform, so what it may do and who may assume it is the whole security argument: read-only,
  * one prefix of one bucket, and only from the `restore-drill` environment.
  */
+const renderedStack = z.looseObject({
+  Resources: z.record(
+    z.string(),
+    z.looseObject({
+      Type: z.string(),
+      Properties: z.record(z.string(), z.unknown()).default({}),
+    }),
+  ),
+  Outputs: z.record(z.string(), z.unknown()),
+});
+const policyDocument = z.object({ Statement: z.array(z.record(z.string(), z.unknown())) });
+
 function synthesize() {
   const app = new cdk.App();
   const stack = new InfraStack(app, "DiveDay", {
     env: { account: "123456789012", region: "us-east-1" },
   });
-  return Template.fromStack(stack).toJSON() as {
-    Resources: Record<string, { Type: string; Properties: Record<string, unknown> }>;
-    Outputs: Record<string, unknown>;
-  };
+  return renderedStack.parse(Template.fromStack(stack).toJSON());
 }
 
 function drillRole(template: ReturnType<typeof synthesize>) {
@@ -27,17 +38,14 @@ function drillRole(template: ReturnType<typeof synthesize>) {
       resource.Properties.RoleName === "diveday-github-actions-restore-drill",
   );
   expect(entry, "GitHubActionsRestoreDrillRole must exist").toBeDefined();
-  return entry as [string, { Properties: Record<string, unknown> }];
+  return mustExist(entry, "the role");
 }
 
 function attachedStatements(template: ReturnType<typeof synthesize>, roleLogicalId: string) {
   return Object.values(template.Resources)
     .filter((resource) => resource.Type === "AWS::IAM::Policy")
     .filter((resource) => (JSON.stringify(resource.Properties.Roles) ?? "").includes(roleLogicalId))
-    .flatMap(
-      (resource) =>
-        (resource.Properties.PolicyDocument as { Statement: Record<string, unknown>[] }).Statement,
-    );
+    .flatMap((resource) => policyDocument.parse(resource.Properties.PolicyDocument).Statement);
 }
 
 describe("GitHubActionsRestoreDrillRole", () => {
@@ -59,7 +67,7 @@ describe("GitHubActionsRestoreDrillRole", () => {
     const [logicalId] = drillRole(template);
     const statements = attachedStatements(template, logicalId);
     const allows = statements.filter((statement) => statement.Effect === "Allow");
-    const actions = allows.flatMap((statement) => statement.Action as string | string[]);
+    const actions = allows.flatMap((statement) => [statement.Action].flat());
     expect([...actions].sort()).toEqual([
       "ecr-public:GetAuthorizationToken",
       "s3:GetObject",
@@ -72,7 +80,7 @@ describe("GitHubActionsRestoreDrillRole", () => {
       expect(JSON.stringify(actions)).not.toContain(write);
     }
     for (const statement of s3Allows) {
-      const resources = ([] as unknown[]).concat(statement.Resource);
+      const resources = [statement.Resource].flat();
       expect(resources.length).toBeGreaterThan(0);
       expect(resources).not.toContain("*");
     }

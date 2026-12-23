@@ -51,7 +51,7 @@ export const GET = tokenRoute({
       getShopBySlug(db, shop.slug),
       listTripDives(db, shop.id, data.trip.id),
       listTripChangeEvents(db, shop.id, data.trip.id, data.bookingCreatedAt),
-      readPlannedFlySafe(db, data),
+      readPlannedFlySafe(db, { ...data, person: { id: data.diver.personId } }),
     ]);
     // What the page's own checklist still has open, by the page's own builder.
     const openItems = buildDiverChecklist(detail.requirement, detail.readiness, {

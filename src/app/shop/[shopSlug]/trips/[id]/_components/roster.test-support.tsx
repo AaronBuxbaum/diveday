@@ -9,18 +9,17 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { signingDate } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
+import { aCertification } from "@/test/cards";
+import { instance } from "@/test/narrow";
+import type { ReadinessRow } from "@/test/readiness-row";
+import { aRosterEntry } from "@/test/roster";
+import { aSeatReadiness } from "@/test/seat-readiness";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { RosterRowContext } from "./RosterRow";
 import { type RosterArrival, RosterSection } from "./RosterSection";
 import { type RosterRecord, type SeatMove, waiverControls } from "./roster-model";
 import { type RosterSeat, rosterSeat } from "./roster-seat";
-import type {
-  NitroxByBooking,
-  ReadinessByBooking,
-  RentalFitByBooking,
-  RosterEntry,
-  WaiverByBooking,
-} from "./types";
+import type { ReadinessByBooking, RentalFitByBooking, RosterEntry, WaiverByBooking } from "./types";
 
 /**
  * **One departure's roster, drawn the way the guests ledger draws it** — the
@@ -32,73 +31,46 @@ export const noop = () => {};
 /** The paper-waiver door is a `useActionState` reducer. */
 const noRefusal = async () => PAPER_WAIVER_IDLE;
 
+type EntryFacts = Pick<
+  Partial<RosterEntry["person"]>,
+  "emergencyContactName" | "emergencyContactPhone" | "dateOfBirth"
+> &
+  Pick<
+    Partial<RosterEntry["booking"]>,
+    "reEntryAsk" | "identityBookedAs" | "identityUnconfirmedAt" | "participantType"
+  > & { checkedIn?: boolean };
+
 export function entry(
   id: string,
   fullName: string,
-  over: {
-    emergencyContactName?: string;
-    emergencyContactPhone?: string;
-    dateOfBirth?: string;
-    reEntryAsk?: "deck_word" | "easy_first_dive" | "refresher_course";
-    identityBookedAs?: string;
-    participantType?: "diver" | "snorkeler" | "rider";
-    checkedIn?: boolean;
-  } = {},
+  {
+    emergencyContactName = "Ada Contact",
+    emergencyContactPhone = "+1 555 0100",
+    dateOfBirth = null,
+    checkedIn = false,
+    ...booking
+  }: EntryFacts = {},
 ): RosterEntry {
-  return {
-    checkedIn: over.checkedIn ?? false,
-    booking: {
-      id,
-      status: "booked",
-      diveIntent: null,
-      reEntryAsk: over.reEntryAsk ?? null,
-      lastDivedBand: null,
-      hotelPickupLocation: null,
-      pickupTime: null,
-      identityBookedAs: over.identityBookedAs ?? null,
-      participantType: over.participantType ?? "diver",
-    } as unknown as RosterEntry["booking"],
+  return aRosterEntry({
+    checkedIn,
+    booking: { id, personId: `p-${id}`, ...booking },
     person: {
       id: `p-${id}`,
       fullName,
       email: `${id}@example.com`,
-      dateOfBirth: over.dateOfBirth ?? null,
-      emergencyContactName: over.emergencyContactName ?? "Ada Contact",
-      emergencyContactPhone: over.emergencyContactPhone ?? "+1 555 0100",
-    } as unknown as RosterEntry["person"],
-  };
+      dateOfBirth,
+      emergencyContactName,
+      emergencyContactPhone,
+    },
+  });
 }
 
-export const signedWaiver = {
-  waiver: {
-    id: "w-1",
-    status: "completed",
-    completedAt: new Date("2026-08-20T15:00:00Z"),
-    signatureMethod: "digital",
-    expiresAt: new Date("2027-08-20T15:00:00Z"),
-    medicalAnswers: null,
-  },
-} as unknown as WaiverByBooking extends Map<string, infer V> ? V : never;
-
-export const signedRelease = {
-  waiver: signedWaiver.waiver,
-  bookingWaiver: signedWaiver.waiver,
-};
-
-export function readinessRow(status: "ready" | "blocked", blockers: unknown[] = []) {
-  return {
-    ...(status === "ready" ? signedRelease : {}),
-    readiness: { status, blockers },
-    paymentStatus: "paid",
-    paymentProvider: null,
-    advisories: [],
-  } as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never;
-}
-
-/** A blocked seat whose site also runs deeper than its card, which a boat can share. */
-export function deepRow() {
-  return {
-    ...readinessRow("blocked", [{ code: "certification_missing", params: undefined }]),
+export function deepRow(
+  blockers: Parameters<typeof aSeatReadiness>[0] = [],
+  facts: Parameters<typeof aSeatReadiness>[1] = {},
+): ReadinessRow {
+  return aSeatReadiness(blockers, {
+    certifications: [aCertification({ status: "verified" })],
     advisories: [
       {
         code: "depth_exceeds_ceiling",
@@ -111,7 +83,14 @@ export function deepRow() {
         },
       },
     ],
-  } as unknown as ReadinessByBooking extends Map<string, infer V> ? V : never;
+    ...facts,
+  });
+}
+
+export function waiversOf(readiness: ReadinessByBooking): WaiverByBooking {
+  return new Map(
+    Array.from(readiness, ([id, { booking, person, waiver }]) => [id, { booking, person, waiver }]),
+  );
 }
 
 /** What `renderRoster` draws, and `seatFacts` reads, built from one set of options. */
@@ -120,7 +99,7 @@ export type RosterFixtureOptions = {
   selectedBookingId?: string | null;
   roster: RosterEntry[];
   readiness: ReadinessByBooking;
-  waivers: WaiverByBooking;
+  waivers?: WaiverByBooking;
   rentalFit?: RentalFitByBooking;
   /** The clock phase the list is drawn for; Check-in when the desk is open, else after. */
   phase?: FixListPhase;
@@ -156,7 +135,7 @@ export type RosterFixtureOptions = {
 function rosterProps({
   roster,
   readiness,
-  waivers,
+  waivers = waiversOf(readiness),
   rentalFit,
   phase,
   addGuestHref = null,
@@ -208,8 +187,8 @@ function rosterProps({
       helpRequestByBooking: new Map(),
       openOrderByBooking: new Map(),
       nextReminderAtByBooking: reminders ?? new Map(),
-      rentalFitByBooking: rentalFit ?? (new Map() as RentalFitByBooking),
-      nitroxByBooking: new Map() as NitroxByBooking,
+      rentalFitByBooking: rentalFit ?? new Map(),
+      nitroxByBooking: new Map(),
       notesByBooking: new Map(),
       sameNameHeldSeats,
       sameNamePeople,
@@ -309,13 +288,9 @@ export const ready = entry("b", "Rene Marsh");
 export const fixtures = {
   roster: [blocked, ready],
   readiness: new Map([
-    ["a", readinessRow("blocked", [{ code: "certification_missing", params: undefined }])],
-    ["b", readinessRow("ready")],
-  ]) as ReadinessByBooking,
-  waivers: new Map([
-    ["a", signedWaiver],
-    ["b", signedWaiver],
-  ]) as WaiverByBooking,
+    ["a", aSeatReadiness(["certification_missing"])],
+    ["b", aSeatReadiness()],
+  ]),
 };
 
 /** Open the opened guest's More menu (`GuestMoreMenu`), beside Close. */
@@ -323,7 +298,7 @@ export function openGuestMenu(): HTMLElement {
   const trigger = document.querySelector<HTMLElement>("[data-guest-more] button[aria-expanded]");
   if (!trigger) throw new Error("No guest is open, so there is no More menu");
   if (trigger.getAttribute("aria-expanded") !== "true") fireEvent.click(trigger);
-  return document.querySelector("[data-guest-more] [data-more-menu-panel]") as HTMLElement;
+  return instance(document.querySelector("[data-guest-more] [data-more-menu-panel]"), HTMLElement);
 }
 
 /** Choose one of the menu's rows by its name: a row that asks a question opens its sheet. */

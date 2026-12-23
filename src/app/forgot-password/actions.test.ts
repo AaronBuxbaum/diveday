@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AccountContact } from "@/db/accounts/user-accounts";
 import { findActiveAccountByEmail } from "@/db/accounts/user-accounts";
 import { getDb } from "@/db/client";
 import { RATE_LIMITS, rateLimitKey } from "@/lib/platform/rate-limit";
@@ -16,11 +17,16 @@ vi.mock("@/db/accounts/user-accounts", async (importOriginal) => ({
 import { requestPasswordReset } from "./actions";
 
 const SENT = "/forgot-password?sent=1";
-const account = {
+const account: AccountContact = {
   id: "account-1",
   shopId: "shop-1",
   email: "owner@example.com",
-} as Awaited<ReturnType<typeof findActiveAccountByEmail>>;
+  ownerName: "Dana Reyes",
+  shopSlug: "blue-mantis",
+  shopName: "Blue Mantis Divers",
+  timezone: "America/New_York",
+  defaultLocale: "en-US",
+};
 
 function ask(email?: string) {
   const form = new FormData();

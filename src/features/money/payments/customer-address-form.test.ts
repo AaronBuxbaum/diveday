@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { CUSTOMER_ADDRESS_FIELDS, customerAddressFromForm } from "./customer-address-form";
 
 function form(values: Partial<Record<keyof typeof CUSTOMER_ADDRESS_FIELDS, string>>) {
   const data = new FormData();
-  for (const [part, field] of Object.entries(CUSTOMER_ADDRESS_FIELDS)) {
-    data.set(field, values[part as keyof typeof CUSTOMER_ADDRESS_FIELDS] ?? "");
+  for (const part of keysOf(CUSTOMER_ADDRESS_FIELDS)) {
+    data.set(CUSTOMER_ADDRESS_FIELDS[part], values[part] ?? "");
   }
   return data;
 }

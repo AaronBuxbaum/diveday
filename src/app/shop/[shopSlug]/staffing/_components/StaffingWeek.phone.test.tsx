@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { KEIKO, renderWeek, THURSDAY } from "./staffing-week-test-fixtures";
 
 afterEach(cleanup);
@@ -46,7 +47,7 @@ describe("the phone staffing day", () => {
     const name = within(list)
       .getAllByText("Keiko Tanaka")
       .find((node) => node.tagName === "P");
-    const entries = name?.nextElementSibling as HTMLElement;
+    const entries = instance(name?.nextElementSibling, HTMLElement);
     return { ...rendered, list, entries };
   }
 

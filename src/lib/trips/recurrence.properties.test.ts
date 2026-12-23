@@ -7,6 +7,7 @@
 import fc from "fast-check";
 import { describe, expect } from "vitest";
 import { shiftCalendarDate } from "@/lib/time/calendar-date";
+import { text } from "@/test/narrow";
 import { arbDay, property } from "@/test/property";
 import {
   MAX_INTERVAL_WEEKS,
@@ -45,7 +46,7 @@ describe("seriesOccurrenceDates", () => {
   property("dates are strictly increasing, in bounds, and fire", [arbWindow], (window) => {
     const dates = seriesOccurrenceDates(window) ?? [];
     dates.forEach((date, index) => {
-      if (index > 0) expect(date > (dates[index - 1] as string)).toBe(true);
+      if (index > 0) expect(date > text(dates[index - 1])).toBe(true);
       expect(date >= window.from && date <= window.through).toBe(true);
       expect(date >= window.anchorDate).toBe(true);
       if (window.endsOn) expect(date <= window.endsOn).toBe(true);

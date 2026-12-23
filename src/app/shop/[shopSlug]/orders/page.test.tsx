@@ -46,7 +46,10 @@ const ctx = fileScopedShopContext();
 // Next's request scope, so the three things that only exist inside one (the db handle, better-auth,
 // and request headers) are stubbed and nothing else.
 
+import { isValidElement } from "react";
+import { anElement, callComponent } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
+import type { Props } from "@/test/server-tree";
 import OrdersIndexPage from "./page";
 
 /** A session for the seeded staff member who really holds `role`, roles and all. */
@@ -77,10 +80,10 @@ const QUEUES = new Set<unknown>(Object.values(await import("./_components/OwedMo
 
 function expandQueues(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(expandQueues);
-  if (node === null || typeof node !== "object" || !("props" in node)) return node;
-  const element = node as { type: unknown; props: Record<string, unknown> };
+  if (!isValidElement<Props>(node)) return node;
+  const element = node;
   if (QUEUES.has(element.type)) {
-    return expandQueues((element.type as (props: unknown) => unknown)(element.props));
+    return expandQueues(callComponent(element));
   }
   return {
     ...element,
@@ -94,7 +97,7 @@ async function renderWith(searchParams: Record<string, string> = {}) {
       params: Promise.resolve({ shopSlug: SHOP_SLUG }),
       searchParams: Promise.resolve(searchParams),
     }),
-  ) as Awaited<ReturnType<typeof OrdersIndexPage>>;
+  );
 }
 
 async function renderOrders(
@@ -224,10 +227,10 @@ describe("Mark handled on held money", () => {
 function textIn(node: unknown): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textIn).join("");
-  if (node && typeof node === "object" && "props" in node) {
-    const element = node as { type?: unknown; props: { children?: unknown } };
+  if (isValidElement<Props>(node)) {
+    const element = node;
     // `PayoutLines` is a plain function of its props; render it by calling it.
-    if (element.type === PayoutLines) return textIn(PayoutLines(element.props as never));
+    if (element.type === PayoutLines) return textIn(callComponent(element));
     return textIn(element.props.children);
   }
   return "";
@@ -330,8 +333,8 @@ describe("the paid-after-close queue", () => {
     const collect = (node: unknown): void => {
       if (typeof node === "string") texts.push(node);
       else if (Array.isArray(node)) node.forEach(collect);
-      else if (node && typeof node === "object" && "props" in node) {
-        collect((node as { props: { children?: unknown } }).props.children);
+      else if (isValidElement<Props>(node)) {
+        collect(node.props.children);
       }
     };
     collect(section);
@@ -443,7 +446,7 @@ function textOf(node: unknown): string {
   if (node === null || node === undefined || typeof node === "boolean") return "";
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textOf).join("");
-  if (typeof node === "object" && "props" in node) return textOf((node as Node).props.children);
+  if (isValidElement<Props>(node)) return textOf(node.props.children);
   return "";
 }
 
@@ -460,7 +463,7 @@ function notice(tree: unknown, label: string): Node {
     (element) => element.props["aria-label"] === label,
   );
   if (!section) throw new Error(`no "${label}" notice on the page`);
-  return section as unknown as Node;
+  return anElement(section);
 }
 
 /**
@@ -545,7 +548,9 @@ describe("the notices' rows", () => {
       const wrappers = findElements<{ className?: string; children?: unknown }>(section, "span");
       for (const link of links) {
         expect(link.props.className).toContain(tapTargetLinkClass);
-        const wrapper = wrappers.find((span) => childrenOf(span as Node).includes(link as Node));
+        const wrapper = wrappers.find((span) =>
+          childrenOf(anElement(span)).includes(anElement(link)),
+        );
         expect(wrapper?.props.className?.split(" ")).toEqual(
           expect.arrayContaining(["h-5", "items-center"]),
         );

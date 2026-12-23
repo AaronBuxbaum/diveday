@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { seedFacts } from "./shop-facts";
 
@@ -33,9 +34,12 @@ test("a diver can self-serve unsubscribe from courtesy email (wait-list openings
   await page.getByRole("button", { name: "Notify me" }).click();
   await expect(page.getByRole("heading", { name: "You’re on the list" })).toBeVisible();
 
-  const { courtesyEmailUnsubscribe } = await seedFacts(request, [
-    { name: "courtesyEmailUnsubscribe", email: "priya.courtesy.e2e@example.com" },
-  ]);
+  const courtesyEmailUnsubscribe = factValue(
+    await seedFacts(request, [
+      { name: "courtesyEmailUnsubscribe", email: "priya.courtesy.e2e@example.com" },
+    ]),
+    "courtesyEmailUnsubscribe",
+  );
   const { token } = courtesyEmailUnsubscribe;
 
   await page.goto(`/unsubscribe/${token}`);

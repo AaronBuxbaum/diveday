@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { AboutRowDetails } from "./AboutRowDetails";
 
 afterEach(() => {
@@ -22,7 +24,7 @@ it("opens when the server's floor rises, and stays open when it falls", () => {
   expect(details).toHaveAttribute("open");
   rerender(row(false));
   expect(details).toHaveAttribute("open");
-  (details as HTMLDetailsElement).open = false;
+  instance(details, HTMLDetailsElement).open = false;
   fireEvent(details, new Event("toggle"));
   expect(details).not.toHaveAttribute("open");
 });

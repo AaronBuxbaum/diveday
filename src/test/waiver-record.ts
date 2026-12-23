@@ -24,7 +24,7 @@ export function aWaiverRecord(overrides: Partial<WaiverRecord> = {}): WaiverReco
     startedAt: null,
     supersededAt: null,
     signedName: pending ? null : "Priya Sharma",
-    signatureMethod: pending ? null : "typed",
+    signatureMethod: pending ? null : "typed_consent",
     recordedByPersonId: null,
     consentedAt: signedAt,
     signedAt,

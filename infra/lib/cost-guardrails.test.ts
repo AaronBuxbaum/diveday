@@ -1,6 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import { Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { InfraStack } from "./infra-stack";
 
 /**
@@ -31,15 +32,24 @@ import { InfraStack } from "./infra-stack";
  */
 const MONTHLY_FIXED_FLOOR_USD = 18.55;
 
-type Notification = {
-  Notification: {
-    NotificationType: "ACTUAL" | "FORECASTED";
-    ComparisonOperator: string;
-    Threshold: number;
-    ThresholdType: string;
-  };
-  Subscribers: Array<{ SubscriptionType: string; Address: string }>;
-};
+const budgetProperties = z.looseObject({
+  Budget: z.looseObject({
+    BudgetType: z.string(),
+    TimeUnit: z.string(),
+    BudgetLimit: z.looseObject({ Amount: z.number(), Unit: z.string() }),
+  }),
+  NotificationsWithSubscribers: z.array(
+    z.looseObject({
+      Notification: z.looseObject({
+        NotificationType: z.enum(["ACTUAL", "FORECASTED"]),
+        ComparisonOperator: z.string(),
+        Threshold: z.number(),
+        ThresholdType: z.string(),
+      }),
+      Subscribers: z.array(z.looseObject({ SubscriptionType: z.string(), Address: z.string() })),
+    }),
+  ),
+});
 
 function budget(context: Record<string, unknown> = {}) {
   const app = new cdk.App({ context });
@@ -48,11 +58,7 @@ function budget(context: Record<string, unknown> = {}) {
   );
   const budgets = Object.values(template.findResources("AWS::Budgets::Budget"));
   expect(budgets).toHaveLength(1);
-  const properties = budgets[0].Properties as {
-    Budget: { BudgetType: string; TimeUnit: string; BudgetLimit: { Amount: number; Unit: string } };
-    NotificationsWithSubscribers: Notification[];
-  };
-  return properties;
+  return budgetProperties.parse(budgets[0]?.Properties);
 }
 
 describe("the monthly cost guardrail", () => {
@@ -150,7 +156,11 @@ describe("AWS trimming", () => {
     const implicit = Object.entries(functions)
       .filter(
         ([, fn]) =>
-          !(fn.Properties as { LoggingConfig?: { LogGroup?: unknown } }).LoggingConfig?.LogGroup,
+          !z
+            .looseObject({
+              LoggingConfig: z.looseObject({ LogGroup: z.unknown().optional() }).optional(),
+            })
+            .parse(fn.Properties).LoggingConfig?.LogGroup,
       )
       .map(([id]) => id);
     expect(implicit).toEqual([]);
@@ -159,14 +169,18 @@ describe("AWS trimming", () => {
   it("expires every log group the stack creates", () => {
     const groups = template().findResources("AWS::Logs::LogGroup");
     const unbounded = Object.entries(groups)
-      .filter(([, group]) => !(group.Properties as { RetentionInDays?: number }).RetentionInDays)
+      .filter(
+        ([, group]) =>
+          !z.looseObject({ RetentionInDays: z.number().optional() }).parse(group.Properties)
+            .RetentionInDays,
+      )
       .map(([id]) => id);
     expect(unbounded).toEqual([]);
   });
 
   it("holds no IAM user for the retired MCP consumers", () => {
     const users = Object.values(template().findResources("AWS::IAM::User")).map(
-      (user) => (user.Properties as { UserName?: unknown }).UserName,
+      (user) => z.looseObject({ UserName: z.unknown().optional() }).parse(user.Properties).UserName,
     );
     expect(JSON.stringify(users)).not.toContain("mcp-readonly");
   });
@@ -174,9 +188,9 @@ describe("AWS trimming", () => {
   it("samples a tenth of browser sessions for RUM", () => {
     const monitors = Object.values(template().findResources("AWS::RUM::AppMonitor"));
     expect(monitors).toHaveLength(1);
-    const config = monitors[0].Properties as {
-      AppMonitorConfiguration: { SessionSampleRate: number };
-    };
+    const config = z
+      .looseObject({ AppMonitorConfiguration: z.looseObject({ SessionSampleRate: z.number() }) })
+      .parse(monitors[0].Properties);
     expect(config.AppMonitorConfiguration.SessionSampleRate).toBe(0.1);
   });
 });

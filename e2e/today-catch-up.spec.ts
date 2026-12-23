@@ -1,3 +1,4 @@
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { todayCatchUpScenario } from "./today-catch-up-helper";
 
@@ -21,7 +22,7 @@ test.describe("Today's catch-up on a shop of its own", () => {
   test.use({ privateShopFacts: ["todayCatchUp"] });
 
   test("Today remembers Got it after reload", async ({ page, privateShop }) => {
-    const fixture = privateShop.values.todayCatchUp as { personName: string; tripTitle: string };
+    const fixture = factValue(privateShop.values, "todayCatchUp");
 
     await page.goto(`/shop/${privateShop.slug}`);
     const strip = page.getByRole("region", { name: /Since / });

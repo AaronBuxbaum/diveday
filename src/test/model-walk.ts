@@ -1,6 +1,6 @@
 import { expect } from "vitest";
-
 import type { AppDb } from "@/db/client";
+import { appDb } from "./app-db";
 
 export type ModelStepOutcome<State, Real> = { accepted: boolean; state: State; real: Real };
 
@@ -35,7 +35,7 @@ export async function walkEveryState<State, Step, Real>(
     for (const step of world.steps(state)) {
       await at
         .transaction(async (tx) => {
-          const inside = tx as unknown as AppDb;
+          const inside = appDb(tx);
           const outcome = await world.take(inside, { state, real }, step);
           tally.steps += 1;
           if (!outcome.accepted) tally.refused += 1;

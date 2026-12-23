@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LEAD_TITLE_CLASS } from "@/components/ui/typography";
 import { buildDivePrepChecklist } from "@/lib/trips/dive-prep";
+import { instance } from "@/test/narrow";
 import { PrepBody } from "./PrepBody";
 import {
   byText,
@@ -17,7 +18,7 @@ import {
   t,
   tokens,
   withSeats,
-} from "./prep-test-fixtures";
+} from "./prep.test-support";
 
 /**
  * **The list as a whole**: what it draws on a cancelled or an empty departure, how its sections
@@ -187,7 +188,7 @@ describe("the packing list's geometry", () => {
     for (const bullet of bullets) {
       expect(bullet.tagName).toBe("SPAN");
       expect(bullet).toHaveAttribute("aria-hidden", "true");
-      const item = bullet.parentElement as HTMLElement;
+      const item = instance(bullet.parentElement, HTMLElement);
       expect(item.tagName).toBe("LI");
       expect(tokens(item)).toEqual(expect.arrayContaining(["flex", "gap-1.5"]));
       // The bullet and the words are the item's only two boxes.
@@ -199,7 +200,7 @@ describe("the packing list's geometry", () => {
   it("opens a tone panel's list at the gap a card opens its body (K-173)", () => {
     const { container } = renderPrep(everyPanelPrep());
     for (const key of ["tripPrep.nitroxBlockedHeading", "tripPrep.staffFitHeading"] as const) {
-      const panel = byText(container, t(key)).closest("section") as HTMLElement;
+      const panel = instance(byText(container, t(key)).closest("section"), HTMLElement);
       const list = panel.querySelector("ul");
       expect(tokens(list), key).toContain("mt-4");
       expect(tokens(list), key).not.toContain("mt-2");
@@ -244,7 +245,13 @@ describe("preparation task navigation", () => {
     const [row] = prep.assignmentRows;
     if (!row) throw new Error("assignment fixture missing");
     prep.assignmentRows = [
-      { ...row, wanted: [{ kind: "regulator" }, { kind: "fins" }] as typeof row.wanted },
+      {
+        ...row,
+        wanted: [
+          { kind: "regulator", size: null },
+          { kind: "fins", size: null },
+        ],
+      },
     ];
     renderPrep(prep);
     expect(screen.getByRole("link", { name: "Pull list" })).toHaveAttribute("href", "#kit-heading");

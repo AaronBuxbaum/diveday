@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { snapshotResponse } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -7,7 +8,6 @@ import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import { nextOfflineManifestSnapshotRevision } from "@/features/boarding/offline-manifest-snapshots";
 import type { Role } from "@/lib/accounts/authz";
 import { verifyOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import type { OfflineManifestSnapshotResponse } from "@/lib/boarding/offline-manifests";
 import {
   ROLL_CALL_PROTOCOL_HEADER,
   ROLL_CALL_PROTOCOL_HEADERS,
@@ -101,7 +101,7 @@ describe("POST /api/offline-manifests/[tripId]/snapshot (issue #4391)", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    const body = (await response.json()) as OfflineManifestSnapshotResponse;
+    const body = snapshotResponse.parse(await response.json());
     expect(
       verifyOfflineErasureEpoch({
         token: body.erasureEpochToken,

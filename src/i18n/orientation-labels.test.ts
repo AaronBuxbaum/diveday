@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STAFF_DESTINATIONS } from "@/lib/platform/staff-destinations";
+import { text } from "@/test/narrow";
 import { type OrientationRole, orientationTourHref } from "./orientation-labels";
 
 const ROLES: readonly OrientationRole[] = [
@@ -28,7 +29,7 @@ describe("orientationTourHref", () => {
 
   it("points every role at a destination the registry declares", () => {
     const known = new Set(
-      STAFF_DESTINATIONS.map((destination) => `/shop/blue-mantis${destination.suffix}` as string),
+      STAFF_DESTINATIONS.map((destination) => text(`/shop/blue-mantis${destination.suffix}`)),
     );
     for (const role of ROLES) {
       expect(known).toContain(orientationTourHref("blue-mantis", role, undefined));

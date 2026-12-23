@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { ComponentProps } from "react";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -8,20 +9,20 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { seededTestDb } from "@/test/db";
+import { elementOf } from "@/test/element-of";
 import { Redirected, signInAsPerson } from "@/test/harness";
+import type { Element, Props } from "@/test/server-tree";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import { MonthFigures } from "../../reports/_components/MonthFigures";
 import SafetyReportPage from "../page";
 import SafetyPrintPage from "./page";
 
-type Figure = { key: string; label: string; value: string; detail?: string; href?: string };
+type Figure = ComponentProps<typeof MonthFigures>["figures"][number];
 
-function walk(
-  node: unknown,
-  visit: (el: { type: unknown; props: Record<string, unknown> }) => void,
-) {
+function walk(node: unknown, visit: (el: Element) => void) {
   if (Array.isArray(node)) for (const child of node) walk(child, visit);
-  else if (isValidElement<Record<string, unknown>>(node)) {
-    visit(node as never);
+  else if (isValidElement<Props>(node)) {
+    visit(node);
     walk(node.props.children, visit);
   }
 }
@@ -36,7 +37,7 @@ function textIn(node: unknown, found: string[] = []): string[] {
 function figuresIn(node: unknown): Figure[] {
   const found: Figure[] = [];
   walk(node, (el) => {
-    if (Array.isArray(el.props.figures)) found.push(...(el.props.figures as Figure[]));
+    if (el.type === MonthFigures) found.push(...elementOf(el, MonthFigures).props.figures);
   });
   return found;
 }

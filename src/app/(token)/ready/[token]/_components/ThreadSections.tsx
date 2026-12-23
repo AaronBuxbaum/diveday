@@ -23,7 +23,11 @@ import type { DiverLocale } from "@/i18n/settings";
 import { seatRentalItems } from "@/lib/bookings/participant-types";
 import { nitroxAvailableOn } from "@/lib/gear/rentals";
 import { publicTripArrivalCardPath } from "@/lib/public-site/public-routes";
-import { type PlannedFlySafe, plannedFlySafeMessageKey } from "@/lib/safety/fly-safe";
+import {
+  type PlannedFlySafe,
+  plannedFlySafeMessageKey,
+  type UndatedFlySafe,
+} from "@/lib/safety/fly-safe";
 import { nowDate } from "@/lib/time/clock";
 import { formatPlannedDateTimeTz, formatShortDate } from "@/lib/time/format";
 import {
@@ -60,7 +64,7 @@ export type ReadyThreadSectionsContext = {
   /** "Everyone's set — see you at the dock." The rule is `partyIsAllSet`'s. */
   partyAllSet: boolean;
   /** When to fly home, as a plan; null when nothing honest can be said. */
-  flySafePlan: PlannedFlySafe | null;
+  flySafePlan: PlannedFlySafe | UndatedFlySafe | null;
 };
 
 /**
@@ -125,10 +129,6 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
 
   return (
     <>
-      {/* **One rhythm under the spine** (K-233): the sections below set no
-              margin of their own, and this run spaces them 40px apart once.
-              Each brought its own before — 32, 24, 24, 32, 40, 40 — so the
-              column stepped unevenly down one scroll. */}
       <div className="mt-10 space-y-10">
         <RunningLate token={token} data={data} locale={locale} t={t} />
         {fullShop && fullTrip ? (
@@ -223,17 +223,15 @@ export function ThreadSections({ context }: { context: ReadyThreadSectionsContex
             locale={locale}
           />
         ) : null}
-        {/* When to fly home, said before the dive rather than only on the
-                recap after it: a visitor books the
-                flight before the boat sails. A sentence, not a panel, like the
-                recap's: it informs and never gates. */}
         {flySafePlan ? (
           <p data-testid="ready-fly-safe-plan" className="text-base">
-            {t(`ready.${plannedFlySafeMessageKey(flySafePlan.reason)}`, {
-              shopName: detail.shop.name,
-              when: formatPlannedDateTimeTz(flySafePlan.from, locale, detail.shop.timezone),
-              count: flySafePlan.hours,
-            })}
+            {"from" in flySafePlan
+              ? t(`ready.${plannedFlySafeMessageKey(flySafePlan.reason)}`, {
+                  shopName: detail.shop.name,
+                  when: formatPlannedDateTimeTz(flySafePlan.from, locale, detail.shop.timezone),
+                  count: flySafePlan.hours,
+                })
+              : t("notifications.tripReminder.flySafe", { count: flySafePlan.hours })}
           </p>
         ) : null}
         {/* The nitrox depths to plan with, once a verified

@@ -86,7 +86,7 @@ it("keeps keyboard selections visible in a long suggestion list", async () => {
   await user.keyboard("{ArrowUp}");
   expect(screen.getByRole("option", { name: "Shark 19" })).toHaveAttribute("aria-selected", "true");
   expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
-  delete (Element.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
 
 it("keeps failed requests editable and blocks duplicate submissions while pending", async () => {

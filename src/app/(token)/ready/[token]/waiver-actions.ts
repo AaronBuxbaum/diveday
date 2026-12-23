@@ -75,7 +75,7 @@ export const openWaiverFromReady = defineTokenAction({
     const opened = await openWaiverInThread(ctx.db, {
       shopId: ctx.data.shop.id,
       bookingId: ctx.bookingId,
-      expectedPersonId: ctx.data.person.id,
+      expectedPersonId: ctx.personId,
       expectedTripId: ctx.data.detail.trip.id,
       actorPersonId: null,
     });

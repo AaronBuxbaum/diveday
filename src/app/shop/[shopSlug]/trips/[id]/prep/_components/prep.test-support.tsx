@@ -10,6 +10,7 @@ import {
   type PrepGrouping,
   type RentalFit,
 } from "@/lib/trips/dive-prep";
+import { aTrip } from "@/test/trip";
 import { PrepBody } from "./PrepBody";
 import type { PrepView } from "./prep-view";
 
@@ -35,14 +36,13 @@ export function prepFor(): TripPrep {
         bookingId: "b1",
         personId: "p1",
         fullName: "Carmen Ruiz",
-        fit: {
+        fit: statedFit({
           bcdSize: "L",
           wetsuitSize: "L",
           bootSize: "10",
-          weightKg: 9,
           rentsBcd: true,
           rentsWetsuit: true,
-        } as never,
+        }),
         wantsNitrox: false,
         hasVerifiedNitroxCard: false,
         lastDivedBand: null,
@@ -62,7 +62,7 @@ export function prepFor(): TripPrep {
     divingCrew: ["Keiko Tanaka"],
   });
   return {
-    trip: { id: "t1", capacity: 12, booked: 2 } as TripPrep["trip"],
+    trip: aTrip({ id: "t1", capacity: 12, booked: 2 }),
     checklist,
     hotelPickups: [],
     gearFleetTotal: 0,
@@ -179,7 +179,7 @@ export function everyPanelPrep(): TripPrep {
     now: new Date("2026-09-26T12:00:00Z"),
   });
   return {
-    trip: { id: "t1", capacity: 12, booked: 5 } as TripPrep["trip"],
+    trip: aTrip({ id: "t1", capacity: 12, booked: 5 }),
     checklist,
     hotelPickups: [
       {
@@ -194,20 +194,25 @@ export function everyPanelPrep(): TripPrep {
     loadOut: { units: 1, divers: 1, serviceFlagged: 0 },
     assignmentRows: [
       {
-        diver: { bookingId: "b1", fullName: "Carmen Ruiz" } as never,
+        diver: diver(1, "Carmen Ruiz"),
         assigned: [
           {
             reservationId: "r1",
+            gearItemId: "u2",
+            bookingId: "b1",
             kind: "bcd",
             size: "L",
             label: "BCD #2",
+            reservedFrom: "2026-07-21",
+            reservedUntil: "2026-07-21",
             checkedOutAt: null,
             status: "in_service",
             serviceNote: null,
             serviceState: { state: "no_clock" },
             serviceConcern: false,
+            thicknessMm: null,
           },
-        ] as never,
+        ],
         wanted: [],
         handedOver: false,
         needsStaffFit: null,
@@ -234,7 +239,7 @@ export function heldPrep(): TripPrep {
         lastDivedBand: null,
       },
       diver(4, "Ana Costa", {
-        fit: { rentsBcd: true, bcdSize: "M", fitStatedAt: new Date() } as never,
+        fit: statedFit({ rentsBcd: true, bcdSize: "M" }),
       }),
     ],
     plannedDives: 2,

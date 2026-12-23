@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tideWindowAt } from "@/lib/sites/tides";
+import { text } from "@/test/narrow";
 import {
   fetchTidePredictions,
   fixtureTidePredictions,
@@ -51,7 +52,7 @@ describe("fetchTidePredictions", () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify(NOAA_PAYLOAD)));
     const turns = await fetchTidePredictions("8723583", "2026-07-21", fetcher);
     expect(turns).toHaveLength(4);
-    const url = new URL(fetcher.mock.calls[0]?.[0] as string);
+    const url = new URL(text(fetcher.mock.calls[0]?.[0]));
     expect(url.hostname).toBe("api.tidesandcurrents.noaa.gov");
     expect(url.searchParams.get("station")).toBe("8723583");
     expect(url.searchParams.get("begin_date")).toBe("20260720");

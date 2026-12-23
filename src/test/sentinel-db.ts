@@ -1,5 +1,25 @@
+import { PgAsyncDatabase } from "drizzle-orm/pg-core";
 import type { AppDb } from "@/db/client";
+import { appDb } from "./app-db";
 
-export const SENTINEL_DB: AppDb = { fake: "db" } as never;
+function refuse(): never {
+  throw new Error("the code under test queried a stand-in with no database behind it");
+}
 
-export const EMPTY_DB: AppDb = {} as never;
+const unqueryable = Object.assign(Object.create(PgAsyncDatabase.prototype), {
+  select: refuse,
+  selectDistinct: refuse,
+  selectDistinctOn: refuse,
+  insert: refuse,
+  update: refuse,
+  delete: refuse,
+  execute: refuse,
+  transaction: refuse,
+  with: refuse,
+  $with: refuse,
+  $count: refuse,
+});
+
+export const SENTINEL_DB: AppDb = appDb(Object.assign(Object.create(unqueryable), { fake: "db" }));
+
+export const EMPTY_DB: AppDb = appDb(Object.create(unqueryable));

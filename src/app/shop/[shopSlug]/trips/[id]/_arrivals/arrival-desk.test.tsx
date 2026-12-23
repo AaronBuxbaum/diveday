@@ -2,7 +2,6 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { and, eq } from "drizzle-orm";
-import { isValidElement, type ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCertification } from "@/db/boarding/readiness";
 import { welcomeCueInputsByBooking } from "@/db/day/welcome-cues";
@@ -13,6 +12,7 @@ import { turnAwayReasons } from "@/lib/boarding/turn-away";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { anElement } from "@/test/element-of";
 import { buildArrivalDesk } from "./arrival-desk";
 import "@/test/harness";
 import "@/test/client-navigation";
@@ -372,8 +372,7 @@ describe("the paper pass on an arrived row (fourth review, item 48)", () => {
     expect(below).toHaveTextContent("Print a pass");
     // The row's end is the undo tap alone (a client island, so read its
     // element rather than mounting it without a router).
-    const end = desk.arrival.controls.get(row.bookingId) as ReactElement<{ checkedIn?: boolean }>;
-    expect(isValidElement(end)).toBe(true);
+    const end = anElement(desk.arrival.controls.get(row.bookingId));
     expect(end.type).not.toBe("span");
     expect(end.props.checkedIn).toBe(true);
   });

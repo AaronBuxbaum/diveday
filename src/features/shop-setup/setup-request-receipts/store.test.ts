@@ -122,12 +122,14 @@ describe("set-up receipt claims", () => {
   it("refuses invalid state and arbitrary error text at the database boundary", async () => {
     const db = await unseededTestDb();
     await expect(
-      db.insert(setupRequests).values({ ...input(), receiptStatus: "retry" as never }),
+      // @ts-expect-error a status the column refuses
+      db.insert(setupRequests).values({ ...input(), receiptStatus: "retry" }),
     ).rejects.toThrow();
     await expect(
       db
         .insert(setupRequests)
-        .values({ ...input(), receiptErrorCode: "victim@reef.invalid TOKEN" as never }),
+        // @ts-expect-error free text where a code belongs
+        .values({ ...input(), receiptErrorCode: "victim@reef.invalid TOKEN" }),
     ).rejects.toThrow();
   });
 });

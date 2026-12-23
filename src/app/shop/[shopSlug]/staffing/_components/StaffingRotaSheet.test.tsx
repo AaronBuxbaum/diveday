@@ -5,6 +5,7 @@ import { staffWeek, type WeekGap } from "@/features/crew-and-boats/staffing-week
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { AvailabilityBlock, CrewAssignmentRequest } from "@/lib/crew-and-boats/crew-requests";
+import { instance } from "@/test/narrow";
 import { StaffingRotaSheet } from "./StaffingRotaSheet";
 import { KEIKO, MONDAY, THURSDAY, TZ } from "./staffing-week-test-fixtures";
 
@@ -88,7 +89,7 @@ describe("the crew rota sheet", () => {
     expect(context).toHaveTextContent("Aug 24 – 30, 2026");
     expect(context?.querySelector("[data-crew-print-zone]")).toHaveTextContent("ET");
     expect(
-      within(container.querySelector("table") as HTMLElement).getAllByRole("columnheader"),
+      within(instance(container.querySelector("table"), HTMLElement)).getAllByRole("columnheader"),
     ).toHaveLength(8);
   });
 

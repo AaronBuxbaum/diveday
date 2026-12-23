@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildTripManifest } from "@/lib/boarding/manifests";
-import { boardedAt, diver, t } from "./diver-roll-call-test-fixtures";
-import { crewMember, tripManifest } from "./manifest-page-test-fixtures";
+import { instance } from "@/test/narrow";
+import { boardedAt, diver, t } from "./diver-roll-call.test-support";
+import { crewMember, tripManifest } from "./manifest-page.test-support";
 import { PrintedSoulsOnBoard } from "./PrintedSoulsOnBoard";
 
 afterEach(cleanup);
@@ -21,7 +23,7 @@ describe("PrintedSoulsOnBoard", () => {
         t={t}
       />,
     );
-    const line = container.querySelector("p") as HTMLElement;
+    const line = instance(container.querySelector("p"), HTMLElement);
     expect(line).toHaveTextContent(t("manifest.soulsOnBoardCrewToConfirm", { count: 1 }));
   });
 
@@ -89,7 +91,7 @@ describe("the printed souls-on-board figure", () => {
     const { container } = render(
       <PrintedSoulsOnBoard manifest={manifest} vesselName={null} t={t} />,
     );
-    const line = container.querySelector("p") as HTMLElement;
+    const line = instance(container.querySelector("p"), HTMLElement);
     expect(line.textContent).toMatch(/Passengers 3 \(.*\) · Crew 2 · Souls on board 5$/);
   });
 
@@ -97,6 +99,6 @@ describe("the printed souls-on-board figure", () => {
     const { container } = render(
       <PrintedSoulsOnBoard manifest={tripManifest()} vesselName="Mantis I" t={t} />,
     );
-    expect((container.querySelector("p") as HTMLElement).textContent).toMatch(/^Mantis I · /);
+    expect(instance(container.querySelector("p"), HTMLElement).textContent).toMatch(/^Mantis I · /);
   });
 });

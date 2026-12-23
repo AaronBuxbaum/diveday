@@ -1,5 +1,6 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
+import { mustExist } from "@/lib/platform/must-exist";
 
 /** Test-only P-256 authenticator. Assertions go through the real WebAuthn verifier. */
 export function passkeyAuthenticator() {
@@ -8,9 +9,9 @@ export function passkeyAuthenticator() {
   const id = randomBytes(32);
   const cose = Buffer.concat([
     Buffer.from("a5010203262001215820", "hex"),
-    Buffer.from(jwk.x as string, "base64url"),
+    Buffer.from(mustExist(jwk.x, "the key's x coordinate"), "base64url"),
     Buffer.from("225820", "hex"),
-    Buffer.from(jwk.y as string, "base64url"),
+    Buffer.from(mustExist(jwk.y, "the key's y coordinate"), "base64url"),
   ]);
   function client(challenge: string, origin: string, type: string) {
     return Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }));

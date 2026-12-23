@@ -1,5 +1,6 @@
 /** ADR 20260907-in-your-hands 19d: captures use simulated device-body readings. */
 
+import { z } from "zod";
 import { DEMO_TODAY_TRIP_ID } from "../src/db/seed/identifiers";
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { DEMO_TODAY_TRIP_TITLE } from "../src/db/seed/trips";
@@ -25,6 +26,8 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
+
+const capacityFact = z.object({ tripId: z.string(), crewName: z.string() });
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });
@@ -116,11 +119,10 @@ test.describe("light mode largest device body after-dive warnings", () => {
     privateShop,
   }) => {
     const copy = staffTranslator("en-US");
-    const { operationalTrust: state } = await seedFacts(
-      request,
-      [{ name: "operationalTrust", state: "capacity" }],
-      { slug: privateShop.slug },
-    );
+    const values = await seedFacts(request, [{ name: "operationalTrust", state: "capacity" }], {
+      slug: privateShop.slug,
+    });
+    const state = capacityFact.parse(values.operationalTrust);
     await exposeDeviceBody(page, 53);
     const path = `/shop/${privateShop.slug}/trips/${state.tripId}/manifest`;
     await page.goto(path);
@@ -234,7 +236,7 @@ test.describe("light mode largest device body after-dive warnings", () => {
                   "borderTopRightRadius",
                   "borderBottomLeftRadius",
                   "borderBottomRightRadius",
-                ].map((key) => [key, computed[key as keyof CSSStyleDeclaration]]),
+                ].map((key) => [key, Reflect.get(computed, key)]),
               );
             };
             const warnings = labels.warnings.map((label) => {

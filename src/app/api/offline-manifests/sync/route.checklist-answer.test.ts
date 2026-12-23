@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { syncReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -150,7 +151,7 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
       }),
     );
     expect(first.status).toBe(200);
-    const firstBody = (await first.json()) as { results: Array<{ status: string }> };
+    const firstBody = syncReceipt.parse(await first.json());
     expect(firstBody.results.map((result) => result.status)).toEqual([
       "applied",
       "applied",

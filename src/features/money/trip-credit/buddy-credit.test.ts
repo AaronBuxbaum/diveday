@@ -427,7 +427,8 @@ describe("buddy credit", () => {
   it("keeps referral credit system-written: staff cannot pick it, and the ledger refuses an actor", async () => {
     const { db, shop, seat, grant, actor, referrerId } = await referral();
     expect(
-      await grantTripCredit(db, { ...grant, reason: "referral" as unknown as "goodwill" }),
+      // @ts-expect-error a reason only the system writes
+      await grantTripCredit(db, { ...grant, reason: "referral" }),
     ).toEqual({ ok: false, reason: "invalid" });
     await expect(
       db.transaction(async (tx) => {

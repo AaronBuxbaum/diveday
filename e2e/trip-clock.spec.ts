@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openTripPhase, seededTripId, type TripPhase } from "./helpers";
 import { seedFacts } from "./shop-facts";
@@ -58,11 +59,12 @@ test.describe("isolated on-water fixture", () => {
     request,
     privateShop,
   }) => {
-    const { boatOnTheWater } = (await seedFacts(
-      request,
-      [{ name: "boatOnTheWater", state: "outstanding" }],
-      { slug: privateShop.slug },
-    )) as { boatOnTheWater: { tripId: string } };
+    const boatOnTheWater = factValue(
+      await seedFacts(request, [{ name: "boatOnTheWater", state: "outstanding" }], {
+        slug: privateShop.slug,
+      }),
+      "boatOnTheWater",
+    );
     await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}`);
     const water = page.locator('[data-phase-panel="water"]');
     await expect(water).toBeVisible();
@@ -84,11 +86,12 @@ test.describe("isolated wrapped fixture", () => {
     request,
     privateShop,
   }) => {
-    const { boatOnTheWater } = (await seedFacts(
-      request,
-      [{ name: "boatOnTheWater", state: "unfinished" }],
-      { slug: privateShop.slug },
-    )) as { boatOnTheWater: { tripId: string } };
+    const boatOnTheWater = factValue(
+      await seedFacts(request, [{ name: "boatOnTheWater", state: "unfinished" }], {
+        slug: privateShop.slug,
+      }),
+      "boatOnTheWater",
+    );
     await page.goto(`/shop/${privateShop.slug}/trips/${boatOnTheWater.tripId}?phase=checkin`);
     await page
       .getByRole("link", { name: t("trips.clock.wrapped.lookBackOpen", { count: 2 }) })

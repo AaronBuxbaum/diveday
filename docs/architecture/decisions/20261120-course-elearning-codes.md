@@ -26,7 +26,8 @@ which deferred a code per student until a shop asked. No agency issues codes thr
    code to that student, "Take back" returns it to stock. Automatically: when a booking confirmation
    goes out for a course whose eLearning price is above zero, the seat takes the next code, so the
    student has it with everything else. A course with no eLearning price never hands one out by
-   itself. A seat keeps its code, so a resend repeats it.
+   itself. A seat keeps its code, so a resend repeats it. Reopening it
+   held retires it.
 4. **Where a code shows.** The student's confirmation email and their `/ready` page (with the
    course materials), the staff roster beside the student's name, and the shop export. Never on a
    public page, never in a log, never in a reminder text.

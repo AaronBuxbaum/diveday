@@ -39,5 +39,9 @@ export function codeRows<Code extends string>(
  * type error here, not a row that silently goes unproven.
  */
 export function everyCodeOf<Code extends string>(present: Record<Code, true>): readonly Code[] {
-  return Object.keys(present) as Code[];
+  return keysOf(present);
+}
+
+export function keysOf<Code extends string>(map: Record<Code, unknown>): readonly Code[] {
+  return Object.keys(map).filter((key): key is Code => Object.hasOwn(map, key));
 }

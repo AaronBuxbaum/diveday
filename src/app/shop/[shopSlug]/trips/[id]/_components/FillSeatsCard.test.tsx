@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { instance } from "@/test/narrow";
 import { FillSeatsCard } from "./FillSeatsCard";
 import type { WhoWantsInRow } from "./who-wants-in-rows";
 import "@/test/client-navigation";
@@ -82,7 +84,7 @@ describe("Fill the last N", () => {
     const card = screen.getByRole("region", { name: "Fill the last 2" });
     const rows = within(card).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent("Add a guest yourself");
-    expect(within(rows[0] as HTMLElement).getByText("the add form")).toBeVisible();
+    expect(within(instance(rows[0], HTMLElement)).getByText("the add form")).toBeVisible();
     // The form is the add: its row draws no second Add.
     expect(within(card).queryByRole("link", { name: "Add a guest yourself" })).toBeNull();
   });

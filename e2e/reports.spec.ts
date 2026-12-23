@@ -2,6 +2,7 @@ import { staffTranslator } from "../src/i18n/staff-messages";
 import { majorToMinor } from "../src/lib/money/money";
 import { parseCsv } from "../src/lib/records/import";
 import { formatMoneyCents } from "../src/lib/time/format";
+import { text } from "../src/test/narrow";
 import { expect, READ_ONLY, signedInAs, signedInAsOwner, test } from "./fixtures";
 import { E2E_FROZEN_CLOCK } from "./servers";
 
@@ -352,7 +353,7 @@ test.describe("owner, the Safety page", () => {
     for (let index = 0; index < (await listLinks.count()); index += 1) {
       const href = await listLinks.nth(index).getAttribute("href");
       expect(href).toBeTruthy();
-      await expect(page.locator(href as string)).toBeVisible();
+      await expect(page.locator(text(href))).toBeVisible();
     }
 
     // The Print door opens the month as a sheet of the shop's paper, with the

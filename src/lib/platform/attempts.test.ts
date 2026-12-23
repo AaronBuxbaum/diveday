@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { keysOf } from "@/lib/platform/typed-record";
 import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import {
   ATTEMPT_RULES,
@@ -73,7 +74,7 @@ describe("the attempt grammar", () => {
 
 describe("every ledger kind lists at least one status", () => {
   it("so the reader's filter is never empty", () => {
-    for (const kind of Object.keys(LEDGER_STATES) as (keyof typeof LEDGER_STATES)[]) {
+    for (const kind of keysOf(LEDGER_STATES)) {
       const { windowed, always } = unfinishedStatuses(kind);
       expect(windowed.length + always.length).toBeGreaterThan(0);
     }
@@ -82,7 +83,7 @@ describe("every ledger kind lists at least one status", () => {
 
 describe("a kind with a call in flight", () => {
   it("always has a window, so a call made seconds ago never reads as stuck", () => {
-    for (const kind of Object.keys(LEDGER_STATES) as (keyof typeof LEDGER_STATES)[]) {
+    for (const kind of keysOf(LEDGER_STATES)) {
       if (unfinishedStatuses(kind).windowed.length === 0) continue;
       expect(ATTEMPT_RULES[kind].stuckAfterMs).toBeGreaterThan(0);
       expect(ATTEMPT_RULES[kind].todayAfterMs).toBeGreaterThan(0);

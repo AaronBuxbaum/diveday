@@ -1,5 +1,6 @@
-import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { describe, expect, it, vi } from "vitest";
+import { instance } from "@/test/narrow";
 import { notificationIdempotencyKey, notificationIsQueueable } from "./kind-policy";
 import { type Notification, notificationSchema } from "./kinds";
 import { messageFor } from "./render";
@@ -67,7 +68,7 @@ describe("the bookkeeper_month_end notification", () => {
     );
     // A reserved test domain is answered without a send; the simulator's is not.
     await provider.send({ ...BASE, to: "delivered+books@dive.day" });
-    const command = client.send.mock.calls[0]?.[0] as SendEmailCommand;
+    const command = instance(client.send.mock.calls[0]?.[0], SendEmailCommand);
     const attachments = command.input.Content?.Simple?.Attachments ?? [];
     expect(attachments.map((file) => file.FileName)).toEqual([
       "blue-mantis-2026-09-report.csv",

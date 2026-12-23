@@ -3,6 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { ScheduleBuilder } from "./ScheduleBuilder";
 import {
@@ -33,6 +34,8 @@ describe("ScheduleBuilder week board", () => {
     "2026-08-30",
   ] as const;
 
+  const noCrew: string[] = [];
+
   function weekEntry(overrides: Partial<WeekEntry> & { tripId: string; dateIso: string }) {
     return {
       startTime: "07:00",
@@ -43,7 +46,7 @@ describe("ScheduleBuilder week board", () => {
       seatsLabel: "10 of 12",
       // Unstaffed by default, which is the loud case: a factory that defaulted
       // to a crew would let a row quietly stop printing its gap.
-      crew: [] as string[],
+      crew: noCrew,
       dayCount: 1,
       status: "upcoming" as const,
       unpriced: false,
@@ -341,7 +344,7 @@ describe("ScheduleBuilder week board", () => {
       });
     const trigger = (title: string) =>
       screen.getByRole("button", { name: new RegExp(`^Move, copy, or remove ${title}`) });
-    const rowOf = (title: string) => trigger(title).closest("li") as HTMLElement;
+    const rowOf = (title: string) => instance(trigger(title).closest("li"), HTMLElement);
 
     it("drops its list inside the departure's own row", async () => {
       const user = userEvent.setup();
@@ -394,7 +397,7 @@ describe("ScheduleBuilder week board", () => {
         await user.click(screen.getByRole("button", { name: new RegExp(`^${verb} Night Dive`) }));
         // The list gives way to the form; it does not stay open over it.
         expect(trigger("Night Dive")).toHaveAttribute("aria-expanded", "false");
-        const form = document.querySelector("form") as HTMLFormElement;
+        const form = instance(document.querySelector("form"), HTMLFormElement);
         expect(document.querySelectorAll("form")).toHaveLength(1);
         expect(rowOf("Night Dive").contains(form)).toBe(true);
         expect(rowOf("Two-Tank Reef").contains(form)).toBe(false);

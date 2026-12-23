@@ -1,4 +1,5 @@
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, signedInAsOwner, test } from "./fixtures";
 import { openDeckDetails } from "./helpers";
 import { capturePrintPdfs } from "./print-pdf";
@@ -19,9 +20,7 @@ const staff = staffTranslator("en-US");
 test.describe("mixed training depth warning", () => {
   signedInAsOwner();
   test("shows the conditional check on the roster and Boat manifest", async ({ page, request }) => {
-    const { mixedDepth } = (await seedFacts(request, ["mixedDepth"])) as {
-      mixedDepth: { tripId: string };
-    };
+    const mixedDepth = factValue(await seedFacts(request, ["mixedDepth"]), "mixedDepth");
     await page.goto(`/shop/blue-mantis/trips/${mixedDepth.tripId}`);
     await expect(page.getByText(staff("manifest.mixedTrainingDepthWarning"))).toBeVisible();
     const plan = page.locator("#training-plan");

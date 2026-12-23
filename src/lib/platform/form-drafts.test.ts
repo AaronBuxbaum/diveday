@@ -35,7 +35,7 @@ describe("draftableFields", () => {
 
   it("bounds a draft: an essay is not a field, and eighty fields is a form", () => {
     expect(draftableFields([["notes", "x".repeat(5_000)]])).toEqual({});
-    const many = Array.from({ length: 100 }, (_, i) => [`f${i}`, String(i)] as [string, string]);
+    const many = Array.from({ length: 100 }, (_, i): [string, string] => [`f${i}`, String(i)]);
     expect(Object.keys(draftableFields(many))).toHaveLength(80);
   });
 });

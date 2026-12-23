@@ -28,7 +28,7 @@ it("prints unique people and names overlapping roles without changing either rol
   passenger.personId = crew.id;
   manifest.trip.certifiedTotalPersons = 2;
   for (const row of [...manifest.divers, ...manifest.crew])
-    row.rollCall = { state: "boarded", occurredAt: nowDate().toISOString() } as typeof row.rollCall;
+    row.rollCall = { state: "boarded", occurredAt: nowDate().toISOString(), recordedByName: "Sal" };
   const view = offlineTripView(copy, "departure");
   if (!view) throw new Error("fixture view missing");
   expect(view.overTotalPersons).toBeNull();

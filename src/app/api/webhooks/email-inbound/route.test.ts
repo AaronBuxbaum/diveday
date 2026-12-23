@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
+import { record } from "@/test/narrow";
 import "@/test/harness";
 import { SENTINEL_DB as FAKE_DB } from "@/test/sentinel-db";
 
@@ -82,14 +83,14 @@ function receivedMessage(overrides: Record<string, unknown> = {}) {
       dkimVerdict: { status: "PASS" },
       dmarcVerdict: { status: "PASS" },
       action: { type: "S3", bucketName: BUCKET, objectKey: "mail/ses-id-1" },
-      ...((overrides.receipt as object) ?? {}),
+      ...record(overrides.receipt ?? {}),
     },
     mail: {
       messageId: "ses-id-1",
       timestamp: "2026-07-21T12:59:58.000Z",
       source: "priya@example.com",
       commonHeaders: { from: ["Priya Sharma <priya@example.com>"] },
-      ...((overrides.mail as object) ?? {}),
+      ...record(overrides.mail ?? {}),
     },
   });
 }
@@ -145,7 +146,7 @@ describe("email-inbound webhook — the envelope", () => {
     vi.mocked(verifySnsMessage).mockImplementation((payload, arn) =>
       vi
         .importActual<typeof sns>("../../../../features/messages/sns-webhook/rules")
-        .then((actual) => actual.verifySnsMessage(payload, arn, vi.fn() as never)),
+        .then((actual) => actual.verifySnsMessage(payload, arn, vi.fn())),
     );
     const forged = JSON.stringify({
       Type: "Notification",

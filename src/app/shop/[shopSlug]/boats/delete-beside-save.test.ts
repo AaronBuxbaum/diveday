@@ -11,6 +11,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId, staffSession } from "@/test/st
 import { deleteBoatAction, updateBoatAction } from "./actions";
 import { BoatsSettingsPageBody } from "./page-body";
 import "@/test/harness";
+import { anElement } from "@/test/element-of";
 
 const ctx = fileScopedShopContext();
 
@@ -23,7 +24,7 @@ function elementsIn(node: unknown, found: ReactElement<Props>[] = []): ReactElem
     return found;
   }
   if ("type" in node && "props" in node) {
-    const element = node as ReactElement<Props>;
+    const element = anElement(node);
     found.push(element);
     elementsIn(element.props?.children, found);
   }

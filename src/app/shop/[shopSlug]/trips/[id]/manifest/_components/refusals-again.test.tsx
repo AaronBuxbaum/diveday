@@ -127,7 +127,11 @@ describe("a manifest save refused twice says so twice", () => {
           delete: "Delete",
           refusal: REFUSED,
           offlineLabel: "Offline",
-          connectivity: { offline: "Offline", online: "Online" } as never,
+          connectivity: {
+            online: "Online",
+            onlineTitle: "Connected",
+            offlineTitle: "No connection",
+          },
         }}
         recordAction={refuse}
         deleteAction={refuse}

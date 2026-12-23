@@ -16,11 +16,11 @@ for (const role of ["diver", "crew"] as const) {
     const subject =
       role === "diver"
         ? { bookingId: manifest.divers[0].bookingId }
-        : { crewPersonId: manifest.crew[0].id as string };
+        : { crewPersonId: manifest.crew[0].id };
     const read = (events: OfflineRollCallEvent[]) =>
       role === "diver"
         ? latestOfflineRollCall(saved, events, manifest.divers[0].bookingId, "departure")
-        : latestOfflineCrewRollCall(saved, events, manifest.crew[0].id as string, "departure");
+        : latestOfflineCrewRollCall(saved, events, manifest.crew[0].id, "departure");
     const mark = (clientEventId: string): OfflineRollCallEvent => ({
       clientEventId,
       snapshotId: saved.snapshotId,

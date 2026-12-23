@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { aDiveSite, aTripDive } from "@/test/dive-briefing";
-import { t } from "./diver-roll-call-test-fixtures";
+import { t } from "./diver-roll-call.test-support";
 import { seenGroupView } from "./seen-group-view";
 
 vi.mock("../actions", () => ({

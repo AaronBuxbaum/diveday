@@ -13,7 +13,7 @@ describe("readEnv", () => {
   });
 
   it("refuses a key the registry does not hold, a runtime switch, or a built name", () => {
-    const suffix = "SECRET" as string;
+    const suffix: string = "SECRET";
     // @ts-expect-error a key with no row in config/env-registry.mjs
     expect(readEnv("NOT_IN_THE_REGISTRY")).toBeUndefined();
     // @ts-expect-error runtimeMode() answers for the e2e harness switch
@@ -28,7 +28,7 @@ describe("readEnv", () => {
     const env: Environment = { CRON_SECRET: "s3cret" };
     // @ts-expect-error a key with no row in config/env-registry.mjs
     expect(env.NOT_IN_THE_REGISTRY).toBeUndefined();
-    const key = "CRON_SECRET" as string;
+    const key: string = "CRON_SECRET";
     // @ts-expect-error an Environment is indexed only by a registered key
     expect(env[key]).toBe("s3cret");
   });

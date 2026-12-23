@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import { runAfterCallbacks } from "@/test/fake-next-server";
+import { SENTINEL_DB } from "@/test/sentinel-db";
 import { aStripePayout } from "@/test/stripe-money";
 import type { StripeWebhookEvent } from "./webhook";
 
@@ -19,7 +19,7 @@ const { recordStripePayout, summarizeStripePayout } = await import("@/features/m
 const { log } = await import("@/lib/platform/log");
 const { applyPayoutEvent } = await import("./payout-event");
 
-const db = {} as AppDb;
+const db = SENTINEL_DB;
 const OCCURRED_AT = new Date(Date.UTC(2026, 9, 3, 12));
 
 function payoutEvent(object: Record<string, unknown>): StripeWebhookEvent {

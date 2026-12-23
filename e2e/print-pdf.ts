@@ -20,7 +20,8 @@ export async function staticPrintPage(source: Page): Promise<Page> {
   ).toHaveCount(0);
   await source.evaluate(() => document.fonts.ready);
   const html = await source.evaluate(() => {
-    const documentCopy = document.documentElement.cloneNode(true) as HTMLElement;
+    const documentCopy = document.documentElement.cloneNode(true);
+    if (!(documentCopy instanceof HTMLElement)) throw new Error("no document element");
     for (const script of documentCopy.querySelectorAll("script")) script.remove();
     const base = document.createElement("base");
     base.href = document.baseURI;

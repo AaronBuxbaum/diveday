@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { diveSites, globalDiveSites, globalDiveSiteVersions } from "@/db/schema";
 import { DIVE_SITE_DIFFICULTIES, SITE_LIBRARY_GROUPS } from "@/lib/sites/dive-site-difficulty";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { aDiveSite } from "@/test/dive-briefing";
 import {
   createDiveSite,
   createDiveSiteForForm,
@@ -608,7 +609,7 @@ describe("dive-site library paging and search", () => {
  */
 describe("the library's difficulty groups", () => {
   const row = (name: string, difficultyLevel: "beginner" | "intermediate" | "advanced" | null) =>
-    ({ id: name, name, difficultyLevel }) as Parameters<typeof groupSiteLibrary>[0][number];
+    aDiveSite({ id: name, name, difficultyLevel });
 
   it("runs easiest first with the unrated tail last, whatever order the rows arrive in", () => {
     const groups = groupSiteLibrary([

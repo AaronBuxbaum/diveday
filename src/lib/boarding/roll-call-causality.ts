@@ -232,8 +232,7 @@ export function offlineRollCallReplayOrder<T extends QueuedRollCallEvent>(
         !queuedRollCallDependencies(candidate).some((id) => pendingIds.has(id.toLowerCase())),
     );
     if (index < 0) break;
-    const [event] = remaining.splice(index, 1);
-    if (event) ordered.push(event);
+    ordered.push(...remaining.splice(index, 1));
   }
   return { ordered, unordered: remaining };
 }

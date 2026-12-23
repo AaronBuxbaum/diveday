@@ -5,6 +5,7 @@ import type { AppDb } from "@/db/client";
 import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
+import { causeChain } from "@/test/cause-chain";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { createBooking } from "./bookings";
 
@@ -64,8 +65,7 @@ async function refusal(write: Promise<unknown>): Promise<{ code?: string; constr
   } catch (error) {
     let constraint: string | undefined;
     let code: string | undefined;
-    for (let link: unknown = error; link; link = (link as { cause?: unknown }).cause) {
-      const fields = link as { constraint?: unknown; code?: unknown };
+    for (const fields of causeChain(error)) {
       if (code === undefined && typeof fields.code === "string") code = fields.code;
       if (typeof fields.constraint === "string") {
         constraint = fields.constraint;

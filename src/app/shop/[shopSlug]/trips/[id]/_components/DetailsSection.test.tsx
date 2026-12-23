@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { instance } from "@/test/narrow";
 import { aTrip } from "@/test/trip";
 import { DetailsSection } from "./DetailsSection";
 import type { Trip } from "./types";
@@ -109,9 +111,11 @@ describe("a departure that meets on several days", () => {
       laterDates: ["2026-10-17"],
       laterHours: [{ start: "18:00", end: "21:00" }],
     });
-    expect(((await screen.findByLabelText("Day 2")) as HTMLInputElement).value).toBe("2026-10-17");
-    expect((screen.getByLabelText("Day 2 departs") as HTMLInputElement).value).toBe("18:00");
-    expect((screen.getByLabelText("Day 2 returns") as HTMLInputElement).value).toBe("21:00");
+    expect(instance(await screen.findByLabelText("Day 2"), HTMLInputElement).value).toBe(
+      "2026-10-17",
+    );
+    expect(instance(screen.getByLabelText("Day 2 departs"), HTMLInputElement).value).toBe("18:00");
+    expect(instance(screen.getByLabelText("Day 2 returns"), HTMLInputElement).value).toBe("21:00");
   });
 });
 

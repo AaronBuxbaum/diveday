@@ -49,7 +49,7 @@ async function anotherShopsKey() {
       status: "medical_review",
       medicalReviewRequired: true,
       signedName: "Model Diver",
-      signatureMethod: "typed",
+      signatureMethod: "typed_consent",
       consentedAt: now,
       signedAt: now,
       completedAt: now,
@@ -72,7 +72,7 @@ describe("a waiver record id from another shop writes nothing", () => {
       await signPendingWaiver(db, elsewhere, {
         status: "completed",
         signedName: "Forged Signer",
-        signatureMethod: "typed",
+        signatureMethod: "typed_consent",
         consentedAt: now,
         signedAt: now,
         completedAt: now,

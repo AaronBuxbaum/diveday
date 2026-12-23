@@ -152,8 +152,8 @@ describe("counter orders", () => {
     expect(
       await recordCounterOrder(db, {
         ...base,
-        // A hand-posted value outside the two counter methods.
-        collection: "stripe_invoice" as unknown as "cash",
+        // @ts-expect-error A hand-posted value outside the two counter methods.
+        collection: "stripe_invoice",
       }),
     ).toEqual(invalid);
     // Only rental lines, and never a package's credits under the any-staff gate.

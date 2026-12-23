@@ -1,4 +1,4 @@
-import type { SendEmailCommand } from "@aws-sdk/client-sesv2";
+import { SendEmailCommand } from "@aws-sdk/client-sesv2";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
@@ -17,6 +17,7 @@ import {
   notificationProviderFromEnvironment,
   sesNotificationProvider,
 } from "@/lib/messages/notifications";
+import { instance } from "@/test/narrow";
 
 const ctx = fileScopedShopContext();
 let db: AppDb;
@@ -65,7 +66,7 @@ describe("requester receipt saved-ID boundary", () => {
       await sendSetupRequestReceipt(row.id);
       await sendSetupRequestReceipt(row.id);
       expect(send).toHaveBeenCalledTimes(1);
-      const command = send.mock.calls[0]?.[0] as SendEmailCommand;
+      const command = instance(send.mock.calls[0]?.[0], SendEmailCommand);
       expect(command.input).toMatchObject({
         FromEmailAddress: "DiveDay <notifications@ses.dive.day>",
         Destination: { ToAddresses: ["requester@reef.mail"] },

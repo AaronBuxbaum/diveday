@@ -29,11 +29,17 @@ function unit(label: string, overrides: Partial<GearRegisterRow> = {}): GearRegi
       serviceNote: null,
       purchasedOn: null,
       deletedAt: null,
+      deletedByPersonId: null,
+      aboardBoatId: null,
+      nitroxDesignated: null,
+      thicknessMm: null,
+      createdAt: new Date("2026-01-05T12:00:00.000Z"),
+      updatedAt: new Date("2026-01-05T12:00:00.000Z"),
     },
     serviceState: { state: "no_clock" },
     reservation: null,
     ...overrides,
-  } as GearRegisterRow;
+  };
 }
 
 function reservation(overrides: Partial<GearRowReservation> = {}): GearRowReservation {

@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { syncReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -194,7 +195,7 @@ it("accepts older opaque queued diver and crew evidence through the updated prot
     }),
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { results: { status: string }[] };
+  const body = syncReceipt.parse(await response.json());
   expect(body.results.map((row) => row.status)).toEqual(["applied", "applied"]);
   for (const id of ids) {
     const [event] = await db

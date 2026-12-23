@@ -68,7 +68,7 @@ async function signedRelease(email: string, withAnswers: boolean) {
     templateBody: template.body,
     status: "completed",
     signedName: diver.fullName,
-    signatureMethod: "typed",
+    signatureMethod: "typed_consent",
     consentedAt: new Date("2026-05-01T16:00:00Z"),
     signedAt: new Date("2026-05-01T16:00:00Z"),
     completedAt: new Date("2026-05-01T16:00:00Z"),

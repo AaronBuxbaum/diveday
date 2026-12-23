@@ -30,8 +30,8 @@ function record(tripId: string, overrides: Partial<SealedManifestRecord> = {}) {
     expiresAt: "2026-08-02T00:00:00.000Z",
     shopSlug: "blue-mantis",
     pendingEvents: 0,
-    iv: new Uint8Array(12).buffer as ArrayBuffer,
-    ciphertext: new Uint8Array([1, 2, 3]).buffer as ArrayBuffer,
+    iv: new Uint8Array(12).buffer,
+    ciphertext: new Uint8Array([1, 2, 3]).buffer,
     ...overrides,
   } satisfies SealedManifestRecord;
 }

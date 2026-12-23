@@ -77,7 +77,7 @@ export async function signInAs(
   ]);
   const member = staffDefs.find(
     (candidate) =>
-      (candidate.roles as readonly Role[]).includes(role) &&
+      candidate.roles.some((held) => held === role) &&
       Object.values(DEV_STAFF_LOGINS).some(
         (login) => login.email === `${candidate.local}@demo.invalid`,
       ),

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import type { Requirement } from "@/lib/waivers/requirement";
+import { instance, instances } from "@/test/narrow";
 import { RequirementFields } from "./RequirementFields";
 
 afterEach(cleanup);
@@ -47,7 +48,10 @@ function renderFields(
  */
 describe("RequirementFields — the required specialties (K-212)", () => {
   const specialtyBoxes = (scope: ParentNode = document) =>
-    [...scope.querySelectorAll('input[type="checkbox"][name="specialty"]')] as HTMLInputElement[];
+    instances(
+      [...scope.querySelectorAll('input[type="checkbox"][name="specialty"]')],
+      HTMLInputElement,
+    );
 
   it("captions the edit form's boxes as one group, its legend over them", () => {
     renderFields(STORED, "Required specialties");
@@ -98,7 +102,7 @@ describe("RequirementFields — the required specialties (K-212)", () => {
       );
       const form = specialtyBoxes()[0].form;
       expect(form).not.toBeNull();
-      const submitted = new FormData(form as HTMLFormElement);
+      const submitted = new FormData(instance(form, HTMLFormElement));
       expect(submitted.getAll("specialty")).toEqual(["deep", "drysuit"]);
       expect(submitted.get("requiresNitrox")).toBe("on");
       cleanup();

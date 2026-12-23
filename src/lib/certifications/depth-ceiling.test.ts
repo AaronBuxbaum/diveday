@@ -3,31 +3,42 @@ import type { Certification, SpecialtyCertification } from "@/db/schema";
 import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { feetToMeters } from "@/lib/sites/depth-units";
 import { nowDate } from "@/lib/time/clock";
+import { aCertification } from "@/test/cards";
+import { aSpecialtyCertification } from "@/test/reviewed-cards";
 import { checkDepthCeiling, diverDepthLimit, juniorAgeCeiling } from "./depth-ceiling";
 
 const TODAY = "2026-07-24";
 
 function card(level: CertificationLevel, overrides: Partial<Certification> = {}): Certification {
-  return {
+  const { juniorStatus = "full" } = overrides;
+  return aCertification({
     status: "verified",
     level,
+    juniorStatus,
+    juniorStatusVerifiedAt: juniorStatus && new Date("2026-06-01T12:00:00Z"),
+    juniorStatusVerifiedByPersonId: juniorStatus && "staff-1",
     ...overrides,
-  } as Certification;
+  });
+}
+
+function adultLimit(
+  certifications: Certification[],
+  specialtyCertifications: SpecialtyCertification[] = [],
+) {
+  return diverDepthLimit(certifications, specialtyCertifications, "1990-01-01", TODAY);
 }
 
 function specialty(overrides: Partial<SpecialtyCertification> = {}): SpecialtyCertification {
-  return {
+  return aSpecialtyCertification({
     specialty: "deep",
     status: "verified",
-    importedAt: null,
-    reviewedAt: null,
     ...overrides,
-  } as SpecialtyCertification;
+  });
 }
 
 describe("diverDepthLimit", () => {
   it("reads the ceiling off the ladder, as the agencies publish it — a meter/foot pair", () => {
-    expect(diverDepthLimit([card("open_water")], [])).toEqual({
+    expect(adultLimit([card("open_water")])).toEqual({
       ceiling: { meters: 18, feet: 60 },
       basis: "certification",
       level: "open_water",
@@ -69,7 +80,7 @@ describe("diverDepthLimit", () => {
 
   describe("Deep specialty", () => {
     it("lifts an Open Water diver to the recreational limit", () => {
-      expect(diverDepthLimit([card("open_water")], [specialty()])).toEqual({
+      expect(adultLimit([card("open_water")], [specialty()])).toEqual({
         ceiling: { meters: 40, feet: 130 },
         basis: "deep_specialty",
         level: "open_water",
@@ -164,7 +175,7 @@ describe("diverDepthLimit", () => {
 });
 
 describe("checkDepthCeiling", () => {
-  const openWater = diverDepthLimit([card("open_water")], []);
+  const openWater = adultLimit([card("open_water")]);
 
   it("is unknown when the shop has recorded no site depth", () => {
     expect(checkDepthCeiling(null, openWater)).toEqual({ status: "unknown" });
@@ -222,7 +233,7 @@ describe("checkDepthCeiling", () => {
     });
 
     it("does not warn on a 100 ft site for an Advanced diver", () => {
-      const advanced = diverDepthLimit([card("advanced_open_water")], []);
+      const advanced = adultLimit([card("advanced_open_water")]);
       expect(checkDepthCeiling(feetToMeters(100), advanced, "feet")).toMatchObject({
         status: "within",
       });
@@ -254,7 +265,7 @@ describe("agency-specific junior depth evidence", () => {
     level: CertificationLevel,
     agency: Certification["agency"],
     juniorStatus: "junior" | "full" | null,
-  ) => ({ ...card(level, { agency }), juniorStatus });
+  ) => card(level, { agency, juniorStatus });
 
   it.each(["2011-07-24", "2009-01-01", "1990-01-01"])(
     "asks staff to verify an unclassified PADI card at age 15 or above (%s)",
@@ -369,6 +380,7 @@ describe("agency-specific junior depth evidence", () => {
   it("asks staff to verify age and supervision when no verified card or birthday is on file", () => {
     for (const cards of [[], [card("open_water", { status: "pending" })]]) {
       const limit = diverDepthLimit(cards, [], null, TODAY);
+      expect(limit).toMatchObject({ basis: "no_card", level: null });
       for (const siteDepth of [8, null]) {
         expect(checkDepthCeiling(siteDepth, limit)).toMatchObject({
           status: "verification_required",

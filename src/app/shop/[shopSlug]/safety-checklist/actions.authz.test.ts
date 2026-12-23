@@ -15,6 +15,7 @@ const ctx = fileScopedShopContext();
 /** The checklist register's writes are owner/manager work, checked against live roles. */
 
 import { signInAsPerson } from "@/test/harness";
+import { text } from "@/test/narrow";
 import {
   addChecklistItemAction,
   deleteChecklistItemAction,
@@ -43,7 +44,7 @@ describe("the safety checklist actions", () => {
           ),
         );
     const before = await live();
-    const itemId = before.find((row) => row.label === "Spare oxygen bottle")?.id as string;
+    const itemId = text(before.find((row) => row.label === "Spare oxygen bottle")?.id);
 
     await signInAsPerson(captain);
     const refused = `/shop/${shop.slug}/settings?notice=not-authorized`;

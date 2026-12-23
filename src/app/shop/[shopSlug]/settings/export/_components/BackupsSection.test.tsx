@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ShopBackupDelivery, ShopBackupDestination } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { text } from "@/test/narrow";
 import { BackupsSection } from "./BackupsSection";
 
 // The section posts to three server actions; rendering it needs only their
@@ -66,7 +67,7 @@ describe("BackupsSection's delivery history", () => {
 
       expect(screen.getByText(status)).toBeVisible();
       expect(screen.getByText(details)).toBeVisible();
-      expect(screen.getByText(superseded.objectKey as string)).toBeVisible();
+      expect(screen.getByText(text(superseded.objectKey))).toBeVisible();
     },
   );
 
@@ -93,7 +94,7 @@ describe("BackupsSection's delivery history", () => {
     const cells = within(row).getAllByRole("cell");
     const details = cells[cells.length - 1];
     expect(details).toHaveClass("basis-full");
-    const key = within(details).getByText(DELIVERY.objectKey as string);
+    const key = within(details).getByText(text(DELIVERY.objectKey));
     expect(key.className).not.toMatch(/break-all/);
     expect(key).toHaveClass("[overflow-wrap:anywhere]");
   });

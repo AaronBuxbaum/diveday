@@ -3,6 +3,7 @@ import { unzipSync } from "fflate";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { platformBackupProgress, shops, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { instance, record, text } from "@/test/narrow";
 import {
   claimPlatformBackupShop,
   finishPlatformBackupShop,
@@ -36,7 +37,7 @@ function capturingFetch(status = 200) {
     calls.push({
       url: String(url),
       headers: new Headers(init?.headers),
-      body: new Uint8Array(init?.body as Uint8Array),
+      body: new Uint8Array(instance(init?.body, Uint8Array)),
     });
     return new Response(null, { status });
   });
@@ -95,7 +96,7 @@ describe("runPlatformBackup", () => {
 
     await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }));
 
-    const files = Object.keys(unzipSync(calls.at(-1)?.body as Uint8Array));
+    const files = Object.keys(unzipSync(instance(calls.at(-1)?.body, Uint8Array)));
     expect(files).toContain("trips.ics");
     expect(files).toContain("waiver_records.csv");
     expect(files).toContain("waiver_templates.csv");
@@ -144,9 +145,7 @@ describe("runPlatformBackup", () => {
     expect(first).toMatchObject({ status: "stored" });
     expect(second).toMatchObject({ status: "stored" });
     // Same key both times, so a versioned bucket adds a version rather than a copy.
-    expect((first as { objectKey: string }).objectKey).toBe(
-      (second as { objectKey: string }).objectKey,
-    );
+    expect(text(record(first).objectKey)).toBe(text(record(second).objectKey));
     expect(calls.at(-1)?.url).toBe(calls.at(-1)?.url);
   });
 });
@@ -392,10 +391,9 @@ it("reports an uploaded partial platform bundle as failed so the census cannot g
       arrivalPhotoUrl: "https://diveday-media.s3.us-east-1.amazonaws.com/arrival/missing.jpg",
     })
     .where(eq(tripsWithDeleted.shopId, shop.id));
-  const fetchImpl = vi.fn(
-    async (_url: URL | RequestInfo, init?: RequestInit) =>
-      new Response(null, { status: init?.method === "PUT" ? 200 : 404 }),
-  ) as typeof fetch;
+  const fetchImpl = vi.fn<typeof fetch>(
+    async (_url, init) => new Response(null, { status: init?.method === "PUT" ? 200 : 404 }),
+  );
   expect(await runPlatformBackup(db, runInput({ shopId: shop.id, fetchImpl }))).toMatchObject({
     status: "failed",
     errorCode: "media_incomplete",

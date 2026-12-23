@@ -1,4 +1,3 @@
-import type { PGlite } from "@electric-sql/pglite";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
@@ -16,6 +15,7 @@ import { listDiveSites } from "@/db/sites/dive-sites";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { queryTimingLogger, withQueryStats } from "@/lib/platform/observability/query-timing";
 import { EVERY_WEEKDAY, weekdaySetFrom } from "@/lib/trips/recurrence";
+import { pgliteOf } from "@/test/app-db";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
 import {
@@ -837,7 +837,7 @@ describe("what materializing a run sends", () => {
   it("writes 120 daily departures in a bounded number of statements", async () => {
     const { db: plain, shop } = await seededShopContext();
     const db = drizzle({
-      client: plain.$client as PGlite,
+      client: pgliteOf(plain),
       logger: queryTimingLogger,
     }) satisfies typeof plain;
     const { result, stats } = await withQueryStats(() =>

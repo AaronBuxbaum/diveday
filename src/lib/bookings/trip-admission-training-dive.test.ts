@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Certification, DiveSpecialty } from "@/db/schema";
+import type { Certification } from "@/db/schema";
 import {
   type CertificationLevel,
   type CertRequirementSource,
@@ -15,6 +15,7 @@ import {
   trainingSiteAttributionKnown,
 } from "@/lib/training/training-mark";
 import { levelShort, noSpecialty } from "@/test/admission-refusals";
+import { aCertification } from "@/test/cards";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { decideTripAdmission, type TripAdmissionEvidence } from "./trip-admission";
 
@@ -27,7 +28,7 @@ const dsd: TrainingDiveCourse = { minimumLevel: null, certifiesLevel: null, intr
 
 /** A course seat a training mark could name; the rest is in `trip-admission.test.ts`. */
 function certification(overrides: Partial<Certification> = {}): Certification {
-  return { status: "verified", level: "open_water", ...overrides } as Certification;
+  return aCertification({ status: "verified", level: "open_water", ...overrides });
 }
 
 function evidence(overrides: Partial<TripAdmissionEvidence> = {}): TripAdmissionEvidence {
@@ -248,7 +249,8 @@ describe("decideTripAdmission — a course seat a training mark could name (issu
           siteRequirement: null,
           evidence: evidence({
             certifications: [certification({ level: "open_water" })],
-            levelsInTraining: [level as CertificationLevel],
+            // @ts-expect-error a level no course row can hold, as a malformed read would hand over
+            levelsInTraining: [level],
           }),
         }),
       ).toEqual({
@@ -431,7 +433,7 @@ describe("a default trip level a training mark may lower (issue #3872)", () => {
   });
 
   it("lowers only the level: the trip's own specialty and nitrox gates stand", () => {
-    const deepTrip = { ...defaultTrip, requiredSpecialties: ["deep"] as DiveSpecialty[] };
+    const deepTrip = requirement({ ...defaultTrip, requiredSpecialties: ["deep"] });
     expect(
       markedLevelBlockers({
         trip: deepTrip,

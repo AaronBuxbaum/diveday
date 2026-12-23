@@ -3,7 +3,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import { fixtures, renderRoster } from "./roster-test-fixtures";
+import { instance } from "@/test/narrow";
+import { fixtures, renderRoster } from "./roster.test-support";
 import { SeatCourseControls } from "./SeatCourseControls";
 
 afterEach(cleanup);
@@ -11,7 +12,7 @@ afterEach(cleanup);
 describe("certifying a student from a course session's roster (issue #2059)", () => {
   /** The folio groups certification into one remedy for this student. */
   function awardSelect() {
-    return screen.getByRole("combobox", { name: /^Level/ }) as HTMLSelectElement;
+    return instance(screen.getByRole("combobox", { name: /^Level/ }), HTMLSelectElement);
   }
 
   it("opens on the level the course issues", () => {

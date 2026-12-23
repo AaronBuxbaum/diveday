@@ -16,6 +16,7 @@ import {
   tripScheduleDays,
   tripsWithDeleted,
 } from "@/db/schema";
+import { heldSendPayloadSchema } from "@/lib/messages/held-sends";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
@@ -36,6 +37,12 @@ import { upcomingTripsWithCounts } from "./trips-queries.test-support";
  */
 
 const ORIGIN = "https://diveday.example";
+function rescheduleOf(payload: unknown) {
+  const parsed = heldSendPayloadSchema.parse(payload);
+  if (parsed.kind !== "trip_rescheduled") throw new Error(`held a ${parsed.kind} instead`);
+  return parsed;
+}
+
 const ctx = fileScopedShopContext();
 
 async function movedTrip() {
@@ -559,12 +566,7 @@ describe("holdRescheduleNotice", () => {
     // Once sent, the divers know the time: nothing more to tell.
     await deleteHeldRows(db, { id: tell?.id ?? "" });
     const { options } = providers();
-    await sendRescheduleNotices(
-      db,
-      shop.id,
-      held.payload as Parameters<typeof sendRescheduleNotices>[2],
-      { ...options, now },
-    );
+    await sendRescheduleNotices(db, shop.id, rescheduleOf(held.payload), { ...options, now });
     const [after] = await db
       .select()
       .from(tripsWithDeleted)
@@ -623,12 +625,10 @@ describe("holdRescheduleNotice", () => {
     expect(again).not.toBeNull();
 
     // Sent: the divers know both.
-    await sendRescheduleNotices(
-      db,
-      shop.id,
-      held.payload as Parameters<typeof sendRescheduleNotices>[2],
-      { ...providers().options, now },
-    );
+    await sendRescheduleNotices(db, shop.id, rescheduleOf(held.payload), {
+      ...providers().options,
+      now,
+    });
     expect(await read()).toBe(false);
   });
 

@@ -1,7 +1,7 @@
-import type { ReactElement } from "react";
 import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { MarketingFooterFallback } from "@/components/MarketingFooter";
+import { anElement, callComponent, childElements } from "@/test/element-of";
 import { GuideBodySkeleton } from "../_components/guide-skeleton";
 import { GUIDE_SKELETON_LINES } from "../_components/guide-skeleton-lines";
 import MigrationGuidePage from "./page";
@@ -17,30 +17,29 @@ import MigrationGuidePage from "./page";
  * the default fifteen-minute revalidate, so no focused e2e spec reaches it.
  */
 
-type Props = Record<string, unknown> & { children?: unknown };
-type Element = ReactElement<Props>;
 type Params = Promise<{ competitor: string }>;
 
 const AsyncFunction = (async () => undefined).constructor;
 
 function watchedParams() {
   const then = vi.fn();
-  return { params: { then } as unknown as Params, then };
+  const params: Params = Object.assign(new Promise<never>(() => {}), { then, constructor: Object });
+  return { params, then };
 }
 
 function shell(params: Params) {
-  const page = MigrationGuidePage({ params }) as unknown as Element;
-  const boundary = page.props.children as Element;
-  return { page, boundary, route: boundary.props.children as Element };
+  const page = anElement(MigrationGuidePage({ params }));
+  const boundary = anElement(page.props.children);
+  return { page, boundary, route: anElement(boundary.props.children) };
 }
 
 describe("/switching/[competitor] page shell", () => {
   it("does not await params in the page function", () => {
     const { params, then } = watchedParams();
     expect(MigrationGuidePage).not.toBeInstanceOf(AsyncFunction);
-    const page = MigrationGuidePage({ params }) as unknown;
+    const page: unknown = MigrationGuidePage({ params });
     expect(page).not.toBeInstanceOf(Promise);
-    expect((page as Element).type).toBe("div");
+    expect(anElement(page).type).toBe("div");
     expect(then).not.toHaveBeenCalled();
   });
 
@@ -48,10 +47,10 @@ describe("/switching/[competitor] page shell", () => {
     const { params } = watchedParams();
     const { boundary, route } = shell(params);
     expect(boundary.type).toBe(Suspense);
-    const fallback = boundary.props.fallback as Element;
+    const fallback = anElement(boundary.props.fallback);
     expect(fallback.props).toEqual({});
-    const frame = (fallback.type as () => Element)();
-    const painted = [frame.props.children].flat() as Element[];
+    const frame = anElement(callComponent(fallback));
+    const painted = childElements(frame);
     expect(painted.map((element) => element.type)).toEqual([
       GuideBodySkeleton,
       MarketingFooterFallback,
@@ -66,7 +65,7 @@ describe("/switching/[competitor] page shell", () => {
     const { route } = shell(params);
     expect(then).not.toHaveBeenCalled();
     expect(route.type).toBeInstanceOf(AsyncFunction);
-    void (route.type as (props: { params: Params }) => Promise<unknown>)({ params });
+    void callComponent(route);
     await vi.waitFor(() => expect(then).toHaveBeenCalledTimes(1));
   });
 });

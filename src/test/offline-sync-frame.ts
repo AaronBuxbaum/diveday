@@ -216,20 +216,21 @@ export function refreshedSyncFrame(
 }
 
 /** Attach a complete declared server frame to a successful transport answer. */
-export function withRefreshedSyncFrame<T extends { results: readonly FrameResult[] }>(
+export function withRefreshedSyncFrame<
+  T extends { results: readonly FrameResult[]; snapshotRevisions?: Record<string, unknown> },
+>(
   retained: OfflineManifestPayload,
   answer: T,
   posted: Omit<NonNullable<Parameters<typeof refreshedSyncFrame>[1]>, "results"> = {},
 ) {
-  const revisions = (answer as { snapshotRevisions?: Record<string, unknown> }).snapshotRevisions;
-  const revision = revisions?.[retained.manifests[0].trip.id];
+  const revision = answer.snapshotRevisions?.[retained.manifests[0].trip.id];
   return {
     ...answer,
     refreshedManifests: refreshedSyncFrame(retained, {
       ...posted,
       results: answer.results,
-      ...(Number.isSafeInteger(revision) && (revision as number) > 0
-        ? { revision: revision as number }
+      ...(typeof revision === "number" && Number.isSafeInteger(revision) && revision > 0
+        ? { revision }
         : {}),
     }),
   };

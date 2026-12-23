@@ -755,14 +755,22 @@ describe("sendFlySafeCorrections (#2927)", () => {
   });
 
   it("remembers the figure for a sent or queued night-before email, not a refused one", async () => {
-    const { db, shop, bookingId } = await toldSeat("flysafe-queued@example.com");
+    const { db, shop, reef, bookingId } = await toldSeat("flysafe-queued@example.com");
     await db.update(bookings).set({ flySafeHoursTold: null }).where(eq(bookings.id, bookingId));
-    const notification = {
+    const notification: Notification = {
       kind: "trip_reminder_24h",
+      bookingId,
+      shopId: shop.id,
+      locale: "en-US",
+      shopName: shop.name,
+      tripTitle: reef.title,
+      startsAt: reef.startsAt,
+      timezone: shop.timezone,
+      outstanding: [],
       flySafeHours: 18,
       to: "flysafe-queued@example.com",
       personId: (await seat(db, bookingId)).personId,
-    } as Notification;
+    };
     await rememberFlySafeTold(db, {
       shopId: shop.id,
       bookingId,

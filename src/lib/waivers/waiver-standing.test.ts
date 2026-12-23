@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { calculateReadiness, type ReadinessBlockerCode } from "@/lib/boarding/readiness";
+import { mustExist } from "@/lib/platform/must-exist";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { aWaiverRecord } from "@/test/waiver-record";
 import {
@@ -10,6 +11,7 @@ import {
   releaseLapsedForBooking,
   shopWaiverStanding,
   WAIVER_SIGNATURE_VALIDITY_MS,
+  type WaiverStateFields,
   waiverStanding,
 } from "./waivers";
 
@@ -87,7 +89,7 @@ const WAIVER_BLOCKERS: ReadonlySet<ReadinessBlockerCode> = new Set([
 ]);
 
 function waiverBlockers(
-  waiver: WaiverRecord | null,
+  waiver: WaiverStateFields | null,
   participantType: "diver" | "rider",
 ): ReadinessBlockerCode[] {
   return calculateReadiness({
@@ -207,15 +209,18 @@ describe("a seat's own live referral", () => {
         !r.supersededAt,
     );
     if (!referral) throw new Error("fixture has no live referral");
-    const newer = {
-      ...SIGNED.find(
-        (r) => r.status === "completed" && !r.supersededAt && r.templateGeneration === 1,
+    const newer = aWaiverRecord({
+      ...mustExist(
+        SIGNED.find(
+          (r) => r.status === "completed" && !r.supersededAt && r.templateGeneration === 1,
+        ),
+        "a completed release on the current terms",
       ),
       id: "carried",
       bookingId: "other-booking",
       signedAt: new Date(NOW.getTime() - HOUR / 4),
       completedAt: new Date(NOW.getTime() - HOUR / 4),
-    } as WaiverRecord;
+    });
     const seat = effectiveWaiverForBooking({
       bookingWaiver: referral,
       personSignedWaivers: [newer],
@@ -224,6 +229,6 @@ describe("a seat's own live referral", () => {
     });
     expect(seat?.id).toBe(referral.id);
     expect(waiverStanding(seat)).toBe("medical_review");
-    expect(waiverBlockers(seat as WaiverRecord | null, "diver")).toContain("medical_review");
+    expect(waiverBlockers(seat, "diver")).toContain("medical_review");
   });
 });

@@ -59,8 +59,8 @@ describe("recurring trip series (in-memory PGlite)", () => {
         shop,
         now,
         result,
-        paidBooking: party.bookings[0]?.bookingId as string,
-        unpaidBooking: party2.bookings[0]?.bookingId as string,
+        paidBooking: party.bookings[0]?.bookingId,
+        unpaidBooking: party2.bookings[0]?.bookingId,
       };
     }
 
@@ -92,7 +92,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
         }
       }
       // Each date keeps a cascade record staff can work, marked as a run that stopped.
-      const record = await getTripBlowout(run.db, run.shop.id, run.result.trips[0]?.id as string);
+      const record = await getTripBlowout(run.db, run.shop.id, run.result.trips[0]?.id);
       expect(record?.cause).toBe("run_ended");
       expect(record?.divers).toHaveLength(1);
     });
@@ -117,7 +117,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       const summary = await getTripSeriesSummary(
         run.db,
         run.shop.id,
-        run.result.trips[0]?.id as string,
+        run.result.trips[0]?.id,
         run.now,
       );
       // The confirm counts who it reaches, and who has paid, before the tap.

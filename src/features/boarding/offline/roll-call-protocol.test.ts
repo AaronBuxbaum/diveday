@@ -1,13 +1,11 @@
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
-import {
-  OFFLINE_MANIFEST_RECORD_VERSION,
-  type OfflineRollCallEvent,
-} from "@/lib/boarding/offline-manifests";
+import { OFFLINE_MANIFEST_RECORD_VERSION } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADER } from "@/lib/boarding/roll-call-protocol";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
 import { appendOfflineRollCall, syncOfflineManifest } from "./queue";
@@ -49,7 +47,7 @@ it("retains opaque legacy queues unchanged after a protocol refusal and retries 
   server.use(
     http.post("*/api/offline-manifests/sync", async ({ request }) => {
       expect(request.headers.get(ROLL_CALL_PROTOCOL_HEADER)).toBe("3");
-      const body = (await request.json()) as { events: OfflineRollCallEvent[] };
+      const body = offlineSyncRequest(await request.json());
       expect(body.events[0]).toEqual(original);
       return HttpResponse.json(
         withRefreshedSyncFrame(

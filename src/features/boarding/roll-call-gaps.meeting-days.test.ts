@@ -12,6 +12,7 @@ import {
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
+import type { RollCallGapReason } from "@/lib/boarding/roll-call-gaps";
 import { fileScopedShopContext } from "@/test/db";
 import { listRollCallGaps, oneRowPerHalf } from "./roll-call-gaps";
 
@@ -175,7 +176,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("raises Saturday's unfinished count as a boat that is home, not one out for a fortnight", async () => {
     const c = await course();
-    const [first, second] = c.bookingIds as [string, string];
+    const [first, second] = c.bookingIds;
     await c.say(first, "departure", "boarded", "2026-08-01T12:45:00.000Z", {
       meetingDay: 0,
       observesPrevious: true,
@@ -203,7 +204,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
   it("is underway only inside the second Saturday, and quiet there until a count is abandoned", async () => {
     const c = await course();
     await c.countDay(SAT_ONE);
-    const [first] = c.bookingIds as [string, string];
+    const [first] = c.bookingIds;
     await c.say(first, "departure", "boarded", "2026-08-15T12:45:00.000Z", {
       meetingDay: 1,
       observesPrevious: true,
@@ -242,7 +243,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("keeps Saturday's missing diver on the second Saturday until that diver is counted again", async () => {
     const c = await course();
-    const [first, second] = c.bookingIds as [string, string];
+    const [first, second] = c.bookingIds;
     for (const id of c.bookingIds)
       await c.say(id, "departure", "boarded", "2026-08-01T12:45:00.000Z", {
         meetingDay: 0,
@@ -284,7 +285,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("keeps Saturday's diver missing after dive 2 through a second-Saturday tap after dive 1, until the dock count (issue #4056)", async () => {
     const c = await course();
-    const [first] = c.bookingIds as [string, string];
+    const [first] = c.bookingIds;
     await c.countDay(SAT_ONE);
     await c.say(first, "after_dive_2", "not_boarded", "2026-08-01T16:40:00.000Z", {
       meetingDay: 0,
@@ -366,7 +367,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("keeps a second-Saturday dock tap from settling Saturday's own open count before it happens", async () => {
     const c = await course();
-    const [first] = c.bookingIds as [string, string];
+    const [first] = c.bookingIds;
     for (const id of c.bookingIds)
       await c.say(id, "departure", "boarded", "2026-08-01T12:45:00.000Z", {
         meetingDay: 0,
@@ -384,7 +385,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("keeps Saturday's missing diver and the second Saturday's open count both on the list", async () => {
     const c = await course();
-    const [first, second] = c.bookingIds as [string, string];
+    const [first, second] = c.bookingIds;
     for (const id of c.bookingIds)
       await c.say(id, "departure", "boarded", "2026-08-01T12:45:00.000Z", {
         meetingDay: 0,
@@ -418,7 +419,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("keeps Saturday's own gap when the second Saturday has a gap of its own", async () => {
     const c = await course();
-    const [first, second] = c.bookingIds as [string, string];
+    const [first, second] = c.bookingIds;
     for (const id of c.bookingIds)
       await c.say(id, "departure", "boarded", "2026-08-01T12:45:00.000Z", {
         meetingDay: 0,
@@ -455,7 +456,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
   it("raises a diver marked not back before the second Saturday's stored start", async () => {
     const c = await course();
     await c.countDay(SAT_ONE);
-    const [first, second] = c.bookingIds as [string, string];
+    const [first, second] = c.bookingIds;
     // The boat left early: taps at 08:00 EDT, before the 09:00 stored start.
     await c.say(first, "departure", "boarded", "2026-08-15T11:30:00.000Z", {
       meetingDay: 1,
@@ -476,7 +477,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
   it("lets the second Saturday take back Saturday's mis-tapped 'not back aboard'", async () => {
     const c = await course();
-    const [first] = c.bookingIds as [string, string];
+    const [first] = c.bookingIds;
     await c.countDay(SAT_ONE);
     const missing = await c.say(first, "after_dive_2", "not_boarded", "2026-08-01T16:40:00.000Z", {
       meetingDay: 0,
@@ -508,7 +509,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
     /** Saturday counted, one diver mis-tapped not back after dive 2, undone by name at 07:30 on the second Saturday. */
     async function undoneEarlyOnDayTwo() {
       const c = await course();
-      const [first] = c.bookingIds as [string, string];
+      const [first] = c.bookingIds;
       await c.countDay(SAT_ONE);
       const missing = await c.say(
         first,
@@ -551,7 +552,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
     it("never numbers the day on from an undo that names nothing, or from a repeated undo", async () => {
       const c = await course();
-      const [first] = c.bookingIds as [string, string];
+      const [first] = c.bookingIds;
       await c.countDay(SAT_ONE);
       await c.say(first, "after_dive_2", "cleared", "2026-08-15T11:30:00.000Z", { meetingDay: 1 });
       await c.say(first, "after_dive_2", "cleared", "2026-08-15T11:31:00.000Z", { meetingDay: 1 });
@@ -562,7 +563,7 @@ describe("roll call on a course that meets on two Saturdays", () => {
 
     it("asks for the day's dock count again once a stray later-checkpoint tap is undone", async () => {
       const c = await course();
-      const [first] = c.bookingIds as [string, string];
+      const [first] = c.bookingIds;
       await c.countDay(SAT_ONE);
       const stray = await c.say(first, "after_dive_2", "boarded", "2026-08-15T11:30:00.000Z", {
         meetingDay: 1,
@@ -626,8 +627,11 @@ describe("a weekend course that numbers its dives across the run", () => {
 });
 
 describe("oneRowPerHalf, for a reader drawn once per departure", () => {
-  const row = (reason: string, dayNumber: number) =>
-    ({ tripId: "t", reason, dayNumber }) as Parameters<typeof oneRowPerHalf>[0][number];
+  const row = (reason: RollCallGapReason, dayNumber: number) => ({
+    tripId: "t",
+    reason,
+    dayNumber,
+  });
 
   it("keeps a stated missing person from any day over a newer day's open count", () => {
     const kept = oneRowPerHalf([

@@ -51,6 +51,7 @@ it.each([
       reason,
       diveNumber: 1,
       uncounted: reason === "crew_uncounted" ? 1 : 2,
+      awaiting: reason === "crew_uncounted" ? 1 : 2,
       total: reason === "crew_uncounted" ? 1 : 2,
       rosterSize: 2,
       underway: false,
@@ -63,15 +64,7 @@ it.each([
     actions,
     rowsContext(
       {
-        boatsOut: { out: [], blocked: [] },
         rollCallGaps: gaps,
-        crewClashState: {
-          departures: [],
-          clashes: new Map(),
-          boatClashes: new Map(),
-          crew: new Map(),
-          divers: new Map(),
-        },
       },
       { locale, t: staffTranslator(locale) },
     ),

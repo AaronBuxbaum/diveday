@@ -3,6 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diverTranslator } from "@/i18n/messages";
 import { routeFocus } from "@/lib/sites/dive-site-route";
+import { instances } from "@/test/narrow";
 import { DiveSiteMap, type DiveSiteRouteMap } from "./DiveSiteMap";
 
 // Each render starts RouteFrameMap's lazy Leaflet import. Unmount first so its
@@ -44,7 +45,7 @@ describe("DiveSiteMap's route ends", () => {
     const stretched = container.querySelector('svg[preserveAspectRatio="none"]');
     expect(stretched?.querySelector("path")).not.toBeNull();
     expect(stretched?.querySelector("circle")).toBeNull();
-    const dots = [...container.querySelectorAll("span.rounded-full")] as HTMLElement[];
+    const dots = instances([...container.querySelectorAll("span.rounded-full")], HTMLElement);
     expect(dots).toHaveLength(2);
     const [start, finish] = dots;
     for (const dot of dots) {
@@ -63,7 +64,7 @@ describe("DiveSiteMap's route ends", () => {
     const focus = routeFocus(SITE.routePoints);
     expect(focus?.scale).toBeGreaterThan(1);
     const { container } = render(<DiveSiteMap site={SITE} t={t} />);
-    const dots = [...container.querySelectorAll("span.rounded-full")] as HTMLElement[];
+    const dots = instances([...container.querySelectorAll("span.rounded-full")], HTMLElement);
     expect(dots).toHaveLength(2);
     for (const dot of dots) expect(dot).toHaveStyle({ scale: String(1 / (focus?.scale ?? 1)) });
   });

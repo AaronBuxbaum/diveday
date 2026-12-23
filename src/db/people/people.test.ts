@@ -5,7 +5,6 @@ import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
 import { bookings, peopleWithRemoved, personRoles, shops } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { firstHandLocale } from "@/i18n/negotiate";
-import type { DiverLocale } from "@/i18n/settings";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
@@ -114,8 +113,8 @@ describe("createPerson (issue #2726)", () => {
       email: null,
       phone: null,
       origin: "import",
-      // A caller smuggling an origin through `fields` must not win.
-      fields: { dateOfBirth: "1990-04-02", origin: "counter" } as never,
+      // @ts-expect-error A caller smuggling an origin through `fields` must not win.
+      fields: { dateOfBirth: "1990-04-02", origin: "counter" },
     });
     expect(person.dateOfBirth).toBe("1990-04-02");
     expect(person.origin).toBe("import");
@@ -496,7 +495,8 @@ describe("recordDiverOwnLocale (docs ADR 20260731-per-person-notification-locale
     await recordDiverOwnLocale(db, {
       shopId: shop.id,
       personId: person.id,
-      locale: "de-DE" as unknown as DiverLocale,
+      // @ts-expect-error a locale with no bundle
+      locale: "de-DE",
     });
     expect(await storedLocale(db, person.id)).toBeNull();
   });

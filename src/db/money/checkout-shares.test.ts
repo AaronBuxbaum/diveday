@@ -69,7 +69,7 @@ it("reads a seat's share of a charge in SQL as a whole number of cents", async (
 it("keeps a seat's returned share apart from what the shared checkout still holds", async () => {
   const party = await checkoutContextFor(ctx)();
   const shopId = party.shop.id;
-  const [pat, sam] = party.bookingIds as [string, string];
+  const [pat, sam] = party.bookingIds;
   const checkoutId = await payPartyDeposit(ctx.db, {
     shopId,
     tripId: party.reef.id,

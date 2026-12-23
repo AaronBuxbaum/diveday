@@ -33,7 +33,7 @@ let checkoutId: string;
 
 beforeEach(async () => {
   ctx = await checkoutContext();
-  [pat, sam] = ctx.bookingIds as [string, string];
+  [pat, sam] = ctx.bookingIds;
   checkoutId = await payPartyDeposit(ctx.db, {
     shopId: ctx.shop.id,
     tripId: ctx.reef.id,

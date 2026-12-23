@@ -12,7 +12,10 @@ import { type HowItWentInput, howItWent, seatsTurnedAway } from "./rules";
 const DAY = { from: new Date("2026-11-28T05:00:00Z"), to: new Date("2026-11-29T05:00:00Z") };
 const CHECKPOINTS: RollCallCheckpoint[] = ["departure", "after_dive_1", "after_dive_2"];
 
-function waiver(signedAt: string | null, extra: Partial<IncidentWaiverStatus> = {}) {
+function waiver(
+  signedAt: string | null,
+  extra: Partial<IncidentWaiverStatus> = {},
+): IncidentWaiverStatus {
   return {
     state: signedAt ? "complete" : "awaiting_signature",
     signedAt,
@@ -28,7 +31,7 @@ function waiver(signedAt: string | null, extra: Partial<IncidentWaiverStatus> = 
     medicalClearancePhysicianName: null,
     medicalClearanceDocumentOnFile: false,
     ...extra,
-  } as IncidentWaiverStatus;
+  };
 }
 
 function result(

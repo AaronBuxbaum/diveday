@@ -4,6 +4,7 @@ import type { AppDb } from "@/db/client";
 import { notificationSendQueue } from "@/db/schema";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
+import { record } from "@/test/narrow";
 import {
   drainNotificationRetries,
   sendNotification,
@@ -104,7 +105,7 @@ describe("what the retry queue is allowed to hold", () => {
       vi.spyOn(console, "error").mockImplementation((line: unknown) => {
         if (typeof line !== "string") return;
         try {
-          errorLines.push(JSON.parse(line) as Record<string, unknown>);
+          errorLines.push(record(JSON.parse(line)));
         } catch {
           // Not a `log()` line.
         }
