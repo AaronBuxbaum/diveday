@@ -20,7 +20,8 @@ describe("processingQuery", () => {
     kind: "level",
     certificationId: "c-1",
     agency: "padi",
-    issuedAt: new Date("2026-07-21T02:30:00Z"),
+    issuedAt: new Date("2026-07-24T15:00:00Z"),
+    sessionEndsAt: new Date("2026-07-21T02:30:00Z"),
     processedAt: null,
   } as const;
   const student = {
@@ -30,7 +31,7 @@ describe("processingQuery", () => {
   };
   const shop = { padiChecksEnabled: true, timezone: "America/Cancun" };
 
-  it("carries the whole name, and the day the shop certified them in its own zone", () => {
+  it("carries the whole name, and the session's last day in the shop's own zone", () => {
     expect(processingQuery(card, student, shop)).toEqual({
       agency: "padi",
       firstName: "María",
@@ -39,6 +40,11 @@ describe("processingQuery", () => {
       email: "maria@processing.example",
       certifiedOn: "2026-07-20",
     });
+  });
+
+  it("keeps the day of a tap made before the session's last day", () => {
+    const early = { ...card, issuedAt: new Date("2026-07-19T15:00:00Z") };
+    expect(processingQuery(early, student, shop)?.certifiedOn).toBe("2026-07-19");
   });
 
   it("offers nothing for another agency, a card already sent, or a shop with PADI checks off", () => {

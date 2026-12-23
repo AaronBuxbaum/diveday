@@ -31,10 +31,10 @@ import { getTripWithBooked } from "@/db/trips/trips";
 import { textableSeats } from "@/db/waivers/waiver-issue";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
 import {
-  type IssuedCard,
   issuedCardsForTrip,
   processingQuery,
   type RosterIssuedCard,
+  type SessionIssuedCard,
 } from "@/features/certifications/agency-processing";
 import {
   listInviteSuggestions,
@@ -430,7 +430,7 @@ export async function getTripGuests(
     }),
     // The cards this session issued, so each one can carry "Processed with
     // PADI". Only a course session issues any.
-    trip.courseId ? issuedCardsForTrip(db, shop.id, tripId) : new Map<string, IssuedCard>(),
+    trip.courseId ? issuedCardsForTrip(db, shop.id, tripId) : new Map<string, SessionIssuedCard>(),
     // On a course session, the charter seats each student was sold only on
     // this course, for the warning in its cancel and move confirmations
     //. Nothing on a charter.
@@ -652,7 +652,7 @@ export async function getTripGuests(
 }
 
 function withProcessing(
-  issued: ReadonlyMap<string, IssuedCard>,
+  issued: ReadonlyMap<string, SessionIssuedCard>,
   roster: readonly {
     booking: { identityUnconfirmedAt: Date | null };
     person: { id: string; fullName: string; dateOfBirth: string | null; email: string | null };

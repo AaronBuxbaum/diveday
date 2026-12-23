@@ -13,6 +13,7 @@ import {
 } from "@/db/schema/index";
 import { agencyCheckOffered } from "@/lib/certifications/agency-check";
 import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
+import { lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
 
@@ -45,11 +46,19 @@ export type IssuedCard = {
   processedAt: Date | null;
 };
 
-export type RosterIssuedCard = IssuedCard & { processing: ProcessingQuery | null };
+export type SessionIssuedCard = IssuedCard & { sessionEndsAt: Date };
+
+export type RosterIssuedCard = SessionIssuedCard & { processing: ProcessingQuery | null };
+
+function lastCourseDayOrEarlierTap(card: SessionIssuedCard, timezone: string) {
+  const tappedOn = calendarDateInTimezone(card.issuedAt, timezone);
+  const lastDay = lastDayOfDeparture(card.sessionEndsAt, timezone);
+  return tappedOn < lastDay ? tappedOn : lastDay;
+}
 
 /** Every word of the name goes across, since this becomes a PADI record; the staffer corrects the split. */
 export function processingQuery(
-  card: IssuedCard,
+  card: SessionIssuedCard,
   student: { fullName: string; dateOfBirth: string | null; email: string | null },
   shop: { padiChecksEnabled: boolean; timezone: string },
 ): ProcessingQuery | null {
@@ -62,7 +71,7 @@ export function processingQuery(
     lastName: rest.join(" "),
     birthDate: student.dateOfBirth,
     email: student.email?.trim() || null,
-    certifiedOn: calendarDateInTimezone(card.issuedAt, shop.timezone),
+    certifiedOn: lastCourseDayOrEarlierTap(card, shop.timezone),
   };
 }
 
@@ -75,8 +84,8 @@ export async function issuedCardsForTrip(
   db: DbExecutor,
   shopId: string,
   tripId: string,
-): Promise<Map<string, IssuedCard>> {
-  const byPerson = new Map<string, IssuedCard>();
+): Promise<Map<string, SessionIssuedCard>> {
+  const byPerson = new Map<string, SessionIssuedCard>();
   for (const kind of CARD_KINDS) {
     const rows = await db
       .select({
@@ -85,8 +94,10 @@ export async function issuedCardsForTrip(
         agency: cards.agency,
         issuedAt: cards.issuedByShopAt,
         processedAt: cards.processedWithAgencyAt,
+        sessionEndsAt: tripsWithDeleted.endsAt,
       })
       .from(cards)
+      .innerJoin(includingDeleted(tripsWithDeleted), sessionJoin(shopId))
       .where(
         and(
           eq(cards.shopId, shopId),
@@ -105,6 +116,7 @@ export async function issuedCardsForTrip(
         agency: row.agency,
         issuedAt: row.issuedAt,
         processedAt: row.processedAt,
+        sessionEndsAt: row.sessionEndsAt,
       });
     }
   }
