@@ -6,7 +6,7 @@ import { openDiverFileGroup, openSettingsRow } from "./helpers";
 
 const outdated11Copy = staffTranslator("en-US")("settings.main.certCheck.outdated", {
   version: "1.4.0",
-  minimum: "1.8.0",
+  minimum: "1.9.0",
 });
 
 signedInAsOwner();
@@ -23,7 +23,7 @@ const SHOP = "blue-mantis";
  * (`src/lib/certifications/cert-check-extension.ts`). The reply is the text an agency's page
  * might show; the verdict, the write and the Undo are the real ones.
  */
-async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.8.0") {
+async function installFakeExtension(page: Page, answer: "match" | "captcha", version = "1.9.0") {
   await installExtensionStandIn(page, version);
   await page.addInitScript((mode) => {
     window.addEventListener("message", (event) => {

@@ -4,9 +4,9 @@ import {
   CHECK_RESULT_TYPE,
   EXTENSION_MARKER_ATTRIBUTE,
   EXTENSION_MESSAGE_SOURCE,
+  MANUAL_RETURNED_TYPE,
   PAGE_MESSAGE_SOURCE,
   SSI_MANUAL_REQUEST_TYPE,
-  SSI_RETURNED_TYPE,
 } from "./cert-check-extension";
 
 const manifest = (await import("../../../extension/manifest.json")).default;
@@ -125,11 +125,11 @@ describe("the extension's bridge", () => {
     ]);
     posted.length = 0;
     // Another extension cannot speak for this one.
-    onRuntimeMessage?.({ type: SSI_RETURNED_TYPE, requestId: "r7" }, { id: "someone-else" });
+    onRuntimeMessage?.({ type: MANUAL_RETURNED_TYPE, requestId: "r7" }, { id: "someone-else" });
     expect(posted).toEqual([]);
-    onRuntimeMessage?.({ type: SSI_RETURNED_TYPE, requestId: "r7" }, { id: "ext" });
+    onRuntimeMessage?.({ type: MANUAL_RETURNED_TYPE, requestId: "r7" }, { id: "ext" });
     expect(posted).toEqual([
-      { source: EXTENSION_MESSAGE_SOURCE, type: SSI_RETURNED_TYPE, requestId: "r7" },
+      { source: EXTENSION_MESSAGE_SOURCE, type: MANUAL_RETURNED_TYPE, requestId: "r7" },
     ]);
   });
 });

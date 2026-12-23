@@ -3,12 +3,14 @@ import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FieldGrid, textareaClassFor } from "@/components/ui/form";
 import type { ReferralPaper } from "@/features/training/referral-student";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
 import {
   CERTIFICATION_LEVELS,
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
 import { DIVE_SPECIALTIES } from "@/lib/certifications/certification-options";
 import { ElearningCodeControl } from "./ElearningCodeControl";
+import { ProcessWithAgency } from "./ProcessWithAgency";
 
 /** A referral student's line and its two papers, worded by the row. */
 export type ReferralControls = {
@@ -66,6 +68,7 @@ export function SeatCourseControls({
     certificationId: string;
     agency: string;
     doneLine: string | null;
+    processing: ProcessingQuery | null;
   } | null;
   /** Mark a referral student or tick a paper; only on a course session. */
   referralStudentAction?: (formData: FormData) => void;
@@ -225,8 +228,17 @@ export function SeatCourseControls({
         </details>
       ) : null}
 
+      {markCardProcessedAction && processedCard?.processing ? (
+        <ProcessWithAgency
+          query={processedCard.processing}
+          certificationId={processedCard.certificationId}
+          agency={processedCard.agency}
+        />
+      ) : null}
+
       {markCardProcessedAction && processedCard ? (
         <form
+          data-mark-processed={processedCard.certificationId}
           action={markCardProcessedAction}
           className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
         >

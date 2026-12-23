@@ -74,6 +74,13 @@ const ROSTER_WORDS = [
   "trips.roster.paymentMethodCard",
   "trips.roster.paymentMethodOther",
   "trips.roster.paymentOverPrice",
+  "trips.roster.processWith",
+  "trips.roster.processOpening",
+  "trips.roster.processOpened",
+  "trips.roster.processSignedOut",
+  "trips.roster.processFailed",
+  "divers.certifications.agencyCheck.noAccess",
+  "divers.certifications.agencyCheck.extensionReloaded",
   "shared.forgiving",
 ] as const;
 

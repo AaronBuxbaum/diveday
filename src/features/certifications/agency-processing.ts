@@ -11,11 +11,13 @@ import {
   type SpecialtyCertification,
   tripsWithDeleted,
 } from "@/db/schema/index";
+import { agencyCheckOffered } from "@/lib/certifications/agency-check";
+import type { ProcessingQuery } from "@/lib/certifications/cert-check-extension";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { DAY_MS } from "@/lib/time/clock";
 
 /**
- * **"Processed with PADI"**: whether the shop has
- * told the agency about a card it issued. It records the shop's own act and
+ * **"Processed with PADI"**: whether the shop has told the agency about a card it issued. It records the shop's own act and
  * issues nothing; the agency sends its own card. Every card the shop issues
  * can carry it: a level card, an Enriched Air card and a specialty card, each
  * a `cards` row of its kind, with the same two columns and the one
@@ -42,6 +44,27 @@ export type IssuedCard = {
   issuedAt: Date;
   processedAt: Date | null;
 };
+
+export type RosterIssuedCard = IssuedCard & { processing: ProcessingQuery | null };
+
+/** Every word of the name goes across, since this becomes a PADI record; the staffer corrects the split. */
+export function processingQuery(
+  card: IssuedCard,
+  student: { fullName: string; dateOfBirth: string | null; email: string | null },
+  shop: { padiChecksEnabled: boolean; timezone: string },
+): ProcessingQuery | null {
+  if (card.agency !== "padi" || card.processedAt || !agencyCheckOffered("padi", shop)) return null;
+  const [firstName, ...rest] = student.fullName.trim().split(/\s+/);
+  if (!firstName) return null;
+  return {
+    agency: "padi",
+    firstName,
+    lastName: rest.join(" "),
+    birthDate: student.dateOfBirth,
+    email: student.email?.trim() || null,
+    certifiedOn: calendarDateInTimezone(card.issuedAt, shop.timezone),
+  };
+}
 
 /**
  * The live cards this session issued, by the person who earned each. A

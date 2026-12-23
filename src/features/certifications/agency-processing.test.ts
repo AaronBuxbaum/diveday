@@ -9,10 +9,45 @@ import {
   issuedCardsForTrip,
   listCardsToProcess,
   listCardsToValidate,
+  processingQuery,
   setCardProcessed,
 } from "./agency-processing";
 
 const ctx = fileScopedShopContext();
+
+describe("processingQuery", () => {
+  const card = {
+    kind: "level",
+    certificationId: "c-1",
+    agency: "padi",
+    issuedAt: new Date("2026-07-21T02:30:00Z"),
+    processedAt: null,
+  } as const;
+  const student = {
+    fullName: " María del Carmen  Ruiz ",
+    dateOfBirth: "1990-04-12",
+    email: "maria@processing.example",
+  };
+  const shop = { padiChecksEnabled: true, timezone: "America/Cancun" };
+
+  it("carries the whole name, and the day the shop certified them in its own zone", () => {
+    expect(processingQuery(card, student, shop)).toEqual({
+      agency: "padi",
+      firstName: "María",
+      lastName: "del Carmen Ruiz",
+      birthDate: "1990-04-12",
+      email: "maria@processing.example",
+      certifiedOn: "2026-07-20",
+    });
+  });
+
+  it("offers nothing for another agency, a card already sent, or a shop with PADI checks off", () => {
+    expect(processingQuery({ ...card, agency: "ssi" }, student, shop)).toBeNull();
+    expect(processingQuery({ ...card, processedAt: card.issuedAt }, student, shop)).toBeNull();
+    expect(processingQuery(card, student, { ...shop, padiChecksEnabled: false })).toBeNull();
+    expect(processingQuery(card, { ...student, fullName: " " }, shop)).toBeNull();
+  });
+});
 
 async function fixture() {
   const { db, shop } = ctx;

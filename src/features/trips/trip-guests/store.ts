@@ -30,7 +30,12 @@ import { trainingMarksForRoster } from "@/db/training/training-marks";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { textableSeats } from "@/db/waivers/waiver-issue";
 import { listAgencyCheckableCards } from "@/features/certifications/agency-check";
-import { type IssuedCard, issuedCardsForTrip } from "@/features/certifications/agency-processing";
+import {
+  type IssuedCard,
+  issuedCardsForTrip,
+  processingQuery,
+  type RosterIssuedCard,
+} from "@/features/certifications/agency-processing";
 import {
   listInviteSuggestions,
   recentInviteDates,
@@ -602,7 +607,7 @@ export async function getTripGuests(
      */
     agencyCheckCardsByPerson,
     /** Per student, the card this session issued and whether the agency has it yet. */
-    issuedCardByPerson,
+    issuedCardByPerson: withProcessing(issuedCardByPerson, roster, shop),
     /** Done, who and when, by person: the roster's capsule and done line read here. */
     courseMaterialsDoneByPerson: courseMaterialsDone,
     /**
@@ -644,6 +649,25 @@ export async function getTripGuests(
       waiver: waiverByBooking,
     },
   };
+}
+
+function withProcessing(
+  issued: ReadonlyMap<string, IssuedCard>,
+  roster: readonly {
+    booking: { identityUnconfirmedAt: Date | null };
+    person: { id: string; fullName: string; dateOfBirth: string | null; email: string | null };
+  }[],
+  shop: { padiChecksEnabled: boolean; timezone: string },
+): Map<string, RosterIssuedCard> {
+  const cards = new Map<string, RosterIssuedCard>();
+  for (const { booking, person } of roster) {
+    const card = issued.get(person.id);
+    if (!card) continue;
+    const identityConfirmed = booking.identityUnconfirmedAt === null;
+    const processing = identityConfirmed ? processingQuery(card, person, shop) : null;
+    cards.set(person.id, { ...card, processing });
+  }
+  return cards;
 }
 
 function elearningQueries(

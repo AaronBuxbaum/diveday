@@ -97,7 +97,9 @@
         "extension/background.js",
         "extension/lookup-reply.js",
         "extension/lookup.js",
+        "extension/manual-tab.js",
         "extension/ssi.js",
+        "extension/processing.js",
         "extension/card-checks.js"
       ],
       "linter": {
