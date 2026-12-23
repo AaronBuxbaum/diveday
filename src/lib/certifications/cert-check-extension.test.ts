@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AGENCY_VERIFICATION_PAGES } from "@/features/certifications/agency-verification";
 import { ELEARNING_AGENCIES } from "@/lib/training/elearning-check";
+import { record, text } from "@/test/narrow";
 import { AGENCY_CHECKS, PAGE_TEXT_MAX_LENGTH } from "./agency-check";
 import {
   CHECK_REQUEST_TYPE,
@@ -13,9 +14,11 @@ import {
   EXTENSION_READY_EVENT,
   extensionFailureReason,
   HELLO_REQUEST_TYPE,
+  isProcessingAgency,
   MANUAL_RETURNED_TYPE,
   PADI_SESSION_REQUEST_TYPE,
   PAGE_MESSAGE_SOURCE,
+  PROCESSING_AGENCIES,
   PROCESSING_REQUEST_TYPE,
   SSI_MANUAL_REQUEST_TYPE,
 } from "./cert-check-extension";
@@ -270,7 +273,7 @@ describe("the extension's copy of the protocol", () => {
             ran.push(func.name);
             if (func.name === "documentReadable") return [{ result: true }];
             if (func.name === "fillSsiManualForm") return [{ result: true }];
-            if (func.name === "fillPadiStudentForm") return [{ result: !options.asksToSignIn }];
+            if (func.name === "fillStudentForm") return [{ result: !options.asksToSignIn }];
             if (func.name === "fillAgencyForm") {
               const answer =
                 typeof options.fill === "function"
@@ -412,46 +415,63 @@ describe("the extension's copy of the protocol", () => {
     expect(result.ran).toEqual(["fillSsiManualForm"]);
   });
 
-  const SMP = "https://pro.padi.com/smp";
+  const PORTALS = [
+    [
+      "padi",
+      "https://pro.padi.com/smp",
+      "https://pro.padi.com/login",
+      "https://www.padi.com/mypadi",
+    ],
+    [
+      "ssi",
+      "https://my.divessi.com/mydivers",
+      "https://my.divessi.com/login/login",
+      "https://www.divessi.com/",
+    ],
+  ] as const;
 
-  it("opens PADI's student page for the staffer, and comes back when they close it", async () => {
-    const from = { tabId: 41, windowId: 5, requestId: "check-1-abc" };
-    const result = await workerCheck({
-      agency: "padi",
-      processing: true,
-      before: SMP,
-      after: SMP,
-      from,
-      windows: true,
-    });
-    expect(result.reply).toEqual({ ok: false, reason: "manual_opened" });
-    expect(result.active()).toBe(true);
-    expect(result.ran).toEqual(["fillPadiStudentForm"]);
-    await result.closeTab(1);
-    expect(result.chromeCalls).toContainEqual(["tabs.update", 41, { active: true }]);
+  it("answers which agencies a student can be processed with", () => {
+    expect(PROCESSING_AGENCIES.map(isProcessingAgency)).toEqual([true, true]);
+    expect(isProcessingAgency("naui")).toBe(false);
   });
 
-  it.each([
-    ["sent to another host", { before: "https://www.padi.com/mypadi" }, []],
-    ["sent to a sign-in address", { before: "https://pro.padi.com/login" }, []],
-    ["showing a password box", { before: SMP, asksToSignIn: true }, ["fillPadiStudentForm"]],
-  ])("leaves a PADI sign-in open and fills nothing, %s", async (_name, page, ran) => {
-    const result = await workerCheck({ agency: "padi", processing: true, after: SMP, ...page });
-    expect(result.reply).toEqual({ ok: false, reason: "signed_out" });
-    expect(result.ran).toEqual(ran);
-    expect(result.removed()).toBe(false);
+  it("processes with the agencies the app offers, each on a site the manifest names", () => {
+    const processing = record(extension.PROCESSING);
+    expect(Object.keys(processing).sort()).toEqual([...PROCESSING_AGENCIES].sort());
+    for (const site of Object.values(processing)) {
+      expect(manifest.host_permissions).toContain(`${new URL(text(record(site).url)).origin}/*`);
+    }
   });
 
-  it("opens nothing when Chrome keeps the extension off PADI's site", async () => {
-    const result = await workerCheck({
-      agency: "padi",
-      processing: true,
-      before: SMP,
-      after: SMP,
-      allowed: false,
+  describe.each(PORTALS)("processing with %s", (agency, portal, signIn, otherHost) => {
+    const processing = { agency, processing: true, before: portal, after: portal };
+
+    it("opens the student page for the staffer, and comes back when they close it", async () => {
+      const from = { tabId: 41, windowId: 5, requestId: "check-1-abc" };
+      const result = await workerCheck({ ...processing, from, windows: true });
+      expect(result.reply).toEqual({ ok: false, reason: "manual_opened" });
+      expect(result.active()).toBe(true);
+      expect(result.ran).toEqual(["fillStudentForm"]);
+      await result.closeTab(1);
+      expect(result.chromeCalls).toContainEqual(["tabs.update", 41, { active: true }]);
     });
-    expect(result.reply).toEqual({ ok: false, reason: "no_access" });
-    expect(result.active()).toBeUndefined();
+
+    it.each([
+      ["sent to another host", { before: otherHost }, []],
+      ["sent to a sign-in address", { before: signIn }, []],
+      ["showing a password box", { asksToSignIn: true }, ["fillStudentForm"]],
+    ])("leaves a sign-in open and fills nothing, %s", async (_name, page, ran) => {
+      const result = await workerCheck({ ...processing, ...page });
+      expect(result.reply).toEqual({ ok: false, reason: "signed_out" });
+      expect(result.ran).toEqual(ran);
+      expect(result.removed()).toBe(false);
+    });
+
+    it("opens nothing when Chrome keeps the extension off the agency's site", async () => {
+      const result = await workerCheck({ ...processing, allowed: false });
+      expect(result.reply).toEqual({ ok: false, reason: "no_access" });
+      expect(result.active()).toBeUndefined();
+    });
   });
 
   /** Lookups never flash a tab in the staffer's own window. */

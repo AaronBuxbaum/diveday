@@ -25,7 +25,7 @@ Checks a diver's certification on their agency's own lookup page, from DiveDay, 
 
 For dive shops that run on DiveDay. When a staff member checks an SSI card, the extension opens SSI's page in the foreground and fills the known name and birth date. The staff member reviews SSI's terms and completes the search; the extension does not submit or read the answer, and closing SSI's tab brings the staff member back to the DiveDay page they started from. For NAUI, SDI, GUE, CMAS and PADI, the extension fills the agency's lookup in a minimized window of its own and returns the answer to DiveDay, which decides whether the card is certified. The staff member sees the answer beside the card, with an Undo.
 
-After a PADI course, "Process with PADI" on a card the shop issued opens PADI's Student Management Portal in the foreground and fills in the student's name, birth date, email and certification date. The staff member checks and submits the form; the extension presses nothing and reads nothing back.
+After a PADI course, "Process with PADI" on a card the shop issued opens PADI's Student Management Portal in the foreground and fills in the student's name, birth date, email and certification date. After an SSI course, "Process with SSI" does the same on MySSI with the student's name, birth date and email. The staff member checks and submits the form; the extension presses nothing and reads nothing back.
 
 When a check cannot read the agency's answer (its form is not where it was, the answer never comes, or a captcha on the form asks for a person), the extension may send DiveDay the page's structure (its labels, button words and headings, never anything typed into it or anyone's details) so DiveDay can fix the reader.
 
@@ -50,8 +50,8 @@ Looks up a diver's dive certification on the certifying agency's own public or m
 | Permission | Justification (paste as written) |
 | --- | --- |
 | `scripting` | Fills in the agency's certification lookup form in the tab the extension opened, and reads the agency's answer from it, when a DiveDay staff member asks for a check. |
-| `storage` | Remembers, for this browser session only, which DiveDay tab opened an SSI lookup or PADI's student page, so closing it brings that DiveDay tab back. Nothing from the agency's page is stored. |
-| `https://my.divessi.com/*` | Fills SSI's public Online Diver Check form when a DiveDay staff member asks. The staff member submits and reads it. |
+| `storage` | Remembers, for this browser session only, which DiveDay tab opened an SSI lookup or an agency's student page, so closing it brings that DiveDay tab back. Nothing from the agency's page is stored. |
+| `https://my.divessi.com/*` | Fills SSI's public Online Diver Check form when a DiveDay staff member asks. The staff member submits and reads it. Fills in MySSI's student form for a card the shop issued, which the staff member submits. |
 | `https://www.naui.org/*` | Fills in NAUI's public certification lookup form when a DiveDay staff member asks, and reads the answer. |
 | `https://www.tdisdi.com/*` | Fills in SDI's public certification search form when a DiveDay staff member asks, and reads the answer. |
 | `https://www.gue.com/*` | Fills in GUE's public card verification form when a DiveDay staff member asks, and reads the answer. |
@@ -66,7 +66,7 @@ Looks up a diver's dive certification on the certifying agency's own public or m
 
 | Category | Collected? | What and why |
 | --- | --- | --- |
-| Personally identifiable information | Yes | What the agency's form asks for, sent only to the agency the staff member chose, to look the card up: SSI the diver's name and birth date if known; NAUI, SDI and PADI DiveChek the name and birth date; GUE the card number only; CMAS the CMAS code, or the name and birth date; PADI eLearning the course student's email only; PADI's student form the student's name, birth date, email and certification date. |
+| Personally identifiable information | Yes | What the agency's form asks for, sent only to the agency the staff member chose, to look the card up: SSI the diver's name and birth date if known; NAUI, SDI and PADI DiveChek the name and birth date; GUE the card number only; CMAS the CMAS code, or the name and birth date; PADI eLearning the course student's email only; PADI's student form the student's name, birth date, email and certification date; MySSI's student form the name, birth date and email. |
 | Website content | Yes | The text of automatic agency checks other than SSI is returned to the staff member's DiveDay shop to decide the check. On the PADI Pros' Site only the lines about that diver, and for eLearning only the student's own lines. When an automatic check fails, the page's structure (labels, button words, headings; never anything typed or any person's details), so DiveDay can fix the reader. |
 | Health information | No | |
 | Financial and payment information | No | |

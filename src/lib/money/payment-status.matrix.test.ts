@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type PaymentStatus, paymentStatus } from "@/db/schema";
-import { PAYMENT_STATUS_TABLE } from "./payment-status";
+import { PAYMENT_STATUS_TABLE, paymentStanding } from "./payment-status";
 
 const MATRIX: Record<PaymentStatus, readonly [string, string, string, string]> = {
   unpaid: ["divers.shared.paymentStatus.unpaid", "warning", "open", "record"],
@@ -17,8 +17,10 @@ const MATRIX: Record<PaymentStatus, readonly [string, string, string, string]> =
 };
 
 describe("PAYMENT_STATUS_TABLE", () => {
-  it("has a row for every payment status and no other", () => {
-    expect(Object.keys(PAYMENT_STATUS_TABLE).sort()).toEqual([...paymentStatus.enumValues].sort());
+  it("has a row for every payment status, one for extras alone, and no other", () => {
+    expect(Object.keys(PAYMENT_STATUS_TABLE).sort()).toEqual(
+      [...paymentStatus.enumValues, "extras_paid"].sort(),
+    );
   });
 
   it.each(paymentStatus.enumValues)(
@@ -26,6 +28,21 @@ describe("PAYMENT_STATUS_TABLE", () => {
     (status) => {
       const row = PAYMENT_STATUS_TABLE[status];
       expect([row.labelKey, row.tone, row.storyState, row.handMark]).toEqual(MATRIX[status]);
+    },
+  );
+
+  it("never says a deposit was paid for a seat that paid only for extras", () => {
+    const standing = paymentStanding("deposit_paid", true);
+    expect(standing).toBe("extras_paid");
+    expect(PAYMENT_STATUS_TABLE[standing].labelKey).toBe("divers.shared.paymentStatus.extrasPaid");
+    expect(PAYMENT_STATUS_TABLE[standing].storyState).toBe("open");
+    expect(paymentStanding("deposit_paid", false)).toBe("deposit_paid");
+  });
+
+  it.each(["unpaid", "paid", "waived", "partly_refunded", "refunded", null] as const)(
+    "leaves %s as it is",
+    (status) => {
+      expect(paymentStanding(status, true)).toBe(status);
     },
   );
 });

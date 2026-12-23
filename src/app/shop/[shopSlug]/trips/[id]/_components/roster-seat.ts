@@ -30,22 +30,20 @@ function paymentMarkForSeat(
   t: RosterRowContext["t"],
   paymentMarkRetry: RosterRowContext["rows"]["paymentMarkRetry"],
 ) {
-  const owedCents =
-    paymentStatus === "partly_refunded" ? null : owedBeforeHandMark(paymentStatus, markFacts);
+  const paidOnlyExtras = markFacts?.paidOnlyExtras ?? false;
+  const partlyRefundedFare = paymentStatus === "partly_refunded" && !paidOnlyExtras;
+  const owedCents = partlyRefundedFare ? null : owedBeforeHandMark(paymentStatus, markFacts);
   return {
     paymentEntryId: markFacts?.paymentEntryId ?? null,
     manualHeldCents: markFacts?.manualHeldCents ?? 0,
     owedCents,
-    amountCents:
-      paymentStatus === "partly_refunded"
-        ? null
-        : (owedCents ?? markFacts?.mark?.amountCents ?? null),
+    amountCents: partlyRefundedFare ? null : (owedCents ?? markFacts?.mark?.amountCents ?? null),
     currency: markCurrency,
     locale,
     // On a deposit, the field opens on the balance; the hint says that is
     // what it is, so a staffer taking a different figure knows what is left.
     balanceHint:
-      paymentStatus !== "deposit_paid"
+      paymentStatus !== "deposit_paid" && !paidOnlyExtras
         ? null
         : markFacts?.depositUnrecorded
           ? t("trips.roster.paymentDepositUnrecorded")
@@ -60,7 +58,8 @@ function paymentMarkForSeat(
       paymentSourceCode === "credit_returned" ||
       ((paymentSourceCode === "online" ||
         (paymentSourceCode === "mixed" && markFacts?.onlineHeldCents !== 0)) &&
-        paymentStatus !== "deposit_paid"),
+        paymentStatus !== "deposit_paid" &&
+        !paidOnlyExtras),
     retry: paymentMarkRetry?.bookingId === bookingId ? paymentMarkRetry : null,
   };
 }
@@ -446,6 +445,7 @@ export function rosterSeat(entry: RosterEntry, settled: boolean, context: Roster
     materialsPending,
     readiness,
     paymentStatus,
+    paidOnlyExtras: seatRow?.paidOnlyExtras ?? false,
     paymentSource,
     paymentMark,
     partyPay,

@@ -2,7 +2,7 @@
 // is src/lib/certifications/cert-check-extension.ts; src/lib/certifications/cert-check-extension.test.ts
 // fails if the two drift.
 globalThis.DiveDayCertCheck = Object.assign(globalThis.DiveDayCertCheck || {}, {
-  VERSION: "1.9.0",
+  VERSION: "1.10.0",
   SSI_MANUAL_REQUEST_TYPE: "ssi-manual-fill",
   PROCESSING_REQUEST_TYPE: "processing-fill",
   MARKER_ATTRIBUTE: "data-diveday-cert-check",

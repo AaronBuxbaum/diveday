@@ -55,7 +55,7 @@ export const EXTENSION_STORE_URL: string | null = null;
  * treated as absent: the agency's link, never its button, and Settings says to
  * update it. Raise it with the manifest when the wire format changes.
  */
-export const MIN_EXTENSION_VERSION = "1.9.0";
+export const MIN_EXTENSION_VERSION = "1.10.0";
 
 /** Whether `version` ("1.12.0") is at or above `minimum`, part by part; false for anything that is not one. */
 export function versionAtLeast(version: string | null, minimum: string): boolean {
@@ -87,13 +87,21 @@ export function extensionPresence(version: string | null): ExtensionPresence {
     : { state: "outdated", version };
 }
 
+export const PROCESSING_AGENCIES = ["padi", "ssi"] as const;
+
+export type ProcessingAgency = (typeof PROCESSING_AGENCIES)[number];
+
+export function isProcessingAgency(agency: string): agency is ProcessingAgency {
+  return isOneOf(PROCESSING_AGENCIES, agency);
+}
+
 export type ProcessingQuery = {
-  agency: "padi";
+  agency: ProcessingAgency;
   firstName: string;
   lastName: string;
   birthDate: string | null;
   email: string | null;
-  certifiedOn: string;
+  certifiedOn: string | null;
 };
 
 /**

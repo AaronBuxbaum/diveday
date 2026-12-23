@@ -12,6 +12,13 @@ describe("plan figures", () => {
     expect(planMoney(2_950, "en-US")).toBe("$29.50");
   });
 
+  it("shows a base fee in the shop's currency, and never mistakes 9,900 yen for the published $99", () => {
+    const terms = { plan: "percent_of_volume", monthlyCents: 2_900, basisPoints: 100 } as const;
+    expect(planCopyParams(terms, "en-US", "jpy").base).toBe("¥4,700");
+    expect(planCopyParams(terms, "es-ES", "eur").base).toMatch(/^27\s€$/);
+    expect(planMoney(9_900, "en-US", "jpy")).toBe("¥9,900");
+  });
+
   it("formats basis points as a percentage", () => {
     expect(planPercent(300, "en-US")).toBe("3%");
     expect(planPercent(250, "en-US")).toBe("2.5%");
