@@ -33,6 +33,7 @@ export function SubSurfaceRipple({
       return () => clearTimeout(timer);
     }
     prevComplete.current = complete;
+    return undefined;
   }, [complete]);
 
   if (!active) return null;

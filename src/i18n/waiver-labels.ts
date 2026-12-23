@@ -62,7 +62,9 @@ export function waiverRowStateTone(state: WaiverRowState): "success" | "warning"
     case "failed":
     case "seal_failed":
       return "danger";
-    default:
+    case "guardian_missing":
+    case "lapsed":
+    case "none":
       return "warning";
   }
 }

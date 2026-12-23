@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
+import type { PaymentOperationKind } from "@/db/schema";
 import type { getOrdersIndex } from "@/features/money/orders-index";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { formatMoneyCents, formatShortDate } from "@/lib/time/format";
@@ -9,13 +10,12 @@ import { markPaymentHoldHandledAction } from "../owed-money-actions";
 import { FACT_SEPARATOR, NOTICE_ROWS, OPEN_TRIP_LINE, OPEN_TRIP_LINK } from "./notice-rows";
 
 /** Show the unfinished money operation in shop language; keep its Stripe id
- * available on demand for lookup. The fallback avoids exposing raw enum values. */
-const OPERATION_UNFINISHED_KEYS: Record<string, StaffMessageKey> = {
+ * available on demand for lookup. */
+const OPERATION_UNFINISHED_KEYS: Record<PaymentOperationKind, StaffMessageKey> = {
   checkout_session: "orders.index.paymentOps.unfinished.checkout_session",
   invoice: "orders.index.paymentOps.unfinished.invoice",
   refund: "orders.index.paymentOps.unfinished.refund",
 };
-const OPERATION_UNFINISHED_FALLBACK: StaffMessageKey = "orders.index.paymentOps.unfinished.other";
 
 type StuckOperation = Awaited<
   ReturnType<typeof getOrdersIndex>
@@ -69,7 +69,7 @@ export function stuckPaymentOperationsPanel({
                           ),
                           date: formatShortDate(intent.startedAt, locale, timeZone),
                         })
-                      : t(OPERATION_UNFINISHED_KEYS[intent.kind] ?? OPERATION_UNFINISHED_FALLBACK, {
+                      : t(OPERATION_UNFINISHED_KEYS[intent.kind], {
                           date: formatShortDate(intent.startedAt, locale, timeZone),
                         })}
                   </span>

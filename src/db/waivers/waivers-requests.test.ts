@@ -2,9 +2,17 @@ import { and, eq, getTableColumns, ne } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { peopleWithRemoved, waiverRecords, waiverTemplates } from "@/db/schema";
 import { setTripStatus } from "@/db/trips/trips";
+import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
-import { now, waiverContextFor } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
+import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
+import {
+  clearAnswers,
+  medicalReferralAnswers,
+  now,
+  recordMedicalEvaluationForShop,
+  waiverContextFor,
+} from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { completeWaiver, getWaiverForToken, threadWaiverKey } from "./waivers-completion";
 import {
   hasLivePersonWaiverRequest,
@@ -52,8 +60,6 @@ describe("waiver records (in-memory PGlite)", () => {
     if (!first.ok || !second.ok) throw new Error("expected both to open");
 
     expect(second.recordId).toBe(first.recordId);
-    expect(first.reused).toBe(false);
-    expect(second.reused).toBe(true);
     expect(await getWaiverForToken(db, first.key, later)).toMatchObject({ state: "available" });
 
     const records = await db
@@ -89,7 +95,6 @@ describe("waiver records (in-memory PGlite)", () => {
     if (!second.ok) throw new Error("expected a fresh link on the new wording");
 
     expect(second.key).not.toBe(first.key);
-    expect(second.reused).toBe(false);
     expect(await getWaiverForToken(db, first.key, later)).toEqual({ state: "unavailable" });
 
     const records = await db
@@ -468,9 +473,52 @@ describe("issuing over a signed release whose seal has been checked", () => {
       const again = await issueWaiverRequest(db, { shopId: shop.id, ...target, now });
       if (!again.ok) throw new Error(`expected a fresh link, got ${again.reason}`);
       expect(again.recordId).not.toBe(recordId);
-      expect(again.reused).toBe(false);
     });
   }
+});
+
+describe("a person's clean release beside a referral on one of their seats", () => {
+  async function released(referredAt: Date) {
+    const { db, shop, booking, person } = await waiverContext();
+    const sign = async (
+      target: { bookingId: string } | { personId: string },
+      medicalAnswers: typeof clearAnswers,
+      at: Date,
+    ) => {
+      const issued = await issueWaiverRequest(db, { shopId: shop.id, ...target, now: at });
+      if (!issued.ok) throw new Error(`issue failed: ${issued.reason}`);
+      const signature = { signerName: person.fullName, agreed: true, medicalAnswers, now: at };
+      return completeWaiver(db, issued.key, signature);
+    };
+    await sign({ personId: person.id }, clearAnswers, now);
+    expect(await sign({ bookingId: booking.id }, medicalReferralAnswers, referredAt)).toMatchObject(
+      { status: "medical_review" },
+    );
+    const clear = async () =>
+      recordMedicalEvaluationForShop(db, {
+        outcome: "cleared",
+        shopId: shop.id,
+        personId: person.id,
+        recordedByPersonId: await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL),
+        evaluatedOn: calendarDateInTimezone(now, shop.timezone),
+        physicianName: "Dr. Imani Reyes",
+        now,
+      });
+    const ask = () =>
+      issueWaiverRequest(db, { shopId: shop.id, personId: person.id, now: referredAt });
+    return { ask, clear };
+  }
+
+  it("lets the release stand once a physician has cleared the referral", async () => {
+    const { ask, clear } = await released(now);
+    expect(await clear()).toMatchObject({ ok: true });
+    expect(await ask()).toEqual({ ok: false, reason: "already_completed" });
+  });
+
+  it("does not let the release stand over an open referral of the same instant", async () => {
+    const { ask } = await released(now);
+    expect(await ask()).toMatchObject({ ok: true });
+  });
 });
 
 describe("issuing for a seat whose signature runs out before the boat leaves", () => {

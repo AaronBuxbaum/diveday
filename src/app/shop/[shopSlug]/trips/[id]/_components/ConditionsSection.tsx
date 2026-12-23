@@ -285,7 +285,7 @@ export function ConditionsOutlook({
                 })}
               </span>
             ) : null}
-            {automatedForecast?.sun?.sunrise && automatedForecast.sun?.sunset ? (
+            {automatedForecast?.sun?.sunrise && automatedForecast.sun.sunset ? (
               <span>
                 {t("trips.conditions.automatedSun", {
                   sunrise: formatTime(automatedForecast.sun.sunrise, locale, timezone),

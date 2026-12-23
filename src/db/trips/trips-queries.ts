@@ -293,15 +293,29 @@ export async function heldSeatCounts(
   tx: DbExecutor,
   shopId: string,
   tripId: string,
-  options: {
-    /** False: held seats only, so waiting sightings never hold places from one another. */
-    awaited?: boolean;
-    /** A seat measured for itself, which must not count against its own place. */
-    exceptBookingId?: string;
-  } = {},
+  options: HeldSeatOptions = {},
 ): Promise<SeatCounts> {
-  const [row] = await tx
+  const counts = await heldSeatCountsFor(tx, shopId, [tripId], options);
+  return counts.get(tripId) ?? { aboard: 0, divers: 0 };
+}
+
+type HeldSeatOptions = {
+  /** False: held seats only, so waiting sightings never hold places from one another. */
+  awaited?: boolean;
+  /** A seat measured for itself, which must not count against its own place. */
+  exceptBookingId?: string;
+};
+
+export async function heldSeatCountsFor(
+  tx: DbExecutor,
+  shopId: string,
+  tripIds: readonly string[],
+  options: HeldSeatOptions = {},
+): Promise<Map<string, SeatCounts>> {
+  if (tripIds.length === 0) return new Map();
+  const rows = await tx
     .select({
+      tripId: bookings.tripId,
       aboard: count(bookings.id),
       divers: countWhere(eq(bookings.participantType, "diver")),
     })
@@ -309,12 +323,13 @@ export async function heldSeatCounts(
     .where(
       and(
         eq(bookings.shopId, shopId),
-        eq(bookings.tripId, tripId),
+        inArray(bookings.tripId, [...tripIds]),
         options.awaited === false ? seatHeld : or(seatHeld, seatAwaitedAtDock),
         options.exceptBookingId ? ne(bookings.id, options.exceptBookingId) : undefined,
       ),
-    );
-  return { aboard: row?.aboard ?? 0, divers: row?.divers ?? 0 };
+    )
+    .groupBy(bookings.tripId);
+  return new Map(rows.map(({ tripId, ...counts }) => [tripId, counts]));
 }
 
 /**

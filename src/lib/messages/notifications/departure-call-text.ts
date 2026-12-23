@@ -48,7 +48,10 @@ export function departureCallMoney(refund: ShopCancellationRefundOutcome): Depar
       return "returned";
     case "unpaid":
       return "none";
-    default:
+    case "failed":
+    case "manual":
+    case "needs_reconciliation":
+    case "queued":
       return "owed";
   }
 }

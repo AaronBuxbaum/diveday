@@ -98,7 +98,8 @@ function expectedBlockers({ live, refusalStands }: State): string[] {
       return ["medical_review"];
     case "declined":
       return ["medical_not_cleared"];
-    default:
+    case "cleared":
+    case "signed":
       return [];
   }
 }

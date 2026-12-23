@@ -99,7 +99,7 @@ describe("a missing diver report from the manifest", () => {
     });
     // A second tap opens the same draft and names the diver once.
     const again = await startMissingDiverReport(db, input);
-    expect(again).toEqual({ ok: true, reportId: started.reportId, reused: true });
+    expect(again).toEqual({ ok: true, reportId: started.reportId });
     expect((await reportOf(db, started.reportId)).people).toHaveLength(1);
   });
 
@@ -171,7 +171,6 @@ describe("a missing diver report from the manifest", () => {
     expect(await startMissingDiverReport(db, { ...base, actorPersonId: f.owner.id })).toEqual({
       ok: true,
       reportId: first.reportId,
-      reused: true,
     });
     expect(await draftsBy(db, f.trip.id, f.owner.id)).toBe(0);
   });
@@ -227,12 +226,10 @@ describe("a missing diver report from the manifest", () => {
     expect(await startMissingDiverReport(db, { ...base, actorPersonId: f.crew.id })).toEqual({
       ok: true,
       reportId: first.reportId,
-      reused: true,
     });
     expect(await startMissingDiverReport(db, { ...base, actorPersonId: f.owner.id })).toEqual({
       ok: true,
       reportId: first.reportId,
-      reused: true,
     });
     expect(await startMissingDiverReport(db, { ...base, actorPersonId: f.ashore.id })).toEqual({
       ok: false,
@@ -275,7 +272,6 @@ describe("a missing diver report from the manifest", () => {
     expect(await startMissingDiverReport(db, input)).toEqual({
       ok: true,
       reportId: second.reportId,
-      reused: true,
     });
   });
 
@@ -308,7 +304,8 @@ describe("a missing diver report from the manifest", () => {
     await mark(db, f, "after_dive_1", "boarded", at("14:20"), "live", true);
     await mark(db, f, "after_dive_2", "not_boarded", at("17:00"));
     const second = await startMissingDiverReport(db, input);
-    expect(second).toMatchObject({ ok: true, reused: false });
+    if (!second.ok) throw new Error(`refused: ${second.reason}`);
+    expect(second.reportId).not.toBe(first.reportId);
   });
 
   it("allows a tablet clock a few minutes fast: a report started just before the mark's time is its", async () => {
@@ -334,7 +331,6 @@ describe("a missing diver report from the manifest", () => {
     expect(await startMissingDiverReport(db, input)).toEqual({
       ok: true,
       reportId: first.reportId,
-      reused: true,
     });
   });
 
@@ -368,7 +364,8 @@ describe("a missing diver report from the manifest", () => {
       subject: seatOf(f),
       actorPersonId: f.crew.id,
     });
-    expect(started).toMatchObject({ ok: true, reused: false });
+    if (!started.ok) throw new Error(`refused: ${started.reason}`);
+    expect(started.reportId).not.toBe(other.reportId);
   });
 
   it("times the report at the earliest standing mark: an offline copy later is the same mark", async () => {

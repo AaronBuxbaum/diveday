@@ -125,8 +125,8 @@ export function demoTodayShift(
  * Touching or overlapping shifts merge.
  */
 export function demoTodayShifts(
-  now = nowDate(),
-  timeZone: string = DEMO_SHOP_TIMEZONE,
+  now: Date,
+  timeZone: string,
   { crew, atSea = false }: { crew: boolean; atSea?: boolean },
 ): { startsAt: Date; endsAt: Date }[] {
   const hour = 60 * 60 * 1000;

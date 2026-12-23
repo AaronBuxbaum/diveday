@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { asBoolean } from "@/db/platform/sql-values";
 import {
@@ -27,76 +27,96 @@ export async function readRecoveryActivities(db: DbExecutor, shopId: string, blo
       asc(recoveryActivities.title),
       asc(recoveryActivities.id),
     );
-  const result = [];
-  for (const activity of activities) {
-    const offers = await db
-      .select()
-      .from(recoveryActivityOffers)
-      .where(
-        and(
-          eq(recoveryActivityOffers.shopId, shopId),
-          eq(recoveryActivityOffers.activityId, activity.id),
+  if (activities.length === 0) return [];
+  const activityIds = activities.map((activity) => activity.id);
+  const coordinatorIds = [...new Set(activities.map((activity) => activity.coordinatorPersonId))];
+  const firstStart = new Date(Math.min(...activities.map(({ startsAt }) => startsAt.getTime())));
+  const lastEnd = new Date(Math.max(...activities.map(({ endsAt }) => endsAt.getTime())));
+  const offers = await db
+    .select()
+    .from(recoveryActivityOffers)
+    .where(
+      and(
+        eq(recoveryActivityOffers.shopId, shopId),
+        inArray(recoveryActivityOffers.activityId, activityIds),
+      ),
+    );
+  const participants = await db
+    .select({
+      participant: recoveryActivityParticipants,
+      available:
+        sql`${peopleWithRemoved.deletedAt} is null and ${peopleWithRemoved.anonymizedAt} is null`.mapWith(
+          asBoolean,
         ),
-      );
-    const participants = await db
-      .select({
-        participant: recoveryActivityParticipants,
-        available:
-          sql`${peopleWithRemoved.deletedAt} is null and ${peopleWithRemoved.anonymizedAt} is null`.mapWith(
-            asBoolean,
-          ),
-      })
-      .from(recoveryActivityParticipants)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        and(
-          eq(peopleWithRemoved.id, recoveryActivityParticipants.personId),
-          eq(peopleWithRemoved.shopId, shopId),
-        ),
-      )
-      .where(
-        and(
-          eq(recoveryActivityParticipants.shopId, shopId),
-          eq(recoveryActivityParticipants.activityId, activity.id),
-        ),
-      );
-    const [coordinator] = await db
-      .select({ name: people.fullName })
-      .from(people)
-      .where(
-        and(
-          eq(people.shopId, shopId),
-          eq(people.id, activity.coordinatorPersonId),
-          isNull(people.anonymizedAt),
-        ),
-      );
-    const conflicts = await db
-      .select({ id: recoveryActivities.id, title: recoveryActivities.title })
-      .from(recoveryActivities)
-      .where(
-        and(
-          eq(recoveryActivities.shopId, shopId),
-          ne(recoveryActivities.id, activity.id),
-          eq(recoveryActivities.status, "scheduled"),
-          isNull(recoveryActivities.deletedAt),
-          eq(recoveryActivities.coordinatorPersonId, activity.coordinatorPersonId),
-          lt(recoveryActivities.startsAt, activity.endsAt),
-          gt(recoveryActivities.endsAt, activity.startsAt),
-        ),
-      );
-    result.push({
+    })
+    .from(recoveryActivityParticipants)
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      and(
+        eq(peopleWithRemoved.id, recoveryActivityParticipants.personId),
+        eq(peopleWithRemoved.shopId, shopId),
+      ),
+    )
+    .where(
+      and(
+        eq(recoveryActivityParticipants.shopId, shopId),
+        inArray(recoveryActivityParticipants.activityId, activityIds),
+      ),
+    );
+  const coordinators = await db
+    .select({ id: people.id, name: people.fullName })
+    .from(people)
+    .where(
+      and(
+        eq(people.shopId, shopId),
+        inArray(people.id, coordinatorIds),
+        isNull(people.anonymizedAt),
+      ),
+    );
+  const coordinating = await db
+    .select({
+      id: recoveryActivities.id,
+      title: recoveryActivities.title,
+      coordinatorPersonId: recoveryActivities.coordinatorPersonId,
+      startsAt: recoveryActivities.startsAt,
+      endsAt: recoveryActivities.endsAt,
+    })
+    .from(recoveryActivities)
+    .where(
+      and(
+        eq(recoveryActivities.shopId, shopId),
+        eq(recoveryActivities.status, "scheduled"),
+        isNull(recoveryActivities.deletedAt),
+        inArray(recoveryActivities.coordinatorPersonId, coordinatorIds),
+        lt(recoveryActivities.startsAt, lastEnd),
+        gt(recoveryActivities.endsAt, firstStart),
+      ),
+    );
+  const offersOf = Map.groupBy(offers, (offer) => offer.activityId);
+  const participantsOf = Map.groupBy(participants, (row) => row.participant.activityId);
+  const nameOf = new Map(coordinators.map((person) => [person.id, person.name]));
+  return activities.map((activity) => {
+    const roster = participantsOf.get(activity.id) ?? [];
+    return {
       ...activity,
-      conflicts,
-      coordinatorName: coordinator?.name ?? null,
-      offers,
-      participants,
+      conflicts: coordinating
+        .filter(
+          (other) =>
+            other.id !== activity.id &&
+            other.coordinatorPersonId === activity.coordinatorPersonId &&
+            other.startsAt < activity.endsAt &&
+            other.endsAt > activity.startsAt,
+        )
+        .map(({ id, title }) => ({ id, title })),
+      coordinatorName: nameOf.get(activity.coordinatorPersonId) ?? null,
+      offers: offersOf.get(activity.id) ?? [],
+      participants: roster,
       confirmed:
         activity.status === "scheduled"
-          ? participants.filter((row) => row.participant.status === "confirmed").length
+          ? roster.filter((row) => row.participant.status === "confirmed").length
           : 0,
-    });
-  }
-  return result;
+    };
+  });
 }
 /** Public context only: never returns people, coordinator identity, offers, or roster. */
 export async function publicRecoveryActivity(db: DbExecutor, shopId: string, activityId: string) {

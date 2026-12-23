@@ -51,22 +51,22 @@ export function ForgivingInput({
   ComponentPropsWithoutRef<"input">,
   "name" | "id" | "defaultValue" | "value" | "onChange" | "type" | "className"
 >) {
-  const read = (raw: string): TypedReading | null => {
+  const read = (typed: string): TypedReading | null => {
     switch (kind) {
       case "time":
-        return readTypedTime(raw, locale);
+        return readTypedTime(typed, locale);
       case "phone":
-        return readTypedPhone(raw, country);
+        return readTypedPhone(typed, country);
       case "name":
-        return readTypedName(raw);
+        return readTypedName(typed);
       case "money":
-        return readTypedMoney(raw, currency, locale);
+        return readTypedMoney(typed, currency, locale);
     }
   };
-  const settledLabel = (canonical: string): string => {
-    if (!canonical) return "";
-    if (kind === "time") return formatWallTime(canonical, locale);
-    return read(canonical)?.label ?? canonical;
+  const settledLabel = (stored: string): string => {
+    if (!stored) return "";
+    if (kind === "time") return formatWallTime(stored, locale);
+    return read(stored)?.label ?? stored;
   };
 
   // `raw` is what was last typed, so Escape can bring it back after blur settled the box.

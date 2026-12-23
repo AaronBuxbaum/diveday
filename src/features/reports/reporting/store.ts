@@ -371,8 +371,8 @@ async function monthlyBilledCents(db: DbExecutor, shopId: string, inWindow: SQL 
       percentOff,
     );
   return rows.reduce(
-    (sum, row) =>
-      sum +
+    (running, row) =>
+      running +
       row.seats *
         (1 - (row.percentOff ?? 0) / 100) *
         (seatListPriceCents(

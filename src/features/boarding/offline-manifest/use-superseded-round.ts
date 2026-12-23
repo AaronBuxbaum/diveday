@@ -1,4 +1,4 @@
-import { type MutableRefObject, useCallback, useRef } from "react";
+import { type RefObject, useCallback, useRef } from "react";
 
 export function useSupersededRound({
   tenantSlugRef,
@@ -6,7 +6,7 @@ export function useSupersededRound({
   invalidateTenantLookup,
   verifyAgain,
 }: {
-  tenantSlugRef: MutableRefObject<string | null>;
+  tenantSlugRef: RefObject<string | null>;
   getTenantRound: () => number | null;
   invalidateTenantLookup: () => void;
   verifyAgain: () => void;

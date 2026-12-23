@@ -67,7 +67,6 @@ export function aTripManifest(overrides: Partial<TripManifest> = {}): TripManife
     crew: [],
     completeness: {
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: false,
       reason: "no_divers",
       crewReason: "crew_none_assigned",

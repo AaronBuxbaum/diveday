@@ -34,10 +34,6 @@ export type CheckInQueueRow = {
    * after-dive one (missing). What `noShowGate` refuses on; wider than `boarded`.
    */
   onTheWater: OnTheWater;
-  /** No usable emergency contact (a name and a phone). Never a boarding blocker; a nudge at the counter. */
-  missingEmergencyContact: boolean;
-  /** The diver's first seat with the shop, counting migrated visits too (ADR 20260725-import-prior-visits). */
-  firstVisit: boolean;
 };
 
 /**

@@ -163,7 +163,7 @@ async function tripsTheCrewTookOut(
           .nullable(),
     })
     .from(trips)
-    .where(inArray(trips.id, [...tripIds]));
+    .where(and(eq(trips.shopId, shopId), inArray(trips.id, [...tripIds])));
   return new Set(
     rows
       .filter((row) => row.afterDive || (row.stage !== null && row.stage !== "boarding"))

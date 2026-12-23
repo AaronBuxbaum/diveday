@@ -9,7 +9,11 @@ import {
   heldUnattributedRefund,
 } from "@/db/money/payment-operations";
 import { setBookingPayment } from "@/db/money/payments";
-import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
+import {
+  seatHeldFromCheckout,
+  seatsHeldFromCheckouts,
+  stripeHeldAfterRefund,
+} from "@/db/money/seat-checkouts";
 import { asInteger } from "@/db/platform/sql-values";
 import type { PaymentOperationIntent } from "@/db/schema";
 import { fareCheckouts } from "@/db/schema";
@@ -168,19 +172,20 @@ export async function listUnattributedRefunds(
     )
     .orderBy(asc(peopleWithRemoved.fullName), asc(paymentOperationIntents.id));
 
-  const seatsOf = async (row: (typeof held)[number]): Promise<UnattributedRefundSeat[]> => {
-    const seats: UnattributedRefundSeat[] = [];
-    for (const { bookingId, diverName, checkoutId } of seatRows) {
-      if (checkoutId !== row.checkoutId) continue;
-      const held = await seatHeldFromCheckout(db, shopId, bookingId, {
-        id: checkoutId,
-        stripeSessionId: row.stripeSessionId,
-      });
-      if (held && held.heldCents > 0)
-        seats.push({ bookingId, diverName, heldCents: held.heldCents });
-    }
-    return seats;
-  };
+  const sessionOf = new Map(held.map((row) => [row.checkoutId, row.stripeSessionId]));
+  const seatsHeld = await seatsHeldFromCheckouts(
+    db,
+    shopId,
+    seatRows.map(({ bookingId, checkoutId }) => ({
+      bookingId,
+      // mutation-ok: the ids came from `held`, so each has its session
+      checkout: { id: checkoutId, stripeSessionId: sessionOf.get(checkoutId) ?? "" },
+    })),
+  );
+  const holdingSeats = seatRows.flatMap(({ bookingId, diverName, checkoutId }, index) => {
+    const heldCents = seatsHeld[index]?.heldCents ?? 0; // mutation-ok: both sides of the fallback are 0, so ?? and || agree
+    return heldCents > 0 ? [{ checkoutId, seat: { bookingId, diverName, heldCents } }] : [];
+  });
 
   const refunds: UnattributedRefund[] = [];
   for (const row of held)
@@ -194,7 +199,9 @@ export async function listUnattributedRefunds(
       tripId: row.tripId,
       tripTitle: row.tripTitle,
       tripStartsAt: row.tripStartsAt,
-      seats: await seatsOf(row),
+      seats: holdingSeats
+        .filter((holding) => holding.checkoutId === row.checkoutId)
+        .map((holding) => holding.seat),
       cancelledSeats: holdRows
         .filter((hold) => hold.checkoutId === row.checkoutId)
         .map(({ holdId, diverName, heldCents }) => ({ holdId, diverName, heldCents })),

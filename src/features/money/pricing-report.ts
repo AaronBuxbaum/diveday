@@ -23,7 +23,7 @@ export type PricingPlanRow = {
 export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
   const plan = sql`${shopSubscriptions.pricingPlan}`.mapWith(asOneOf(PRICING_PLANS));
   const requests = await db
-    .select({ plan: setupRequests.pricingPlan, count: count() })
+    .select({ plan: setupRequests.pricingPlan, setupRequests: count() })
     .from(setupRequests)
     .where(isNotNull(setupRequests.pricingPlan))
     .groupBy(setupRequests.pricingPlan);
@@ -67,25 +67,26 @@ export async function pricingByPlan(db: DbExecutor): Promise<PricingPlanRow[]> {
     .groupBy(plan, pricingVolumeStatements.currency)
     .orderBy(pricingVolumeStatements.currency);
 
-  return PRICING_PLANS.map((plan) => {
-    const shopRow = shopRows.find((row) => row.plan === plan);
+  return PRICING_PLANS.map((pricingPlan) => {
     return {
-      plan: plan,
-      setupRequests: requests.find((row) => row.plan === plan)?.count ?? 0,
-      shops: shopRow?.shops ?? 0,
-      cardsAdded: shopRow?.cardsAdded ?? 0,
-      firstPaid: shopRow?.firstPaid ?? 0,
-      activeNow: shopRow?.activeNow ?? 0,
-      canceled: shopRow?.canceled ?? 0,
+      setupRequests: 0,
+      ...requests.find((row) => row.plan === pricingPlan),
+      shops: 0,
+      cardsAdded: 0,
+      firstPaid: 0,
+      activeNow: 0,
+      canceled: 0,
+      ...shopRows.find((row) => row.plan === pricingPlan),
+      plan: pricingPlan,
       revenue: revenueRows
-        .filter((row) => row.plan === plan)
+        .filter((row) => row.plan === pricingPlan)
         .map((row) => ({
           currency: row.currency,
           cents: row.cents,
           payingShops: row.payingShops,
         })),
       volume: volumeRows
-        .filter((row) => row.plan === plan)
+        .filter((row) => row.plan === pricingPlan)
         .map((row) => ({ currency: row.currency, cents: row.cents })),
     };
   });

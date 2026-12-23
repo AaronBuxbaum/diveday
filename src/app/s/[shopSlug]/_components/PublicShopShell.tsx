@@ -118,9 +118,9 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
     // Staff may look at their own shop's public pages — this is the page divers buy from. A slim
     // bar says "you work here" and points back at the operations board, so nobody is stranded on a
     // diver surface with no staff chrome.
-    auth().then(async (session) => ({
-      session,
-      showStaffBar: !isEmbed && shop !== null && (await isLiveShopStaff(db, shop.id, session)),
+    auth().then(async (viewer) => ({
+      session: viewer,
+      showStaffBar: !isEmbed && shop !== null && (await isLiveShopStaff(db, shop.id, viewer)),
     })),
     // A signed-in diver's door is their profile, which lists their bookings,
     // so it stands in for find-my-booking (ADR 20261125-diver-sign-in).

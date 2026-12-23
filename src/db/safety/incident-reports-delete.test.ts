@@ -91,7 +91,6 @@ describe("discarding an unfiled draft", () => {
     const { db, input, reportId, owner } = await draft();
     await discardIncidentDraft(db, { ...input, reportId, actorPersonId: owner.id });
     const next = await startIncidentReport(db, input);
-    expect(next).toMatchObject({ ok: true, reused: false });
     if (!next.ok) throw new Error("expected a draft");
     expect(next.reportId).not.toBe(reportId);
   });

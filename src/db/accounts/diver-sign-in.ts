@@ -122,7 +122,7 @@ export async function startDiverSession(
   });
 }
 
-export type DiverSession = { capabilityId: string; shopId: string; personId: string };
+export type DiverSession = { shopId: string; personId: string };
 
 /**
  * The signed-in diver a session cookie names **in this shop**, or null. A
@@ -141,7 +141,7 @@ export async function readDiverSession(
   });
   if (!live || live.shopId !== input.shopId) return null;
   if (!(await livePerson(db, input.shopId, live.subjectId))) return null;
-  return { capabilityId: live.id, shopId: live.shopId, personId: live.subjectId };
+  return { shopId: live.shopId, personId: live.subjectId };
 }
 
 /**
@@ -168,9 +168,7 @@ export async function lockDiverSession(
       ),
     )
     .for("share");
-  return row?.personId
-    ? { capabilityId: row.id, shopId: input.shopId, personId: row.personId }
-    : null;
+  return row?.personId ? { shopId: input.shopId, personId: row.personId } : null;
 }
 
 /** Sign out: the session this cookie holds opens nothing from now on. */

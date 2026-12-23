@@ -104,7 +104,7 @@ export type DiverMergeWarning =
   | "declined_clearance";
 
 export type DiverMergeResult =
-  | { ok: true; survivorId: string; mergedPersonId: string }
+  | { ok: true; survivorId: string }
   | {
       ok: false;
       reason: DiverMergeRefusal;
@@ -866,7 +866,7 @@ export async function mergeDiverRecords(input: {
           emergencyContactName: contactFrom.emergencyContactName,
           emergencyContactPhone: contactFrom.emergencyContactPhone,
           dateOfBirth,
-          // A merged record is no single booking's: `seatPersonIsThisBookings` stays shut.
+          // A merged record is no single booking's: `seatsWithTheirOwnPerson` stays shut.
           createdByBookingId: null,
           // A staffer's "18 or older" (H-20261007-held-seat-split-into) travels with its author, only while no date answers it.
           ...(dateOfBirth
@@ -1017,7 +1017,7 @@ export async function mergeDiverRecords(input: {
         await retireRecapLinks(tx, { shopId: input.shopId, personId: source.id });
       }
 
-      return { ok: true, survivorId: survivor.id, mergedPersonId: source.id };
+      return { ok: true, survivorId: survivor.id };
     });
   } catch (error) {
     // A unique collision rolls back the whole merge and becomes a refusal.

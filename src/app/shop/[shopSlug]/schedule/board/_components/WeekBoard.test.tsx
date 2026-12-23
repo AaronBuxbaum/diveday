@@ -294,7 +294,6 @@ describe("a departure row is one door (K-325, K-530)", () => {
     runsLabel: "3 days",
     time: "8:00 AM",
     startColumn: 5,
-    columnSpan: 3,
   };
 
   it("makes the whole row its title's target: one stretched link, last in the row", () => {

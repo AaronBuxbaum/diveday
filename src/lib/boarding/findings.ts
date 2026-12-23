@@ -181,7 +181,7 @@ export type CourseCrewAdvisory =
 
 export type DivemasterAdvisory = {
   code: "divemaster_under_target";
-  params: { divers: number; divemasterCount: number; needed: number; shortBy: number };
+  params: { divers: number; divemasterCount: number; needed: number };
 };
 
 export type MinimumSeatsAdvisory = {

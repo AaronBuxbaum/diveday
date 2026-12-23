@@ -247,7 +247,7 @@ export function whatsAppProvider(
   return {
     async send(
       message: CourtesyMessage,
-      providerOptions?: { signal?: AbortSignal },
+      requestOptions?: { signal?: AbortSignal },
     ): Promise<CourtesyDelivery> {
       const to = whatsAppRecipient(message.to);
       if (!to) {
@@ -282,7 +282,7 @@ export function whatsAppProvider(
           bodyIn(language),
           fetchImpl,
           options,
-          providerOptions?.signal,
+          requestOptions?.signal,
         );
       const sent = await post(own);
       return sent.status === "failed" &&

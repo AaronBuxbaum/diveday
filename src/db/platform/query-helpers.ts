@@ -1,4 +1,4 @@
-import type { AnyColumn, SQL } from "drizzle-orm";
+import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { PgAsyncTransaction } from "drizzle-orm/pg-core";
 import type { DbExecutor } from "@/db/client";
 import { isRecord } from "@/lib/platform/unknown-value";
@@ -22,11 +22,9 @@ import { isRecord } from "@/lib/platform/unknown-value";
  * So a reader shared between a page render and a transaction cannot simply
  * choose. `src/db/trips/trips-schedule.ts` met this first and went
  * sequential, which was right there because it only ever runs in a transaction.
- * `listTripsReadiness` is the other shape: the roster, the manifest and Today
- * all call it on the pool, where the fan-out is worth having, and
- * `checkInBooking` calls it inside its transaction, where it is the warning
- * seen in production. This lets one reader be correct in both
- * places instead of being written twice.
+ * `listTripsReadiness` is the other shape: the roster, the manifest and Today call it on the pool,
+ * where the fan-out is worth having, and `checkInBooking` calls it inside its transaction, where it
+ * is the warning seen in production. This lets one reader be correct in both.
  */
 export async function queryAll<T extends readonly unknown[] | []>(
   db: DbExecutor,
@@ -37,7 +35,7 @@ export async function queryAll(
   queries: readonly (() => Promise<unknown>)[],
 ): Promise<unknown[]> {
   if (!isTransactionExecutor(db)) return Promise.all(queries.map((run) => run()));
-  const results = [];
+  const results: unknown[] = [];
   for (const run of queries) results.push(await run());
   return results;
 }
@@ -46,6 +44,16 @@ export function unshownOrder<const Keys extends readonly (AnyColumn | SQL | SQL.
   ...keys: Keys
 ): Keys {
   return keys;
+}
+
+/** `inArray` through one bound array, so a list of any length stays under the 65,535-parameter limit. */
+export function inLongList(column: AnyColumn, values: readonly string[]): SQL {
+  return sql`${column} = any(${sql.param([...values])}::${sql.raw(column.getSQLType())}[])`;
+}
+
+/** A read a loop repeats on purpose: the last turn's write, lock, claim, send or cursor decides what this turn sees. */
+export function freshEachTurn<T>(read: T): T {
+  return read;
 }
 
 /** Bound independent pool reads without queuing concurrent work on a pinned transaction. */

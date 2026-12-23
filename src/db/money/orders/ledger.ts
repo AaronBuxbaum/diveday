@@ -165,7 +165,7 @@ export async function pagedOrdersByDay(
           const [counted] = await db.select({ total: count() }).from(entries);
           return counted?.total ?? 0;
         },
-        fetchRows: (offset, limit) =>
+        fetchRows: (pageOffset, limit) =>
           db
             .select({ kind: entries.kind, id: entries.id })
             .from(entries)
@@ -176,7 +176,7 @@ export async function pagedOrdersByDay(
             // random uuid.
             .orderBy(desc(entries.at), asc(entries.personName), desc(entries.id))
             .limit(limit)
-            .offset(offset),
+            .offset(pageOffset),
       }),
     () =>
       db

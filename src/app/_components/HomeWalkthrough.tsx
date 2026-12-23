@@ -63,12 +63,11 @@ export function HomeWalkthrough({
   children: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  // Null until the script has run: the controls are for a reader whose script ran.
+  const [playing, setPlaying] = useState<boolean | null>(null);
   const [onScreen, setOnScreen] = useState(false);
   const [held, setHeld] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
-  // The controls are for a reader whose script ran; without it they are not drawn.
-  const [ready, setReady] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const sliding = useRef(false);
   // How full the current beat's segment is, 0 to 1.
@@ -83,7 +82,6 @@ export function HomeWalkthrough({
   useEffect(() => {
     rootRef.current?.querySelector("[data-walk-list]")?.setAttribute("data-walk", "");
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    setReady(true);
   }, []);
 
   // Which list item and which screen are current.
@@ -165,7 +163,8 @@ export function HomeWalkthrough({
     setPhase("before");
   }, [index]);
 
-  const running = playing && onScreen && tabVisible && !held;
+  const ready = playing !== null;
+  const running = playing === true && onScreen && tabVisible && !held;
   // A walk that is not running holds where it is: stopped mid-play it keeps the frame it reached,
   // and a slide opened while it is stopped waits on its first frame (`globals.css`).
   // biome-ignore lint/correctness/useExhaustiveDependencies: listEl reads a ref, and running is the trigger
@@ -231,7 +230,7 @@ export function HomeWalkthrough({
     <button
       type="button"
       onClick={() => setPlaying((p) => !p)}
-      aria-pressed={playing}
+      aria-pressed={playing ?? undefined}
       className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-foreground"
     >
       {playing ? labels.pause : labels.play}

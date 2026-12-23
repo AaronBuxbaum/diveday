@@ -4,6 +4,7 @@
  * `gear_reservations_no_overlap` constraint; these rules only word and rank rows.
  */
 
+import { everyMember } from "@/lib/platform/every-member";
 import { keysOf } from "@/lib/platform/typed-record";
 import {
   type CalendarDate,
@@ -81,7 +82,7 @@ export function parseWetsuitThicknessMm(value: unknown): number | null {
 }
 
 /** Fleet display order: the shared kinds in the prep list's `KIND_ORDER`, register-only after, `other` last. */
-export const GEAR_KIND_ORDER = [
+export const GEAR_KIND_ORDER = everyMember<GearItemKind>()([
   "bcd",
   "regulator",
   "wetsuit",
@@ -106,13 +107,7 @@ export const GEAR_KIND_ORDER = [
   "first_aid_kit",
   "flares",
   "other",
-] as const satisfies readonly GearItemKind[];
-
-/** A kind missing from the array above; `never` while complete, so a new kind fails `tsc` here, not silently last. */
-type GearKindWithNoFleetPosition = Exclude<GearItemKind, (typeof GEAR_KIND_ORDER)[number]>;
-
-/** `Record<never, never>` is `{}`; a missing kind makes `{}` a type error naming it. */
-const _everyGearKindHasAFleetPosition: Record<GearKindWithNoFleetPosition, never> = {};
+]);
 
 /** Conventional renewal months per clock, suggested never enforced; printed-expiry clocks have none. */
 export const GEAR_SERVICE_INTERVAL_MONTHS: Record<GearServiceKind, number | null> = {
@@ -263,7 +258,6 @@ export type GearServiceState =
       state: "overdue";
       kind: GearServiceKind;
       nextDueOn: CalendarDate;
-      daysOverdue: number;
       dives?: GearServiceDives;
     };
 
@@ -304,7 +298,7 @@ function clockState(clock: GearServiceClock, todayLocal: CalendarDate): GearServ
   const days = calendarDaysBetween(todayLocal, clock.nextDueOn);
   const byDate: GearServiceState =
     days < 0
-      ? { state: "overdue", ...base, daysOverdue: -days }
+      ? { state: "overdue", ...base }
       : days <= GEAR_SERVICE_DUE_SOON_DAYS
         ? { state: "due_soon", ...base, daysLeft: days }
         : { state: "ok", ...base };
@@ -316,7 +310,7 @@ function clockState(clock: GearServiceClock, todayLocal: CalendarDate): GearServ
   const dives: GearServiceDives = { since, due };
   const byDives: GearServiceState =
     since >= due
-      ? { state: "overdue", ...base, daysOverdue: Math.max(0, -days), dives }
+      ? { state: "overdue", ...base, dives }
       : since >= due - GEAR_SERVICE_DUE_SOON_DIVES
         ? { state: "due_soon", ...base, daysLeft: Math.max(0, days), dives }
         : byDate;

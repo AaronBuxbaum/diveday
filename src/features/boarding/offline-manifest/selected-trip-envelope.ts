@@ -1,10 +1,4 @@
-import {
-  type Dispatch,
-  type MutableRefObject,
-  type SetStateAction,
-  useCallback,
-  useRef,
-} from "react";
+import { type Dispatch, type RefObject, type SetStateAction, useCallback, useRef } from "react";
 import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { isRollCallCheckpoint, type RollCallCheckpoint } from "@/lib/boarding/manifests";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
@@ -22,11 +16,11 @@ export function useSelectedTripEnvelopeHandler({
   t,
 }: {
   tripId: string;
-  verifiedTenantSlugRef: MutableRefObject<string | null>;
+  verifiedTenantSlugRef: RefObject<string | null>;
   dispatchSaved: Dispatch<SavedCopyAction>;
   setCheckpoint: Dispatch<SetStateAction<RollCallCheckpoint>>;
   tripNoticeForEnvelope: (saved: OfflineManifestEnvelope | null) => string | null;
-  tripPurgedRef: MutableRefObject<boolean>;
+  tripPurgedRef: RefObject<boolean>;
   setMessage: Dispatch<SetStateAction<string>>;
   t: OfflineManifestTranslator;
 }) {

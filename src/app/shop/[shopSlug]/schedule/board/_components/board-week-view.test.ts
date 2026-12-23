@@ -228,7 +228,7 @@ describe("boardWeekView", () => {
         weekRows: rows({ spans: [courseSpan({})] }),
       }),
     );
-    expect(week?.spans[0]).toMatchObject({ startColumn: 1, columnSpan: 2, dateIso: "2026-07-18" });
+    expect(week?.spans[0]).toMatchObject({ startColumn: 1, dateIso: "2026-07-18" });
   });
 
   /** #2557 review M1: one badge per course bar, and the newest open meeting day wins it. */

@@ -97,7 +97,6 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
       }),
     ).toMatchObject({
       complete: true,
-      diversAccountedFor: true,
       crewAccountedFor: true,
       reason: null,
       crewReason: null,
@@ -113,7 +112,7 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
         notBackAboard: 0,
         crew: allAboard(2),
       }),
-    ).toMatchObject({ complete: false, diversAccountedFor: false, reason: "divers_awaiting" });
+    ).toMatchObject({ complete: false, reason: "divers_awaiting" });
     expect(
       rollCallCompleteness({
         checkpoint: "departure",
@@ -348,7 +347,6 @@ describe("rollCallCompleteness — the crew half of the head count (DOM-H1)", ()
       }),
     ).toMatchObject({
       complete: false,
-      diversAccountedFor: false,
       crewAccountedFor: true,
       reason: "divers_not_back_aboard",
     });

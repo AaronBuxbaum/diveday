@@ -102,7 +102,6 @@ describe("Missing diver, alert owners now (issue #2694, in-memory PGlite)", () =
     expect(await startMissingDiverReport(db, { ...input, actorPersonId: f.crew.id })).toEqual({
       ok: true,
       reportId: result.reportId,
-      reused: true,
     });
   });
 

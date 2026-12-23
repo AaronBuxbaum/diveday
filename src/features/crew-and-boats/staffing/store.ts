@@ -50,40 +50,6 @@ import { courseSession } from "@/lib/training/course-ratios";
  */
 
 /**
- * How many of the window's departures still need somebody on the crew — a
- * *count*, and deliberately nothing more.
- *
- * The shift roster used to render its own per-departure coverage table, with
- * its own gap vocabulary (`over_ratio` / `course_needs_instructor`) beside
- * Today's word for the same fact (`instructor_missing`). Two surfaces, two
- * names, one computation, and only Today's could actually assign anyone —
- * the roster's rows dead-ended on a link. What survived that is this summary,
- * composed from the same readers Today's detection runs on
- * (`courseCrewCountsByTrip`, src/db/training/course-crew-counts.ts + `courseCrewGap`,
- * src/lib/training/course-ratios.ts + `divemasterRatioGap`,
- * src/features/crew-and-boats/divemaster-ratio.ts). There is still no second detector, and still no
- * second set of words: {@link StaffingGapTrip} hands back the very departures
- * this walk counted, in Today's own codes, so the staffing week can put each
- * gap in the day it belongs to with a door into that trip's crew section —
- * which is the thing the retired table could not do
- * (ADR 20260806-staffing-is-the-shift-roster, ADR 20260803-not-ready-is-a-view,
- * ADR 20260827-the-shops-shelves).
- *
- * Advisory throughout: booking-time ratio enforcement stays in
- * `createBookingRecord` (src/db/bookings/bookings/). Nothing here refuses anything.
- */
-type StaffingCrewGaps = {
-  /** Scheduled departures overlapping the window — the summary's denominator. */
-  departures: number;
-  /**
-   * How many of them are short-handed by the one measurement every crew
-   * surface shares. See {@link StaffingGapTrip} for what that means and what
-   * it deliberately leaves alone.
-   */
-  needCrew: number;
-};
-
-/**
  * A trip a staff member crews, shown in their day cells.
  *
  * `meetings` rather than one `startsAt`/`endsAt` pair, because
@@ -103,9 +69,9 @@ type StaffCrewingTrip = {
 };
 
 /**
- * A departure `needCrew` counted, handed back rather than only tallied.
+ * A departure still short of crew.
  *
- * The count alone was the right answer while the roster had nowhere to put a
+ * A count alone was the right answer while the roster had nowhere to put a
  * departure: it dead-ended on a link to Today, so naming the boat added
  * nothing a staffer could act on. The week has a day cell for it — the gap
  * renders where the work is, carrying its own Assign door into that trip's
@@ -155,12 +121,7 @@ export type StaffingView = {
      *. */
     crewingTrips: StaffCrewingTrip[];
   }[];
-  /** The summary; see {@link StaffingCrewGaps}. */
-  crewGaps: StaffingCrewGaps;
-  /**
-   * The departures behind `crewGaps.needCrew`, in departure order — the same
-   * walk, not a second one. `gapTrips.length === crewGaps.needCrew`, always.
-   */
+  /** The departures still short of crew, in departure order. */
   gapTrips: StaffingGapTrip[];
 };
 
@@ -333,17 +294,17 @@ export async function getStaffingView(
   const crewingByPerson = new Map<string, StaffCrewingTrip[]>();
   for (const entry of tripMap.values()) {
     for (const personId of entry.crew) {
-      const trips = crewingByPerson.get(personId) ?? [];
-      trips.push({
+      const crewed = crewingByPerson.get(personId) ?? [];
+      crewed.push({
         tripId: entry.trip.id,
         title: entry.trip.title,
         meetings: meetingsFor(entry.trip),
       });
-      crewingByPerson.set(personId, trips);
+      crewingByPerson.set(personId, crewed);
     }
   }
-  for (const trips of crewingByPerson.values()) {
-    trips.sort(
+  for (const crewedTrips of crewingByPerson.values()) {
+    crewedTrips.sort(
       (a, b) =>
         (a.meetings[0]?.startsAt.getTime() ?? 0) - (b.meetings[0]?.startsAt.getTime() ?? 0) ||
         compareByTitleThenId(a, b),
@@ -423,7 +384,6 @@ export async function getStaffingView(
     from,
     to,
     staff,
-    crewGaps: { departures: tripMap.size, needCrew: gapTrips.length },
     gapTrips,
   };
 }

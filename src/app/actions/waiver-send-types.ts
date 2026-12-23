@@ -164,7 +164,6 @@ export type WaiverSendCopy = {
   /** "Couldn't send to {names} — open the roster to check the booking." */
   errors: string;
   /** Confirm/cancel labels for the resend guard (`InlineConfirm`'s message mode). */
-  confirmResend: string;
   neverMind: string;
   /** The roster's bulk control, submitted with nothing ticked. */
   emptySelection: string;
@@ -204,7 +203,6 @@ export function waiverSendCopy(t: StaffTranslator): WaiverSendCopy {
     alreadyDoneOne: t.raw("shared.waiverSend.alreadyDoneOne"),
     alreadyDoneOther: t.raw("shared.waiverSend.alreadyDoneOther"),
     errors: t.raw("shared.waiverSend.errors"),
-    confirmResend: t("shared.waiverSend.confirmResend"),
     neverMind: t("words.dismiss.neverMind"),
     emptySelection: t("shared.waiverSend.emptySelection"),
     unnamedDiver: t("shared.waiverSend.unnamedDiver"),

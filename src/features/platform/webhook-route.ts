@@ -4,7 +4,10 @@ import { logWebhookRefusal, type WebhookName } from "@/features/platform/webhook
 export type WebhookDelivery = { readonly payload: string; readonly headers: Headers };
 
 export class WebhookRefusal {
-  constructor(readonly reason: string) {}
+  readonly reason: string;
+  constructor(reason: string) {
+    this.reason = reason;
+  }
 }
 
 export type WebhookRouteSpec<Verified> = {
