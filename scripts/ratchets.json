@@ -488,9 +488,7 @@
     "src/db/money/refunds/seat-refund.test.ts": 1,
     "src/db/money/seat-checkouts.own-share-refunded.test.ts": 2,
     "src/features/money/payment-marks.party.test.ts": 15,
-    "src/lib/after-the-dive/postcard-image.test.ts": 2,
-    "src/lib/money/payment-marks.ts": 2,
-    "src/test/visual-capture-cleanup.test.ts": 4
+    "src/lib/money/payment-marks.ts": 2
   },
   "voice": {
     "//": "Voice tells — a machine-written mannerism, or a straight apostrophe or double quote where the house ’ and “ ” belong — still in a message bundle or a route's metadata block, per file. Written by `node scripts/check-voice.mjs --write`. This number may only go down — see scripts/check-voice.mjs.",

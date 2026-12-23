@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   drawPostcard,
   POSTCARD_FRAME,
+  type PostcardCanvas,
   type PostcardImage,
   type PostcardPalette,
 } from "./postcard-image";
@@ -31,7 +32,7 @@ function recorder() {
     dashes: [],
     lines: [],
   };
-  const ctx = {
+  const ctx: PostcardCanvas = {
     font: "",
     fillStyle: "",
     strokeStyle: "",
@@ -53,7 +54,7 @@ function recorder() {
     moveTo: () => {},
     lineTo: () => {},
     stroke: () => {},
-  } as unknown as CanvasRenderingContext2D;
+  };
   return { ctx, calls };
 }
 
