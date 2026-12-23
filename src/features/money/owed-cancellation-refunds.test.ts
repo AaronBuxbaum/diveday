@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
+import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
@@ -173,6 +173,35 @@ describe("money a diver's own cancel left owed", () => {
     ).toEqual({
       status: "forfeit",
     });
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("forgets the money an undone removal left owed, so a later forfeit is not listed", async () => {
+    const { db, shopId, bookingId, insideWindow, pastDeadline } = await cancelledSeat("counter");
+    await refundCancelledSeat(db, { shopId, bookingId, by: "shop", now: insideWindow });
+    expect(await owed(shopId)).toMatchObject([{ bookingId, reason: "counter_payment" }]);
+
+    // The removal was a slip: the seat goes back, and nothing is owed on a seat that sails.
+    expect(await restoreBooking(db, shopId, bookingId)).toBe("restored");
+    await cancelBooking(db, shopId, bookingId);
+    expect(
+      await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
+    ).toEqual({ status: "forfeit" });
+    expect(await owed(shopId)).toEqual([]);
+  });
+
+  it("forgets it when the diver books the same seat again", async () => {
+    const { db, shopId, bookingId, insideWindow, pastDeadline } = await cancelledSeat("counter");
+    await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: insideWindow });
+    const [{ tripId }] = await owed(shopId);
+    const again = await createBookingParty(db, [
+      { actor: "staff", shopId, tripId, fullName: "Ana Owed", email: "ana@example.com" },
+    ]);
+    expect(again.ok && again.bookings[0].bookingId).toBe(bookingId);
+    await cancelBooking(db, shopId, bookingId);
+    expect(
+      await refundCancelledSeat(db, { shopId, bookingId, by: "diver", now: pastDeadline }),
+    ).toEqual({ status: "forfeit" });
     expect(await owed(shopId)).toEqual([]);
   });
 
