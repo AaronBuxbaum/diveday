@@ -55,8 +55,6 @@ function isProduction(): boolean {
 export function translatorOnError(error: unknown): void {
   if (!isProduction()) throw error;
   const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code: unknown }).code)
-      : "UNKNOWN";
+    typeof error === "object" && error !== null && "code" in error ? String(error.code) : "UNKNOWN";
   log("i18n.message_format_failed", "warn", { code });
 }

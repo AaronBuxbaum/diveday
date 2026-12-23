@@ -1,4 +1,5 @@
 import {
+  isMarineLifeSlug,
   MARINE_LIFE_BY_SLUG,
   MARINE_LIFE_CATALOG,
   type MarineLifeKind,
@@ -99,8 +100,8 @@ export function fieldGuideCards(
 ): (MarineLifeCard & { id: string })[] {
   return rows.flatMap((row) => {
     const slug = row.catalogSlug;
-    if (!slug || !MARINE_LIFE_BY_SLUG.has(slug as MarineLifeSlug)) return [];
-    return [{ id: row.id, ...marineLifeCard(slug as MarineLifeSlug, t) }];
+    if (!slug || !isMarineLifeSlug(slug)) return [];
+    return [{ id: row.id, ...marineLifeCard(slug, t) }];
   });
 }
 

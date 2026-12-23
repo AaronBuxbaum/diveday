@@ -1,3 +1,4 @@
+import { isOneOf } from "@/lib/platform/is-one-of";
 /**
  * Supported locales for diver and staff copy (docs ADRs
  * 20260729-diver-copy-localization and 20260730-staff-copy-localization).
@@ -20,7 +21,7 @@ export type DiverLocale = (typeof DIVER_LOCALES)[number];
 export const DEFAULT_DIVER_LOCALE: DiverLocale = "en-US";
 
 export function isDiverLocale(value: unknown): value is DiverLocale {
-  return typeof value === "string" && (DIVER_LOCALES as readonly string[]).includes(value);
+  return isOneOf(DIVER_LOCALES, value);
 }
 
 /**
