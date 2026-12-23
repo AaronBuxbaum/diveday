@@ -1,10 +1,12 @@
-import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
+import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import type { AfterStateProps } from "./AfterState";
 
 /** Keys, echoed with their params — the words are the bundle's problem, not this test's. */
-export const t = ((key: DiverMessageKey, params?: Record<string, unknown>) =>
-  params ? `${key}(${Object.values(params).join(",")})` : key) as unknown as DiverTranslator;
+export const t: DiverTranslator = new Proxy(diverTranslator(DEFAULT_DIVER_LOCALE), {
+  apply: (_real, _self, [key, params]) =>
+    params ? `${key}(${Object.values(params).join(",")})` : key,
+});
 
 export const noop = () => {};
 
@@ -62,10 +64,6 @@ export function props(overrides: Partial<AfterStateProps> = {}): AfterStateProps
     },
     nextDive: null,
     nextDiveWorded: null,
-    // Both of these are required, and both were silently absent until the
-    // cast below came off: spreading a `Partial` past `as AfterStateProps`
-    // let a missing prop compile, so the component was under test with
-    // `undefined` where the routes always pass a value.
     diveRecord: null,
     flySafe: null,
     fieldGuide: [],

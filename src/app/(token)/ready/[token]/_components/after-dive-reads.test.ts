@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppDb } from "@/db/client";
 import { nowDate } from "@/lib/time/clock";
+import { EMPTY_DB } from "@/test/sentinel-db";
 
 vi.mock("@/features/after-the-dive/recap/recap-dock.store", async (actual) => ({
   ...(await actual<typeof import("@/features/after-the-dive/recap/recap-dock.store")>()),
@@ -14,7 +14,7 @@ const recapDock = await import("@/features/after-the-dive/recap/recap-dock.store
 const recap = await import("@/features/after-the-dive/recap/store");
 const { readAfterTheDive } = await import("./after-dive-reads");
 
-const db = {} as AppDb;
+const db = EMPTY_DB;
 const HOUR_MS = 60 * 60 * 1000;
 
 function read(endsAgoHours: number, rollCall: "boarded" | "not_boarded" | null, uncounted = false) {

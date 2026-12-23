@@ -77,7 +77,9 @@ export function checkoutContextFor(ctx: ReturnType<typeof fileScopedShopContext>
       },
     ]);
     if (!party.ok) throw new Error(`party booking failed: ${party.reason}`);
-    const bookingIds = party.bookings.map((b) => b.bookingId);
+    const [pat, sam] = party.bookings.map((b) => b.bookingId);
+    if (!pat || !sam) throw new Error("expected a party of two");
+    const bookingIds: [string, string] = [pat, sam];
     return { db, shop, reef, bookingIds };
   };
 }

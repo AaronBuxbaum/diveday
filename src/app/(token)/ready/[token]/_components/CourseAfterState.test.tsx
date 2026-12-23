@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { DiverMessageKey, DiverTranslator } from "@/i18n/messages";
+import { t } from "./after-state-test-fixtures";
 import { CourseAfterState } from "./CourseAfterState";
 
 afterEach(cleanup);
-
-/** Keys and their interpolations, so an assertion can read what was said. */
-const t = ((key: DiverMessageKey, params?: Record<string, unknown>) =>
-  params ? `${key}(${Object.values(params).join(",")})` : key) as unknown as DiverTranslator;
 
 /**
  * **The overclaim guard, as a test**.

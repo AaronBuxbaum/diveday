@@ -12,6 +12,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { allOf } from "@/db/platform/conditions";
 import { freshEachTurn, queryAll } from "@/db/platform/query-helpers";
 import {
   divePackageEntitlements,
@@ -193,10 +194,10 @@ const BACKED_PACKAGE_ORDER_STATUSES = ["paid", "partly_refunded"] as const;
  * joined on the entitlement's `order_id`.
  */
 export function packageOrderStillBacks(): SQL {
-  return and(
+  return allOf(
     inArray(orders.status, [...BACKED_PACKAGE_ORDER_STATUSES]),
     sql`not exists (select 1 from ${paymentDisputes} where ${paymentDisputes.orderId} = ${orders.id} and ${paymentDisputes.shopId} = ${orders.shopId} and ${paymentDisputes.status} = 'lost')`,
-  ) as SQL;
+  );
 }
 
 /**

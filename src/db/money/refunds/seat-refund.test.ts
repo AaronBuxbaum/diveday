@@ -17,7 +17,10 @@ const ctx = fileScopedShopContext();
 const CAPTURED: Record<CheckoutName, number> = { deposit: DEPOSIT_CENTS, balance: BALANCE_CENTS };
 
 /** Stripe's own ceiling: a charge never gives back more than it took. */
-function stripeHolding(two: SeatPaidTwice, answers: Partial<Record<CheckoutName, string>> = {}) {
+function stripeHolding(
+  two: SeatPaidTwice,
+  answers: Partial<Record<CheckoutName, RefundCheckoutResult["status"]>> = {},
+) {
   const calls: { name: CheckoutName; amountCents: number; key: string }[] = [];
   const left = { ...CAPTURED };
   const provider = fakeCheckout({
@@ -25,7 +28,7 @@ function stripeHolding(two: SeatPaidTwice, answers: Partial<Record<CheckoutName,
       const name: CheckoutName = sessionId === two.sessionIds.deposit ? "deposit" : "balance";
       calls.push({ name, amountCents: amountCents ?? 0, key });
       const answer = answers[name];
-      if (answer) return { status: answer } as RefundCheckoutResult;
+      if (answer) return { status: answer };
       if ((amountCents ?? 0) > left[name]) return { status: "not_refundable" };
       left[name] -= amountCents ?? 0;
       return { status: "refunded", refundId: `re_two_${name}` };
@@ -152,7 +155,7 @@ describe("giving back a seat paid by a deposit checkout and a balance checkout",
   it.each([
     ["not_refundable", { status: "manual", reason: "not_refundable" }],
     ["not_configured", { status: "manual", reason: "not_connected" }],
-  ])("hands the seat to a person when Stripe answers %s", async (answer, outcome) => {
+  ] as const)("hands the seat to a person when Stripe answers %s", async (answer, outcome) => {
     const two = await paidInFull();
     const { provider } = stripeHolding(two, { balance: answer });
 

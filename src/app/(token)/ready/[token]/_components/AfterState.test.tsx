@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { instance, text } from "@/test/narrow";
 import { AfterState } from "./AfterState";
 import { props } from "./after-state-test-fixtures";
 import { AFTER_STATE_TEST_IDS } from "./after-state-test-ids";
@@ -175,7 +177,7 @@ describe("the field guide", () => {
     );
     // The guide is present and full, so this is not passing for want of data.
     const drawer = within(
-      container.querySelector("[data-recap-door='field-guide']") as HTMLElement,
+      instance(container.querySelector("[data-recap-door='field-guide']"), HTMLElement),
     );
     expect(drawer.getByText("marineLife.species.arrow-crab.name")).toBeTruthy();
     // And the record says nothing at all — no line, no empty label.
@@ -192,7 +194,9 @@ describe("the field guide", () => {
         })}
       />,
     );
-    const seen = within(container.querySelector("[data-testid='dive-record-seen']") as HTMLElement);
+    const seen = within(
+      instance(container.querySelector("[data-testid='dive-record-seen']"), HTMLElement),
+    );
     // A bundle key, per this file's convention: the point is that the sighting
     // is resolved through the same `marineLife.*` copy the guide uses, so it
     // arrives in the diver's language whatever the crew was reading.
@@ -223,7 +227,7 @@ describe("the field guide", () => {
     // Scoped to the drawer: "French Reef" is also the day's site on the record
     // above, and finding it there would prove nothing about this list.
     const drawer = within(
-      container.querySelector("[data-recap-door='field-guide']") as HTMLElement,
+      instance(container.querySelector("[data-recap-door='field-guide']"), HTMLElement),
     );
     expect(drawer.getByText("French Reef")).toBeTruthy();
     expect(drawer.getByText("Molasses Reef")).toBeTruthy();
@@ -244,7 +248,7 @@ describe("the field guide", () => {
     );
     const drawer = container.querySelector("[data-recap-door='field-guide'] details");
     expect(drawer).toBeTruthy();
-    expect((drawer as HTMLDetailsElement).open).toBe(false);
+    expect(instance(drawer, HTMLDetailsElement).open).toBe(false);
     // One site, so the plural argument must say so. The words are the bundle's;
     // what this pins is that the count reaches it.
     expect(screen.getByText("recap.fieldGuideTitle(1)")).toBeTruthy();
@@ -266,7 +270,7 @@ describe("the field guide", () => {
       />,
     );
     const drawer = within(
-      container.querySelector("[data-recap-door='field-guide']") as HTMLElement,
+      instance(container.querySelector("[data-recap-door='field-guide']"), HTMLElement),
     );
     expect(drawer.getByText("Molasses Reef")).toBeTruthy();
     expect(drawer.queryByText("French Reef")).toBeNull();
@@ -528,7 +532,7 @@ describe("the buddy link", () => {
     const button = screen.getByText("recap.buddyCta");
     const describedBy = button.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
-    const description = document.getElementById(describedBy as string);
+    const description = document.getElementById(text(describedBy));
     expect(description?.textContent).toBe(url);
     // Hidden from sight, not from assistive technology — and it is the one
     // element, so the failed state can reveal the very thing the description
@@ -625,7 +629,7 @@ describe("the private pulse", () => {
       form.querySelector('textarea[name="comment"]'),
     );
     expect(reviewForm).toBeTruthy();
-    expect(within(reviewForm as HTMLElement).queryByText("recap.pulseGear")).toBeNull();
+    expect(within(instance(reviewForm, HTMLFormElement)).queryByText("recap.pulseGear")).toBeNull();
     expect(reviewForm?.querySelector('input[name="category"]')).toBeNull();
     // And it is really on the page, one form of its own.
     expect(pulseForm(container)).toBeTruthy();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareTypeCasts, isHeld, typeCasts } from "./check-type-casts.mjs";
+import { castRefusals, isHeld, typeCasts } from "./check-type-casts.mjs";
 
 describe("what counts as a cast", () => {
   it("finds each cast and says where", () => {
@@ -39,24 +39,69 @@ describe("what counts as a cast", () => {
   });
 });
 
-describe("what a change may do", () => {
-  const one = [{ line: 4, type: "Trip" }];
+describe("what is refused", () => {
+  const lines = (source) => castRefusals(source).refusals.map(({ line }) => line);
 
-  it("refuses a file that gains a cast, naming the line and the way out", () => {
-    const [problem] = compareTypeCasts(
-      { "src/a.test.ts": [...one, ...one] },
-      { "src/a.test.ts": 1 },
-    );
-    expect(problem).toMatch(/src\/a\.test\.ts: 2 type casts, 1 banked: line 4 \(as Trip\)/);
-    expect(problem).toMatch(/src\/test\/narrow\.ts/);
+  it("refuses every cast, naming the line, the type and the way out", () => {
+    const { refusals, tagged } = castRefusals("const a = 1;\nconst b = c as Trip;");
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0]?.line).toBe(2);
+    expect(refusals[0]?.problem).toMatch(/a type cast \(as Trip\)/);
+    expect(refusals[0]?.problem).toMatch(/src\/test\/narrow\.ts/);
+    expect(refusals[0]?.problem).toMatch(/cast-ok: <why>/);
+    expect(tagged).toBe(0);
   });
 
-  it("refuses a cast in a file with none banked", () => {
-    expect(compareTypeCasts({ "src/a.test.ts": one }, {})).toHaveLength(1);
+  it.each([
+    [
+      "on the line above",
+      "// cast-ok: the driver types this handle as PGlite\nconst a = b as AppDb;",
+    ],
+    ["at the end of its line", "const a = b as AppDb; // cast-ok: the driver types this as PGlite"],
+    ["in a block comment", "/* cast-ok: the driver types this as PGlite */\nconst a = b as AppDb;"],
+    [
+      "at the end of a cast that spans lines",
+      "const a = b as\n  AppDb; // cast-ok: the driver types this as PGlite",
+    ],
+    [
+      "above a cast through unknown",
+      "// cast-ok: the driver types this as PGlite\nconst a = b as unknown as AppDb;",
+    ],
+  ])("lets a cast stand with its reason %s", (_, source) => {
+    const { refusals, tagged } = castRefusals(source);
+    expect(refusals).toEqual([]);
+    expect(tagged).toBeGreaterThan(0);
   });
 
-  it("lets a file fall or hold", () => {
-    expect(compareTypeCasts({ "src/a.test.ts": one }, { "src/a.test.ts": 1 })).toEqual([]);
-    expect(compareTypeCasts({ "src/a.test.ts": one }, { "src/a.test.ts": 2 })).toEqual([]);
+  it("refuses a tag that gives no reason", () => {
+    const { refusals } = castRefusals("// cast-ok:\nconst a = b as AppDb;");
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0]?.problem).toMatch(/no reason/);
+  });
+
+  it("refuses a tag left behind with no cast under it", () => {
+    const { refusals } = castRefusals("// cast-ok: the driver types this as PGlite\nconst a = b;");
+    expect(refusals).toHaveLength(1);
+    expect(refusals[0]?.problem).toMatch(/no cast/);
+  });
+
+  it("holds a tag to its own line and the next, never the rest of the file", () => {
+    const source = [
+      "// cast-ok: the driver types this as PGlite",
+      "const a = b as AppDb;",
+      "const c = d as Trip;",
+      "",
+      "const e = f as Trip;",
+    ].join("\n");
+    expect(lines(source)).toEqual([3, 5]);
+  });
+
+  it("gives a trailing tag to its own line, not the one below", () => {
+    const source = "const a = b as AppDb; // cast-ok: the driver types this\nconst c = d as Trip;";
+    expect(lines(source)).toEqual([2]);
+  });
+
+  it("leaves the words alone in text", () => {
+    expect(castRefusals('const a = "cast-ok: nothing";').refusals).toEqual([]);
   });
 });
