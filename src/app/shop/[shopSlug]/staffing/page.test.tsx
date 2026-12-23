@@ -55,7 +55,7 @@ vi.mock("../schedule/_components/ScheduleViews", () => ({
 
 const { default: StaffingPage } = await import("./page");
 
-const roster = [
+const roster: StaffingView["staff"] = [
   {
     person: {
       id: OTHER_ID,
@@ -80,7 +80,7 @@ const roster = [
     shifts: [],
     crewingTrips: [],
   },
-] as StaffingView["staff"];
+];
 
 async function renderPage(person?: string, view?: string) {
   render(

@@ -34,6 +34,8 @@ describe("ScheduleBuilder week board", () => {
     "2026-08-30",
   ] as const;
 
+  const noCrew: string[] = [];
+
   function weekEntry(overrides: Partial<WeekEntry> & { tripId: string; dateIso: string }) {
     return {
       startTime: "07:00",
@@ -44,7 +46,7 @@ describe("ScheduleBuilder week board", () => {
       seatsLabel: "10 of 12",
       // Unstaffed by default, which is the loud case: a factory that defaulted
       // to a crew would let a row quietly stop printing its gap.
-      crew: [] as string[],
+      crew: noCrew,
       dayCount: 1,
       status: "upcoming" as const,
       unpriced: false,
