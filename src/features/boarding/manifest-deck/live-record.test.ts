@@ -11,6 +11,7 @@ import {
 } from "@/features/boarding/offline";
 import { payload } from "@/features/boarding/offline/store.test-support";
 import { requestBackgroundFlush } from "@/lib/boarding/background-flush";
+import { rollCallIntentKey } from "@/lib/boarding/roll-call-causality";
 import { callArgs } from "@/test/mock-calls";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import { type LiveTap, liveObservedEvidence, liveRollCallForm, recordLiveTap } from "./live-record";
@@ -182,6 +183,50 @@ describe("a tap with no answer", () => {
       reason: "not_ready",
     });
     expect(await queued()).toEqual([]);
+  });
+
+  it("never calls a ready diver blocked because this phone's copy was saved before they booked", async () => {
+    await saveOfflineManifest({
+      ...payload,
+      manifests: [{ ...manifest, divers: manifest.divers.slice(1) }],
+    });
+    expect(await recordLiveTap(tap(answering(new Error("Failed to fetch"))), heard)).toEqual({
+      ok: false,
+      reason: "error",
+    });
+    expect(await queued()).toEqual([]);
+  });
+});
+
+describe("a tap kept and sent under one id", () => {
+  it("names the same meeting day on the phone as it sent DiveDay, so the later sync is the same event", async () => {
+    // The copy was saved on day one of a two-day trip; the live page is on day two.
+    const days = [
+      { startsAt: "2026-08-01T12:00:00.000Z", endsAt: "2026-08-01T20:00:00.000Z" },
+      { startsAt: "2026-08-02T12:00:00.000Z", endsAt: "2026-08-02T20:00:00.000Z" },
+    ];
+    await saveOfflineManifest({ ...payload, rollCallMeetingDay: 0, rollCallMeetingDays: days });
+    const action = answering({ ok: false, reason: "unanswered" });
+    const context: LiveTap["context"] = {
+      meetingDay: 1,
+      conflict: false,
+      orderingUnknown: false,
+      unknownMeetingDay: false,
+      observedEvidenceIds: [],
+      evidence: [],
+    };
+    await recordLiveTap(tap(action, { context }), heard);
+    const sent = callArgs(action)[1];
+    const [kept] = await queued();
+    expect(
+      rollCallIntentKey({
+        checkpoint: "departure",
+        status: "boarded",
+        observedEvidenceIds: JSON.parse(String(sent.get("observedEvidenceIds"))),
+        reconcilesEvidence: sent.get("reconcilesEvidence") === "true",
+        meetingDay: Number(sent.get("meetingDay")),
+      }),
+    ).toBe(rollCallIntentKey(kept ?? { status: "none" }));
   });
 });
 
