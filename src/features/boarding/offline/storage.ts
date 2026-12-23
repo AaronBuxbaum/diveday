@@ -145,6 +145,11 @@ type CopyQueues = Pick<OfflineManifestEnvelope, "events" | "checklistEvents" | "
   snapshot: Pick<OfflineManifestPayload, "shop" | "manifests" | "erasureEpochToken">;
 };
 
+function savedCopyIn(plaintext: ArrayBuffer): unknown {
+  const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+  return isRecord(saved) ? { checklistEvents: [], arrivalEvents: [], ...saved } : saved;
+}
+
 function isCopyQueues(value: unknown): value is CopyQueues {
   return (
     isRecord(value) &&
@@ -368,7 +373,7 @@ export async function loadOfflineManifest(tripId: string): Promise<OfflineManife
       key,
       record.ciphertext,
     );
-    const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+    const saved = savedCopyIn(plaintext);
     if (!isSavedEnvelope(saved)) throw new Error("The saved copy is not a manifest");
     envelope = saved;
   } catch (error) {
@@ -401,7 +406,7 @@ async function openOtherVersionRecord(
       key,
       record.ciphertext,
     );
-    const saved: unknown = JSON.parse(new TextDecoder().decode(plaintext));
+    const saved = savedCopyIn(plaintext);
     return isCopyQueues(saved) ? saved : null;
   } catch {
     return null;
