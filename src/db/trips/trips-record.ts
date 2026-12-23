@@ -200,25 +200,28 @@ async function followScheduleEdit(
   }
   if (!startMoved && !endMoved) return;
   const timeZone = await shopTimeZone(tx, shopId);
-  // What the schedule board's move does (`moveTrip`), for the same act made
-  // from the departure's own form: another day is a new morning at the desk,
-  // and a delay within the day keeps the people already on the dock.
-  if (
-    startMoved &&
-    calendarDateInTimezone(before.startsAt, timeZone) !==
-      calendarDateInTimezone(after.startsAt, timeZone)
-  ) {
-    await tx
-      .update(bookings)
-      .set({ arrivalTrailAfterSeq: arrivalTrailHighWater, seatReopenedAt: now })
-      .where(and(eq(bookings.tripId, tripId), eq(bookings.shopId, shopId)));
+  if (startMoved && !sameShopDay(before.startsAt, after.startsAt, timeZone)) {
+    await forgetCheckInsForTheOldDay(tx, { shopId, tripId, now });
   }
-  // Gear windows are fixed at assign time, so they move with the departure.
   await rewindowTripGearReservations(tx, {
     shopId,
     tripId,
     window: tripReservationWindow(after, timeZone),
   });
+}
+
+function sameShopDay(a: Date, b: Date, timeZone: string): boolean {
+  return calendarDateInTimezone(a, timeZone) === calendarDateInTimezone(b, timeZone);
+}
+
+async function forgetCheckInsForTheOldDay(
+  tx: DbExecutor,
+  input: { shopId: string; tripId: string; now: Date },
+): Promise<void> {
+  await tx
+    .update(bookings)
+    .set({ arrivalTrailAfterSeq: arrivalTrailHighWater, seatReopenedAt: input.now })
+    .where(and(eq(bookings.tripId, input.tripId), eq(bookings.shopId, input.shopId)));
 }
 
 /** Replaces a departure's meeting days; `true` when any day's window changed. */
