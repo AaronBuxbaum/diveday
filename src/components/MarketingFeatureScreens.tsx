@@ -1,6 +1,6 @@
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { EYEBROW_CLASS } from "@/components/EyebrowBackLink";
 import { RouteWaypoint } from "@/components/RouteWaypoint";
-import { EYEBROW_CLASS } from "@/components/ShopPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { GroupLabel, groupLabelClass } from "@/components/ui/group-label";
 import {

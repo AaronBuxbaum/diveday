@@ -42,8 +42,8 @@ import { DEFAULT_FLY_SAFE_HOURS, type FlySafeResult, flySafeFrom } from "@/lib/s
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { rungOffsetMs } from "@/lib/trips/departure-clock";
 import { autoFillRecapLine, type MarineLifeNamesIn, recapHighlights } from "./recap-assist.store";
+import { bookingsLeftAtTheDock, bookingsWaitingOnAMissingPerson } from "./recap-dock.store";
 import { unpauseRecapAutoSendAt } from "./recap-schedule";
-import { bookingsLeftAtTheDock, bookingsWaitingOnAMissingPerson } from "./store";
 
 /** A successful delivery freezes the close-out's shared recap content. */
 export async function hasSentTripRecap(db: DbExecutor, shopId: string, tripId: string) {

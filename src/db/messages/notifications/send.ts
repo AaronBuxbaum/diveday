@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
+import { currentSendActor, type SendActor, sentByFor } from "@/db/messages/send-actor";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { shops } from "@/db/schema";
 import {
@@ -19,7 +20,6 @@ import {
   queueRetryOrLog,
   thrownErrorDetail,
 } from "./queue";
-import { currentSendActor, type SendActor, sentByFor } from "./send-actor";
 
 /**
  * The shop's `Reply-To` and postal footer (ADR

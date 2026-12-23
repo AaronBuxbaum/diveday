@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { ForgivingInput } from "./ForgivingInput";
+import { controlClass } from "./form";
 
 afterEach(cleanup);
 
@@ -24,7 +26,14 @@ describe("ForgivingInput", () => {
     render(
       <>
         <label htmlFor="leaves">Leaves</label>
-        <ForgivingInput kind="time" id="leaves" name="startTime" locale="en-US" copy={copy} />
+        <ForgivingInput
+          className={controlClass}
+          kind="time"
+          id="leaves"
+          name="startTime"
+          locale="en-US"
+          copy={copy}
+        />
       </>,
     );
     const box = screen.getByLabelText("Leaves");
@@ -46,6 +55,7 @@ describe("ForgivingInput", () => {
       <>
         <label htmlFor="phone">Phone</label>
         <ForgivingInput
+          className={controlClass}
           kind="phone"
           id="phone"
           name="phone"
@@ -73,7 +83,14 @@ describe("ForgivingInput", () => {
     render(
       <>
         <label htmlFor="back">Back</label>
-        <ForgivingInput kind="time" id="back" name="endTime" locale="en-US" copy={copy} />
+        <ForgivingInput
+          className={controlClass}
+          kind="time"
+          id="back"
+          name="endTime"
+          locale="en-US"
+          copy={copy}
+        />
         <button type="button">elsewhere</button>
       </>,
     );
@@ -88,6 +105,7 @@ describe("ForgivingInput", () => {
   it("opens with a value already on file settled to its label", () => {
     render(
       <ForgivingInput
+        className={controlClass}
         kind="money"
         name="price"
         locale="en-US"
@@ -119,6 +137,7 @@ describe("ForgivingInput", () => {
   it("submits the stored value byte for byte when nobody edits the box", () => {
     render(
       <ForgivingInput
+        className={controlClass}
         kind="phone"
         name="phone"
         locale="en-US"
@@ -134,6 +153,7 @@ describe("ForgivingInput", () => {
     const user = userEvent.setup();
     render(
       <ForgivingInput
+        className={controlClass}
         kind="phone"
         name="phone"
         locale="en-US"

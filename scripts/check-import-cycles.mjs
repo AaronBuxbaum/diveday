@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
-// `src/db/client.ts`, the module that opens, migrates and seeds the database, sits in no static import cycle under `src`, and loading it never evaluates the demo bootstrap's graph.
+// No module under `src` sits in a static runtime import cycle, and loading `src/db/client.ts`, which opens, migrates and seeds the database, never evaluates the demo bootstrap's graph.
 
 const GUARD = "import-cycles";
 export const SRC_ROOT = "src";
@@ -15,8 +15,10 @@ export const BOOTSTRAP_MODULES = [
   "src/db/money/stripe-providers.ts",
   "src/db/trips/trips.ts",
 ];
-const FIX =
-  "Move what the cycle shares into a leaf module (src/db/platform/query-helpers.ts), or load the far side with a dynamic `import()` after the database opens, as client.ts loads src/db/platform/dev-bootstrap.ts.";
+const CYCLE_FIX =
+  "Move what the files share into a leaf module, or move the function to the module that owns it; inside a module's folder, import the sibling file and never its index. A dynamic `import()` hides the cycle and is not a fix.";
+const BOOTSTRAP_FIX =
+  "Move what both sides need into a leaf module (src/db/platform/query-helpers.ts), or load the far side with a dynamic `import()` after the database opens, as client.ts loads src/db/platform/dev-bootstrap.ts.";
 
 function lineAt(source, index) {
   return source.slice(0, index).split("\n").length;
@@ -104,39 +106,65 @@ export function closureOf(graph, start) {
   return seen;
 }
 
-export function findCycleThrough(graph, start) {
-  const visited = new Set();
-  const stack = [];
-  const visit = (node) => {
-    stack.push(node);
-    for (const next of graph.get(node) ?? []) {
-      if (next === start) return [...stack, start];
-      if (visited.has(next)) continue;
-      visited.add(next);
-      const found = visit(next);
-      if (found) return found;
-    }
-    stack.pop();
-    return undefined;
-  };
-  return visit(start);
-}
-
-function pathTo(graph, from, to) {
+function shortestPath(graph, from, to) {
   const parent = new Map([[from, undefined]]);
   const queue = [from];
-  while (queue.length > 0) {
-    const node = queue.shift();
-    if (node === to) break;
+  for (const node of queue) {
+    if (node === to) {
+      const hops = [];
+      for (let hop = to; hop !== undefined; hop = parent.get(hop)) hops.unshift(hop);
+      return hops;
+    }
     for (const next of graph.get(node) ?? []) {
       if (parent.has(next)) continue;
       parent.set(next, node);
       queue.push(next);
     }
   }
-  const hops = [];
-  for (let node = to; node !== undefined; node = parent.get(node)) hops.unshift(node);
-  return hops;
+  return undefined;
+}
+
+export function findCycleThrough(graph, start) {
+  return (graph.get(start) ?? [])
+    .map((next) => shortestPath(graph, next, start))
+    .filter((hops) => hops !== undefined)
+    .map((hops) => [start, ...hops])
+    .toSorted((a, b) => a.length - b.length)[0];
+}
+
+export function cycleGroups(graph) {
+  const order = new Map();
+  const low = new Map();
+  const stack = [];
+  const onStack = new Set();
+  const groups = [];
+  const visit = (node) => {
+    order.set(node, order.size);
+    low.set(node, order.get(node));
+    stack.push(node);
+    onStack.add(node);
+    for (const next of graph.get(node) ?? []) {
+      if (!order.has(next)) {
+        visit(next);
+        low.set(node, Math.min(low.get(node), low.get(next)));
+      } else if (onStack.has(next)) {
+        low.set(node, Math.min(low.get(node), order.get(next)));
+      }
+    }
+    if (low.get(node) !== order.get(node)) return;
+    const group = stack.splice(stack.indexOf(node));
+    for (const member of group) onStack.delete(member);
+    if (group.length > 1 || graph.get(node)?.includes(node)) groups.push(group.toSorted());
+  };
+  for (const node of graph.keys()) if (!order.has(node)) visit(node);
+  return groups;
+}
+
+function cycleOf(graph, group, client) {
+  if (group.includes(client)) return findCycleThrough(graph, client);
+  return group
+    .map((member) => findCycleThrough(graph, member))
+    .toSorted((a, b) => a.length - b.length)[0];
 }
 
 function hopsWithLines(hops, lines) {
@@ -151,12 +179,14 @@ export function importCycleProblems(
   sources,
   { client = CLIENT, bootstrap = BOOTSTRAP_MODULES } = {},
 ) {
-  if (!Object.hasOwn(sources, client)) return [`${client}: not found. ${FIX}`];
+  if (!Object.hasOwn(sources, client)) return [`${client}: not found. Name where it moved.`];
   const { graph, lines } = buildGraph(sources);
-  const problems = [];
-  const cycle = findCycleThrough(graph, client);
-  if (cycle)
-    problems.push(`${client} is in an import cycle: ${hopsWithLines(cycle, lines)}. ${FIX}`);
+  const problems = cycleGroups(graph).map((group) => {
+    const cycle = cycleOf(graph, group, client);
+    const size =
+      group.length > cycle.length - 1 ? ` (${group.length} modules reach each other)` : "";
+    return `${cycle[0]} is in an import cycle${size}: ${hopsWithLines(cycle, lines)}. ${CYCLE_FIX}`;
+  });
   const closure = closureOf(graph, client);
   for (const module of bootstrap) {
     if (!Object.hasOwn(sources, module)) {
@@ -167,7 +197,7 @@ export function importCycleProblems(
     }
     if (closure.has(module)) {
       problems.push(
-        `${module} is evaluated by loading ${client}: ${hopsWithLines(pathTo(graph, client, module), lines)}. ${FIX}`,
+        `${module} is evaluated by loading ${client}: ${hopsWithLines(shortestPath(graph, client, module), lines)}. ${BOOTSTRAP_FIX}`,
       );
     }
   }
@@ -198,7 +228,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `${GUARD}: ${CLIENT} is in no import cycle across ${Object.keys(sources).length} modules, and evaluates none of the ${BOOTSTRAP_MODULES.length} bootstrap modules`,
+    `${GUARD}: no import cycle across ${Object.keys(sources).length} modules, and ${CLIENT} evaluates none of the ${BOOTSTRAP_MODULES.length} bootstrap modules`,
   );
 }
 

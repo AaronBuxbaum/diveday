@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWhoDivedBefore } from "@/db/after-the-dive/executed-dives";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { clearFinishedRehearsals, notificationHeldForRehearsal } from "@/db/demo/rehearsals";
+import { notificationHeldForRehearsal } from "@/db/demo/rehearsal-holds";
+import { clearFinishedRehearsals } from "@/db/demo/rehearsals";
 import { loadShopExportBundleInput, loadShopExportCounts } from "@/db/export";
 import { sendNotification } from "@/db/messages/notifications";
 import {
