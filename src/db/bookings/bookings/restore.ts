@@ -6,10 +6,10 @@ import {
   dateRequestOfferBookingFor,
   lockDateRequestOffer,
 } from "@/db/bookings/date-request-offer-bookings";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { resetReturnedTripCreditForReopenedBooking } from "@/db/money/trip-credit-release";
 import { recordSeatChange } from "@/db/platform/operations";
-import { bookings, tripsWithDeleted } from "@/db/schema";
+import { bookings, includingRemoved, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { heldSeatCounts, sellableCapacity } from "@/db/trips/trips-queries";
 import { isDiver, seatRefusal } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
@@ -88,114 +88,151 @@ export async function restoreBooking(
   /** The staffer who put the seat back, for the trail line written with it. */
   trail?: { actorPersonId: string },
 ): Promise<RestoreBookingOutcome> {
-  return db.transaction(async (tx) => {
-    const [booking] = await tx
-      .select()
-      .from(bookings)
-      .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
-      .limit(1);
-    if (!booking) return "not_found";
-    // A double-tapped Undo (or a checked-in/no-show booking) is already on
-    // the roster — restoring would clobber that state, not undo a removal.
-    if (booking.status !== "cancelled") return "already_active";
+  return db.transaction((tx) => restoreBookingIn(tx, shopId, bookingId, trail));
+}
 
-    // Same trip-row lock as createBooking, so the capacity re-check can't
-    // race a concurrent booking into an overfull boat.
-    const [trip] = await tx
-      .select()
-      .from(tripsWithDeleted)
-      .where(and(eq(tripsWithDeleted.id, booking.tripId), isNull(tripsWithDeleted.deletedAt)))
-      .limit(1)
-      .for("no key update", { of: tripsWithDeleted });
-    if (!trip) return "not_found";
-    // Read under the same lock. A cancelled departure has no roster to
-    // restore onto; reinstating the trip is the recovery, and then the undo
-    // works. No hold check and no departure-time check here — see the doc
-    // comment for why an undo is not a new booking.
-    if (trip.status === "cancelled") return "trip_cancelled";
-    const dateRequestLink = await dateRequestOfferBookingFor(tx, { shopId, bookingId });
-    if (dateRequestLink?.scope === "departure" && dateRequestLink.requestId) {
-      const pinnedOffer = await lockDateRequestOffer(tx, {
-        shopId,
-        tripId: trip.id,
-        requestId: dateRequestLink.requestId,
-        excludeBookingId: bookingId,
-      });
-      if (typeof pinnedOffer === "string") return pinnedOffer;
-    }
-    // Both limits, exactly as a new seat is measured: the boat against every
-    // held seat, the divers-only limit against divers (ADR
-    // 20261007-participant-types).
-    // The boat's certificate caps it under the same lock (H-20261009-certificate-caps-seats).
-    const held = await heldSeatCounts(tx, trip.shopId, trip.id);
-    const full = seatRefusal(
-      booking.participantType,
-      { ...trip, capacity: await sellableCapacity(tx, trip) },
-      held,
-    );
-    if (full) return full;
+async function seatOfTheRecordThisDiverWasMergedInto(
+  tx: DbExecutor,
+  seat: { shopId: string; tripId: string; personId: string },
+): Promise<{ merged: false } | { merged: true; keptBookingId: string | undefined }> {
+  const [holder] = await tx
+    .select({ mergedIntoPersonId: peopleWithRemoved.mergedIntoPersonId })
+    .from(includingRemoved(peopleWithRemoved))
+    .where(and(eq(peopleWithRemoved.id, seat.personId), eq(peopleWithRemoved.shopId, seat.shopId)))
+    .limit(1);
+  if (!holder?.mergedIntoPersonId) return { merged: false };
+  const [kept] = await tx
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(
+      and(
+        eq(bookings.shopId, seat.shopId),
+        eq(bookings.tripId, seat.tripId),
+        eq(bookings.personId, holder.mergedIntoPersonId),
+      ),
+    )
+    .limit(1);
+  return { merged: true, keptBookingId: kept?.id };
+}
 
-    // The course session's gates, every one the sale asks: staffing, the student's card and age, then the crew's ratio,
-    // counting students, the divers on the session. Asked as
-    // the staff door asks them, because only staff undo a removal.
-    const courseRefusal = await courseSeatRefusal(tx, {
-      trip,
-      actor: "staff",
-      personId: booking.personId,
-      student: isDiver(booking.participantType),
-      studentsHeld: held.divers,
-    });
-    if (courseRefusal) return courseRefusal;
+async function restoreBookingIn(
+  tx: DbExecutor,
+  shopId: string,
+  bookingId: string,
+  trail?: { actorPersonId: string },
+): Promise<RestoreBookingOutcome> {
+  const [booking] = await tx
+    .select()
+    .from(bookings)
+    .where(and(eq(bookings.id, bookingId), eq(bookings.shopId, shopId)))
+    .limit(1);
+  if (!booking) return "not_found";
+  // A double-tapped Undo (or a checked-in/no-show booking) is already on
+  // the roster — restoring would clobber that state, not undo a removal.
+  if (booking.status !== "cancelled") return "already_active";
+  const livesOn = await seatOfTheRecordThisDiverWasMergedInto(tx, booking);
+  if (livesOn.merged) {
+    return livesOn.keptBookingId
+      ? restoreBookingIn(tx, shopId, livesOn.keptBookingId, trail)
+      : "not_found";
+  }
 
-    // **No `tripAdmissionFor` here, on purpose**. A
-    // charter's own card gate is the weaker, booking-time half
-    // (`src/lib/bookings/trip-admission.ts`): it never refuses someone the boarding-time
-    // gate would clear, and it refuses nobody it cannot also stop at the rail.
-    // A seat taken back is a seat the shop already sold, so the gate is not
-    // re-asked here; `calculateReadiness` still holds the diver at the dock if
-    // the card that admitted them is gone (`moveBooking` asks it because a move
-    // sells a different departure). A course session is the exception above:
-    // its gates are the session's only admission rule.
-
-    await resetReturnedTripCreditForReopenedBooking(tx, shopId, bookingId);
-    await tx
-      .update(bookings)
-      // A seat back on the boat carries no turned-away reason from its last
-      // life (`bookings_turned_away_is_released`), and none of its arrivals:
-      // the desk sees them again (ADR 20261104-arrival-is-a-trail, decision 5).
-      .set({
-        status: "booked",
-        offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
-        arrivalTrailAfterSeq: arrivalTrailHighWater,
-        seatReopenedAt: nowDate(),
-        turnedAwayReason: null,
-        turnedAwayAt: null,
-        ...PAYMENT_HOLD_OF_ITS_EARLIER_LIFE_CLEARED,
-        // Money owed after the cancel was owed for that cancel: a seat back on
-        // the boat owes none, and a later cancel decides again.
-        cancellationRefundOwedAt: null,
-        cancellationRefundOwedReason: null,
-        cancellationRefundOwedBy: null,
-      })
-      .where(and(eq(bookings.id, bookingId), eq(bookings.status, "cancelled")));
-    await settlePackageCoverage(tx, {
+  // Same trip-row lock as createBooking, so the capacity re-check can't
+  // race a concurrent booking into an overfull boat.
+  const [trip] = await tx
+    .select()
+    .from(tripsWithDeleted)
+    .where(and(eq(tripsWithDeleted.id, booking.tripId), isNull(tripsWithDeleted.deletedAt)))
+    .limit(1)
+    .for("no key update", { of: tripsWithDeleted });
+  if (!trip) return "not_found";
+  // Read under the same lock. A cancelled departure has no roster to
+  // restore onto; reinstating the trip is the recovery, and then the undo
+  // works. No hold check and no departure-time check here — see the doc
+  // comment for why an undo is not a new booking.
+  if (trip.status === "cancelled") return "trip_cancelled";
+  const dateRequestLink = await dateRequestOfferBookingFor(tx, { shopId, bookingId });
+  if (dateRequestLink?.scope === "departure" && dateRequestLink.requestId) {
+    const pinnedOffer = await lockDateRequestOffer(tx, {
       shopId,
-      personId: booking.personId,
-      bookingId,
-      identityUnconfirmed: booking.identityUnconfirmedAt !== null,
-      trip,
-      participantType: booking.participantType,
+      tripId: trip.id,
+      requestId: dateRequestLink.requestId,
+      excludeBookingId: bookingId,
     });
-    await spendOpenSightingsOfSeat(tx, shopId, bookingId, nowDate());
-    if (trail) {
-      await recordSeatChange(tx, {
-        shopId,
-        tripId: trip.id,
-        actorPersonId: trail.actorPersonId,
-        bookingId,
-        code: "booking_restored",
-      });
-    }
-    return "restored";
+    if (typeof pinnedOffer === "string") return pinnedOffer;
+  }
+  // Both limits, exactly as a new seat is measured: the boat against every
+  // held seat, the divers-only limit against divers (ADR
+  // 20261007-participant-types).
+  // The boat's certificate caps it under the same lock (H-20261009-certificate-caps-seats).
+  const held = await heldSeatCounts(tx, trip.shopId, trip.id);
+  const full = seatRefusal(
+    booking.participantType,
+    { ...trip, capacity: await sellableCapacity(tx, trip) },
+    held,
+  );
+  if (full) return full;
+
+  // The course session's gates, every one the sale asks: staffing, the student's card and age, then the crew's ratio,
+  // counting students, the divers on the session. Asked as
+  // the staff door asks them, because only staff undo a removal.
+  const courseRefusal = await courseSeatRefusal(tx, {
+    trip,
+    actor: "staff",
+    personId: booking.personId,
+    student: isDiver(booking.participantType),
+    studentsHeld: held.divers,
   });
+  if (courseRefusal) return courseRefusal;
+
+  // **No `tripAdmissionFor` here, on purpose**. A
+  // charter's own card gate is the weaker, booking-time half
+  // (`src/lib/bookings/trip-admission.ts`): it never refuses someone the boarding-time
+  // gate would clear, and it refuses nobody it cannot also stop at the rail.
+  // A seat taken back is a seat the shop already sold, so the gate is not
+  // re-asked here; `calculateReadiness` still holds the diver at the dock if
+  // the card that admitted them is gone (`moveBooking` asks it because a move
+  // sells a different departure). A course session is the exception above:
+  // its gates are the session's only admission rule.
+
+  await resetReturnedTripCreditForReopenedBooking(tx, shopId, bookingId);
+  await tx
+    .update(bookings)
+    // A seat back on the boat carries no turned-away reason from its last
+    // life (`bookings_turned_away_is_released`), and none of its arrivals:
+    // the desk sees them again (ADR 20261104-arrival-is-a-trail, decision 5).
+    .set({
+      status: "booked",
+      offlineAssignmentGeneration: sql`${nextOfflineGeneration(bookings.offlineAssignmentGeneration)}`,
+      arrivalTrailAfterSeq: arrivalTrailHighWater,
+      seatReopenedAt: nowDate(),
+      turnedAwayReason: null,
+      turnedAwayAt: null,
+      ...PAYMENT_HOLD_OF_ITS_EARLIER_LIFE_CLEARED,
+      // Money owed after the cancel was owed for that cancel: a seat back on
+      // the boat owes none, and a later cancel decides again.
+      cancellationRefundOwedAt: null,
+      cancellationRefundOwedReason: null,
+      cancellationRefundOwedBy: null,
+    })
+    .where(and(eq(bookings.id, bookingId), eq(bookings.status, "cancelled")));
+  await settlePackageCoverage(tx, {
+    shopId,
+    personId: booking.personId,
+    bookingId,
+    identityUnconfirmed: booking.identityUnconfirmedAt !== null,
+    trip,
+    participantType: booking.participantType,
+  });
+  await spendOpenSightingsOfSeat(tx, shopId, bookingId, nowDate());
+  if (trail) {
+    await recordSeatChange(tx, {
+      shopId,
+      tripId: trip.id,
+      actorPersonId: trail.actorPersonId,
+      bookingId,
+      code: "booking_restored",
+    });
+  }
+  return "restored";
 }
