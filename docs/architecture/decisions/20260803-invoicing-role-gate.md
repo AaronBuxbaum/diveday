@@ -1,6 +1,6 @@
 # 20260803-invoicing-role-gate — Raising an invoice is owner/manager work
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-23: the front desk raises invoices too, and voiding a paid counter order needs `refund`; [20260724-role-authorization](20260724-role-authorization.md))
 - **Date:** 2026-08-03
 
 ## Context

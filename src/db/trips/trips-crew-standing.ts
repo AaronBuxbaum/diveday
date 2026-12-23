@@ -4,7 +4,7 @@ import { recordCrewNotices } from "@/db/crew-and-boats/crew-notices";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
 import { crewWithScheduledShifts } from "@/db/crew-and-boats/crew-shift-scheduling";
 import { people, personRoles, tripAssignments } from "@/db/schema";
-import { STAFF_ROLES } from "@/lib/accounts/authz";
+import { CREWING_ROLES } from "@/lib/accounts/authz";
 import { reviewManifestChange } from "@/lib/boarding/manifest-change-review";
 import { countInWaterCrew, type TripCrewRole } from "@/lib/crew-and-boats/crew-roles";
 import { crewBusyElsewhere } from "./trips-crew-clashes";
@@ -40,7 +40,7 @@ export async function seatStandingCrew(
           personRoles.personId,
           input.crew.map((member) => member.personId),
         ),
-        inArray(personRoles.role, [...STAFF_ROLES]),
+        inArray(personRoles.role, [...CREWING_ROLES]),
       ),
     );
   const shopRoles = new Map<string, string[]>();

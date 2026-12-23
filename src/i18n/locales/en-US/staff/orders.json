@@ -157,7 +157,7 @@
     "downloadCsv": "Download orders (CSV)",
     "notice": {
       "paymentNotConnected": "Payments aren’t connected yet, so there’s no account to invoice from. Connect one to start charging divers.",
-      "notAuthorized": "Sending an invoice is limited to owners and managers. Ask one of them to bill this diver.",
+      "notAuthorized": "Sending an invoice is limited to owners, managers, and the front desk. Ask one of them to bill this diver.",
       "notAuthorizedRefund": "Refunds are limited to owners and managers.",
       "paidAfterCloseRefunded": "Refund sent",
       "paidAfterCloseInProgress": "That refund is already on its way.",

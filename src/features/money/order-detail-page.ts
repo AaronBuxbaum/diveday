@@ -31,7 +31,7 @@ export async function getOrderDetailPage(
     await Promise.all([
       canPerson(db, shopId, personId, "refund"),
       bookingId ? canPerson(db, shopId, personId, "exportDisputeSheet") : false,
-      isVoidableCounterOrder(order.order) ? canPerson(db, shopId, personId, "manageOrders") : false,
+      isVoidableCounterOrder(order.order) ? canPerson(db, shopId, personId, "refund") : false,
       loadOrderHeader(db, { shopId, orderId: order.order.id, personId }),
       bookingId ? getOrderBookingContext(db, shopId, bookingId) : null,
       order.order.counterReceipt ? purchaseRefundHistory(db, shopId, orderId) : [],

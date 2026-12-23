@@ -10,7 +10,7 @@ import type { DbExecutor } from "@/db/client";
 import type { CustomerGearNotice, WorkOrder } from "@/db/schema";
 import { billAndPickupFacts } from "@/features/gear/work-order-follow-up";
 import { paidAtCounterLine } from "@/i18n/order-labels";
-import { ownerOrManagerWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
+import { counterLimitWords, type StaffWords, sayWords } from "@/i18n/shared-sentences";
 import type { StaffMessageKey, StaffTranslator } from "@/i18n/staff-messages";
 import { workOrderBillAllowsAnother } from "@/lib/gear/work-order-follow-up";
 import { ORDER_STATUS_TABLE } from "@/lib/money/order-status";
@@ -52,7 +52,7 @@ const NOTICES: Record<string, CardNotice> = {
     tone: "danger",
     key: "benchFollowUp.notice.billNotConnected",
   },
-  "bill-not-authorized": { form: "bill", tone: "danger", ...ownerOrManagerWords("bill") },
+  "bill-not-authorized": { form: "bill", tone: "danger", ...counterLimitWords("bill") },
   "bill-invalid": { form: "bill", tone: "danger", key: "benchFollowUp.notice.billInvalid" },
   "bill-tax-location": {
     form: "bill",

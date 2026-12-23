@@ -7,6 +7,7 @@ import {
 } from "@/features/crew-and-boats/staffing-week";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { staffRoleLabels } from "@/i18n/staff-role-labels";
+import { mayCrew } from "@/lib/accounts/authz";
 import { resolveWeekStart } from "@/lib/crew-and-boats/week-board";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -69,12 +70,12 @@ export async function readStaffingWeek({
     // A declined ask counts as nothing on the grid; it is only on its owner's Shifts tab.
     blocks: blocks.filter((block) => block.status !== "declined"),
     requests: crewRequests,
-    // Who is reading. `isCrew` is deliberately every staff role: a captain asking to run Saturday's
+    // Who is reading. `isCrew` is deliberately every role that can crew: a captain asking to run Saturday's
     // boat is the ordinary case, and narrowing it to instructors would rebuild the "only the owner
     // writes here" shape this slice exists to open (ADR 20260902-crew-requests-and-blackouts).
     viewer: {
       personId: session.user.personId,
-      isCrew: true,
+      isCrew: mayCrew(session.user.roles),
       holdsInstructorRole: session.user.roles.includes("instructor"),
     },
     now,

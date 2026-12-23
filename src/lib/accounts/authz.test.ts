@@ -36,8 +36,6 @@ describe("accountable-role gates (export/import/reports)", () => {
     // H-20260724-staff-role-reach: money, legal templates, and roster deletion share the same gate.
     "managePaymentSettings",
     "refund",
-    // H-20260724-staff-role-reach extended: raising an invoice is the same money work as refunding one.
-    "manageOrders",
     // A whole-boat price in the shop's name.
     "quoteCharter",
     "manageWaiverTemplates",
@@ -372,6 +370,7 @@ describe("readPrivateRecapPulse and the promise on the recap form", () => {
       divemaster: "divemaster",
       captain: "captain",
       crew: "crew",
+      desk: "front desk",
       diver: "diver",
     },
     "es-ES": {
@@ -382,6 +381,7 @@ describe("readPrivateRecapPulse and the promise on the recap form", () => {
       divemaster: "divemaster",
       captain: "capitán",
       crew: "tripulación",
+      desk: "recepción",
       diver: "buceador",
     },
   };

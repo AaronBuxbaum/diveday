@@ -67,7 +67,7 @@ and run the command again.
 | H-20260724-public-founding-shop-price | Chosen | 2026-11-18 | Is the public founding-shop price, commercial term, support promise, and multi-location policy correct? |
 | H-20260724-revocable-capabilities | Implemented | 2026-07-24 | The codebase review's "Human-owned decisions" item 3: CR-001–CR-003 replaced permanent readiness/confirmation authority with revocable… |
 | H-20260724-staff-disable-latency | Implemented | 2026-07-24 | The codebase review's "Human-owned decisions" item 2: most staff mutations trust role-bearing JWT state… |
-| H-20260724-staff-role-reach | Implemented | 2026-09-16 | The codebase review's "Human-owned decisions" item 1: current ADRs let every staff role reach… |
+| H-20260724-staff-role-reach | Implemented | 2026-12-23 | The codebase review's "Human-owned decisions" item 1: current ADRs let every staff role reach… |
 | H-20260724-vercel-selected-web-hosting | Implemented | 2026-09-07 | Vercel is selected for web hosting and Neon (Vercel Marketplace integration) is selected as… |
 | H-20260725-founder-background-go-back | Chosen | 2026-11-10 | Does the founder's background go back on the marketing pages, and who does the… |
 | H-20260725-owner-asked-move-rows | Implemented | 2026-07-25 | The owner asked to move rows from the published honesty table's "Stays behind" column… |

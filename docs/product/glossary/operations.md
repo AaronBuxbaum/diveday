@@ -2406,6 +2406,7 @@
 - **Waiver completion** — the share of a month's active bookings that carry a signed
   (completed, non-superseded) **waiver record**. The reporting counterpart of the per-trip roster's
   waiver gate.
+- **Front desk** — the staff role (`desk` in `person_role`) for a person who works the counter and never a boat: they book, check in, take payments, and run rentals, work orders and the inbox. They cannot be put on a departure's crew, refund, reach Settings or see Reports. ADR [20260724-role-authorization](../../architecture/decisions/20260724-role-authorization.md).
 - **Staff invite** — an owner/manager adding a named person to the team
   (`/shop/[slug]/settings/team`) with one or more staff roles. Reuses the shop's existing person
   record by email when there is one (a diver about to start crewing keeps their one record — see

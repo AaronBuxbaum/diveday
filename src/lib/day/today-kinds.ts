@@ -1,4 +1,4 @@
-import type { Role } from "@/lib/accounts/authz";
+import { CREWING_ROLES, type Role, STAFF_ROLES } from "@/lib/accounts/authz";
 
 /**
  * **What a Today row can be, and who may act on it.** The two tables below the
@@ -11,96 +11,24 @@ import type { Role } from "@/lib/accounts/authz";
 /**
  * Audience per TodayActionKind.
  * Declares which roles act on each kind:
- * - In-water, roll call, dock gear, and prep rows are for all staff — including
- *   the `assistant_instructor` rung, who is in the water with students and
- *   reads this queue at the rail.
+ * - In-water, roll call, dock gear, and prep rows are for every role that crews, the
+ *   `assistant_instructor` rung included.
  * - Instructional staffing, requirements, certs, and waivers are for instructors, owners, and
  *   managers. An Assistant Instructor is deliberately **not** in those: they are a certified
  *   assistant, and clearing a medical review or a certification is not theirs to do.
- * - Front-desk, commercial, financial, and back-office rows are for owners and managers.
+ * - Commercial, financial, and back-office rows are for owners and managers.
+ * - The front desk reads the counter's rows and a person not back aboard, never the boat's own work.
  */
 export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
-  roll_call_missing_diver: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  roll_call_missing_crew: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  roll_call_unfinished: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  roll_call_crew_unfinished: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  roll_call_departure_open: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  roll_call_not_started: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  dive_prep: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  help_request: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  nitrox_gate: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  roll_call_missing_diver: STAFF_ROLES,
+  roll_call_missing_crew: STAFF_ROLES,
+  roll_call_unfinished: STAFF_ROLES,
+  roll_call_crew_unfinished: STAFF_ROLES,
+  roll_call_departure_open: CREWING_ROLES,
+  roll_call_not_started: CREWING_ROLES,
+  dive_prep: CREWING_ROLES,
+  help_request: STAFF_ROLES,
+  nitrox_gate: STAFF_ROLES,
   high_wind_alert: [
     "owner",
     "manager",
@@ -170,27 +98,19 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   instructor_missing: ["owner", "manager", "instructor"],
   medical_review: ["owner", "manager", "instructor"],
   medical_not_cleared: ["owner", "manager", "instructor"],
-  identity: ["owner", "manager", "instructor"],
-  certification: ["owner", "manager", "instructor"],
+  identity: ["owner", "manager", "instructor", "desk"],
+  certification: ["owner", "manager", "instructor", "desk"],
   requirements: ["owner", "manager", "instructor"],
-  waiver: ["owner", "manager", "instructor"],
-  emergency_contact: ["owner", "manager"],
-  payment: ["owner", "manager"],
+  waiver: ["owner", "manager", "instructor", "desk"],
+  emergency_contact: ["owner", "manager", "desk"],
+  payment: ["owner", "manager", "desk"],
   readiness_unavailable: ["owner", "manager"],
-  seat_wanted: ["owner", "manager"],
+  seat_wanted: ["owner", "manager", "desk"],
   // Every staff role. The resend retries only
   // mail already on the failed-delivery list, so it puts nothing new in front of
   // anyone — the same reasoning that leaves the invoice and waiver resends open
   // to all staff (ADR 20260803-invoicing-role-gate). The desk fixes a bounce.
-  email_delivery: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  email_delivery: STAFF_ROLES,
   stuck_payment_operation: ["owner", "manager"],
   failed_photo_deletion: ["owner", "manager"],
   owed_refund: ["owner", "manager"],
@@ -200,45 +120,13 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   // Every staff role: the inbox carries no gate of its own. A row pointing at a page its reader
   // cannot open is a dead end — and the other way round, a role that may
   // answer a waiting diver is a role that has to be told one is waiting.
-  unanswered_messages: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  gear_overdue: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  gear_due_back: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  unanswered_messages: STAFF_ROLES,
+  gear_overdue: STAFF_ROLES,
+  gear_due_back: STAFF_ROLES,
   // Every role: the crew loading the boat are the people who can swap the
   // flares or fetch the other AED before it leaves, and a crew-scoped Today
   // leads with its own departure's rows.
-  boat_safety_kit: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  boat_safety_kit: CREWING_ROLES,
   // Owner rows: renewing a boat's insurance or buying new flares is the
   // owner's errand, and the row's link is Settings. The crew read the same
   // facts on the departure's own pre-departure check.
@@ -250,61 +138,21 @@ export const KIND_AUDIENCE: Record<TodayActionKind, readonly Role[]> = {
   // The two roles that may read every report (`can(…, "readEveryIncidentReport")`):
   // the line names who started a draft, so nobody else is told of it.
   incident_report_unfiled: ["owner", "manager"],
-  gear_service_due: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  gear_service_due: STAFF_ROLES,
   // Whoever is at the bench or the counter: the same audience as the gear
   // register's rows, since the same people take the gear in and hand it back.
-  work_order_late: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
-  work_order_uncollected: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  work_order_late: STAFF_ROLES,
+  work_order_uncollected: STAFF_ROLES,
   staff_credential_due: ["owner", "manager"],
   units_unconfirmed: ["owner", "manager"],
   // The card is the owner's to fill in (Settings > Emergency reference).
   emergency_card_blank: ["owner", "manager"],
   // Whoever is at the counter when the diver comes back hands it over, which
   // is why Lost and found is ungated (`staff-destinations.ts`).
-  lost_items_waiting: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  lost_items_waiting: STAFF_ROLES,
   // The same audience the other gear rows have, and for the same reason: the
   // person who handed the diver a different BCD is whoever was at the counter.
-  rental_fit_confirm: [
-    "owner",
-    "manager",
-    "instructor",
-    "assistant_instructor",
-    "divemaster",
-    "captain",
-    "crew",
-  ],
+  rental_fit_confirm: STAFF_ROLES,
 };
 
 /**
