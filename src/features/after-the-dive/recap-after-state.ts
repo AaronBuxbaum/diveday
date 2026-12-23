@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { AppDb } from "@/db/client";
 import { listDivePackages } from "@/db/money/dive-packages";
-import { tipPresetsMajor } from "@/db/money/tips";
+import { type TipPresets, tipPresetsMajor } from "@/db/money/tips";
 import { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
 import { recapComputerDives } from "@/features/after-the-dive/computer-dives";
 import type { DiveRecordComparison } from "@/features/after-the-dive/dive-record";
@@ -110,7 +110,7 @@ export type AfterStateProps = {
   canTip: boolean;
   tip: RecapPageData["tip"];
   /** Tip presets in major units, scaled by the same table as the tip bounds. */
-  tipPresets: number[];
+  tipPresets: TipPresets;
   canReview: boolean;
   ownReview: {
     rating: number;

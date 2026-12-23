@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { type Environment, liveEnvironment } from "@/lib/platform/env";
+import { mustExist } from "@/lib/platform/must-exist";
 
 /** Field-set versions live with the records; this envelope identifies only the signing key. */
 const KEY_ID = /^[A-Za-z0-9_-]{1,48}$/;
@@ -45,6 +46,10 @@ function unconfiguredSecret(env: Environment): string {
   );
 }
 
+function secretNamed(ring: KeyRing, id: string): string | undefined {
+  return Object.hasOwn(ring.keys, id) ? ring.keys[id] : undefined;
+}
+
 function digest(value: string, secret: string): string {
   return createHmac("sha256", secret).update(value).digest("hex");
 }
@@ -56,7 +61,8 @@ function envelopePayload(id: string, value: string): string {
 /** New seals use the active key; existing installations do not rotate merely by deploying code. */
 export function signEvidence(value: string, env: Environment = liveEnvironment()): string {
   const ring = keyRing(env);
-  return `hmac-sha256:${ring.active}:${digest(envelopePayload(ring.active, value), ring.keys[ring.active])}`;
+  const secret = mustExist(secretNamed(ring, ring.active), "the active evidence key");
+  return `hmac-sha256:${ring.active}:${digest(envelopePayload(ring.active, value), secret)}`;
 }
 
 /** Select one named key, never re-seal a record or try every key until one matches. */
@@ -68,17 +74,20 @@ export function verifyEvidence(
   try {
     const ring = keyRing(env);
     const parts = seal.split(":");
+    const [scheme, id, sealedDigest] = parts;
     if (
       parts.length !== 3 ||
-      parts[0] !== "hmac-sha256" ||
-      !KEY_ID.test(parts[1]) ||
-      !HEX_DIGEST.test(parts[2])
+      scheme !== "hmac-sha256" ||
+      id === undefined ||
+      sealedDigest === undefined ||
+      !KEY_ID.test(id) ||
+      !HEX_DIGEST.test(sealedDigest)
     )
       return false;
-    const id = parts[1];
-    if (!Object.hasOwn(ring.keys, id)) return false;
-    const expected = digest(envelopePayload(id, value), ring.keys[id]);
-    return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(parts[2], "hex"));
+    const secret = secretNamed(ring, id);
+    if (secret === undefined) return false;
+    const expected = digest(envelopePayload(id, value), secret);
+    return timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(sealedDigest, "hex"));
   } catch {
     return false;
   }

@@ -45,7 +45,7 @@ import {
   foldDepartureNote,
 } from "@/lib/trips/departure-notes";
 import { onShopTrip, type ShopTrip } from "./trip-of-shop";
-import { notRehearsal } from "./trips";
+import { notRehearsal } from "./trips-live";
 import { seatHeld } from "./trips-queries";
 
 /**

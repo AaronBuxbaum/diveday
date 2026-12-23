@@ -39,11 +39,17 @@ export function readPendingHandle(
       ? [part.slice(separator + 1).trim()]
       : [];
   });
-  return values.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(values[0]) ? values[0] : null;
+  const [handle] = values;
+  return handle !== undefined && values.length === 1 && /^[A-Za-z0-9_-]{43}$/.test(handle)
+    ? handle
+    : null;
 }
 
 /** The test fleet prints a canonical example hostname but serves a configured loopback port. */
-export function signInOrigins(configuredOrigin: string, env: Environment): readonly string[] {
+export function signInOrigins(
+  configuredOrigin: string,
+  env: Environment,
+): readonly [string, ...string[]] {
   const port = Number(env.PORT);
   if (runtimeMode(env).e2eHarness && Number.isInteger(port) && port > 0 && port <= 65535)
     return [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
@@ -52,7 +58,7 @@ export function signInOrigins(configuredOrigin: string, env: Environment): reado
   // domain serves both) and must be able to sign in, or open the demo, from
   // it. Only for a public https name; the first entry stays the configured one
   // because the pending-sign-in cookie is minted from it.
-  const canonical = [origin.origin];
+  const canonical: [string, ...string[]] = [origin.origin];
   if (origin.protocol === "https:" && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(origin.hostname)) {
     const www = origin.hostname.startsWith("www.")
       ? origin.hostname.slice(4)

@@ -2,7 +2,7 @@
 
 export { draftRecapLine } from "./recap-assist.store";
 export { recapPageStateCached } from "./recap-cached.store";
-
+export { dockWordForSeat, readDockEvidence } from "./recap-dock.store";
 export {
   addCrewRecapPhoto,
   addRecapPhoto,
@@ -26,7 +26,6 @@ export {
   submitRecapPulse,
 } from "./recap-pulses.store";
 export { recapAutoSendAt } from "./recap-schedule";
-
 export {
   hasSentTripRecap,
   pauseTripRecapAutoSend,
@@ -38,10 +37,4 @@ export {
 export type { RecapPageData, RecapPhotoView, RecapSite } from "./recap-types";
 export { MAX_RECAP_PHOTOS_PER_BOOKING } from "./recap-types";
 export type { RecapPageState } from "./store";
-export {
-  dockWordForSeat,
-  getRecapPageData,
-  getRecapPageState,
-  isRecapOpen,
-  readDockEvidence,
-} from "./store";
+export { getRecapPageData, getRecapPageState, isRecapOpen } from "./store";

@@ -368,8 +368,8 @@ export function DeckRollCall({
   const totalPeople = physicalPeople(view.manifest.divers, view.crewWithKeys);
   // Every role needs its own evidence: a missing role keeps the person unresolved.
   const outstandingPeople = physicalPeople(
-    view.manifest.divers.filter((_diver, index) => guestPeople[index].outstanding),
-    view.crewWithKeys.filter((_member, index) => crewPeople[index].outstanding),
+    view.manifest.divers.filter((_diver, index) => guestPeople[index]?.outstanding !== false),
+    view.crewWithKeys.filter((_member, index) => crewPeople[index]?.outstanding !== false),
   );
   return (
     <DeckFlow

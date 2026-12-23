@@ -50,7 +50,7 @@ const INBOUND_REPLY_PREFIX = "reply+";
 export function normalizeEmailAddress(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const angled = [...raw.matchAll(/<([^<>]*)>/g)].at(-1);
-  const candidate = (angled ? angled[1] : raw).trim().toLowerCase();
+  const candidate = (angled?.[1] ?? raw).trim().toLowerCase();
   // An addr-spec, not merely "has an @": anything else is refused, never normalised.
   if (!/^[^\s@<>",;]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(candidate)) return null;
   return candidate;
@@ -148,7 +148,7 @@ export function truncateInboundBody(body: string): string {
 export function sesMessageIdFromHeader(header: string | null | undefined): string | null {
   if (!header) return null;
   const match = header.match(/<([^<>@\s]+)@[^<>@\s]*amazonses\.com>/i);
-  return match ? match[1] : null;
+  return match?.[1] ?? null;
 }
 
 /** The fragment one inbound message answers to on the diver's record; shared by the link and the target. */

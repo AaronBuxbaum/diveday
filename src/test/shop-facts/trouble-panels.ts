@@ -167,7 +167,7 @@ export async function oweStripeTwoErasures(
   actorId: string,
   now: Date,
 ): Promise<void> {
-  const externalIds = ["cus_e2e_owed", "in_e2e_owed"];
+  const externalIds = ["cus_e2e_owed", "in_e2e_owed"] as const;
   // The reset preserves permanent staff and their real obligations. Give this
   // trouble state its own erased fixture person so it cannot leak to the next capture.
   const hash = createHash("sha256").update(`owed-erasures:${shopId}`).digest("hex");

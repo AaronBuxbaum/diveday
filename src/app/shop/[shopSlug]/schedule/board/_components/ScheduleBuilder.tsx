@@ -7,7 +7,7 @@ import { focusOnMount } from "@/components/focus-on-mount";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { ForgivingInput } from "@/components/ui/ForgivingInput";
-import { ChoiceRow, DateField, Field, FieldGrid } from "@/components/ui/form";
+import { ChoiceRow, controlClass, DateField, Field, FieldGrid } from "@/components/ui/form";
 import { groupLabelClass } from "@/components/ui/group-label";
 import type { MovePreflight, MovePreflightSection } from "@/features/bookings/move-preflight";
 import type { StaffTranslator } from "@/i18n/staff-messages";
@@ -320,6 +320,7 @@ function MovePanel({
       </Field>
       <Field label={t("schedule.builder.newDepartureTime", { timeZone: timeZoneLabel })}>
         <ForgivingInput
+          className={controlClass}
           kind="time"
           name="startTime"
           required
@@ -376,6 +377,7 @@ function CopyPanel({
       </Field>
       <Field label={t("schedule.builder.departureTime")}>
         <ForgivingInput
+          className={controlClass}
           kind="time"
           name="startTime"
           required

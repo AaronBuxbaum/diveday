@@ -44,8 +44,8 @@ export function waterSentence(
   }
   const backAboard = t("trips.clock.water.backAboard", { aboard: latest.aboard, out: latest.out });
   if (notBack.length > 0) {
-    const dives = new Set(notBack.map((person) => person.afterDive));
-    const dive = dives.size === 1 ? [...dives][0] : null;
+    const [firstDive, ...otherDives] = new Set(notBack.map((person) => person.afterDive));
+    const dive = otherDives.length === 0 ? (firstDive ?? null) : null;
     return {
       headline:
         dive === null

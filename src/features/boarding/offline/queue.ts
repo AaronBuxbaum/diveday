@@ -1,10 +1,13 @@
 "use client";
 import {
+  heldOfflineRollCallIds,
+  offlineSnapshotTokenClaims,
+} from "@/lib/boarding/offline-manifest-events";
+import {
   canRecordOfflineArrival,
   canRecordOfflineChecklistCheck,
   canRecordOfflineCrewStatus,
   canRecordOfflineStatus,
-  heldOfflineRollCallIds,
   heldOfflineRollCallNotes,
   isOfflineManifestExpired,
   type OfflineArrivalEvent,
@@ -17,7 +20,6 @@ import {
   offlineManifestViewerPersonId,
   offlineNetworkWorkCount,
   offlineRollCallSubject,
-  offlineSnapshotTokenClaims,
   sendableOfflineRollCallEvents,
 } from "@/lib/boarding/offline-manifests";
 import { ROLL_CALL_PROTOCOL_HEADERS } from "@/lib/boarding/roll-call-protocol";

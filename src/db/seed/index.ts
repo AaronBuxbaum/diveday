@@ -16,6 +16,7 @@ import {
 import { crewPublicNameToStore } from "@/lib/crew-and-boats/crew-public-name";
 import { generateDemoShopIdentity, pinnedDemoShopIdentity } from "@/lib/demo/demo-identity";
 import { demoEmail } from "@/lib/messages/simulator-email";
+import { mustExist } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, DEFAULT_WAIVER_TITLE } from "@/lib/waivers/waivers";
 import { seedBackup } from "./backup";
@@ -41,6 +42,13 @@ import { seedStaffProfiles } from "./staff-profiles";
 
 /** The canonical demo's addresses — `dev-credentials.ts` holds the sign-ins. */
 const canonicalStaffEmail = (local: string) => `${local}@demo.invalid`;
+
+function pairedWithCast<P>(staff: readonly P[]) {
+  return staff.map((person, i) => ({
+    person,
+    def: mustExist(staffDefs[i], "a cast member for every staff row"),
+  }));
+}
 
 export async function seedIfEmpty(db: DbExecutor): Promise<void> {
   if ((await db.$count(shops)) > 0) return;
@@ -212,8 +220,8 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
     .returning();
 
   await db.insert(personRoles).values(
-    staff.flatMap((person, i) =>
-      staffDefs[i].roles.map((role) => ({
+    pairedWithCast(staff).flatMap(({ person, def }) =>
+      def.roles.map((role) => ({
         personId: person.id,
         role,
       })),
@@ -239,12 +247,12 @@ export async function seedDemo(db: DbExecutor, shape: SeedShape): Promise<void> 
   await seedStaffPortraits(
     db,
     shop.id,
-    staff.map((person, index) => ({ id: person.id, local: staffDefs[index].local })),
+    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
   );
   await seedStaffProfiles(
     db,
     shop.id,
-    staff.map((person, index) => ({ id: person.id, local: staffDefs[index].local })),
+    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
   );
   // Checklist items are settings (ADR 20260824-pre-departure-safety-check): seeded once, before the dawn boat records against them.
   await seedPreDepartureChecklist(db, shop.id);
@@ -428,16 +436,16 @@ export async function createDemoShop(
   await db
     .insert(personRoles)
     .values(
-      staff.flatMap((person, i) =>
-        staffDefs[i].roles.map((role) => ({ personId: person.id, role })),
+      pairedWithCast(staff).flatMap(({ person, def }) =>
+        def.roles.map((role) => ({ personId: person.id, role })),
       ),
     );
 
   // Placeholder hashes: every demo sign-in uses the isDemo bypass token, so these
   // accounts never need a password that matches.
-  const accountRows = staff.map(async (person, i) => ({
+  const accountRows = pairedWithCast(staff).map(async ({ person, def }) => ({
     personId: person.id,
-    email: identity.emailFor(staffDefs[i].local),
+    email: identity.emailFor(def.local),
     hashedPassword: await hash(crypto.randomUUID(), 4),
   }));
   // Same shape as `seedDemo`'s above, and the same acknowledgement.
@@ -448,12 +456,12 @@ export async function createDemoShop(
   await seedStaffPortraits(
     db,
     shop.id,
-    staff.map((person, index) => ({ id: person.id, local: staffDefs[index].local })),
+    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
   );
   await seedStaffProfiles(
     db,
     shop.id,
-    staff.map((person, index) => ({ id: person.id, local: staffDefs[index].local })),
+    pairedWithCast(staff).map(({ person, def }) => ({ id: person.id, local: def.local })),
   );
   // Before the schedule, whose dawn boat records against the checklist.
   await seedPreDepartureChecklist(db, shop.id);

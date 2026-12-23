@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import type { ShopBackupDestination } from "@/db/schema";
 import { shopBackupDestinations } from "@/db/schema";
+import { mustExist } from "@/lib/platform/must-exist";
 import {
   openSecret,
   resolveSecretKey,
@@ -142,7 +143,7 @@ export async function recordShopBackupDestination(
       set: { ...values, ...sealed, verifiedAt: null },
     })
     .returning();
-  return { status: "saved", destination };
+  return { status: "saved", destination: mustExist(destination, "the saved backup destination") };
 }
 
 /** Holding a credential a shop revoked serves nobody. Delivery history stays. */

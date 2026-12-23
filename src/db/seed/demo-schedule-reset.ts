@@ -315,8 +315,6 @@ function purgedRows(name: string, purge: DemoPurge): SQL {
 
 async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promise<void> {
   const castLocals = new Set<string>(staffDefs.map((s) => s.local));
-  const localPartOf = (email: string | null) => (email ?? "").split("@")[0];
-  const domainOf = (email: string | null) => (email ?? "").split("@")[1];
 
   // Which address convention this shop follows, answered only by someone who
   // holds a staff role — see the note above on why a matching name, or even a
@@ -327,7 +325,10 @@ async function restoreMissingStableStaff(db: DbExecutor, shopId: string): Promis
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shopId), inArray(personRoles.role, [...STAFF_ROLES])));
   const domain = onStaff
-    .map((person) => (castLocals.has(localPartOf(person.email)) ? domainOf(person.email) : ""))
+    .map((person) => {
+      const [local, host] = (person.email ?? "").split("@");
+      return local !== undefined && castLocals.has(local) ? host : undefined;
+    })
     .find(Boolean);
   // Not a demo shop that drifted — it is a shop with no recognisable cast at
   // all, and inventing an address for one would be a guess.

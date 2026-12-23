@@ -4,6 +4,7 @@ import type { DbExecutor } from "@/db/client";
 import { bookings, peopleWithRemoved, tripCreditEntries } from "@/db/schema";
 import type { ShopCurrency } from "@/lib/money/money";
 import { safeTripCreditBalance } from "@/lib/money/trip-credit";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { getBookingPayment } from "./payments";
 
@@ -43,7 +44,7 @@ export async function tripCreditBalance(
         eq(tripCreditEntries.currency, currency),
       ),
     );
-  return safeTripCreditBalance(row.total);
+  return safeTripCreditBalance(mustExist(row, "the trip credit total").total);
 }
 
 /** Current promotional coverage, backed by its exact debit and no restoration. */

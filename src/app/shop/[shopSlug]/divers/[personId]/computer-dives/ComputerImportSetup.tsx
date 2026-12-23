@@ -54,8 +54,8 @@ export function useImportSource(files: File[]) {
     setDepthUnit("");
     setHeaderError(false);
     setReading(false);
-    if (!mappingEnabled || !files.length) return;
     const file = files.find((entry) => /\.csv$/i.test(entry.name)) ?? files[0];
+    if (!mappingEnabled || !file) return;
     if (file.size > 2 * 1024 * 1024) {
       setHeaderError(true);
       return;

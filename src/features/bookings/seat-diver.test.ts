@@ -141,6 +141,24 @@ describe("seatDiver (the one consequence path behind every staff door)", () => {
     ).toEqual([]);
   });
 
+  it("tells the counter an offer is unavailable, without collapsing the reason", async () => {
+    const { db, shop, open, actorPersonId } = await context();
+    const diver = await bookableDiver(db, shop.id);
+
+    const result = await seatDiver(db, {
+      participantType: "diver",
+      shopId: shop.id,
+      tripId: open.id,
+      actorPersonId,
+      diver: { personId: diver.id },
+      entry: "roster",
+      refusals: "coarse",
+      dateRequestInterestId: "00000000-0000-4000-8000-000000000000",
+    });
+
+    expect(result).toEqual({ ok: false, reason: "date_request_offer_unavailable" });
+  });
+
   it("issues the waiver when a returning diver is seated by identity", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);

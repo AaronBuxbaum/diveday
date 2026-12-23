@@ -22,6 +22,7 @@ import {
   RECEIPT_METHODS,
   type ReceiptMethod,
 } from "@/lib/money/purchase-lines";
+import { mustExist } from "@/lib/platform/must-exist";
 import { isUuid } from "@/lib/platform/uuid";
 import { nowDate } from "@/lib/time/clock";
 
@@ -288,7 +289,7 @@ export async function recordLocalOrderReceipt(
         .onConflictDoNothing()
         .returning({ id: activityEvents.id });
       if (!event.length) return invalid;
-      const [paid] = await tx
+      const [updated] = await tx
         .update(orders)
         .set({
           status: "paid",
@@ -308,6 +309,7 @@ export async function recordLocalOrderReceipt(
         })
         .where(and(eq(orders.id, order.id), eq(orders.shopId, input.shopId)))
         .returning();
+      const paid = mustExist(updated, "the order just paid");
       await recordOrderCollection(tx, input.shopId, order.id);
       await enqueueOrderIntegrationEvent(tx, {
         shopId: input.shopId,
