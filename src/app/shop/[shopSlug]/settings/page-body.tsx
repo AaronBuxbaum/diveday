@@ -18,6 +18,7 @@ import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { type NoticeMessages, noticeFromParam } from "@/lib/platform/staff-notices";
 import { isAddressLookupConfigured } from "@/lib/shop-setup/address-lookup";
 import type { StaffPageBodyProps } from "../_components/declare-staff-page";
+import { BasicsGroup } from "./_components/groups/BasicsGroup";
 import { BookingsGroup } from "./_components/groups/BookingsGroup";
 import { DataGroup } from "./_components/groups/DataGroup";
 import { FeaturesGroup } from "./_components/groups/FeaturesGroup";
@@ -211,26 +212,25 @@ export async function SettingsPageBody({
       ) : null}
 
       <SettingsSelection initialSection={activeSection}>
-        <ShopGroup
+        <BasicsGroup
           view={view}
           canPayments={canPayments}
+          canManageTeam={canManageTeam}
+          canManageWaivers={canManageWaivers}
           hasPricedRecords={hasPricedRecords}
           currencyMismatch={currencyMismatch}
-          addressLookupEnabled={isAddressLookupConfigured()}
           boatsWithoutRadioIdentity={boatsWithoutRadioIdentity}
-        />
-
-        <TeamGroup view={view} canManageTeam={canManageTeam} />
-
-        <BookingsGroup view={view} canManageWaivers={canManageWaivers} canPayments={canPayments} />
-
-        <MoneyGroup
-          view={view}
-          canPayments={canPayments}
-          canViewBilling={canViewBilling}
           account={account}
           connectConfigured={connectConfigured}
         />
+
+        <ShopGroup view={view} addressLookupEnabled={isAddressLookupConfigured()} />
+
+        <TeamGroup view={view} canManageTeam={canManageTeam} />
+
+        <BookingsGroup view={view} canPayments={canPayments} />
+
+        <MoneyGroup view={view} canPayments={canPayments} canViewBilling={canViewBilling} />
 
         <MessagesGroup
           view={view}

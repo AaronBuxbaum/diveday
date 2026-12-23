@@ -100,6 +100,7 @@ async function SettingsRailPanel({ params }: { params: Promise<{ shopSlug: strin
       badges={badges}
       shopBasePath={`/shop/${shop.slug}`}
       ariaLabel={t("settings.main.rail.ariaLabel")}
+      restLabel={t("settings.main.everythingElse")}
     />
   );
 }

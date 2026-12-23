@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import { SECTION_IDS, SETTINGS_GROUPS, type SectionId } from "../settings-groups";
+import { BASICS_GROUP_ID, SECTION_IDS, SETTINGS_GROUPS, type SectionId } from "../settings-groups";
 
 const fragments: readonly string[] = SECTION_IDS;
 const groupIds: string[] = SETTINGS_GROUPS.map((group) => group.id);
@@ -71,7 +71,7 @@ export function SettingsSelection({
         ? fragment
         : groupIds.includes(fragment)
           ? `group:${fragment}`
-          : (initialSection ?? "timezone");
+          : (initialSection ?? `group:${BASICS_GROUP_ID}`);
       const pressedControl = document.querySelector<HTMLElement>("[data-settings-group] :active");
 
       if (!pressedControl) {

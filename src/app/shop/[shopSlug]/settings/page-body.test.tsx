@@ -648,7 +648,11 @@ describe("the rail and the pane say the same thing", () => {
     const mapped = new Set(
       SETTINGS_RAIL_ROWS.flatMap((row) => (row.target.kind === "route" ? [row.target.path] : [])),
     );
-    for (const href of doors) {
+    const groups = SETTINGS_GROUPS.map((group) => `#${group.id}`);
+    expect(doors.filter((href) => href.startsWith("#"))).toEqual(
+      groups.slice(1).filter((href) => href !== "#features"),
+    );
+    for (const href of doors.filter((href) => !href.startsWith("#"))) {
       expect(mapped, `${href} is a door with no row on the map`).toContain(href);
     }
     expect(doors.length).toBeGreaterThan(0);
@@ -666,7 +670,7 @@ describe("the rail and the pane say the same thing", () => {
   it("groups the pane into inset groups rather than a stack of cards", async () => {
     // Decision 2's second anatomy, consumed from 6a rather than re-spelled.
     expect(findElements(await renderSettings("owner"), InsetGroup)).toHaveLength(
-      SETTINGS_GROUPS.length + 1,
+      SETTINGS_GROUPS.length + 2,
     );
   });
 

@@ -154,6 +154,10 @@ grouped list stays — it is already the right anatomy — but **standing captio
 its label and its current value; explanation appears where the row opens. (The copy-restraint
 question, asked of every settings caption at once.)
 
+**2026-12-23 amendment, approved in #5077:** the hub opens on **Basics** (contact, profile, time
+zone, units, team, waivers, payments, trip defaults, boats). The rail folds every other group under
+"Everything else", open when the reader is in one, and the pane carries a door to each.
+
 **2026-12-07 amendment, approved in #5175:** a section's `#fragment` is its id
 (`/settings#reviewLink`). The slice shipped pinning the kebab-case anchors the hub carried before
 the rail (`#review-link`, `#cert-check` and six more) so old bookmarks kept opening their row;

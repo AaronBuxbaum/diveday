@@ -15,15 +15,7 @@ import { BOOKINGS_GROUP, SectionNotice, SettingsGroup, type SettingsView } from 
 import { rentalRows } from "./rental-rows";
 
 /** The Bookings group: how a booking is taken and prepared. */
-export function BookingsGroup({
-  view,
-  canManageWaivers,
-  canPayments,
-}: {
-  view: SettingsView;
-  canManageWaivers: boolean;
-  canPayments: boolean;
-}) {
+export function BookingsGroup({ view, canPayments }: { view: SettingsView; canPayments: boolean }) {
   const { shop, shopSlug, t, locale, banner, activeSection, notSet } = view;
   const packingValue =
     shop.packingList.length > 0
@@ -32,17 +24,6 @@ export function BookingsGroup({
   return (
     <SettingsGroup group={BOOKINGS_GROUP} label={t(BOOKINGS_GROUP.labelKey)}>
       <InsetGroup>
-        <SettingsDoorRow
-          href={`/shop/${shopSlug}/settings/trip-defaults`}
-          heading={t("settings.tripDefaults.heading")}
-        />
-        {canManageWaivers ? (
-          <SettingsDoorRow
-            href={`/shop/${shopSlug}/settings/waivers`}
-            heading={t("settings.main.waivers.heading")}
-          />
-        ) : null}
-
         {/* The counter's own door: a QR a shop prints and
             puts on the desk, so a walk-in who has booked nothing can put
             themselves on file before they reach the front of the queue.

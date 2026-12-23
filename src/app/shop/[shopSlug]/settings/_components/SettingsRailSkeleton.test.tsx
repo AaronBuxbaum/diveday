@@ -22,6 +22,7 @@ function renderRail() {
       labels={Object.fromEntries(SETTINGS_RAIL_ROWS.map((row) => [row.id, row.id]))}
       shopBasePath="/shop/blue-mantis"
       ariaLabel="Settings sections"
+      restLabel="Everything else"
     />,
   );
   return screen.getByRole("navigation", { name: "Settings sections" });
@@ -77,9 +78,10 @@ describe("the settings rail's loading skeleton", () => {
     const words = label?.querySelector(":scope > span");
     const row = nav.querySelector("a");
 
-    // One group per group the rail draws, each with as many rows.
-    expect(groups).toHaveLength(SETTINGS_GROUPS.length);
-    groups.forEach((group, index) => {
+    // Basics with as many rows as the rail draws, then the one closed "Everything else" row.
+    expect(groups).toHaveLength(2);
+    expect(groups[1]).toHaveClass("min-h-11", "px-3", "py-2");
+    groups.slice(0, 1).forEach((group, index) => {
       const [labelBox, ...rows] = [...group.children];
       // The label: 8px above the rows, a 24px box of a 16px line in `py-1`.
       expect(label).toHaveClass("mb-2");

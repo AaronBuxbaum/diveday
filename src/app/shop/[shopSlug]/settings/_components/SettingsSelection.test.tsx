@@ -25,7 +25,7 @@ function pressSettingsControl() {
 function renderSelection(initialSection: "units" | null = null) {
   return render(
     <SettingsSelection initialSection={initialSection}>
-      <div data-settings-group="shop">
+      <div data-settings-group="basics">
         <div data-settings-section="timezone">
           <details>
             <summary>Timezone</summary>
@@ -57,13 +57,14 @@ function renderSelection(initialSection: "units" | null = null) {
 }
 
 describe("the selected settings pane", () => {
-  it("opens the default setting and supplies rules that retain urgent notices", () => {
+  it("opens on Basics, every row closed, and keeps urgent notices in sight", () => {
     const { container } = renderSelection();
-    expect(container.firstElementChild).toHaveAttribute("data-settings-selection", "timezone");
-    expect(screen.getByText("Timezone form").closest("details")).toHaveAttribute("open");
+    expect(container.firstElementChild).toHaveAttribute("data-settings-selection", "group:basics");
+    expect(screen.getByText("Timezone form").closest("details")).not.toHaveAttribute("open");
     expect(screen.getByText("Timezone")).toBeVisible();
-    expect(screen.getByText("Units")).not.toBeVisible();
-    expect(screen.getByText("Team door")).not.toBeVisible();
+    expect(screen.getByText("Units")).toBeVisible();
+    expect(screen.getByText("Team door")).toBeVisible();
+    expect(screen.getByText("Payments")).not.toBeVisible();
     expect(screen.getByText("Pending data job")).toBeVisible();
   });
 
