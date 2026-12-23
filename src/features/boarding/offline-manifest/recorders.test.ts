@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { appendOfflineRollCall, OfflineManifestError } from "@/features/boarding/offline";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
-import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { offlineRecorders } from "./recorders";
 import { savedCopy } from "./section-fixtures.test-support";
 
@@ -65,7 +64,7 @@ describe("offlineRecorders' roll-call tap", () => {
   });
 
   it("carries the row's sentence on a not-aboard after a dive, and clears the draft once it went", async () => {
-    append.mockResolvedValue(savedCopy() as OfflineManifestEnvelope);
+    append.mockResolvedValue(savedCopy());
     const { taps, spies } = recorders();
     await taps.record({ bookingId: "b-priya" }, { status: "not_boarded" });
     expect(append).toHaveBeenCalledWith(
@@ -102,7 +101,7 @@ describe("offlineRecorders on a link that answers nothing", () => {
   beforeEach(() => vi.stubGlobal("navigator", { onLine: true }));
 
   it("frees the row once the tap is on the phone, without waiting for the sync", async () => {
-    append.mockResolvedValue(savedCopy() as OfflineManifestEnvelope);
+    append.mockResolvedValue(savedCopy());
     const { taps, spies } = recorders();
     spies.reconcile.mockImplementation(() => new Promise<void>(() => {}));
 
@@ -116,7 +115,7 @@ describe("offlineRecorders on a link that answers nothing", () => {
   });
 
   it("clears only its own row, never the one tapped after it", async () => {
-    append.mockResolvedValue(savedCopy() as OfflineManifestEnvelope);
+    append.mockResolvedValue(savedCopy());
     const { taps, spies } = recorders();
 
     await taps.record({ bookingId: "b-priya" }, { status: "boarded" });

@@ -2,6 +2,7 @@
 // `syncOfflineManifest`'s deadline, beside store.test.ts
 // (which is at its file-length ceiling). Same harness: real fake-indexeddb,
 // the request answered (or not) by msw.
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import {
   MANIFEST_TRIP_FACTS,
   SOLD_AS_DIVER,
@@ -10,12 +11,7 @@ import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  OfflineArrivalEvent,
-  OfflineChecklistEvent,
-  OfflineManifestPayload,
-  OfflineRollCallEvent,
-} from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { withRefreshedSyncFrame } from "@/test/offline-sync-frame";
 import {
   appendOfflineArrival,
@@ -114,11 +110,7 @@ it("keeps a mixed batch intact during a maintenance pause and resends the same I
   let paused = true;
   server.use(
     http.post("/api/offline-manifests/sync", async ({ request }) => {
-      const body = (await request.json()) as {
-        events: OfflineRollCallEvent[];
-        checklistEvents: OfflineChecklistEvent[];
-        arrivalEvents: OfflineArrivalEvent[];
-      };
+      const body = offlineSyncRequest(await request.json());
       const ids = [...body.events, ...body.checklistEvents, ...body.arrivalEvents].map(
         (event) => event.clientEventId,
       );
@@ -283,9 +275,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as {
-          events: OfflineRollCallEvent[];
-        };
+        const body = offlineSyncRequest(await request.json());
         sentIds.push(body.events.map((event) => event.clientEventId));
         if (!answer) return new Promise<never>(() => {});
         return HttpResponse.json(
@@ -338,9 +328,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as {
-          events: OfflineRollCallEvent[];
-        };
+        const body = offlineSyncRequest(await request.json());
         if (!answer) return new Promise<never>(() => {});
         return HttpResponse.json(
           withRefreshedSyncFrame(
@@ -382,9 +370,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
         pass += 1;
-        const body = (await request.json()) as {
-          events: OfflineRollCallEvent[];
-        };
+        const body = offlineSyncRequest(await request.json());
         const status = pass === 1 ? "rejected" : "applied";
         if (pass === 1) await new Promise((resolve) => setTimeout(resolve, 10_001));
         return HttpResponse.json(
@@ -433,9 +419,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as {
-          events: OfflineRollCallEvent[];
-        };
+        const body = offlineSyncRequest(await request.json());
         sentIds.push(body.events.map((event) => event.clientEventId));
         if (!answer) return new Promise<never>(() => {});
         return HttpResponse.json(
@@ -511,10 +495,7 @@ describe("syncOfflineManifest on a network that never answers", () => {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
         posts += 1;
-        const body = (await request.json()) as {
-          checklistEvents: OfflineChecklistEvent[];
-          arrivalEvents: OfflineArrivalEvent[];
-        };
+        const body = offlineSyncRequest(await request.json());
         const ids = [...body.checklistEvents, ...body.arrivalEvents].map(
           (event) => event.clientEventId,
         );
@@ -584,11 +565,7 @@ it("keeps every queued event and retries the same ids after a recovery refusal",
   let refuse = true;
   server.use(
     http.post("/api/offline-manifests/sync", async ({ request }) => {
-      const body = (await request.json()) as {
-        events: OfflineRollCallEvent[];
-        checklistEvents: OfflineChecklistEvent[];
-        arrivalEvents: OfflineArrivalEvent[];
-      };
+      const body = offlineSyncRequest(await request.json());
       const ids = [...body.events, ...body.checklistEvents, ...body.arrivalEvents].map(
         (event) => event.clientEventId,
       );
@@ -660,9 +637,7 @@ describe("syncOfflineManifest and the revision DiveDay answered at", () => {
   async function syncAnswering(status: "applied" | "duplicate" | "rejected", revision?: unknown) {
     server.use(
       http.post("/api/offline-manifests/sync", async ({ request }) => {
-        const body = (await request.json()) as {
-          events: OfflineRollCallEvent[];
-        };
+        const body = offlineSyncRequest(await request.json());
         return HttpResponse.json(
           withRefreshedSyncFrame(
             payload,

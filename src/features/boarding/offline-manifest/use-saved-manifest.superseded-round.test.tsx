@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -9,20 +10,24 @@ import {
   readDiscardedOfflineRecords,
   syncOfflineManifest,
 } from "@/features/boarding/offline";
-import type { OfflineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
 import { anOfflineRollCallEvent } from "@/test/offline-manifest";
+import type { useCrossShopPurge } from "./use-cross-shop-purge";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures.test-support";
 
 beforeEach(() => navigateTo("/offline-manifest"));
-const tenant = vi.hoisted(() => ({
-  slug: "blue-mantis" as string | null,
-  setVerified: (_slug: string | null) => {},
-}));
-const purgeState = vi.hoisted(() => ({
-  latest: null as null | { tenantChangeRevision: number; onTenantVerified: (slug: string) => void },
+const tenant = vi.hoisted(
+  (): { slug: string | null; setVerified: (slug: string | null) => void } => ({
+    slug: "blue-mantis",
+    setVerified: () => {},
+  }),
+);
+type PurgeOptions = Parameters<typeof useCrossShopPurge>[0];
+const purgeState = vi.hoisted((): { latest: PurgeOptions | null } => ({
+  latest: null,
 }));
 
 vi.mock("@/features/boarding/offline", async (importOriginal) => {
@@ -38,8 +43,8 @@ vi.mock("@/features/boarding/offline", async (importOriginal) => {
 });
 // The purge round has its own tests (`use-cross-shop-purge.test.tsx`).
 vi.mock("./use-cross-shop-purge", () => ({
-  useCrossShopPurge: (options: typeof purgeState.latest) => {
-    if (options) purgeState.latest = options;
+  useCrossShopPurge: (options: PurgeOptions) => {
+    purgeState.latest = options;
   },
 }));
 vi.mock("./use-offline-tenant", () => {
@@ -76,10 +81,7 @@ const load = vi.mocked(loadOfflineManifest);
 const readDiscarded = vi.mocked(readDiscardedOfflineRecords);
 const sync = vi.mocked(syncOfflineManifest);
 
-/** The key, and its values when it has any: enough to tell every status line apart. */
-const t = ((key: string, values?: Record<string, unknown>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key) as unknown as OfflineManifestTranslator;
-const line = (key: string) => `shared.offlineManifest.reconcile.${key}`;
+const t = offlineManifestTranslator("en-US");
 
 /** A saved copy with `pending` and `rejected` roll-call events waiting on the server. */
 function withEvents(
@@ -150,12 +152,18 @@ describe("useSavedManifest when a newer round takes a sync's write", () => {
       throw superseded();
     });
     const result = await openTrip(1);
-    await waitFor(() => expect(result.current.message).toBe(line("reachError")));
+    await waitFor(() =>
+      expect(result.current.message).toBe(t("shared.offlineManifest.reconcile.reachError")),
+    );
     expect(result.current.envelope).not.toBeNull();
   });
 
   it.each([
-    ["counts what is waiting", 1, `${line("pendingWaiting")} {"count":1}`],
+    [
+      "counts what is waiting",
+      1,
+      t("shared.offlineManifest.reconcile.pendingWaiting", { count: 1 }),
+    ],
     ["claims nothing with an empty queue", 0, ""],
   ])("%s after a second loss, and checks no further", async (_, pending, message) => {
     sync.mockRejectedValue(superseded());

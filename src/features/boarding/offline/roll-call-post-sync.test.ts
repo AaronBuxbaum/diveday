@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { offlineSyncRequest } from "@/test/offline-sync-request";
 import "fake-indexeddb/auto";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
@@ -215,11 +216,7 @@ it("refreshes a quiet shell to the other device's explicit resolution without pu
   row.rollCall = { state: "boarded", occurredAt: copy.savedAt, recordedByName: "Crew resolution" };
   server.use(
     http.post("*/api/offline-manifests/sync", async ({ request }) => {
-      const body = (await request.json()) as {
-        events: unknown[];
-        refreshTripId: string;
-        includeCausalSnapshots: boolean;
-      };
+      const body = offlineSyncRequest(await request.json());
       expect(body.events).toEqual([]);
       expect(body.refreshTripId).toBe("trip-1");
       expect(body.includeCausalSnapshots).toBe(true);

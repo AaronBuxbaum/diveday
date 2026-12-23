@@ -17,13 +17,13 @@ function event(overrides: Partial<OfflineRollCallEvent> = {}): OfflineRollCallEv
     occurredAt: "2026-08-01T14:00:00.000Z",
     syncStatus: "pending",
     ...overrides,
-  } as OfflineRollCallEvent;
+  };
 }
 
 const witnessed = () => event({ rollCallWitness: "witness-1", meetingDay: 0 });
 
 function json(body: unknown, ok = true) {
-  return { ok, json: async () => body } as Response;
+  return new Response(JSON.stringify(body), { status: ok ? 200 : 500 });
 }
 
 function answer(...responses: Response[]) {

@@ -6,6 +6,7 @@ import {
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import type { RollCallCausalContext } from "@/lib/boarding/roll-call-causality";
+import { instance } from "@/test/narrow";
 import { hasRollCallConflict, RollCallConflicts } from "./CausalConflicts";
 import type { OfflineTripControls } from "./controls";
 import { DeckRollCall } from "./DeckRollCall";
@@ -54,14 +55,17 @@ function conflictedView(checkpoint: "departure" | "after_dive_1" = "departure") 
 
 function panel() {
   return within(
-    screen.getByText("Resolve conflicting marks for Priya Shah").closest("details") as HTMLElement,
+    instance(
+      screen.getByText("Resolve conflicting marks for Priya Shah").closest("details"),
+      HTMLElement,
+    ),
   );
 }
 
+type SavedManifest = ReturnType<typeof savedCopy>["snapshot"]["manifests"][0];
+
 describe("hasRollCallConflict", () => {
-  function viewWith(
-    edit: (manifest: ReturnType<typeof savedCopy>["snapshot"]["manifests"][0]) => void,
-  ) {
+  function viewWith(edit: (manifest: SavedManifest) => void) {
     const envelope = savedCopy();
     const manifest = envelope.snapshot.manifests[0];
     manifest.crew.push({ ...manifest.crew[0], id: "crew-lee", fullName: "Lee Captain" });
@@ -71,11 +75,23 @@ describe("hasRollCallConflict", () => {
     return view;
   }
 
-  it.each([
+  it.each<[string, boolean, (manifest: SavedManifest) => void]>([
     ["nobody's marks disagree", false, () => {}],
-    ["one diver's do", true, (m) => (m.divers[0].rollCallContext = conflict)],
-    ["one crew member's do", true, (m) => (m.crew[1].rollCallContext = conflict)],
-  ] as [string, boolean, Parameters<typeof viewWith>[0]][])("when %s: %s", (_, found, edit) => {
+    [
+      "one diver's do",
+      true,
+      (m) => {
+        m.divers[0].rollCallContext = conflict;
+      },
+    ],
+    [
+      "one crew member's do",
+      true,
+      (m) => {
+        m.crew[1].rollCallContext = conflict;
+      },
+    ],
+  ])("when %s: %s", (_, found, edit) => {
     expect(hasRollCallConflict(viewWith(edit))).toBe(found);
   });
 });

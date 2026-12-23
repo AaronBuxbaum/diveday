@@ -23,6 +23,7 @@ import {
 } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { OfflineManifestManager, type OfflineManifestManagerCopy } from "./OfflineManifestManager";
 import "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 
 const copy: OfflineManifestManagerCopy = {
   checkingDevice: "Checking this device…",
@@ -541,10 +542,10 @@ describe("OfflineManifestManager", () => {
     const heading = await screen.findByRole("heading", { name: "On this phone" });
     const disclosure = heading.closest("details");
     expect(disclosure).not.toBeNull();
-    expect((disclosure as HTMLDetailsElement).open).toBe(false);
+    expect(instance(disclosure, HTMLDetailsElement).open).toBe(false);
     expect(screen.getByText("No signal · device copy")).toBeVisible();
 
-    const group = within(disclosure as HTMLElement);
+    const group = within(instance(disclosure, HTMLElement));
     expect(group.getByRole("button", { name: "Refresh now" }).className).toContain("min-h-14");
     expect(group.getByRole("link", { name: "Open offline roll call" }).className).toContain(
       "min-h-14",

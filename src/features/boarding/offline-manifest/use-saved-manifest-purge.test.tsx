@@ -19,8 +19,8 @@ import { OfflineManifestList } from "./ManifestList";
 import { useSavedManifest } from "./use-saved-manifest";
 import { envelope, setOnline } from "./view-fixtures.test-support";
 
-const identity = vi.hoisted(() => ({
-  resolver: null as ((slug: string | null) => void) | null,
+const identity = vi.hoisted((): { resolver: ((shopSlug: string | null) => void) | null } => ({
+  resolver: null,
 }));
 
 vi.mock("@/features/boarding/offline", () => ({

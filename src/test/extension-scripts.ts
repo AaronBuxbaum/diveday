@@ -3,7 +3,7 @@ import { record } from "@/test/narrow";
 
 export async function loadExtensionScripts(...files: string[]): Promise<Record<string, unknown>> {
   for (const file of files) {
-    await import(/* @vite-ignore */ new URL(`../../extension/${file}`, import.meta.url).href);
+    await import(new URL(`../../extension/${file}`, import.meta.url).href);
   }
   return record(Reflect.get(globalThis, "DiveDayCertCheck"));
 }

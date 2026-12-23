@@ -14,6 +14,7 @@ import type {
   OfflineManifestPayload,
 } from "@/lib/boarding/offline-manifests";
 import { navigateTo } from "@/test/client-navigation";
+import { instance } from "@/test/narrow";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestView } from "./OfflineManifestView";
 import {
@@ -88,6 +89,9 @@ async function openPersonDetails(name = "Priya Shah") {
   fireEvent.click(screen.getByRole("button", { name: t("manifest.deck.exception") }));
 }
 
+const priyaElement = () =>
+  instance(document.getElementById("offline-roll-call-diver-priya"), HTMLElement);
+
 function openDeckDetails() {
   const summary = screen.getByText(t("manifest.deck.details"), { selector: "summary" });
   if (!summary.closest("details")?.open) fireEvent.click(summary);
@@ -104,7 +108,7 @@ function deliveryRegion() {
 function openException() {
   const panel = document.querySelector<HTMLDetailsElement>("details[data-roll-call-exception]");
   if (!panel) throw new Error("selected person's exception panel missing");
-  if (!panel.open) fireEvent.click(panel.querySelector("summary") as HTMLElement);
+  if (!panel.open) fireEvent.click(instance(panel.querySelector("summary"), HTMLElement));
 }
 
 // Roll-call invariants, exercised at the UI
@@ -179,7 +183,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
 
-      const row = document.getElementById("offline-roll-call-diver-priya") as HTMLElement;
+      const row = priyaElement();
       expect(row.querySelector("[data-mark-state]")?.getAttribute("data-mark-state")).toBe(drawn);
       // Aboard over a block is never the calm green: it
       // takes the awaiting slate, and the block is the status line's danger
@@ -327,8 +331,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     // settles into a green-checked "Not boarded ✓" beside a diver in the water.
     expect(screen.queryByRole("button", { name: "Mark not boarded" })).not.toBeInTheDocument();
     const priyaRow = () => {
-      const row = document.getElementById("offline-roll-call-diver-priya");
-      if (!row) throw new Error("Priya's row missing");
+      const row = priyaElement();
       return within(row);
     };
     openException();
@@ -442,8 +445,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
 
-      const row = document.getElementById("offline-roll-call-diver-priya");
-      if (!row) throw new Error("Priya's row missing");
+      const row = priyaElement();
       const line = row.querySelector("h3")?.parentElement?.nextElementSibling;
       expect(line, checkpoint).toHaveClass("text-danger");
       expect(line?.textContent, checkpoint).toContain("Blocked");
@@ -489,8 +491,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
       render(<OfflineManifestView />);
       await openPersonDetails();
 
-      const row = document.getElementById("offline-roll-call-diver-priya");
-      if (!row) throw new Error("Priya's row missing");
+      const row = priyaElement();
       const line = row.querySelector("h3")?.parentElement?.nextElementSibling;
       if (red) {
         expect(line).toHaveClass("text-danger");
@@ -520,8 +521,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const row = document.getElementById("offline-roll-call-diver-priya");
-    if (!row) throw new Error("Priya's row missing");
+    const row = priyaElement();
     expect(row).toHaveTextContent("Not here");
     // It refuses nothing: the crew tap boards a body they can see, and the
     // rail takes the released seat back when the event syncs.
@@ -542,8 +542,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
 
     render(<OfflineManifestView />);
     await openPersonDetails();
-    const row = document.getElementById("offline-roll-call-diver-priya");
-    if (!row) throw new Error("Priya's row missing");
+    const row = priyaElement();
     // On the row's one status line, after the state it never replaces (B01):
     // the line still starts with what roll call says, and nobody called.
     const line = row.querySelector("h3")?.parentElement?.nextElementSibling;
@@ -608,7 +607,7 @@ describe("OfflineManifestView — ported boat affordances (task 72)", () => {
     const heading = screen.getByRole("heading", { name: "On this phone" });
     const disclosure = heading.closest("details");
     expect(disclosure).not.toBeNull();
-    expect((disclosure as HTMLDetailsElement).open).toBe(false);
+    expect(instance(disclosure, HTMLDetailsElement).open).toBe(false);
   });
 });
 
@@ -722,7 +721,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const priya = within(document.getElementById("offline-roll-call-diver-priya") as HTMLElement);
+    const priya = within(priyaElement());
     // Both the state pill beside her name and the control below it.
     expect(priya.getAllByText("Not back aboard")).toHaveLength(2);
     expect(priya.queryByText("Not boarded")).not.toBeInTheDocument();
@@ -748,7 +747,7 @@ describe("OfflineManifestView — the two meanings of not_boarded, worded the sa
     render(<OfflineManifestView />);
     await openPersonDetails();
 
-    const priya = within(document.getElementById("offline-roll-call-diver-priya") as HTMLElement);
+    const priya = within(priyaElement());
     expect(priya.getAllByText("Not boarded")).toHaveLength(2);
     // Left ashore is a diver accounted for, so this one *is* a settled
     // result — carrying the undo-bearing aria-label, same reasoning as the
@@ -782,7 +781,9 @@ describe("the row grammar the live manifest already reads", () => {
     expect(details).not.toBeNull();
     // Shut at rest, and holding the facts rather than sitting beside them.
     expect(details?.open).toBe(false);
-    expect(within(details as HTMLElement).getByText("Anil Shah · +1-305-555-0177")).toBeTruthy();
+    expect(
+      within(instance(details, HTMLElement)).getByText("Anil Shah · +1-305-555-0177"),
+    ).toBeTruthy();
   });
 
   it("says a held seat's details wait for confirmation, rather than 'Not on file' (issue #1690)", async () => {
@@ -815,7 +816,7 @@ describe("the row grammar the live manifest already reads", () => {
     await openPersonDetails();
 
     const summary = screen.getAllByText("Contact & gear")[0];
-    const details = summary?.closest("details") as HTMLElement;
+    const details = instance(summary?.closest("details"), HTMLElement);
     expect(
       within(details).getByText(
         "Their contact, age, and other details wait until the desk confirms who this is.",
@@ -850,7 +851,7 @@ describe("the row grammar the live manifest already reads", () => {
     await openPersonDetails();
 
     const summary = screen.getAllByText("Contact & gear")[0];
-    const details = summary?.closest("details") as HTMLElement;
+    const details = instance(summary?.closest("details"), HTMLElement);
     expect(
       within(details).getByText(
         "Their contact, age, and other details wait until the desk confirms who this is.",

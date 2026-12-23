@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
   listOfflineManifests,
   loadOfflineManifest,
@@ -20,6 +20,8 @@ const list = vi.mocked(listOfflineManifests);
 const load = vi.mocked(loadOfflineManifest);
 const purge = vi.mocked(purgeOfflineManifestsExceptShop);
 
+type SetList = Parameters<typeof useCrossShopPurge>[0]["setList"];
+
 /**
  * The hook's collaborators, each a spy. `tenantSlugRef` starts holding a stale
  * answer so a test can see the round clear it before asking again.
@@ -27,11 +29,11 @@ const purge = vi.mocked(purgeOfflineManifestsExceptShop);
 function setup(tripId: string, tenant: string | null) {
   const props = {
     tripId,
-    tenantSlugRef: { current: "stale-shop" as string | null },
+    tenantSlugRef: { current: "stale-shop" },
     getTenantRound: vi.fn(() => 1),
     resolveTenant: vi.fn(async () => tenant),
     dispatchSaved: vi.fn(),
-    setList: vi.fn(),
+    setList: vi.fn<SetList>(),
     onListPurged: vi.fn(),
     onTenantVerified: vi.fn(),
     onTripPurged: vi.fn(),
@@ -44,12 +46,11 @@ function setup(tripId: string, tenant: string | null) {
 
 /** Run the `setList` updater the round handed over against `current`. */
 function listAfter(
-  setList: ReturnType<typeof vi.fn>,
+  setList: Mock<SetList>,
   current: OfflineManifestEnvelope[] | null,
 ): OfflineManifestEnvelope[] | null {
-  const updater = setList.mock.calls.at(-1)?.[0] as (
-    value: OfflineManifestEnvelope[] | null,
-  ) => OfflineManifestEnvelope[] | null;
+  const updater = setList.mock.calls.at(-1)?.[0];
+  if (typeof updater !== "function") throw new Error("the round handed over no updater");
   return updater(current);
 }
 

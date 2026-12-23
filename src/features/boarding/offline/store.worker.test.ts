@@ -1,8 +1,8 @@
 // @vitest-environment node
 // A service worker has IndexedDB and BroadcastChannel but no `window`.
+import { payload as savedPayload } from "@/features/boarding/offline-manifest/view-fixtures.test-support";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { saveOfflineManifest } from "./storage";
 
 class WorkerBroadcastChannel {
@@ -27,10 +27,8 @@ class WorkerBroadcastChannel {
 }
 
 const tripId = "91111111-1111-1111-1111-111111111111";
-const payload = {
-  shop: { slug: "worker-test" },
-  manifests: [{ trip: { id: tripId, endsAt: "2026-10-29T12:00:00.000Z" }, divers: [] }],
-} as unknown as OfflineManifestPayload;
+const payload = savedPayload(tripId, "Worker test");
+payload.manifests[0].trip.endsAt = "2026-10-29T12:00:00.000Z";
 
 afterEach(() => {
   WorkerBroadcastChannel.channels = [];

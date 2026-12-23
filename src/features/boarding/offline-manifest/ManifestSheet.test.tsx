@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { offlineTripView } from "@/features/boarding/manifest-deck/trip-view";
 import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
+import { instance } from "@/test/narrow";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import { OfflineManifestSheet, SHEET_EXPIRY_CHECK_MS } from "./ManifestSheet";
 import { controls, diver, savedCopy } from "./section-fixtures.test-support";
@@ -211,7 +212,8 @@ describe("OfflineManifestSheet", () => {
       marcus.rollCall = {
         state: "boarded",
         occurredAt: "2026-08-01T12:10:00.000Z",
-      } as typeof marcus.rollCall;
+        recordedByName: "Sal",
+      };
       c.snapshot.manifests.push({ ...manifest, checkpoint: "after_dive_1" });
     });
     const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");
@@ -247,12 +249,13 @@ describe("OfflineManifestSheet", () => {
         d.rollCall = {
           state: "boarded",
           occurredAt: "2026-08-01T12:10:00.000Z",
-        } as typeof d.rollCall;
+          recordedByName: "Sal",
+        };
       });
       c.snapshot.boatSafety = {
         heading: "Boat papers and safety kit",
         lines: [{ text: "Flares expired on Jul 1", tone: "danger" }],
-      } as unknown as NonNullable<typeof c.snapshot.boatSafety>;
+      };
     });
     const { sheet } = renderSheet(copy);
     expect(sheet.querySelector("[data-sheet-souls]")?.textContent).toBe(
@@ -509,7 +512,7 @@ describe("the crew on paper", () => {
         snapshotId: "snap-trip-1",
         snapshotSavedAt: "2026-08-01T12:00:00.000Z",
         syncStatus: "pending",
-      } as OfflineManifestEnvelope["events"][number],
+      },
     ];
     const view = offlineTripView(copy, "departure");
     if (!view?.crewWithKeys[0].state?.pending) throw new Error("expected a queued crew state");
@@ -627,7 +630,7 @@ describe("OfflineTripScreen's paper door", () => {
     fireEvent.click(screen.getByRole("button", { name: "Priya Shah" }));
     fireEvent.click(screen.getByRole("button", { name: controls().t("manifest.deck.exception") }));
     const facts = screen.getByText(controls().t("manifest.diverFactsSummary"), { exact: true });
-    fireEvent.click(facts.closest("summary") as HTMLElement);
+    fireEvent.click(instance(facts.closest("summary"), HTMLElement));
     const words = screen.getByText(ALERT_WORDS);
     expect(words).toBeVisible();
     // The page holds a print-only frame, so on paper it is that frame and
@@ -644,9 +647,9 @@ describe("OfflineTripScreen's paper door", () => {
       const priya = manifest.divers[0];
       const dana = manifest.crew[0];
       if (!priya || !dana) throw new Error("fixture");
-      const boarded = { state: "boarded", occurredAt: "2026-08-01T13:00:00.000Z" };
-      priya.rollCall = { ...boarded, recordedByName: "Sal" } as typeof priya.rollCall;
-      dana.rollCall = { ...boarded, recordedByName: "Sal" } as typeof dana.rollCall;
+      const boarded = { state: "boarded" as const, occurredAt: "2026-08-01T13:00:00.000Z" };
+      priya.rollCall = { ...boarded, recordedByName: "Sal" };
+      dana.rollCall = { ...boarded, recordedByName: "Sal" };
       const afterDive = structuredClone(manifest);
       afterDive.checkpoint = "after_dive_1";
       const afterPriya = afterDive.divers[0];
@@ -656,12 +659,12 @@ describe("OfflineTripScreen's paper door", () => {
         state: "boarded",
         occurredAt: "2026-08-01T15:00:00.000Z",
         recordedByName: "Sal",
-      } as typeof afterPriya.rollCall;
+      };
       afterDana.rollCall = {
         state: "not_boarded",
         occurredAt: "2026-08-01T15:05:00.000Z",
         recordedByName: "Sal",
-      } as typeof afterDana.rollCall;
+      };
       c.snapshot.manifests.push(afterDive);
     });
     const view = offlineTripView(withSavedEnvelope(copy), "after_dive_1");

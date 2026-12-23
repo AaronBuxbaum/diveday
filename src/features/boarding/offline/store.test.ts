@@ -368,9 +368,10 @@ describe("purgeOfflineManifestsExceptShop", () => {
     await saveOfflineManifest(payload);
     await saveOfflineManifest(otherShopPayload);
 
-    // The cast is the whole point: this is exactly what a caller reading an
+    // The wrong type is the whole point: this is exactly what a caller reading an
     // unvalidated body hands over, and `pnpm typecheck` cannot see it.
-    await purgeAsVerifiedShop(slug as unknown as string);
+    // @ts-expect-error an unvalidated body can hold null or nothing where the slug belongs
+    await purgeAsVerifiedShop(slug);
 
     const remaining = await listOfflineManifests();
     expect(remaining.map((envelope) => envelope.snapshot.shop.slug).sort()).toEqual(

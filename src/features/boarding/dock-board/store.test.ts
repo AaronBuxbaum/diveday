@@ -78,7 +78,7 @@ describe("readDockBoard", () => {
     await ctx.db
       .update(bookings)
       .set({ status: "no_show" })
-      .where(eq(bookings.id, made.bookingIds[0] as string));
+      .where(eq(bookings.id, made.bookingIds[0]));
     let board = await readDockBoard(ctx.db, { shopId: ctx.shop.id, now: nowDate() });
     expect(board?.departures.find((trip) => trip.id === made.trip.id)?.people).toHaveLength(1);
     await ctx.db
