@@ -480,7 +480,9 @@ test.describe("as captain", () => {
     await seedFacts(request, ["stripeAccount"]);
     await page.goto(NEW_ORDER);
 
-    await expect(page.getByText(/limited to owners and managers/).first()).toBeVisible();
+    await expect(
+      page.getByText(staffCopy("orders.index.notice.notAuthorized")).first(),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "New order" })).toHaveCount(0);
   });
 
