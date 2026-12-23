@@ -29,3 +29,7 @@ export const upcomingAnswer = z.object({
 });
 
 export const eveningAnswer = z.object({ departures: z.array(z.object({ id: z.string() })) });
+
+export const emailPreviews = z.object({
+  previews: z.array(z.object({ kind: z.string(), message: z.object({ html: z.string() }) })),
+});

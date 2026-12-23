@@ -1,7 +1,5 @@
 /** Visual captures: the front door: marketing, pricing, sign-in and its notices, onboarding, the legal and switching pages, the feature pages, and a freshly set-up shop. */
-
 import type { Page } from "@playwright/test";
-import { z } from "zod";
 import { LISTED_SHOP_SLUGS } from "../src/db/seed/identifiers";
 import { diverTranslator } from "../src/i18n/messages";
 import { type FeaturePageSlug, featurePagePath } from "../src/lib/public-site/feature-pages";
@@ -21,10 +19,7 @@ import {
   SURFACE_TIMEOUT_MS,
   VISUAL_STEP_BOUNDS,
 } from "./visual-harness";
-
-const emailPreviews = z.object({
-  previews: z.array(z.object({ kind: z.string(), message: z.object({ html: z.string() }) })),
-});
+import { emailPreviews } from "./wire-shapes";
 
 installVisualBuildGuard();
 test.describe.configure({ timeout: SURFACE_TIMEOUT_MS });

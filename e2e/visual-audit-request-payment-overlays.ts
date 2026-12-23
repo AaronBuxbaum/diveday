@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   createTrip,
@@ -171,10 +172,11 @@ export function registerRequestPaymentOverlayAuditCaptures(
     }) => {
       // The fact leaves the shop real-shaped; the private-shop teardown still
       // drops it, because this server remembers converting it.
-      const { chargeToRoomInvoice } = await seedFacts(
-        request,
-        ["stripeAccount", "chargeToRoomInvoice"],
-        { slug: privateShop.slug },
+      const chargeToRoomInvoice = factValue(
+        await seedFacts(request, ["stripeAccount", "chargeToRoomInvoice"], {
+          slug: privateShop.slug,
+        }),
+        "chargeToRoomInvoice",
       );
       await page.goto(`/shop/${privateShop.slug}/orders/${chargeToRoomInvoice.orderId}`);
       await page.getByRole("heading", { level: 1, name: "Nina Patel" }).waitFor();

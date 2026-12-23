@@ -1,5 +1,6 @@
 import { DEMO_SHOP_BRAND } from "../src/db/seed/shop-brand";
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import {
   bookASeatAndOpenThread,
@@ -198,10 +199,9 @@ test("a diver's card payment at booking settles their Pay step", async ({
   await expect(threadStatus(page)).toBeVisible();
   await expect(settled).toHaveCount(0);
 
-  const { bookingCheckout: checkout } = await seedFacts(
-    request,
-    ["stripeAccount", { name: "bookingCheckout", email }],
-    { slug: SHOP },
+  const checkout = factValue(
+    await seedFacts(request, ["stripeAccount", { name: "bookingCheckout", email }], { slug: SHOP }),
+    "bookingCheckout",
   );
   expect(checkout.amountCents).toBeGreaterThan(0);
 
@@ -238,10 +238,9 @@ test("a declined card keeps the diver's seat and lets them try again", async ({
   await bookASeatAndOpenThread(page, "Dana Declined", email);
   const thread = new URL(page.url()).pathname;
 
-  const { bookingCheckout: checkout } = await seedFacts(
-    request,
-    ["stripeAccount", { name: "bookingCheckout", email }],
-    { slug: SHOP },
+  const checkout = factValue(
+    await seedFacts(request, ["stripeAccount", { name: "bookingCheckout", email }], { slug: SHOP }),
+    "bookingCheckout",
   );
   expect(checkout.amountCents).toBeGreaterThan(0);
 

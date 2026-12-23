@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { diverTranslator } from "../src/i18n/messages";
+import { factValue } from "./fact-values";
 import { expect, test } from "./fixtures";
 import { mintOnboardFormPath } from "./setup-link";
 import { seedFacts } from "./shop-facts";
@@ -43,9 +44,10 @@ test("a valid email-verification link confirms the account through the real page
   // This fixture's owner starts unverified and has no deferred welcome issuer,
   // so the fact's token is the account's only verification link.
   const email = privateShop.ownerEmail;
-  const { accountToken } = await seedFacts(request, [
-    { name: "accountToken", email, purpose: "email_verification" },
-  ]);
+  const accountToken = factValue(
+    await seedFacts(request, [{ name: "accountToken", email, purpose: "email_verification" }]),
+    "accountToken",
+  );
   const { token } = accountToken;
 
   await page.goto(`/verify/${token}`);
@@ -67,9 +69,10 @@ test("a valid password-reset link sets a new password and signs the owner in", a
   request,
 }) => {
   const email = await onboardFreshOwner(page, "reset-e2e");
-  const { accountToken } = await seedFacts(request, [
-    { name: "accountToken", email, purpose: "password_reset" },
-  ]);
+  const accountToken = factValue(
+    await seedFacts(request, [{ name: "accountToken", email, purpose: "password_reset" }]),
+    "accountToken",
+  );
   const { token } = accountToken;
 
   await page.goto(`/reset-password/${token}`);
@@ -165,17 +168,19 @@ test("email sign-in waits for human confirmation and refuses replay", async ({
   context,
 }) => {
   const email = await onboardFreshOwner(page, "magic-e2e");
-  const verify = await seedFacts(request, [
-    { name: "accountToken", email, purpose: "email_verification" },
-  ]);
-  await page.goto(`/verify/${verify.accountToken.token}`);
+  const verify = factValue(
+    await seedFacts(request, [{ name: "accountToken", email, purpose: "email_verification" }]),
+    "accountToken",
+  );
+  await page.goto(`/verify/${verify.token}`);
   await page.getByRole("button", { name: "Confirm my email" }).click();
   await expect(page.getByRole("heading", { name: "Email confirmed" })).toBeVisible();
-  const issued = await seedFacts(request, [
-    { name: "accountToken", email, purpose: "magic_sign_in" },
-  ]);
+  const issued = factValue(
+    await seedFacts(request, [{ name: "accountToken", email, purpose: "magic_sign_in" }]),
+    "accountToken",
+  );
   await context.clearCookies();
-  const path = `/email-sign-in/${issued.accountToken.token}`;
+  const path = `/email-sign-in/${issued.token}`;
   await page.goto(path);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Confirm sign-in" })).toBeVisible();

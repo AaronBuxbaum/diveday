@@ -27,7 +27,7 @@ describe("dispatch", () => {
     const { url, init } = firstFetchCall(fetchFn);
     expect(url).toBe("https://www.dive.day/api/cron/usage");
     expect(init.redirect).toBe("error");
-    expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${secret}`);
+    expect(new Headers(init.headers).get("authorization")).toBe(`Bearer ${secret}`);
   });
 
   it("throws on a non-2xx answer so the Errors metric counts it", async () => {

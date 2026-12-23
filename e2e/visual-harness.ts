@@ -35,6 +35,7 @@ import {
 } from "./helpers";
 import { assertPrintInk } from "./print-ink";
 import { capturePrintPdfs } from "./print-pdf";
+import type { SavedEnvelope } from "./saved-envelope";
 import { E2E_FROZEN_CLOCK } from "./servers";
 import { ignoreShutterViewport } from "./shutter-viewport";
 import { auditInitialPaint, INITIAL_PAINT_FALLBACK } from "./visual-audit-initial-paint";
@@ -1531,16 +1532,7 @@ export async function rewriteSavedOfflineRecord(
           key,
           record.ciphertext,
         );
-        const envelope: {
-          snapshot: {
-            shop: { slug: string; name: string };
-            snapshotId: string;
-            savedAt: string;
-            expiresAt: string;
-            manifests: Array<{ divers: Array<{ bookingId: string }> }>;
-          };
-          events: unknown[];
-        } = JSON.parse(new TextDecoder().decode(plaintext));
+        const envelope: SavedEnvelope = JSON.parse(new TextDecoder().decode(plaintext));
         if (!envelope.snapshot?.shop || !Array.isArray(envelope.events)) {
           throw new Error("the saved record is not a roll call copy");
         }

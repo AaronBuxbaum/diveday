@@ -3,8 +3,8 @@ import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import { z } from "zod";
 import { staffTranslator } from "../src/i18n/staff-messages";
+import { extensionManifest, stagedManifest, storedState } from "./agency-extension-shapes";
 import {
   type AgencyPages,
   divechekPage,
@@ -97,13 +97,11 @@ function redactedAddress(href: string): string {
 }
 
 /** The published manifest, read once: what the extension may open is what these pages answer for. */
-const publishedManifest = z
-  .object({ version: z.string(), host_permissions: z.array(z.string()) })
-  .parse(
-    JSON.parse(
-      fs.readFileSync(path.resolve(__filename, "..", "..", "extension", "manifest.json"), "utf8"),
-    ),
-  );
+const publishedManifest = extensionManifest.parse(
+  JSON.parse(
+    fs.readFileSync(path.resolve(__filename, "..", "..", "extension", "manifest.json"), "utf8"),
+  ),
+);
 /** Every host the extension may open or be sent to (its manifest), and PADI's sign-in host. */
 const AGENCY_HOSTS = [
   ...publishedManifest.host_permissions.map((pattern) => new URL(pattern.replace(/\*$/, "")).host),
@@ -221,13 +219,7 @@ function stageExtension(
   fs.rmSync(targetDir, { recursive: true, force: true });
   fs.cpSync(sourceDir, targetDir, { recursive: true });
   const manifestPath = path.join(targetDir, "manifest.json");
-  const manifest = z
-    .looseObject({
-      content_scripts: z.array(z.looseObject({ matches: z.array(z.string()) })),
-      host_permissions: z.array(z.string()),
-      optional_host_permissions: z.array(z.string()).optional(),
-    })
-    .parse(JSON.parse(fs.readFileSync(manifestPath, "utf8")));
+  const manifest = stagedManifest.parse(JSON.parse(fs.readFileSync(manifestPath, "utf8")));
   for (const script of manifest.content_scripts) script.matches.push("http://127.0.0.1/shop/*");
   if (withheld.length > 0) {
     manifest.host_permissions = manifest.host_permissions.filter(
@@ -403,28 +395,8 @@ const test = base.extend<{
 
 const extensionVersion = publishedManifest.version;
 
-const storedState = z.object({
-  cookies: z.array(
-    z.looseObject({
-      name: z.string(),
-      value: z.string(),
-      domain: z.string(),
-      path: z.string(),
-      expires: z.number(),
-      httpOnly: z.boolean(),
-      secure: z.boolean(),
-      sameSite: z.enum(["Strict", "Lax", "None"]),
-    }),
-  ),
-});
-
 function restarted(at: number): [number, string] {
   return [at, "worker:restarted"];
-}
-
-declare global {
-  var chrome: { runtime: { reload(): void } };
-  var DiveDayCheckPhases: [number, string][] | undefined;
 }
 
 /** A new diver with a pending SSI card, made on the diver pages; the page is on their record after. */

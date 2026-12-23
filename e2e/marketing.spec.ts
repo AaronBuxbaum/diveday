@@ -14,12 +14,6 @@ import { expect, test } from "./fixtures";
 
 import { mintOnboardFormPath } from "./setup-link";
 
-declare global {
-  interface Window {
-    __englishBodyEverSeen?: string[];
-  }
-}
-
 const demoNoteCopy = diverTranslator("en-US")("marketing.common.demoNote");
 const lockNoteCopy = diverTranslator("en-US")("marketing.pricing.lockNote");
 const waiversDemoNoteCopy = diverTranslator("en-US")("marketing.featureChrome.demoNote", {
@@ -321,14 +315,7 @@ test("the walkthrough's bar fills as the clock, and holding the screen freezes i
     .click();
   const fill = walk.locator("[data-walk-controls] ~ div > button > span > span").last();
   const filled = async () =>
-    Number.parseFloat(
-      (
-        await fill.evaluate((el) => {
-          if (!(el instanceof HTMLElement)) throw new Error("not an HTML element");
-          return el.style.transform;
-        })
-      ).slice(7),
-    );
+    Number.parseFloat((await fill.evaluate((el) => el.style.transform)).slice(7));
   await expect.poll(filled).toBeGreaterThan(0);
   const box = await walk.locator("[data-walk-frame]:visible").first().boundingBox();
   if (!box) throw new Error("no screen to hold");
@@ -351,12 +338,9 @@ test("the walkthrough's three doors open the demo as the desk, the boat and the 
     .locator("form:has(input[name='source'][value^='home-walk-'])");
   await expect(doors).toHaveCount(3);
   expect(
-    await doors.locator("input[name='role']").evaluateAll((inputs) =>
-      inputs.map((input) => {
-        if (!(input instanceof HTMLInputElement)) throw new Error("not an input");
-        return input.value;
-      }),
-    ),
+    await doors
+      .locator("input[name='role']")
+      .evaluateAll((inputs) => inputs.map((input) => input.getAttribute("value"))),
   ).toEqual(["divemaster", "captain", "diver"]);
 });
 
@@ -648,14 +632,9 @@ test("/product holds one primary per screen across both of its doors", async ({ 
   }
 
   // The hero and the close keep the page's original tag; `product-index` stays registered, unused.
-  const tags = await main.locator('input[name="source"]').evaluateAll((nodes) =>
-    nodes
-      .map((node) => {
-        if (!(node instanceof HTMLInputElement)) throw new Error("not an input");
-        return node.value;
-      })
-      .sort(),
-  );
+  const tags = await main
+    .locator('input[name="source"]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("value")).sort());
   expect(tags).toEqual(["product", "product"]);
 });
 
@@ -822,12 +801,9 @@ test("the about page tells why DiveDay exists, who builds it, and how a shop get
   await expect(aboutMain.locator("p", { hasText: "No sign-up and no card" })).toHaveCount(1);
 
   // Two positions, each tagged for itself, asserted as a list: the page total is what the split stops.
-  const aboutTags = await aboutMain.locator('input[name="source"]').evaluateAll((nodes) =>
-    nodes.map((node) => {
-      if (!(node instanceof HTMLInputElement)) throw new Error("not an input");
-      return node.value;
-    }),
-  );
+  const aboutTags = await aboutMain
+    .locator('input[name="source"]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("value")));
   expect(aboutTags).toEqual(["about-rules", "about-closing"]);
 
   // One primary per screen with a second door on the page; every enabled button in `<main>` is a demo

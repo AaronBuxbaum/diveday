@@ -6,7 +6,29 @@ const path = z.object({ path: z.string() });
 const namedTrip = z.object({ tripId: z.string(), name: z.string() });
 const squareReceipt = z.object({ orderId: z.string(), paymentId: z.string() });
 
+const groupList = z.object({
+  leaderPath: z.string(),
+  joinPath: z.string(),
+  boatPath: z.string(),
+  diverPath: z.string().nullable(),
+});
+
 const schemas = {
+  bookingCheckout: z.object({
+    sessionId: z.string(),
+    stripeAccountId: z.string(),
+    amountCents: z.number(),
+  }),
+  chargeToRoomInvoice: z.object({ orderId: z.string() }),
+  demoPreview: z.object({ id: z.string(), shopSlug: z.string() }),
+  diverSignIn: token,
+  groupListLinks: groupList,
+  groupListScene: groupList.extend({ diverPath: z.string() }),
+  openPackageInvoice: z.object({
+    invoiceId: z.string(),
+    stripeAccountId: z.string(),
+    amountCents: z.number(),
+  }),
   accountToken: token,
   blockedAboard: trip,
   blockedMinor: z.object({ bookingId: z.string(), tripId: z.string() }),
@@ -72,7 +94,25 @@ const schemas = {
   mixedDepth: trip,
   mixedTraining: z.object({ tripId: z.string(), otherTripId: z.string() }),
   moveBlocked: z.object({ tripId: z.string(), title: z.string() }),
-  operationalTrust: trip,
+  operationalTrust: z.object({
+    tripId: z.string(),
+    boatId: z.string(),
+    boatName: z.string(),
+    replacementBoatId: z.string(),
+    replacementBoatName: z.string(),
+    limit: z.number(),
+    aboard: z.number(),
+    crewName: z.string(),
+    crewId: z.string(),
+    seats: z.array(
+      z.object({
+        bookingId: z.string(),
+        personId: z.string(),
+        fullName: z.string(),
+        participantType: z.enum(["diver", "snorkeler", "rider"]),
+      }),
+    ),
+  }),
   operationsVisual: z.object({
     sourceTripId: z.string(),
     personId: z.string(),
