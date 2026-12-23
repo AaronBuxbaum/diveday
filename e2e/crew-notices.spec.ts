@@ -8,12 +8,12 @@ signedInAsOwner();
 const SHOP = "blue-mantis";
 const CREW = "Marcus Webb";
 
-const previewAnswer = z.object({
+const previewAnswer = z.looseObject({
   pending: z.number(),
   notification: z
     .object({
       kind: z.string(),
-      changes: z.array(z.object({ change: z.string(), tripTitle: z.string() })),
+      changes: z.array(z.looseObject({ change: z.string(), tripTitle: z.string() })),
     })
     .nullable(),
 });
