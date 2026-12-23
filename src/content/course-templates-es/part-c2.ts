@@ -44,7 +44,7 @@ export const COPY_ES_C2: Record<string, CourseTemplateCopyEs> = {
     durationText: "Dos días · cuatro inmersiones",
     groupSizeText: "Grupos pequeños, porque la profundidad acorta la inmersión de todos",
     prerequisiteNote:
-      "SDI Open Water Scuba Diver o equivalente. Tener al menos 10 años; los menores de 18 necesitan el consentimiento de un padre o tutor; aplican límites de profundidad para menores: {depth12} a los 10–11 años y {depth18} a los 12–14 ({depth21} con una certificación avanzada), así que su plan se queda corto de las inmersiones más profundas. Se recomienda mucho el entrenamiento en aire enriquecido para las inmersiones más profundas. Completarás un cuestionario médico; algunas respuestas requieren la autorización de un médico antes de bucear.",
+      "SDI Open Water Scuba Diver, SDI Junior Open Water Scuba Diver o equivalente. Tener al menos 10 años; los menores de 18 necesitan el consentimiento de un padre o tutor; aplican límites de profundidad para menores: {depth12} a los 10–11 años y {depth18} a los 12–14 ({depth21} con una certificación avanzada), así que su plan se queda corto de las inmersiones más profundas. Se recomienda mucho el entrenamiento en aire enriquecido para las inmersiones más profundas. Completarás un cuestionario médico; algunas respuestas requieren la autorización de un médico antes de bucear.",
     includes: [
       "Tarjeta de certificación digital de SDI",
       "Cuatro inmersiones de entrenamiento cada vez más profundas",

@@ -427,7 +427,7 @@ export function DeckFlow({
           setSelected(id);
           setReceipt(nextStatus === "cleared" ? null : { id, status: nextStatus, ...evidence });
           setException(false);
-          setScreen(nextStatus === "cleared" ? "person" : "receipt");
+          setScreen("receipt");
         },
         setBusy,
         observedAt,

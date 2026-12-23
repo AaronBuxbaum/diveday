@@ -136,10 +136,11 @@ export async function listTripReadiness(
           ? null
           : checkDepthCeiling(tripMaxDepthMeters, depthLimit, depthUnit);
     const depthAdvisory = depthFinding(depth);
+    const advisories: BookingAdvisory[] = depthAdvisory ? [depthAdvisory] : [];
     return {
       ...row,
       /** Findings at strictness zero (`src/lib/boarding/findings.ts`), e.g. the depth warning; beside `readiness`, so they never flip a diver to blocked. */
-      advisories: depthAdvisory ? [depthAdvisory] : ([] as BookingAdvisory[]),
+      advisories,
     };
   });
 }

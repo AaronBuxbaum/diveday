@@ -164,20 +164,29 @@ describe("COURSE_TEMPLATES depth markers", () => {
 });
 
 describe("SDI templates", () => {
-  it("gate at SDI's own floor, Open Water Scuba Diver, where the ladder can say it", () => {
-    // SDI asks Open Water Scuba Diver for Rescue, Deep and Wreck; its Advanced
-    // Adventure Diver is built from those dives. An Advanced gate told an SDI
-    // Open Water diver the agency wanted more and to phone instead of book.
-    for (const slug of ["sdi-rescue-diver", "sdi-deep-diver", "sdi-wreck-diver"]) {
-      const template = COURSE_TEMPLATES.find((entry) => entry.slug === slug);
-      expect(template?.minimumCertificationLevel, slug).toBe("open_water");
-      const note = template?.content.prerequisiteNote ?? "";
-      expect(note, slug).toContain("SDI Open Water Scuba Diver or equivalent");
-      expect(note, slug).not.toMatch(/Advanced Adventure|between Open Water and Advanced/);
+  it("matches SDI's Rescue, Deep and Wreck prerequisite floors", () => {
+    const rescue = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver");
+    expect(rescue?.minimumCertificationLevel).toBe("open_water");
+    expect(rescue?.content.prerequisiteNote).toContain(
+      "SDI Advanced Adventure Diver, SDI Junior Advanced Adventure Diver, or equivalent; or an Open Water certification and a logbook showing 15 open-water dives",
+    );
+    expect(rescue?.content.prerequisiteNote).toContain(
+      "current adult and child CPR and first aid and, where local law permits, oxygen provider certification",
+    );
+    const deep = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-deep-diver");
+    expect(deep?.minimumCertificationLevel).toBe("open_water");
+    expect(deep?.content.prerequisiteNote).toContain(
+      "SDI Open Water Scuba Diver, SDI Junior Open Water Scuba Diver, or equivalent",
+    );
+    const wreck = COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-wreck-diver");
+    expect(wreck?.minimumCertificationLevel).toBe("open_water");
+    expect(wreck?.content.prerequisiteNote).toContain("SDI Open Water Scuba Diver or equivalent");
+    // Neither asks for an Advanced card: saying so sent an Open Water diver to the phone.
+    for (const template of [deep, wreck]) {
+      expect(template?.content.prerequisiteNote, template?.slug).not.toMatch(
+        /Advanced Adventure|between Open Water and Advanced/,
+      );
     }
-    expect(
-      COURSE_TEMPLATES.find((entry) => entry.slug === "sdi-rescue-diver")?.content.prerequisiteNote,
-    ).toContain("SDI Open Water Scuba Diver or equivalent, plus current CPR and first aid");
   });
 
   it("name a minimum age, and say the parental consent under 18 that SDI asks for", () => {
