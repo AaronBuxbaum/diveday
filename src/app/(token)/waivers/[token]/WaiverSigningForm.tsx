@@ -101,8 +101,6 @@ export async function waiverSigningForm({
 }) {
   const { saved, error, field, q, at } = search;
   const shopName = shop.name;
-  // `Object.hasOwn`, not `in` — `field` is attacker-supplied and `in` walks the prototype chain
-  // (`?field=toString` would mint a fieldError whose anchor is a built-in function).
   const fieldError =
     error === "invalid" && field && isOneOf(keysOf(WAIVER_FIELD_ERROR), field)
       ? WAIVER_FIELD_ERROR[field]

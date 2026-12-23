@@ -283,8 +283,7 @@ async function borrowSiteMark(): Promise<CanvasImageSource | null> {
     const svg = host?.querySelector("svg");
     if (!host || !svg) return null;
     const hostStyle = getComputedStyle(host);
-    const clone = svg.cloneNode(true);
-    if (!(clone instanceof SVGSVGElement)) return null;
+    const clone = document.importNode(svg, true);
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("width", "240");
     clone.setAttribute("height", "168");
