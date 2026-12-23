@@ -1,5 +1,4 @@
 import Image from "next/image";
-import type { CSSProperties } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { DiveProfileChart } from "@/components/DiveProfileChart";
 import { RollCallMark } from "@/components/RollCallMark";
@@ -611,7 +610,7 @@ export function RecapPageFallback({
                     {/* Her pointer presses the fifth star 900 ms in; the stars fill one by one from it. */}
                     <span
                       data-walk-star=""
-                      style={{ "--late-delay": `${950 + star * 110}ms` } as CSSProperties}
+                      style={{ "--late-delay": `${950 + star * 110}ms` }}
                       className="absolute inset-0"
                     >
                       <ReviewStar filled />

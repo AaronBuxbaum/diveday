@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recentParam } from "@/lib/platform/recent-refs";
 import type { SearchResults } from "@/lib/platform/search-results";
+import { isSearchResults } from "./is-search-results";
 import { keepRecents, readRecents } from "./palette-recents";
 import { NO_RECENTS, type PaletteRecents } from "./palette-start-rows";
 
@@ -81,8 +82,12 @@ export function useShopSearch(query: string, open: boolean) {
           setCompleted({ request, status: denied ? "unauthorized" : "error", results: EMPTY });
           return;
         }
-        const results = (await response.json()) as SearchResults;
+        const results: unknown = await response.json();
         if (controller.signal.aborted || authorizationRevoked.current) return;
+        if (!isSearchResults(results)) {
+          setCompleted({ request, status: "error", results: EMPTY });
+          return;
+        }
         setCompleted({ request, status: "success", results });
       } catch {
         // Superseded and closed requests are cancellation, never a failed search.
@@ -151,8 +156,8 @@ export function usePaletteRecents(
           if (response.status === 401 || response.status === 403) onUnauthorized();
           return;
         }
-        const hits = (await response.json()) as SearchResults;
-        if (controller.signal.aborted) return;
+        const hits: unknown = await response.json();
+        if (controller.signal.aborted || !isSearchResults(hits)) return;
         const found = new Set([
           ...hits.divers.map((hit) => `diver:${hit.id}`),
           ...hits.trips.map((hit) => `trip:${hit.id}`),
