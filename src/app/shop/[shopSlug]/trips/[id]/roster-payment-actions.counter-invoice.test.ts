@@ -19,7 +19,6 @@ import { markPaymentAction } from "./roster-payment-actions";
 
 const ctx = fileScopedShopContext();
 
-/** A $120 seat whose invoice for `kind` was settled in cash at the counter, with the owner at the desk. */
 async function counterPaidSeat(kind: OrderLineItemKind, cents: number) {
   const { db, shop } = ctx;
   const trip = (await upcomingTripsWithCounts(db, shop.id)).find(
