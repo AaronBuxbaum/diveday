@@ -14,6 +14,7 @@ export const ALL_ROLES = [
   "divemaster",
   "captain",
   "crew",
+  "desk",
   "diver",
 ] as const;
 
@@ -23,7 +24,7 @@ export function isRole(value: string): value is Role {
   return (ALL_ROLES as readonly string[]).includes(value);
 }
 
-export const STAFF_ROLES: readonly Role[] = [
+export const CREWING_ROLES: readonly Role[] = [
   "owner",
   "manager",
   "instructor",
@@ -33,12 +34,19 @@ export const STAFF_ROLES: readonly Role[] = [
   "crew",
 ];
 
+export const STAFF_ROLES: readonly Role[] = [...CREWING_ROLES, "desk"];
+
+export function mayCrew(roles: readonly string[]): boolean {
+  return CREWING_ROLES.some((role) => roles.includes(role));
+}
+
 export function isStaff(roles: readonly Role[] | undefined): boolean {
   return (roles ?? []).some((role) => STAFF_ROLES.includes(role));
 }
 
 const OWNER: readonly Role[] = ["owner"];
 const OWNER_OR_MANAGER: readonly Role[] = ["owner", "manager"];
+const COUNTER: readonly Role[] = ["owner", "manager", "desk"];
 const TRIP_DEFINERS: readonly Role[] = ["owner", "manager", "instructor"];
 
 /**
@@ -66,7 +74,7 @@ export const PERMISSIONS = {
   exportDisputeSheet: OWNER_OR_MANAGER,
   refund: OWNER_OR_MANAGER,
   // ADR 20260803-invoicing-role-gate
-  manageOrders: OWNER_OR_MANAGER,
+  manageOrders: COUNTER,
   quoteCharter: OWNER_OR_MANAGER,
   manageWaiverTemplates: OWNER_OR_MANAGER,
   manageShopSettings: OWNER_OR_MANAGER,

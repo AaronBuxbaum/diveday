@@ -9,6 +9,7 @@ const ROLES: readonly OrientationRole[] = [
   "divemaster",
   "captain",
   "crew",
+  "desk",
 ];
 
 describe("orientationTourHref", () => {

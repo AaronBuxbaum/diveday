@@ -11,7 +11,7 @@ Money, legal templates, roster deletion and shop-wide configuration are not ever
 - `readCrewAwayNote`: why a crew member is away can be personal. Its own row so nothing widens it by accident; `authz.test.ts` pins every exporter as a reader.
 - `viewShopActivity`: the activity log names staff person by person.
 - `exportDisputeSheet`: an attendance record leaving the shop on a money argument, so like `refund`. It carries no medical answer at any role.
-- `refund`: money leaving the shop's account. `manageOrders`: raising an invoice is accountable work like refunds and pricing; voiding or re-sending one stays open to any staff. `quoteCharter`: pricing; any staff may answer a charter request in words.
+- `refund`: money leaving the shop's account. `manageOrders`: raising an invoice, for owner, manager and the front desk, who takes the shop's money all day; re-sending one stays open to any staff. Voiding a paid counter order takes money off Reports, so it is `refund`. `quoteCharter`: pricing; any staff may answer a charter request in words.
 - `manageWaiverTemplates`: the legal instrument itself. `manageShopSettings`: every settings card changes something shop-wide and lasting; personal pages like `/me/calendar` are not under it.
 - `manageBoats`, `manageTripTags`, `manageSafetyChecklist`: each register carries its own row (glossary "Register and setting"), today the same roles as settings.
 - `editDiveSites`: a site's gates decide who may buy a seat (`trip-admission.ts`).
@@ -30,6 +30,8 @@ Money, legal templates, roster deletion and shop-wide configuration are not ever
 - `exportIncidentRecord`: tighter than the shop export; it assembles the evidentiary record to hand outside the shop and stamps who generated it. The manifest stays open to crew.
 
 ## The every-staff rows
+
+Every one includes the front desk, which records these same facts at the counter. `CREWING_ROLES` is the list without it, for putting a person on a departure.
 
 - `addDiver`: a captain included, since the dock may meet a walk-up. A row so a role can be taken off it in one place.
 - `readDiverMedicalForm`: the roles that may record the answer (`isLiveStaff`); every open is on the trail, and it narrows if recording narrows.

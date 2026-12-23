@@ -59,6 +59,11 @@
         "title": "Checking divers in as they arrive",
         "desc": "Check-in shows who’s arrived, who’s still missing paperwork, and what to do about it.",
         "tryThis": "Open the next boat’s Check-in to check divers in as they arrive."
+      },
+      "desk": {
+        "title": "Running the counter",
+        "desc": "Today lists what the counter can settle: money owed, waivers, cards, rentals, and messages.",
+        "tryThis": "Open the next boat’s Check-in to check divers in as they arrive."
       }
     }
   },

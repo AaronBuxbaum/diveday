@@ -840,6 +840,7 @@
       "divemaster": "Divemaster",
       "captain": "Patrón",
       "crew": "Tripulación",
+      "desk": "Recepción",
       "diver": "Buceador"
     },
     "jobWithRatings": "{job} ({ratings})",

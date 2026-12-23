@@ -16,6 +16,7 @@ import { patternSiteFields, weekdayPatternFor } from "@/features/trips/weekday-p
 import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { staffTideWindowText } from "@/i18n/tide-labels";
+import { mayCrew } from "@/lib/accounts/authz";
 import { minorToMajor } from "@/lib/money/money";
 import { formatWallTime } from "@/lib/people/forgiving-fields";
 import { uuidParam } from "@/lib/platform/uuid";
@@ -151,7 +152,7 @@ export const loadWeekdayPatternAction = defineAnswer({
     if (!shop) return null;
     const pattern = await weekdayPatternFor(db, shopId, dateIso, shop.timezone);
     if (!pattern) return null;
-    const staff = await listStaff(db, shopId);
+    const staff = (await listStaff(db, shopId)).filter((member) => mayCrew(member.roles));
     const nameOf = (personId: string) =>
       staff.find((member) => member.person.id === personId)?.person.fullName ?? null;
     const fields: Record<string, string> = { startTime: pattern.startTime };
