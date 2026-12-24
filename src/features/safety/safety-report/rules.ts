@@ -350,26 +350,27 @@ function credentialsAtSailing(
   return { onFile, hasObservedState: false, observed };
 }
 
-export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
-  const diverResult = standing(input.diverEvents);
-  const crewResult = standing(input.crewEvents);
+/** The departure mark standing for each crew member, keyed by trip and person. */
+function crewDepartureObservations(events: SafetyMonthInput["crewEvents"]) {
   const crewObservations = new Map<string, SafetyRollCallEvent>();
-  for (const event of input.crewEvents) {
+  for (const event of events) {
     if (event.checkpoint !== "departure") continue;
     const key = `${event.tripId}\0${event.subjectId}`;
     if (event.status === "cleared") crewObservations.delete(key);
     else crewObservations.set(key, event);
   }
+  return crewObservations;
+}
+
+export function summarizeSafetyMonth(input: SafetyMonthInput): SafetyMonth {
+  const diverResult = standing(input.diverEvents);
+  const crewResult = standing(input.crewEvents);
+  const crewObservations = crewDepartureObservations(input.crewEvents);
   const tripsWithEvents = new Set([
     ...input.diverEvents.map((event) => event.tripId),
     ...input.crewEvents.map((event) => event.tripId),
   ]);
-  const credentialsByPerson = new Map<string, SafetyCredential[]>();
-  for (const credential of input.credentials) {
-    const list = credentialsByPerson.get(credential.personId) ?? [];
-    list.push(credential);
-    credentialsByPerson.set(credential.personId, list);
-  }
+  const credentialsByPerson = Map.groupBy(input.credentials, (credential) => credential.personId);
 
   let rollCallsClosed = 0;
   let boardedAtDock = 0;

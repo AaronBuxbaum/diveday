@@ -399,6 +399,61 @@ function recapCourse(
     : null;
 }
 
+function diveDayBookings(db: AppDb, row: RecapRow) {
+  return db
+    .select({
+      id: bookings.id,
+      startsAt: tripsWithDeleted.startsAt,
+    })
+    .from(bookings)
+    .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
+    .where(
+      and(
+        eq(bookings.shopId, row.shopId),
+        eq(bookings.personId, row.personId),
+        // The one dive-day rule (H-20260916-may-diveday-assert-about). `visitMilestone` is exact
+        // equality, so readers that disagree would skip a stamp permanently.
+        numberedDiveDay(tripsWithDeleted),
+        lte(tripsWithDeleted.startsAt, row.tripStartsAt),
+      ),
+    );
+}
+
+function priorVisitsFor(db: AppDb, row: RecapRow) {
+  return db
+    .select({
+      id: priorVisits.id,
+      visitedOn: priorVisits.visitedOn,
+      statusLabel: priorVisits.statusLabel,
+    })
+    .from(priorVisits)
+    .where(and(eq(priorVisits.shopId, row.shopId), eq(priorVisits.personId, row.personId)));
+}
+
+function recapFlySafe(
+  row: RecapRow,
+  trip: { plannedDives: number; endsAt: Date; exceedsNoDecoLimits: boolean },
+  boatDives: RecapLivedDives,
+  divedRecentlyIds: Awaited<ReturnType<typeof diveDaysBefore>>,
+): RecapPageData["flySafe"] {
+  // A rider and a snorkeler breathe no gas, so neither is told when they may fly.
+  return isDiver(row.participantType)
+    ? flySafeFrom({
+        executedDives: boatDives.map(({ executed }) => ({
+          diveNumber: executed.diveNumber,
+          exitedAt: executed.exitedAt,
+        })),
+        plannedDives: trip.plannedDives,
+        endsAt: trip.endsAt,
+        divedRecently: divedRecentlyIds.dived.has(row.personId),
+        exceedsNoDecoLimits: trip.exceedsNoDecoLimits,
+        decompressionRecently: divedRecentlyIds.decompression.has(row.personId),
+        now: nowDate(),
+        hours: DEFAULT_FLY_SAFE_HOURS,
+      })
+    : null;
+}
+
 /** Read before the gate answers and discarded when closed; Stripe is asked only once open. */
 async function loadRecapPageData(
   db: AppDb,
@@ -437,31 +492,8 @@ async function loadRecapPageData(
     diveDaysBefore(db, row.shopId, [row.personId], row.tripStartsAt, row.timezone),
     row.tripBoatId ? getBoatForHistory(db, row.shopId, row.tripBoatId) : Promise.resolve(null),
     tripCrewByTrip(db, row.shopId, [row.tripId]),
-    db
-      .select({
-        id: bookings.id,
-        startsAt: tripsWithDeleted.startsAt,
-      })
-      .from(bookings)
-      .innerJoin(tripsWithDeleted, eq(tripsWithDeleted.id, bookings.tripId))
-      .where(
-        and(
-          eq(bookings.shopId, row.shopId),
-          eq(bookings.personId, row.personId),
-          // The one dive-day rule (H-20260916-may-diveday-assert-about). `visitMilestone` is exact
-          // equality, so readers that disagree would skip a stamp permanently.
-          numberedDiveDay(tripsWithDeleted),
-          lte(tripsWithDeleted.startsAt, row.tripStartsAt),
-        ),
-      ),
-    db
-      .select({
-        id: priorVisits.id,
-        visitedOn: priorVisits.visitedOn,
-        statusLabel: priorVisits.statusLabel,
-      })
-      .from(priorVisits)
-      .where(and(eq(priorVisits.shopId, row.shopId), eq(priorVisits.personId, row.personId))),
+    diveDayBookings(db, row),
+    priorVisitsFor(db, row),
     listRecapPhotosForBooking(db, {
       shopId: row.shopId,
       bookingId,
@@ -498,22 +530,7 @@ async function loadRecapPageData(
     })),
   );
 
-  // A rider and a snorkeler breathe no gas, so neither is told when they may fly.
-  const flySafe = isDiver(row.participantType)
-    ? flySafeFrom({
-        executedDives: boatDives.map(({ executed }) => ({
-          diveNumber: executed.diveNumber,
-          exitedAt: executed.exitedAt,
-        })),
-        plannedDives: trip.plannedDives,
-        endsAt: trip.endsAt,
-        divedRecently: divedRecentlyIds.dived.has(row.personId),
-        exceedsNoDecoLimits: trip.exceedsNoDecoLimits,
-        decompressionRecently: divedRecentlyIds.decompression.has(row.personId),
-        now: nowDate(),
-        hours: DEFAULT_FLY_SAFE_HOURS,
-      })
-    : null;
+  const flySafe = recapFlySafe(row, trip, boatDives, divedRecentlyIds);
 
   // One calendar day is one dive day (glossary **Dive day**).
   const visitCount = diveDayOrdinal({

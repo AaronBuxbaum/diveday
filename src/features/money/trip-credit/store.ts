@@ -259,6 +259,30 @@ async function stillAuthorized(
   return true;
 }
 
+/** The answer to a retried attempt id: a replay of this same redeem, or a refusal; null on a first try. */
+async function replayedRedeem(
+  tx: AppTransaction,
+  input: Scope & { bookingId: string; expectedFareCents: number },
+  balance: number,
+): Promise<TripCreditResult | null> {
+  const [prior] = await tx
+    .select()
+    .from(tripCreditEntries)
+    .where(
+      and(eq(tripCreditEntries.shopId, input.shopId), eq(tripCreditEntries.id, input.attemptId)),
+    );
+  if (!prior) return null;
+  return prior.shopId === input.shopId &&
+    prior.personId === input.personId &&
+    prior.actorPersonId === input.actorPersonId &&
+    prior.currency === input.currency &&
+    prior.kind === "redeem" &&
+    prior.bookingId === input.bookingId &&
+    prior.amountCents === input.expectedFareCents
+    ? { ok: true, balanceCents: balance, amountCents: prior.amountCents, replay: true }
+    : refused("changed");
+}
+
 async function redeemWithAuthority(
   db: AppDb,
   input: Scope & { bookingId: string; expectedFareCents: number },
@@ -314,25 +338,8 @@ async function redeemWithAuthority(
       if (!(await stillAuthorized(tx, input, authority, booking))) return refused("not_authorized");
       const balance = await tripCreditBalance(tx, input.shopId, input.personId, input.currency);
       if (balance === null) return refused("unavailable");
-      const [prior] = await tx
-        .select()
-        .from(tripCreditEntries)
-        .where(
-          and(
-            eq(tripCreditEntries.shopId, input.shopId),
-            eq(tripCreditEntries.id, input.attemptId),
-          ),
-        );
-      if (prior)
-        return prior.shopId === input.shopId &&
-          prior.personId === input.personId &&
-          prior.actorPersonId === input.actorPersonId &&
-          prior.currency === input.currency &&
-          prior.kind === "redeem" &&
-          prior.bookingId === input.bookingId &&
-          prior.amountCents === input.expectedFareCents
-          ? { ok: true, balanceCents: balance, amountCents: prior.amountCents, replay: true }
-          : refused("changed");
+      const replayed = await replayedRedeem(tx, input, balance);
+      if (replayed) return replayed;
       const charge =
         trip.courseId === null ? seatCheckoutCharge(trip, null, booking.participantType) : null;
       const fare = charge ? charge.amountCents + charge.balanceDueCents : null;

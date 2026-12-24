@@ -298,6 +298,36 @@ function executedDiveEntry({
   };
 }
 
+async function staffNamesById(db: AppDb, shopId: string, accountableStaffIds: Set<string>) {
+  const accountableStaff =
+    accountableStaffIds.size === 0
+      ? []
+      : await db
+          .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
+          .from(includingRemoved(peopleWithRemoved))
+          .where(
+            and(
+              eq(peopleWithRemoved.shopId, shopId),
+              inArray(peopleWithRemoved.id, [...accountableStaffIds]),
+            ),
+          );
+  return new Map(accountableStaff.map((staff) => [staff.id, staff.fullName]));
+}
+
+function buddyTeamEventInputs(
+  teamEventRows: Awaited<ReturnType<typeof listTripBuddyTeamEvents>>,
+): IncidentBuddyTeamEventInput[] {
+  return teamEventRows.map((event) => ({
+    teamId: event.teamId,
+    action: event.action,
+    memberNames: event.memberNames,
+    recordedByName: event.recordedByName,
+    adultsConfirmed: event.adultsConfirmed,
+    occurredAt: event.occurredAt,
+    createdAt: event.createdAt,
+  }));
+}
+
 /**
  * Assemble one departure's incident-ready export: the manifest roster, the
  * complete append-only roll-call history (corrections included — the document
@@ -374,21 +404,10 @@ async function assembleIncidentExport(
 
   const boardingCards = standingCertificationCaptures(diverEventRows);
 
-  const accountableStaffIds = accountableStaffIdsIn(readinessRows);
-  const accountableStaff =
-    accountableStaffIds.size === 0
-      ? []
-      : await db
-          .select({ id: peopleWithRemoved.id, fullName: peopleWithRemoved.fullName })
-          .from(includingRemoved(peopleWithRemoved))
-          .where(
-            and(
-              eq(peopleWithRemoved.shopId, shopId),
-              inArray(peopleWithRemoved.id, [...accountableStaffIds]),
-            ),
-          );
-  const accountableStaffNameById = new Map(
-    accountableStaff.map((staff) => [staff.id, staff.fullName]),
+  const accountableStaffNameById = await staffNamesById(
+    db,
+    shopId,
+    accountableStaffIdsIn(readinessRows),
   );
 
   // A seat left behind on a record merged away (a cancelled seat the merge did
@@ -451,16 +470,6 @@ async function assembleIncidentExport(
     const change = rosterChangeFromActivity(row);
     return change ? [change] : [];
   });
-  const buddyTeamEvents: IncidentBuddyTeamEventInput[] = teamEventRows.map((event) => ({
-    teamId: event.teamId,
-    action: event.action,
-    memberNames: event.memberNames,
-    recordedByName: event.recordedByName,
-    adultsConfirmed: event.adultsConfirmed,
-    occurredAt: event.occurredAt,
-    createdAt: event.createdAt,
-  }));
-
   const doc = buildIncidentExport({
     shop: {
       name: shop.name,
@@ -473,7 +482,7 @@ async function assembleIncidentExport(
     events,
     executedDives: executedDiveRows.map(executedDiveEntry),
     buddyTeams: buddyTeamsAboard(teamRows),
-    buddyTeamEvents,
+    buddyTeamEvents: buddyTeamEventInputs(teamEventRows),
     rosterChanges,
     // A list, never a report's contents.
     incidentReports: reportRows.map((report) => ({

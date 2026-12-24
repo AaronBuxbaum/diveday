@@ -97,6 +97,51 @@ function disputeActivity(db: DbExecutor, seat: DisputeSeatScope) {
     );
 }
 
+function disputeArrivals(db: DbExecutor, shopId: string, bookingId: string) {
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
+  return db
+    .select({
+      status: bookingArrivalEvents.status,
+      occurredAt: bookingArrivalEvents.occurredAt,
+      createdAt: bookingArrivalEvents.createdAt,
+      seq: bookingArrivalEvents.seq,
+      source: bookingArrivalEvents.source,
+      recordedByName: recorders.fullName,
+    })
+    .from(bookingArrivalEvents)
+    .innerJoin(
+      recorders,
+      and(eq(recorders.id, bookingArrivalEvents.recordedByPersonId), eq(recorders.shopId, shopId)),
+    )
+    .where(
+      and(eq(bookingArrivalEvents.shopId, shopId), eq(bookingArrivalEvents.bookingId, bookingId)),
+    );
+}
+
+// No `note`: a crew member's sentence about a missing diver is theirs, not
+// evidence the shop hands a card network.
+function disputeRollCalls(db: DbExecutor, shopId: string, bookingId: string) {
+  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
+  return db
+    .select({
+      checkpoint: seatMarks.checkpoint,
+      status: seatMarks.status,
+      statementStatus: seatMarks.statementStatus,
+      evidenceConflict: seatMarks.evidenceConflict,
+      occurredAt: seatMarks.occurredAt,
+      createdAt: seatMarks.createdAt,
+      seq: seatMarks.seq,
+      source: seatMarks.source,
+      recordedByName: recorders.fullName,
+    })
+    .from(seatMarks)
+    .innerJoin(
+      recorders,
+      and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),
+    )
+    .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, bookingId)));
+}
+
 /**
  * Every select names its columns: that is the privacy control, since `waiver_records` holds medical
  * answers and the sheet leaves the shop. Every table is shop-scoped; null means no sheet.
@@ -156,7 +201,6 @@ export async function getDisputeSheet(
     .limit(1);
   if (!seat) return null;
 
-  const recorders = alias(includingRemoved(peopleWithRemoved), "recorders");
   const identityHeld = seat.heldAt !== null;
   const scope = {
     shopId,
@@ -181,51 +225,8 @@ export async function getDisputeSheet(
         .where(and(eq(orderLineItems.orderId, orderId), eq(orderLineItems.shopId, shopId)))
         .orderBy(orderLineItems.createdAt, asc(orderLineItems.description), asc(orderLineItems.id)),
     () => disputeWaiver(db, scope),
-    () =>
-      db
-        .select({
-          status: bookingArrivalEvents.status,
-          occurredAt: bookingArrivalEvents.occurredAt,
-          createdAt: bookingArrivalEvents.createdAt,
-          seq: bookingArrivalEvents.seq,
-          source: bookingArrivalEvents.source,
-          recordedByName: recorders.fullName,
-        })
-        .from(bookingArrivalEvents)
-        .innerJoin(
-          recorders,
-          and(
-            eq(recorders.id, bookingArrivalEvents.recordedByPersonId),
-            eq(recorders.shopId, shopId),
-          ),
-        )
-        .where(
-          and(
-            eq(bookingArrivalEvents.shopId, shopId),
-            eq(bookingArrivalEvents.bookingId, bookingId),
-          ),
-        ),
-    // No `note`: a crew member's sentence about a missing diver is theirs, not
-    // evidence the shop hands a card network.
-    () =>
-      db
-        .select({
-          checkpoint: seatMarks.checkpoint,
-          status: seatMarks.status,
-          statementStatus: seatMarks.statementStatus,
-          evidenceConflict: seatMarks.evidenceConflict,
-          occurredAt: seatMarks.occurredAt,
-          createdAt: seatMarks.createdAt,
-          seq: seatMarks.seq,
-          source: seatMarks.source,
-          recordedByName: recorders.fullName,
-        })
-        .from(seatMarks)
-        .innerJoin(
-          recorders,
-          and(eq(recorders.id, seatMarks.recordedByPersonId), eq(recorders.shopId, shopId)),
-        )
-        .where(and(eq(seatMarks.shopId, shopId), eq(seatMarks.bookingId, bookingId))),
+    () => disputeArrivals(db, shopId, bookingId),
+    () => disputeRollCalls(db, shopId, bookingId),
     () => disputeActivity(db, scope),
   ]);
 

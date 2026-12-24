@@ -392,6 +392,21 @@ export async function commitContactImport(
 
     const { seenCerts, seenSpecialty, seenNitrox } = await liveCardHolders(tx, shopId);
 
+    const evidence = {
+      shopId,
+      now,
+      summary,
+      seenCerts,
+      seenSpecialty,
+      seenNitrox,
+      template,
+      importedByPersonId,
+      shopCurrency: shop?.currency ?? "usd",
+      shopTimezone: shop?.timezone ?? "UTC",
+      locale,
+      declinedSizeNote,
+    };
+
     for (const row of rows) {
       const emailKey = row.email;
       if (emailKey && (unavailableEmails.has(emailKey) || identityConflicts.has(emailKey))) {
@@ -410,22 +425,7 @@ export async function commitContactImport(
           continue;
         }
         summary.rowsMerged += 1;
-        await writeEvidence(tx, {
-          row,
-          personId,
-          shopId,
-          now,
-          summary,
-          seenCerts,
-          seenSpecialty,
-          seenNitrox,
-          template,
-          importedByPersonId,
-          shopCurrency: shop?.currency ?? "usd",
-          shopTimezone: shop?.timezone ?? "UTC",
-          locale,
-          declinedSizeNote,
-        });
+        await writeEvidence(tx, { ...evidence, row, personId });
         continue;
       }
 
@@ -489,22 +489,7 @@ export async function commitContactImport(
         if (emailKey) personIdByEmail.set(emailKey, personId);
       }
 
-      await writeEvidence(tx, {
-        row,
-        personId,
-        shopId,
-        now,
-        summary,
-        seenCerts,
-        seenSpecialty,
-        seenNitrox,
-        template,
-        importedByPersonId,
-        shopCurrency: shop?.currency ?? "usd",
-        shopTimezone: shop?.timezone ?? "UTC",
-        locale,
-        declinedSizeNote,
-      });
+      await writeEvidence(tx, { ...evidence, row, personId });
     }
 
     return summary;

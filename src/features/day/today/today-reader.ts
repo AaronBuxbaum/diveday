@@ -527,6 +527,57 @@ function crewedByReader(
   return { crewedTripIds, crewedSessions };
 }
 
+/** Folded after the role filter, so a row names only the gaps its reader may see. */
+function visibleTodayActions(
+  actions: TodayAction[],
+  {
+    opsActionIds,
+    roles,
+    agencyCheckCards,
+    t,
+  }: {
+    opsActionIds: ReadonlySet<string>;
+    roles: readonly Role[] | undefined;
+    agencyCheckCards: ReadonlyMap<string, AgencyCheckableCard[]>;
+    t: StaffTranslator;
+  },
+) {
+  const fold = (rows: TodayAction[]) =>
+    oneRowPerDiver(attachAgencyChecks(filterActionsForRoles(rows, roles), agencyCheckCards), t);
+  const visibleActions = fold(actions);
+  return {
+    actions: visibleActions,
+    actionsWithoutOpsAlerts:
+      opsActionIds.size === 0
+        ? visibleActions
+        : fold(actions.filter((action) => !opsActionIds.has(action.id))),
+  };
+}
+
+function nextDepartureOf(next: HorizonReadinessEvidence["upcoming"][number] | null | undefined) {
+  return next
+    ? {
+        title: next.title,
+        startsAt: next.startsAt,
+        tripId: next.id,
+        booked: next.booked,
+        sellableCapacity: next.sellableCapacity,
+      }
+    : null;
+}
+
+function highWindRows(
+  db: AppDb,
+  inWindow: HorizonReadinessEvidence["trips"],
+  now: Date,
+  options: Parameters<typeof highWindActions>[2] & { withForecast: boolean },
+): Promise<TodayAction[]> {
+  const { withForecast, ...words } = options;
+  return withForecast
+    ? highWindActions(inWindow, forecastsForDepartures(db, inWindow, now), words)
+    : Promise.resolve([]);
+}
+
 export async function getTodayWork(
   db: AppDb,
   {
@@ -590,15 +641,14 @@ export async function getTodayWork(
   // The forecast is never awaited by the queue (`highWindActions`); one request per site, and a failed provider answers null.
   const owingBookingIds = owingSeatIds(inWindow, readinessByTrip);
   const noOpenOrders = new Map<string, { id: string; hostedInvoiceUrl: string | null }>();
-  const highWind = withForecast
-    ? highWindActions(inWindow, forecastsForDepartures(db, inWindow, now), {
-        shopSlug,
-        timeZone,
-        locale,
-        t,
-        roles,
-      })
-    : Promise.resolve<TodayAction[]>([]);
+  const highWind = highWindRows(db, inWindow, now, {
+    withForecast,
+    shopSlug,
+    timeZone,
+    locale,
+    t,
+    roles,
+  });
 
   // Beside the wave, the cards a "certification pending" row could check (H-20261008-cert-check-extension): a superset; `attachAgencyChecks` keeps theirs.
   const [waveRead, agencyCheckCards, lostItemsFound] = await Promise.all([
@@ -627,12 +677,7 @@ export async function getTodayWork(
   const { wave, lostItemsWaiting } = withSwitchedOffRowsDropped(waveRead, lostItemsFound);
   const { crewClashState, helpRequests, handledHelp, rawStaff, boatsOut } = wave;
 
-  const helpRequestsByTrip = new Map<string, typeof helpRequests>();
-  for (const request of helpRequests) {
-    const requests = helpRequestsByTrip.get(request.tripId) ?? [];
-    requests.push(request);
-    helpRequestsByTrip.set(request.tripId, requests);
-  }
+  const helpRequestsByTrip = Map.groupBy(helpRequests, (request) => request.tripId);
 
   const availableStaff = rawStaff.map((s) => ({
     id: s.person.id,
@@ -667,43 +712,18 @@ export async function getTodayWork(
     personId,
   });
 
-  // Folded after the role filter, so a row names only the gaps its reader may see.
-  const visibleActions = oneRowPerDiver(
-    attachAgencyChecks(filterActionsForRoles(actions, roles), agencyCheckCards),
-    t,
-  );
+  const visible = visibleTodayActions(actions, { opsActionIds, roles, agencyCheckCards, t });
 
   return {
     departures,
-    actions: visibleActions,
-    actionsWithoutOpsAlerts:
-      opsActionIds.size === 0
-        ? visibleActions
-        : oneRowPerDiver(
-            attachAgencyChecks(
-              filterActionsForRoles(
-                actions.filter((action) => !opsActionIds.has(action.id)),
-                roles,
-              ),
-              agencyCheckCards,
-            ),
-            t,
-          ),
+    ...visible,
     handledHelp,
     highWind,
     outTripIds: [
       ...new Set([...crewClashState.outTripIds, ...boatsOut.out.map((trip) => trip.id)]),
     ],
     blockedAboard: boatsOut.blocked.filter((row) => isBlockedAboard(row.readiness.blockers)).length,
-    nextDeparture: next
-      ? {
-          title: next.title,
-          startsAt: next.startsAt,
-          tripId: next.id,
-          booked: next.booked,
-          sellableCapacity: next.sellableCapacity,
-        }
-      : null,
+    nextDeparture: nextDepartureOf(next),
     crewedTripIds,
     crewedSessions,
     availableStaff,

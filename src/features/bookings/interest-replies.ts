@@ -207,6 +207,47 @@ async function transportReply(
   };
 }
 
+async function settleReply(
+  db: AppDb,
+  thisReply: SQL | undefined,
+  channel: "email" | "sms" | "whatsapp",
+  delivery: Delivery,
+) {
+  await db
+    .update(interestReplies)
+    .set({
+      channel,
+      status: delivery.status,
+      // Not after an erasure: a WhatsApp message id spells the number (`scrubInterests`).
+      providerMessageId:
+        delivery.status === "sent"
+          ? sql`case when ${interestReplies.toAddress} is null then null else ${delivery.providerMessageId} end`
+          : null,
+      sendErrorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
+    })
+    .where(thisReply);
+}
+
+/** The quote in cents this staffer may attach to this request, or why not. */
+async function allowedQuote(
+  db: AppDb,
+  input: { shopId: string; sentByPersonId: string; quote?: string | null },
+  row: { shopCurrency: string; charter: unknown },
+): Promise<
+  { cents: number | null } | { refused: "bad_quote" | "quote_not_a_charter" | "quote_not_allowed" }
+> {
+  const quote = parseCharterQuote(input.quote ?? "", row.shopCurrency);
+  if (!quote.ok) return { refused: "bad_quote" };
+  const quoteCents = quote.cents;
+  if (quoteCents !== null && !row.charter) return { refused: "quote_not_a_charter" };
+  if (
+    quoteCents !== null &&
+    !(await canPerson(db, input.shopId, input.sentByPersonId, "quoteCharter"))
+  )
+    return { refused: "quote_not_allowed" };
+  return { cents: quoteCents };
+}
+
 /**
  * Reply to a date request and close it as `replied`. The address is the request's, never the form's. Email via `staff_reply`, else a text via `sendCourtesyMessage`.
  * Claimed before sending (a conditional update on an open row), so two staffers send one reply; a failed send gives the claim back. Every attempt is recorded; nothing retries later.
@@ -231,16 +272,9 @@ export async function sendInterestReply(
   const [row] = await readReplyRequest(db, input.shopId, input.interestId);
   if (!row) return { status: "refused", reason: "not_found" };
   if (row.closedAt) return { status: "refused", reason: "not_open" };
-  const quote = parseCharterQuote(input.quote ?? "", row.shopCurrency);
-  if (!quote.ok) return { status: "refused", reason: "bad_quote" };
-  const quoteCents = quote.cents;
-  if (quoteCents !== null && !row.charter)
-    return { status: "refused", reason: "quote_not_a_charter" };
-  if (
-    quoteCents !== null &&
-    !(await canPerson(db, input.shopId, input.sentByPersonId, "quoteCharter"))
-  )
-    return { status: "refused", reason: "quote_not_allowed" };
+  const quoted = await allowedQuote(db, input, row);
+  if ("refused" in quoted) return { status: "refused", reason: quoted.refused };
+  const quoteCents = quoted.cents;
   const firstRoute = interestReplyRoute({ email: row.email, phone: row.phone }, row.shopCountry);
   if (!firstRoute) return { status: "refused", reason: "no_route" };
   // The bound is on the message as sent, quote included, checked before anything is claimed.
@@ -325,19 +359,7 @@ export async function sendInterestReply(
   }
   const { channel, delivery } = transported;
   if (delivery.status !== "sent") await release();
-  await db
-    .update(interestReplies)
-    .set({
-      channel,
-      status: delivery.status,
-      // Not after an erasure: a WhatsApp message id spells the number (`scrubInterests`).
-      providerMessageId:
-        delivery.status === "sent"
-          ? sql`case when ${interestReplies.toAddress} is null then null else ${delivery.providerMessageId} end`
-          : null,
-      sendErrorCode: delivery.status === "failed" ? (delivery.errorCode ?? null) : null,
-    })
-    .where(thisReply);
+  await settleReply(db, thisReply, channel, delivery);
   if (delivery.status === "sent") {
     if (quoteCents !== null) {
       await db
