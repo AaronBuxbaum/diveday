@@ -29,7 +29,7 @@ import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/paymen
 import type { PromotionProvider } from "@/lib/money/payments/promotions";
 import { discountOffCents, type PromoDiscount, promoDiscountOf } from "@/lib/money/promo-codes";
 import { log } from "@/lib/platform/log";
-import { mustExist } from "@/lib/platform/must-exist";
+import { mustExist, orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
 import { latestCheckoutForBookingIds } from "./reads";
@@ -206,7 +206,7 @@ export async function startBookingCheckout(
   if (totalCents === 0) return { ok: false, reason: "already_paid" };
   // Everything but the third-party fee, which no promotion may touch.
   const discountableCents = totalCents - passThroughCents;
-  const promotionCode = discountableCents > 0 ? input.promotionCode : undefined;
+  const promotionCode = discountableCents === 0 ? undefined : input.promotionCode;
 
   // The promo actually applied, gated on `promotionCode` (PAY-M3); trip deal first; a check keeps them exclusive.
   const resolvedPromo = promotionCode
@@ -281,7 +281,7 @@ export async function startBookingCheckout(
   const { intentId } = claim;
 
   // A promotion never discounts the pass-through fee: computed here as a fixed amount over the discountable lines.
-  const guardsPassThrough = passThroughCents > 0;
+  const guardsPassThrough = passThroughCents !== 0;
   // The local ledger owns a capped code's uses on every path: reserve one under the code's lock before Stripe
   // (layer-7 security review).
   let cappedSessionExpiresAt: Date | undefined = holdExpiresAt;
@@ -398,8 +398,8 @@ export async function startBookingCheckout(
       // One deal is ever recorded: if a trip deal is what Stripe applied,
       // the shop-wide code was not spent and has no redemption to record
       // against it.
-      dealId: appliedPromo?.id ?? null,
-      promoCode: appliedPromo?.code ?? null,
+      dealId: orNull(appliedPromo?.id),
+      promoCode: orNull(appliedPromo?.code),
       appliedDiscountPercent,
       appliedDiscountCents,
       discountOffCents: discountOff,

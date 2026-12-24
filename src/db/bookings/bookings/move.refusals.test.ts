@@ -1,11 +1,18 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { associateDateRequestOfferBooking } from "@/db/bookings/interests";
 import { bookings } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCourse, insertPerson, insertTrip, insertTripAssignment } from "@/test/rows";
+import {
+  insertCourse,
+  insertInterest,
+  insertPerson,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import { cancelBooking } from "./cancel";
 import { createBooking } from "./create";
 import { moveBooking } from "./move";
@@ -72,6 +79,44 @@ describe("moveBooking refusals", () => {
       occurredAt: nowDate(),
     });
     expect(await move()).toEqual({ ok: false, reason: "roll_call_started" });
+    expect(await standsOn()).toBe(from.id);
+  });
+
+  it("stays put when its date request cannot follow it", async () => {
+    const { db, shop, from, to, seat, move, standsOn } = await seatToMove();
+    const request = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      name: "Sol Marin",
+      email: "sol-marin@example.com",
+    });
+    for (const { id: tripId } of [from, to])
+      await insertInterest(db, {
+        shopId: shop.id,
+        scope: "departure",
+        askedBy: "diver",
+        tripId,
+        parentInterestId: request.id,
+        partySize: 1,
+        offeredAt: nowDate(),
+      });
+    expect(
+      await associateDateRequestOfferBooking(db, {
+        shopId: shop.id,
+        tripId: from.id,
+        requestId: request.id,
+        bookingId: seat.bookingId,
+      }),
+    ).toBe(true);
+    await db.execute(
+      sql`create function pg_temp.lose_link() returns trigger language plpgsql as 'begin return null; end'`,
+    );
+    await db.execute(
+      sql`create trigger lose_link before update on date_request_offer_bookings for each row execute function pg_temp.lose_link()`,
+    );
+    await expect(move()).rejects.toThrow("the locked date request link to follow its seat");
     expect(await standsOn()).toBe(from.id);
   });
 });

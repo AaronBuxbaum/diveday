@@ -277,13 +277,11 @@ export async function lastMinuteDealOutcomes(
         )
         .groupBy(checkoutsOfEitherPurpose.dealId),
   ]);
-  const outcomes = new Map<string, DealOutcome>();
-  for (const { dealId, seats } of seatRows) {
-    outcomes.set(mustExist(dealId, "the deal of a sold seat"), { seats, seatsCents: 0 });
-  }
-  for (const row of moneyRows) {
-    const dealId = mustExist(row.dealId, "the deal of a paid checkout");
-    outcomes.set(dealId, { seats: 0, ...outcomes.get(dealId), seatsCents: row.cents });
-  }
-  return outcomes;
+  const sold = new Map(seatRows.map(({ dealId, seats }) => [dealId, { seats }]));
+  return new Map(
+    moneyRows.map(({ dealId, cents }) => [
+      mustExist(dealId, "the deal of a paid checkout"),
+      { seats: 0, ...sold.get(dealId), seatsCents: cents },
+    ]),
+  );
 }

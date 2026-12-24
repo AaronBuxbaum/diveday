@@ -282,7 +282,7 @@ async function readPartySplit(
   const payments: SeatPayments = new Map(
     [...paid].map(([seatId, payment]) => [
       seatId,
-      { ...payment, paidOnlyExtras: facts.get(seatId)?.paidOnlyExtras ?? false },
+      { ...payment, paidOnlyExtras: facts.get(seatId)?.paidOnlyExtras === true },
     ]),
   );
   const split = splitPartyPayment(
