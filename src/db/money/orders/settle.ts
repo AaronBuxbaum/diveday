@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, sum } from "drizzle-orm";
-import type { DbExecutor } from "@/db/client";
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
+import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
 import {
@@ -65,10 +66,11 @@ type OrderPatch = OrderPatchFields &
   );
 
 async function takeRefundOffSeat(
-  tx: DbExecutor,
+  tx: AppTransaction,
   order: Order & { bookingId: string },
   refund: { gaveBack: number; operation: PaymentEventOperation },
 ) {
+  await lockSeatsInOrder(tx, [order.bookingId]);
   // `amountCents` is what the shop still holds; `partly_refunded` still clears the boarding gate (`PAYMENT_CLEARED`).
   const currentSeat = await getBookingPayment(tx, order.shopId, order.bookingId);
   const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;

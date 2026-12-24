@@ -39,8 +39,9 @@ import {
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
+  stopsHandMarks,
 } from "./payment-operations";
-import { heldOnOtherSources, sourcesThatPaidSeat } from "./seat-checkouts";
+import { sourcesThatPaidSeat } from "./seat-checkouts";
 import { paidOnlyExtras, seatFareCovered } from "./seat-fare";
 import { seatSourceLine } from "./seat-sources";
 
@@ -211,7 +212,7 @@ export async function setSeatSource(
     if (receiptRefusedOnCancelledSeat(booking.status, input.status, operation)) return null;
     const now = nowDate();
     const refundedInFull = input.status === "refunded";
-    const next = {
+    const stated = {
       shopId: input.shopId,
       bookingId: input.bookingId,
       status: input.status,
@@ -256,8 +257,7 @@ export async function setSeatSource(
         .where(
           and(
             eq(paymentOperationIntents.shopId, input.shopId),
-            eq(paymentOperationIntents.kind, "refund"),
-            eq(paymentOperationIntents.status, "started"),
+            stopsHandMarks(),
             or(
               eq(paymentOperationIntents.bookingId, input.bookingId),
               eq(checkoutBookingsOfEitherPurpose.bookingId, input.bookingId),
@@ -273,7 +273,8 @@ export async function setSeatSource(
         .set({ groupHoldUntil: null })
         .where(and(eq(bookings.id, input.bookingId), eq(bookings.shopId, input.shopId)));
     }
-    const source = await seatSourceLine(tx, next, input.source);
+    const source = await seatSourceLine(tx, stated, input.source);
+    const next = source.seatCents === null ? stated : { ...stated, amountCents: source.seatCents };
     if (!source.moved && !paymentStateChanged(previous, next)) return previous;
     const [entry] = await tx
       .insert(bookingPaymentEvents)
@@ -384,19 +385,6 @@ async function paidWholeByAnotherSeatSource(
     ...paidBy.checkouts.map((checkout) => checkout.stripeSessionId),
     ...paidBy.invoiceIds,
   ].some((source) => source === current.providerRef);
-}
-
-async function withOtherSourcesHeld(
-  tx: AppTransaction,
-  receipt: SeatReceiptInput,
-): Promise<SeatReceiptInput> {
-  const { heldCents } = await heldOnOtherSources(
-    tx,
-    receipt.shopId,
-    receipt.bookingId,
-    receipt.receiptSource,
-  );
-  return { ...receipt, amountCents: receipt.amountCents + heldCents };
 }
 
 async function statusTheFareAllows(
@@ -514,7 +502,6 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
             current.status === "paid" || current.status === "partly_refunded"
               ? current.status
               : status,
-          amountCents: input.amountCents + current.manualHeldCents,
           manualHeldCents: current.manualHeldCents,
           method: current.method,
           provider: "mixed",
@@ -522,12 +509,11 @@ export async function setBookingPaymentIfNotFinal(db: AppTransaction, input: Sea
         });
       }
     }
-    const receipt = await withOtherSourcesHeld(tx, { ...input, status });
     const aDepositLeavesAPaidSeatPaid = current?.status === "paid" && status === "deposit_paid";
     return setSeatSource(tx, {
-      ...receipt,
+      ...input,
       source,
-      status: aDepositLeavesAPaidSeatPaid ? "paid" : receipt.status,
+      status: aDepositLeavesAPaidSeatPaid ? "paid" : status,
     });
   });
 }
