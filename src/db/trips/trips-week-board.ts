@@ -117,51 +117,12 @@ export type WeekBoardSpan = {
  */
 export type WeekBoardHold = { boatId: string; spans: HullHeldSpan[] };
 
-/**
- * One week of the staff board, as seven day buckets and the spans that cross
- * them — the desktop reading of the same rows the cursor stream pages
- * (ADR 20260827-clearwater-surface-language, decision 5).
- *
- * **A multi-day departure appears exactly once, as a span.** It is never also
- * dropped into the day cells it covers: a three-day course rendered four times
- * (a bar and three entries) is the same fact said four times, which principle
- * 9 spends this whole redesign removing.
- *
- * Bounded by construction — one week, one shop — so unlike the stream this
- * needs no cursor. It is a *different reading*, not a second stream: nothing
- * here touches `pagedUpcomingTripsWithCounts`'s keyset contract, and the two
- * page by different parameters that deliberately never mix.
- *
- * Reads through the `trips` view, so a departure taken off the board is gone from
- * the week as well as from the stream.
- */
-// length-ok: over the limit when the rule was set
-export async function weekBoard(
-  db: DbExecutor,
-  shopId: string,
-  weekStartIso: CalendarDate,
-  timeZone: string,
-  now: Date = nowDate(),
-): Promise<{
-  days: Record<CalendarDate, WeekBoardEntry[]>;
-  spans: WeekBoardSpan[];
-  held: WeekBoardHold[];
-}> {
-  const dayIsos = weekDates(weekStartIso);
-  const from = wallTimeToUtc({ ...midnightOf(weekStartIso), hour: 0, minute: 0 }, timeZone);
-  const to = wallTimeToUtc(
-    { ...midnightOf(shiftWeek(weekStartIso, 1)), hour: 0, minute: 0 },
-    timeZone,
-  );
-  // Every column exists whether or not anything sails in it: an empty cell is
-  // the information the grid is for, and a caller that had to invent the gaps
-  // would be re-deriving the calendar this query already knows.
-  const days: Record<CalendarDate, WeekBoardEntry[]> = recordFrom(dayIsos, () => []);
-
+/** Every departure with a meeting window inside the week, with what the board says about it. */
+function departuresTouching(db: DbExecutor, shopId: string, from: Date, to: Date) {
   // Overlap, not containment: a course that met on Sunday and meets again on
   // Monday belongs to both weeks. The join is on the meeting windows rather
   // than on `trips.startsAt` for exactly that reason.
-  const overlapping = await db
+  return db
     .select({
       trip: tripsWithDeleted,
       diveSiteName: diveSites.name,
@@ -199,10 +160,13 @@ export async function weekBoard(
     )
     .groupBy(tripsWithDeleted.id, diveSites.id, courses.id)
     .orderBy(asc(tripsWithDeleted.startsAt), asc(tripsWithDeleted.title), asc(tripsWithDeleted.id));
+}
 
-  if (overlapping.length === 0) return { days, spans: [], held: [] };
-
-  const tripIds = overlapping.map((row) => row.trip.id);
+/** Every meeting window of these departures, by departure. */
+async function meetingLegsByTrip(
+  db: DbExecutor,
+  tripIds: string[],
+): Promise<Map<string, { startsAt: Date; endsAt: Date }[]>> {
   // Every meeting window of every trip that touched the week, not just the
   // windows inside it: a span has to state the run it really is, and a trip
   // is multi-day or not regardless of how much of it this week can see.
@@ -222,6 +186,89 @@ export async function weekBoard(
     list.push(row);
     legsByTrip.set(row.tripId, list);
   }
+  return legsByTrip;
+}
+
+/** Fill in who teaches each span. */
+async function nameSpanInstructors(db: DbExecutor, spans: WeekBoardSpan[]): Promise<void> {
+  if (spans.length === 0) return;
+  // Who is teaching it — the one fact a course bar carries that a departure
+  // entry does not, and the reason a shop looks at the bar at all. One
+  // batched read for the spans only; the day entries never ask.
+  const teachers = await db
+    .select({
+      tripId: tripAssignments.tripId,
+      name: peopleWithRemoved.fullName,
+      role: personRoles.role,
+    })
+    .from(tripAssignments)
+    .innerJoin(
+      includingRemoved(peopleWithRemoved),
+      eq(peopleWithRemoved.id, tripAssignments.personId),
+    )
+    .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
+    .where(
+      inArray(
+        tripAssignments.tripId,
+        spans.map((span) => span.tripId),
+      ),
+    )
+    .orderBy(asc(peopleWithRemoved.fullName));
+  for (const span of spans) {
+    const crew = teachers.filter((row) => row.tripId === span.tripId);
+    span.instructorName =
+      crew.find((row) => row.role === "instructor")?.name ?? crew[0]?.name ?? null;
+  }
+}
+
+/**
+ * One week of the staff board, as seven day buckets and the spans that cross
+ * them — the desktop reading of the same rows the cursor stream pages
+ * (ADR 20260827-clearwater-surface-language, decision 5).
+ *
+ * **A multi-day departure appears exactly once, as a span.** It is never also
+ * dropped into the day cells it covers: a three-day course rendered four times
+ * (a bar and three entries) is the same fact said four times, which principle
+ * 9 spends this whole redesign removing.
+ *
+ * Bounded by construction — one week, one shop — so unlike the stream this
+ * needs no cursor. It is a *different reading*, not a second stream: nothing
+ * here touches `pagedUpcomingTripsWithCounts`'s keyset contract, and the two
+ * page by different parameters that deliberately never mix.
+ *
+ * Reads through the `trips` view, so a departure taken off the board is gone from
+ * the week as well as from the stream.
+ */
+export async function weekBoard(
+  db: DbExecutor,
+  shopId: string,
+  weekStartIso: CalendarDate,
+  timeZone: string,
+  now: Date = nowDate(),
+): Promise<{
+  days: Record<CalendarDate, WeekBoardEntry[]>;
+  spans: WeekBoardSpan[];
+  held: WeekBoardHold[];
+}> {
+  const dayIsos = weekDates(weekStartIso);
+  const from = wallTimeToUtc({ ...midnightOf(weekStartIso), hour: 0, minute: 0 }, timeZone);
+  const to = wallTimeToUtc(
+    { ...midnightOf(shiftWeek(weekStartIso, 1)), hour: 0, minute: 0 },
+    timeZone,
+  );
+  // Every column exists whether or not anything sails in it: an empty cell is
+  // the information the grid is for, and a caller that had to invent the gaps
+  // would be re-deriving the calendar this query already knows.
+  const days: Record<CalendarDate, WeekBoardEntry[]> = recordFrom(dayIsos, () => []);
+
+  const overlapping = await departuresTouching(db, shopId, from, to);
+
+  if (overlapping.length === 0) return { days, spans: [], held: [] };
+
+  const legsByTrip = await meetingLegsByTrip(
+    db,
+    overlapping.map((row) => row.trip.id),
+  );
   const windowsByTrip = new Map(
     [...legsByTrip].map(([tripId, legs]) => [tripId, legs.map((leg) => leg.startsAt)]),
   );
@@ -303,35 +350,7 @@ export async function weekBoard(
     days[iso]?.sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   }
 
-  if (spans.length > 0) {
-    // Who is teaching it — the one fact a course bar carries that a departure
-    // entry does not, and the reason a shop looks at the bar at all. One
-    // batched read for the spans only; the day entries never ask.
-    const teachers = await db
-      .select({
-        tripId: tripAssignments.tripId,
-        name: peopleWithRemoved.fullName,
-        role: personRoles.role,
-      })
-      .from(tripAssignments)
-      .innerJoin(
-        includingRemoved(peopleWithRemoved),
-        eq(peopleWithRemoved.id, tripAssignments.personId),
-      )
-      .leftJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
-      .where(
-        inArray(
-          tripAssignments.tripId,
-          spans.map((span) => span.tripId),
-        ),
-      )
-      .orderBy(asc(peopleWithRemoved.fullName));
-    for (const span of spans) {
-      const crew = teachers.filter((row) => row.tripId === span.tripId);
-      span.instructorName =
-        crew.find((row) => row.role === "instructor")?.name ?? crew[0]?.name ?? null;
-    }
-  }
+  await nameSpanInstructors(db, spans);
 
   return { days, spans, held };
 }

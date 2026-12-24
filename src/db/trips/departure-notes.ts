@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { bookingRecipient } from "@/db/bookings/booking-address";
-import { type IssuedCapability } from "@/db/bookings/booking-capabilities";
+import type { IssuedCapability } from "@/db/bookings/booking-capabilities";
 import { issueBookingCapabilities } from "@/db/bookings/booking-capability-batch";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { heldQueuedOfKind } from "@/db/messages/held-send-rows";

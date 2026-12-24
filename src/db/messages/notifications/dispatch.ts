@@ -3,7 +3,7 @@ import {
   withErasureCoordinatedBookingSend,
   withErasureCoordinatedPersonSend,
 } from "@/db/boarding/erasure-coordinated-send";
-import type { AppDb } from "@/db/client";
+import type { AppDb, DbExecutor } from "@/db/client";
 import { notificationHeldBeforeSend } from "@/db/messages/send-holds";
 import { queuedFlySafeCorrectionState } from "@/db/safety/fly-safe-queued";
 import { shops, trips, waiverRecords } from "@/db/schema";
@@ -37,22 +37,214 @@ import {
 } from "./queue";
 import { withShopSender } from "./send";
 
-// length-ok: over the limit when the rule was set
+type FailedDelivery = Extract<NotificationDelivery, { status: "failed" }>;
+
+type RetrySend = {
+  claimed: ClaimedRetry;
+  notification: Notification;
+  provider: NotificationProvider;
+  senders: Map<string, NotificationSender | undefined>;
+  now: Date;
+};
+
+/** Whether a reschedule notice still says what the departure and the shop say now. */
+async function rescheduleStillTrue(
+  tx: DbExecutor,
+  claimed: ClaimedRetry,
+  notification: Extract<Notification, { kind: "trip_rescheduled" }>,
+): Promise<boolean> {
+  const tripId = claimed.recipientTripId;
+  const [current] = tripId
+    ? await tx
+        .select({
+          trip: getViewSelectedFields(trips),
+          shop: shops,
+        })
+        .from(trips)
+        .innerJoin(shops, eq(shops.id, trips.shopId))
+        .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
+        .limit(1)
+    : [];
+  const currentMeetingPoint = current
+    ? meetingPointForMessage(meetingPointOfRows(current.shop, current.trip))
+    : null;
+  return !(
+    !current ||
+    current.trip.revision !== notification.revision ||
+    current.trip.startsAt.getTime() !== notification.startsAt.getTime() ||
+    current.trip.endsAt.getTime() !== notification.endsAt.getTime() ||
+    notificationTripTitle(current.trip.title) !== notification.tripTitle ||
+    current.shop.name !== notification.shopName ||
+    current.shop.timezone !== notification.timezone ||
+    (current.trip.courseId
+      ? notification.dockCallMinutes !== undefined
+      : current.shop.dockCallMinutes !== notification.dockCallMinutes) ||
+    !notification.meetingPointSnapshot ||
+    JSON.stringify(currentMeetingPoint) !== JSON.stringify(notification.meetingPointSnapshot)
+  );
+}
+
+/** Why a message about a seat may no longer go out, read under the seat's fence, or null when it still may. */
+async function staleSeatMessage(
+  tx: DbExecutor,
+  { claimed, notification, now }: Pick<RetrySend, "claimed" | "notification" | "now">,
+): Promise<FailedDelivery | null> {
+  if (
+    notification.kind === "booking_handoff" &&
+    notification.expiresAt.getTime() <= nowDate().getTime()
+  ) {
+    return { status: "failed", retryable: false, errorCode: "expired_handoff" };
+  }
+  // A message about the run-up that waited for a retry is moot once the
+  // boat has left: "see you Saturday" on Sunday is noise (notifications-02).
+  if (notificationKindPolicy(notification).onlyBeforeDeparture) {
+    const tripId = claimed.recipientTripId;
+    const [current] = tripId
+      ? await tx
+          .select({ startsAt: trips.startsAt })
+          .from(trips)
+          .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
+          .limit(1)
+      : [];
+    if (current && hasSailed(current.startsAt, now)) {
+      return { status: "failed", retryable: false, errorCode: "departed" };
+    }
+  }
+  if (
+    notification.kind === "trip_rescheduled" &&
+    !(await rescheduleStillTrue(tx, claimed, notification))
+  ) {
+    return { status: "failed", retryable: false, errorCode: "stale_reschedule" };
+  }
+  // A hold notice that waited for a retry goes out only while it is
+  // still true: the hold is still on and the departure is live, not
+  // moved and not sailed. A late "your trip is on hold" after the crew
+  // called it a go is worse than none.
+  if (notification.kind === "trip_conditions_hold") {
+    const tripId = claimed.recipientTripId;
+    const [current] = tripId
+      ? await tx
+          .select({ conditionsHold: trips.conditionsHold, startsAt: trips.startsAt })
+          .from(trips)
+          .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
+          .limit(1)
+      : [];
+    if (
+      !current?.conditionsHold ||
+      current.startsAt.getTime() !== notification.startsAt.getTime() ||
+      hasSailed(current.startsAt, nowDate())
+    ) {
+      return { status: "failed", retryable: false, errorCode: "stale_hold" };
+    }
+  }
+  if (notification.kind === "fly_safe_correction") {
+    const correctionState = await queuedFlySafeCorrectionState(tx, notification);
+    if (correctionState === "stale") {
+      return { status: "failed", retryable: false, errorCode: "stale_correction" };
+    }
+    if (correctionState === "unavailable") {
+      return {
+        status: "failed",
+        retryable: true,
+        errorCode: "recipient_snapshot_unavailable",
+      };
+    }
+  }
+  return null;
+}
+
+/** Send to a seat's diver under the erasure fence; null when the seat or its diver moved on. */
+function sendToSeat(
+  db: AppDb,
+  bookingId: string,
+  { claimed, notification, provider, senders, now }: RetrySend,
+): Promise<NotificationDelivery | null> {
+  return withErasureCoordinatedBookingSend<NotificationDelivery>(
+    db,
+    {
+      shopId: claimed.shopId,
+      bookingId,
+      expectedPersonId: claimed.recipientPersonId,
+      expectedTripId: claimed.recipientTripId,
+      tripRevisionFence: notification.kind === "trip_rescheduled",
+      shopMaterialFence: notification.kind === "trip_rescheduled",
+      expectedEmail:
+        "to" in notification && notification.kind !== "fly_safe_correction"
+          ? notification.to
+          : undefined,
+    },
+    async (tx) => {
+      const stale = await staleSeatMessage(tx, { claimed, notification, now });
+      if (stale) return stale;
+      return notify(await withShopSender(tx, notification, senders), provider, {
+        signal: notificationProviderSignal(),
+      });
+    },
+  );
+}
+
+/** Send a release that hangs off the person rather than a seat; null when the person moved on. */
+async function sendToPerson(
+  db: AppDb,
+  notification: Extract<Notification, { kind: "waiver_request" | "guardian_release_copy" }>,
+  { claimed, provider, senders }: Pick<RetrySend, "claimed" | "provider" | "senders">,
+  /** Out: set once the release's own delivery is written, even when the fence then throws. */
+  tracking: { recorded: boolean },
+): Promise<NotificationDelivery | null> {
+  const expectedPersonId = claimed.recipientPersonId;
+  if (!expectedPersonId) return null;
+  return withErasureCoordinatedPersonSend(
+    db,
+    {
+      shopId: claimed.shopId,
+      personId: expectedPersonId,
+      ...(notification.kind === "waiver_request" ? { expectedEmail: notification.to } : {}),
+    },
+    async (tx) => {
+      const [record] = await tx
+        .select({
+          personId: waiverRecords.personId,
+          guardianEmail: waiverRecords.guardianEmail,
+          guardianSignedAt: waiverRecords.guardianSignedAt,
+          signedAt: waiverRecords.signedAt,
+        })
+        .from(waiverRecords)
+        .where(
+          and(
+            eq(waiverRecords.id, notification.waiverRecordId),
+            eq(waiverRecords.shopId, claimed.shopId),
+            ...(notification.kind === "waiver_request" ? [isNull(waiverRecords.bookingId)] : []),
+            eq(waiverRecords.personId, expectedPersonId),
+          ),
+        )
+        .limit(1);
+      if (
+        !record ||
+        (notification.kind === "guardian_release_copy" &&
+          (record.guardianEmail !== notification.to ||
+            !record.guardianSignedAt ||
+            !record.signedAt))
+      )
+        return {
+          status: "failed" as const,
+          retryable: false,
+          errorCode: "stale_recipient",
+        };
+      const result = await notify(await withShopSender(tx, notification, senders), provider, {
+        signal: notificationProviderSignal(),
+      });
+      if (notification.kind === "waiver_request") {
+        await recordIndependentWaiverDelivery(tx, notification, result, expectedPersonId);
+        tracking.recorded = true;
+      }
+      return result;
+    },
+  );
+}
+
 export async function dispatchQueuedRetry(
   db: AppDb,
-  {
-    claimed,
-    notification,
-    provider,
-    senders,
-    now,
-  }: {
-    claimed: ClaimedRetry;
-    notification: Notification;
-    provider: NotificationProvider;
-    senders: Map<string, NotificationSender | undefined>;
-    now: Date;
-  },
+  { claimed, notification, provider, senders, now }: RetrySend,
 ): Promise<{
   delivery: NotificationDelivery;
   suppressed: boolean;
@@ -61,185 +253,26 @@ export async function dispatchQueuedRetry(
 }> {
   let delivery: NotificationDelivery;
   let suppressed = false;
-  let trackingRecorded = false;
+  const tracking = { recorded: false };
   try {
     const held = await notificationHeldBeforeSend(db, notification);
     if (held) {
       delivery = held;
     } else if (claimed.bookingId) {
-      const fenced = await withErasureCoordinatedBookingSend<NotificationDelivery>(
-        db,
-        {
-          shopId: claimed.shopId,
-          bookingId: claimed.bookingId,
-          expectedPersonId: claimed.recipientPersonId,
-          expectedTripId: claimed.recipientTripId,
-          tripRevisionFence: notification.kind === "trip_rescheduled",
-          shopMaterialFence: notification.kind === "trip_rescheduled",
-          expectedEmail:
-            "to" in notification && notification.kind !== "fly_safe_correction"
-              ? notification.to
-              : undefined,
-        },
-        async (tx) => {
-          if (
-            notification.kind === "booking_handoff" &&
-            notification.expiresAt.getTime() <= nowDate().getTime()
-          ) {
-            return { status: "failed", retryable: false, errorCode: "expired_handoff" };
-          }
-          // A message about the run-up that waited for a retry is moot once the
-          // boat has left: "see you Saturday" on Sunday is noise (notifications-02).
-          if (notificationKindPolicy(notification).onlyBeforeDeparture) {
-            const tripId = claimed.recipientTripId;
-            const [current] = tripId
-              ? await tx
-                  .select({ startsAt: trips.startsAt })
-                  .from(trips)
-                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
-                  .limit(1)
-              : [];
-            if (current && hasSailed(current.startsAt, now)) {
-              return { status: "failed", retryable: false, errorCode: "departed" };
-            }
-          }
-          if (notification.kind === "trip_rescheduled") {
-            const tripId = claimed.recipientTripId;
-            const [current] = tripId
-              ? await tx
-                  .select({
-                    trip: getViewSelectedFields(trips),
-                    shop: shops,
-                  })
-                  .from(trips)
-                  .innerJoin(shops, eq(shops.id, trips.shopId))
-                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
-                  .limit(1)
-              : [];
-            const currentMeetingPoint = current
-              ? meetingPointForMessage(meetingPointOfRows(current.shop, current.trip))
-              : null;
-            if (
-              !current ||
-              current.trip.revision !== notification.revision ||
-              current.trip.startsAt.getTime() !== notification.startsAt.getTime() ||
-              current.trip.endsAt.getTime() !== notification.endsAt.getTime() ||
-              notificationTripTitle(current.trip.title) !== notification.tripTitle ||
-              current.shop.name !== notification.shopName ||
-              current.shop.timezone !== notification.timezone ||
-              (current.trip.courseId
-                ? notification.dockCallMinutes !== undefined
-                : current.shop.dockCallMinutes !== notification.dockCallMinutes) ||
-              !notification.meetingPointSnapshot ||
-              JSON.stringify(currentMeetingPoint) !==
-                JSON.stringify(notification.meetingPointSnapshot)
-            ) {
-              return {
-                status: "failed",
-                retryable: false,
-                errorCode: "stale_reschedule",
-              };
-            }
-          }
-          // A hold notice that waited for a retry goes out only while it is
-          // still true: the hold is still on and the departure is live, not
-          // moved and not sailed. A late "your trip is on hold" after the crew
-          // called it a go is worse than none.
-          if (notification.kind === "trip_conditions_hold") {
-            const tripId = claimed.recipientTripId;
-            const [current] = tripId
-              ? await tx
-                  .select({ conditionsHold: trips.conditionsHold, startsAt: trips.startsAt })
-                  .from(trips)
-                  .where(and(eq(trips.id, tripId), eq(trips.shopId, claimed.shopId)))
-                  .limit(1)
-              : [];
-            if (
-              !current?.conditionsHold ||
-              current.startsAt.getTime() !== notification.startsAt.getTime() ||
-              hasSailed(current.startsAt, nowDate())
-            ) {
-              return { status: "failed", retryable: false, errorCode: "stale_hold" };
-            }
-          }
-          if (notification.kind === "fly_safe_correction") {
-            const correctionState = await queuedFlySafeCorrectionState(tx, notification);
-            if (correctionState === "stale") {
-              return { status: "failed", retryable: false, errorCode: "stale_correction" };
-            }
-            if (correctionState === "unavailable") {
-              return {
-                status: "failed",
-                retryable: true,
-                errorCode: "recipient_snapshot_unavailable",
-              };
-            }
-          }
-          return notify(await withShopSender(tx, notification, senders), provider, {
-            signal: notificationProviderSignal(),
-          });
-        },
-      );
+      const fenced = await sendToSeat(db, claimed.bookingId, {
+        claimed,
+        notification,
+        provider,
+        senders,
+        now,
+      });
       suppressed = fenced === null;
       delivery = fenced ?? { status: "failed", retryable: false, errorCode: "stale_recipient" };
     } else if (
       (notification.kind === "waiver_request" && !notification.bookingId) ||
       notification.kind === "guardian_release_copy"
     ) {
-      const expectedPersonId = claimed.recipientPersonId;
-      const fenced = expectedPersonId
-        ? await withErasureCoordinatedPersonSend(
-            db,
-            {
-              shopId: claimed.shopId,
-              personId: expectedPersonId,
-              ...(notification.kind === "waiver_request" ? { expectedEmail: notification.to } : {}),
-            },
-            async (tx) => {
-              const [record] = await tx
-                .select({
-                  personId: waiverRecords.personId,
-                  guardianEmail: waiverRecords.guardianEmail,
-                  guardianSignedAt: waiverRecords.guardianSignedAt,
-                  signedAt: waiverRecords.signedAt,
-                })
-                .from(waiverRecords)
-                .where(
-                  and(
-                    eq(waiverRecords.id, notification.waiverRecordId),
-                    eq(waiverRecords.shopId, claimed.shopId),
-                    ...(notification.kind === "waiver_request"
-                      ? [isNull(waiverRecords.bookingId)]
-                      : []),
-                    eq(waiverRecords.personId, expectedPersonId),
-                  ),
-                )
-                .limit(1);
-              if (
-                !record ||
-                (notification.kind === "guardian_release_copy" &&
-                  (record.guardianEmail !== notification.to ||
-                    !record.guardianSignedAt ||
-                    !record.signedAt))
-              )
-                return {
-                  status: "failed" as const,
-                  retryable: false,
-                  errorCode: "stale_recipient",
-                };
-              const result = await notify(
-                await withShopSender(tx, notification, senders),
-                provider,
-                { signal: notificationProviderSignal() },
-              );
-              if (notification.kind === "waiver_request") {
-                await recordIndependentWaiverDelivery(tx, notification, result, expectedPersonId);
-                trackingRecorded = true;
-              }
-              return result;
-            },
-          )
-        : null;
+      const fenced = await sendToPerson(db, notification, { claimed, provider, senders }, tracking);
       suppressed = fenced === null;
       delivery = fenced ?? { status: "failed", retryable: false, errorCode: "stale_recipient" };
     } else {
@@ -253,12 +286,13 @@ export async function dispatchQueuedRetry(
       detail: thrownErrorDetail(error),
     };
   }
-  if (suppressed) return { delivery, suppressed, trackingSuppressed: false, trackingRecorded };
+  if (suppressed)
+    return { delivery, suppressed, trackingSuppressed: false, trackingRecorded: tracking.recorded };
 
   if (!("bookingId" in notification) || !notification.bookingId)
-    return { delivery, suppressed, trackingSuppressed: false, trackingRecorded };
+    return { delivery, suppressed, trackingSuppressed: false, trackingRecorded: tracking.recorded };
   if (!claimed.bookingId)
-    return { delivery, suppressed, trackingSuppressed: true, trackingRecorded };
+    return { delivery, suppressed, trackingSuppressed: true, trackingRecorded: tracking.recorded };
   const tracked = {
     shopId: notification.shopId,
     bookingId: notification.bookingId,
@@ -280,14 +314,19 @@ export async function dispatchQueuedRetry(
           delivery,
         }),
     );
-    return { delivery, suppressed, trackingSuppressed: recorded === null, trackingRecorded };
+    return {
+      delivery,
+      suppressed,
+      trackingSuppressed: recorded === null,
+      trackingRecorded: tracking.recorded,
+    };
   } catch (error) {
     log("notification.retry_status_record_failed", "error", {
       bookingId: tracked.bookingId,
       kind: tracked.kind,
       errorCode: error instanceof Error ? error.name : "unknown_error",
     });
-    return { delivery, suppressed, trackingSuppressed: false, trackingRecorded };
+    return { delivery, suppressed, trackingSuppressed: false, trackingRecorded: tracking.recorded };
   }
 }
 

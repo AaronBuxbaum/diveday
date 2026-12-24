@@ -450,7 +450,210 @@ export async function recordShopActivityWithin(
   }
 }
 
-// length-ok: over the limit when the rule was set
+type ActivityLine = {
+  tripId: string | null;
+  bookingId: string | null;
+  orderId: string | null;
+  subjectPersonId: string | null;
+  entry: ActivityEntry;
+};
+
+/** The order the line is about, and its payer. */
+async function orderLine(
+  db: DbExecutor,
+  shopId: string,
+  actorName: string,
+  write: Extract<ShopActivityWrite, { orderId: string }>,
+): Promise<ActivityLine | null> {
+  if (!isUuid(write.orderId)) return null;
+  const [order] = await db
+    .select({ id: orders.id, personId: orders.personId })
+    .from(orders)
+    .where(and(eq(orders.id, write.orderId), eq(orders.shopId, shopId)))
+    .limit(1);
+  if (!order) return null;
+  return {
+    tripId: null,
+    bookingId: null,
+    orderId: order.id,
+    subjectPersonId: order.personId,
+    entry: { code: write.code, params: { actor: actorName } },
+  };
+}
+
+/** The departure a checkout paid after it closed was for. */
+async function closedCheckoutLine(
+  db: DbExecutor,
+  shopId: string,
+  actorName: string,
+  write: Extract<ShopActivityWrite, { checkoutId: string }>,
+): Promise<ActivityLine | null> {
+  if (!isUuid(write.checkoutId)) return null;
+  const [checkout] = await db
+    .select({ tripId: checkoutsOfEitherPurpose.tripId })
+    .from(checkoutsOfEitherPurpose)
+    .where(
+      and(
+        eq(checkoutsOfEitherPurpose.id, write.checkoutId),
+        eq(checkoutsOfEitherPurpose.shopId, shopId),
+      ),
+    )
+    .limit(1);
+  if (!checkout) return null;
+  return {
+    tripId: checkout.tripId,
+    bookingId: null,
+    orderId: null,
+    subjectPersonId: null,
+    entry: { code: write.code, params: { actor: actorName } },
+  };
+}
+
+/** The seat, its departure and its diver. */
+async function seatLine(
+  db: DbExecutor,
+  shopId: string,
+  actorName: string,
+  write: Extract<ShopActivityWrite, { bookingId: string }>,
+): Promise<ActivityLine | null> {
+  if (!isUuid(write.bookingId)) return null;
+  const [seat] = await db
+    .select({ id: bookings.id, tripId: bookings.tripId, diver: peopleWithRemoved.fullName })
+    .from(bookings)
+    .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
+    .where(and(eq(bookings.id, write.bookingId), eq(bookings.shopId, shopId)))
+    .limit(1);
+  if (!seat) return null;
+  return {
+    tripId: seat.tripId,
+    bookingId: seat.id,
+    orderId: null,
+    subjectPersonId: null,
+    entry: { code: write.code, params: { actor: actorName, diver: seat.diver } },
+  };
+}
+
+/** The departure a review is about, never its reviewer. */
+async function reviewLine(
+  db: DbExecutor,
+  shopId: string,
+  actorName: string,
+  write: Extract<ShopActivityWrite, { reviewId: string }>,
+): Promise<ActivityLine | null> {
+  if (!isUuid(write.reviewId)) return null;
+  const [review] = await db
+    .select({ tripId: tripReviews.tripId })
+    .from(tripReviews)
+    .where(and(eq(tripReviews.id, write.reviewId), eq(tripReviews.shopId, shopId)))
+    .limit(1);
+  if (!review) return null;
+  // The departure the review is about, and no reviewer: a review line names
+  // nobody but the staffer who acted (see the module's Erasure note).
+  return {
+    tripId: review.tripId,
+    bookingId: null,
+    orderId: null,
+    subjectPersonId: null,
+    entry: { code: write.code, params: { actor: actorName } },
+  };
+}
+
+/** The departure itself, deleted or not. */
+async function departureLine(
+  db: DbExecutor,
+  shopId: string,
+  actorName: string,
+  write: Extract<ShopActivityWrite, { tripId: string }>,
+): Promise<ActivityLine | null> {
+  if (!isUuid(write.tripId)) return null;
+  const [departure] = await db
+    .select({ id: tripsWithDeleted.id })
+    .from(includingDeleted(tripsWithDeleted))
+    .where(and(eq(tripsWithDeleted.id, write.tripId), eq(tripsWithDeleted.shopId, shopId)))
+    .limit(1);
+  if (!departure) return null;
+  return {
+    tripId: departure.id,
+    bookingId: null,
+    orderId: null,
+    subjectPersonId: null,
+    entry:
+      write.code === "departure_boat_changed"
+        ? {
+            code: write.code,
+            params: {
+              actor: actorName,
+              fromBoat: write.fromBoat ?? "",
+              toBoat: write.toBoat ?? "",
+              hasFromBoat: write.fromBoat === null ? "no" : "yes",
+              hasToBoat: write.toBoat === null ? "no" : "yes",
+              snapshot: write.snapshot,
+            },
+          }
+        : { code: write.code, params: { actor: actorName } },
+  };
+}
+
+/** What one act writes down, or null when an id it names is not this shop's. */
+async function activityLineOf(
+  db: DbExecutor,
+  shopId: string,
+  actorName: string,
+  write: ShopActivityWrite,
+): Promise<ActivityLine | null> {
+  if ("orderId" in write) return orderLine(db, shopId, actorName, write);
+  if (write.code === "paid_after_close_refunded")
+    return closedCheckoutLine(db, shopId, actorName, write);
+  if ("bookingId" in write) return seatLine(db, shopId, actorName, write);
+  if (write.code === "integration_backfill_sent") {
+    return {
+      tripId: null,
+      bookingId: null,
+      orderId: null,
+      subjectPersonId: null,
+      entry: {
+        code: write.code,
+        params: {
+          actor: actorName,
+          provider: write.provider,
+          count: String(write.count),
+          since: write.since,
+        },
+      },
+    };
+  }
+  if ("reviewId" in write) return reviewLine(db, shopId, actorName, write);
+  if ("tripId" in write) return departureLine(db, shopId, actorName, write);
+  if (write.code === "boat_papers_changed") {
+    return {
+      tripId: null,
+      bookingId: null,
+      orderId: null,
+      subjectPersonId: null,
+      entry: {
+        code: write.code,
+        params: {
+          actor: actorName,
+          boat: write.boat,
+          field: write.field,
+          from: write.from,
+          to: write.to,
+        },
+      },
+    };
+  }
+  // A shop-level line about the shop's own settings (the shore contact's
+  // alert address, H-20261014-stale-roll-call-recipients): naming nobody but the staffer who acted, and
+  // never the address.
+  return {
+    tripId: null,
+    bookingId: null,
+    orderId: null,
+    subjectPersonId: null,
+    entry: { code: write.code, params: { actor: actorName } },
+  };
+}
+
 async function writeShopActivity(
   db: DbExecutor,
   input: { shopId: string; actorPersonId: string; write: ShopActivityWrite },
@@ -464,155 +667,8 @@ async function writeShopActivity(
     .limit(1);
   if (!actor) return false;
 
-  let values: {
-    tripId: string | null;
-    bookingId: string | null;
-    orderId: string | null;
-    subjectPersonId: string | null;
-    entry: ActivityEntry;
-  } | null = null;
-
-  if ("orderId" in write) {
-    if (!isUuid(write.orderId)) return false;
-    const [order] = await db
-      .select({ id: orders.id, personId: orders.personId })
-      .from(orders)
-      .where(and(eq(orders.id, write.orderId), eq(orders.shopId, shopId)))
-      .limit(1);
-    if (!order) return false;
-    values = {
-      tripId: null,
-      bookingId: null,
-      orderId: order.id,
-      subjectPersonId: order.personId,
-      entry: { code: write.code, params: { actor: actor.name } },
-    };
-  } else if (write.code === "paid_after_close_refunded") {
-    if (!isUuid(write.checkoutId)) return false;
-    const [checkout] = await db
-      .select({ tripId: checkoutsOfEitherPurpose.tripId })
-      .from(checkoutsOfEitherPurpose)
-      .where(
-        and(
-          eq(checkoutsOfEitherPurpose.id, write.checkoutId),
-          eq(checkoutsOfEitherPurpose.shopId, shopId),
-        ),
-      )
-      .limit(1);
-    if (!checkout) return false;
-    values = {
-      tripId: checkout.tripId,
-      bookingId: null,
-      orderId: null,
-      subjectPersonId: null,
-      entry: { code: write.code, params: { actor: actor.name } },
-    };
-  } else if ("bookingId" in write) {
-    if (!isUuid(write.bookingId)) return false;
-    const [seat] = await db
-      .select({ id: bookings.id, tripId: bookings.tripId, diver: peopleWithRemoved.fullName })
-      .from(bookings)
-      .innerJoin(includingRemoved(peopleWithRemoved), eq(peopleWithRemoved.id, bookings.personId))
-      .where(and(eq(bookings.id, write.bookingId), eq(bookings.shopId, shopId)))
-      .limit(1);
-    if (!seat) return false;
-    values = {
-      tripId: seat.tripId,
-      bookingId: seat.id,
-      orderId: null,
-      subjectPersonId: null,
-      entry: { code: write.code, params: { actor: actor.name, diver: seat.diver } },
-    };
-  } else if (write.code === "integration_backfill_sent") {
-    values = {
-      tripId: null,
-      bookingId: null,
-      orderId: null,
-      subjectPersonId: null,
-      entry: {
-        code: write.code,
-        params: {
-          actor: actor.name,
-          provider: write.provider,
-          count: String(write.count),
-          since: write.since,
-        },
-      },
-    };
-  } else if ("reviewId" in write) {
-    if (!isUuid(write.reviewId)) return false;
-    const [review] = await db
-      .select({ tripId: tripReviews.tripId })
-      .from(tripReviews)
-      .where(and(eq(tripReviews.id, write.reviewId), eq(tripReviews.shopId, shopId)))
-      .limit(1);
-    if (!review) return false;
-    // The departure the review is about, and no reviewer: a review line names
-    // nobody but the staffer who acted (see the module's Erasure note).
-    values = {
-      tripId: review.tripId,
-      bookingId: null,
-      orderId: null,
-      subjectPersonId: null,
-      entry: { code: write.code, params: { actor: actor.name } },
-    };
-  } else if ("tripId" in write) {
-    if (!isUuid(write.tripId)) return false;
-    const [departure] = await db
-      .select({ id: tripsWithDeleted.id })
-      .from(includingDeleted(tripsWithDeleted))
-      .where(and(eq(tripsWithDeleted.id, write.tripId), eq(tripsWithDeleted.shopId, shopId)))
-      .limit(1);
-    if (!departure) return false;
-    values = {
-      tripId: departure.id,
-      bookingId: null,
-      orderId: null,
-      subjectPersonId: null,
-      entry:
-        write.code === "departure_boat_changed"
-          ? {
-              code: write.code,
-              params: {
-                actor: actor.name,
-                fromBoat: write.fromBoat ?? "",
-                toBoat: write.toBoat ?? "",
-                hasFromBoat: write.fromBoat === null ? "no" : "yes",
-                hasToBoat: write.toBoat === null ? "no" : "yes",
-                snapshot: write.snapshot,
-              },
-            }
-          : { code: write.code, params: { actor: actor.name } },
-    };
-  } else if (write.code === "boat_papers_changed") {
-    values = {
-      tripId: null,
-      bookingId: null,
-      orderId: null,
-      subjectPersonId: null,
-      entry: {
-        code: write.code,
-        params: {
-          actor: actor.name,
-          boat: write.boat,
-          field: write.field,
-          from: write.from,
-          to: write.to,
-        },
-      },
-    };
-  } else {
-    // A shop-level line about the shop's own settings (the shore contact's
-    // alert address, H-20261014-stale-roll-call-recipients): naming nobody but the staffer who acted, and
-    // never the address.
-    values = {
-      tripId: null,
-      bookingId: null,
-      orderId: null,
-      subjectPersonId: null,
-      entry: { code: write.code, params: { actor: actor.name } },
-    };
-  }
+  const values = await activityLineOf(db, shopId, actor.name, write);
+  if (!values) return false;
 
   await db.insert(activityEvents).values({
     shopId,
