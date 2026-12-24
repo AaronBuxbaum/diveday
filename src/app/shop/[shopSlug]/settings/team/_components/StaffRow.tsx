@@ -46,7 +46,6 @@ const roleLabels = staffRoleLabelRecord;
 
 const EMPTY_PRINT_ROW_CLASS = "mt-4";
 
-// length-ok: over the limit when the rule was set
 export function StaffRow({
   member,
   credentials,
@@ -109,26 +108,13 @@ export function StaffRow({
           // row on the way and turns one Undo into two writes.
           footer={
             rolesNotice?.tone === "success" ? (
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <FormStatus tone="success">{rolesNotice.text}</FormStatus>
-                {priorRoles.length > 0 ? (
-                  <form action={saveStaffRolesAction}>
-                    <input type="hidden" name="personId" value={member.personId} />
-                    <input type="hidden" name="undo" value="1" />
-                    <input type="hidden" name="baseline" value={[...held].sort().join(",")} />
-                    {priorRoles.map((role) => (
-                      <input key={role} type="hidden" name={`role_${role}`} value="on" />
-                    ))}
-                    <SubmitButton
-                      pendingLabel={t("words.busy.undoing")}
-                      ariaLabel={t("settings.team.roles.undoAriaLabel", { name: member.fullName })}
-                      className={buttonClass({ variant: "secondary", size: "sm" })}
-                    >
-                      {t("shared.undoToast.undo")}
-                    </SubmitButton>
-                  </form>
-                ) : null}
-              </div>
+              <RolesSaved
+                said={rolesNotice.text}
+                member={member}
+                held={held}
+                priorRoles={priorRoles}
+                t={t}
+              />
             ) : undefined
           }
         />
@@ -200,51 +186,103 @@ export function StaffRow({
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {member.accountStatus === "invited" ? <PendingInviteActions member={member} t={t} /> : null}
         {member.accountStatus !== "invited" ? (
-          <div className="flex gap-2 sm:ms-auto">
-            <form action={setStaffStatusAction}>
-              <input type="hidden" name="personId" value={member.personId} />
-              <input type="hidden" name="userAccountId" value={member.userAccountId} />
-              <input type="hidden" name="status" value={isDisabled ? "active" : "disabled"} />
-              <SubmitButton
-                pendingLabel={
-                  isDisabled
-                    ? t("settings.team.staffRow.enabling")
-                    : t("settings.team.staffRow.disabling")
-                }
-                ariaLabel={
-                  isDisabled
-                    ? t("settings.team.staffRow.enableAriaLabel", { name: member.fullName })
-                    : t("settings.team.staffRow.disableAriaLabel", { name: member.fullName })
-                }
-                // Disable is not a standing `secondary`: switching a colleague off is rare and
-                // consequential, and a bordered button on every card would read as an ordinary
-                // move. Ghost weight in the danger hue is the pair `button.ts` documents for a rare
-                // destructive act sitting among quiet ones.
-                className={buttonClass({
-                  variant: isDisabled ? "secondary" : "danger-ghost",
-                  size: "sm",
-                  // On `danger-ghost`, the word ends on the card's edge (the rows' values above end
-                  // there), and the unseen half of its target sinks into the card's padding, so the
-                  // card has as much room under "Disable" as over the name.
-                  flush: true,
-                  outdent: "block-end",
-                  // The outdent leaves the box 4px above the row's rule, inside a list that clips:
-                  // the outset ring would paint over the hairline, and lose its last pixel on the
-                  // last card.
-                  className: isDisabled ? undefined : "focus-visible:focus-ring-inset",
-                })}
-              >
-                {isDisabled
-                  ? t("settings.team.staffRow.enable")
-                  : t("settings.team.staffRow.disable")}
-              </SubmitButton>
-            </form>
-            {isDisabled ? (
-              <form action={removeStaffAction}>
-                <input type="hidden" name="personId" value={member.personId} />
-                <input type="hidden" name="userAccountId" value={member.userAccountId} />
-                <input type="hidden" name="fullName" value={member.fullName} />
-                {/* Land-then-undo, not a blocking confirm: stripping roles and
+          <AccountActions member={member} isDisabled={isDisabled} t={t} />
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function RolesSaved({
+  said,
+  member,
+  held,
+  priorRoles,
+  t,
+}: {
+  said: string;
+  member: StaffMember;
+  held: readonly Role[];
+  priorRoles: Role[];
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <FormStatus tone="success">{said}</FormStatus>
+      {priorRoles.length > 0 ? (
+        <form action={saveStaffRolesAction}>
+          <input type="hidden" name="personId" value={member.personId} />
+          <input type="hidden" name="undo" value="1" />
+          <input type="hidden" name="baseline" value={[...held].sort().join(",")} />
+          {priorRoles.map((role) => (
+            <input key={role} type="hidden" name={`role_${role}`} value="on" />
+          ))}
+          <SubmitButton
+            pendingLabel={t("words.busy.undoing")}
+            ariaLabel={t("settings.team.roles.undoAriaLabel", { name: member.fullName })}
+            className={buttonClass({ variant: "secondary", size: "sm" })}
+          >
+            {t("shared.undoToast.undo")}
+          </SubmitButton>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+function AccountActions({
+  member,
+  isDisabled,
+  t,
+}: {
+  member: StaffMember;
+  isDisabled: boolean;
+  t: StaffTranslator;
+}) {
+  return (
+    <div className="flex gap-2 sm:ms-auto">
+      <form action={setStaffStatusAction}>
+        <input type="hidden" name="personId" value={member.personId} />
+        <input type="hidden" name="userAccountId" value={member.userAccountId} />
+        <input type="hidden" name="status" value={isDisabled ? "active" : "disabled"} />
+        <SubmitButton
+          pendingLabel={
+            isDisabled
+              ? t("settings.team.staffRow.enabling")
+              : t("settings.team.staffRow.disabling")
+          }
+          ariaLabel={
+            isDisabled
+              ? t("settings.team.staffRow.enableAriaLabel", { name: member.fullName })
+              : t("settings.team.staffRow.disableAriaLabel", { name: member.fullName })
+          }
+          // Disable is not a standing `secondary`: switching a colleague off is rare and
+          // consequential, and a bordered button on every card would read as an ordinary
+          // move. Ghost weight in the danger hue is the pair `button.ts` documents for a rare
+          // destructive act sitting among quiet ones.
+          className={buttonClass({
+            variant: isDisabled ? "secondary" : "danger-ghost",
+            size: "sm",
+            // On `danger-ghost`, the word ends on the card's edge (the rows' values above end
+            // there), and the unseen half of its target sinks into the card's padding, so the
+            // card has as much room under "Disable" as over the name.
+            flush: true,
+            outdent: "block-end",
+            // The outdent leaves the box 4px above the row's rule, inside a list that clips:
+            // the outset ring would paint over the hairline, and lose its last pixel on the
+            // last card.
+            className: isDisabled ? undefined : "focus-visible:focus-ring-inset",
+          })}
+        >
+          {isDisabled ? t("settings.team.staffRow.enable") : t("settings.team.staffRow.disable")}
+        </SubmitButton>
+      </form>
+      {isDisabled ? (
+        <form action={removeStaffAction}>
+          <input type="hidden" name="personId" value={member.personId} />
+          <input type="hidden" name="userAccountId" value={member.userAccountId} />
+          <input type="hidden" name="fullName" value={member.fullName} />
+          {/* Land-then-undo, not a blocking confirm: stripping roles and
                     disabling sign-in is a purely reversible edit (principle 7,
                     docs/design/principles.md) — the toast on the next render
                     carries what's needed to hand back to setStaffRoles.
@@ -258,20 +296,17 @@ export function StaffRow({
                     reversibility is a promise we keep, not a concept they hold,
                     and this page's one irreversible act is erasure, which says
                     so itself. */}
-                <SubmitButton
-                  pendingLabel={t("words.busy.deleting")}
-                  ariaLabel={t("settings.team.staffRow.deleteAriaLabel", {
-                    name: member.fullName,
-                  })}
-                  className={buttonClass({ variant: "danger", size: "sm" })}
-                >
-                  {t("settings.team.staffRow.delete")}
-                </SubmitButton>
-              </form>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </li>
+          <SubmitButton
+            pendingLabel={t("words.busy.deleting")}
+            ariaLabel={t("settings.team.staffRow.deleteAriaLabel", {
+              name: member.fullName,
+            })}
+            className={buttonClass({ variant: "danger", size: "sm" })}
+          >
+            {t("settings.team.staffRow.delete")}
+          </SubmitButton>
+        </form>
+      ) : null}
+    </div>
   );
 }

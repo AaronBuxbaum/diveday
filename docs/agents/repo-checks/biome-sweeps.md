@@ -26,6 +26,10 @@ Refuses a `<details>` tag in production `src` `.tsx` (tests and `src/components/
 
 Refuses a string, template, call or JSX attribute in production `src` (`.ts` and `.tsx`, tests and `src/components/ui/menu.ts` excluded) that holds `rounded-inset`, `shadow-lg` and `p-1` or `p-2` together. That is the menu panel, spelled once as `MENU_PANEL`; the identity menu, the When menu and the language picker each spelled it by hand and carried the same mis-nested corner. Tests: `scripts/lint-rules/menuPanel.test.mjs`.
 
+## settingsFragment
+
+Refuses a string or template in production `src` (tests and `src/lib/platform/settings-fragments.ts` excluded) that spells a link to a row of Settings, such as `/settings#stripe`. `settingsFragmentHref` and `settingsFragmentPath` build it from one list, and the settings page's test opens every entry, so no link can point at a row that is gone. Tests: `scripts/lint-rules/settingsFragment.test.mjs`.
+
 ## removablePhoto
 
 Refuses an `<img>` or `<StoredPhoto>` in a production `src` `.tsx` file (tests and `src/components/RemovablePhoto.tsx` excluded) that also has a `type="checkbox"` attribute anywhere. A stored photo beside a checkbox is `RemovablePhoto`; the dive-site editor and the shop's logo each re-drew the cell and left the tick, caption or focus ring behind. Tests: `scripts/lint-rules/removablePhoto.test.mjs`.

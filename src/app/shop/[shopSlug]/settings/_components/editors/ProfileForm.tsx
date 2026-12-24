@@ -33,7 +33,6 @@ import { PickField } from "./PickField";
 /**
  * **The storefront's profile and branding**, on a page of its own (`/settings/profile`).
  */
-// length-ok: over the limit when the rule was set
 export function ProfileForm({
   shop,
   t,
@@ -43,50 +42,9 @@ export function ProfileForm({
   t: StaffTranslator;
   locale: string;
 }) {
-  // A shop's colour is checked at render, never on save: the hint says when
-  // it had to be darkened so the owner learns here, not on the storefront.
-  const brandTheme = shop.brandColor ? deriveBrandTheme(shop.brandColor) : null;
-  const brandNightTheme = shop.brandColor ? deriveDarkBrandTheme(shop.brandColor) : null;
-  // The logo's and the cover photo's pickers, in the words every photo picker in the app uses.
-  const imageInputCopy = {
-    choose: t("shared.imageInput.choose"),
-    chooseAnother: t("shared.imageInput.chooseAnother"),
-    wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
-    tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
-  };
   return (
     <FieldGrid as="form" action={saveProfileAction} columns={1} className="device-text-profile">
-      <Field label={t("settings.main.profile.welcomeText")} hint={t("settings.main.optionalHint")}>
-        <textarea
-          name="welcomeText"
-          rows={3}
-          maxLength={WELCOME_TEXT_MAX}
-          defaultValue={shop.welcomeText ?? ""}
-          className={textareaClassFor(3)}
-        />
-      </Field>
-      <Field
-        label={t("settings.main.profile.welcomeSigner")}
-        hint={t("settings.main.optionalHint")}
-      >
-        <input
-          name="welcomeSigner"
-          type="text"
-          maxLength={120}
-          defaultValue={shop.welcomeSigner ?? ""}
-          className={controlClass}
-        />
-      </Field>
-      <Field label={t("settings.main.profile.noticeText")} hint={t("settings.main.optionalHint")}>
-        <input
-          name="noticeText"
-          type="text"
-          maxLength={200}
-          defaultValue={shop.noticeText ?? ""}
-          placeholder={t("settings.main.profile.noticePlaceholder")}
-          className={controlClass}
-        />
-      </Field>
+      <WelcomeFields shop={shop} t={t} />
       <Suspense fallback={null}>
         <PickField shop={shop} t={t} locale={locale} />
       </Suspense>
@@ -119,28 +77,7 @@ export function ProfileForm({
           className={textareaClassFor(3)}
         />
       </Field>
-      <Field
-        label={t("settings.main.profile.logo")}
-        hint={t("settings.main.profile.logoHint")}
-        htmlFor="settings-logo-file"
-      >
-        <div className="flex flex-wrap items-start gap-3">
-          {shop.logoUrl ? (
-            <RemovablePhoto
-              url={shop.logoUrl}
-              name="removeLogo"
-              label={t("settings.main.profile.removeLogo")}
-              shape="logo"
-            />
-          ) : null}
-          <ImageFileInput
-            id="settings-logo-file"
-            name="logoFile"
-            shape="logo"
-            copy={imageInputCopy}
-          />
-        </div>
-      </Field>
+      <LogoField shop={shop} t={t} />
       <BrandLooks
         legend={t("settings.main.profile.looks")}
         names={{
@@ -150,46 +87,7 @@ export function ProfileForm({
           kelp: t("settings.main.profile.lookNames.kelp"),
         }}
       />
-      <FieldGrid columns={2} className="device-text-profile-grid">
-        <Field
-          label={t("settings.main.profile.brandColor")}
-          // The shade the storefront uses, shown as a swatch rather than spelled as a hex code.
-          hint={
-            brandTheme?.adjusted ? (
-              <ShadeHint shade={brandTheme.primary}>
-                {t("settings.main.profile.brandColorDarkened")}
-              </ShadeHint>
-            ) : brandNightTheme?.adjusted ? (
-              <ShadeHint shade={brandNightTheme.primary}>
-                {t("settings.main.profile.brandColorLightenedAtNight")}
-              </ShadeHint>
-            ) : (
-              t("settings.main.profile.brandColorHint")
-            )
-          }
-        >
-          <BrandColorField
-            initial={shop.brandColor}
-            label={t("settings.main.profile.brandColor")}
-            pickerLabel={t("settings.main.profile.brandColorPicker")}
-            placeholder={DIVEDAY_BRAND_COLOR}
-          />
-        </Field>
-        <Field label={t("settings.main.profile.displayFont")}>
-          <select
-            name="brandDisplayFont"
-            defaultValue={shop.brandDisplayFont ?? ""}
-            className={controlClass}
-          >
-            <option value="">{t("settings.main.profile.displayFontDefault")}</option>
-            {BRAND_DISPLAY_FONT_CODES.map((code) => (
-              <option key={code} value={code}>
-                {BRAND_DISPLAY_FONTS[code].family}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </FieldGrid>
+      <BrandFields shop={shop} t={t} />
       <BrandPreview
         shopName={shop.name}
         brandColor={shop.brandColor}
@@ -199,6 +97,168 @@ export function ProfileForm({
         label={t("settings.main.profile.brandPreview")}
         nightLabel={t("settings.main.profile.brandPreviewNight")}
       />
+      <CoverPhotoFields shop={shop} t={t} />
+      <ChoiceFieldset
+        legend={t("settings.main.profile.badges")}
+        hint={t(
+          shop.isDemo ? "settings.main.profile.demoBadgesHint" : "settings.main.profile.badgesHint",
+        )}
+        bodyClassName="device-text-profile-grid grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+      >
+        {BRAND_BADGE_CODES.map((code) => (
+          <ChoiceRow
+            key={code}
+            name="badge"
+            type="checkbox"
+            value={code}
+            defaultChecked={shop.brandBadges.includes(code)}
+            className="text-sm"
+          >
+            {t(`settings.main.profile.badgeLabels.${code}`)}
+          </ChoiceRow>
+        ))}
+      </ChoiceFieldset>
+      <FieldActions>
+        <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
+          {t("settings.main.profile.submit")}
+        </SubmitButton>
+      </FieldActions>
+    </FieldGrid>
+  );
+}
+
+function ShadeHint({ shade, children }: { shade: string; children: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className="size-5 shrink-0 rounded border border-border-strong"
+        style={{ backgroundColor: shade }}
+      />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+function WelcomeFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
+  return (
+    <>
+      <Field label={t("settings.main.profile.welcomeText")} hint={t("settings.main.optionalHint")}>
+        <textarea
+          name="welcomeText"
+          rows={3}
+          maxLength={WELCOME_TEXT_MAX}
+          defaultValue={shop.welcomeText ?? ""}
+          className={textareaClassFor(3)}
+        />
+      </Field>
+      <Field
+        label={t("settings.main.profile.welcomeSigner")}
+        hint={t("settings.main.optionalHint")}
+      >
+        <input
+          name="welcomeSigner"
+          type="text"
+          maxLength={120}
+          defaultValue={shop.welcomeSigner ?? ""}
+          className={controlClass}
+        />
+      </Field>
+      <Field label={t("settings.main.profile.noticeText")} hint={t("settings.main.optionalHint")}>
+        <input
+          name="noticeText"
+          type="text"
+          maxLength={200}
+          defaultValue={shop.noticeText ?? ""}
+          placeholder={t("settings.main.profile.noticePlaceholder")}
+          className={controlClass}
+        />
+      </Field>
+    </>
+  );
+}
+
+function LogoField({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
+  const imageInputCopy = photoPickerCopy(t);
+  return (
+    <Field
+      label={t("settings.main.profile.logo")}
+      hint={t("settings.main.profile.logoHint")}
+      htmlFor="settings-logo-file"
+    >
+      <div className="flex flex-wrap items-start gap-3">
+        {shop.logoUrl ? (
+          <RemovablePhoto
+            url={shop.logoUrl}
+            name="removeLogo"
+            label={t("settings.main.profile.removeLogo")}
+            shape="logo"
+          />
+        ) : null}
+        <ImageFileInput
+          id="settings-logo-file"
+          name="logoFile"
+          shape="logo"
+          copy={imageInputCopy}
+        />
+      </div>
+    </Field>
+  );
+}
+
+function BrandFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
+  // A shop's colour is checked at render, never on save: the hint says when
+  // it had to be darkened so the owner learns here, not on the storefront.
+  const brandTheme = shop.brandColor ? deriveBrandTheme(shop.brandColor) : null;
+  const brandNightTheme = shop.brandColor ? deriveDarkBrandTheme(shop.brandColor) : null;
+  return (
+    <FieldGrid columns={2} className="device-text-profile-grid">
+      <Field
+        label={t("settings.main.profile.brandColor")}
+        // The shade the storefront uses, shown as a swatch rather than spelled as a hex code.
+        hint={
+          brandTheme?.adjusted ? (
+            <ShadeHint shade={brandTheme.primary}>
+              {t("settings.main.profile.brandColorDarkened")}
+            </ShadeHint>
+          ) : brandNightTheme?.adjusted ? (
+            <ShadeHint shade={brandNightTheme.primary}>
+              {t("settings.main.profile.brandColorLightenedAtNight")}
+            </ShadeHint>
+          ) : (
+            t("settings.main.profile.brandColorHint")
+          )
+        }
+      >
+        <BrandColorField
+          initial={shop.brandColor}
+          label={t("settings.main.profile.brandColor")}
+          pickerLabel={t("settings.main.profile.brandColorPicker")}
+          placeholder={DIVEDAY_BRAND_COLOR}
+        />
+      </Field>
+      <Field label={t("settings.main.profile.displayFont")}>
+        <select
+          name="brandDisplayFont"
+          defaultValue={shop.brandDisplayFont ?? ""}
+          className={controlClass}
+        >
+          <option value="">{t("settings.main.profile.displayFontDefault")}</option>
+          {BRAND_DISPLAY_FONT_CODES.map((code) => (
+            <option key={code} value={code}>
+              {BRAND_DISPLAY_FONTS[code].family}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </FieldGrid>
+  );
+}
+
+function CoverPhotoFields({ shop, t }: { shop: SettingsShop; t: StaffTranslator }) {
+  const imageInputCopy = photoPickerCopy(t);
+  return (
+    <>
       <Field
         label={t("settings.main.profile.heroPhoto")}
         hint={t("settings.main.profile.heroHint")}
@@ -245,45 +305,16 @@ export function ProfileForm({
           />
         </Field>
       </FieldGrid>
-      <ChoiceFieldset
-        legend={t("settings.main.profile.badges")}
-        hint={t(
-          shop.isDemo ? "settings.main.profile.demoBadgesHint" : "settings.main.profile.badgesHint",
-        )}
-        bodyClassName="device-text-profile-grid grid grid-cols-1 gap-2.5 sm:grid-cols-2"
-      >
-        {BRAND_BADGE_CODES.map((code) => (
-          <ChoiceRow
-            key={code}
-            name="badge"
-            type="checkbox"
-            value={code}
-            defaultChecked={shop.brandBadges.includes(code)}
-            className="text-sm"
-          >
-            {t(`settings.main.profile.badgeLabels.${code}`)}
-          </ChoiceRow>
-        ))}
-      </ChoiceFieldset>
-      <FieldActions>
-        <SubmitButton pendingLabel={t("words.busy.saving")} className={buttonClass()}>
-          {t("settings.main.profile.submit")}
-        </SubmitButton>
-      </FieldActions>
-    </FieldGrid>
+    </>
   );
 }
 
-/** A 20px swatch of the shade the storefront uses, before the line that names why. */
-function ShadeHint({ shade, children }: { shade: string; children: string }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="size-5 shrink-0 rounded border border-border-strong"
-        style={{ backgroundColor: shade }}
-      />
-      <span>{children}</span>
-    </span>
-  );
+// The logo's and the cover photo's pickers, in the words every photo picker in the app uses.
+function photoPickerCopy(t: StaffTranslator) {
+  return {
+    choose: t("shared.imageInput.choose"),
+    chooseAnother: t("shared.imageInput.chooseAnother"),
+    wrongTypeSuffix: t("shared.imageInput.wrongTypeSuffix"),
+    tooBigSuffix: t("shared.imageInput.tooBigSuffix", { maxMb: MAX_IMAGE_MB }),
+  };
 }

@@ -2,6 +2,7 @@ import { DIVE_AREAS } from "@/content/dive-areas";
 import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
 import type { Shop } from "@/db/schema";
 import type { StaffTranslator } from "@/i18n/staff-messages";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { getMigrationGuide } from "@/lib/public-site/migration-guides";
 import { catalogAreasForShop } from "@/lib/shop-setup/curated-defaults";
@@ -80,7 +81,7 @@ function shopSteps(
       action: t("shopHome.firstRun.contactAction"),
       // Straight to the open contact row — the settings hub keeps its forms behind summary
       // rows, and a link that promises a form must land on it open.
-      href: `/shop/${shopSlug}/settings#contact`,
+      href: settingsFragmentHref(shopSlug, "contact"),
     },
     {
       id: "profile",
@@ -96,7 +97,7 @@ function shopSteps(
       title: t("shopHome.firstRun.unitsTitle"),
       body: unitsDone ? t("shopHome.firstRun.unitsDone") : unitsBody(t, shop),
       action: t("shopHome.firstRun.unitsAction"),
-      href: `/shop/${shopSlug}/settings#units`,
+      href: settingsFragmentHref(shopSlug, "units"),
     },
     {
       id: "site",
