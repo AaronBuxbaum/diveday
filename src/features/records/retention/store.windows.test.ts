@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { RetainedTable } from "@/db/schema";
 import * as schema from "@/db/schema/index";
 import { userAccounts } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
@@ -9,17 +10,13 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { keysOf } from "@/lib/platform/typed-record";
 import { fileScopedShopContext } from "@/test/db";
 import { pendingProofRetentionFixtures } from "@/test/retention-pending-sign-in";
-import { schemaTableNames } from "@/test/schema-tables";
+import { schemaTablesWhere } from "@/test/schema-tables";
 import { writeBackupDeliveryClaimFixture } from "@/test/substrate-fixtures/db/retention-backup-delivery-claims.test-support";
-import {
-  OUTSIDE_RETENTION,
-  UNCLASSIFIED_HELP,
-} from "@/test/substrate-fixtures/db/retention-table-classification.test-support";
 import { insertShoreAlertStop } from "@/test/substrate-fixtures/db/shore-alert-test-fixtures";
 import { demoPreviewRetentionFixture } from "./demo-preview.test-support";
 import { departureNoteRetentionFixture } from "./departure-note.test-support";
 import { groupListRetentionFixture } from "./group-list.test-support";
-import { RETENTION_DAYS, type RetainedTable, UNBOUNDED_BY_DECISION } from "./rules";
+import { RETENTION_DAYS } from "./rules";
 import { PRUNE_ARMS, pruneExpiredRecords, retentionIdentityMatches } from "./store";
 import { daysAgo, NOW } from "./store.test-support";
 import { writeTodayReadMark } from "./today-read-mark.test-support";
@@ -456,30 +453,11 @@ describe("every retention window deletes", () => {
     },
   );
 });
-/**
- * The three classifications, checked against the names a schema actually has.
- *
- * Takes the table names rather than reading the schema, so the failure paths
- * below can hand it a schema that has grown a table or lost one.
- */
-function classifyTables(tableNames: readonly string[]) {
-  const declared = [...Object.keys(RETENTION_DAYS), ...UNBOUNDED_BY_DECISION, ...OUTSIDE_RETENTION];
-  const declaredSet = new Set(declared);
-  const present = new Set(tableNames);
-  return {
-    /** Tables no list classifies: the new-table case this guard exists for. */
-    unclassified: tableNames.filter((name) => !declaredSet.has(name)),
-    /** Names the schema no longer has: the rename that orphans a window. */
-    orphaned: declared.filter((name) => !present.has(name)),
-    /** A name in two lists at once, which is two answers to one question. */
-    contradictory: declared.filter((name, index) => declared.indexOf(name) !== index),
-  };
-}
 
 /**
- * Names in `UNBOUNDED_BY_DECISION` that the retention docblock does not argue.
+ * Unbounded tables that the retention docblock does not argue.
  *
- * "Deliberate" is the whole value of that list, so the cheapest half of it is
+ * "Deliberate" is the whole value of that fate, so the cheapest half of it is
  * checked mechanically: the file's leading docblock must carry a paragraph
  * naming the table that gives a reason after its bold lead. Whether the
  * argument is any good is a reviewer's call; that somebody wrote one is a
@@ -497,38 +475,13 @@ function unarguedUnboundedTables(source: string, names: readonly string[]): stri
   return names.filter((name) => !paragraphs.some((text) => text.includes(name) && reason(text)));
 }
 
-describe("retention classification", () => {
-  it("forces every schema table to be pruned, unbounded on purpose, or out of scope", () => {
-    const tableNames = schemaTableNames();
-    // A floor, not a census: an enumeration that silently stopped finding
-    // tables would leave `unclassified` empty and read green. The same reason
-    // export/index.test.ts carries this line, and the same reason it is a low number
-    // — the reverse assertion below is what actually notices a table leaving.
-    expect(tableNames.length).toBeGreaterThan(20);
-
-    const { unclassified, orphaned, contradictory } = classifyTables(tableNames);
-    expect(unclassified, UNCLASSIFIED_HELP).toEqual([]);
-    // The half most likely to be skipped, and the one that catches a rename
-    // leaving a window pointed at a table that no longer exists.
-    expect(orphaned, "a retention list names a table the schema does not have").toEqual([]);
-    expect(contradictory, "a table is classified twice, which is two answers").toEqual([]);
-  });
-
-  it("refuses a new table that nobody classified", () => {
-    const { unclassified, orphaned } = classifyTables([...schemaTableNames(), "diver_mood_events"]);
-    expect(unclassified).toEqual(["diver_mood_events"]);
-    expect(orphaned).toEqual([]);
-  });
-
-  it("refuses a rename that orphans a window", () => {
-    const renamed = schemaTableNames().filter((name) => name !== "activity_events");
-    expect(classifyTables(renamed).orphaned).toEqual(["activity_events"]);
-  });
-
+describe("unbounded retention", () => {
   it("holds every deliberately unbounded trail to a paragraph that argues it", () => {
     const source = readFileSync("src/features/records/retention/rules.ts", "utf8");
+    const unbounded = [...schemaTablesWhere((facts) => facts.retention === "unbounded").keys()];
+    expect(unbounded).toContain("roll_call_events");
     expect(
-      unarguedUnboundedTables(source, UNBOUNDED_BY_DECISION),
+      unarguedUnboundedTables(source, unbounded),
       "a table is unbounded by decision with no paragraph in src/features/records/retention/rules.ts saying " +
         "why",
     ).toEqual([]);
@@ -542,7 +495,7 @@ describe("retention classification", () => {
       " *",
       " * **`asserted_events` is deliberately unbounded.** Because it is.",
       " */",
-      "export const UNBOUNDED_BY_DECISION = [];",
+      "export const RETENTION_DAYS = {};",
     ].join("\n");
     expect(
       unarguedUnboundedTables(source, ["argued_events", "asserted_events", "absent_events"]),

@@ -92,12 +92,12 @@
  * `notifications.test.ts`).
  *
  * **Other tables without a window are not one retention category.** The safety,
- * equipment and operational evidence above are unbounded by decision; see
- * `UNBOUNDED_BY_DECISION` below and ADR 20260803-append-only-retention. Other
- * tables use other classifications, including `OUTSIDE_RETENTION` for those
- * a clock does not govern. `waiver_records` and course-form records remain
- * unresolved under H-20260730-evidence-retention-period-deletion.
+ * equipment and operational evidence above are `"unbounded"` in `src/db/schema/facts/`,
+ * and `store.windows.test.ts` holds each to a paragraph here (ADR 20260803-append-only-retention).
+ * A table a clock does not govern says `outside` there, with its reason. `waiver_records`
+ * and course-form records remain unresolved under H-20260730-evidence-retention-period-deletion.
  */
+import type { RetainedTable } from "@/db/schema";
 import { isDeskOnlyCode } from "@/lib/records/activity";
 import { DAY_MS } from "@/lib/time/clock";
 
@@ -107,76 +107,11 @@ import { DAY_MS } from "@/lib/time/clock";
  */
 export const STRIPE_WEBHOOK_RETRY_DAYS = 3;
 
-/** Adding one needs a window below and a delete arm in `store.ts`. */
-export type RetainedTable =
-  | "stripe_webhook_events"
-  | "integration_events"
-  | "integration_oauth_states"
-  | "whatsapp_delivered_usage"
-  | "notification_deliveries"
-  | "activity_events"
-  | "account_sessions"
-  | "account_sign_in_challenges"
-  | "account_passkey_challenges"
-  | "shop_contact_email_confirmation_tokens"
-  | "capabilities"
-  | "booking_capabilities"
-  | "booking_payment_events"
-  | "wallet_pass_registrations"
-  | "push_subscriptions"
-  | "trip_read_marks"
-  | "today_read_marks"
-  | "form_drafts"
-  | "demo_entries"
-  | "demo_previews"
-  | "inbound_messages"
-  | "staff_replies"
-  | "weekly_digest_sends"
-  | "shop_backup_delivery_claims"
-  | "claude_usage"
-  | "claude_call_content"
-  | "assist_results"
-  | "website_setup_drafts"
-  | "crew_notices"
-  | "notification_send_queue"
-  | "waiver_deliveries"
-  | "setup_requests"
-  | "email_bounces"
-  | "incident_reports"
-  | "lost_items"
-  | "departure_notes"
-  | "group_lists";
-
 /**
  * 90 days past each account token's own expiry, so an incident review can ask whether a reset link was
  * issued. A live token is never eligible.
  */
 export const ACCOUNT_TOKEN_RETENTION_DAYS = 90;
-
-/**
- * The unbounded trails, as a list. Each name is argued in a paragraph of the docblock above;
- * `store.windows.test.ts` holds that, and that every schema table is classified.
- */
-export const UNBOUNDED_BY_DECISION: readonly string[] = [
-  "trip_credit_entries",
-  "collection_entries",
-  "certification_junior_reviews",
-  "gear_service_events",
-  "trip_stage_events",
-  "dive_not_made_events",
-  "buddy_team_events",
-  "roll_call_events",
-  "safety_drills",
-  "safety_drill_participants",
-  "booking_arrival_events",
-  "boarding_observations",
-  "pre_departure_check_events",
-  "offline_review_refusals",
-  "roll_call_deck_counts",
-  "dive_participation_notes",
-  "trip_change_events",
-  "review_moderation_events",
-];
 
 /** The one place a human changes the windows, in days, each measured from the row's own event time. */
 export const RETENTION_DAYS: Readonly<Record<RetainedTable, number>> = {
