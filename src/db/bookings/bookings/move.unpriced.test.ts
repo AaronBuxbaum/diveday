@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking, moveBooking } from "@/db/bookings/bookings";
-import { setBookingPayment } from "@/db/money/payments";
 import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 
 const ctx = fileScopedShopContext();
 const DAY_MS = 24 * 60 * 60 * 1000;

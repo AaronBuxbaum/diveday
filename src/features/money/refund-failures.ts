@@ -7,7 +7,7 @@ import {
   hasUndrawnSettlementHold,
   REFUND_FAILURE_ATTRIBUTION,
 } from "@/db/money/payment-operations";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment, setSeatSource } from "@/db/money/payments";
 import {
   heldOnOtherSources,
   paidAlongsidePointer,
@@ -195,7 +195,8 @@ async function reverseOnOrder(
       });
       const lastReceipt = await lastReceiptStatus(tx, current.shopId, current.bookingId);
       const restored = status === "paid" && lastReceipt !== "paid" ? "deposit_paid" : status;
-      await setBookingPayment(tx, {
+      await setSeatSource(tx, {
+        source: { from: { orderId: current.id }, tookBack: reversed },
         shopId: current.shopId,
         bookingId: current.bookingId,
         status: checkouts.refundedCents > 0 ? "partly_refunded" : restored,
@@ -231,6 +232,7 @@ async function restoreRefundedSeat(
   checkout: BookingCheckout,
   coveredIds: string[],
   refundId: string,
+  reversedCents: number,
 ): Promise<string | null> {
   if (coveredIds.length === 0) return null;
   const [seat] = await tx
@@ -259,7 +261,8 @@ async function restoreRefundedSeat(
   const refundAt = trail.findIndex((event) => event.providerRef === refundId);
   const before = refundAt === -1 ? undefined : trail[refundAt + 1];
   if (!before || !isCapturedPaymentStatus(before.status)) return null;
-  await setBookingPayment(tx, {
+  await setSeatSource(tx, {
+    source: { from: { checkoutId: checkout.id }, tookBack: reversedCents },
     shopId: checkout.shopId,
     bookingId: seat.bookingId,
     status: before.status,
@@ -366,7 +369,7 @@ async function reverseOnCheckout(
     await recordCheckoutCollection(tx, current.shopId, current.id, true);
     const bookingId = paidAfterClose
       ? null
-      : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id);
+      : await restoreRefundedSeat(tx, current, coveredIds, input.refund.id, reversed);
     // mutation-ok: a null booking matches no row, and the call inside is drilled
     if (bookingId) {
       await countRefundToSeat(
@@ -386,7 +389,8 @@ async function reverseOnCheckout(
         (paidAlongsidePointer(paidBy, current.id, seat.providerRef) || gaveBackEverything) &&
         !(await hasUndrawnSettlementHold(tx, current.shopId, { checkoutId: current.id }))
       ) {
-        await setBookingPayment(tx, {
+        await setSeatSource(tx, {
+          source: { from: { checkoutId: current.id }, tookBack: reversed },
           shopId: current.shopId,
           bookingId: seat.bookingId,
           ...(await seatAfterFailedRefund(tx, seat, current.refundedCents - reversed, reversed)),

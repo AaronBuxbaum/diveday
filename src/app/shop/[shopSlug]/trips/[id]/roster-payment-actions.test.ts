@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { redirectedTo, SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   paymentForm,

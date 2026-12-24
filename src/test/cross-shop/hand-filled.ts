@@ -145,28 +145,6 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "trips/trip-definition-edit.ts:hullRefusal",
-    (p) => [
-      p.shop.id,
-      { boatId: p.values.boatId, diveMode: "boat", startsAt: p.values.startsAt },
-      { capacity: 10_000 },
-    ],
-  ],
-  [
-    "trips/trip-definition-edit.ts:recordBoatSwap",
-    (p) => [
-      {
-        shopId: p.shop.id,
-        tripId: p.values.tripId,
-        before: { boatId: p.values.boatId, diveMode: "boat", startsAt: p.values.startsAt },
-        toBoatId: null,
-        toBoatName: null,
-        actorPersonId: p.values.actorPersonId,
-        changedAt: p.values.now,
-      },
-    ],
-  ],
-  [
     "bookings/held-party.ts:partFromEarlierParty",
     (p) => [p.shop.id, [p.values.reopenedLeadBookingId]],
   ],

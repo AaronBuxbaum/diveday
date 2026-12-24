@@ -307,14 +307,8 @@ export function auditQuarantines(quarantines, today) {
   return problems;
 }
 
-/**
- * **Copy retyped as English, refused** (`.claude/rules/e2e.md`): a locator literal that exactly
- * one en-US key holds. A value several keys hold, or one with arguments or tags, passes. A
- * placeholder is an example, often seed data, so its key counts for `getByPlaceholder` alone.
- */
 export const COPY_LITERAL_RULE = "copy-literal";
 
-/** Calls whose first argument is the text looked for. */
 const TEXT_CALLS = new Set([
   "getByText",
   "getByLabel",
@@ -328,7 +322,6 @@ const TEXT_CALLS = new Set([
   "toHaveAccessibleDescription",
 ]);
 
-/** Calls that take the text in an options object: `method -> [argument index, property names]`. */
 const OPTION_CALLS = new Map([
   ["getByRole", [1, ["name"]]],
   ["filter", [0, ["hasText", "hasNotText"]]],
@@ -354,7 +347,6 @@ export function copyKeys({ diver, staff }) {
   return keys;
 }
 
-/** The en-US bundles, composed as `src/i18n/messages.ts` and `staff/index.ts` compose them. */
 export async function loadCopyKeys(root = process.cwd()) {
   const base = path.join(root, "src/i18n/locales/en-US");
   const read = async (file) => JSON.parse(await readFile(path.join(base, file), "utf8"));
@@ -433,7 +425,6 @@ export function findLocatorLiterals(file, source) {
 export const keyFits = ({ key }, method) =>
   method === "getByPlaceholder" || !/placeholder/i.test(key);
 
-/** Each locator literal one bundle key already holds: `[{ line, text, translator, key }]`. */
 export function findCopyLiterals(file, source, keys) {
   const lines = source.split("\n");
   const marker = `${ACKNOWLEDGEMENT} ${COPY_LITERAL_RULE}:`;
@@ -452,6 +443,39 @@ export function auditCopyLiterals(counts) {
   );
 }
 
+/**
+ * **Long English sentences in locators, refused.**
+ *
+ * A string literal of {@link LONG_LITERAL} or more characters passed to `getByText` or
+ * `toContainText` breaks on every rewording. Find the element by role and accessible name, or
+ * read the sentence from its message bundle (`.claude/rules/e2e.md`). Interpolations in a
+ * template literal do not count toward its length.
+ */
+export const LONG_LITERAL = 40;
+const LITERAL_CALL = /\b(?:getByText|toContainText)\(\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+
+/** Each long literal passed to getByText/toContainText: `[{ line, text }]`. */
+export function findLongLiterals(source) {
+  const hits = [];
+  const lines = source.split("\n");
+  for (const match of source.matchAll(LITERAL_CALL)) {
+    const text = match[1] === "`" ? match[2].replace(/\$\{[^}]*\}/g, "") : match[2];
+    if (text.length < LONG_LITERAL) continue;
+    const line = source.slice(0, match.index).split("\n").length;
+    if (isCommentLine(lines[line - 1])) continue;
+    hits.push({ line, text: match[2] });
+  }
+  return hits;
+}
+
+/** One failure per file holding a long literal (`Map<file, hits>`). */
+export function auditLongLiterals(counts) {
+  return [...counts].map(
+    ([file, hits]) =>
+      `${file} [long-literal]: ${hits.length} getByText/toContainText literals of ${LONG_LITERAL}+ characters:\n${hits.map((hit) => `    ${hit.line}: ${hit.text}`).join("\n")}\n    Find it by role and name, or read the sentence from its message bundle (.claude/rules/e2e.md).`,
+  );
+}
+
 async function walk(relativeDirectory) {
   return filesUnder(
     relativeDirectory,
@@ -465,6 +489,7 @@ async function main() {
   const problems = [];
   const quarantines = [];
   const literals = new Map();
+  const sentences = new Map();
   const keys = await loadCopyKeys(root);
   for (const file of await walk("e2e")) {
     const contents = await readFile(path.join(root, file), "utf8");
@@ -477,10 +502,16 @@ async function main() {
     for (const quarantine of findQuarantines(contents)) quarantines.push({ file, ...quarantine });
     const retyped = findCopyLiterals(file, contents, keys);
     if (retyped.length > 0) literals.set(file, retyped);
+    const long = findLongLiterals(contents);
+    if (long.length > 0) sentences.set(file, long);
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const policy = [...auditQuarantines(quarantines, today), ...auditCopyLiterals(literals)];
+  const policy = [
+    ...auditQuarantines(quarantines, today),
+    ...auditCopyLiterals(literals),
+    ...auditLongLiterals(sentences),
+  ];
 
   if (problems.length > 0 || policy.length > 0) {
     console.error(
@@ -495,7 +526,7 @@ async function main() {
   }
 
   console.log(
-    `e2e-hygiene: no sleeps, networkidle waits, or retry shims in e2e/; ${quarantines.length}/${QUARANTINE_CAP} quarantined; no retyped copy in locators`,
+    `e2e-hygiene: no sleeps, networkidle waits, or retry shims in e2e/; ${quarantines.length}/${QUARANTINE_CAP} quarantined; no retyped copy or long literals in locators`,
   );
 }
 

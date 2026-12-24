@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { setBookingPayment } from "@/db/money/payments";
 import { bookings } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { unsupportedTripCreditSource } from "./sources";
 

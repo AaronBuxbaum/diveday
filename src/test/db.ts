@@ -11,6 +11,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { appDb, pgliteOf } from "./app-db";
 import { templateBytes as readTemplateBytes, type TemplateVariant } from "./db-template";
 import { openRollbackTransaction } from "./rollback-transaction";
+import { expectSeatSourcesToAddUp } from "./seat-source-check";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -321,10 +322,12 @@ function fileScopedDbContext(create: () => Promise<AppDb>, prepare?: (db: AppDb)
 
   afterEach(async () => {
     try {
-      await finish?.();
+      if (current) await expectSeatSourcesToAddUp(current);
     } finally {
+      const rollBack = finish;
       finish = undefined;
       current = undefined;
+      await rollBack?.();
     }
   });
 

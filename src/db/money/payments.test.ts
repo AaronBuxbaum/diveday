@@ -1,18 +1,16 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
-import { type PaymentStatus, paymentStatus } from "@/db/schema";
+import { type PaymentStatus, paymentStatus, tripsWithDeleted } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { paymentTransitionRefusal } from "@/lib/money/payment-transition";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import {
-  getBookingPayment,
-  listBookingPaymentEvents,
-  setBookingPayment,
-  setBookingPaymentIfNotFinal,
-} from "./payments";
+import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
+import { sourcesDisagreeBecause } from "@/test/seat-source-check";
+import { getBookingPayment, listBookingPaymentEvents } from "./payments";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -105,7 +103,11 @@ describe("setBookingPaymentIfNotFinal", () => {
   // current status, provider and attempted status, the locked writer leaves the
   // status alone exactly when the rule refuses, and writes it otherwise.
   it("agrees with the transition rule for every pair of statuses", async () => {
-    const { db, shop, entry } = await paymentContext();
+    const { db, shop, reef, entry } = await paymentContext();
+    await db
+      .update(tripsWithDeleted)
+      .set({ priceCents: null })
+      .where(eq(tripsWithDeleted.id, reef.id));
     const rollback = new Error("rollback one pair");
     const disagreements: string[] = [];
     for (const provider of [null, "stripe", "mixed"]) {
@@ -126,7 +128,7 @@ describe("setBookingPaymentIfNotFinal", () => {
                 providerRef: "pi_same_source",
               };
               await setBookingPayment(tx, { ...shared, status: currentStatus });
-              const row = await setBookingPaymentIfNotFinal(tx, { ...shared, status: next });
+              const row = await settleReceipt(tx, { ...shared, status: next });
               returned = row?.status;
               after = (await getBookingPayment(tx, shop.id, entry.booking.id))?.status;
               throw rollback;
@@ -165,7 +167,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     });
 
     const result = await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
@@ -181,6 +183,7 @@ describe("setBookingPaymentIfNotFinal", () => {
   // A refund or a waive is not reconciled against the payment's source: it
   // ends the history whatever provider reference it arrives with.
   it("writes a final status from a different provider source without holding it", async () => {
+    sourcesDisagreeBecause("no provider settles a seat as refunded");
     const { db, shop, entry } = await paymentContext();
     for (const final of ["refunded", "waived"] as const) {
       const result = await db.transaction(async (tx) => {
@@ -192,7 +195,7 @@ describe("setBookingPaymentIfNotFinal", () => {
           provider: "mixed",
           providerRef: "pi_original",
         });
-        const row = await setBookingPaymentIfNotFinal(tx, {
+        const row = await settleReceipt(tx, {
           ...shared,
           status: final,
           amountCents: 0,
@@ -209,7 +212,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     const { db, shop, entry } = await paymentContext();
 
     const first = await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "deposit_paid",
@@ -220,7 +223,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     expect(first?.status).toBe("deposit_paid");
 
     const second = await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
@@ -232,6 +235,7 @@ describe("setBookingPaymentIfNotFinal", () => {
   });
 
   it("always writes a final status as the input regardless of the current one", async () => {
+    sourcesDisagreeBecause("no provider settles a seat as refunded");
     const { db, shop, entry } = await paymentContext();
     await setBookingPayment(db, {
       shopId: shop.id,
@@ -242,7 +246,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     });
 
     const refunded = await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "refunded",
@@ -279,7 +283,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     });
 
     const result = await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
@@ -305,7 +309,7 @@ describe("setBookingPaymentIfNotFinal", () => {
     await cancelBooking(db, shop.id, entry.booking.id);
 
     const result = await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
@@ -484,7 +488,7 @@ describe("booking_payment_events (append-only money trail)", () => {
       operation: "cancellation_refund",
     });
     await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
@@ -502,7 +506,7 @@ describe("booking_payment_events (append-only money trail)", () => {
     const { db, shop, entry } = await paymentContext();
     await cancelBooking(db, shop.id, entry.booking.id);
     await db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId: entry.booking.id,
         status: "paid",
@@ -537,7 +541,7 @@ describe("booking_payment_events (append-only money trail)", () => {
     const { db, shop, entry } = await paymentContext();
     await expect(
       db.transaction(async (tx) => {
-        await setBookingPaymentIfNotFinal(tx, {
+        await settleReceipt(tx, {
           shopId: shop.id,
           bookingId: entry.booking.id,
           status: "paid",

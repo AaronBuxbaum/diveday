@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { addPartySeat, createBooking } from "@/db/bookings/bookings";
 import { lockSeatRows } from "@/db/bookings/seat-locks";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { markPartyPaid, paymentMarkFactsForTrip, previewPartyPayment } from "./payment-marks";
 
 vi.mock("@/db/bookings/seat-locks", async (original) => {

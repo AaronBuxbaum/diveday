@@ -113,6 +113,7 @@ export const interests = pgTable(
      */
     emailedAt: timestamp("emailed_at", { withTimezone: true }),
     promoId: uuid("promo_id"),
+    dealOfferedAt: timestamp("deal_offered_at", { withTimezone: true }),
 
     /**
      * **A private charter** (glossary "Charter inquiry"), date rows only. The quote is recorded only

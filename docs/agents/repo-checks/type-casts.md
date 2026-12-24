@@ -16,13 +16,6 @@ In a test:
 
 A helper that takes `unknown` and returns a type it did not check is the same cast with a name; do not write one.
 
-## The one exception
+## No exception
 
-A cast nothing above can replace stands only with `cast-ok:` and its reason in a comment, at the end of the cast's line or on the line above:
-
-```ts
-// cast-ok: node-postgres and PGlite share the query API, and drizzle types them apart
-const db = drizzle(pool) as AppDb;
-```
-
-The tag holds that line alone. The check refuses a tag with no reason, and a tag left behind with no cast under it. It replaced the Biome rule `unknownCast`, which held only a cast through `unknown` in product code.
+No comment excuses a cast. A value the types cannot express takes a type guard that checks it, or a change to the type at its source. It replaced the Biome rule `unknownCast`, which held only a cast through `unknown` in product code.

@@ -184,7 +184,7 @@ export async function issueShopCard<K extends CardKind>(
             : undefined),
         })
         .returning();
-      return row ? rule.asCard(row) : null;
+      return row ? rule.asCard(row) : null; // mutation-ok: an insert returns its row or throws
     } catch (error) {
       if (isUniqueConstraintViolation(error)) return null;
       throw error;

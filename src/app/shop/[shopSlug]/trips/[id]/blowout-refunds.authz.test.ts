@@ -4,7 +4,6 @@ import { firstRow } from "@/lib/platform/must-exist";
 import "@/test/fake-analytics";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/money/payments";
 import { tripsWithDeleted } from "@/db/schema";
 import { createTrip, createTripSeries, getTripWithBooked } from "@/db/trips/trips";
 import { editSeriesCadence } from "@/db/trips/trips-series";
@@ -14,6 +13,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,

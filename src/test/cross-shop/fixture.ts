@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, eq, ne, type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { claimAlarmText, recordAlarmOutcome } from "@/db/boarding/incident-alert-recipients";
 import type { AppDb } from "@/db/client";
@@ -19,7 +19,7 @@ import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { text } from "@/test/narrow";
+import { instance, text } from "@/test/narrow";
 import { FILLED_NUMBER } from "./discover";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
@@ -577,7 +577,7 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   await assignCourseCode(db, a, picked);
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
   return {
-    reopenedLeadBookingId: await reopenPartyLead(db, a, tripId, text(picked.bookingId)),
+    reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
     sendId: held.id,
     reportId: report.reportId,
@@ -641,29 +641,14 @@ async function assignCourseCode(db: AppDb, a: Shop, picked: Record<string, unkno
   });
 }
 
-async function reopenPartyLead(
-  db: AppDb,
-  a: Shop,
-  tripId: string,
-  leadBookingId: string,
-): Promise<string> {
-  const [lead, member] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.shopId, a.id),
-        eq(bookings.tripId, tripId),
-        isNull(bookings.partyLeadBookingId),
-      ),
-    )
-    .orderBy(desc(eq(bookings.id, leadBookingId)), desc(bookings.id))
-    .limit(2);
-  if (lead?.id !== leadBookingId || !member)
+async function reopenPartyLead(db: AppDb, picked: Record<string, unknown>): Promise<string> {
+  const [leadId, memberId] = instance(picked.bookingIds, Array).map(text);
+  if (!leadId || !memberId) {
     throw new Error("cross-shop fixture: no two seats to make a party of");
-  await db.update(bookings).set({ seatReopenedAt: nowDate() }).where(eq(bookings.id, lead.id));
-  await db.update(bookings).set({ partyLeadBookingId: lead.id }).where(eq(bookings.id, member.id));
-  return lead.id;
+  }
+  await db.update(bookings).set({ seatReopenedAt: nowDate() }).where(eq(bookings.id, leadId));
+  await db.update(bookings).set({ partyLeadBookingId: leadId }).where(eq(bookings.id, memberId));
+  return leadId;
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {

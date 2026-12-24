@@ -16,7 +16,7 @@ import {
   recordPaymentOnOpenOrder,
 } from "@/db/money/orders";
 import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { listUnfinished } from "@/db/platform/unfinished";
 import {
@@ -39,6 +39,7 @@ import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
 import { text } from "@/test/narrow";
 import { liveSeat } from "@/test/ready-page";
+import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 const checkoutContext = checkoutContextFor(fileScopedShopContext());

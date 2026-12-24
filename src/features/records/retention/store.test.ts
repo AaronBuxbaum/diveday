@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import * as schema from "@/db/schema/index";
 import {
   accountSessions,
@@ -15,6 +15,8 @@ import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { setupRequestForRetention } from "@/test/retention-setup-request";
+import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { setBookingPayment } from "@/test/seat-payment";
 import { activityRetentionDays, RETENTION_DAYS } from "./rules";
 import { pruneExpiredRecords } from "./store";
 import { daysAgo, NOW } from "./store.test-support";
@@ -288,6 +290,57 @@ describe("pruneExpiredRecords", () => {
     expect(left).toEqual([paid?.id]);
     expect(left).not.toContain(deposit?.id);
     expect((await getBookingPayment(db, shop.id, entry.booking.id))?.status).toBe("paid");
+  });
+
+  it("keeps the newest entry of each payment a seat holds, not only the newest of all", async () => {
+    const { db, shop, reef, entry } = await retentionContext();
+    const longAgo = (day: number) => new Date(NOW.getTime() - (3_000 - day) * 24 * 60 * 60_000);
+    const seat = { shopId: shop.id, bookingId: entry.booking.id, currency: "usd" as const };
+    const open = (name: string) =>
+      openSeatCheckout(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        bookingIds: [entry.booking.id],
+        cents: 3_000,
+        isDeposit: name === "deposit",
+        accountId: "acct_prune",
+        sessionId: `cs_prune_${name}`,
+        paymentIntentId: `pi_prune_${name}`,
+      });
+    const deposit = await open("deposit");
+    const balance = await open("balance");
+    const card = { ...seat, provider: "stripe", operation: "checkout_settled" as const };
+    const settled = (checkoutId: string, amountCents: number, held: number, day: number) => ({
+      ...card,
+      status: "deposit_paid" as const,
+      providerRef: "cs_prune",
+      sourceKind: "checkout" as const,
+      checkoutId,
+      amountCents,
+      sourceHeldCents: held,
+      occurredAt: longAgo(day),
+    });
+    await db
+      .insert(bookingPaymentEvents)
+      .values([
+        settled(deposit.id, 2_000, 2_000, 0),
+        settled(deposit.id, 3_000, 3_000, 1),
+        settled(balance.id, 5_000, 2_000, 2),
+        settled(balance.id, 6_000, 3_000, 3),
+      ]);
+    await pruneExpiredRecords(db, { now: NOW });
+    const left = await db
+      .select({
+        checkoutId: bookingPaymentEvents.checkoutId,
+        total: bookingPaymentEvents.amountCents,
+      })
+      .from(bookingPaymentEvents)
+      .where(eq(bookingPaymentEvents.bookingId, entry.booking.id))
+      .orderBy(bookingPaymentEvents.occurredAt);
+    expect(left).toEqual([
+      { checkoutId: deposit.id, total: 3_000 },
+      { checkoutId: balance.id, total: 6_000 },
+    ]);
   });
 
   it("is idempotent: a second pass with nothing eligible deletes nothing", async () => {

@@ -5,6 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  budgetProblems,
   frontmatterDescription,
   installedSkillFiles,
   isPathScoped,
@@ -16,7 +17,6 @@ import {
   providerProfiles,
   rules,
   skillInstallingPackages,
-  budgetProblems,
 } from "./check-context-budget.mjs";
 
 /**

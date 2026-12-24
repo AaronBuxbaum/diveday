@@ -27,6 +27,12 @@ describe("what counts as an effect or a timer", () => {
     expect(effectLines(source)).toEqual([]);
   });
 
+  it("sees a call written after a comment on its line", () => {
+    expect(effectLines("/* once */ useEffect(() => {}, []);")).toEqual([1]);
+    expect(effectLines(" */ useEffect(() => {}, []);")).toEqual([1]);
+    expect(effectLines("/* useEffect(() => {}) */")).toEqual([]);
+  });
+
   it("holds pages and features, not shared hooks or tests", () => {
     expect(isProductCode("src/app/shop/[shopSlug]/trips/page.tsx")).toBe(true);
     expect(isProductCode("src/features/trips/roster.tsx")).toBe(true);

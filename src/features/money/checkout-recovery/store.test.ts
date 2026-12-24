@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import { startBookingCheckout } from "@/db/money/checkouts";
-import { setBookingPayment } from "@/db/money/payments";
 import {
   bookings,
   checkoutBookingsOfEitherPurpose,
@@ -18,6 +17,7 @@ import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
 import { record } from "@/test/narrow";
+import { setBookingPayment } from "@/test/seat-payment";
 import { sendDueCheckoutRecoveries } from "./store";
 import {
   alreadyPaid,

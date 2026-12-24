@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { createOrder, refundOrder } from "../orders";
 import {
   connectedShop,
@@ -11,7 +12,6 @@ import {
   markOrderPaidByInvoiceId,
   orderContextFor,
 } from "../orders.test-support";
-import { setBookingPayment } from "../payments";
 
 const orderContext = orderContextFor(fileScopedShopContext());
 

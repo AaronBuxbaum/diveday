@@ -5,10 +5,11 @@ import { parseSync } from "oxc-parser";
 import { judgeTags } from "./exception-tags.mjs";
 import { filesUnder } from "./files-under.mjs";
 
-// A component or hook in product code holds its state in at most five `useState` calls; one that needs more says `state-ok: <why>` above it.
+// A component or hook in product code holds its state in at most five `useState` calls; one that needs more says `state-ok: <why>` above it and stops at nine.
 
 const ROOT = process.cwd();
 const LIMIT = 5;
+export const CEILING = 9;
 const PRODUCT = /^src\/.+\.tsx?$/;
 const TEST = /\.test\.tsx?$|\.test-support\.tsx?$|^src\/test\//;
 const FIX =
@@ -56,17 +57,24 @@ export function stateCounts(file, source) {
 }
 
 export function judgeState(file, source) {
-  return judgeTags({
-    file,
-    source,
-    guard: "state",
-    breaches: stateCounts(file, source)
-      .filter(({ count }) => count > LIMIT)
-      .map(({ name, line, count }) => ({
+  const over = stateCounts(file, source).filter(({ count }) => count > LIMIT);
+  return [
+    ...judgeTags({
+      file,
+      source,
+      guard: "state",
+      breaches: over.map(({ name, line, count }) => ({
         line,
         message: `${name} makes ${count} useState calls, more than the ${LIMIT} it may. ${FIX}.`,
       })),
-  });
+    }),
+    ...over
+      .filter(({ count }) => count > CEILING)
+      .map(
+        ({ name, line, count }) =>
+          `${file}:${line}: ${name} makes ${count} useState calls; no tag allows more than ${CEILING}. ${FIX}.`,
+      ),
+  ];
 }
 
 async function main() {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty, restoreBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
 import { editTrip } from "@/db/trips/trips";
@@ -10,6 +10,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payments/checkout";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   clearCancellationRefundOwed,
   markOwedCancellationReturned,

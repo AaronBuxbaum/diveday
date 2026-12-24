@@ -14,7 +14,6 @@ import {
 } from "@/db/bookings/bookings";
 import { getRentalFit, toDiverRentalFit } from "@/db/gear/rental-fit";
 import { recordMoveAsk } from "@/db/messages/inbound-messages";
-import { setBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import {
   bookings,
@@ -39,6 +38,7 @@ import { markArrived } from "@/test/arrivals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { setBookingPayment } from "@/test/seat-payment";
 import { wholeCard } from "@/test/whole-card";
 import { carriedPreparationForDiver, getBookedCard, getReadyPageData } from "./ready";
 import { getReadyPageHead } from "./ready-head";
