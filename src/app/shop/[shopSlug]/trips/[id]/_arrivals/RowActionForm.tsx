@@ -1,8 +1,9 @@
 "use client";
 
-import { unstable_rethrow, useRouter } from "next/navigation";
-import { type ReactNode, useActionState, useEffect, useRef } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { type ReactNode, useActionState } from "react";
 import { ErrorToast } from "@/components/Toast";
+import { useRefreshKeepingScroll } from "@/components/use-refresh-keeping-scroll";
 
 /** Whether a non-redirect action resolved or rejected; rejection does not reveal server outcome. */
 type RowActionResult = { ok: true } | { ok: false } | null;
@@ -26,14 +27,12 @@ export function RowActionForm({
   className?: string;
   children: ReactNode;
 }) {
-  const router = useRouter();
-  const scrollY = useRef(0);
+  const { keepScroll, refresh } = useRefreshKeepingScroll();
   const [result, formAction] = useActionState<RowActionResult, FormData>(
     async (_previous, formData) => {
       onSubmitting?.();
       try {
         await action(formData);
-        return { ok: true };
       } catch (error) {
         // Rethrow Next's redirect sentinel before reporting a failed send, so
         // a refused action does not show a contradictory transport message.
@@ -42,28 +41,14 @@ export function RowActionForm({
         // outcome may be unknown, so do not assert whether the mutation committed.
         return { ok: false };
       }
+      refresh();
+      return { ok: true };
     },
     null,
   );
 
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!result?.ok) return;
-    router.refresh();
-    // Refresh is scroll-preserving in Next, and this explicit restoration also covers the browsers
-    // that briefly reset the viewport while the server component tree is replaced.
-    // effect-ok: over the limit when the rule was set
-    window.requestAnimationFrame(() => window.scrollTo({ top: scrollY.current, behavior: "auto" }));
-  }, [result, router]);
-
   return (
-    <form
-      action={formAction}
-      className={className}
-      onSubmit={() => {
-        scrollY.current = window.scrollY;
-      }}
-    >
+    <form action={formAction} className={className} onSubmit={keepScroll}>
       {children}
       {result?.ok === false ? <ErrorToast message={sendFailedLabel} /> : null}
     </form>

@@ -8,9 +8,7 @@ import { diveLogHash } from "../TripDiveRecord";
 import { CARD_INSET, FactList, QUIET_ACTION as LINK, TripCard } from "../trip-ink";
 import { waterPersonStatus } from "../water-copy";
 import type { StopState, WaterStanding, WaterStop } from "../water-standing";
-
-// copy-type-ok: there when the rule was set
-type Words = { locale: string; timeZone: string; t: StaffTranslator };
+import type { PanelReader } from "./panel-reader";
 
 /**
  * **Not yet recorded back**: one row per person the latest after-dive count has not recorded
@@ -22,7 +20,7 @@ export function NotYetBackCard({
   locale,
   timeZone,
   t,
-}: { standing: WaterStanding; rollCallHref: string } & Words) {
+}: { standing: WaterStanding; rollCallHref: string } & PanelReader) {
   const { notYetBack, latest } = standing;
   if (notYetBack.length === 0) return null;
   const names = (items: string[]) =>
@@ -96,7 +94,7 @@ export function DaySoFarCard({
   standing: WaterStanding;
   /** The shop's depth words for a logged dive ("18 m"). */
   depth: (meters: number) => string;
-} & Words) {
+} & PanelReader) {
   const time = (at: Date | null | undefined) => (at ? formatTime(at, locale, timeZone) : null);
   const rows = standing.timeline.map((stop) => ({ stop, ...stopWords(stop, { depth, time, t }) }));
   // The time column holds only what was recorded.
@@ -234,7 +232,7 @@ export function UnplacedLine({
   standing,
   locale,
   t,
-}: { standing: WaterStanding } & Omit<Words, "timeZone">) {
+}: { standing: WaterStanding } & Omit<PanelReader, "timeZone">) {
   const { blocked, noRecord } = standing.unplaced;
   if (blocked.length === 0 && noRecord.length === 0) return null;
   const list = (names: string[]) =>

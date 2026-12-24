@@ -210,11 +210,18 @@ describe("ScheduleBuilder add panel: the tide at the chosen site", () => {
     for (const paragraph of container.querySelectorAll("form p")) {
       expect(paragraph).not.toHaveTextContent(TIDE);
     }
-    // The select is also how the effect reaches its form: any change there
-    // (the "when" is uncontrolled boxes) asks again.
+    // Another departure time is another tide.
     const asked = loadTideWindow.mock.calls.length;
-    fireEvent.change(instance(site.form, HTMLFormElement));
+    fireEvent.change(screen.getByRole("textbox", { name: "Departs" }), {
+      target: { value: "1p" },
+    });
     expect(loadTideWindow).toHaveBeenCalledTimes(asked + 1);
+    expect(loadTideWindow).toHaveBeenLastCalledWith({
+      diveSiteId: "site-1",
+      date: "2026-08-01",
+      startTime: "13:00",
+      diveMode: "boat",
+    });
 
     // Expanded, the day's site is dive one's select, so the line goes with it.
     await userEvent.click(screen.getByRole("button", { name: /More options/ }));

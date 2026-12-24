@@ -78,13 +78,110 @@ export function PacketSheet({
 /** What a packet's document is: its sheets, given what leads the first one. */
 export type PacketSheets = (lead?: ReactNode) => ReactNode;
 
+type PacketDeparture = Pick<TripPacketProps, "tripId" | "t"> & {
+  idPrefix: string;
+};
+
+function boatSections({
+  details,
+  manifest,
+  head,
+  tripId,
+  idPrefix,
+  t,
+}: PacketDeparture & {
+  details: NonNullable<Awaited<ReturnType<typeof getTripOverview>>>;
+  manifest: Extract<Awaited<ReturnType<typeof readManifestView>>, { status: "ready" }>;
+  head: ReactNode;
+}) {
+  return (
+    <>
+      <section data-packet-section aria-labelledby={`print-dives-${tripId}`}>
+        <h2 id={`print-dives-${tripId}`} className="sr-only">
+          {t("shared.printPacket.divesHeading")}
+        </h2>
+        {head}
+        <PacketDives
+          dives={details.tripDiveList.map(({ dive, diveSite }) => ({
+            diveNumber: dive.diveNumber,
+            heading: diveSite?.name ?? dive.title,
+            travelMinutes: dive.travelMinutes,
+            description: dive.description,
+          }))}
+          description={details.trip.description}
+          meetingPointLabel={details.trip.meetingPointLabel}
+          meetingPointAddress={details.trip.meetingPointAddress}
+          conditions={details.trip.conditionsSummary}
+          t={t}
+        />
+      </section>
+      <section
+        data-packet-section
+        aria-labelledby={`print-manifest-${tripId}`}
+        className="mt-6 border-t border-border pt-6"
+      >
+        <h2 id={`print-manifest-${tripId}`} className="sr-only">
+          {t("trips.surfaces.manifest")}
+        </h2>
+        <ManifestPaper
+          cancelled={manifest.cancelled}
+          manifest={manifest.manifest}
+          vesselName={manifest.vessel?.name ?? null}
+          boatSafety={manifest.boatSafety ? { ...manifest.boatSafety, idPrefix } : null}
+          checklist={manifest.checklistProps}
+          rollCall={manifest.rollCall}
+          boatPaper={<PrintedBoatPaper {...manifest.boatPaper} />}
+          stage={manifest.stage}
+          dockDesk={manifest.dockDesk}
+          t={t}
+        />
+      </section>
+    </>
+  );
+}
+
+function packingList({
+  page,
+  shop,
+  shopSlug,
+  tripId,
+  idPrefix,
+  locale,
+  t,
+}: PacketDeparture &
+  Pick<TripPacketProps, "shop" | "shopSlug" | "locale"> & {
+    page: NonNullable<Awaited<ReturnType<typeof getTripPrepPage>>>;
+  }) {
+  return (
+    <PrepBody
+      prep={page.prep}
+      t={t}
+      locale={locale}
+      timeZone={shop.timezone}
+      shopSlug={shopSlug}
+      tripId={tripId}
+      rentalItems={shop.rentalItems}
+      notice={undefined}
+      grouping="item"
+      cancelled={page.prep.trip.status === "cancelled"}
+      sailed={page.sailed}
+      home={page.finished}
+      backFromBoat={page.backFromBoat}
+      groupPath=""
+      emptyState={<EmptyState title={t("tripPrep.emptyHeading")} body={t("tripPrep.noDivers")} />}
+      idPrefix={idPrefix}
+      paper
+      className="space-y-10"
+    />
+  );
+}
+
 /**
  * **One departure as two sheets**: the dive plan with the manifest under it, for the boat, and the
  * morning packing list, for the gear room. A missing trip is a `notFound()` for the single-trip
  * packet, whose whole subject it is; on the day's sheet it is one boat of several, and the honest
  * answer is to print the rest.
  */
-// length-ok: over the limit when the rule was set
 async function composeTripPacket({
   shopSlug,
   shop,
@@ -169,46 +266,7 @@ async function composeTripPacket({
           printed={printed}
         >
           {lead}
-          <section data-packet-section aria-labelledby={`print-dives-${tripId}`}>
-            <h2 id={`print-dives-${tripId}`} className="sr-only">
-              {t("shared.printPacket.divesHeading")}
-            </h2>
-            {head}
-            <PacketDives
-              dives={details.tripDiveList.map(({ dive, diveSite }) => ({
-                diveNumber: dive.diveNumber,
-                heading: diveSite?.name ?? dive.title,
-                travelMinutes: dive.travelMinutes,
-                description: dive.description,
-              }))}
-              description={details.trip.description}
-              meetingPointLabel={details.trip.meetingPointLabel}
-              meetingPointAddress={details.trip.meetingPointAddress}
-              conditions={details.trip.conditionsSummary}
-              t={t}
-            />
-          </section>
-          <section
-            data-packet-section
-            aria-labelledby={`print-manifest-${tripId}`}
-            className="mt-6 border-t border-border pt-6"
-          >
-            <h2 id={`print-manifest-${tripId}`} className="sr-only">
-              {t("trips.surfaces.manifest")}
-            </h2>
-            <ManifestPaper
-              cancelled={manifest.cancelled}
-              manifest={manifest.manifest}
-              vesselName={manifest.vessel?.name ?? null}
-              boatSafety={manifest.boatSafety ? { ...manifest.boatSafety, idPrefix } : null}
-              checklist={manifest.checklistProps}
-              rollCall={manifest.rollCall}
-              boatPaper={<PrintedBoatPaper {...manifest.boatPaper} />}
-              stage={manifest.stage}
-              dockDesk={manifest.dockDesk}
-              t={t}
-            />
-          </section>
+          {boatSections({ details, manifest, head, tripId, idPrefix, t })}
         </PacketSheet>
       </DeparturePaperIdentity>
       <DeparturePaperIdentity
@@ -227,28 +285,7 @@ async function composeTripPacket({
               {t("trips.surfaces.prep")}
             </h2>
             {head}
-            <PrepBody
-              prep={prep.prep}
-              t={t}
-              locale={locale}
-              timeZone={shop.timezone}
-              shopSlug={shopSlug}
-              tripId={tripId}
-              rentalItems={shop.rentalItems}
-              notice={undefined}
-              grouping="item"
-              cancelled={prep.prep.trip.status === "cancelled"}
-              sailed={prep.sailed}
-              home={prep.finished}
-              backFromBoat={prep.backFromBoat}
-              groupPath=""
-              emptyState={
-                <EmptyState title={t("tripPrep.emptyHeading")} body={t("tripPrep.noDivers")} />
-              }
-              idPrefix={idPrefix}
-              paper
-              className="space-y-10"
-            />
+            {packingList({ page: prep, shop, shopSlug, tripId, idPrefix, locale, t })}
           </section>
         </PacketSheet>
       </DeparturePaperIdentity>

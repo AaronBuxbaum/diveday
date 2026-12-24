@@ -5,7 +5,6 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { formatWeekdayTime } from "@/lib/time/format";
 import { offerAnotherDayAction } from "./actions";
 import { SailedRebookLine } from "./SailedRebookLine";
-import { sailedRebookCopy } from "./salvage-copy";
 
 /**
  * Each seat's rebooking line on a finished departure's record, keyed by booking id;
@@ -38,13 +37,11 @@ export async function sailedRebookBelow(input: {
       bookingId,
       <SailedRebookLine
         offerAction={offerAction}
-        copy={sailedRebookCopy({
-          t,
-          next: row.next,
-          shopSlug,
-          diver: { id: row.personId, name: row.personName },
-          formatWhen: (startsAt) => formatWeekdayTime(startsAt, locale, timeZone),
-        })}
+        next={row.next}
+        shopSlug={shopSlug}
+        diver={{ id: row.personId, name: row.personName }}
+        formatWhen={(startsAt) => formatWeekdayTime(startsAt, locale, timeZone)}
+        t={t}
       />,
     );
   }

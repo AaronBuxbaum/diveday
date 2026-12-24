@@ -25,7 +25,6 @@ const MESSAGE_BADGE: Record<
 };
 
 /** Recovery groups retain independent delivery, payment and offered-departure facts. */
-// length-ok: over the limit when the rule was set
 export function RecoveryGroups({
   divers,
   shopSlug,
@@ -78,143 +77,16 @@ export function RecoveryGroups({
                 <Th hideBelow="sm">{t("blowout.record.table.status")}</Th>
               </THead>
               <TBody>
-                {group.rows.map((diver) => {
-                  const message = MESSAGE_BADGE[diver.messageStatus];
-                  return (
-                    // `align="baseline"` on every cell: the two Badge columns put their word on the
-                    // row's line, not under it.
-                    <Tr key={diver.id}>
-                      <Td clip={false} align="baseline" className="break-words text-base">
-                        <RowLink
-                          href={shopPath(shopSlug, "divers", diver.personId)}
-                          className="font-medium text-foreground hover:text-primary hover:underline"
-                        >
-                          {diver.fullName}
-                        </RowLink>
-                        <div className="mt-2 flex flex-wrap gap-2 sm:hidden">
-                          <Badge tone={message.tone} size="lg">
-                            {t(message.key)}
-                          </Badge>
-                          {diver.textedAt ? (
-                            <Badge tone="success" size="lg">
-                              {t("blowout.record.messageTexted")}
-                            </Badge>
-                          ) : null}
-                          <Badge tone={diver.rebooked ? "success" : "warning"} size="lg">
-                            {t(
-                              diver.rebooked
-                                ? "blowout.record.rebookedBadge"
-                                : diver.recoveryEvents.at(-1)?.outcome === "declined"
-                                  ? "blowout.recovery.declined"
-                                  : "blowout.record.unresolvedBadge",
-                            )}
-                          </Badge>
-                        </div>
-                        <p className="relative z-10 mt-2 text-base text-muted sm:hidden">
-                          {diver.paymentStatus
-                            ? t(
-                                PAYMENT_STATUS_TABLE[
-                                  paymentStanding(diver.paymentStatus, diver.paidOnlyExtras)
-                                ].labelKey,
-                              )
-                            : t("blowout.record.noPayment")}
-                        </p>
-                        <div className="relative z-10 mt-1 md:hidden">
-                          {diver.offeredTrips.length === 0 ? (
-                            <p className="text-base text-muted">{t("blowout.record.noOffers")}</p>
-                          ) : (
-                            <details>
-                              <summary className="flex min-h-11 cursor-pointer items-center text-base text-primary">
-                                {t("blowout.record.offeredCount", {
-                                  count: diver.offeredTrips.length,
-                                })}
-                              </summary>
-                              <ul className="space-y-2 text-base">
-                                {diver.offeredTrips.map((offer) => (
-                                  <li key={offer.id}>
-                                    <Link
-                                      href={shopPath(shopSlug, "trips", offer.id)}
-                                      className={buttonClass({
-                                        variant: "link",
-                                        size: "md",
-                                        flush: true,
-                                      })}
-                                    >
-                                      {offer.title}
-                                      {TITLE_DATE_JOIN}
-                                      {formatDateTimeTz(offer.startsAt, locale, timezone)}
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                            </details>
-                          )}
-                        </div>
-                        {diver.messageStatus === "no_email" && diver.phone ? (
-                          <div className="relative z-10 text-base text-muted">
-                            {t("blowout.record.callThem", {
-                              phone: displayStoredPhoneWhole(diver.phone),
-                            })}
-                          </div>
-                        ) : null}
-                      </Td>
-                      <Td align="baseline" hideBelow="sm">
-                        <Badge tone={message.tone} size="sm">
-                          {t(message.key)}
-                        </Badge>
-                        {diver.textedAt ? (
-                          <Badge tone="success" size="sm" className="ms-1">
-                            {t("blowout.record.messageTexted")}
-                          </Badge>
-                        ) : null}
-                      </Td>
-                      <Td muted hideBelow="sm" align="baseline">
-                        {diver.paymentStatus
-                          ? t(
-                              PAYMENT_STATUS_TABLE[
-                                paymentStanding(diver.paymentStatus, diver.paidOnlyExtras)
-                              ].labelKey,
-                            )
-                          : t("blowout.record.noPayment")}
-                      </Td>
-                      <Td muted hideBelow="md" align="baseline">
-                        {diver.offeredTrips.length === 0 ? (
-                          t("blowout.record.noOffers")
-                        ) : (
-                          <ul className="space-y-1">
-                            {diver.offeredTrips.map((offer) => (
-                              <li key={offer.id}>
-                                <Link
-                                  href={shopPath(shopSlug, "trips", offer.id)}
-                                  className="relative z-10 inline-flex min-h-11 items-center text-primary hover:underline"
-                                >
-                                  {offer.title}
-                                  {TITLE_DATE_JOIN}
-                                  {formatDateTimeTz(offer.startsAt, locale, timezone)}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </Td>
-                      <Td align="baseline" hideBelow="sm">
-                        {diver.rebooked ? (
-                          <Badge tone="success" size="sm">
-                            {t("blowout.record.rebookedBadge")}
-                          </Badge>
-                        ) : (
-                          <Badge tone="warning" size="sm">
-                            {t(
-                              diver.recoveryEvents.at(-1)?.outcome === "declined"
-                                ? "blowout.recovery.declined"
-                                : "blowout.record.unresolvedBadge",
-                            )}
-                          </Badge>
-                        )}
-                      </Td>
-                    </Tr>
-                  );
-                })}
+                {group.rows.map((diver) => (
+                  <RecoveryRow
+                    key={diver.id}
+                    diver={diver}
+                    shopSlug={shopSlug}
+                    locale={locale}
+                    timezone={timezone}
+                    t={t}
+                  />
+                ))}
               </TBody>
             </Table>
             <div className="mt-4 divide-y divide-border">
@@ -233,5 +105,158 @@ export function RecoveryGroups({
           </section>
         ))}
     </div>
+  );
+}
+
+type RecoveryDiver = {
+  diver: BlowoutDiverState;
+  shopSlug: string;
+  locale: string;
+  timezone: string;
+  t: StaffTranslator;
+};
+
+function RecoveryRow({ diver, shopSlug, locale, timezone, t }: RecoveryDiver) {
+  const message = MESSAGE_BADGE[diver.messageStatus];
+  return (
+    // `align="baseline"` on every cell: the two Badge columns put their word on the
+    // row's line, not under it.
+    <Tr>
+      <Td clip={false} align="baseline" className="break-words text-base">
+        <RowLink
+          href={shopPath(shopSlug, "divers", diver.personId)}
+          className="font-medium text-foreground hover:text-primary hover:underline"
+        >
+          {diver.fullName}
+        </RowLink>
+        <RecoveryPhoneFacts {...{ diver, shopSlug, locale, timezone, t }} />
+      </Td>
+      <Td align="baseline" hideBelow="sm">
+        <Badge tone={message.tone} size="sm">
+          {t(message.key)}
+        </Badge>
+        {diver.textedAt ? (
+          <Badge tone="success" size="sm" className="ms-1">
+            {t("blowout.record.messageTexted")}
+          </Badge>
+        ) : null}
+      </Td>
+      <Td muted hideBelow="sm" align="baseline">
+        {diver.paymentStatus
+          ? t(
+              PAYMENT_STATUS_TABLE[paymentStanding(diver.paymentStatus, diver.paidOnlyExtras)]
+                .labelKey,
+            )
+          : t("blowout.record.noPayment")}
+      </Td>
+      <Td muted hideBelow="md" align="baseline">
+        {diver.offeredTrips.length === 0 ? (
+          t("blowout.record.noOffers")
+        ) : (
+          <ul className="space-y-1">
+            {diver.offeredTrips.map((offer) => (
+              <li key={offer.id}>
+                <Link
+                  href={shopPath(shopSlug, "trips", offer.id)}
+                  className="relative z-10 inline-flex min-h-11 items-center text-primary hover:underline"
+                >
+                  {offer.title}
+                  {TITLE_DATE_JOIN}
+                  {formatDateTimeTz(offer.startsAt, locale, timezone)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Td>
+      <Td align="baseline" hideBelow="sm">
+        {diver.rebooked ? (
+          <Badge tone="success" size="sm">
+            {t("blowout.record.rebookedBadge")}
+          </Badge>
+        ) : (
+          <Badge tone="warning" size="sm">
+            {t(
+              diver.recoveryEvents.at(-1)?.outcome === "declined"
+                ? "blowout.recovery.declined"
+                : "blowout.record.unresolvedBadge",
+            )}
+          </Badge>
+        )}
+      </Td>
+    </Tr>
+  );
+}
+
+function RecoveryPhoneFacts({ diver, shopSlug, locale, timezone, t }: RecoveryDiver) {
+  const message = MESSAGE_BADGE[diver.messageStatus];
+  return (
+    <>
+      <div className="mt-2 flex flex-wrap gap-2 sm:hidden">
+        <Badge tone={message.tone} size="lg">
+          {t(message.key)}
+        </Badge>
+        {diver.textedAt ? (
+          <Badge tone="success" size="lg">
+            {t("blowout.record.messageTexted")}
+          </Badge>
+        ) : null}
+        <Badge tone={diver.rebooked ? "success" : "warning"} size="lg">
+          {t(
+            diver.rebooked
+              ? "blowout.record.rebookedBadge"
+              : diver.recoveryEvents.at(-1)?.outcome === "declined"
+                ? "blowout.recovery.declined"
+                : "blowout.record.unresolvedBadge",
+          )}
+        </Badge>
+      </div>
+      <p className="relative z-10 mt-2 text-base text-muted sm:hidden">
+        {diver.paymentStatus
+          ? t(
+              PAYMENT_STATUS_TABLE[paymentStanding(diver.paymentStatus, diver.paidOnlyExtras)]
+                .labelKey,
+            )
+          : t("blowout.record.noPayment")}
+      </p>
+      <div className="relative z-10 mt-1 md:hidden">
+        {diver.offeredTrips.length === 0 ? (
+          <p className="text-base text-muted">{t("blowout.record.noOffers")}</p>
+        ) : (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-base text-primary">
+              {t("blowout.record.offeredCount", {
+                count: diver.offeredTrips.length,
+              })}
+            </summary>
+            <ul className="space-y-2 text-base">
+              {diver.offeredTrips.map((offer) => (
+                <li key={offer.id}>
+                  <Link
+                    href={shopPath(shopSlug, "trips", offer.id)}
+                    className={buttonClass({
+                      variant: "link",
+                      size: "md",
+                      flush: true,
+                    })}
+                  >
+                    {offer.title}
+                    {TITLE_DATE_JOIN}
+                    {formatDateTimeTz(offer.startsAt, locale, timezone)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      {diver.messageStatus === "no_email" && diver.phone ? (
+        <div className="relative z-10 text-base text-muted">
+          {t("blowout.record.callThem", {
+            phone: displayStoredPhoneWhole(diver.phone),
+          })}
+        </div>
+      ) : null}
+    </>
   );
 }

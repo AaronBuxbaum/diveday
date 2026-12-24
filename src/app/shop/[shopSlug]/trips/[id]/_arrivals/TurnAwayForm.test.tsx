@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { TurnAwayForm } from "./TurnAwayForm";
 import "@/test/client-navigation";
 
@@ -9,14 +10,7 @@ afterEach(() => {
   cleanup();
 });
 
-const copy = {
-  legend: "Reason",
-  consequence: "The seat is released.",
-  confirm: "Confirm turn-away",
-  confirming: "Recording…",
-  confirmAriaLabel: "Turn away booking-a",
-  sendFailed: "Not sent. Retry.",
-};
+const t = staffTranslator("en-US");
 
 describe("the turn-away sheet", () => {
   it("keeps the one available reason selected", () => {
@@ -24,11 +18,14 @@ describe("the turn-away sheet", () => {
       <TurnAwayForm
         action={vi.fn(async () => {})}
         bookingId="booking-a"
-        reasons={[{ value: "identity", label: "Identity" }]}
-        copy={copy}
+        personName="Nadia Petrov"
+        reasons={["identity"]}
+        t={t}
       />,
     );
-    expect(screen.getByRole("radio", { name: "Identity" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: t("checkIn.turnAway.reason.identity") }),
+    ).toBeChecked();
   });
 
   /** Every sheet of the opened guest ends on its confirm and "Never mind" (Move, Cancel). */
@@ -37,16 +34,18 @@ describe("the turn-away sheet", () => {
       <TurnAwayForm
         action={vi.fn(async () => {})}
         bookingId="booking-a"
-        reasons={[
-          { value: "identity", label: "Identity" },
-          { value: "medical", label: "Medical" },
-        ]}
-        copy={copy}
+        personName="Nadia Petrov"
+        reasons={["identity", "medical"]}
+        t={t}
         dismiss={<button type="button">Never mind</button>}
       />,
     );
-    expect(screen.getByRole("radio", { name: "Identity" })).not.toBeChecked();
-    const confirm = screen.getByRole("button", { name: copy.confirmAriaLabel });
+    expect(
+      screen.getByRole("radio", { name: t("checkIn.turnAway.reason.identity") }),
+    ).not.toBeChecked();
+    const confirm = screen.getByRole("button", {
+      name: t("checkIn.turnAway.confirmAriaLabel", { name: "Nadia Petrov" }),
+    });
     expect(confirm.parentElement).toContainElement(
       screen.getByRole("button", { name: "Never mind" }),
     );
