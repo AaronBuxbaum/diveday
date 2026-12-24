@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { undoAction } from "@/app/actions/undo";
 import { SubmitButton } from "@/components/SubmitButton";
 import { UndoToast } from "@/components/UndoToast";
@@ -23,6 +23,8 @@ export function CourseTeachingNoteForm({
   ) => Promise<CourseTeachingNoteResult>;
 }) {
   const t = useStaffTranslations();
+  const [draft, setDraft] = useState(note ?? "");
+  const [expected, setExpected] = useState(note);
   const [undoRevision, setUndoRevision] = useState<number | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [result, submit] = useActionState(
@@ -31,28 +33,20 @@ export function CourseTeachingNoteForm({
       if (next.ok) {
         setUndoRevision(next.deletedRevision ?? null);
         setUndoing(false);
+        setExpected(next.note);
+        setDraft(next.note ?? "");
       }
       return next;
     },
     null,
   );
-  const [draft, setDraft] = useState(note ?? "");
-  const [expected, setExpected] = useState(note);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (result?.ok) {
-      setExpected(result.note);
-      setDraft(result.note ?? "");
-    }
-  }, [result]);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (undoing && note) {
-      setDraft(note);
-      setExpected(note);
-      setUndoRevision(null);
-    }
-  }, [note, undoing]);
+  // Undone: the deleted note is back on the page, so the form holds it again.
+  if (undoing && note) {
+    setUndoing(false);
+    setUndoRevision(null);
+    setDraft(note);
+    setExpected(note);
+  }
   return (
     <>
       {undoRevision && !undoing ? (

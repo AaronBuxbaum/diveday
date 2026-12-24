@@ -1,7 +1,7 @@
 import Link from "next/link";
+import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { CLOCK_PHASES, type ClockPhase, phaseStanding } from "@/lib/trips/trip-clock";
-import type { PhaseStripCopy } from "./trip-clock-copy";
 
 /** **The five phases of one trip, one at a time** (ADR 20261117-trip-page-clock). */
 export function TripPhaseStrip({
@@ -9,7 +9,8 @@ export function TripPhaseStrip({
   tripId,
   current,
   shown,
-  copy,
+  whens,
+  t,
 }: {
   shopSlug: string;
   tripId: string;
@@ -17,18 +18,20 @@ export function TripPhaseStrip({
   current: ClockPhase | null;
   /** The phase on screen, or `null` when the screen is not a phase (Gear). */
   shown: ClockPhase | null;
-  copy: PhaseStripCopy;
+  /** The line under each phase (`phaseWhenTexts`). */
+  whens: Record<ClockPhase, string | null>;
+  t: StaffTranslator;
 }) {
   const root = shopPath(shopSlug, "trips", tripId);
   const hrefOf = (phase: ClockPhase) => (phase === current ? root : `${root}?phase=${phase}`);
   return (
     <div data-trip-phases="">
-      <nav aria-label={copy.label}>
+      <nav aria-label={t("trips.clock.label")}>
         <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
           {CLOCK_PHASES.map((phase) => {
             const standing = phaseStanding(phase, current);
             const onScreen = phase === shown;
-            const words = copy.phases[phase];
+            const when = whens[phase];
             return (
               <li key={phase} className="flex min-w-0">
                 <Link
@@ -58,13 +61,15 @@ export function TripPhaseStrip({
                     }`}
                   >
                     <span aria-hidden="true" className="sm:hidden">
-                      {words.short}
+                      {t(`trips.clock.short.${phase}`)}
                     </span>
-                    <span className="sr-only sm:not-sr-only">{words.name}</span>
+                    <span className="sr-only sm:not-sr-only">
+                      {t(`trips.clock.phases.${phase}`)}
+                    </span>
                   </span>
-                  {words.when ? (
+                  {when ? (
                     <span className="hidden truncate text-xs text-muted tabular-nums sm:block">
-                      {words.when}
+                      {when}
                     </span>
                   ) : null}
                 </Link>
@@ -76,7 +81,7 @@ export function TripPhaseStrip({
       {current && shown !== current ? (
         <p className="mt-2 text-sm">
           <Link href={root} className="font-medium text-primary hover:underline">
-            {copy.backToNow(copy.phases[current].name)}
+            {t("trips.clock.backToNow", { phase: t(`trips.clock.phases.${current}`) })}
           </Link>
         </p>
       ) : null}

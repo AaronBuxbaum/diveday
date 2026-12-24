@@ -50,6 +50,30 @@ import { RequirementsSection } from "./RequirementsSection";
 import { boatClashText, tripCrewNotesOf } from "./trip-crew-notes";
 import { tripSeatSummary } from "./trip-seat-summary";
 
+const CREW_WORDS = [
+  "trips.crew.heading",
+  "trips.crew.courseNeedsInstructor",
+  "trips.crew.noCrew",
+  "trips.crew.notAssignedYet",
+  "trips.crew.manageShifts",
+  "trips.crew.onShift",
+  "trips.crew.notOnShift",
+  "trips.crew.roleAria",
+  "trips.crew.roleUnspecified",
+  "trips.crew.roleInstructor",
+  "trips.crew.roleDivemaster",
+  "trips.crew.roleCaptain",
+  "trips.crew.roleCrew",
+  "trips.crew.awayWarning",
+  "trips.crew.coverWarning",
+  "trips.crew.assignLabel",
+  "trips.crew.assignOption",
+  "trips.crew.unassignAria",
+  "trips.crew.clash",
+  "trips.crew.assignClash",
+  "trips.crew.assignFailed",
+] as const;
+
 type TripOverview = NonNullable<Awaited<ReturnType<typeof getTripOverview>>>;
 type ShopSurface = Awaited<ReturnType<typeof requireShopSurface>>["shop"];
 
@@ -166,15 +190,6 @@ function departureEditor(context: TripAboutRowsContext, section: DepartureDetail
   ) : undefined;
 }
 
-function crewRoleOptions(t: StaffTranslator) {
-  return {
-    instructor: t("trips.crew.roleInstructor"),
-    divemaster: t("trips.crew.roleDivemaster"),
-    captain: t("trips.crew.roleCaptain"),
-    crew: t("trips.crew.roleCrew"),
-  };
-}
-
 function bookingTermsFor(
   trip: TripAboutRowsContext["overview"]["trip"],
   currency: string,
@@ -241,7 +256,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
   const bookingPriceCents = perDiverBookingPriceCents(trip, trip.course);
   const { crewIds, tripRoleByPerson, crewGap, onShiftIds, clashes } = crew;
   const crewNotes = tripCrewNotesOf(overview, shop, locale, t);
-  const { ratingLapsedNote, languageGapNote, underTargetNote, overRatioWarning } = crewNotes;
+  const { ratingLapsedNote, languageGapNote, underTargetNote } = crewNotes;
   const detailsStatus = noticeForForm(tripNotice, "details");
   const conditionsStatus = noticeForForm(tripNotice, "conditions");
   const requirementsStatus = noticeForForm(tripNotice, "requirements");
@@ -343,11 +358,7 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
       /* Who's aboard is manifest accuracy (glossary): open to all staff. */
       editor: (
         <>
-          <StaffIntlProvider
-            locale={locale}
-            timeZone={shop.timezone}
-            namespaces={["trips.crew.coverWarning"]}
-          >
+          <StaffIntlProvider locale={locale} timeZone={shop.timezone} namespaces={CREW_WORDS}>
             <CrewSection
               shopSlug={shopSlug}
               tripId={tripId}
@@ -362,31 +373,17 @@ function departureDefinitionRows(context: TripAboutRowsContext) {
               crewGapCode={cancelled ? "none" : crewGap.code}
               bookingInstructorPresent={crew.rosterInWaterCrew.instructorCount > 0}
               updateCrewAction={updateTripCrewAction}
-              copy={{
-                heading: t("trips.crew.heading"),
-                courseNeedsInstructor: t("trips.crew.courseNeedsInstructor"),
-                overRatioWarning,
-                underTargetNote: cancelled ? null : underTargetNote,
-                languageGapNote: cancelled ? null : languageGapNote,
-                ratingLapsedNote: cancelled ? null : ratingLapsedNote,
-                noStaff: t("trips.crew.noCrew"),
-                notAssignedYet: t("trips.crew.notAssignedYet"),
-                awayWarning: t("trips.crew.awayWarning"),
-                assignLabel: t("trips.crew.assignLabel"),
-                assignOption: t("trips.crew.assignOption"),
-                unassignAria: t.raw("trips.crew.unassignAria"),
-                assignFailed: t("trips.crew.assignFailed"),
-                // `t.raw`: `{name}` is whoever the staffer just picked (src/i18n/fill.ts).
-                assignClash: t.raw("trips.crew.assignClash"),
-                // `t.raw`: `{departure}` is the other boat's own title (src/i18n/fill.ts).
-                clash: t.raw("trips.crew.clash"),
-                roleAria: t.raw("trips.crew.roleAria"),
-                roleUnspecified: t("trips.crew.roleUnspecified"),
-                roleOptions: crewRoleOptions(t),
-                onShift: t("trips.crew.onShift"),
-                notOnShift: t("trips.crew.notOnShift"),
-                manageShifts: shop.crewScheduleEnabled ? t("trips.crew.manageShifts") : null,
-              }}
+              crewSchedule={shop.crewScheduleEnabled}
+              notes={
+                cancelled
+                  ? {
+                      ...crewNotes,
+                      underTargetNote: null,
+                      languageGapNote: null,
+                      ratingLapsedNote: null,
+                    }
+                  : crewNotes
+              }
             />
           </StaffIntlProvider>
           {crewMoveFormFor(context)}

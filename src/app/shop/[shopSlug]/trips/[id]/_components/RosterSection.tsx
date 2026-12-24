@@ -22,6 +22,7 @@ import { issueCourseFormQrAction } from "../course-form-qr-action";
 import { CourseFormsQrProvider } from "./CourseFormsQr";
 import { GuestFixList } from "./GuestFixList";
 import { guestFixRows } from "./guest-fix-rows";
+import { COURSE_FORMS_QR } from "./qr-signing";
 import { RosterGroupBand } from "./RosterGroupBand";
 import { RosterRow, type RosterRowContext } from "./RosterRow";
 import {
@@ -145,15 +146,7 @@ export function RosterSection({
     <CourseFormsQrProvider
       action={issueCourseFormQrAction}
       seat={{ tripId: trip.tripId }}
-      copy={{
-        show: t("trips.roster.courseForms.showQr"),
-        showFor: t("trips.roster.courseForms.showQrFor", { name: "{name}" }),
-        title: t("trips.roster.courseForms.qrTitle"),
-        scan: t("trips.roster.courseForms.qrScan"),
-        close: t("trips.roster.courseForms.qrClose"),
-        loading: t("trips.roster.courseForms.qrLoading"),
-        failed: t("trips.roster.courseForms.qrFailed"),
-      }}
+      signing={COURSE_FORMS_QR}
     >
       <section
         id="roster"
@@ -195,7 +188,6 @@ export function RosterSection({
                   rows.paymentMarkRetry?.bookingId ??
                   rows.partyPreview?.leadBookingId
                 }
-                copy={{ close: t("trips.fixList.close") }}
               />
             </HelpRequestProvider>
           </div>

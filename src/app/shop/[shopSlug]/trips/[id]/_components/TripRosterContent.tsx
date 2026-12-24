@@ -78,6 +78,38 @@ const ROSTER_WORDS = [
   "divers.certifications.agencyCheck.noAccess",
   "divers.certifications.agencyCheck.extensionReloaded",
   "shared.forgiving",
+  "trips.fixList.close",
+  "trips.roster.courseForms.showQr",
+  "trips.roster.courseForms.showQrFor",
+  "trips.roster.courseForms.qrTitle",
+  "trips.roster.courseForms.qrScan",
+  "trips.roster.courseForms.qrClose",
+  "trips.roster.courseForms.qrLoading",
+  "trips.roster.courseForms.qrFailed",
+  "trips.roster.elearningCheck",
+  "shared.undoToast.undo",
+  "shared.undoToast.dismiss",
+  "words.busy.undoing",
+] as const;
+
+const OFFER_WORDS = [
+  "trips.whoWantsIn.offerSeat",
+  "trips.whoWantsIn.sent",
+  "trips.whoWantsIn.couldntSend",
+  "trips.whoWantsIn.writeTo",
+  "trips.whoWantsIn.copyFor",
+  "trips.whoWantsIn.copyFailed",
+  "trips.whoWantsIn.emailSubject",
+  "trips.whoWantsIn.emailBody",
+  "trips.whoWantsIn.addDiscount",
+  "trips.whoWantsIn.discountHint",
+  "trips.lastMinute.discountPercentAriaLabel",
+  "trips.lastMinute.discountKindAriaLabel",
+  "trips.clock.filling.offerResult",
+  "trips.clock.filling.offerAlreadyEmailed",
+  "words.did.copied",
+  "words.busy.sending",
+  "shared.sendHold.undo",
 ] as const;
 
 type FormAction = (formData: FormData) => void | Promise<void>;
@@ -554,62 +586,62 @@ function FillingCard({
   // waiting and the form closed, the card would be a bare heading.
   if (elsewhere && waiting === 0 && !addHref && !carry) return null;
   return (
-    <FillSeatsCard
-      heading={
-        // Sold elsewhere, nothing is said about seats to sell: who asked for
-        // this departure, when somebody did, else the add itself.
-        elsewhere
-          ? waiting > 0
-            ? t("trips.whoWantsIn.heading", { count: waiting })
-            : t("trips.clock.filling.addGuests")
-          : spotsRemaining(seatsOnSale(trip)) > 0
-            ? t("trips.clock.filling.fillLast", { count: spotsRemaining(seatsOnSale(trip)) })
-            : t("trips.whoWantsIn.heading", { count: waiting })
-      }
-      groups={groups}
-      canOffer={acceptsDivers && mayInviteFromWaitlist}
-      bulk={
-        acceptsDivers && mayInviteFromWaitlist && !elsewhere
-          ? {
-              batch: bulkOfferBatch(offer, t, locale),
-              result: {
-                sent: t.raw("trips.clock.filling.offerResult"),
-                alreadyEmailed: t.raw("trips.clock.filling.offerAlreadyEmailed"),
-              },
-              locale,
-            }
-          : null
-      }
-      discount={mayDiscount ? offerDiscountCopy(t, currency, locale) : null}
-      pastGuests={
-        !elsewhere && acceptsDivers && guests.inviteSuggestions
-          ? {
-              count: guests.inviteSuggestions.total,
-              list: (
-                <InviteSuggestionsGroup
-                  suggestions={guests.inviteSuggestions}
-                  action={actions.invitePastDiverAction}
-                  locale={locale}
-                  timeZone={timezone}
-                />
-              ),
-            }
-          : null
-      }
-      addHref={addHref}
-      addForm={addOpen ? <AddDiverGroup context={context} /> : null}
-      addLabel={elsewhere ? t("trips.clock.filling.typeOrPaste") : undefined}
-      bookingLink={!elsewhere}
-      carry={carry}
-      trip={{
-        id: trip.id,
-        shopSlug,
-        shopName,
-        title: trip.title,
-        when: formatShortDate(trip.startsAt, locale, timezone),
-      }}
-      t={t}
-    />
+    <StaffIntlProvider locale={locale} timeZone={timezone} namespaces={OFFER_WORDS}>
+      <FillSeatsCard
+        heading={
+          // Sold elsewhere, nothing is said about seats to sell: who asked for
+          // this departure, when somebody did, else the add itself.
+          elsewhere
+            ? waiting > 0
+              ? t("trips.whoWantsIn.heading", { count: waiting })
+              : t("trips.clock.filling.addGuests")
+            : spotsRemaining(seatsOnSale(trip)) > 0
+              ? t("trips.clock.filling.fillLast", { count: spotsRemaining(seatsOnSale(trip)) })
+              : t("trips.whoWantsIn.heading", { count: waiting })
+        }
+        groups={groups}
+        canOffer={acceptsDivers && mayInviteFromWaitlist}
+        bulk={
+          acceptsDivers && mayInviteFromWaitlist && !elsewhere
+            ? {
+                batch: bulkOfferBatch(offer, t, locale),
+                locale,
+              }
+            : null
+        }
+        discount={
+          mayDiscount ? { currencySymbol: currencySymbol(toShopCurrency(currency), locale) } : null
+        }
+        pastGuests={
+          !elsewhere && acceptsDivers && guests.inviteSuggestions
+            ? {
+                count: guests.inviteSuggestions.total,
+                list: (
+                  <InviteSuggestionsGroup
+                    suggestions={guests.inviteSuggestions}
+                    action={actions.invitePastDiverAction}
+                    locale={locale}
+                    timeZone={timezone}
+                  />
+                ),
+              }
+            : null
+        }
+        addHref={addHref}
+        addForm={addOpen ? <AddDiverGroup context={context} /> : null}
+        addLabel={elsewhere ? t("trips.clock.filling.typeOrPaste") : undefined}
+        bookingLink={!elsewhere}
+        carry={carry}
+        trip={{
+          id: trip.id,
+          shopSlug,
+          shopName,
+          title: trip.title,
+          when: formatShortDate(trip.startsAt, locale, timezone),
+        }}
+        t={t}
+      />
+    </StaffIntlProvider>
   );
 }
 
@@ -813,15 +845,4 @@ function CarryWaitlistForm({
       </div>
     </form>
   );
-}
-
-/** The words of an offer's optional discount, in the shop's currency. */
-function offerDiscountCopy(t: StaffTranslator, currency: string | null, locale: string) {
-  return {
-    toggle: t("trips.whoWantsIn.addDiscount"),
-    hint: t("trips.whoWantsIn.discountHint"),
-    amountAriaLabel: t("trips.lastMinute.discountPercentAriaLabel"),
-    kindAriaLabel: t("trips.lastMinute.discountKindAriaLabel"),
-    currencySymbol: currencySymbol(toShopCurrency(currency), locale),
-  };
 }

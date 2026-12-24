@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { copyToClipboard } from "@/components/Copyable";
+import { focusOnMount } from "@/components/focus-on-mount";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { useDismissAfter } from "@/components/use-dismiss-after";
@@ -28,14 +29,6 @@ export function CopyLinkButton({
 }) {
   const [status, setStatus, flash] = useDismissAfter<"idle" | "copied" | "failed">("idle", 4000);
   const [url, setUrl] = useState(path);
-  const field = useRef<HTMLInputElement>(null);
-
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (status !== "failed") return;
-    field.current?.focus();
-    field.current?.select();
-  }, [status]);
 
   async function copy() {
     const absolute = new URL(path, window.location.origin).toString();
@@ -58,7 +51,7 @@ export function CopyLinkButton({
       </button>
       {status === "failed" ? (
         <input
-          ref={field}
+          ref={focusOnMount}
           readOnly
           value={url}
           aria-label={failedLabel}

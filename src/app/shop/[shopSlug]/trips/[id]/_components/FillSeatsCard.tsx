@@ -10,21 +10,13 @@ import type { StaffTranslator } from "@/i18n/staff-messages";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import { WHO_WANTS_IN_ID } from "@/lib/trips/trip-clock";
-import {
-  BulkOffer,
-  type BulkOfferBatch,
-  type BulkOfferResultCopy,
-  OfferSeatsReveal,
-} from "./BulkOffer";
+import { BulkOffer, type BulkOfferBatch, OfferSeatsReveal } from "./BulkOffer";
 import { CopyLinkButton } from "./CopyLinkButton";
-import {
-  type OfferDiscountCopy,
-  OfferDiscountDisclosure,
-  OfferDiscountProvider,
-  OfferDiscountRider,
-} from "./OfferDiscount";
+import { OfferDiscountDisclosure } from "./OfferDiscountDisclosure";
+import { OfferDiscountProvider, OfferDiscountRider } from "./OfferDiscountProvider";
 import { OfferSeat } from "./OfferSeat";
-import { offeredAgoText, offerSeatCopy } from "./offer-seat-copy";
+import { OFFER_SEATS_ID } from "./offer-seats-id";
+import { offeredAgoText } from "./offered-ago-text";
 import { INLINE_SUMMARY, QUIET_ACTION } from "./trip-ink";
 import type { WhoWantsInRow } from "./who-wants-in-rows";
 
@@ -37,9 +29,6 @@ export type WhoWantsInGroup = {
   /** Rows past the preview cap, behind "Show N more". */
   more?: WhoWantsInRow[];
 };
-
-/** Where the page's "Offer seats" lands: the batch's own disclosure. */
-export const OFFER_SEATS_ID = "offer-seats";
 
 const ROW_CLASS = "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6";
 const ROW_LINK = QUIET_ACTION;
@@ -72,9 +61,10 @@ export function FillSeatsCard({
   /**
    * "Offer seats": the batch the page's primary opens (`#offer-seats`), named before it is sent.
    */
-  bulk?: { batch: BulkOfferBatch; result: BulkOfferResultCopy; locale: string } | null;
+  bulk?: { batch: BulkOfferBatch; locale: string } | null;
   canOffer: boolean;
-  discount: OfferDiscountCopy | null;
+  /** The shop's currency, for a role that may discount; null offers no discount. */
+  discount: { currencySymbol: string } | null;
   /** "Add a guest yourself": where its Add goes; null when the trip takes nobody. */
   addHref: string | null;
   /** The add form itself, once asked for (`?add=1`). */
@@ -91,7 +81,6 @@ export function FillSeatsCard({
   const shown = groups.filter((group) => group.rows.length + (group.more?.length ?? 0) > 0);
   const labelled = shown.length > 1;
   const now = nowDate();
-  const copy = offerSeatCopy(t);
   const renderRow = (row: WhoWantsInRow) => (
     <li key={row.interestId} className={ROW_CLASS}>
       <PersonAvatar name={row.name} photoPath={null} size="sm" />
@@ -128,7 +117,6 @@ export function FillSeatsCard({
           tripTitle={trip.title}
           tripWhen={trip.when}
           label={t("trips.whoWantsIn.offer")}
-          copy={copy}
           discountFields={discount ? <OfferDiscountRider key="discount" /> : null}
           quiet
         />
@@ -157,7 +145,7 @@ export function FillSeatsCard({
   // Past guests are invited only by a role that may act on the wait list.
   const past = pastGuests && canOffer ? pastGuests : null;
   const discountToggle =
-    canOffer && discount && shown.length > 0 ? <OfferDiscountDisclosure copy={discount} /> : null;
+    canOffer && discount && shown.length > 0 ? <OfferDiscountDisclosure {...discount} /> : null;
   const hasBatch = Boolean(bulk && bulk.batch.interests.length > 0);
   const linkRow = (
     <>
@@ -189,14 +177,12 @@ export function FillSeatsCard({
           <OfferSeatsReveal id={OFFER_SEATS_ID}>
             <BulkOffer
               batch={bulk.batch}
-              result={bulk.result}
               locale={bulk.locale}
               tripId={trip.id}
               bookingPath={publicTripPath(trip.shopSlug, trip.id)}
               shopName={trip.shopName}
               tripTitle={trip.title}
               tripWhen={trip.when}
-              copy={copy}
               discount={hasBatch ? discountToggle : null}
               discountFields={discount ? <OfferDiscountRider key="discount" /> : null}
             />
