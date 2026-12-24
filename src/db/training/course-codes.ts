@@ -1,9 +1,9 @@
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { and, asc, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
 import { freshEachTurn } from "@/db/platform/query-helpers";
 import { bookings, courseElearningCodes, courses, trips } from "@/db/schema/index";
 import { seatNotCancelled } from "@/db/trips/trips-queries";
-import { fieldOf } from "@/lib/platform/unknown-value";
 import { nowDate } from "@/lib/time/clock";
 import { parseElearningCodes } from "@/lib/training/course-codes";
 
@@ -151,7 +151,7 @@ export async function issueCourseCode(
       )
       .returning({ code: courseElearningCodes.code })
       .catch((error: unknown) => {
-        if (isUniqueViolation(error)) return [];
+        if (violatesUniqueIndex(error, "course_elearning_codes_booking_unique")) return [];
         throw error;
       });
     if (taken) return { ok: true, code: taken.code, alreadyHeld: false };
@@ -163,10 +163,6 @@ export async function issueCourseCode(
     if (raced) return { ok: true, code: raced, alreadyHeld: true };
   }
   return { ok: false, reason: "none_left" };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return fieldOf(error, "code") === "23505" || fieldOf(fieldOf(error, "cause"), "code") === "23505";
 }
 
 /**

@@ -7,7 +7,7 @@ import { verifiedLevelCardsOfSeat } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { survivingPersonNames } from "@/db/people/people";
 import { isLockWaitRefusal } from "@/db/platform/lock-bounds";
-import { isUniqueConstraintViolation, queryAll, unshownOrder } from "@/db/platform/query-helpers";
+import { queryAll, unshownOrder, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   buddyTeamEvents,
@@ -197,7 +197,7 @@ async function retryTeamMutation<T extends FormBuddyTeamOutcome | BuddyTeamMutat
     try {
       return await db.transaction(run);
     } catch (error) {
-      if (isUniqueConstraintViolation(error)) return { ok: false, reason: "already_teamed" };
+      if (violatesUniqueIndex(error, "buddy_team_members_booking_unique")) return { ok: false, reason: "already_teamed" };
       if (!isLockWaitRefusal(error)) throw error;
       if (attempt === 2) return { ok: false, reason: "busy" };
       await new Promise((resolve) => setTimeout(resolve, 25));
@@ -675,7 +675,7 @@ export async function formPartyTeams(
       });
       break;
     } catch (error) {
-      if (isUniqueConstraintViolation(error)) return 0;
+      if (violatesUniqueIndex(error, "buddy_team_members_booking_unique")) return 0;
       if (!isLockWaitRefusal(error)) throw error;
       if (attempt === 2) return "busy";
       await new Promise((resolve) => setTimeout(resolve, 25));

@@ -7,7 +7,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { storedPhone } from "@/db/people/person-phone";
 import { recordDiverActivity, recordTripActivity } from "@/db/platform/operations";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
   courses,
@@ -553,7 +553,7 @@ export async function splitBookingIdentity(
   } catch (error) {
     // Two splits racing for the same address: the loser is told it is taken,
     // the same as if it had lost the read above.
-    if (email && isUniqueConstraintViolation(error)) return { ok: false, reason: "email_in_use" };
+    if (violatesUniqueIndex(error, "people_shop_email_unique")) return { ok: false, reason: "email_in_use" };
     throw error;
   }
   if (split.refused) return { ok: false, reason: split.refused };

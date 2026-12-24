@@ -4,7 +4,7 @@ import type { DbExecutor } from "@/db/client";
 import { DEMO_SHOP_SLUG } from "@/db/demo/demo-shop";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { syncDemoStripeAccount } from "@/db/money/stripe-accounts";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   boats,
   peopleWithRemoved,
@@ -287,7 +287,9 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
     // A pinned slug collision is a leftover fixture: surface it, never rename.
     const identity = pinnedSlug ? pinnedDemoShopIdentity(pinnedSlug) : generateDemoShopIdentity();
     try {
-      const [shop] = await db
+      // Own savepoint: a taken slug would otherwise abort the caller's transaction and the retry with it.
+      const [shop] = await db.transaction((savepoint) =>
+        savepoint
         .insert(shops)
         .values({
           name: identity.name,
@@ -338,11 +340,12 @@ async function insertDemoShop(db: DbExecutor, pinnedSlug?: string, brand = false
           hasPoolDiving: true,
           ...(brand ? MINTED_DEMO_BRAND : {}),
         })
-        .returning();
+        .returning(),
+      );
       if (!shop) throw new Error("createDemoShop: failed to insert shop");
       return { shop, identity };
     } catch (error) {
-      if (!isUniqueConstraintViolation(error)) throw error;
+      if (!violatesUniqueIndex(error, "shops_slug_key")) throw error;
       lastError = error;
     }
   }

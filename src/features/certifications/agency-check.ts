@@ -2,9 +2,10 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { publishManifestEventsForPerson } from "@/db/boarding/manifest-events";
 import { reverseCardReview } from "@/db/boarding/readiness";
+import { CARD_RULES } from "@/db/boarding/readiness/card-rules";
 import { levelCardLevel, specialtyCardSpecialty } from "@/db/certifications/card-columns";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation, queryAll } from "@/db/platform/query-helpers";
+import { queryAll, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   type Card,
   type Certification,
@@ -742,7 +743,7 @@ export async function addAgencyListedCards(
       return { ok: true, added: input.cards.map((card) => card.kind) } as const;
     });
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return { ok: false };
+    if (violatesUniqueIndex(error, CARD_RULES.nitrox.numberIndex, CARD_RULES.specialty.numberIndex)) return { ok: false };
     throw error;
   }
 }

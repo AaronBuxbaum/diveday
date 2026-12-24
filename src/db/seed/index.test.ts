@@ -42,11 +42,11 @@ import {
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { reservedTestRecipientDelivery } from "@/lib/messages/notifications/provider";
 import { DEMO_MAIL_DOMAIN } from "@/lib/messages/simulator-email";
-import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { fileScopedShopContext, seededTestDb, unseededTestDb } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
 import { insertTip, tipsOf } from "@/test/tips";
 import { waiverTemplateHistory } from "@/test/waiver-history";
-import { resetDemoSchedule, seedIfEmpty } from ".";
+import { createDemoShop, resetDemoSchedule, seedIfEmpty } from ".";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -778,5 +778,14 @@ describe("seeded addresses", () => {
     expect((await shopSenderFor(db, shop.id))?.demoShop).toBe(true);
     // Unique per diver, which the simulator's `+label` then carries.
     expect(new Set(divers).size).toBe(divers.length);
+  });
+});
+
+describe("a demo shop mint that meets a taken slug inside a transaction", () => {
+  it("retries on a usable transaction and says it ran out of names", async () => {
+    const db = await seededTestDb();
+    await expect(
+      db.transaction((tx) => createDemoShop(tx, { slug: "blue-mantis" })),
+    ).rejects.toThrow("no free demo shop name");
   });
 });

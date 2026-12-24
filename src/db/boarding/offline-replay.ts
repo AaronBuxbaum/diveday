@@ -1,4 +1,4 @@
-import { violatesUniqueIndex } from "@/db/platform/query-helpers";
+import { type UniqueIndexName, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { log } from "@/lib/platform/log";
 
 /**
@@ -60,7 +60,7 @@ export function replayVerdict(
 export async function answeringReplayAsDuplicate<T>(
   write: () => Promise<T>,
   replay: {
-    indexName: string;
+    indexName: UniqueIndexName;
     clientEventId: string | undefined;
     source: "live" | "offline" | undefined;
     subject: string;

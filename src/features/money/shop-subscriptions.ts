@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { isUniqueConstraintViolation } from "@/db/platform/query-helpers";
+import { violatesUniqueIndex } from "@/db/platform/query-helpers";
 import { shopSubscriptions, shops } from "@/db/schema/index";
 import type { BillingEventEffect } from "@/features/money/billing";
 import { recordShopMilestone } from "@/features/reports/founder-metrics";
@@ -69,7 +69,7 @@ export async function ensureShopBillingCustomer(
       .returning({ stripeCustomerId: shopSubscriptions.stripeCustomerId });
     return row?.stripeCustomerId ?? stripeCustomerId;
   } catch (error) {
-    if (isUniqueConstraintViolation(error)) return null;
+    if (violatesUniqueIndex(error, "shop_subscriptions_stripe_customer_unique")) return null;
     throw error;
   }
 }
@@ -293,7 +293,7 @@ export async function applyBillingEffect(
     }
   } catch (error) {
     // Another shop's row holds the id: retrying cannot change that.
-    if (isUniqueConstraintViolation(error)) return "subscription_claimed_elsewhere";
+    if (violatesUniqueIndex(error, "shop_subscriptions_stripe_subscription_unique")) return "subscription_claimed_elsewhere";
     throw error;
   }
 }
