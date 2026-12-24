@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { diveSites } from "@/db/schema/index";
+
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertDiveSite } from "@/test/rows";
 import { departuresOnWeekday, weekdayPatternFor } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -76,13 +77,10 @@ describe("departuresOnWeekday", () => {
   });
 
   it("carries every planned dive's site, in order, into the pattern", async () => {
-    const sites = await ctx.db
-      .insert(diveSites)
-      .values([
-        { shopId: ctx.shop.id, name: "Pattern One", slug: "pattern-one" },
-        { shopId: ctx.shop.id, name: "Pattern Two", slug: "pattern-two" },
-      ])
-      .returning({ id: diveSites.id, slug: diveSites.slug });
+    const sites = await insertAll(ctx.db, insertDiveSite, [
+      { shopId: ctx.shop.id, name: "Pattern One", slug: "pattern-one" },
+      { shopId: ctx.shop.id, name: "Pattern Two", slug: "pattern-two" },
+    ]);
     const one = sites.find((site) => site.slug === "pattern-one")?.id;
     const two = sites.find((site) => site.slug === "pattern-two")?.id;
     if (!one || !two) throw new Error("sites were not inserted");

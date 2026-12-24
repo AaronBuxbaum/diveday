@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DIVE_SITE_TEMPLATES } from "@/content/dive-site-templates";
 import { diveSites } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertAll, insertDiveSite, insertShop } from "@/test/rows";
 import {
   diveSitePhotosNoOtherSiteHolds,
   diveSitePhotoUrlsHeldByShop,
@@ -49,17 +49,16 @@ describe("dive-site photo holders (issue #2078)", () => {
   it("keeps a photo a copy picked up between choosing candidates and the save", async () => {
     const { db, mine } = await twoShops();
     const url = `${MEDIA}/copied.jpg`;
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Mine", slug: "mine", imageUrls: [url] })
-      .returning();
-    if (!site) throw new Error("site insert failed");
+    const site = await insertDiveSite(db, {
+      shopId: mine.id,
+      name: "Mine",
+      slug: "mine",
+      imageUrls: [url],
+    });
 
     const owned = await ownedDiveSitePhotos(db, mine.id, [url]);
     // A concurrent copy, then the save that takes the photo off the original.
-    await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Copy", slug: "copy", imageUrls: [url] });
+    await insertDiveSite(db, { shopId: mine.id, name: "Copy", slug: "copy", imageUrls: [url] });
     await db.update(diveSites).set({ imageUrls: [] }).where(eq(diveSites.id, site.id));
 
     expect(await diveSitePhotosNoOtherSiteHolds(db, site.id, owned)).toEqual([]);
@@ -68,11 +67,12 @@ describe("dive-site photo holders (issue #2078)", () => {
   it("frees a photo after the save once nothing else holds it", async () => {
     const { db, mine } = await twoShops();
     const url = `${MEDIA}/gone.jpg`;
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Mine", slug: "mine", imageUrls: [url] })
-      .returning();
-    if (!site) throw new Error("site insert failed");
+    const site = await insertDiveSite(db, {
+      shopId: mine.id,
+      name: "Mine",
+      slug: "mine",
+      imageUrls: [url],
+    });
     const owned = await ownedDiveSitePhotos(db, mine.id, [url]);
     await db.update(diveSites).set({ imageUrls: [] }).where(eq(diveSites.id, site.id));
     expect(await diveSitePhotosNoOtherSiteHolds(db, site.id, owned)).toEqual([url]);
@@ -95,12 +95,13 @@ describe("dive-site photo holders (issue #2078)", () => {
       `${MEDIA}/arch.jpg`,
       `${MEDIA}/only-mine.jpg`,
     ];
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Mine", slug: "mine", imageUrls: held })
-      .returning();
-    if (!site) throw new Error("site insert failed");
-    await db.insert(diveSites).values([
+    const site = await insertDiveSite(db, {
+      shopId: mine.id,
+      name: "Mine",
+      slug: "mine",
+      imageUrls: held,
+    });
+    await insertAll(db, insertDiveSite, [
       { shopId: theirs.id, name: "A", slug: "a", satelliteImageUrl: `${MEDIA}/sat.jpg` },
       { shopId: theirs.id, name: "B", slug: "b", routeImageUrl: `${MEDIA}/route.jpg` },
       { shopId: theirs.id, name: "C", slug: "c", imageUrls: [`${MEDIA}/gallery.jpg`] },
@@ -124,14 +125,13 @@ describe("dive-site photo holders (issue #2078)", () => {
    */
   it("never answers for a photo this shop does not hold", async () => {
     const { db, mine, theirs } = await twoShops();
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Mine", slug: "mine" })
-      .returning();
-    if (!site) throw new Error("site insert failed");
-    await db
-      .insert(diveSites)
-      .values({ shopId: theirs.id, name: "T", slug: "t", imageUrls: [`${MEDIA}/theirs.jpg`] });
+    const site = await insertDiveSite(db, { shopId: mine.id, name: "Mine", slug: "mine" });
+    await insertDiveSite(db, {
+      shopId: theirs.id,
+      name: "T",
+      slug: "t",
+      imageUrls: [`${MEDIA}/theirs.jpg`],
+    });
 
     expect(
       await release(db, mine.id, site.id, [`${MEDIA}/theirs.jpg`, `${MEDIA}/nobodys.jpg`]),
@@ -140,27 +140,25 @@ describe("dive-site photo holders (issue #2078)", () => {
 
   it("frees a photo only this site held, and asks nothing for no photos", async () => {
     const { db, mine } = await twoShops();
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Mine", slug: "mine", imageUrls: [`${MEDIA}/x.jpg`] })
-      .returning();
-    if (!site) throw new Error("site insert failed");
+    const site = await insertDiveSite(db, {
+      shopId: mine.id,
+      name: "Mine",
+      slug: "mine",
+      imageUrls: [`${MEDIA}/x.jpg`],
+    });
     expect(await release(db, mine.id, site.id, [`${MEDIA}/x.jpg`])).toEqual([`${MEDIA}/x.jpg`]);
     expect(await release(db, mine.id, site.id, [])).toEqual([]);
   });
 
   it("is not failed by a row whose landmarks are not an array", async () => {
     const { db, mine, theirs } = await twoShops();
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: mine.id, name: "Mine", slug: "mine", imageUrls: [`${MEDIA}/x.jpg`] })
-      .returning();
-    if (!site) throw new Error("site insert failed");
-    const [odd] = await db
-      .insert(diveSites)
-      .values({ shopId: theirs.id, name: "Odd", slug: "odd" })
-      .returning();
-    if (!odd) throw new Error("site insert failed");
+    const site = await insertDiveSite(db, {
+      shopId: mine.id,
+      name: "Mine",
+      slug: "mine",
+      imageUrls: [`${MEDIA}/x.jpg`],
+    });
+    const odd = await insertDiveSite(db, { shopId: theirs.id, name: "Odd", slug: "odd" });
     await db.execute(
       sql`update dive_sites set landmarks = '{"photoUrl": "x"}'::jsonb where id = ${odd.id}`,
     );
@@ -170,7 +168,7 @@ describe("dive-site photo holders (issue #2078)", () => {
 
   it("reads the photos a shop holds and none another shop holds", async () => {
     const { db, mine, theirs } = await twoShops();
-    await db.insert(diveSites).values([
+    await insertAll(db, insertDiveSite, [
       { shopId: mine.id, name: "Mine", slug: "mine", imageUrls: [`${MEDIA}/mine.jpg`] },
       { shopId: theirs.id, name: "Theirs", slug: "theirs", imageUrls: [`${MEDIA}/theirs.jpg`] },
     ]);

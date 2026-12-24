@@ -4,7 +4,6 @@ import { getTripRequirements, upsertTripRequirements } from "@/db/boarding/readi
 import {
   cards,
   courses,
-  diveSites,
   tripAssignments,
   tripDives,
   tripRequirements,
@@ -13,7 +12,7 @@ import {
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
-import { insertTripAssignment } from "@/test/rows";
+import { insertDiveSite, insertTripAssignment } from "@/test/rows";
 import {
   type CharterContext,
   charterContext as charterContextFor,
@@ -60,16 +59,12 @@ async function defaultLevelCharter(
   await ctx.db
     .delete(cards)
     .where(and(eq(cards.kind, "level"), eq(cards.personId, ctx.course.personId)));
-  const [site] = await ctx.db
-    .insert(diveSites)
-    .values({
-      shopId: ctx.shop.id,
-      name: "Default level reef",
-      slug: `default-level-reef-${ctx.charter.id.slice(0, 8)}`,
-      minimumCertificationLevel: siteLevel,
-    })
-    .returning({ id: diveSites.id });
-  if (!site) throw new Error("site insert failed");
+  const site = await insertDiveSite(ctx.db, {
+    shopId: ctx.shop.id,
+    name: "Default level reef",
+    slug: `default-level-reef-${ctx.charter.id.slice(0, 8)}`,
+    minimumCertificationLevel: siteLevel,
+  });
   await ctx.db
     .insert(tripDives)
     .values({ tripId: ctx.charter.id, diveNumber: 1, diveSiteId: site.id });
@@ -216,16 +211,12 @@ describe("a default trip level a training mark may lower (issue #3872, in-memory
 describe("a training mark on a two-tank charter (issue #3910, in-memory PGlite)", () => {
   async function twoTank(siteLevel: "open_water" | null, isDefault = true) {
     const ctx = await defaultLevelCharter(isDefault, siteLevel);
-    const [second] = await ctx.db
-      .insert(diveSites)
-      .values({
-        shopId: ctx.shop.id,
-        name: "Second tank reef",
-        slug: `second-tank-reef-${ctx.charter.id.slice(0, 8)}`,
-        minimumCertificationLevel: null,
-      })
-      .returning({ id: diveSites.id });
-    if (!second) throw new Error("site insert failed");
+    const second = await insertDiveSite(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Second tank reef",
+      slug: `second-tank-reef-${ctx.charter.id.slice(0, 8)}`,
+      minimumCertificationLevel: null,
+    });
     await ctx.db
       .insert(tripDives)
       .values({ tripId: ctx.charter.id, diveNumber: 2, diveSiteId: second.id });

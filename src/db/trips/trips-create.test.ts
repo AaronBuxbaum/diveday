@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { courses } from "@/db/schema";
+
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertCourse, insertShop } from "@/test/rows";
 import { createTrip } from "./trips-create";
 
 const ctx = fileScopedShopContext();
@@ -93,10 +93,12 @@ describe("a departure's assigned hull", () => {
 describe("course-owned departure pricing", () => {
   it("does not store a separate trip fee when the selected course has a catalog price", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Priced course", slug: "priced-course", priceCents: 27500 })
-      .returning();
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Priced course",
+      slug: "priced-course",
+      priceCents: 27500,
+    });
     const trip = await createTrip(db, {
       shopId: shop.id,
       courseId: course.id,
@@ -112,15 +114,12 @@ describe("course-owned departure pricing", () => {
 
   it("keeps a trip fee for an unpriced course and for an ordinary departure", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Unpriced course",
-        slug: "unpriced-course",
-        priceCents: null,
-      })
-      .returning();
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Unpriced course",
+      slug: "unpriced-course",
+      priceCents: null,
+    });
     const courseTrip = await createTrip(db, {
       shopId: shop.id,
       courseId: course.id,

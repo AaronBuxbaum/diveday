@@ -11,7 +11,7 @@ import type { AppDb } from "@/db/client";
 import { setBookingNitrox } from "@/db/gear/nitrox";
 import { recordRentalFit } from "@/db/gear/rental-fit";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, courses, tripRequirements, tripsWithDeleted, waiverRecords } from "@/db/schema";
+import { bookings, tripRequirements, tripsWithDeleted, waiverRecords } from "@/db/schema";
 import { getTripRoster, listStaff, setTripParticipantTerms } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
@@ -23,6 +23,7 @@ import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { insertCourse } from "@/test/rows";
 import { formBuddyTeam } from "./buddy-teams";
 import { getTripManifest } from "./manifests";
 import { change, limits } from "./participant-types.test-support";
@@ -384,11 +385,11 @@ describe("the gates a non-diver is not asked to clear", () => {
 
   it("refuses an unpriced snorkeler or rider on a course session", async () => {
     const { db, shop, trip } = await benwood();
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Participant course", slug: `participant-${trip.id}` })
-      .returning();
-    if (!course) throw new Error("course setup failed");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Participant course",
+      slug: `participant-${trip.id}`,
+    });
     await db
       .update(tripsWithDeleted)
       .set({ courseId: course.id })

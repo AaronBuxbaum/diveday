@@ -18,7 +18,7 @@ import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertUserAccount } from "@/test/rows";
+import { insertPerson, insertUserAccount, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -178,21 +178,17 @@ describe("medicalAlertPrefill", () => {
       .limit(1);
     if (!signed) throw new Error("signed record missing");
     seq += 1;
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: signed.shopId,
-        bookingId: null,
-        personId,
-        templateId: signed.templateId,
-        templateTitle: signed.templateTitle,
-        templateVersion: signed.templateVersion,
-        templateGeneration: signed.templateGeneration,
-        templateBody: signed.templateBody,
-        status: "pending",
-      })
-      .returning();
-    if (!record) throw new Error("fresh record missing");
+    const record = await insertWaiverRecord(db, {
+      shopId: signed.shopId,
+      bookingId: null,
+      personId,
+      templateId: signed.templateId,
+      templateTitle: signed.templateTitle,
+      templateVersion: signed.templateVersion,
+      templateGeneration: signed.templateGeneration,
+      templateBody: signed.templateBody,
+      status: "pending",
+    });
     return record;
   }
 

@@ -12,7 +12,7 @@ import { type certificationLevel, courses, tripsWithDeleted } from "@/db/schema"
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard, insertTripAssignment } from "@/test/rows";
+import { insertCard, insertCourse, insertTripAssignment } from "@/test/rows";
 import { listCourseSeatsInTraining } from "./certifications-in-training";
 
 /**
@@ -217,11 +217,11 @@ describe("listCourseSeatsInTraining reads the course's own level (issue #2059)",
     shopId: string,
     fields: { title: string; sourceTemplateSlug: string | null; certifiesLevel: Level | null },
   ) {
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId, slug: fields.title.toLowerCase().replace(/\W+/g, "-"), ...fields })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, {
+      shopId,
+      slug: fields.title.toLowerCase().replace(/\W+/g, "-"),
+      ...fields,
+    });
     const session = await createTrip(db, {
       shopId,
       courseId: course.id,

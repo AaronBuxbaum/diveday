@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { diveSites, mediaDeletionAttempts, peopleWithRemoved } from "@/db/schema";
+import { mediaDeletionAttempts, peopleWithRemoved } from "@/db/schema";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertDiveSite, insertPerson, insertShop } from "@/test/rows";
 import {
   queueAndAttemptMediaDeletion,
   queueMediaDeletion,
@@ -345,7 +345,7 @@ describe("a dive-site photo a site still holds", () => {
       { shopId: shop.id, kind: "dive_site_photo", url },
       failing,
     );
-    await db.insert(diveSites).values({
+    await insertDiveSite(db, {
       shopId: shop.id,
       name: "Copy",
       slug: "copy-2193",
@@ -364,7 +364,7 @@ describe("a dive-site photo a site still holds", () => {
 
   it("is never deleted on the immediate attempt or an owner's retry while a site holds it", async () => {
     const { db, shop } = ctx;
-    await db.insert(diveSites).values({
+    await insertDiveSite(db, {
       shopId: shop.id,
       name: "Holder",
       slug: "holder-2193",

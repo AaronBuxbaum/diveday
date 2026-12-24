@@ -7,7 +7,7 @@ import { getBookableDiver } from "@/features/people/divers/store";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson, insertShop } from "@/test/rows";
+import { insertBooking, insertInterest, insertPerson, insertShop } from "@/test/rows";
 import { addBandFor } from "../_components/seat-request-band";
 import { readSeatRequest } from "./seat-request";
 
@@ -55,19 +55,15 @@ async function otherShop() {
 
 /** Offer `tripId` to request `requestId`, as the Requests ledger does. */
 async function offerTo(tripId: string, requestId: string, partySize = 1) {
-  const [offer] = await ctx.db
-    .insert(interests)
-    .values({
-      shopId: ctx.shop.id,
-      scope: "departure",
-      askedBy: "diver",
-      tripId,
-      parentInterestId: requestId,
-      partySize,
-      offeredAt: nowDate(),
-    })
-    .returning();
-  if (!offer) throw new Error("setup: offer missing");
+  const offer = await insertInterest(ctx.db, {
+    shopId: ctx.shop.id,
+    scope: "departure",
+    askedBy: "diver",
+    tripId,
+    parentInterestId: requestId,
+    partySize,
+    offeredAt: nowDate(),
+  });
   return offer;
 }
 

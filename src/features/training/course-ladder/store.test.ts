@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { courses } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertEach, insertPerson, insertTrip } from "@/test/rows";
+import {
+  insertAll,
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertEach,
+  insertPerson,
+  insertTrip,
+} from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { getCourseLadder, ladderInviteRefusal, nextCourseForDiver } from "./store";
 
@@ -14,27 +22,24 @@ describe("getCourseLadder", () => {
     const { db, shop } = ctx;
     const now = nowDate();
     const agency = "ladder-test";
-    const [taster, entry, advanced] = await db
-      .insert(courses)
-      .values([
-        { shopId: shop.id, title: "Try Diving", slug: "ladder-try", agency, isIntroCourse: true },
-        {
-          shopId: shop.id,
-          title: "Open Water",
-          slug: "ladder-ow",
-          agency,
-          certifiesLevel: "open_water",
-        },
-        {
-          shopId: shop.id,
-          title: "Advanced",
-          slug: "ladder-aow",
-          agency,
-          minimumCertificationLevel: "open_water",
-          certifiesLevel: "advanced_open_water",
-        },
-      ])
-      .returning();
+    const [taster, entry, advanced] = await insertAll(db, insertCourse, [
+      { shopId: shop.id, title: "Try Diving", slug: "ladder-try", agency, isIntroCourse: true },
+      {
+        shopId: shop.id,
+        title: "Open Water",
+        slug: "ladder-ow",
+        agency,
+        certifiesLevel: "open_water",
+      },
+      {
+        shopId: shop.id,
+        title: "Advanced",
+        slug: "ladder-aow",
+        agency,
+        minimumCertificationLevel: "open_water",
+        certifiesLevel: "advanced_open_water",
+      },
+    ]);
     const session = async (courseId: string, days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const row = await insertTrip(db, shop.id, {
@@ -118,29 +123,26 @@ describe("getCourseLadder", () => {
     const { db, shop } = ctx;
     const now = nowDate();
     const agency = "ladder-elig";
-    const [taster, entry, advanced] = await db
-      .insert(courses)
-      .values([
-        { shopId: shop.id, title: "Try It", slug: "elig-try", agency, isIntroCourse: true },
-        {
-          shopId: shop.id,
-          title: "Entry",
-          slug: "elig-ow",
-          agency,
-          certifiesLevel: "open_water",
-          minimumAge: 10,
-        },
-        {
-          shopId: shop.id,
-          title: "Adult Advanced",
-          slug: "elig-aow",
-          agency,
-          minimumCertificationLevel: "open_water",
-          certifiesLevel: "advanced_open_water",
-          minimumAge: 18,
-        },
-      ])
-      .returning();
+    const [taster, entry, advanced] = await insertAll(db, insertCourse, [
+      { shopId: shop.id, title: "Try It", slug: "elig-try", agency, isIntroCourse: true },
+      {
+        shopId: shop.id,
+        title: "Entry",
+        slug: "elig-ow",
+        agency,
+        certifiesLevel: "open_water",
+        minimumAge: 10,
+      },
+      {
+        shopId: shop.id,
+        title: "Adult Advanced",
+        slug: "elig-aow",
+        agency,
+        minimumCertificationLevel: "open_water",
+        certifiesLevel: "advanced_open_water",
+        minimumAge: 18,
+      },
+    ]);
     const session = async (courseId: string, days: number) => {
       const startsAt = new Date(now.getTime() + days * DAY_MS);
       const row = await insertTrip(db, shop.id, {
@@ -245,26 +247,23 @@ describe("nextCourseForDiver", () => {
     const now = nowDate();
     await db.update(courses).set({ isActive: false }).where(eq(courses.shopId, shop.id));
     const agency = "next-for-diver";
-    const [entry, advanced] = await db
-      .insert(courses)
-      .values([
-        {
-          shopId: shop.id,
-          title: "NFD Open Water",
-          slug: "nfd-ow",
-          agency,
-          certifiesLevel: "open_water",
-        },
-        {
-          shopId: shop.id,
-          title: "NFD Advanced",
-          slug: "nfd-aow",
-          agency,
-          minimumCertificationLevel: "open_water",
-          certifiesLevel: "advanced_open_water",
-        },
-      ])
-      .returning();
+    const [entry, advanced] = await insertAll(db, insertCourse, [
+      {
+        shopId: shop.id,
+        title: "NFD Open Water",
+        slug: "nfd-ow",
+        agency,
+        certifiesLevel: "open_water",
+      },
+      {
+        shopId: shop.id,
+        title: "NFD Advanced",
+        slug: "nfd-aow",
+        agency,
+        minimumCertificationLevel: "open_water",
+        certifiesLevel: "advanced_open_water",
+      },
+    ]);
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
     const session = await insertTrip(db, shop.id, {
       title: "NFD Advanced session",

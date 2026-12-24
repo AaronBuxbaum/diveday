@@ -1,9 +1,16 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, courses } from "@/db/schema/index";
+import { cards } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
+import {
+  insertCard,
+  insertCourse,
+  insertEach,
+  insertPerson,
+  insertShop,
+  insertTrip,
+} from "@/test/rows";
 import { wholeCard, wholeCards } from "@/test/whole-card";
 import {
   cardIsLate,
@@ -72,16 +79,13 @@ describe("processingQuery", () => {
 async function fixture() {
   const { db, shop } = ctx;
   const now = nowDate();
-  const [course] = await db
-    .insert(courses)
-    .values({
-      shopId: shop.id,
-      title: "Open Water",
-      slug: `processing-ow-${now.getTime()}`,
-      agency: "PADI",
-      certifiesLevel: "open_water",
-    })
-    .returning();
+  const course = await insertCourse(db, {
+    shopId: shop.id,
+    title: "Open Water",
+    slug: `processing-ow-${now.getTime()}`,
+    agency: "PADI",
+    certifiesLevel: "open_water",
+  });
   const startsAt = new Date(now.getTime() - 3 * DAY_MS);
   const session = await insertTrip(db, shop.id, {
     title: "OW weekend",

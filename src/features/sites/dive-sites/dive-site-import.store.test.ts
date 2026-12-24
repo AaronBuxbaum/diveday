@@ -11,7 +11,7 @@ import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/sites/div
 import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertDiveSite, insertPerson, insertShop } from "@/test/rows";
 import { DIVE_SITE_IMPORT_COLUMNS, prepareDiveSiteImport } from "./dive-site-import.rules";
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
@@ -456,7 +456,7 @@ describe("the dive-site importer", () => {
           deletedAt: nowDate(),
         })
         .where(eq(diveSites.id, site.id));
-      await db.insert(diveSites).values({
+      await insertDiveSite(db, {
         shopId: other.id,
         name: "Their Reef",
         slug: "their-reef",

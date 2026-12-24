@@ -4,7 +4,7 @@ import { waiverRecords } from "@/db/schema";
 import { DAY_MS } from "@/lib/time/clock";
 import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson } from "@/test/rows";
+import { insertPerson, insertWaiverRecord } from "@/test/rows";
 import { now } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { getCurrentWaiverTemplate, standingWaiverExposure } from "./waivers-templates";
 
@@ -103,27 +103,23 @@ describe("standingWaiverExposure counts what isCompletedWaiverCurrent calls stan
     if (!template) throw new Error("demo waiver template missing");
     const person = await insertPerson(db, shop.id, { fullName: "Exposure Diver" });
     const before = (await standingWaiverExposure(db, shop.id, now)).divers;
-    const [inserted] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        personId: person.id,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateGeneration: template.materialGeneration,
-        templateBody: template.body,
-        signedName: "Exposure Diver",
-        signatureMethod: "drawn",
-        completedAt: ago(DAY_MS),
-        consentedAt: ago(DAY_MS),
-        ...shape(template.materialGeneration),
-        ...(shape(template.materialGeneration).medicalClearedAt
-          ? { medicalClearedByPersonId: person.id }
-          : {}),
-      })
-      .returning();
-    if (!inserted) throw new Error("waiver insert failed");
+    const inserted = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      personId: person.id,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateGeneration: template.materialGeneration,
+      templateBody: template.body,
+      signedName: "Exposure Diver",
+      signatureMethod: "drawn",
+      completedAt: ago(DAY_MS),
+      consentedAt: ago(DAY_MS),
+      ...shape(template.materialGeneration),
+      ...(shape(template.materialGeneration).medicalClearedAt
+        ? { medicalClearedByPersonId: person.id }
+        : {}),
+    });
     const [record] = await db.select().from(waiverRecords).where(eq(waiverRecords.id, inserted.id));
     if (!record) throw new Error("waiver read failed");
     if (record.signatureMethod !== "imported")

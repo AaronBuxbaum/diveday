@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, interests, waiverRecords } from "@/db/schema/index";
+import type { waiverRecords } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertPerson, insertTrip } from "@/test/rows";
+import {
+  insertAll,
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertInterest,
+  insertPerson,
+  insertTrip,
+  insertWaiverRecord,
+} from "@/test/rows";
 import { readOwnerStats } from "./owner-stats";
 
 // One seeded database for the file and a rolled-back transaction per test. Every row here sits in
@@ -59,7 +68,7 @@ async function waiver(
 ): Promise<void> {
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("template");
-  await db.insert(waiverRecords).values({
+  await insertWaiverRecord(db, {
     shopId,
     personId,
     templateId: template.id,
@@ -187,17 +196,17 @@ describe("readOwnerStats", () => {
 
   it("follows each course from the ask to the card its departure issued", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Open Water", slug: "ow-owner-stats" })
-      .returning();
-    if (!course) throw new Error("course");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: "ow-owner-stats",
+    });
     const [ana, ben] = await Promise.all(["Ana", "Ben"].map((name) => person(db, shop.id, name)));
     if (!ana || !ben) throw new Error("people");
     const t = await trip(db, shop.id, "2020-08-01T09:00:00Z", { courseId: course.id });
     await seat(db, shop.id, t.id, ana);
     await seat(db, shop.id, t.id, ben);
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         scope: "date",

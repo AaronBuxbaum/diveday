@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { activityEvents, courses, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver, editDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCourse } from "@/test/rows";
 import { createBooking } from "./bookings";
 
 /**
@@ -292,11 +293,12 @@ describe("editDiver and the date of birth", () => {
         personId,
       });
       expect(booked.ok).toBe(true);
-      const [course] = await db
-        .insert(courses)
-        .values({ shopId: shop.id, title: "Age gate", slug: "age-gate-2167", minimumAge: 15 })
-        .returning();
-      if (!course) throw new Error("course setup failed");
+      const course = await insertCourse(db, {
+        shopId: shop.id,
+        title: "Age gate",
+        slug: "age-gate-2167",
+        minimumAge: 15,
+      });
       await db
         .update(tripsWithDeleted)
         .set({ courseId: course.id })

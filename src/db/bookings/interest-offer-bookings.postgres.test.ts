@@ -5,7 +5,15 @@ import { bookings, dateRequestOfferBookings, interests } from "@/db/schema";
 import { seatHeld } from "@/db/trips/trips-queries";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { insertBooking, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
+import {
+  insertAll,
+  insertBooking,
+  insertEach,
+  insertInterest,
+  insertPerson,
+  insertShop,
+  insertTrip,
+} from "@/test/rows";
 import { cancelBooking, createBooking, restoreBooking } from "./bookings";
 import { associateDateRequestOfferBooking } from "./interests";
 
@@ -25,31 +33,23 @@ describePostgres("date-request offer booking association under real concurrency"
       endsAt: new Date(startsAt.getTime() + 4 * 60 * 60_000),
       capacity: 3,
     });
-    const [request] = await pg.db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        name: "Anonymous request",
-        email: `request-${suffix}@example.com`,
-      })
-      .returning();
-    if (!request) throw new Error("setup: request missing");
-    const [offer] = await pg.db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        parentInterestId: request.id,
-        partySize: 1,
-        offeredAt: nowDate(),
-      })
-      .returning();
-    if (!offer) throw new Error("setup: offer missing");
+    const request = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      name: "Anonymous request",
+      email: `request-${suffix}@example.com`,
+    });
+    const offer = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      parentInterestId: request.id,
+      partySize: 1,
+      offeredAt: nowDate(),
+    });
     const person = await insertPerson(pg.db, shop.id, {
       fullName: "Booked diver",
       email: `booked-${suffix}@example.com`,
@@ -111,31 +111,23 @@ describePostgres("date-request offer booking association under real concurrency"
       endsAt: new Date(startsAt.getTime() + 4 * 60 * 60_000),
       capacity: 3,
     });
-    const [request] = await pg.db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        name: "Anonymous request",
-        email: `request-${suffix}@example.com`,
-      })
-      .returning();
-    if (!request) throw new Error("setup: request missing");
-    const [offer] = await pg.db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        parentInterestId: request.id,
-        partySize: 1,
-        offeredAt: nowDate(),
-      })
-      .returning();
-    if (!offer) throw new Error("setup: offer missing");
+    const request = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      name: "Anonymous request",
+      email: `request-${suffix}@example.com`,
+    });
+    const offer = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      parentInterestId: request.id,
+      partySize: 1,
+      offeredAt: nowDate(),
+    });
     const candidates = await insertEach(
       [
         { shopId: shop.id, fullName: "First Diver", email: `first-${suffix}@example.com` },
@@ -244,32 +236,27 @@ describePostgres("date-request offer booking association under real concurrency"
       (row) => insertTrip(pg.db, row.shopId, row),
     );
     if (tripsMade.length !== 2) throw new Error("setup: trips missing");
-    const [request] = await pg.db
-      .insert(interests)
-      .values({
+    const request = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      name: "Group",
+      email: `group-${suffix}@example.com`,
+    });
+    const offers = await insertAll(
+      pg.db,
+      insertInterest,
+      tripsMade.map((trip) => ({
         shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        name: "Group",
-        email: `group-${suffix}@example.com`,
-      })
-      .returning();
-    if (!request) throw new Error("setup: request missing");
-    const offers = await pg.db
-      .insert(interests)
-      .values(
-        tripsMade.map((trip) => ({
-          shopId: shop.id,
-          scope: "departure" as const,
-          askedBy: "diver" as const,
-          tripId: trip.id,
-          parentInterestId: request.id,
-          partySize: 2,
-          offeredAt: nowDate(),
-        })),
-      )
-      .returning();
+        scope: "departure" as const,
+        askedBy: "diver" as const,
+        tripId: trip.id,
+        parentInterestId: request.id,
+        partySize: 2,
+        offeredAt: nowDate(),
+      })),
+    );
     if (offers.length !== 2) throw new Error("setup: offers missing");
     const peopleMade = await insertEach(
       [
@@ -332,20 +319,16 @@ describePostgres("date-request offer booking association under real concurrency"
       endsAt: new Date(startsAt.getTime() + 4 * 60 * 60_000),
       capacity: 4,
     });
-    const [request] = await pg.db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        partySize: 2,
-        name: "Two divers",
-        email: `party-${suffix}@example.com`,
-      })
-      .returning();
-    if (!request) throw new Error("setup: request missing");
-    await pg.db.insert(interests).values({
+    const request = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      partySize: 2,
+      name: "Two divers",
+      email: `party-${suffix}@example.com`,
+    });
+    await insertInterest(pg.db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",
@@ -435,32 +418,27 @@ describePostgres("date-request offer booking association under real concurrency"
       (row) => insertTrip(pg.db, row.shopId, row),
     );
     if (departures.length !== 2) throw new Error("setup: trips missing");
-    const [request] = await pg.db
-      .insert(interests)
-      .values({
+    const request = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      name: "Reactivation",
+      email: `reactivation-${suffix}@example.com`,
+    });
+    const offers = await insertAll(
+      pg.db,
+      insertInterest,
+      departures.map((trip) => ({
         shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        name: "Reactivation",
-        email: `reactivation-${suffix}@example.com`,
-      })
-      .returning();
-    if (!request) throw new Error("setup: request missing");
-    const offers = await pg.db
-      .insert(interests)
-      .values(
-        departures.map((trip) => ({
-          shopId: shop.id,
-          scope: "departure" as const,
-          askedBy: "diver" as const,
-          tripId: trip.id,
-          parentInterestId: request.id,
-          partySize: 2,
-          offeredAt: nowDate(),
-        })),
-      )
-      .returning();
+        scope: "departure" as const,
+        askedBy: "diver" as const,
+        tripId: trip.id,
+        parentInterestId: request.id,
+        partySize: 2,
+        offeredAt: nowDate(),
+      })),
+    );
     if (offers.length !== 2) throw new Error("setup: offers missing");
 
     const initial = await createBooking(pg.db, {
@@ -551,12 +529,15 @@ describePostgres("date-request offer booking association under real concurrency"
       (row) => insertTrip(pg.db, row.shopId, row),
     );
     if (departures.length !== 2) throw new Error("setup: trips missing");
-    const [request] = await pg.db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "date", askedBy: "diver", interest: "reef dive" })
-      .returning();
-    if (!request) throw new Error("setup: request missing");
-    await pg.db.insert(interests).values(
+    const request = await insertInterest(pg.db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+    });
+    await insertAll(
+      pg.db,
+      insertInterest,
       departures.map((trip) => ({
         shopId: shop.id,
         scope: "departure" as const,

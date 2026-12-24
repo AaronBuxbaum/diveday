@@ -5,12 +5,10 @@ import {
   activityEvents,
   bookings,
   courses,
-  interests,
   internalNotes,
   peopleWithRemoved,
   personRoles,
   tripsWithDeleted,
-  waiverRecords,
 } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { getCurrentWaiverTemplate, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -19,7 +17,15 @@ import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertEach, insertPerson, insertShop } from "@/test/rows";
+import {
+  insertBooking,
+  insertCard,
+  insertEach,
+  insertInterest,
+  insertPerson,
+  insertShop,
+  insertWaiverRecord,
+} from "@/test/rows";
 import { EXPECTED_FILES } from "@/test/substrate-fixtures/db/export-test-fixtures";
 import { wholeCards } from "@/test/whole-card";
 import { loadShopExportBundleInput } from ".";
@@ -373,7 +379,7 @@ describe("full-shop export dataset", () => {
     const docUrl = "https://diveday-media.s3.us-east-1.amazonaws.com/import-waivers/ida-waiver.jpg";
     const medicalDocUrl =
       "https://diveday-media.s3.us-east-1.amazonaws.com/import-waivers/ida-medical.jpg";
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: diver.id,
@@ -428,7 +434,7 @@ describe("full-shop export dataset", () => {
     });
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("no template");
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: diver.id,
@@ -593,7 +599,7 @@ describe("full-shop export dataset", () => {
       code: "counter_check_in",
       params: { diver: "Erasable Esme" },
     });
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "date",
       askedBy: "diver",

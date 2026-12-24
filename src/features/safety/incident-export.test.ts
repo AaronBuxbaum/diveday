@@ -23,7 +23,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertShop, insertWaiverRecord } from "@/test/rows";
 import { getIncidentExport } from "./incident-export";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
@@ -487,20 +487,16 @@ describe("the departure log's roster changes and incident reports", () => {
       .returning();
     if (!nextTerms) throw new Error("amended release insert returned no row");
     const { id: _recordId, ...recordRest } = sailedOn;
-    const [signedLater] = await db
-      .insert(waiverRecords)
-      .values({
-        ...recordRest,
-        templateId: nextTerms.id,
-        templateVersion: nextTerms.version,
-        templateGeneration: nextTerms.materialGeneration,
-        signedAt: resignedAt,
-        completedAt: resignedAt,
-        supersededAt: null,
-        createdAt: resignedAt,
-      })
-      .returning();
-    if (!signedLater) throw new Error("re-signed record insert returned no row");
+    await insertWaiverRecord(db, {
+      ...recordRest,
+      templateId: nextTerms.id,
+      templateVersion: nextTerms.version,
+      templateGeneration: nextTerms.materialGeneration,
+      signedAt: resignedAt,
+      completedAt: resignedAt,
+      supersededAt: null,
+      createdAt: resignedAt,
+    });
 
     const printedLater = await getIncidentExport(db, {
       shopId: shop.id,

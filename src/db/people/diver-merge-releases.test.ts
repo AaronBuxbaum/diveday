@@ -6,7 +6,7 @@ import { waiverLinkDoor } from "@/db/waivers/waivers-completion";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertRoles } from "@/test/rows";
+import { insertPerson, insertRoles, insertWaiverRecord } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 /**
@@ -49,29 +49,25 @@ async function release(personId: string, status: "pending" | "completed" = "pend
   const { db, shop } = ctx;
   const template = await getCurrentWaiverTemplate(db, shop.id);
   if (!template) throw new Error("expected a seeded waiver template");
-  const [row] = await db
-    .insert(waiverRecords)
-    .values({
-      shopId: shop.id,
-      personId,
-      templateId: template.id,
-      templateTitle: template.title,
-      templateVersion: template.version,
-      templateBody: template.body,
-      templateGeneration: template.materialGeneration,
-      status,
-      ...(status === "completed"
-        ? {
-            signedName: "Maya Rivera",
-            signatureMethod: "typed_consent" as const,
-            consentedAt: nowDate(),
-            signedAt: nowDate(),
-            completedAt: nowDate(),
-          }
-        : {}),
-    })
-    .returning();
-  if (!row) throw new Error("release insert failed");
+  const row = await insertWaiverRecord(db, {
+    shopId: shop.id,
+    personId,
+    templateId: template.id,
+    templateTitle: template.title,
+    templateVersion: template.version,
+    templateBody: template.body,
+    templateGeneration: template.materialGeneration,
+    status,
+    ...(status === "completed"
+      ? {
+          signedName: "Maya Rivera",
+          signatureMethod: "typed_consent" as const,
+          consentedAt: nowDate(),
+          signedAt: nowDate(),
+          completedAt: nowDate(),
+        }
+      : {}),
+  });
   const doors: string[] = [];
   for (const purpose of ["waiver_link", "release_link"] as const) {
     const minted = await mintCapability(db, {

@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDepartureInterestForTrip, listDepartureInterests } from "@/db/bookings/interests";
 import type { AppDb } from "@/db/client";
-import { interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson } from "@/test/rows";
+import { insertBooking, insertInterest, insertPerson } from "@/test/rows";
 import { getTripRoster, listTripDiverContacts } from "./trips-manifest";
 
 const OTHER_SHOP = "00000000-0000-0000-0000-000000000000";
@@ -323,12 +323,8 @@ describe("the departure interests", () => {
     const [trip] = await twoTrips(db, shop.id);
     const first = await makeDiver(db, shop.id);
     const second = await makeDiver(db, shop.id);
-    await db
-      .insert(interests)
-      .values(ask(shop.id, trip, first.id, new Date("2020-01-01T00:00:00Z")));
-    await db
-      .insert(interests)
-      .values(ask(shop.id, trip, second.id, new Date("2020-02-01T00:00:00Z")));
+    await insertInterest(db, ask(shop.id, trip, first.id, new Date("2020-01-01T00:00:00Z")));
+    await insertInterest(db, ask(shop.id, trip, second.id, new Date("2020-02-01T00:00:00Z")));
 
     const waiting = (await listDepartureInterests(db, shop.id, trip)).filter((row) =>
       [first.id, second.id].includes(row.person?.id ?? ""),
@@ -343,11 +339,7 @@ describe("the departure interests", () => {
     const { db, shop } = ctx;
     const [trip, otherTrip] = await twoTrips(db, shop.id);
     const diver = await makeDiver(db, shop.id);
-    const [interest] = await db
-      .insert(interests)
-      .values(ask(shop.id, trip, diver.id))
-      .returning({ id: interests.id });
-    if (!interest) throw new Error("failed to insert interest");
+    const interest = await insertInterest(db, ask(shop.id, trip, diver.id));
 
     const found = await getDepartureInterestForTrip(db, {
       shopId: shop.id,

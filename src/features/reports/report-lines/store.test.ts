@@ -6,7 +6,6 @@ import {
   bookingPaymentEvents,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  courses,
   divePackageEntitlements,
   divePackages,
   importedPaymentHistory,
@@ -19,7 +18,7 @@ import {
 import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
-import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
+import { insertBooking, insertCourse, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { openSeatCheckout } from "@/test/seat-checkout";
 import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { getMonthMoneyDetail } from "./store";
@@ -250,11 +249,11 @@ describe("the month's money by line", () => {
   it("splits a booking checkout's seat between its departure's line and Rentals", async () => {
     const db = context.db;
     const shop = await freshShop(db);
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.shopId, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, {
+      shopId: shop.shopId,
+      title: "Open Water",
+      slug: "open-water",
+    });
     const reef = await trip(db, shop.shopId, new Date("2031-07-04T13:00:00Z"));
     const lesson = await trip(db, shop.shopId, new Date("2031-07-05T13:00:00Z"), course.id);
 
@@ -527,11 +526,11 @@ describe("money taken outside Stripe", () => {
     sourcesDisagreeBecause("one package seat is given an amount no package writes");
     const db = context.db;
     const shop = await freshShop(db);
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.shopId, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, {
+      shopId: shop.shopId,
+      title: "Open Water",
+      slug: "open-water",
+    });
     const reef = await trip(db, shop.shopId, new Date("2031-07-04T13:00:00Z"));
     const lesson = await trip(db, shop.shopId, new Date("2031-06-20T13:00:00Z"), course.id);
 

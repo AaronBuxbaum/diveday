@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { courses, diveSites, shops, tripDives, type tripsWithDeleted } from "@/db/schema/index";
+import { diveSites, shops, tripDives, type tripsWithDeleted } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertEach, insertPerson, insertTrip } from "@/test/rows";
+import { insertBooking, insertCourse, insertEach, insertPerson, insertTrip } from "@/test/rows";
 import { listThinBoats } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -71,16 +71,13 @@ describe("listThinBoats", () => {
     const now = nowDate();
     const [site] = await db.select().from(diveSites).where(eq(diveSites.shopId, shop.id)).limit(1);
     if (!site) throw new Error("the demo shop needs a dive site");
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Open Water",
-        slug: `thin-ow-${now.getTime()}`,
-        agency: "PADI",
-        certifiesLevel: "open_water",
-      })
-      .returning();
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: `thin-ow-${now.getTime()}`,
+      agency: "PADI",
+      certifiesLevel: "open_water",
+    });
     const insert = async (
       title: string,
       days: number,

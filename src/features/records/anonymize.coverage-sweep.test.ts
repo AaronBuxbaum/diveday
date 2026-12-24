@@ -21,7 +21,7 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson } from "@/test/rows";
+import { insertBooking, insertInterest, insertPerson, insertWaiverRecord } from "@/test/rows";
 import { insertTip, tipsOf } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
 
@@ -169,12 +169,13 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
     if (!promo) throw new Error("fixture insert failed");
     // The deal went out as a departure row copied from the diver's anytime interest,
     // with a way out of the list.
-    const [anytime] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: diver.id })
-      .returning({ id: interests.id });
-    if (!anytime) throw new Error("fixture insert failed");
-    await db.insert(interests).values({
+    const anytime = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: diver.id,
+    });
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "shop",
@@ -234,19 +235,15 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       .orderBy(waiverTemplates.id)
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        personId: diver.id,
-        templateId: template.id,
-        templateTitle: "Liability release",
-        templateVersion: 1,
-        templateBody: "the text as it stood",
-        deliveryError: "550 5.1.1 <kwame@example.com>: recipient rejected",
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("fixture insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      personId: diver.id,
+      templateId: template.id,
+      templateTitle: "Liability release",
+      templateVersion: 1,
+      templateBody: "the text as it stood",
+      deliveryError: "550 5.1.1 <kwame@example.com>: recipient rejected",
+    });
     await db.insert(waiverDeliveries).values({
       shopId: shop.id,
       waiverRecordId: record.id,

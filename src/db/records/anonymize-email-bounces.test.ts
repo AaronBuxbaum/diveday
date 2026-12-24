@@ -7,12 +7,11 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   personRoles,
-  waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { insertPerson, insertShop } from "@/test/rows";
+import { insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -140,7 +139,7 @@ describe("anonymizeDiver — a minor's guardian address", () => {
     if (!template) throw new Error("expected a seeded waiver template");
     const minor = await insertPerson(db, shop.id, { fullName: "Lena Fischer", email: null });
     for (const [_index, guardianEmail] of guardianEmails.entries()) {
-      await db.insert(waiverRecords).values({
+      await insertWaiverRecord(db, {
         shopId: shop.id,
         personId: minor.id,
         templateId: template.id,

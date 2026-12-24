@@ -4,7 +4,7 @@ import { listTripReadiness } from "@/db/boarding/readiness";
 import { waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking } from "@/test/rows";
+import { insertBooking, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -110,25 +110,21 @@ describe("paper over a refusal a set-aside release does not answer", () => {
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("template missing");
     const importedAt = new Date(now.getTime() + 5 * minute);
-    const [imported] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        personId: person.id,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        templateGeneration: template.materialGeneration,
-        status: "completed",
-        signedName: person.fullName,
-        signatureMethod: "imported",
-        consentedAt: importedAt,
-        signedAt: importedAt,
-        completedAt: importedAt,
-      })
-      .returning();
-    if (!imported) throw new Error("imported insert failed");
+    const imported = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      personId: person.id,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      templateGeneration: template.materialGeneration,
+      status: "completed",
+      signedName: person.fullName,
+      signatureMethod: "imported",
+      consentedAt: importedAt,
+      signedAt: importedAt,
+      completedAt: importedAt,
+    });
     const setAside = await setAsideImportedOverHold(db, {
       shopId: shop.id,
       personId: person.id,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { interests, tripHelpRequests, tripRequirements } from "@/db/schema/index";
+import { tripHelpRequests, tripRequirements } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { insertCard, insertPerson } from "@/test/rows";
+import { insertCard, insertInterest, insertPerson } from "@/test/rows";
 import { getTripGuests } from "./store";
 
 const fileCtx = fileScopedShopContext();
@@ -135,9 +135,12 @@ describe("getTripGuests", () => {
             },
           );
         }
-        await db
-          .insert(interests)
-          .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: person.id });
+        await insertInterest(db, {
+          shopId: shop.id,
+          scope: "anytime",
+          askedBy: "diver",
+          personId: person.id,
+        });
         return person.id;
       };
       const holder = await joiner("Noor Holder", true);

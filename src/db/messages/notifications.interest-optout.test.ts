@@ -6,6 +6,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import { insertInterest } from "@/test/rows";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -48,24 +49,22 @@ describe("a list offer waiting in the retry queue", () => {
       .from(bookings)
       .where(eq(bookings.id, booking.bookingId));
     if (!seat) throw new Error("booking missing");
-    const [anytime] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: seat.personId })
-      .returning();
-    if (!anytime) throw new Error("anytime insert failed");
-    const [offer] = await db
-      .insert(interests)
-      .values(
-        departureInterest({
-          shopId: shop.id,
-          tripId: trip.id,
-          personId: seat.personId,
-          askedBy: "shop",
-          parentInterestId: anytime.id,
-        }),
-      )
-      .returning();
-    if (!offer) throw new Error("offer insert failed");
+    const anytime = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: seat.personId,
+    });
+    const offer = await insertInterest(
+      db,
+      departureInterest({
+        shopId: shop.id,
+        tripId: trip.id,
+        personId: seat.personId,
+        askedBy: "shop",
+        parentInterestId: anytime.id,
+      }),
+    );
     const { provider, sent } = flakyProvider();
     await expect(
       sendNotification(

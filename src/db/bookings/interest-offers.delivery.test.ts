@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { insertPerson } from "@/test/rows";
+import { insertInterest, insertPerson } from "@/test/rows";
 
 const fileCtx = fileScopedShopContext();
 
@@ -78,33 +78,25 @@ async function answerToRequest(ctx: Awaited<ReturnType<typeof context>>, email: 
   const course = await getCourseBySlug(db, shop.id, "open-water-diver");
   if (!course) throw new Error("expected seeded course missing");
   const person = await insertPerson(db, shop.id, { fullName: "Rae Asker", email });
-  const [request] = await db
-    .insert(interests)
-    .values({
-      shopId: shop.id,
-      scope: "date",
-      askedBy: "diver",
-      personId: person.id,
-      courseId: course.id,
-      name: "Rae Asker",
-      email,
-    })
-    .returning({ id: interests.id });
-  if (!request) throw new Error("date interest insert failed");
-  const [answer] = await db
-    .insert(interests)
-    .values({
-      shopId: shop.id,
-      scope: "departure",
-      askedBy: "diver",
-      parentInterestId: request.id,
-      tripId: trip.id,
-      personId: person.id,
-      partySize: 1,
-      createdByPersonId: author.id,
-    })
-    .returning({ id: interests.id });
-  if (!answer) throw new Error("answer insert failed");
+  const request = await insertInterest(db, {
+    shopId: shop.id,
+    scope: "date",
+    askedBy: "diver",
+    personId: person.id,
+    courseId: course.id,
+    name: "Rae Asker",
+    email,
+  });
+  const answer = await insertInterest(db, {
+    shopId: shop.id,
+    scope: "departure",
+    askedBy: "diver",
+    parentInterestId: request.id,
+    tripId: trip.id,
+    personId: person.id,
+    partySize: 1,
+    createdByPersonId: author.id,
+  });
   return { interestId: answer.id, personId: person.id };
 }
 

@@ -650,7 +650,8 @@
         "!**/*.test.tsx",
         "!src/db/waivers/waiver-records.ts",
         "!src/db/seed/**",
-        "!src/test/shop-facts/mark-mixed-waiver-delivery.ts"
+        "!src/test/shop-facts/mark-mixed-waiver-delivery.ts",
+        "!src/test/rows.ts"
       ],
       "plugins": ["./scripts/lint-rules/waiverWrite.grit"]
     },

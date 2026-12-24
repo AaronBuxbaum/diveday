@@ -58,7 +58,14 @@ import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waivers
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
-import { insertCard, insertRoles, insertShop, insertTrip, insertUserAccount } from "@/test/rows";
+import {
+  insertCard,
+  insertInterest,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import { getDiverProfile } from "./diver-profile";
 import { listDiverSummaries } from "./roster";
 import {
@@ -1452,14 +1459,16 @@ describe("diver erasure", () => {
       keyVersion: 1,
       expiresAt: new Date(erasureNow.getTime() + 86_400_000),
     });
-    await db
-      .insert(interests)
-      .values(departureInterest({ shopId: shop.id, tripId: trip.id, personId: diver.id }));
-    const [listInterest] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: diver.id })
-      .returning();
-    if (!listInterest) throw new Error("last-minute list insert failed");
+    await insertInterest(
+      db,
+      departureInterest({ shopId: shop.id, tripId: trip.id, personId: diver.id }),
+    );
+    const listInterest = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: diver.id,
+    });
     // The deal went out on her departure row, copied from her last-minute interest.
     await db
       .update(interests)
@@ -1482,25 +1491,21 @@ describe("diver erasure", () => {
     // Held by id, not by any of its own text: the sweep blanks every free-text
     // column on this row, so after erasure there is nothing left on it to
     // recognise it by.
-    const [elenaInquiry] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        ...DATE_INTEREST,
-        courseId: course.id,
-        name: "Erasure Elena",
-        email: "ELENA@example.com",
-        // Spelt the way a diver types it into the public composer, which is
-        // *not* the E.164 now on her record. The erasure sweeps
-        // compare digits for exactly this reason; a string comparison would
-        // leave this interest standing and read green.
-        phone: "+1 305 555 0142",
-        experienceLevel: "certified",
-        timing: "any weekend in September",
-        message: "Elena here — is the advanced course running?",
-      })
-      .returning({ id: interests.id });
-    if (!elenaInquiry) throw new Error("date interest insert returned no row");
+    const elenaInquiry = await insertInterest(db, {
+      shopId: shop.id,
+      ...DATE_INTEREST,
+      courseId: course.id,
+      name: "Erasure Elena",
+      email: "ELENA@example.com",
+      // Spelt the way a diver types it into the public composer, which is
+      // *not* the E.164 now on her record. The erasure sweeps
+      // compare digits for exactly this reason; a string comparison would
+      // leave this interest standing and read green.
+      phone: "+1 305 555 0142",
+      experienceLevel: "certified",
+      timing: "any weekend in September",
+      message: "Elena here — is the advanced course running?",
+    });
 
     return {
       db,
@@ -2595,21 +2600,17 @@ describe("diver erasure", () => {
         .where(eq(courses.shopId, input.shopId))
         .limit(1);
       if (!course) throw new Error("seed course missing");
-      const [row] = await db
-        .insert(interests)
-        .values({
-          shopId: input.shopId,
-          ...DATE_INTEREST,
-          courseId: course.id,
-          personId: input.personId ?? null,
-          name: input.name,
-          email: input.email ?? null,
-          phone: input.phone ?? null,
-          experienceLevel: "certified",
-          message: `${input.name} asking about the advanced course`,
-        })
-        .returning();
-      if (!row) throw new Error("inquiry insert failed");
+      const row = await insertInterest(db, {
+        shopId: input.shopId,
+        ...DATE_INTEREST,
+        courseId: course.id,
+        personId: input.personId ?? null,
+        name: input.name,
+        email: input.email ?? null,
+        phone: input.phone ?? null,
+        experienceLevel: "certified",
+        message: `${input.name} asking about the advanced course`,
+      });
       return row.id;
     }
 

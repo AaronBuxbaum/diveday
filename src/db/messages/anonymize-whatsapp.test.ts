@@ -16,7 +16,7 @@ import {
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertPerson } from "@/test/rows";
+import { insertBooking, insertPerson, insertWaiverRecord } from "@/test/rows";
 import { recordStaffReply } from "./inbound-messages";
 
 const ctx = fileScopedShopContext();
@@ -143,19 +143,15 @@ describe("anonymizeDiver — WhatsApp (issue #1721)", () => {
       .orderBy(waiverTemplates.id)
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        personId: diverId,
-        templateId: template.id,
-        templateTitle: "Liability release",
-        templateVersion: 1,
-        templateBody: "the text as it stood",
-        deliveryProviderMessageId: wamid("w"),
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("fixture insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      personId: diverId,
+      templateId: template.id,
+      templateTitle: "Liability release",
+      templateVersion: 1,
+      templateBody: "the text as it stood",
+      deliveryProviderMessageId: wamid("w"),
+    });
     await db.insert(waiverDeliveries).values({
       shopId: shop.id,
       waiverRecordId: record.id,

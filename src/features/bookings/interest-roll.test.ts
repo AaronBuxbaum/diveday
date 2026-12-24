@@ -7,6 +7,7 @@ import { createTrip, createTripSeries } from "@/db/trips/trips";
 import { createDiver } from "@/features/people/divers/store";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertInterest } from "@/test/rows";
 import { carryInterests, rollSailedSeriesInterests } from "./interest-roll";
 
 /**
@@ -32,7 +33,7 @@ async function interest(
     email: `${name.toLowerCase().replace(/\W+/g, "-")}@example.com`,
   });
   if (!person) throw new Error("diver failed");
-  await db.insert(interests).values({
+  await insertInterest(db, {
     shopId,
     tripId,
     scope: "departure",
@@ -255,7 +256,7 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
     });
     if (!native) throw new Error("diver failed");
     // Asked about the second Saturday before the rolled interest asked about the first.
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       tripId: second.id,
       scope: "departure",
@@ -281,11 +282,13 @@ describe("rollSailedSeriesInterests, measuring the next date as a seat is measur
  */
 describe("rollSailedSeriesInterests and attached date requests", () => {
   async function dateRequest(db: AppDb, shopId: string, email: string) {
-    const [parent] = await db
-      .insert(interests)
-      .values({ shopId, scope: "date", askedBy: "diver", interest: "reef", email })
-      .returning({ id: interests.id });
-    if (!parent) throw new Error("date interest insert failed");
+    const parent = await insertInterest(db, {
+      shopId,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef",
+      email,
+    });
     return parent.id;
   }
 
@@ -299,7 +302,7 @@ describe("rollSailedSeriesInterests and attached date requests", () => {
     if (!maria) throw new Error("diver failed");
     // A child that carries a person (as the first cut of the redesign wrote
     // them) and a person-less one: neither is a wait-list row.
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         tripId: first.id,
@@ -327,7 +330,7 @@ describe("rollSailedSeriesInterests and attached date requests", () => {
 
   it("does not auto-invite a date request attached to the next date", async () => {
     const { db, shop, first, second, now } = await saturdays();
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       tripId: second.id,
       scope: "departure",

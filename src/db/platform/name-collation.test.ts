@@ -3,7 +3,7 @@ import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, diveSites, gearItems, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
-import { insertEach, insertPerson } from "@/test/rows";
+import { insertAll, insertCourse, insertDiveSite, insertEach, insertPerson } from "@/test/rows";
 
 /**
  * **`people.full_name` carries its own ICU collation**, so a name-ordered list
@@ -79,12 +79,11 @@ describe("dive_sites.name, gear_items.label and courses.title ordering (PGlite)"
       .toLowerCase()}-${at}`;
 
   it("orders dive sites by ICU order from a query that names no collation", async () => {
-    const inserted = await ctx.db
-      .insert(diveSites)
-      .values(
-        NAMES.map((name, at) => ({ shopId: ctx.shop.id, name, slug: slug(`site-${name}`, at) })),
-      )
-      .returning({ id: diveSites.id });
+    const inserted = await insertAll(
+      ctx.db,
+      insertDiveSite,
+      NAMES.map((name, at) => ({ shopId: ctx.shop.id, name, slug: slug(`site-${name}`, at) })),
+    );
     const rows = await ctx.db
       .select({ name: diveSites.name })
       .from(diveSites)
@@ -117,16 +116,15 @@ describe("dive_sites.name, gear_items.label and courses.title ordering (PGlite)"
   });
 
   it("orders courses by ICU order from a query that names no collation", async () => {
-    const inserted = await ctx.db
-      .insert(courses)
-      .values(
-        NAMES.map((title, at) => ({
-          shopId: ctx.shop.id,
-          title,
-          slug: slug(`course-${title}`, at),
-        })),
-      )
-      .returning({ id: courses.id });
+    const inserted = await insertAll(
+      ctx.db,
+      insertCourse,
+      NAMES.map((title, at) => ({
+        shopId: ctx.shop.id,
+        title,
+        slug: slug(`course-${title}`, at),
+      })),
+    );
     const rows = await ctx.db
       .select({ title: courses.title })
       .from(courses)

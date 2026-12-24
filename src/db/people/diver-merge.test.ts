@@ -24,7 +24,14 @@ import {
   WAIVER_INTEGRITY_VERSION_SIGNED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
-import { insertBooking, insertCard, insertPerson, insertRoles, insertShop } from "@/test/rows";
+import {
+  insertBooking,
+  insertCard,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertWaiverRecord,
+} from "@/test/rows";
 import {
   DIVER_MERGE_COUNT_GROUPS,
   listDiverMergeCandidates,
@@ -616,24 +623,20 @@ describe("merging a diver's signed releases (issue #2080)", () => {
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
     const signedAt = nowDate();
-    const [row] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId,
-        personId,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        status: "completed",
-        signedName: "Maya Rivera",
-        signatureMethod: "typed_consent",
-        consentedAt: signedAt,
-        signedAt,
-        completedAt: signedAt,
-      })
-      .returning();
-    if (!row) throw new Error("release insert failed");
+    const row = await insertWaiverRecord(db, {
+      shopId,
+      personId,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      status: "completed",
+      signedName: "Maya Rivera",
+      signatureMethod: "typed_consent",
+      consentedAt: signedAt,
+      signedAt,
+      completedAt: signedAt,
+    });
     const integrityHash = computeWaiverIntegrityHash(
       seal === "valid" ? row : { ...row, signedName: "Somebody Else" },
     );

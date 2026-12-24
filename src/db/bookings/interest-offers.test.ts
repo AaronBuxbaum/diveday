@@ -14,7 +14,7 @@ import { listBookableDivers } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { insertCard, insertPerson } from "@/test/rows";
+import { insertCard, insertInterest, insertPerson } from "@/test/rows";
 import { createBooking } from "./bookings";
 import { deliverSeatOffer, offerDepartureToDiver } from "./interest-offers";
 import { ensureDepartureInterest, listDepartureInterests } from "./interests";
@@ -53,20 +53,16 @@ describe("seat offers", () => {
     });
     expect(existing.ok).toBe(true);
 
-    const [request] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        partySize: 2,
-        name: "Party with an existing booking",
-        email: "existing-booking-party@example.com",
-      })
-      .returning();
-    if (!request) throw new Error("date request insert failed");
-    await db.insert(interests).values({
+    const request = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      partySize: 2,
+      name: "Party with an existing booking",
+      email: "existing-booking-party@example.com",
+    });
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",
@@ -94,20 +90,16 @@ describe("seat offers", () => {
 
   it("closes a date request only when the offered party is fully seated", async () => {
     const { db, shop, firstTrip } = await invitationContext();
-    const [request] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        interest: "reef dive",
-        partySize: 2,
-        name: "Two divers",
-        email: "request-party@example.com",
-      })
-      .returning();
-    if (!request) throw new Error("date request insert failed");
-    await db.insert(interests).values({
+    const request = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      interest: "reef dive",
+      partySize: 2,
+      name: "Two divers",
+      email: "request-party@example.com",
+    });
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",

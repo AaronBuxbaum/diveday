@@ -53,7 +53,7 @@ const ctx = fileScopedShopContext();
 
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
-import { insertPerson, insertUserAccount } from "@/test/rows";
+import { insertPerson, insertUserAccount, insertWaiverRecord } from "@/test/rows";
 import { replyToDiverAction, savePersonAction } from "./details-actions";
 import {
   deletePersonAction,
@@ -290,26 +290,22 @@ describe("erasing a guardian's email from a diver's releases", () => {
       .where(eq(waiverTemplates.shopId, shopId))
       .limit(1);
     if (!template) throw new Error("seeded shop has no waiver template");
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId,
-        personId,
-        templateId: template.id,
-        templateTitle: "Release",
-        templateVersion: 1,
-        templateBody: "Body",
-        status: "completed",
-        ...diverSignatureFields(new Date("2026-07-18T12:00:00.000Z")),
-        guardianName: "Jonas Fischer",
-        guardianRelationship: "parent",
-        guardianSignatureMethod: "typed_consent",
-        guardianConsentedAt: new Date("2026-07-18T12:00:00.000Z"),
-        guardianSignedAt: new Date("2026-07-18T12:00:00.000Z"),
-        guardianEmail: "jonas@example.com",
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("waiver insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId,
+      personId,
+      templateId: template.id,
+      templateTitle: "Release",
+      templateVersion: 1,
+      templateBody: "Body",
+      status: "completed",
+      ...diverSignatureFields(new Date("2026-07-18T12:00:00.000Z")),
+      guardianName: "Jonas Fischer",
+      guardianRelationship: "parent",
+      guardianSignatureMethod: "typed_consent",
+      guardianConsentedAt: new Date("2026-07-18T12:00:00.000Z"),
+      guardianSignedAt: new Date("2026-07-18T12:00:00.000Z"),
+      guardianEmail: "jonas@example.com",
+    });
     return record.id;
   }
   async function guardianEmailOf(db: AppDb, id: string) {

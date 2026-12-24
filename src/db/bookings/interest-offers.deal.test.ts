@@ -4,6 +4,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
+import { insertInterest } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -176,20 +177,16 @@ describe("offerSeats with a discount", () => {
       .where(eq(peopleWithRemoved.email, nora.email));
     if (!noraPerson) throw new Error("setup: person missing");
     const hourAgo = new Date(nowDate().getTime() - HOUR_MS);
-    const [existing] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "shop",
-        tripId: trip.id,
-        personId: noraPerson.id,
-        partySize: 1,
-        offeredAt: hourAgo,
-        emailedAt: hourAgo,
-      })
-      .returning();
-    if (!existing) throw new Error("setup: row missing");
+    const existing = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "shop",
+      tripId: trip.id,
+      personId: noraPerson.id,
+      partySize: 1,
+      offeredAt: hourAgo,
+      emailedAt: hourAgo,
+    });
 
     const outcome = await offerSeats(
       db,

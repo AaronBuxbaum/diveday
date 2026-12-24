@@ -6,7 +6,15 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { fakePromotions } from "@/test/fakes";
-import { insertBooking, insertEach, insertPerson, insertShop, insertTrip } from "@/test/rows";
+import {
+  insertAll,
+  insertBooking,
+  insertEach,
+  insertInterest,
+  insertPerson,
+  insertShop,
+  insertTrip,
+} from "@/test/rows";
 import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { cancelBooking, createBooking, moveBooking } from "./bookings";
 
@@ -149,18 +157,14 @@ describe("an unsubscribe from the last-minute list", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
-    const [own] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: person.id,
-        partySize: 1,
-      })
-      .returning();
-    if (!own) throw new Error("setup: wait-list row missing");
+    const own = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      personId: person.id,
+      partySize: 1,
+    });
 
     await offerSeats(
       db,
@@ -211,20 +215,19 @@ describe("invitableSeats and the deal", () => {
       name: "Different request",
       email: "different-request@example.com",
     });
-    const offers = await db
-      .insert(interests)
-      .values(
-        [requestId, otherRequestId].map((parentInterestId) => ({
-          shopId: shop.id,
-          scope: "departure" as const,
-          askedBy: "diver" as const,
-          tripId: trip.id,
-          parentInterestId,
-          partySize: 2,
-          offeredAt: nowDate(),
-        })),
-      )
-      .returning({ id: interests.id, parentInterestId: interests.parentInterestId });
+    const offers = await insertAll(
+      db,
+      insertInterest,
+      [requestId, otherRequestId].map((parentInterestId) => ({
+        shopId: shop.id,
+        scope: "departure" as const,
+        askedBy: "diver" as const,
+        tripId: trip.id,
+        parentInterestId,
+        partySize: 2,
+        offeredAt: nowDate(),
+      })),
+    );
     const originalOffer = offers.find((offer) => offer.parentInterestId === requestId);
     if (!originalOffer) throw new Error("setup: original date offer missing");
 
@@ -284,19 +287,15 @@ describe("invitableSeats and the deal", () => {
       fullName: "Known date requester",
       email: "known-requester@example.com",
     });
-    const [request] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "date",
-        askedBy: "diver",
-        personId: person.id,
-        interest: "reef dive",
-        partySize: 2,
-      })
-      .returning({ id: interests.id });
-    if (!request) throw new Error("setup: date request missing");
-    await db.insert(interests).values({
+    const request = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "date",
+      askedBy: "diver",
+      personId: person.id,
+      interest: "reef dive",
+      partySize: 2,
+    });
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",
@@ -334,19 +333,15 @@ describe("invitableSeats and the deal", () => {
 
     // Ordinary departure-interest rows retain their existing behavior: a
     // person who already has a seat does not add another advisory hold.
-    const [ordinaryInterest] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: second.personId,
-        partySize: 1,
-        offeredAt: nowDate(),
-      })
-      .returning({ id: interests.id });
-    if (!ordinaryInterest) throw new Error("setup: ordinary departure interest missing");
+    const ordinaryInterest = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      personId: second.personId,
+      partySize: 1,
+      offeredAt: nowDate(),
+    });
     expect(await invitableSeats(db, await tripRow(db, trip.id))).toBe(baseline - 2);
     await db.delete(interests).where(eq(interests.id, ordinaryInterest.id));
 
@@ -373,32 +368,26 @@ describe("invitableSeats and the deal", () => {
       email: "other-request-3102@example.com",
     });
     const offeredAt = nowDate();
-    const [bookedOffer] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        parentInterestId: requestId,
-        partySize: 2,
-        offeredAt,
-      })
-      .returning({ id: interests.id });
-    const [unrelatedOffer] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        parentInterestId: unrelatedRequestId,
-        partySize: 1,
-        offeredAt,
-        closedAt: offeredAt,
-        closedAs: "done",
-      })
-      .returning({ id: interests.id });
+    const bookedOffer = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      parentInterestId: requestId,
+      partySize: 2,
+      offeredAt,
+    });
+    const unrelatedOffer = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      parentInterestId: unrelatedRequestId,
+      partySize: 1,
+      offeredAt,
+      closedAt: offeredAt,
+      closedAs: "done",
+    });
     if (!bookedOffer || !unrelatedOffer) throw new Error("setup: date offers missing");
     expect(await invitableSeats(db, departure)).toBe(baseline - 3);
 
@@ -424,19 +413,15 @@ describe("invitableSeats and the deal", () => {
     );
     if (!otherDeparture) throw new Error("setup: second departure missing");
     const otherBaseline = await invitableSeats(db, await tripRow(db, otherDeparture.id));
-    const [otherOffer] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: otherDeparture.id,
-        parentInterestId: requestId,
-        partySize: 2,
-        offeredAt,
-      })
-      .returning({ id: interests.id });
-    if (!otherOffer) throw new Error("setup: second departure offer missing");
+    await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: otherDeparture.id,
+      parentInterestId: requestId,
+      partySize: 2,
+      offeredAt,
+    });
     const secondBookingEmail = "second-3102@example.com";
     await askAnytime(db, {
       shopId: shop.id,
@@ -687,20 +672,16 @@ describe("invitableSeats and the deal", () => {
       email: "request@example.com",
     });
     const now = nowDate();
-    const [child] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        parentInterestId: parentId,
-        personId: null,
-        partySize: 2,
-        offeredAt: new Date(now.getTime() - 48 * HOUR_MS + 1),
-      })
-      .returning({ id: interests.id });
-    if (!child) throw new Error("setup: date request offer missing");
+    const child = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      parentInterestId: parentId,
+      personId: null,
+      partySize: 2,
+      offeredAt: new Date(now.getTime() - 48 * HOUR_MS + 1),
+    });
     expect(await invitableSeats(db, departure)).toBe(baseline - 2);
 
     await db
@@ -726,7 +707,7 @@ describe("invitableSeats and the deal", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",
@@ -748,7 +729,7 @@ describe("invitableSeats and the deal", () => {
     if (!person) throw new Error("setup: person missing");
     // Ana and her buddy were offered on Wednesday, without a deal.
     const wednesday = new Date(nowDate().getTime() - 26 * HOUR_MS);
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",
@@ -818,19 +799,20 @@ describe("invitableSeats and the deal", () => {
     );
     const [waiter, ...listed] = crowd;
     if (!waiter) throw new Error("setup: people failed");
-    const parents = await db
-      .insert(interests)
-      .values(
-        listed.map((person) => ({
-          shopId: shop.id,
-          scope: "anytime" as const,
-          askedBy: "diver" as const,
-          personId: person.id,
-        })),
-      )
-      .returning({ id: interests.id, personId: interests.personId });
+    const parents = await insertAll(
+      db,
+      insertInterest,
+      listed.map((person) => ({
+        shopId: shop.id,
+        scope: "anytime" as const,
+        askedBy: "diver" as const,
+        personId: person.id,
+      })),
+    );
     const now = nowDate();
-    await db.insert(interests).values(
+    await insertAll(
+      db,
+      insertInterest,
       parents.map((parent) => ({
         shopId: shop.id,
         scope: "departure" as const,
@@ -844,7 +826,7 @@ describe("invitableSeats and the deal", () => {
         emailedAt: now,
       })),
     );
-    await db.insert(interests).values({
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "diver",

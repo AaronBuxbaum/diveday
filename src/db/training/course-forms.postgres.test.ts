@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courseFormVersions, courses } from "@/db/schema";
+import { courseFormVersions } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop, shopCounterLock } from "@/test/postgres-shop";
+import { insertCourse } from "@/test/rows";
 import { attachStandardCourseForms } from "./course-forms";
 
 /**
@@ -20,11 +21,11 @@ import { attachStandardCourseForms } from "./course-forms";
 
 async function syncCourse(db: AppDb, shopId: string, title: string) {
   return db.transaction(async (tx) => {
-    const [course] = await tx
-      .insert(courses)
-      .values({ shopId, title, slug: title.toLowerCase().replaceAll(" ", "-") })
-      .returning({ id: courses.id });
-    if (!course) throw new Error("course insert returned no row");
+    const course = await insertCourse(tx, {
+      shopId,
+      title,
+      slug: title.toLowerCase().replaceAll(" ", "-"),
+    });
     return attachStandardCourseForms(tx, {
       shopId,
       courseId: course.id,

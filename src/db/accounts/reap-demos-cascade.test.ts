@@ -12,7 +12,6 @@ import {
   divePackages,
   gearItems,
   gearReservations,
-  interests,
   orders,
   peopleWithRemoved,
   shops,
@@ -23,6 +22,7 @@ import {
 } from "@/db/schema";
 import { createDemoShop, deleteDemoShopCascade } from "@/db/seed";
 import { fileScopedShopContext } from "@/test/db";
+import { insertInterest } from "@/test/rows";
 import { insertTip, tipsOf } from "@/test/tips";
 import { issueAccountToken } from "./account-tokens";
 
@@ -220,11 +220,12 @@ describe("deleteDemoShopCascade", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!person) throw new Error("test setup: demo shop has no people");
-    const [interest] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: person.id })
-      .returning();
-    if (!interest) throw new Error("test setup: last-minute interest insert returned no row");
+    const interest = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: person.id,
+    });
     await db.insert(capabilities).values({
       purpose: "interest_unsubscribe",
       shopId: shop.id,

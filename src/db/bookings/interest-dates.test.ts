@@ -9,7 +9,7 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { insertShop } from "@/test/rows";
+import { insertInterest, insertShop } from "@/test/rows";
 import {
   addInterest,
   interestRow,
@@ -278,7 +278,7 @@ describe("askForDate", () => {
     it("refuses an about-nothing row written straight at the table (the check constraint)", async () => {
       const { db, shop } = await dateContext();
       await expect(
-        db.insert(interests).values({ shopId: shop.id, scope: "date", askedBy: "diver" }),
+        insertInterest(db, { shopId: shop.id, scope: "date", askedBy: "diver" }),
       ).rejects.toThrow();
     });
   });
@@ -489,16 +489,12 @@ describe("setDateInterestOutcome", () => {
         now: nowDate(),
       }),
     ).toBe(false);
-    const [anytime] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "anytime",
-        askedBy: "diver",
-        personId: await ownerId(db, shop.id),
-      })
-      .returning({ id: interests.id });
-    if (!anytime) throw new Error("anytime interest insert failed");
+    const anytime = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: await ownerId(db, shop.id),
+    });
     expect(
       await setDateInterestOutcome(db, {
         shopId: shop.id,
@@ -595,17 +591,14 @@ describe("attachDateInterestsToDeparture", () => {
       email: "wren@example.com",
     });
     if (!diver) throw new Error("diver insert failed");
-    const [own] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: diver.id,
-        partySize: 1,
-      })
-      .returning({ id: interests.id });
+    const own = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      personId: diver.id,
+      partySize: 1,
+    });
     const linked = (
       await askForDate(db, { shopId: shop.id, interest: "reef", email: "wren@example.com" })
     ).id;

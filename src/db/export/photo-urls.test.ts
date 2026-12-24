@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { boats, diveSites } from "@/db/schema";
+import { boats } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertDiveSite } from "@/test/rows";
 import { loadShopExportBundleInput } from ".";
 
 const ctx = fileScopedShopContext();
@@ -19,7 +20,7 @@ describe("photoUrls (ADR 20260724-export-bundled-photos)", () => {
     // so there is no card URL left for this bundle to gather. What is being
     // proved — dedup across rows, sorting, and that an unreferenced URL never
     // appears — is unchanged.
-    await db.insert(diveSites).values([
+    await insertAll(db, insertDiveSite, [
       {
         shopId: shop.id,
         name: "Photo Reef One",

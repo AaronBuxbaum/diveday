@@ -14,7 +14,7 @@ import { getDb } from "@/db/client";
 import { packageDivesForBooking } from "@/db/money/dive-packages";
 import { getBookingPayment } from "@/db/money/payments";
 import { getShopStripeAccount } from "@/db/money/stripe-accounts";
-import { bookings, interests, peopleWithRemoved, personRoles, trips } from "@/db/schema";
+import { bookings, peopleWithRemoved, personRoles, trips } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getCourseFormsForBooking } from "@/db/training/course-forms";
 import { listTripChangeEvents } from "@/db/trips/trip-change-events";
@@ -42,6 +42,7 @@ import { seededShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
 import { instance } from "@/test/narrow";
 import { phaseCountingDb, report } from "@/test/render-phases";
+import { insertInterest } from "@/test/rows";
 
 /**
  * **What the three busiest staff renders cost, in statements** — the evidence
@@ -346,7 +347,7 @@ describe("the trip page on a course departure with a held seat and a waitlist", 
       )
       .limit(1);
     if (!waiting) throw new Error("no diver is free to wait-list");
-    await plain.insert(interests).values({
+    await insertInterest(plain, {
       shopId: shop.id,
       tripId: trip.id,
       scope: "departure",

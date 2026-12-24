@@ -11,7 +11,6 @@ import {
   courses,
   dateRequestOfferBookings,
   inboundMessages,
-  interests,
   peopleWithRemoved,
   tripHelpRequests,
   tripRequirements,
@@ -28,7 +27,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { insertCard } from "@/test/rows";
+import { insertAll, insertCard, insertInterest } from "@/test/rows";
 import { addInterest } from "@/test/substrate-fixtures/db/interest-dates-fixtures";
 import { createBooking, listSeatMoveTargets, moveBooking } from "./bookings";
 import { associateDateRequestOfferBooking } from "./interests";
@@ -98,20 +97,19 @@ describe("moveBooking", () => {
   it("moves a linked solo booking and its request association together", async () => {
     const { db, shop, from, to, seat } = await setup();
     const requestId = await addInterest(db, shop.id, { interest: "reef dive" });
-    const offers = await db
-      .insert(interests)
-      .values(
-        [from.id, to.id].map((tripId) => ({
-          shopId: shop.id,
-          scope: "departure" as const,
-          askedBy: "diver" as const,
-          tripId,
-          parentInterestId: requestId,
-          partySize: 1,
-          offeredAt: nowDate(),
-        })),
-      )
-      .returning({ id: interests.id, tripId: interests.tripId });
+    const offers = await insertAll(
+      db,
+      insertInterest,
+      [from.id, to.id].map((tripId) => ({
+        shopId: shop.id,
+        scope: "departure" as const,
+        askedBy: "diver" as const,
+        tripId,
+        parentInterestId: requestId,
+        partySize: 1,
+        offeredAt: nowDate(),
+      })),
+    );
     const sourceOffer = offers.find((offer) => offer.tripId === from.id);
     const targetOffer = offers.find((offer) => offer.tripId === to.id);
     if (!sourceOffer || !targetOffer) throw new Error("setup: date request offers missing");

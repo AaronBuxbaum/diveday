@@ -8,8 +8,6 @@ import {
   bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  courses,
-  diveSites,
   tripBlowoutDivers,
   tripBlowouts,
   tripDives,
@@ -29,8 +27,11 @@ import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
 import {
+  insertAll,
   insertBooking,
   insertCard,
+  insertCourse,
+  insertDiveSite,
   insertPerson,
   insertShop,
   insertTrip,
@@ -180,13 +181,10 @@ describe("the staff year's sites (section 6)", () => {
   it("counts each planned dive's site once per departure that dives it", async () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "year-departure-sites");
-    const [benwood, duane] = await db
-      .insert(diveSites)
-      .values([
-        { shopId, name: "Benwood", slug: diveSiteSlugFrom("Benwood") },
-        { shopId, name: "Duane", slug: diveSiteSlugFrom("Duane") },
-      ])
-      .returning();
+    const [benwood, duane] = await insertAll(db, insertDiveSite, [
+      { shopId, name: "Benwood", slug: diveSiteSlugFrom("Benwood") },
+      { shopId, name: "Duane", slug: diveSiteSlugFrom("Duane") },
+    ]);
     if (!benwood || !duane) throw new Error("site insert failed");
     const firstBenwood = await trip(db, shopId, "2026-05-01T13:00:00Z");
     const secondBenwood = await trip(db, shopId, "2026-05-08T13:00:00Z");
@@ -242,11 +240,7 @@ describe("bookingLeadTimes (item 34)", () => {
   it("reads boats only, never a shore day, a pool session or a course session (dive-domain review F6)", async () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "lead-time-boats");
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, { shopId, title: "Open Water", slug: "open-water" });
     const saturday = "2026-06-13T13:00:00Z";
     const boat = await trip(db, shopId, saturday);
     const others = [
