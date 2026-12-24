@@ -4,24 +4,9 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 import type { AnsweredMedicalQuestion } from "@/lib/waivers/medical";
 import type { ShowMedicalAnswersResult } from "../actions";
-
-export type MedicalAnswersCopy = {
-  // copy-type-ok: there when the rule was set
-  yes: string;
-  // copy-type-ok: there when the rule was set
-  no: string;
-  // copy-type-ok: there when the rule was set
-  show: string;
-  // copy-type-ok: there when the rule was set
-  showing: string;
-  /** Says the tap is recorded before anyone makes it. */
-  // copy-type-ok: there when the rule was set
-  showHint: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-};
 
 /**
  * **The questionnaire on a signed release, read on purpose**.
@@ -37,7 +22,6 @@ export function MedicalAnswers({
   flagged,
   show,
   emptyText,
-  copy,
 }: {
   /** The prompts that flagged, shown without a tap. */
   flagged: readonly AnsweredMedicalQuestion[];
@@ -45,8 +29,8 @@ export function MedicalAnswers({
   show?: () => Promise<ShowMedicalAnswersResult>;
   /** Said when nothing is listed and nothing can be shown. */
   emptyText: string | null;
-  copy: MedicalAnswersCopy;
 }) {
+  const t = useStaffTranslations();
   const [result, reveal] = useActionState<ShowMedicalAnswersResult | null>(
     async () => (show ? show() : { ok: false }),
     null,
@@ -65,7 +49,11 @@ export function MedicalAnswers({
               }`}
             >
               <span className="min-w-0">{question.prompt}</span>
-              <span className="shrink-0 tabular-nums">{question.yes ? copy.yes : copy.no}</span>
+              <span className="shrink-0 tabular-nums">
+                {question.yes
+                  ? t("waiversStaff.record.answerYes")
+                  : t("waiversStaff.record.answerNo")}
+              </span>
             </li>
           ))}
         </ol>
@@ -75,13 +63,15 @@ export function MedicalAnswers({
       {show && !shown ? (
         <form action={reveal} className="flex flex-col items-start gap-1">
           <SubmitButton
-            pendingLabel={copy.showing}
+            pendingLabel={t("waiversStaff.record.showingAnswers")}
             className={buttonClass({ variant: "secondary", size: "sm", busy: true })}
           >
-            {copy.show}
+            {t("waiversStaff.record.showAnswers")}
           </SubmitButton>
-          <p className="text-xs text-muted">{copy.showHint}</p>
-          {result && !result.ok ? <ErrorToast message={copy.failed} /> : null}
+          <p className="text-xs text-muted">{t("waiversStaff.record.showAnswersHint")}</p>
+          {result && !result.ok ? (
+            <ErrorToast message={t("waiversStaff.record.showAnswersFailed")} />
+          ) : null}
         </form>
       ) : null}
     </div>

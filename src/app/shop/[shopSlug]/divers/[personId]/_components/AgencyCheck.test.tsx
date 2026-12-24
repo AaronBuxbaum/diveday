@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { agencyCheckAgencyCopy } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-copy";
+import { agencyLinkLabel } from "@/app/shop/[shopSlug]/_components/agency-check/agency-check-words";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { callArgs } from "@/test/mock-calls";
+import { renderStaff } from "@/test/staff-intl";
 import { AgencyCheck } from "./AgencyCheck";
 import "@/test/client-navigation";
 import { instance } from "@/test/narrow";
@@ -50,14 +51,14 @@ function renderCard(
   card: Partial<Props["card"]>,
   props: Partial<Omit<Props, "card">> = {},
 ) {
-  const copy = agencyCheckAgencyCopy(t, agency);
-  if (!copy) throw new Error(`no page for ${agency}`);
-  render(
+  const agencyLink = agencyLinkLabel(t, agency);
+  if (!agencyLink) throw new Error(`no page for ${agency}`);
+  renderStaff(
     <AgencyCheck
       card={{ certificationId: "c-1", query: null, fullName: "Lena Ortiz", ...card }}
       awaiting
       action={vi.fn(async () => null)}
-      copy={copy}
+      agencyLink={agencyLink}
       locale="en-US"
       timeZone="UTC"
       {...props}
