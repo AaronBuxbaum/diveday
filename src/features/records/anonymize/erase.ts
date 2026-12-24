@@ -92,6 +92,7 @@ import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { CustomerProvider } from "@/lib/money/payments/customers";
 import { toEmailOrNull } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
+import { firstRow } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 
 type AnonymizeDiverRefusal =
@@ -282,12 +283,14 @@ export async function anonymizeDiver(
     });
 
     // Invalidate every offline snapshot issued before this erasure, under the shop fence note sync also holds.
-    const [epoch] = await tx
-      .update(shops)
-      .set({ offlineErasureEpoch: sql`${shops.offlineErasureEpoch} + 1` })
-      .where(eq(shops.id, input.shopId))
-      .returning({ value: shops.offlineErasureEpoch });
-    if (!epoch) throw new Error("anonymizeDiver: shop erasure epoch update returned no row");
+    firstRow(
+      await tx
+        .update(shops)
+        .set({ offlineErasureEpoch: sql`${shops.offlineErasureEpoch} + 1` })
+        .where(eq(shops.id, input.shopId))
+        .returning({ value: shops.offlineErasureEpoch }),
+      "the shop's erasure epoch",
+    );
 
     return { ok: true, alreadyAnonymized: false, ...result } as const;
   });

@@ -25,12 +25,14 @@ describe("the handles an erased diver is matched by", () => {
 
   it("escapes pattern characters so a name can never act as a pattern", () => {
     expect(wholeWordPattern("A.B (Co)")).toBe("\\yA\\.B\\s+\\(Co\\)");
+    expect(wholeWordPattern(" (Ann) Co ")).toBe("\\(Ann\\)\\s+Co\\y");
   });
 
   it("reads a name given family-name first as the same person", () => {
     expect(buddyMemberNameMatch("Dana Lee")).toBe("\\yDana\\s+Lee\\y|\\yLee,?\\s+Dana\\y");
     expect(buddyMemberNameMatch("Madonna")).toBe("\\yMadonna\\y");
     expect(buddyMemberNameMatch("Al")).toBeUndefined();
+    expect(buddyMemberNameMatch("Jo (Al)")).toBe("\\yJo\\s+\\(Al\\)|\\yAl,?\\s+Jo\\y");
   });
 });
 
