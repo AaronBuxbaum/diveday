@@ -594,6 +594,7 @@ export async function openBoardingObservationsByTrip(
  * next seat that opened since. Bounded per pass; each departure is its own
  * transaction, so one busy boat never holds the rest.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function settleOpenBoardingObservations(
   db: AppDb,
   input: { now?: Date; limit?: number } = {},

@@ -397,6 +397,7 @@ const NO_EVIDENCE: TripAdmissionEvidence = {
  *. Null admits, and a departure that is no course
  * session reads nothing past its own trip row.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function courseSeatRefusal(
   tx: DbExecutor,
   input: {

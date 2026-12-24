@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   type BindingPattern,
+  type Comment,
   type Node,
   type ParamPattern,
   type Program,
@@ -43,7 +44,27 @@ export type TypedFill =
  */
 export type Param = Slot & { fields?: Slot[]; each?: true };
 
-export type DbFunction = { file: string; name: string; params: Param[] };
+/** `<kind>-ok: <why>` directly above a function that takes no shop (ADR 20261122-cross-shop-sweep). */
+export type NoShopTag = { kind: string; why: string };
+
+export type DbFunction = { file: string; name: string; params: Param[]; tag?: NoShopTag };
+
+const NO_SHOP_TAG = /^\s*(?:\/\/|\/\*\*?)?[\s*]*(no-shop|caller-checked)-ok:[ \t]*(\S.*?)[ \t]*$/m;
+
+function tagInCommentsAbove(
+  text: string,
+  comments: readonly Comment[],
+  start: number,
+): NoShopTag | undefined {
+  let from = start;
+  for (const comment of comments.toReversed()) {
+    if (comment.end > from || text.slice(comment.end, from).trim() !== "") continue;
+    from = comment.start;
+    const found = NO_SHOP_TAG.exec(comment.value);
+    if (found) return { kind: found[1] ?? "", why: found[2] ?? "" };
+  }
+  return undefined;
+}
 
 /** The names a database handle goes by as a first parameter. */
 const DB_PARAMETER_NAMES = new Set(["db", "tx"]);
@@ -61,6 +82,8 @@ const inScope = (node: MaybeNode, lookup: TypeLookup) =>
   node ? (scopeOf.get(node) ?? lookup) : lookup;
 
 type MaybeNode = Node | null | undefined;
+
+type Parsed = { program: Program; comments: readonly Comment[]; text: string };
 
 /** Finds a type declaration by name, as seen from one file. */
 type TypeLookup = (name: string) => Node | undefined;
@@ -384,24 +407,30 @@ function importsOf(program: Program): Map<string, { from: string; name: string }
   return imports;
 }
 
-function exportedFunctions(file: string, program: Program, lookup: TypeLookup): DbFunction[] {
+function exportedFunctions(
+  file: string,
+  { program, comments, text }: Parsed,
+  lookup: TypeLookup,
+): DbFunction[] {
   const found: DbFunction[] = [];
   const seen = new Set<string>();
-  const add = (name: string | null, params: readonly ParamPattern[]) => {
+  const add = (name: string | null, params: readonly ParamPattern[], start: number) => {
     if (!name || seen.has(name)) return;
     seen.add(name);
-    found.push({ file, name, params: params.map((param) => readParam(param, lookup)) });
+    const tag = tagInCommentsAbove(text, comments, start);
+    const read = params.map((param) => readParam(param, lookup));
+    found.push({ file, name, params: read, ...(tag && { tag }) });
   };
   for (const statement of program.body) {
     if (statement.type !== "ExportNamedDeclaration") continue;
     const declaration = statement.declaration;
     if (declaration?.type === "FunctionDeclaration") {
-      add(keyName(declaration.id), declaration.params);
+      add(keyName(declaration.id), declaration.params, statement.start);
     } else if (declaration?.type === "VariableDeclaration") {
       for (const declarator of declaration.declarations) {
         const init = declarator.init;
         if (init?.type === "ArrowFunctionExpression" || init?.type === "FunctionExpression") {
-          add(keyName(declarator.id), init.params);
+          add(keyName(declarator.id), init.params, statement.start);
         }
       }
     }
@@ -419,14 +448,15 @@ export function readFunctions(
   readImport: (specifier: string, fromFile: string) => { file: string; text: string } | null = () =>
     null,
 ): DbFunction[] {
-  const parsed = new Map<string, Program>();
+  const parsed = new Map<string, Parsed>();
   const parse = (file: string, text: string) => {
-    let program = parsed.get(file);
-    if (!program) {
-      program = parseSync(file, text).program;
-      parsed.set(file, program);
+    let module = parsed.get(file);
+    if (!module) {
+      const { program, comments } = parseSync(file, text);
+      module = { program, comments, text };
+      parsed.set(file, module);
     }
-    return program;
+    return module;
   };
   const lookupFrom = (file: string, program: Program, hops: number): TypeLookup => {
     const own = typeDeclarations(program);
@@ -439,14 +469,14 @@ export function readFunctions(
       const imported = imports.get(name.slice(prefix.length));
       const module = imported && readImport(imported.from, file);
       if (!imported || !module) return undefined;
-      const program = parse(module.file, module.text);
+      const { program } = parse(module.file, module.text);
       return lookupFrom(module.file, program, hops + 1)(`${prefix}${imported.name}`);
     };
     return lookup;
   };
   return Object.entries(sources).flatMap(([file, text]) => {
-    const program = parse(file, text);
-    return exportedFunctions(file, program, lookupFrom(file, program, 0));
+    const source = parse(file, text);
+    return exportedFunctions(file, source, lookupFrom(file, source.program, 0));
   });
 }
 
@@ -478,6 +508,11 @@ export function dbModuleSources(root: string): Record<string, string> {
       .sort()
       .map((file) => [file, readFileSync(path.join(dir, file), "utf8")]),
   );
+}
+
+export function writtenTags(sources: Record<string, string>): number {
+  return Object.values(sources).flatMap((text) => text.match(new RegExp(NO_SHOP_TAG, "gm")) ?? [])
+    .length;
 }
 
 /**

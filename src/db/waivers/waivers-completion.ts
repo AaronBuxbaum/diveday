@@ -291,6 +291,7 @@ async function standingLink(db: DbExecutor, key: LinkWaiverKey, now: Date) {
  * a release link only a seatless release; null otherwise. The first phone to save claims a counter link
  * (`claimCounterLink`), and only it is shown saved medical answers.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function waiverLinkDoor(
   db: DbExecutor,
   token: string,
@@ -323,6 +324,7 @@ export async function waiverLinkDoor(
 }
 
 /** A counter code that closed unsigned: the page names the shop and nothing else. Null otherwise. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function closedCounterCode(
   db: DbExecutor,
   token: string,
@@ -351,6 +353,7 @@ async function verifiedCounterDoor(
 }
 
 /** The first phone to save claims a counter link: its cookie secret, or null when claimed or dead. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function claimCounterLink(
   db: DbExecutor,
   token: string,
@@ -446,6 +449,7 @@ function draftDoorOf(token: WaiverKey): DraftDoor {
  * The seatless release behind a dead release link, for the rescue card (which mails a fresh link to the contact
  * on file). Never a counter link, a live link or a signed release; the record is for context only.
  */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function staleWaiverRecordForToken(
   db: DbExecutor,
   token: string,
@@ -1088,6 +1092,7 @@ async function linkSignedElsewhere(
 }
 
 /** The shop of a link whose release another door signed, and nothing about the release. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function signedElsewhereShop(
   db: DbExecutor,
   token: string,
@@ -1108,6 +1113,7 @@ export async function refuseSignedElsewhere(
 }
 
 /** {@link refuseSignedElsewhere} for a link the action holds only as a token. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function refuseLinkSignedElsewhere(
   db: DbExecutor,
   token: string,

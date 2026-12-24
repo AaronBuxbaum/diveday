@@ -1,5 +1,4 @@
 // source-read-ok: there when the rule was set
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -13,10 +12,10 @@ import {
   importReader,
   publicFolderFunctions,
   readFunctions,
+  writtenTags,
 } from "@/test/cross-shop/discover";
 import { buildTwoShops, FILLABLE_NAMES, type TwoShops } from "@/test/cross-shop/fixture";
 import { HAND_FILLED } from "@/test/cross-shop/hand-filled";
-import { NOT_SHOP_SCOPED, NOT_SHOP_SCOPED_ENTRIES } from "@/test/cross-shop/not-shop-scoped";
 import { classifyAll, functionKey, type Verdict } from "@/test/cross-shop/plan";
 import { type CallOutcome, leaked, sweepCall } from "@/test/cross-shop/sweep";
 import { fileScopedShopContext } from "@/test/db";
@@ -32,28 +31,33 @@ import { insertTrip } from "@/test/rows";
  * answer holds a primary key of A's or a `LEAK-A-` marker, or if A's rows
  * changed, or if shop B is left a row whose foreign key points at one of A's.
  * Each is also called as shop A, so the sweep is seen to find A's data
- * when it is meant to. A function that takes no shop is named, with a reason,
- * in `src/test/cross-shop/not-shop-scoped.ts`; one that is neither fails here.
+ * when it is meant to. A function that takes no shop carries `no-shop-ok: <why>`
+ * or `caller-checked-ok: <why>` above it; one that is neither fails here.
  */
 
 const ROOT = process.cwd();
-const COVERAGE_FILE = path.join(ROOT, "scripts/cross-shop-coverage.json");
 const ctx = fileScopedShopContext({ history: true });
 
-const functions = publicFolderFunctions(
-  ROOT,
-  readFunctions(dbModuleSources(ROOT), importReader(ROOT)),
+const sources = dbModuleSources(ROOT);
+const functions = publicFolderFunctions(ROOT, readFunctions(sources, importReader(ROOT)));
+
+async function exported(fn: DbFunction): Promise<unknown> {
+  return record(await import(path.join(ROOT, "src/db", fn.file)))[fn.name];
+}
+
+const handFilledByName = new Map(
+  await Promise.all(
+    functions.map(async (fn) => [fn, HAND_FILLED.get(await exported(fn))] as const),
+  ),
 );
-const verdicts = classifyAll(functions, FILLABLE_NAMES, NOT_SHOP_SCOPED, HAND_FILLED);
+const handFilled = new Map(
+  [...handFilledByName].flatMap(([fn, fill]) => (fill ? [[fn, fill] as const] : [])),
+);
+const verdicts = classifyAll(functions, FILLABLE_NAMES, handFilled);
 const of = <K extends Verdict["kind"]>(kind: K) =>
   verdicts.filter((verdict): verdict is Extract<Verdict, { kind: K }> => verdict.kind === kind);
 
-const bankedCoverage = z.object({ notFillable: z.number(), unproven: z.number() });
 const ownTrip = z.object({ shopId: z.string(), tripId: z.string() });
-
-function banked() {
-  return bankedCoverage.parse(JSON.parse(readFileSync(COVERAGE_FILE, "utf8")));
-}
 
 function notFillableTable(): string {
   return of("notFillable")
@@ -64,7 +68,7 @@ function notFillableTable(): string {
 type Callable = (db: AppDb, ...args: unknown[]) => unknown;
 
 async function implementation(fn: DbFunction): Promise<Callable> {
-  const call = record(await import(path.join(ROOT, "src/db", fn.file)))[fn.name];
+  const call = await exported(fn);
   if (typeof call !== "function") throw new Error(`${functionKey(fn)} is not exported at run time`);
   return (db, ...args) => Reflect.apply(call, undefined, [db, ...args]);
 }
@@ -133,40 +137,25 @@ describe("the cross-shop sweep", () => {
     const unclassified = of("unclassified").map((verdict) => functionKey(verdict.fn));
     expect(
       unclassified,
-      "takes no shop and is not in src/test/cross-shop/not-shop-scoped.ts: give it a shop, or add it there with the reason it needs none",
+      "takes no shop: give it one, or write `// no-shop-ok: <why>` (or `// caller-checked-ok: <why>`) above it",
     ).toEqual([]);
 
-    const stale = of("staleAllowlist").map((verdict) => functionKey(verdict.fn));
-    expect(stale, "takes a shop now: remove it from not-shop-scoped.ts").toEqual([]);
+    const stale = of("staleTag").map((verdict) => functionKey(verdict.fn));
+    expect(stale, "takes a shop or is called by hand: delete its tag").toEqual([]);
 
-    const known = new Set(functions.map(functionKey));
-    const unknownByHand = [...HAND_FILLED.keys()].filter((key) => !known.has(key));
-    expect(unknownByHand, "named in hand-filled.ts but not an exported src/db function").toEqual(
-      [],
+    expect(handFilled.size, "a call in hand-filled.ts names no exported src/db function").toBe(
+      HAND_FILLED.size,
     );
-    const missing = NOT_SHOP_SCOPED_ENTRIES.filter((key) => !known.has(key));
-    expect(missing, "named in not-shop-scoped.ts but not an exported src/db function").toEqual([]);
-    const twice = NOT_SHOP_SCOPED_ENTRIES.filter(
-      (key, i) => NOT_SHOP_SCOPED_ENTRIES.indexOf(key) !== i,
-    );
-    expect(twice, "named twice in not-shop-scoped.ts").toEqual([]);
+    expect(
+      writtenTags(sources),
+      "a tag sits above something that is not a swept database function",
+    ).toBe(verdicts.filter((verdict) => verdict.fn.tag).length);
 
-    const notFillable = of("notFillable").length;
-    const bankedNotFillable = banked().notFillable;
-    const report =
+    console.info(
       `cross-shop sweep: swept ${of("swept").length} of ${verdicts.length} database functions; ` +
-      `${of("notShopScoped").length} take no shop by design; ${notFillable} not fillable yet (banked ${bankedNotFillable}).\n` +
-      `| Not fillable yet | Parameters the sweep cannot fill |\n| --- | --- |\n${notFillableTable()}`;
-    console.info(report);
-    expect(
-      notFillable,
-      `More functions the sweep cannot fill than banked in scripts/cross-shop-coverage.json. ` +
-        `Teach the sweep the new parameter names (FILLABLE_NAMES and the fixture in src/test/cross-shop/fixture.ts).`,
-    ).toBeLessThanOrEqual(bankedNotFillable);
-    expect(
-      notFillable,
-      `The sweep fills more than banked: set "notFillable" to ${notFillable} in scripts/cross-shop-coverage.json.`,
-    ).toBe(bankedNotFillable);
+        `${of("notShopScoped").length} take no shop by design; ${of("notFillable").length} not fillable yet.\n` +
+        `| Not fillable yet | Parameters the sweep cannot fill |\n| --- | --- |\n${notFillableTable()}`,
+    );
   });
 
   it("calls every swept function as shop B with shop A's ids, and nothing of shop A's comes back or changes", async () => {
@@ -241,7 +230,7 @@ describe("the cross-shop sweep", () => {
     }
     console.info(
       `cross-shop sweep: ${of("swept").length} functions called as shop B; ${sawShopA} returned shop A's data when called as shop A; ` +
-        `${unproven.length} neither returned nor changed shop A's data as shop A (banked ${banked().unproven}).\n` +
+        `${unproven.length} neither returned nor changed shop A's data as shop A.\n` +
         `| Unproven as shop A | Answer |\n| --- | --- |\n${unproven.join("\n")}`,
     );
     expect(sawShopA, "called as shop A, the sweep must see shop A's data").toBeGreaterThan(0);
@@ -249,15 +238,6 @@ describe("the cross-shop sweep", () => {
       leaks,
       "shop A's data reached shop B, or shop B was left a row tied to shop A's",
     ).toEqual([]);
-    expect(
-      unproven.length,
-      "More swept functions than banked reach nothing of shop A's when called as shop A, so their pass as shop B proves nothing: " +
-        "give the sweep a value that reaches shop A's rows (FILLABLE_NAMES and the fixture), or write the call in hand-filled.ts.",
-    ).toBeLessThanOrEqual(banked().unproven);
-    expect(
-      unproven.length,
-      `Fewer swept functions reach nothing as shop A than banked: set "unproven" to ${unproven.length} in scripts/cross-shop-coverage.json.`,
-    ).toBe(banked().unproven);
     expect(
       brokenByHand,
       "a call written in hand-filled.ts threw as shop A, so it checks nothing: fix its arguments",

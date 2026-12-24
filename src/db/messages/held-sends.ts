@@ -141,6 +141,7 @@ export type HeldSendClaim =
   | { status: "pending" | "gone" };
 
 /** The one compare-and-swap that starts a held send: `queued` → `processing`. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function claimRow(db: AppDb, where: SQL | undefined) {
   return db
     .update(notificationSendQueue)
@@ -188,6 +189,7 @@ export async function claimHeldSend(
 }
 
 /** Every held row of every shop whose hold has drained, oldest first. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export function dueHeldIds(db: AppDb, now: Date) {
   return db
     .select({ id: notificationSendQueue.id })
@@ -205,6 +207,7 @@ export function dueHeldIds(db: AppDb, now: Date) {
 }
 
 /** A claim whose lock lapsed died mid-send. It may have reached some divers, so it is not sent again. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function settleInterruptedHeldSends(db: AppDb, now: Date): Promise<void> {
   const lapsed = await db
     .update(notificationSendQueue)
@@ -228,6 +231,7 @@ export async function settleInterruptedHeldSends(db: AppDb, now: Date): Promise<
 }
 
 /** The row's last write: settled, with no ids left on it. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function settleHeldSend(
   db: AppDb,
   id: string,
@@ -356,6 +360,7 @@ async function shopSlugOf(db: AppDb, shopId: string): Promise<string> {
  * leaves on the next pass. Failures are counted, never rethrown, so one broken
  * send cannot hold the rest.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function drainHeldQueueRows(
   db: AppDb,
   now = nowDate(),

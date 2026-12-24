@@ -113,6 +113,7 @@ export type ResolveMediaDeletionInput =
  * owner-visible and retryable, not silently treated as done; only `succeeded`
  * closes the row out.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function resolveMediaDeletion(
   db: DbExecutor,
   attemptId: string,
@@ -222,6 +223,7 @@ export async function retryMediaDeletion(
  * runs daily, so a stuck attempt is retried automatically well before it
  * would ever need a human.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function retryPendingMediaDeletions(
   db: AppDb,
   limit = 50,

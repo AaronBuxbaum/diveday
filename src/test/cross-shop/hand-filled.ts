@@ -1,4 +1,40 @@
+import { tripsPersonReadsMedicalAlertsOn } from "@/db/accounts/authz";
+import { diveDaysBeforeEach } from "@/db/after-the-dive/executed-dives";
+import { claimAllClearText } from "@/db/boarding/incident-alert-recipients";
+import { tripAdmissionsFor } from "@/db/bookings/bookings/course-seats";
+import { partFromEarlierParty } from "@/db/bookings/held-party";
+import { departureOpenToDiver, departuresOpenToDivers } from "@/db/bookings/open-departures";
+import { listGearAssignmentsOnTrips, listTripGearAssignments } from "@/db/gear/gear-availability";
+import { sendAndRecordNotification } from "@/db/messages/notifications/delivery";
+import { sendNotification, sendNotificationBatch } from "@/db/messages/notifications/send";
+import {
+  capRefundsToSeats,
+  countRefundToSeat,
+  heldForSeatByCheckout,
+  shareNotReturnedToSeat,
+  sharesNotReturnedToSeats,
+} from "@/db/money/checkout-shares";
+import {
+  depositBalanceOf,
+  depositBalancesFor,
+  startBalanceCheckout,
+} from "@/db/money/checkouts/balance";
+import { setSeatSource } from "@/db/money/payments";
+import {
+  seatHeldFromCheckout,
+  seatsHeldFromCheckouts,
+  stripeHeldAfterRefund,
+} from "@/db/money/seat-checkouts";
+import { seatFareCovered } from "@/db/money/seat-fare";
+import { readUnconfirmedFlySafe } from "@/db/safety/fly-safe-plan";
+import { recordPaperCourseForm, writePaperCourseForm } from "@/db/training/course-forms";
+import { markableTrainingDivesFor } from "@/db/training/training-mark-resolve";
+import { textBlowoutSeat } from "@/db/trips/blowout-texts";
 import type { DepartureCallTexter } from "@/db/trips/departure-call-texts";
+import { hullRefusal, recordBoatSwap } from "@/db/trips/trip-definition-edit";
+import { applyTripCrewChange } from "@/db/trips/trips-crew";
+import { swapTripCrew } from "@/db/trips/trips-crew-swap";
+import { refusalHoldsSend } from "@/db/waivers/waivers-requests";
 import type { Notification } from "@/lib/messages/notifications/kinds";
 import { DAY_MS, nowMs } from "@/lib/time/clock";
 import { instance, text } from "@/test/narrow";
@@ -14,7 +50,7 @@ import type { HandFill, Perspective } from "./plan";
  * sender handed in as a function has no value to fill, so the functions below
  * would otherwise sit unswept. Each entry builds one real
  * call as the given caller: the caller's shop, and shop A's ids from the
- * fixture (`perspective.values`), exactly what a filled call carries.
+ * fixture (`perspective.values`), keyed by the function it calls.
  *
  * Keep this short. A function whose type can be read belongs to discovery; add
  * one here only when its parameter type cannot be read from source.
@@ -93,37 +129,22 @@ function boatTripBefore({ values }: Perspective) {
   return { boatId: values.boatId, diveMode: "boat", startsAt: values.startsAt };
 }
 
-export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFill>([
-  ["messages/notifications/send.ts:sendNotification", (perspective) => [confirmation(perspective)]],
+export const HAND_FILLED: ReadonlyMap<unknown, HandFill> = new Map<unknown, HandFill>([
+  [sendNotification, (perspective) => [confirmation(perspective)]],
+  [sendNotificationBatch, (perspective) => [[confirmation(perspective)]]],
+  [sendAndRecordNotification, (perspective) => [confirmation(perspective)]],
+  [textBlowoutSeat, blowoutSeat],
   [
-    "messages/notifications/send.ts:sendNotificationBatch",
-    (perspective) => [[confirmation(perspective)]],
-  ],
-  [
-    "messages/notifications/delivery.ts:sendAndRecordNotification",
-    (perspective) => [confirmation(perspective)],
-  ],
-  ["trips/blowout-texts.ts:textBlowoutSeat", blowoutSeat],
-  [
-    "boarding/incident-alert-recipients.ts:claimAllClearText",
+    claimAllClearText,
     (p) => [{ id: p.values.reportId, shopId: p.shop.id }, p.values.targetOwnerId],
   ],
-  ["after-the-dive/executed-dives.ts:diveDaysBeforeEach", daysAcrossAYear],
+  [diveDaysBeforeEach, daysAcrossAYear],
+  [tripAdmissionsFor, (p) => [p.shop.id, p.values.seatsBelowLevel]],
+  [markableTrainingDivesFor, (p) => [p.shop.id, p.values.studentsNearFunDives]],
+  [listTripGearAssignments, (p) => [p.shop.id, p.values.gearTripId]],
+  [listGearAssignmentsOnTrips, (p) => [p.shop.id, [p.values.gearTripId]]],
   [
-    "bookings/bookings/course-seats.ts:tripAdmissionsFor",
-    (p) => [p.shop.id, p.values.seatsBelowLevel],
-  ],
-  [
-    "training/training-mark-resolve.ts:markableTrainingDivesFor",
-    (p) => [p.shop.id, p.values.studentsNearFunDives],
-  ],
-  ["gear/gear-availability.ts:listTripGearAssignments", (p) => [p.shop.id, p.values.gearTripId]],
-  [
-    "gear/gear-availability.ts:listGearAssignmentsOnTrips",
-    (p) => [p.shop.id, [p.values.gearTripId]],
-  ],
-  [
-    "bookings/open-departures.ts:departuresOpenToDivers",
+    departuresOpenToDivers,
     (p) => [
       {
         shopId: p.shop.id,
@@ -134,7 +155,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "bookings/open-departures.ts:departureOpenToDiver",
+    departureOpenToDiver,
     (p) => [
       {
         shopId: p.shop.id,
@@ -144,12 +165,9 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
+  [partFromEarlierParty, (p) => [p.shop.id, [p.values.reopenedLeadBookingId]]],
   [
-    "bookings/held-party.ts:partFromEarlierParty",
-    (p) => [p.shop.id, [p.values.reopenedLeadBookingId]],
-  ],
-  [
-    "safety/fly-safe-plan.ts:readUnconfirmedFlySafe",
+    readUnconfirmedFlySafe,
     (p) => [
       {
         shop: p.shop,
@@ -161,10 +179,10 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
-  ["training/course-forms.ts:recordPaperCourseForm", paperCourseForm],
-  ["training/course-forms.ts:writePaperCourseForm", paperCourseForm],
+  [recordPaperCourseForm, paperCourseForm],
+  [writePaperCourseForm, paperCourseForm],
   [
-    "trips/trips-crew.ts:applyTripCrewChange",
+    applyTripCrewChange,
     (p) => [
       p.shop.id,
       p.values.tripId,
@@ -172,7 +190,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "trips/trips-crew-swap.ts:swapTripCrew",
+    swapTripCrew,
     (p) => [
       p.shop.id,
       {
@@ -183,11 +201,11 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "trips/trip-definition-edit.ts:hullRefusal",
+    hullRefusal,
     (p) => [p.shop.id, boatTripBefore(p), { boatId: p.values.boatId, capacity: 100_000 }],
   ],
   [
-    "trips/trip-definition-edit.ts:recordBoatSwap",
+    recordBoatSwap,
     (p) => [
       {
         shopId: p.shop.id,
@@ -200,17 +218,14 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       },
     ],
   ],
-  ["money/checkouts/balance.ts:depositBalanceOf", (p) => [p.shop.id, p.values.depositBookingId]],
+  [depositBalanceOf, (p) => [p.shop.id, p.values.depositBookingId]],
+  [depositBalancesFor, (p) => [p.shop.id, [p.values.depositBookingId]]],
   [
-    "money/checkouts/balance.ts:depositBalancesFor",
-    (p) => [p.shop.id, [p.values.depositBookingId]],
-  ],
-  [
-    "accounts/authz.ts:tripsPersonReadsMedicalAlertsOn",
+    tripsPersonReadsMedicalAlertsOn,
     (p) => [{ shopId: p.shop.id, personId: p.values.targetOwnerId, tripIds: [p.values.tripId] }],
   ],
   [
-    "money/checkouts/balance.ts:startBalanceCheckout",
+    startBalanceCheckout,
     (p) => [
       {
         shopId: p.shop.id,
@@ -223,11 +238,11 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/seat-fare.ts:seatFareCovered",
+    seatFareCovered,
     (p) => [{ shopId: p.shop.id, bookingId: p.values.depositBookingId, seat: null }],
   ],
   [
-    "money/checkout-shares.ts:heldForSeatByCheckout",
+    heldForSeatByCheckout,
     (p) => [
       {
         shopId: p.shop.id,
@@ -237,7 +252,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/checkout-shares.ts:shareNotReturnedToSeat",
+    shareNotReturnedToSeat,
     (p) => [
       {
         shopId: p.shop.id,
@@ -247,14 +262,14 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/checkout-shares.ts:sharesNotReturnedToSeats",
+    sharesNotReturnedToSeats,
     (p) => [
       p.shop.id,
       [{ bookingId: p.values.checkoutBookingId, checkoutId: p.values.checkoutId }],
     ],
   ],
   [
-    "money/checkout-shares.ts:countRefundToSeat",
+    countRefundToSeat,
     (p) => [
       {
         shopId: p.shop.id,
@@ -264,12 +279,9 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
       100,
     ],
   ],
+  [capRefundsToSeats, (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0]],
   [
-    "money/checkout-shares.ts:capRefundsToSeats",
-    (p) => [{ shopId: p.shop.id, id: p.values.checkoutId }, 0],
-  ],
-  [
-    "money/seat-checkouts.ts:stripeHeldAfterRefund",
+    stripeHeldAfterRefund,
     (p) => [
       p.shop.id,
       { bookingId: p.values.checkoutBookingId, amountCents: 100_000, manualHeldCents: 0 },
@@ -278,7 +290,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/seat-checkouts.ts:seatHeldFromCheckout",
+    seatHeldFromCheckout,
     (p) => [
       p.shop.id,
       p.values.checkoutBookingId,
@@ -286,7 +298,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/seat-checkouts.ts:seatsHeldFromCheckouts",
+    seatsHeldFromCheckouts,
     (p) => [
       p.shop.id,
       [
@@ -298,7 +310,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
     ],
   ],
   [
-    "money/payments.ts:setSeatSource",
+    setSeatSource,
     (p) => [
       {
         shopId: p.shop.id,
@@ -313,7 +325,7 @@ export const HAND_FILLED: ReadonlyMap<string, HandFill> = new Map<string, HandFi
   ...WAIVER_RECORDS_HAND_FILLED,
   ...CARDS_HAND_FILLED,
   [
-    "waivers/waivers-requests.ts:refusalHoldsSend",
+    refusalHoldsSend,
     (p) => [{ shopId: p.shop.id, actorPersonId: null, personId: p.values.refusedPersonId }],
   ],
 ]);

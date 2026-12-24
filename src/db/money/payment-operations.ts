@@ -264,6 +264,7 @@ export async function startPaymentOperation(
  * dashboard and reconcile it by hand — the reconciliation clue a crash right
  * after this point would otherwise have taken with it (CR-005).
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function recordPaymentOperationStripeObject(
   db: DbExecutor,
   intentId: string,
@@ -288,6 +289,7 @@ export async function recordPaymentOperationStripeObject(
 const UNANSWERED_BY_STRIPE = "unanswered";
 
 /** Leave the intent `started`, marked {@link UNANSWERED_BY_STRIPE}. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function markPaymentOperationUnanswered(
   db: DbExecutor,
   intentId: string,
@@ -340,6 +342,7 @@ export type ResolvePaymentOperationInput = {
  * the risky local write ran; this just closes the intent out once that
  * local write also succeeded.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function resolvePaymentOperation(
   db: DbExecutor,
   intentId: string,
@@ -389,6 +392,7 @@ export function idempotencyKeyFor(intentId: string, step?: string): string {
  * Returns false (claiming nothing) if any requested booking is genuinely
  * held by another live attempt; the caller should not proceed to Stripe.
  */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function claimBookingsForCheckout(
   db: AppDb,
   input: { bookingIds: string[]; intentId: string; staleBefore?: Date },
@@ -458,6 +462,7 @@ export async function claimBookingsForCheckout(
 }
 
 /** Release the claim once the attempt has resolved, win or lose. */
+// no-shop-ok: a provider callback; the provider's own id finds the shop
 export async function releaseBookingCheckoutClaim(
   db: DbExecutor,
   bookingIds: string[],

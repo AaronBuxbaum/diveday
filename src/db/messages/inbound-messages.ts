@@ -447,6 +447,7 @@ export async function hasMoveAsk(
 }
 
 /** The shop a reply-to token names, or null for a token nobody holds. */
+// no-shop-ok: a link's secret token is the key, and the row it opens names its shop
 export async function shopIdForInboundEmailToken(
   db: DbExecutor,
   token: string,

@@ -1,8 +1,19 @@
 import { sql } from "drizzle-orm";
+import {
+  answerMedicalReferral,
+  eraseWaiverGuardianEmail,
+  forgetWaiverMessageIds,
+  issueWaiverRecord,
+  recordSignedWaiver,
+  recordWaiverDeliveryAttempt,
+  recordWaiverProviderStatus,
+  recordWaiverSealVerdict,
+  refileWaiverRecord,
+  sealWaiverRecord,
+  signPendingWaiver,
+} from "@/db/waivers/waiver-records";
 import { instance, text } from "@/test/narrow";
 import type { HandFill, Perspective } from "./plan";
-
-const at = (key: string) => `waivers/waiver-records.ts:${key}`;
 
 const valuesOf = ({ values }: Perspective) => ({
   now: instance(values.now, Date),
@@ -37,9 +48,9 @@ const signedAtDesk = (perspective: Perspective) => {
   };
 };
 
-export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
+export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[unknown, HandFill]> = [
   [
-    at("issueWaiverRecord"),
+    issueWaiverRecord,
     (perspective) => {
       const { personId, now } = valuesOf(perspective);
       const seat = { shopId: perspective.shop.id, bookingId: null, personId, supersededAt: now };
@@ -47,7 +58,7 @@ export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
     },
   ],
   [
-    at("recordSignedWaiver"),
+    recordSignedWaiver,
     (perspective) => {
       const { personId, now } = valuesOf(perspective);
       return [
@@ -62,19 +73,19 @@ export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
       ];
     },
   ],
-  [at("signPendingWaiver"), (p) => [recordOf(p), signedAtDesk(p)]],
-  [at("sealWaiverRecord"), (p) => [recordOf(p), unsealed, valuesOf(p).now]],
+  [signPendingWaiver, (p) => [recordOf(p), signedAtDesk(p)]],
+  [sealWaiverRecord, (p) => [recordOf(p), unsealed, valuesOf(p).now]],
   [
-    at("recordWaiverSealVerdict"),
+    recordWaiverSealVerdict,
     (p) => [recordOf(p), { integrityValid: false, integrityCheckedAt: valuesOf(p).now }],
   ],
-  [at("answerMedicalReferral"), (p) => [recordOf(p), { medicalClearancePhysicianName: "Swept" }]],
+  [answerMedicalReferral, (p) => [recordOf(p), { medicalClearancePhysicianName: "Swept" }]],
   [
-    at("recordWaiverDeliveryAttempt"),
+    recordWaiverDeliveryAttempt,
     (p) => [recordOf(p), { deliveryStatus: "sent", deliveryProviderMessageId: "SMswept" }],
   ],
   [
-    at("recordWaiverProviderStatus"),
+    recordWaiverProviderStatus,
     (p) => [
       {
         providerMessageId: p.values.providerMessageId,
@@ -86,7 +97,7 @@ export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
     ],
   ],
   [
-    at("refileWaiverRecord"),
+    refileWaiverRecord,
     (p) => {
       const { now, personId } = valuesOf(p);
       const moved = { ...unsealed, personId, movedFromPersonId: personId, movedAt: now };
@@ -94,14 +105,14 @@ export const WAIVER_RECORDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
     },
   ],
   [
-    at("eraseWaiverGuardianEmail"),
+    eraseWaiverGuardianEmail,
     (p) => [
       recordOf(p),
       { actorPersonId: p.values.actorPersonId, now: valuesOf(p).now, written: unsealed },
     ],
   ],
   [
-    at("forgetWaiverMessageIds"),
+    forgetWaiverMessageIds,
     (p) => [
       {
         shopId: p.shop.id,

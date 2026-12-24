@@ -1,3 +1,7 @@
+import { deleteCard } from "@/db/boarding/readiness/card-delete";
+import { reverseCardReview, reviewCard, unreviewCard } from "@/db/boarding/readiness/card-review";
+import { createCard } from "@/db/boarding/readiness/certifications";
+import { issueShopCard } from "@/db/boarding/readiness/shop-issued";
 import type { HandFill, Perspective } from "./plan";
 
 const reviewedCard = ({ shop, values }: Perspective) => ({
@@ -10,9 +14,9 @@ const undo: HandFill = (perspective) => [
   { ...reviewedCard(perspective), reviewedAt: perspective.values.reviewedCardAt },
 ];
 
-export const CARDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
+export const CARDS_HAND_FILLED: ReadonlyArray<[unknown, HandFill]> = [
   [
-    "boarding/readiness/certifications.ts:createCard",
+    createCard,
     ({ shop, values }) => [
       {
         kind: "nitrox",
@@ -24,7 +28,7 @@ export const CARDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
     ],
   ],
   [
-    "boarding/readiness/card-review.ts:reviewCard",
+    reviewCard,
     (perspective) => [
       {
         ...reviewedCard(perspective),
@@ -33,10 +37,10 @@ export const CARDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
       },
     ],
   ],
-  ["boarding/readiness/card-review.ts:unreviewCard", undo],
-  ["boarding/readiness/card-review.ts:reverseCardReview", undo],
+  [unreviewCard, undo],
+  [reverseCardReview, undo],
   [
-    "boarding/readiness/card-delete.ts:deleteCard",
+    deleteCard,
     (perspective) => [
       {
         ...reviewedCard(perspective),
@@ -45,7 +49,7 @@ export const CARDS_HAND_FILLED: ReadonlyArray<[string, HandFill]> = [
     ],
   ],
   [
-    "boarding/readiness/shop-issued.ts:issueShopCard",
+    issueShopCard,
     ({ shop, values }) => [
       {
         kind: "specialty",

@@ -29,6 +29,7 @@ type SeatRowsUnderDeparture = <Locked>(
 
 const seatRowsUnderDeparture: SeatRowsUnderDeparture = (query, of) => lockSeatRows(query, { of });
 
+// no-shop-ok: a lock or write wrapper that returns no row
 export async function lockDeparture<Locked>(
   tx: DbExecutor,
   departure: LockableSeatQuery<Locked>,
@@ -66,6 +67,7 @@ export async function lockSeat(
   return trip ? { departureId: trip.id, seatRows: departure.seatRows } : null;
 }
 
+// no-shop-ok: a lock or write wrapper that returns no row
 export async function lockSeatsInOrder(tx: AppTransaction, bookingIds: string[]): Promise<void> {
   if (bookingIds.length === 0) return;
   await boundLockWaits(tx);

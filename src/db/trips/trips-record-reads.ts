@@ -429,6 +429,7 @@ export type TripSitePeek = {
  * Used by the waiver completion page to show "what you'll explore" without
  * exposing shop-internal site fields.
  */
+// caller-checked-ok: reads by an id the caller has matched to the signed-in shop
 export async function getTripDiveSitesPeek(
   db: DbExecutor,
   tripId: string,

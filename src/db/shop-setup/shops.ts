@@ -34,12 +34,14 @@ import { nowDate } from "@/lib/time/clock";
  * The shop a public URL names, by `eq(shops.slug, slug)` alone; {@link shopIdBySlug} must refuse exactly the same rows
  * (ADR 20260912-the-public-namespace-refuses-at-the-edge). Renders use `shopBySlugCached` (`./shops-cached`).
  */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function getShopBySlug(db: AppDb, slug: string): Promise<Shop | null> {
   const [shop] = await db.select().from(shops).where(eq(shops.slug, slug)).limit(1);
   return shop ?? null;
 }
 
 /** The id alone, for `src/proxy.ts`'s edge check on every `/s/**` request; same predicate as {@link getShopBySlug}. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function shopIdBySlug(db: AppDb, slug: string): Promise<string | null> {
   const [shop] = await db.select({ id: shops.id }).from(shops).where(eq(shops.slug, slug)).limit(1);
   return shop?.id ?? null;
@@ -49,6 +51,7 @@ export async function shopIdBySlug(db: AppDb, slug: string): Promise<string | nu
  * Every indexable shop for the sitemap (ADR 20260813-search-listing-is-a-choice): not a demo, not opted out, and
  * with at least one published departure (ever, so a shop between seasons stays indexed).
  */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function listShopsForSitemap(db: AppDb) {
   // Whether the packages and reviews pages have anything on them
   // (diver-public-14): a package on sale, a published review.
@@ -81,6 +84,7 @@ export async function listShopsForSitemap(db: AppDb) {
 const DIVER_PICKER_LIMIT = 50;
 
 /** Shops on `/find-your-booking`: the listed scope, by name with the town, narrowed by query, capped at `DIVER_PICKER_LIMIT`. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function listShopsForDiverPicker(
   db: AppDb,
   options: { query?: string; limit?: number } = {},
@@ -106,6 +110,7 @@ export async function listShopsForDiverPicker(
 }
 
 /** What "a listed shop" means, once: the sitemap, `llms.txt` and the diver picker all read through it. */
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export function listedShopScope(db: AppDb) {
   return and(
     eq(shops.isDemo, false),
@@ -119,6 +124,7 @@ export function listedShopScope(db: AppDb) {
   );
 }
 
+// no-shop-ok: public or platform-wide: listed shops, the sitemap, the catalog, links no shop holds
 export async function getShopById(db: DbExecutor, id: string): Promise<Shop | null> {
   const [shop] = await db.select().from(shops).where(eq(shops.id, id)).limit(1);
   return shop ?? null;
@@ -185,6 +191,7 @@ export async function setShopReopensOn(db: AppDb, shopId: string, reopensOn: Cal
 }
 
 /** The nightly sweep of passed reopen dates (before the shop's own today, in its zone); returns how many cleared. */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function clearPassedReopensOn(db: AppDb, now: Date = nowDate()): Promise<number> {
   const dated = await db
     .select({ id: shops.id, reopensOn: shops.reopensOn, zone: shops.timezone })

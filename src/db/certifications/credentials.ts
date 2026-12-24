@@ -63,6 +63,7 @@ function decoyPasswordHash(): Promise<string> {
  * milliseconds, and the sign-in chokepoint is rate-limited by IP and by email
  * on top (`src/db/accounts/auth.ts`).
  */
+// no-shop-ok: an account belongs to a person, not a shop
 export async function verifyCredentials(
   db: DbExecutor,
   email: string,

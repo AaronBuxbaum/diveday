@@ -93,6 +93,7 @@ export function waiverSealPassHealthy(summary: WaiverSealCheckSummary): boolean 
  * Each broken release is logged by its shop's id and its own, and nothing
  * else: never a diver's name or a medical answer leaves it.
  */
+// no-shop-ok: a scheduled job or dev tool that walks every shop; no person calls it
 export async function recheckWaiverSeals(
   db: DbExecutor,
   options: { now: Date; batchSize?: number; limit?: number },

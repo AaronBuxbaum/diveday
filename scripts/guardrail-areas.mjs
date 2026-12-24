@@ -64,7 +64,7 @@ const RULE_FILES = [
   [
     "floors",
     "a coverage floor or allowance",
-    /^scripts\/(?:coverage-floors|cross-shop-coverage|mutation\/floors)\.json$/,
+    /^scripts\/(?:coverage-floors|mutation\/floors)\.json$/,
   ],
   [
     "policy",
@@ -74,8 +74,8 @@ const RULE_FILES = [
   ["mutation", "the breakage drills", /^scripts\/mutation\/[^/]+\.(?:mjs|json)$/],
   [
     "allowlist",
-    "the list of database functions the cross-shop sweep skips, excuses or calls by hand",
-    /^src\/test\/cross-shop\/(?:not-shop-scoped|hand-filled(?:-[\w-]+)?)\.ts$/,
+    "the list of database functions the cross-shop sweep calls by hand",
+    /^src\/test\/cross-shop\/hand-filled(?:-[\w-]+)?\.ts$/,
   ],
   [
     "verdict",

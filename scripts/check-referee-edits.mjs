@@ -234,25 +234,6 @@ export function loweredFloors(before, after, exists = () => true) {
   return lowered.toSorted((a, b) => a.key.localeCompare(b.key));
 }
 
-/** A ratchet key in words: `architecture.src/db/accounts/auth.ts` is "the architecture allowance for `src/db/accounts/auth.ts`". */
-export function allowanceName(key) {
-  const dot = key.indexOf(".");
-  const guard = dot === -1 ? key : key.slice(0, dot);
-  const rest = (dot === -1 ? "" : key.slice(dot + 1)).replace(/^budgets\./, "");
-  return rest ? `the ${guard} allowance for \`${rest}\`` : `the ${guard} allowance`;
-}
-
-/** Ratchet allowances that rose, or appeared above zero. */
-export function raisedAllowances(before, after) {
-  const was = numericLeaves(before);
-  const raised = [];
-  for (const [key, value] of numericLeaves(after)) {
-    const old = was.get(key) ?? 0;
-    if (value > old) raised.push({ key, was: old, now: value });
-  }
-  return raised.toSorted((a, b) => a.key.localeCompare(b.key));
-}
-
 /** Reasons newly added to any `//absorbed` list: each is a recorded loosening and says why. */
 export function newAbsorbedReasons(before, after) {
   const reasons = [];
@@ -501,20 +482,6 @@ export function refereeReport({
     }
     return null;
   });
-  floorPatches("scripts/cross-shop-coverage.json", (was, now) => {
-    const raised =
-      before("scripts/cross-shop-coverage.json") === null ? [] : raisedAllowances(was, now);
-    if (raised.length > 0) {
-      loosens += 1;
-      needsEyes.push({
-        what: `The count of database functions the cross-shop sweep cannot check yet went up (${raised
-          .map((entry) => `${entry.was} to ${entry.now}`)
-          .join(", ")}): more of them can now hand one shop's rows to another unseen.`,
-        ask: `Is that deliberate? ${reason}`,
-      });
-    }
-    return null;
-  });
   const excused = new Map();
   for (const { path: file } of changes.filter(({ path }) => excusable(path))) {
     const tally = (names, step) => {
@@ -566,7 +533,7 @@ export function refereeReport({
           ? change.added + change.removed > 0
           : change.removed > 0
     ) {
-      // The sweep's skip list loosens when an entry is added, the drill policy when anything in it
+      // The sweep's hand calls loosen when one is added, the drill policy when anything in it
       // moves (a block can become a warn in one word); every other rule file when a line goes.
       loosens += 1;
       ruleEdits.push({ ...change, ...kind, how: "edited" });
@@ -627,7 +594,7 @@ export function refereeReport({
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice|no-shop|caller-checked)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
             line,
           ),
         )

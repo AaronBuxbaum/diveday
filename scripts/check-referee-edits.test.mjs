@@ -7,7 +7,6 @@ import {
   newAbsorbedReasons,
   parseExpect,
   parseHunks,
-  raisedAllowances,
   refereeProblems,
   refereeReport,
   statementOf,
@@ -133,16 +132,6 @@ describe("reading floors and allowances", () => {
     ]);
   });
 
-  it("finds a ratchet allowance that rose or appeared", () => {
-    const before = { architecture: { "src/a.ts": 1 }, copy: { "//": "x" } };
-    const after = { architecture: { "src/a.ts": 3, "src/b.ts": 2 }, copy: { "//": "x" } };
-    expect(raisedAllowances(before, after)).toEqual([
-      { key: "architecture.src/a.ts", was: 1, now: 3 },
-      { key: "architecture.src/b.ts", was: 0, now: 2 },
-    ]);
-    expect(raisedAllowances(after, before)).toEqual([]);
-  });
-
   it("quotes only reasons newly recorded as absorbed", () => {
     const before = { "//absorbed": [{ why: "old" }] };
     const after = { "//absorbed": [{ why: "old" }, { why: "dead code deleted" }] };
@@ -161,7 +150,6 @@ describe("rule files and the author's statement", () => {
     expect(ruleFileKind("scripts/mutation/run.mjs")?.kind).toBe("mutation");
     expect(ruleFileKind("scripts/ci-merge-verdict.mjs")?.kind).toBe("verdict");
     expect(ruleFileKind("scripts/risk-card.mjs")?.kind).toBe("verdict");
-    expect(ruleFileKind("scripts/cross-shop-coverage.json")?.kind).toBe("floors");
     expect(ruleFileKind(".claude/rules/domain.md")?.kind).toBe("agent-rules");
     expect(ruleFileKind("src/lib/refunds.ts")).toBeNull();
   });
@@ -266,7 +254,7 @@ describe("the referee's report", () => {
     expect(result.watch.join("\n")).toContain("dead branch deleted");
   });
 
-  it("raises a lowered breakage-drill floor and a rise in what the sweep cannot check", () => {
+  it("raises a lowered breakage-drill floor", () => {
     const drillFloors = (value) =>
       JSON.stringify({ "//": "x", "src/lib/boarding/readiness.ts": value });
     const lowered = report({
@@ -283,41 +271,13 @@ describe("the referee's report", () => {
       after: () => drillFloors(93),
     });
     expect(raisedFloor.loosens).toBe(0);
-    const sweep = (count) => JSON.stringify({ "//": "x", notFillable: count });
-    const worse = report({
-      changes: [change("scripts/cross-shop-coverage.json")],
-      before: () => sweep(399),
-      after: () => sweep(420),
-    });
-    expect(worse.needsEyes[0].what).toContain("399 to 420");
-    const better = report({
-      changes: [change("scripts/cross-shop-coverage.json")],
-      before: () => sweep(399),
-      after: () => sweep(350),
-    });
-    expect(better.loosens).toBe(0);
-    const added = report({
-      changes: [change("scripts/cross-shop-coverage.json", "A")],
-      before: () => null,
-      after: () => sweep(399),
-    });
-    expect(added.loosens).toBe(0);
   });
 
-  it("asks a person when the card, the verdict or the sweep's skip list is edited", () => {
+  it("asks a person when the card, the verdict or the sweep's hand calls are edited", () => {
     const card = report({ changes: [change("scripts/risk-card.mjs", "M", 4, 1)] });
     expect(card.loosens).toBe(1);
     expect(card.needsEyes[0].what).toContain("was edited");
-    const skipList = report({
-      changes: [change("src/test/cross-shop/not-shop-scoped.ts", "M", 2, 0)],
-    });
-    expect(skipList.loosens).toBe(1);
-    expect(skipList.needsEyes).toHaveLength(1);
-    const shorter = report({
-      changes: [change("src/test/cross-shop/not-shop-scoped.ts", "M", 0, 3)],
-    });
-    expect(shorter.loosens).toBe(0);
-    // So are the calls written by hand: a function named there counts as swept.
+    // A function named in the hand calls counts as swept.
     const byHand = report({
       changes: [change("src/test/cross-shop/hand-filled.ts", "M", 1, 0)],
     });

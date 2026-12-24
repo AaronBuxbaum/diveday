@@ -30,6 +30,7 @@ export const HELD_SEND_ERROR_CODES: readonly string[] = [
  * suppressed address is still a send that comes back as a bounce, so we stop
  * it before the provider is asked.
  */
+// no-shop-ok: shared across shops by design (stored photos, bounced addresses)
 export async function recipientSuppressed(db: DbExecutor, to: string): Promise<boolean> {
   const recipient = to.trim().toLowerCase();
   if (!recipient) return false;
@@ -55,6 +56,7 @@ export async function recipientSuppressed(db: DbExecutor, to: string): Promise<b
  * 20261012-rehearsal-departures); an address that bounced for good or
  * complained is not mailed again. Null means send.
  */
+// no-shop-ok: reads and writes only within the shop of the row it is handed
 export async function notificationHeldBeforeSend(
   db: DbExecutor,
   notification: Notification,

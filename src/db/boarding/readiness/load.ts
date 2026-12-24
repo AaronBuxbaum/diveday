@@ -192,6 +192,7 @@ export type BookingReadinessDetail = {
 };
 
 /** The no-login readiness page's data by booking id alone (the signed link is the capability); null when anything is missing. */
+// caller-checked-ok: reads by an id the caller has matched to the signed-in shop
 export async function getBookingReadinessDetail(
   db: DbExecutor,
   bookingId: string,
