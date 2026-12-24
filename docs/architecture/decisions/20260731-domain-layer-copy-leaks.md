@@ -74,8 +74,8 @@ sentences" principle is unchanged and this tooling is exactly its enforcement me
   `pnpm check:domain-strings` as a plain gate (same shape as `check:copy` once its baseline empties
   — no ratchet debt to carry).
 - A legitimate domain const that happens to match a copy-suggestive property name (e.g. a
-  `reason:` field holding an HTTP status phrase, not diver-facing prose) needs an
-  `// i18n-exempt: reason` marker, same mechanism as the existing scanner.
+  `reason:` field holding an HTTP status phrase, not diver-facing prose) becomes a code the caller
+  puts into words, or a named constant. No marker skips a line.
 - Future domain-layer PRs get the same fast feedback loop `check:copy` already gives
   `src/app`/`src/components`: a returned sentence fails locally before it ever reaches a page.
 - Revisit if the property-name list drifts into false-positive noise (the same trigger the

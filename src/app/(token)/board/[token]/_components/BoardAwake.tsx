@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BOARD_NOTICE_CLASS } from "@/components/ui/typography";
 import { useInterval } from "@/components/use-interval";
 
 /** How often the wall reads the day again. */
@@ -64,8 +65,7 @@ export function BoardAwake({
   }, []);
   useInterval(() => router.refresh(), REFRESH_MS);
   return behind ? (
-    // diveday:allow-type-ramp: a lobby screen read from across the room
-    <p className="bg-warning-tint px-4 py-3 text-center text-xl font-bold text-warning sm:text-2xl">
+    <p className={`bg-warning-tint px-4 py-3 text-center text-warning ${BOARD_NOTICE_CLASS}`}>
       {stale}
     </p>
   ) : null;

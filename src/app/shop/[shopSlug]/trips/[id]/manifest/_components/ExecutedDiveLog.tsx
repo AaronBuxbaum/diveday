@@ -353,7 +353,17 @@ function ExecutedDiveForm({
       <h3 className="font-semibold">{diveLabel}</h3>
       <p className="mt-1 text-sm text-muted">{plannedSiteLabel}</p>
       <FieldGrid columns={2} className="mt-4">
-        <Field label={labels.actualSite} hint={labels.optional}>
+        <Field
+          label={labels.actualSite}
+          hint={labels.optional}
+          below={
+            <datalist id={`sites-${diveNumber}`}>
+              {liveDiveSites.map((site) => (
+                <option key={site.id} value={site.name} />
+              ))}
+            </datalist>
+          }
+        >
           <input
             list={`sites-${diveNumber}`}
             value={actual.siteName}
@@ -365,11 +375,6 @@ function ExecutedDiveForm({
             }}
             className={controlClass}
           />
-          <datalist id={`sites-${diveNumber}`}>
-            {liveDiveSites.map((site) => (
-              <option key={site.id} value={site.name} />
-            ))}
-          </datalist>
         </Field>
         {/* **Why the plan changed, beside the site that changed**. Both fields are optional and neither
             gates the save: a crew that moved the boat and said nothing about

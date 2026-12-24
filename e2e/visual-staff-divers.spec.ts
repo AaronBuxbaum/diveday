@@ -147,8 +147,9 @@ for (const scheme of ["light", "dark"] as const) {
 
       // The Deleted view's own chrome: the demo shop deletes nobody.
       test(`the deleted-divers view renders true to the design (${scheme})`, async ({ page }) => {
-        // biome-ignore lint/plugin/visualFilter: the deleted-divers view is its own state, reached only through this filter
-        await page.goto("/shop/blue-mantis/divers?filter=removed");
+        await page.goto("/shop/blue-mantis/divers");
+        await page.getByRole("link", { name: "Deleted", exact: true }).click();
+        await page.waitForURL(/filter=removed/);
         await page.getByRole("heading", { level: 1, name: staff("divers.page.title") }).waitFor();
         await page.getByRole("link", { name: "Deleted", exact: true }).waitFor();
         const search = page.getByRole("searchbox", {

@@ -1,4 +1,5 @@
 import { DiveDayIcon } from "@/components/DiveDayIcon";
+import { byPlace } from "@/components/ui/by-place";
 import type { MonthGridCell } from "./month-grid";
 import { dayAnchorId } from "./WeekLedger";
 
@@ -33,13 +34,8 @@ export function MonthGrid({
         ))}
       </div>
       <div className="grid grid-cols-7 gap-1">
-        {weeks.flat().map((cell, i) =>
-          cell === null ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: blank squares have no identity
-            <span key={`blank-${i}`} />
-          ) : (
-            <Day key={cell.dayKey} cell={cell} {...{ roomLabel, fullText, linkedDays }} />
-          ),
+        {byPlace(weeks.flat(), (cell) =>
+          cell === null ? <span /> : <Day cell={cell} {...{ roomLabel, fullText, linkedDays }} />,
         )}
       </div>
     </section>

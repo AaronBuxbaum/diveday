@@ -63,6 +63,8 @@ const OFFSETS = {
   stage_stale: { anchor: "endsAt", ms: 2 * DEPARTURE_BUFFER_MS, crossed: "after" },
   recap_due: { anchor: "endsAt", ms: 4 * HOUR_MS, crossed: "after" },
   push_closes: { anchor: "endsAt", ms: 12 * HOUR_MS, crossed: "after" },
+  fly_safe_correction_closes: { anchor: "endsAt", ms: 48 * HOUR_MS, crossed: "after" },
+  rehearsal_clears: { anchor: "endsAt", ms: 72 * HOUR_MS, crossed: "at" },
 } as const satisfies Record<string, { anchor: Anchor; ms: number; crossed: Crossing }>;
 
 export type DepartureRung = keyof typeof OFFSETS;

@@ -76,8 +76,7 @@ export async function queueMediaDeletion(
             })
             .from(includingRemoved(peopleWithRemoved))
             .where(and(eq(peopleWithRemoved.id, at), eq(peopleWithRemoved.shopId, input.shopId)))
-            // diveday:allow-update-lock: the shared merge fence precedes the subject lock, matching erasure.
-            .for("update"),
+            .for("no key update"),
         );
         if (!subject) throw new Error("media_deletion_subject_not_found");
         if (subject.mergedIntoPersonId) {

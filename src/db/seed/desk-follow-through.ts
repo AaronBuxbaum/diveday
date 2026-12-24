@@ -86,7 +86,6 @@ export async function seedDeskFollowThrough(
       experienceLevel: "certified",
       preferredDate: dateAt(-10),
       partySize: 2,
-      // i18n-exempt: the fictional diver's own request, kept verbatim.
       message: "Is there a relaxed two-tank trip that week?",
       askedAt: at(-20, 16),
       closedAt: sentAt,

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { InlineScript } from "@/components/InlineScript";
 import { deviceTextSizeScript } from "@/features/platform/device-text-size";
 import { boatModeScript } from "@/lib/platform/boat-mode";
 import { THEME_COLORS } from "./_brand/colors";
@@ -85,21 +86,9 @@ export default function RootLayout({
           name="diveday-build"
           content={inlinedEnvironment.NEXT_PUBLIC_DIVEDAY_BUILD_ID ?? "dev"}
         />
-        <script
-          suppressHydrationWarning
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static, locally-generated script (no user input) that corrects `lang` before first paint — see lang-script.ts
-          dangerouslySetInnerHTML={{ __html: localeCorrectionScript() }}
-        />
-        <script
-          suppressHydrationWarning
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static device-size probe, before first paint (ADR 20260907-in-your-hands, 19d)
-          dangerouslySetInnerHTML={{ __html: deviceTextSizeScript() }}
-        />
-        <script
-          suppressHydrationWarning
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static, locally-generated script (no user input) that applies a stored Boat mode before first paint — see boat-mode.ts
-          dangerouslySetInnerHTML={{ __html: boatModeScript() }}
-        />
+        <InlineScript source={localeCorrectionScript()} />
+        <InlineScript source={deviceTextSizeScript()} />
+        <InlineScript source={boatModeScript()} />
       </head>
       <body className="min-h-full flex flex-col">
         <Suspense

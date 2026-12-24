@@ -4380,6 +4380,7 @@
     "bodySaved": "Something went wrong loading this page. Nothing you already saved was lost. Tap to try again.",
     "bodyDone": "Nothing you already did was lost.",
     "bodyBooked": "Nothing was booked.",
+    "bodyUnsaved": "This screen ran into a problem. Your last change may not have saved. Tap to try again.",
     "tryAgain": "Try again"
   },
   "notFound": {
@@ -5540,6 +5541,22 @@
       "seas": "Seas {feet} ft",
       "water": "Water {degrees}°F",
       "footer": "Numbers, not a verdict"
+    },
+    "site": {
+      "headline": "Who’s booked, who’s cleared, who’s on the boat. One answer, all day.",
+      "facets": "Bookings · Waivers · Cert checks · Trip prep · The boat"
+    },
+    "schedule": {
+      "alt": "A dive shop’s schedule on DiveDay.",
+      "title": "Dive schedule"
+    },
+    "conditions": {
+      "alt": "A dive shop’s latest report from the water on DiveDay.",
+      "title": "Morning Report",
+      "siteNotNamed": "Site not named",
+      "visibility": "Visibility {value}",
+      "current": "Current {value}",
+      "seen": "Seen: {species}"
     }
   }
 }

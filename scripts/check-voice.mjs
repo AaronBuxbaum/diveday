@@ -5,7 +5,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { judgeFileTag } from "./exception-tags.mjs";
 
 /**
  * The copy does not sound like a language model wrote it: the mechanical subset of
@@ -16,9 +15,9 @@ import { judgeFileTag } from "./exception-tags.mjs";
  * three periods, British spelling, and four shapes on the public pages. A locale with no word
  * list fails. `docs/` is not scanned.
  *
- * A tell fails. A TypeScript file whose words are a proper noun's own spelling says
- * `voice-ok: <why>`; a bundle holds no comment and takes none. `--report [prefix]` prints
- * every hit.
+ * A tell fails, and no comment excuses one. A place in the dive-site content keeps its own spelling: a British word
+ * capitalized beside another capitalized word (Harbour Island).
+ * `--report [prefix]` prints every hit.
  */
 
 const ROOT = process.cwd();
@@ -1179,6 +1178,15 @@ export function stringLiterals(source) {
   return found;
 }
 
+export function inAPlaceName(value, index, word) {
+  if (!/^\p{Lu}/u.test(word)) return false;
+  const after = /^ \p{Lu}[\p{L}’]+/u.test(value.slice(index + word.length));
+  const before = /\p{Lu}[\p{L}’]+ $/u.test(value.slice(0, index));
+  return after || before;
+}
+
+const PLACE_CONTENT = /^src\/content\/(?:dive-areas\.ts|dive-sites\/)/;
+
 /**
  * British spellings in the prose literals of every non-test source file under `src/`, per
  * file. A literal with no whitespace is a name and is left alone; a route's metadata block is
@@ -1194,6 +1202,7 @@ export async function scanSourceSpelling() {
     for (const value of stringLiterals(source)) {
       if (!/\s/.test(value.trim())) continue;
       for (const match of value.matchAll(BRITISH_PATTERN)) {
+        if (PLACE_CONTENT.test(file) && inAPlaceName(value, match.index, match[0])) continue;
         hits.push({ key: "literal", rule: "spelling", text: match[0] });
       }
       for (const tell of OXFORD_EXEMPT_FILES.test(file) ? [] : oxfordCommas(value)) {
@@ -1287,29 +1296,14 @@ export async function scanBundles() {
   return { counts, details };
 }
 
-export const TELLS_A_TAG_ALLOWS = 1;
-
-export function judgeVoice(counts, details, sources) {
+export function judgeVoice(counts, details) {
   const sample = (file) =>
     details
       .get(file)
       .slice(0, 5)
       .map((hit) => `\n    ${hit.key}  [${hit.rule}]  ${hit.text}`)
       .join("");
-  return [...new Set([...counts.keys(), ...sources.keys()])].flatMap((file) => {
-    const count = counts.get(file) ?? 0;
-    const breach = count > 0 ? `${count} voice tell(s).${sample(file)}` : null;
-    const source = sources.get(file);
-    if (source === undefined) return breach ? [`${file}: ${breach}`] : [];
-    return [
-      ...judgeFileTag({ file, source, guard: "voice", breach }),
-      ...(count > TELLS_A_TAG_ALLOWS
-        ? [
-            `${file}: ${count} voice tells; no tag allows more than ${TELLS_A_TAG_ALLOWS}.${sample(file)}`,
-          ]
-        : []),
-    ];
-  });
+  return [...counts].map(([file, count]) => `${file}: ${count} voice tell(s).${sample(file)}`);
 }
 
 async function main() {
@@ -1342,12 +1336,7 @@ async function main() {
     process.exit(0);
   }
 
-  const sources = new Map();
-  for (const file of new Set([...(await sourceFiles(SOURCE_DIR)), ...counts.keys()])) {
-    if (!/\.tsx?$/.test(file)) continue;
-    sources.set(file, await readFile(path.join(ROOT, file), "utf8"));
-  }
-  const violations = judgeVoice(counts, details, sources);
+  const violations = judgeVoice(counts, details);
 
   if (violations.length > 0) {
     console.error(`Voice violations:\n${violations.map((v) => `- ${v}`).join("\n")}`);
@@ -1357,7 +1346,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log("voice: no untagged tells (message bundles, route metadata and source literals)");
+  console.log("voice: no tells (message bundles, route metadata and source literals)");
 }
 
 if (import.meta.main) await main();

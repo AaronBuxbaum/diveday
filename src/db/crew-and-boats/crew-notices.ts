@@ -70,7 +70,6 @@ export async function recordCrewNotices(
   const rehearsals = await tx
     .select({ id: tripsWithDeleted.id })
     .from(includingDeleted(tripsWithDeleted))
-    // diveday:allow-rehearsal: the same question.
     .where(
       and(
         inArray(tripsWithDeleted.id, [...new Set(addressed.map((notice) => notice.tripId))]),
@@ -404,7 +403,7 @@ export async function flushUrgentCrewNotices(
     const due = await db
       .selectDistinct({ shopId: crewNotices.shopId, personId: crewNotices.personId })
       .from(crewNotices)
-      // diveday:allow-rehearsal: `recordCrewNotices` never writes a rehearsal's
+      // `recordCrewNotices` never writes a rehearsal's
       // notice, and the tell above reads the trip again with the filter.
       .innerJoin(includingDeleted(tripsWithDeleted), eq(tripsWithDeleted.id, crewNotices.tripId))
       .where(

@@ -20,7 +20,6 @@ export async function activityCodesFor(db: AppDb, bookingId: string) {
       code: activityEvents.code,
       occurredAt: activityEvents.occurredAt,
     })
-    // biome-ignore lint/plugin/eventScope: inspect this isolated test booking's complete audit trail, including evidence that a writer did not append an event.
     .from(activityEvents)
     .where(eq(activityEvents.bookingId, bookingId))
     .orderBy(...unshownOrder(asc(activityEvents.occurredAt), asc(activityEvents.id)));

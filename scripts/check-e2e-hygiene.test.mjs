@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACKNOWLEDGEMENT,
   auditCopyLiterals,
   auditLongLiterals,
   auditQuarantines,
@@ -70,30 +69,11 @@ describe("retry loops", () => {
   });
 });
 
-describe("acknowledgement marker", () => {
-  it("passes a violation acknowledged on the same line", () => {
-    expect(
-      ruleIds(
-        `await page.waitForTimeout(50); // ${ACKNOWLEDGEMENT} sleep: clock-freeze tick, deterministic by construction`,
-      ),
-    ).toEqual([]);
-  });
-
-  it("passes a violation acknowledged on the line above", () => {
-    const source = [
-      `// ${ACKNOWLEDGEMENT} sleep: service-worker registration has no DOM signal`,
-      "await page.waitForTimeout(100);",
-    ].join("\n");
-    expect(ruleIds(source)).toEqual([]);
-  });
-
-  it("does not let one marker cover a later line", () => {
-    const source = [
-      `// ${ACKNOWLEDGEMENT} sleep: covered`,
-      "await page.waitForTimeout(100);",
-      "await page.waitForTimeout(200);",
-    ].join("\n");
-    expect(findHygieneViolations(source)).toHaveLength(1);
+describe("the old marker", () => {
+  it("lets nothing past, on the line or above it", () => {
+    const marker = "// diveday:allow-e2e-hygiene sleep: no signal";
+    expect(ruleIds(`await page.waitForTimeout(50); ${marker}`)).toEqual(["sleep"]);
+    expect(ruleIds(`${marker}\nawait page.waitForTimeout(50);`)).toEqual(["sleep"]);
   });
 });
 
@@ -146,14 +126,6 @@ describe("empty .all()", () => {
       "for (const chip of await chipLinks.all()) {",
     ].join("\n");
     expect(ruleIds(source)).toEqual(["empty-all"]);
-  });
-
-  it("takes the acknowledgement, like every other rule", () => {
-    const source = [
-      `// ${ACKNOWLEDGEMENT} empty-all: the panel renders no rows at all before a shop adds one, and acting on none is the case under test.`,
-      "for (const row of await rows.all()) await row.click();",
-    ].join("\n");
-    expect(ruleIds(source)).toEqual([]);
   });
 
   it("never flags an awaited count, which is not a loop over nothing", () => {
@@ -463,15 +435,6 @@ describe("action races", () => {
       ),
     ).toEqual(["action-race"]);
   });
-
-  it("takes the acknowledgement, like every other rule", () => {
-    const source = [
-      'await page.getByRole("button", { name: "Send" }).click();',
-      `// ${ACKNOWLEDGEMENT} action-race: "Send" here is a client-only clipboard button with no server action behind it.`,
-      "await page.goto(target);",
-    ].join("\n");
-    expect(ruleIds(source)).toEqual([]);
-  });
 });
 
 describe("comment lines", () => {
@@ -568,15 +531,19 @@ describe("pre-hydration clicks", () => {
     expect(ruleIds(source)).toEqual([]);
   });
 
-  it("takes the acknowledgement for a test that means to click early", () => {
-    const source = [
+  it("leaves a test that holds the script back to press before it, and only that test", () => {
+    const early = (hold) => [
       'test("x", async ({ page }) => {',
+      hold,
       '  await page.goto(board, { waitUntil: "commit" });',
-      `  // ${ACKNOWLEDGEMENT} pre-hydration-click: the test is about the click beating hydration (#2273)`,
       "  await door.click();",
       "});",
-    ].join("\n");
-    expect(ruleIds(source)).toEqual([]);
+    ];
+    const held = early('  const chunk = await holdClientChunk(page, "nav");');
+    expect(ruleIds(held.join("\n"))).toEqual([]);
+    expect(ruleIds([...held, ...early("  const chunk = null;")].join("\n"))).toEqual([
+      "pre-hydration-click",
+    ]);
   });
 });
 
@@ -678,14 +645,9 @@ describe("copy retyped as English", () => {
     expect(texts('page.getByPlaceholder("Molasses Reef")')).toEqual(["Molasses Reef"]);
   });
 
-  it("leaves strings that are not looked for, comments, and acknowledged data", () => {
+  it("leaves strings that are not looked for, and comments", () => {
     expect(texts('await field.fill("Save the diver");')).toEqual([]);
     expect(texts('// page.getByText("Save the diver")')).toEqual([]);
-    expect(
-      texts(
-        '// diveday:allow-e2e-hygiene copy-literal: seeded title\npage.getByText("Save the diver");',
-      ),
-    ).toEqual([]);
   });
 
   it("loads the real bundles, content and shared words included", async () => {

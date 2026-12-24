@@ -314,8 +314,7 @@ async function openRelease(
       })
       .from(includingRemoved(peopleWithRemoved))
       .where(and(eq(peopleWithRemoved.id, personId), eq(peopleWithRemoved.shopId, input.shopId)))
-      // diveday:allow-update-lock: issuance and signing use the same person-before-waiver order.
-      .for("update")
+      .for("no key update")
       .limit(1);
     if (!lockedPerson || lockedPerson.anonymizedAt || lockedPerson.mergedIntoPersonId)
       return { ok: false, reason: "person_not_found" };

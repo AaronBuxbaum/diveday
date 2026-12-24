@@ -6,6 +6,7 @@ import { LiveRefresh } from "@/components/LiveRefresh";
 import { ErrorToast } from "@/components/Toast";
 import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/layer";
+import { RawImage } from "@/components/ui/RawImage";
 import { fill } from "@/i18n/fill";
 
 type QrResult = { ok: true; qr: string } | { ok: false; guardianCheck?: true };
@@ -134,8 +135,7 @@ function CourseFormsQrDialog({
           {copy.loading}
         </p>
       ) : result.ok ? (
-        // biome-ignore lint/performance/noImgElement: local data URL, never a remote image.
-        <img
+        <RawImage
           src={result.qr}
           alt={copy.title}
           width={256}

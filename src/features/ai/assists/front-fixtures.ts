@@ -1,5 +1,3 @@
-// i18n-exempt-file: canned model answers for the browser fleet (e2e-fixtures.ts), never DiveDay copy
-
 import { SETUP_SYSTEM } from "@/features/ai/website-reading";
 import { MAPPING_SYSTEM } from "@/lib/ai/assists/import-mapping";
 import { DRAFT_SYSTEM, REPLY_TRANSLATION_SYSTEM, TRIAGE_SYSTEM } from "@/lib/ai/assists/inbox";

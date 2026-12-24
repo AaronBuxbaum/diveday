@@ -89,7 +89,7 @@ export async function acknowledgeBrokenWaiverSeal(
       .select({ record: WAIVER_SEALED_COLUMNS, valid: waiverRecords.integrityValid })
       .from(waiverRecords)
       .where(and(eq(waiverRecords.id, input.recordId), eq(waiverRecords.shopId, input.shopId)))
-      // diveday:allow-update-lock: the digest is read and pinned in one step; an edit between the manager's view and this write must refuse, not slip under the acknowledgement.
+      // The digest is read and pinned in one step; an edit between the manager's view and this write must refuse, not slip under the acknowledgement.
       .for("update")
       .limit(1);
     if (!row) return { ok: false, reason: "not_found" };

@@ -54,7 +54,7 @@ or {
         }
       }
     },
-    register_diagnostic(span=$table, message="eventScope: this read of an append-only event table names no shop. Put eq(<table>.shopId, shopId) or inArray(<table>.shopId, shopIds) in this same statement: the shop column is the tenant boundary, not the trip or parent id, and every event table's index leads with shop_id. A read across shops by design says so on the line above with a biome-ignore lint/plugin/eventScope comment and its reason.", severity="error")
+    register_diagnostic(span=$table, message="eventScope: this read of an append-only event table names no shop. Put eq(<table>.shopId, shopId) or inArray(<table>.shopId, shopIds) in this same statement: the shop column is the tenant boundary, not the trip or parent id, and every event table's index leads with shop_id. The one read across shops by design is src/features/reports/founder-metrics.ts, which biome.json leaves out by path.", severity="error")
   },
   or {
     JsVariableDeclarator(initializer=JsInitializerClause(expression=$copy)),

@@ -44,7 +44,6 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       alternateDate: dateAt(19),
       dateFlexible: false,
       partySize: 2,
-      // i18n-exempt: what a diver typed into the shop's own request form, stored verbatim — a fixture value, not product copy
       message: "Two of us, both AOW, we would love the deeper wreck if the current allows.",
       askedAt: at(-4, 20, 15),
     },
@@ -105,7 +104,6 @@ export async function seedDateRequests(db: DbExecutor, shopId: string): Promise<
       alternateDate: null,
       dateFlexible: true,
       partySize: 2,
-      // i18n-exempt: what a diver typed into the shop's own request form, stored verbatim — a fixture value, not product copy
       message: "Neither of us has dived. Happy to take whatever you would put beginners on.",
       askedAt: at(-1, 12, 25),
     },

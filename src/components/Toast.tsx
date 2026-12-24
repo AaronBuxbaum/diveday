@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type HTMLAttributes,
   type Key,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
@@ -167,29 +168,50 @@ export function ToastShell({
     }
   }
 
+  const swipe: HTMLAttributes<HTMLDivElement> = {
+    onClickCapture: (event) => {
+      if (!justSwiped.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    ...(onSwipeAway && {
+      onPointerDown: dragStart,
+      onPointerMove: dragMove,
+      onPointerUp: dragEnd,
+      onPointerCancel: () => {
+        dragRef.current = null;
+        setDragX(0);
+      },
+    }),
+  };
+  const rests: HTMLAttributes<HTMLDivElement> = pausable
+    ? {
+        onMouseEnter: () => {
+          hovered.current = true;
+          pause();
+        },
+        onMouseLeave: () => {
+          hovered.current = false;
+          if (!focused.current) resume();
+        },
+        onFocusCapture: () => {
+          focused.current = true;
+          pause();
+        },
+        onBlurCapture: (event) => {
+          if (event.currentTarget.contains(event.relatedTarget)) return;
+          focused.current = false;
+          if (!hovered.current) resume();
+        },
+      }
+    : {};
+
   if (!visible) return null;
   const toast = (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the swipe-away drag is a pointer nicety; the toast leaves by itself either way
     <div
       role={role}
       tabIndex={pausable ? 0 : undefined}
-      onPointerDown={onSwipeAway ? dragStart : undefined}
-      onPointerMove={onSwipeAway ? dragMove : undefined}
-      onPointerUp={onSwipeAway ? dragEnd : undefined}
-      onPointerCancel={
-        onSwipeAway
-          ? () => {
-              dragRef.current = null;
-              setDragX(0);
-            }
-          : undefined
-      }
-      onClickCapture={(event) => {
-        if (justSwiped.current) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      }}
+      {...swipe}
       style={
         dragX !== 0
           ? {
@@ -198,39 +220,7 @@ export function ToastShell({
             }
           : undefined
       }
-      onMouseEnter={
-        pausable
-          ? () => {
-              hovered.current = true;
-              pause();
-            }
-          : undefined
-      }
-      onMouseLeave={
-        pausable
-          ? () => {
-              hovered.current = false;
-              if (!focused.current) resume();
-            }
-          : undefined
-      }
-      onFocusCapture={
-        pausable
-          ? () => {
-              focused.current = true;
-              pause();
-            }
-          : undefined
-      }
-      onBlurCapture={
-        pausable
-          ? (event) => {
-              if (event.currentTarget.contains(event.relatedTarget)) return;
-              focused.current = false;
-              if (!hovered.current) resume();
-            }
-          : undefined
-      }
+      {...rests}
       className={`${className} pointer-events-auto rounded-inset border border-border bg-surface shadow-2xl ${
         onSwipeAway ? "touch-pan-y " : ""
       }${

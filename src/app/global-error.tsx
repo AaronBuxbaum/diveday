@@ -1,11 +1,11 @@
 "use client";
-// i18n-exempt-file: root crash boundary — it replaces the layout that would normally resolve a
-// locale, and must render without depending on any state that might be what crashed.
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/Logo";
 import { buttonClass } from "@/components/ui/button";
 import { SHELL_TITLE_CLASS } from "@/components/ui/typography";
+import { CRASH_COPY, crashLocale } from "@/i18n/crash-copy";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 import { SUPPORT_EMAIL } from "@/lib/platform/platform-mail";
 import { isStaleDeployError } from "@/lib/platform/stale-deploy-error";
 import { fontVariables } from "./_fonts/fonts";
@@ -13,6 +13,8 @@ import "./globals.css";
 
 const RELOADED_KEY = "diveday:stale-deploy-reloaded";
 const RELOAD_LOOP_WINDOW_MS = 60_000;
+
+const languageNeverChanges = () => () => {};
 
 /**
  * Replaces the entire root layout when it crashes (Next convention — it must
@@ -35,6 +37,12 @@ export default function GlobalError({
   // A tab older than the last deploy crashes on its first button press, and `reset()` re-renders
   // the same stale script.
   const stale = isStaleDeployError(error);
+  const locale = useSyncExternalStore(
+    languageNeverChanges,
+    () => crashLocale(navigator.languages),
+    () => DEFAULT_DIVER_LOCALE,
+  );
+  const copy = CRASH_COPY[locale];
   // effect-ok: over the limit when the rule was set
   useEffect(() => {
     if (!stale) {
@@ -56,17 +64,14 @@ export default function GlobalError({
   }, [error, stale]);
 
   return (
-    <html lang="en" className={`${fontVariables} h-full antialiased`}>
+    <html lang={locale} className={`${fontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col items-center justify-center gap-6 bg-background px-6 text-center text-foreground">
         <span className="grid size-12 place-items-center rounded-inset bg-primary text-primary-foreground">
           <LogoMark className="size-6" />
         </span>
         <div className="max-w-md space-y-2">
-          <h1 className={SHELL_TITLE_CLASS}>Something went sideways</h1>
-          <p className="text-muted leading-7">
-            That one's on us — it's already been reported. Try again, or write in directly if it
-            keeps happening; reaching out is always welcome.
-          </p>
+          <h1 className={SHELL_TITLE_CLASS}>{copy.title}</h1>
+          <p className="text-muted leading-7">{copy.body}</p>
         </div>
         <div className="flex flex-wrap justify-center gap-3">
           <button
@@ -74,10 +79,10 @@ export default function GlobalError({
             onClick={() => (stale ? window.location.reload() : reset())}
             className={buttonClass()}
           >
-            Try again
+            {copy.tryAgain}
           </button>
           <a href={`mailto:${SUPPORT_EMAIL}`} className={buttonClass({ variant: "outline" })}>
-            Email {SUPPORT_EMAIL}
+            {copy.email(SUPPORT_EMAIL)}
           </a>
         </div>
       </body>

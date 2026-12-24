@@ -1,13 +1,16 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
+import { RawImage } from "@/components/ui/RawImage";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { allowSvgRasterization } from "@/features/public-site/og-rasterizer";
+import { diverTranslator } from "@/i18n/messages";
+import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
 
-// i18n-exempt-file: link-preview card rendered for crawlers with no visitor
-// locale context, the same carve-out as the root `opengraph-image.tsx`.
+const t = diverTranslator(DEFAULT_DIVER_LOCALE);
+
 /** The unfurl card for a shop's public schedule link. */
-export const alt = "A dive shop's schedule on DiveDay.";
+export const alt = t("linkCards.schedule.alt");
 
 export const size = { width: 1200, height: 630 };
 
@@ -18,7 +21,7 @@ function genericCard() {
     <div style={CARD_STYLE}>
       {OG_WORDMARK}
       <div style={{ display: "flex", fontSize: 56, fontWeight: 600, letterSpacing: "-0.03em" }}>
-        Dive schedule
+        {t("linkCards.schedule.title")}
       </div>
       {ogFooter()}
     </div>,
@@ -49,8 +52,7 @@ export default async function ScheduleOpenGraphImage({
         // shop has not set one. An uploaded mark is an absolute storage URL;
         // the demo's bundled one is a root-relative path the renderer cannot
         // fetch, so the card leaves it off rather than failing.
-        // biome-ignore lint/performance/noImgElement: ImageResponse needs a direct remote image
-        <img
+        <RawImage
           src={shop.logoUrl}
           alt=""
           width="96"
@@ -58,7 +60,9 @@ export default async function ScheduleOpenGraphImage({
           style={{ objectFit: "cover", marginBottom: 24 }}
         />
       ) : null}
-      <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>Dive schedule</div>
+      <div style={{ display: "flex", fontSize: 30, color: OG_COLORS.muted }}>
+        {diverTranslator(shop.defaultLocale)("linkCards.schedule.title")}
+      </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div
           style={{

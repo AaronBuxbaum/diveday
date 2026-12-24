@@ -179,7 +179,13 @@ function OfflineDeckDetails({
   const { record, toast } = useDeckRecord(controls);
   return (
     <>
-      {children({ ...controls, record: async (...args) => record(...args) })}
+      {children({
+        ...controls,
+        record: async (...args) => {
+          await record(...args);
+          return undefined;
+        },
+      })}
       {toast}
     </>
   );

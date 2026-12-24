@@ -5,6 +5,7 @@ import { ImageFileInput } from "@/components/ImageFileInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
 import { FormStatus } from "@/components/ui/form";
+import { RawImage } from "@/components/ui/RawImage";
 import type { OwnPhotoState } from "../person-photo-actions";
 
 export type OwnPhotoWords = {
@@ -54,8 +55,7 @@ export function OwnPhotoControl({
     <form action={formAction} className="mt-4 space-y-3">
       {photoUrl ? (
         // The capability-scoped route checks every request; the shared image optimizer cannot.
-        // biome-ignore lint/performance/noImgElement: the capability must reach the authenticated route without a shared optimizer.
-        <img
+        <RawImage
           src={photoUrl}
           alt=""
           className="size-24 rounded-full border border-border object-cover"

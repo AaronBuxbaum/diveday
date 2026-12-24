@@ -1,4 +1,3 @@
-// i18n-exempt-file: test fixture; only the roster's tests import it, and its names are seeded data.
 import { fireEvent, render } from "@testing-library/react";
 import type { AboardHold } from "@/db/boarding/aboard-at-sea";
 import type { SameNameHeldSeat } from "@/db/bookings/bookings";

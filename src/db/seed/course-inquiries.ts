@@ -71,7 +71,6 @@ export async function seedCourseInquiries(
             alternateDate: null,
             dateFlexible: true,
             partySize: 1,
-            // i18n-exempt: what a diver typed into the shop's own inquiry form, stored verbatim — a fixture value, not product copy
             message:
               "Looking forward to the Benwood boat. Ready for the deep dives whenever you have space.",
             askedAt: at(-6, 19, 12),
@@ -97,7 +96,6 @@ export async function seedCourseInquiries(
             alternateDate: dateAt(33),
             dateFlexible: false,
             partySize: 2,
-            // i18n-exempt: what a diver typed into the shop's own inquiry form, stored verbatim — a fixture value, not product copy
             message:
               "My partner and I have never dived. Is the three-day course beginner-friendly?",
             askedAt: at(-3, 21, 41),
@@ -120,7 +118,6 @@ export async function seedCourseInquiries(
             experienceLevel: "lapsed" as const,
             timing: null,
             partySize: null,
-            // i18n-exempt: what a diver typed into the shop's own inquiry form, stored verbatim — a fixture value, not product copy
             message: "Certified in 2014, haven't dived since. Call me?",
             askedAt: at(-1, 8, 5),
           },

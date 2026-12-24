@@ -19,7 +19,7 @@ import { useDeadlinePassed } from "@/components/use-deadline-passed";
 import { useHydrated } from "@/components/use-hydrated";
 import { useOnline } from "@/components/use-online";
 import { nowMs } from "@/lib/time/clock";
-import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { readManifestHistoryCookie, writeManifestHistoryCookie } from "./manifest-history-cookie";
 
 const CONFIRMATION_MS = 5 * 60 * 1000;
 const READ_DEADLINE_MS = 10_000;
@@ -106,11 +106,9 @@ export function ManifestRosterFreshness({
     readCheckpoint.current = checkpoint;
     readGeneration.current = manifestStaleGeneration(tripId);
     activeToken.current = token;
-    const secure = window.location.protocol === "https:" ? "; Secure" : "";
     try {
       // The nonce is a non-authorizing challenge and contains no user data.
-      // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not available on all supported devices.
-      document.cookie = `${manifestHistoryCookieName(tripId)}=${token}; Path=/; Max-Age=60; SameSite=Lax${secure}`;
+      writeManifestHistoryCookie(tripId, token);
       if (readManifestHistoryCookie(document.cookie, tripId) !== token)
         throw new Error("cookie unavailable");
     } catch {

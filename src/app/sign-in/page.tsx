@@ -7,6 +7,7 @@ import { EntryShell } from "@/components/account/EntryShell";
 import { ForgetThisDevice } from "@/components/ForgetThisDevice";
 import { SubmitButton } from "@/components/SubmitButton";
 import { buttonClass } from "@/components/ui/button";
+import { FocusedInput } from "@/components/ui/FocusedInput";
 import { controlClass, Field, FieldGrid, FormStatus } from "@/components/ui/form";
 import { hasPendingSignIn } from "@/db/accounts/sign-in-challenges";
 import { getDb } from "@/db/client";
@@ -156,11 +157,9 @@ async function SignInForm({ searchParams }: { searchParams: Promise<SignInSearch
               }
               markRequired={false}
             >
-              <input
+              <FocusedInput
                 name="totpCode"
                 inputMode="text"
-                // biome-ignore lint/a11y/noAutofocus: this requested sign-in challenge moves focus to its next required input.
-                autoFocus
                 autoComplete="one-time-code"
                 pattern="[0-9A-Za-z-]{6,32}"
                 maxLength={32}

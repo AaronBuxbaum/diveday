@@ -561,7 +561,7 @@ export function refereeReport({
     .flatMap((hunk) =>
       hunk.added
         .filter((line) =>
-          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|i18n-exempt|including(?:Removed|Deleted)\(/.test(
+          /biome-ignore|@ts-ignore|@ts-expect-error|mutation-ok|diveday:allow-|\b(?:effect|length|state|copy-type|source-read|mock|english|voice)-ok:|i18n-exempt|including(?:Removed|Deleted|Rehearsals)\(/.test(
             line,
           ),
         )

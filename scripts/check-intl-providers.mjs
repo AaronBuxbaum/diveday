@@ -35,6 +35,8 @@ export const ERROR_BOUNDARIES_WITH_COPY = [
   "(token)/recap/[token]/error.tsx",
   "(token)/waivers/[token]/error.tsx",
   "s/[shopSlug]/error.tsx",
+  "shop/[shopSlug]/error.tsx",
+  "shop/[shopSlug]/trips/[id]/error.tsx",
 ];
 
 /**

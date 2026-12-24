@@ -27,11 +27,9 @@ import { blankComments, prepareLinePreservingSource } from "./line-preserving-so
  *   key-registry modules in `proseFreeFiles` hold bundle keys and structure only, so any
  *   prose-shaped literal there fails.
  *
- * Neither walk reads `src/content` (starter content a shop edits as its own words) or a test file.
- *
- * A line marked `i18n-exempt: why` (on it or the line above) and a file marked
- * `i18n-exempt-file: why` are skipped; both need a reason, so an exemption is reviewable.
- * `--report [prefix]` prints what the scans see.
+ * Neither walk reads `src/content` (starter content a shop edits as its own words, and the names
+ * the demo and the drawn screens use), `src/db/seed` (what a made-up shop or diver typed), a test
+ * file or a fixture. No comment skips a line or a file. `--report [prefix]` prints what the scans see.
  *
  * @guard copy
  * @rule i18n
@@ -72,7 +70,7 @@ const attributePattern = new RegExp(
  *
  * No `title` or `description`: those collide constantly with `export const
  * metadata` (Next resolves it before locale negotiation can run — the same
- * exempt-by-convention carve-out `EXEMPT_FILE` documents) and JSON-LD/OG
+ * carve-out by convention) and JSON-LD/OG
  * config objects, which are not prose maps. The JSX attribute list above
  * still catches a real `title=`/`description=` on an element.
  */
@@ -113,26 +111,6 @@ const fallbackStringPatterns = [
 ];
 
 /**
- * Exemption markers, anchored to real comment syntax.
- *
- * Matching the bare words anywhere in the source would let a plain string —
- * `<p>Write i18n-exempt-file: reason to skip</p>`, or a message in this very
- * repo's docs — switch the whole check off for a file. An escape hatch that can
- * be triggered by prose is not an escape hatch, it is a hole, so both forms
- * must appear as `// …` or `{/* … *\/}`.
- *
- * The reason must begin with a **letter**, not merely a non-space character
- * (2026-09-02, issue #1258). Under `\s*\S` the `//` form correctly refused a
- * bare `// i18n-exempt:` — but in the JSX form the comment's own closing `*\/`
- * supplied the non-space, so `{/* i18n-exempt: *\/}` switched the line off with
- * no reason at all. Every one of the repo's 16 distinct exemption reasons
- * already starts with a letter, so this narrows the hatch and excuses nothing
- * that was written down.
- */
-const EXEMPT_LINE = /(?:\/\/|\{\s*\/\*)[^\n]*\bi18n-exempt:\s*[A-Za-z]/;
-export const EXEMPT_FILE = /(?:\/\/|\{\s*\/\*)[^\n]*\bi18n-exempt-file:\s*[A-Za-z]/;
-
-/**
  * **An emoji is a word.** The letters test below is what a value has to pass to
  * count as prose, and a glyph has none — so `"💡 "`, sitting in JSX beside a
  * translated label, was not copy as far as this gate was concerned and rode
@@ -168,6 +146,12 @@ const EMOJI =
  */
 export function looksLikeCopy(raw) {
   const value = raw.trim();
+  // The wordmark, with the full stop that is part of it (docs/design/brand.md).
+  if (value === "DiveDay.") return false;
+  // The gap between two entries of a record of elements (`</g>,\n  globe: (\n<g>`), and between the
+  // arms of a nested ternary (`</a>\n) : null\n) : (\n<p>`). Neither can open a text node.
+  if (/^\)?,\s*\n\s*(?:[\w$]+|"[\w-]+"):\s*\(?$/.test(value)) return false;
+  if (/^\)\s*:\s/.test(value)) return false;
   // The length floor is about identifiers, not glyphs: a lone BMP emoji such as
   // `"✅"` is a single UTF-16 unit, so testing it first ate exactly the strings
   // the rule above was added for (`sourcery-ai` on #1943).
@@ -238,16 +222,9 @@ const opensOnArrow = (source, index) => source[index - 1] === "=";
 /** Every hard-coded user-facing string in one file, as `{ line, text }`. */
 export function findCopy(source, { isTsx }) {
   const { text: stripped, lineAt } = prepareLinePreservingSource(source);
-  const rawLines = source.split("\n");
-
-  const exemptAt = (line) =>
-    EXEMPT_LINE.test(rawLines[line] ?? "") || EXEMPT_LINE.test(rawLines[line - 1] ?? "");
-
   const found = [];
   const record = (index, text) => {
-    const line = lineAt(index);
-    if (exemptAt(line)) return;
-    found.push({ line: line + 1, text: text.trim().slice(0, 60) });
+    found.push({ line: lineAt(index) + 1, text: text.trim().slice(0, 60) });
   };
 
   if (isTsx) {
@@ -289,8 +266,14 @@ export const proseFreeFiles = [
 const proseLiteralPattern =
   /"([^"\n]*[A-Za-z]{2}[^"\n]*\s[^"\n]*[A-Za-z]{2}[^"\n]*)"|'([^'\n]*[A-Za-z]{2}[^'\n]*\s[^'\n]*[A-Za-z]{2}[^'\n]*)'|`([^`\n]*[A-Za-z]{2}[^`\n]*\s[^`\n]*[A-Za-z]{2}[^`\n]*)`/g;
 
-const DOMAIN_EXEMPT_LINE = /\/\/[^\n]*\bi18n-exempt:\s*[A-Za-z]/;
-export const DOMAIN_EXEMPT_FILE = /\/\/[^\n]*\bi18n-exempt-file:\s*[A-Za-z]/;
+/**
+ * Mail to DiveDay's own founder (a new shop, a demo opened, the Monday digest). One reader, one
+ * language, so its words sit beside the template instead of in a bundle.
+ */
+export const founderMailFiles = [
+  "src/lib/messages/notifications/founder-digest-email.ts",
+  "src/lib/messages/notifications/platform-alert-emails.ts",
+];
 
 /**
  * Prose in the domain, as opposed to an identifier, a slug, a code or an all-caps abbreviation
@@ -322,61 +305,55 @@ function readableHalfOf(value) {
   return words.length >= 2 ? withoutPlaceholders : value;
 }
 
-const domainExemptAt = (rawLines, line) =>
-  DOMAIN_EXEMPT_LINE.test(rawLines[line] ?? "") ||
-  DOMAIN_EXEMPT_LINE.test(rawLines[line - 1] ?? "");
-
 /** Every hard-coded returned string in one domain file, as `{ line, text }`. */
 export function findDomainStrings(source) {
   const { text: stripped, lineAt } = prepareLinePreservingSource(source);
-  const rawLines = source.split("\n");
   const found = [];
   for (const match of stripped.matchAll(labelMapPropertyPattern)) {
     const value = match[2] ?? match[3] ?? match[4] ?? "";
     if (!domainLooksLikeCopy(readableHalfOf(value))) continue;
-    const line = lineAt(match.index);
-    if (domainExemptAt(rawLines, line)) continue;
-    found.push({ line: line + 1, text: `${match[1]}: "${value.trim().slice(0, 60)}"` });
+    found.push({
+      line: lineAt(match.index) + 1,
+      text: `${match[1]}: "${value.trim().slice(0, 60)}"`,
+    });
   }
   return found;
 }
 
 /** The prose-free rule for key-registry modules — see `proseFreeFiles`. */
 export function findProseLiterals(source) {
-  const rawLines = source.split("\n");
   const found = [];
   for (const [index, line] of blankComments(source).split("\n").entries()) {
     for (const match of line.matchAll(proseLiteralPattern)) {
       const value = (match[1] ?? match[2] ?? match[3] ?? "").trim();
       if (!domainLooksLikeCopy(value)) continue;
-      if (domainExemptAt(rawLines, index)) continue;
       found.push({ line: index + 1, text: `"${value.slice(0, 60)}"` });
     }
   }
   return found;
 }
 
-const notTest = (name) =>
-  !name.endsWith(".test.ts") && !name.endsWith(".test.tsx") && !name.endsWith(".d.ts");
+/** Files whose words a test or the browser fleet reads back, never a page. */
+export const isProductSource = (name) =>
+  !/\.(?:test|test-support|d)\.tsx?$/.test(name) && !/(?:^|-)fixtures\.ts$/.test(name);
 
 export const SCANS = [
   {
     id: "copy",
     roots: guardedRoots,
-    include: (name) => (name.endsWith(".tsx") || name.endsWith(".ts")) && notTest(name),
-    exemptFile: EXEMPT_FILE,
+    include: (name) => (name.endsWith(".tsx") || name.endsWith(".ts")) && isProductSource(name),
     find: (source, file) => findCopy(source, { isTsx: file.endsWith(".tsx") }),
   },
   {
     id: "domain-strings",
     roots: DOMAIN_ROOTS,
-    include: (name) => name.endsWith(".ts") && notTest(name),
-    exemptFile: DOMAIN_EXEMPT_FILE,
+    include: (name) => name.endsWith(".ts") && isProductSource(name),
+    skip: (file) => file.startsWith("src/db/seed/") || founderMailFiles.includes(file),
     find: (source) => findDomainStrings(source),
   },
 ];
 
-async function scan({ roots, include, exemptFile, find }) {
+async function scan({ roots, include, skip, find }) {
   const details = new Map();
   for (const root of roots) {
     const files = await filesUnder(
@@ -385,8 +362,8 @@ async function scan({ roots, include, exemptFile, find }) {
       (_relativePath, entry) => include(entry.name),
     );
     for (const file of files) {
+      if (skip?.(file)) continue;
       const source = await readFile(path.join(ROOT, file), "utf8");
-      if (exemptFile.test(source)) continue;
       const found = find(source, file);
       if (found.length > 0) details.set(file, found);
     }
@@ -406,7 +383,7 @@ async function proseFreeProblems() {
     }
     for (const hit of findProseLiterals(source)) {
       problems.push(
-        `${file}:${hit.line}: prose literal ${hit.text} in a key-registry module. These files hold message-bundle keys and structure only — move the words into src/i18n/locales/<locale>/diver.json, or content/<section>.json for the marketing and switching pages (every locale), or mark a genuine non-language literal with \`// i18n-exempt: reason\`.`,
+        `${file}:${hit.line}: prose literal ${hit.text} in a key-registry module. These files hold message-bundle keys and structure only — move the words into src/i18n/locales/<locale>/diver.json, or content/<section>.json for the marketing and switching pages (every locale), and a name or a cited title into src/content.`,
       );
     }
   }
@@ -423,7 +400,7 @@ async function domainProblems(details) {
   const problems = await proseFreeProblems();
   for (const [file, hits] of details) {
     problems.push(
-      `${file}: ${hits.length} returned string(s). Return a code, or mark a genuine non-language literal with \`// i18n-exempt: reason\`.${sampled(file, hits)}`,
+      `${file}: ${hits.length} returned string(s). Return a code.${sampled(file, hits)}`,
     );
   }
   return problems;

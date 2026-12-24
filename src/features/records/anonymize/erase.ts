@@ -15,6 +15,7 @@ import { canPerson } from "@/db/accounts/authz";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { customerProviderFromEnvironment } from "@/db/money/stripe-providers";
+import { lockPeopleAgainstNewReferences } from "@/db/people/lock-against-new-references";
 import { boundLockWaits } from "@/db/platform/lock-bounds";
 import {
   type DeleteFn,
@@ -182,7 +183,6 @@ async function linkedToHeldIncident(
  * Erase one diver. Idempotent. Phase 1, one transaction: every local table and the processor obligations.
  * Phase 2, after commit: Stripe customer deletes; a failure leaves an `owed` row and never undoes phase 1.
  */
-// length-ok: over the limit when the rule was set
 export async function anonymizeDiver(
   db: AppDb,
   input: {
@@ -215,15 +215,7 @@ export async function anonymizeDiver(
         and(eq(userAccounts.personId, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
       )
       .for("update", { of: userAccounts });
-    const [person] = await tx
-      .select()
-      .from(includingRemoved(peopleWithRemoved))
-      .where(
-        and(eq(peopleWithRemoved.id, input.personId), eq(peopleWithRemoved.shopId, input.shopId)),
-      )
-      .limit(1)
-      // diveday:allow-update-lock: restore and rename must not invalidate an erasure confirmation after it is checked.
-      .for("update");
+    const [person] = await lockPeopleAgainstNewReferences(tx, input.shopId, [input.personId]);
     if (!person) return { ok: false, reason: "not_found" } as const;
     if (person.mergedIntoPersonId) {
       return { ok: false, reason: "merged", survivorId: person.mergedIntoPersonId } as const;

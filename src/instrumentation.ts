@@ -17,7 +17,6 @@ import { runtimeMode } from "@/lib/platform/runtime-mode";
  * the runtime guard below means it never actually runs there.
  */
 export async function register() {
-  // biome-ignore lint/plugin/processEnv: Next drops the Node-only imports below from the Edge bundle only when NEXT_RUNTIME is read literally here
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
   // Structured log lines ship to CloudWatch after the response rather than
@@ -62,7 +61,9 @@ export async function register() {
   const { appHost, checkPublicHost } = await import("@/lib/messages/notifications");
   const result = checkPublicHost(appHost(), inlinedEnvironment.NODE_ENV === "production");
   if (result.status === "invalid") {
-    throw new Error(`Invalid APP_HOST configuration: ${result.reason}`);
+    throw new Error(
+      `Invalid APP_HOST configuration (${result.reason}): use a bare https:// origin with no path, query or credentials, got "${result.value}".`,
+    );
   }
 
   if (SENTRY_DSN) await initSentry(SENTRY_DSN);

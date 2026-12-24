@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { ErrorBoundaryIntlProvider } from "@/i18n/ErrorBoundaryIntlProvider";
+import { ERROR_BOUNDARY_MESSAGES_BY_LOCALE } from "@/i18n/error-boundary-messages";
 import { RouteFocus, SHOP_MAIN_ID } from "./_components/RouteFocus";
 import {
   ShopChrome,
@@ -55,7 +57,10 @@ export default function ShopLayout({
           tabIndex={-1}
           className="min-h-0 min-w-0 flex-1 pb-(--tabbar-h) outline-none"
         >
-          {children}
+          {/* Words for the two `error.tsx` below this layout (ADR 20260803-error-boundary-copy-bridge). */}
+          <ErrorBoundaryIntlProvider messagesByLocale={ERROR_BOUNDARY_MESSAGES_BY_LOCALE}>
+            {children}
+          </ErrorBoundaryIntlProvider>
         </div>
       </div>
       <Suspense fallback={null}>

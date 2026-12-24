@@ -126,7 +126,7 @@ export function StationRow({
   );
   if (action.helpRequest) {
     return helpRequestControl(action.helpRequest, action.actionLabel, t, {
-      leading: <RowGlyph tone={tone} icon={quietIcon(action.kind)} />, // i18n-exempt: object syntax; label uses the message bundle
+      leading: <RowGlyph tone={tone} icon={quietIcon(action.kind)} />,
       kind: t(action.kindLabelKey ?? `today.actionKind.${action.kind}`),
       tone,
       sentence: <p className="min-w-0 text-base leading-snug">{sentence}</p>,

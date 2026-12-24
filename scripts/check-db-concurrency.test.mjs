@@ -55,28 +55,16 @@ describe("a function that can receive a transaction", () => {
     expect(lines(findings)).toEqual([3]);
   });
 
-  it("may say on the line why this particular one is not over queries", () => {
-    const findings = findTransactionFanOut(`
-      async function f(tx: DbExecutor, urls: string[]) {
-        await Promise.all(urls.map(fetch)); // diveday:allow-db-concurrency: HTTP, not queries
-      }
-    `);
-
-    expect(findings).toEqual([]);
-  });
-
-  it("is not let off by an empty reason", () => {
+  it("is not let off by a comment on the line", () => {
     const findings = findTransactionFanOut(`
       async function f(tx: DbExecutor) {
-        await Promise.all([one(tx)]); // diveday:allow-db-concurrency:
+        await Promise.all([one(tx)]); // diveday:allow-db-concurrency: a reason
       }
     `);
 
     expect(lines(findings)).toEqual([3]);
   });
-});
 
-describe("a function that only ever sees the pool", () => {
   it("keeps its Promise.all -- the fan-out there is real and worth having", () => {
     // The whole reason this check is narrow. Serializing a hot roster,
     // manifest or Today read would be a regression, not a fix.
@@ -332,22 +320,14 @@ describe("a lock on a shops or people row", () => {
     expect(findings).toEqual([]);
   });
 
-  it("accepts a stated reason inside the statement, and only a stated one", () => {
-    const reasoned = findParentUpdateLocks(`
+  it("is not let off by a comment inside the statement", () => {
+    const findings = findParentUpdateLocks(`
       const locked = await tx
         .select()
         .from(people)
         // diveday:allow-update-lock: the merge repoints every key at the survivor.
         .for("update");
     `);
-    expect(reasoned).toEqual([]);
-    const bare = findParentUpdateLocks(`
-      const locked = await tx
-        .select()
-        .from(people)
-        // diveday:allow-update-lock:
-        .for("update");
-    `);
-    expect(lines(bare)).toEqual([6]);
+    expect(lines(findings)).toEqual([6]);
   });
 });

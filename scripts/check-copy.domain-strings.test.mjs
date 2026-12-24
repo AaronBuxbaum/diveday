@@ -3,9 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  DOMAIN_EXEMPT_FILE as EXEMPT_FILE,
   findDomainStrings,
   findProseLiterals,
+  founderMailFiles,
   DOMAIN_ROOTS as guardedRoots,
   domainLooksLikeCopy as looksLikeCopy,
   proseFreeFiles,
@@ -154,51 +154,13 @@ describe("findDomainStrings — prose with a name dropped into it", () => {
     expect(findDomainStrings("  summary: `${count} divers`,")).toEqual([]);
     expect(findDomainStrings("  reason: `${code}`,")).toEqual([]);
   });
-
-  it("still takes the exemption marker on an interpolated line", () => {
-    expect(
-      findDomainStrings(
-        [
-          "  // i18n-exempt: a deployer's configuration error, never rendered to a user.",
-          '  reason: `APP_HOST must be a valid URL, got "${trimmed}".`,',
-        ].join("\n"),
-      ),
-    ).toEqual([]);
-  });
 });
 
-describe("findDomainStrings — exemptions", () => {
-  it("honours a reasoned exemption on the line and on the line above", () => {
-    expect(messages('const R = { message: "Ready to dive" }; // i18n-exempt: brand name')).toEqual(
-      [],
-    );
+describe("findDomainStrings — no way past it on a line", () => {
+  it("reads a line that carries the old marker like any other", () => {
     expect(messages('// i18n-exempt: brand name\nconst R = { message: "Ready to dive" };')).toEqual(
-      [],
+      ['message: "Ready to dive"'],
     );
-  });
-
-  /**
-   * Narrowed 2026-09-02 with `check-copy.mjs`'s (issue #1258). The reason check
-   * was `\s*\S`; it now demands a letter. This file only ever sees `//`
-   * comments — it walks `.ts`, never `.tsx` — so it never had the `*​/`
-   * loophole that made the JSX form reasonless. It is narrowed with its sibling
-   * anyway: two copies of one rule that disagree is how the next hole gets in,
-   * and every reason written in the guarded roots already starts with a letter.
-   */
-  it("refuses an exemption with no reason", () => {
-    expect(messages('// i18n-exempt:\nconst R = { message: "Ready to dive" };')).toEqual([
-      'message: "Ready to dive"',
-    ]);
-    expect(EXEMPT_FILE.test("// i18n-exempt-file:")).toBe(false);
-    expect(EXEMPT_FILE.test("// i18n-exempt-file: template copy a shop then owns")).toBe(true);
-  });
-
-  it("does not let prose in a string switch the whole file off", () => {
-    // An escape hatch a sentence can trigger is a hole, not a hatch: the marker
-    // has to appear as an actual comment.
-    expect(
-      EXEMPT_FILE.test('const R = { message: "Write i18n-exempt-file: reason to skip" };'),
-    ).toBe(false);
   });
 });
 
@@ -215,14 +177,6 @@ describe("findProseLiterals — the stricter registry rule", () => {
     expect(findProseLiterals('const F = ["owner", "captain"];')).toEqual([]);
     expect(findProseLiterals('const F = ["switching.fareharbor.title"];')).toEqual([]);
   });
-
-  it("honours a reasoned exemption, since not every literal is language", () => {
-    expect(
-      findProseLiterals(
-        '// i18n-exempt: a cited document title\nconst F = ["Dive Safety Manual"];',
-      ),
-    ).toEqual([]);
-  });
 });
 
 describe("against the real tree", () => {
@@ -233,7 +187,7 @@ describe("against the real tree", () => {
       const entries = await readdir(path.join(process.cwd(), root));
       expect(entries.length, `${root} is empty or missing`).toBeGreaterThan(0);
     }
-    for (const file of proseFreeFiles) {
+    for (const file of [...proseFreeFiles, ...founderMailFiles]) {
       const siblings = await readdir(path.join(process.cwd(), path.dirname(file)));
       expect(siblings, `${file} is gone`).toContain(path.basename(file));
     }

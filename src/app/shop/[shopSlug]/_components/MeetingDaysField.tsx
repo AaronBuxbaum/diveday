@@ -187,40 +187,57 @@ export function MeetingDaysField({
                   onChange={(event) => setOffset(index, event.currentTarget.value)}
                 />
               </Field>
-              <Field label={t("schedule.builder.meetingDayStartLabel", { number: index + 2 })}>
-                <DateField
-                  type="time"
-                  required={!disabled && ownHours[index] != null}
-                  disabled={disabled}
-                  value={ownHours[index]?.start ?? firstStart ?? ""}
-                  onChange={(event) => setHour(index, "start", event.currentTarget.value)}
-                />
-                <input
-                  type="hidden"
-                  name="meetingStart"
-                  disabled={disabled}
-                  value={ownHours[index]?.start ?? ""}
-                />
-              </Field>
-              <Field label={t("schedule.builder.meetingDayEndLabel", { number: index + 2 })}>
-                <DateField
-                  type="time"
-                  required={!disabled && ownHours[index] != null}
-                  disabled={disabled}
-                  value={ownHours[index]?.end ?? firstEnd ?? ""}
-                  onChange={(event) => setHour(index, "end", event.currentTarget.value)}
-                />
-                <input
-                  type="hidden"
-                  name="meetingEnd"
-                  disabled={disabled}
-                  value={ownHours[index]?.end ?? ""}
-                />
-              </Field>
+              <LaterDayHour
+                label={t("schedule.builder.meetingDayStartLabel", { number: index + 2 })}
+                name="meetingStart"
+                own={ownHours[index]?.start}
+                dayOne={firstStart}
+                disabled={disabled}
+                onChange={(value) => setHour(index, "start", value)}
+              />
+              <LaterDayHour
+                label={t("schedule.builder.meetingDayEndLabel", { number: index + 2 })}
+                name="meetingEnd"
+                own={ownHours[index]?.end}
+                dayOne={firstEnd}
+                disabled={disabled}
+                onChange={(value) => setHour(index, "end", value)}
+              />
             </div>
           ))}
         </div>
       ) : null}
     </div>
+  );
+}
+
+function LaterDayHour({
+  label,
+  name,
+  own,
+  dayOne,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  own: string | undefined;
+  dayOne: string | null;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field
+      label={label}
+      below={<input type="hidden" name={name} disabled={disabled} value={own ?? ""} />}
+    >
+      <DateField
+        type="time"
+        required={!disabled && own !== undefined}
+        disabled={disabled}
+        value={own ?? dayOne ?? ""}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      />
+    </Field>
   );
 }

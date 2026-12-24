@@ -187,7 +187,7 @@ export function registerErrorAuditCaptures(captureAudit: AuditCapture) {
     test.use({ colorScheme: "light", viewport: { width: 1280, height: 800 } });
     const staffFailure = {
       title: "That didn’t go through",
-      body: "This screen ran into a problem. Your last change may not have saved — tap to try again.",
+      body: "This screen ran into a problem. Your last change may not have saved. Tap to try again.",
       reset: "Try again",
       minimumTarget: 56,
     };

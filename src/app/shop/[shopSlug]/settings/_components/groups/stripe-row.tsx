@@ -124,7 +124,7 @@ export function stripeRow(
                 // a cross-origin request Stripe's CORS policy rejects.
                 <a href={`/shop/${shopSlug}/settings/connect`} className={buttonClass()}>
                   {t("settings.main.stripe.reconnect")}
-                </a> // i18n-exempt: JSX ternary punctuation below, not copy — scanner false positive.
+                </a>
               ) : null
             ) : (
               <>

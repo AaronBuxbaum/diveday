@@ -176,6 +176,7 @@ export function SiteFields({
           </Field>
           <Field
             label={t("diveSites.form.descriptionLabel")}
+            below={briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
             hint={t("diveSites.form.optionalHint")}
           >
             <textarea
@@ -185,7 +186,6 @@ export function SiteFields({
               defaultValue={values?.description ?? ""}
               className={textareaClassFor(3)}
             />
-            {briefAssist ? <div className="mt-2">{briefAssist}</div> : null}
           </Field>
         </FieldGrid>
       ),

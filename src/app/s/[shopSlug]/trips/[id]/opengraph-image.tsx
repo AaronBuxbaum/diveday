@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { CARD_STYLE, OG_CACHE, OG_COLORS, OG_WORDMARK, ogCredit, ogFooter } from "@/app/_og/card";
+import { RawImage } from "@/components/ui/RawImage";
 import { getDb } from "@/db/client";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
@@ -73,8 +74,13 @@ export default async function TripOpenGraphImage({
     <div style={CARD_STYLE}>
       <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
         {shop.logoUrl?.startsWith("https://") ? (
-          // biome-ignore lint/performance/noImgElement: ImageResponse needs a direct remote image
-          <img src={shop.logoUrl} alt="" width="64" height="64" style={{ objectFit: "cover" }} />
+          <RawImage
+            src={shop.logoUrl}
+            alt=""
+            width="64"
+            height="64"
+            style={{ objectFit: "cover" }}
+          />
         ) : null}
         <div style={{ display: "flex", fontSize: 34, fontWeight: 600 }}>{shop.name}</div>
       </div>

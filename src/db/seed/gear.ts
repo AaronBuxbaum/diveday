@@ -1,6 +1,3 @@
-// i18n-exempt-file: seeded demo-fleet tags and bench notes — the shop's own
-// data (what a staffer wrote on a strip of tape), never app UI copy.
-
 import type { DbExecutor } from "@/db/client";
 import {
   type bookings,

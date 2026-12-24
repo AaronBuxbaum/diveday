@@ -28,6 +28,7 @@ import {
   diveSites,
   globalDiveSites,
   globalDiveSiteVersions,
+  includingRehearsals,
   shops,
   tripDives,
   trips,
@@ -1147,8 +1148,8 @@ export async function listUpcomingTripsForSite(
       diveMode: trips.diveMode,
     })
     .from(tripDives)
-    // diveday:allow-rehearsal: the staff site page; a rehearsal is staff's own.
-    .innerJoin(trips, eq(trips.id, tripDives.tripId))
+    // The staff site page; a rehearsal is staff's own.
+    .innerJoin(includingRehearsals(trips), eq(trips.id, tripDives.tripId))
     .where(
       and(
         eq(tripDives.diveSiteId, diveSiteId),

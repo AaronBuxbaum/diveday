@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { RawImage } from "@/components/ui/RawImage";
 
 /**
  * **The code on a sheet.**
@@ -57,8 +58,7 @@ export async function SheetCode({
   const quiet = (QUIET_ZONE_MODULES * size) / QRCode.create(value).modules.size;
   const dataUrl = await QRCode.toDataURL(value, SHEET_CODE_OPTIONS);
   return (
-    // biome-ignore lint/performance/noImgElement: a data: URL this server render just produced.
-    <img
+    <RawImage
       src={dataUrl}
       alt={label}
       // `max-w-none`: preflight's `max-width: 100%` would shrink the

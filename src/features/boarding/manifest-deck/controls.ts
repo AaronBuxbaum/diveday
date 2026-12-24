@@ -68,8 +68,7 @@ export type OfflineTripControls = {
     subject: { bookingId: string } | { crewPersonId: string },
     statement: OfflineStatement,
     standing?: Pick<OfflineRollCallResult, "state" | "implied">,
-    // biome-ignore lint/suspicious/noConfusingVoidType: A callback without a confirmed outcome must never produce a receipt.
-  ) => Promise<OfflineRecordReceipt | RollCallRefusal | false | void>;
+  ) => Promise<OfflineRecordReceipt | RollCallRefusal | false | undefined>;
   recordChecklistCheck: (checklistItemId: string, status: PreDepartureCheckStatus) => Promise<void>;
   recordArrival: (bookingId: string, status: ArrivalStatus) => Promise<void>;
   reviewTenant?: () => Promise<{ shopSlug: string; round: number } | null>;

@@ -10,7 +10,7 @@ import {
 import { announceSessionInvalidation } from "@/components/session-invalidation";
 import { router } from "@/test/client-navigation";
 import { ManifestRosterFreshness } from "./ManifestRosterFreshness";
-import { manifestHistoryCookieName, readManifestHistoryCookie } from "./manifest-history-cookie";
+import { clearManifestHistoryCookie, readManifestHistoryCookie } from "./manifest-history-cookie";
 
 const copy = { unconfirmed: "Guest list not checked lately", confirmed: "Guest list checked" };
 
@@ -49,8 +49,7 @@ for (const failure of ["no-scope", "cookie-unavailable"] as const) {
 }
 
 beforeEach(() => {
-  // biome-ignore lint/suspicious/noDocumentCookie: exercise the real cookie-backed challenge.
-  document.cookie = `${manifestHistoryCookieName("trip-1")}=; Path=/; Max-Age=0`;
+  clearManifestHistoryCookie("trip-1");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
   window.history.replaceState(null, "", "/manifest");
   Object.defineProperty(navigator, "onLine", { configurable: true, value: true });

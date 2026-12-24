@@ -62,6 +62,22 @@
   },
   "overrides": [
     {
+      "includes": ["src/components/ui/RawImage.tsx"],
+      "linter": { "rules": { "performance": { "noImgElement": "off" } } }
+    },
+    {
+      "includes": ["src/components/InlineScript.tsx"],
+      "linter": { "rules": { "security": { "noDangerouslySetInnerHtml": "off" } } }
+    },
+    {
+      "includes": ["src/components/ui/LabelledGroup.tsx"],
+      "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
+    },
+    {
+      "includes": ["src/app/shop/**/manifest-history-cookie.ts"],
+      "linter": { "rules": { "suspicious": { "noDocumentCookie": "off" } } }
+    },
+    {
       "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
@@ -403,7 +419,8 @@
         "!src/features/platform/test-clock.ts",
         "!src/test/global-setup.ts",
         "!src/test/db-template-profile.ts",
-        "!src/test/setup.ts"
+        "!src/test/setup.ts",
+        "!src/instrumentation.ts"
       ],
       "plugins": ["./scripts/lint-rules/processEnv.grit"]
     },
@@ -554,7 +571,9 @@
         "!**/*.test.tsx",
         "!src/db/schema/**",
         "!src/db/seed/**",
-        "!src/features/records/retention/store.ts"
+        "!src/features/records/retention/store.ts",
+        "!**/*.test-support.ts",
+        "!src/features/reports/founder-metrics.ts"
       ],
       "plugins": ["./scripts/lint-rules/eventScope.grit"]
     },
@@ -573,7 +592,13 @@
       "plugins": ["./scripts/lint-rules/personInsert.grit"]
     },
     {
-      "includes": ["src/**/*.ts", "src/**/*.tsx", "!**/*.test.ts", "!**/*.test.tsx"],
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx",
+        "!src/db/people/people.ts"
+      ],
       "plugins": ["./scripts/lint-rules/personDelete.grit"]
     },
     {

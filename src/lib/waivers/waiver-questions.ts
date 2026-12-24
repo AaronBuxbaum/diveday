@@ -70,8 +70,7 @@ export const SHOP_QUESTIONS_FIELD_MAX = 64_000;
  * answer, so each is refused where the value is read. Carriage returns are
  * folded into newlines before this is asked.
  */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: finding control characters is this pattern's whole job.
-const CONTROL_CHARACTER = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+const CONTROL_CHARACTER = /[^\P{Cc}\t\n\r\u0080-\u009f]/u;
 
 /** An id the editor mints: lowercase letters and digits, 8 to 32 of them. */
 const SHOP_QUESTION_ID = /^[a-z0-9]{8,32}$/;

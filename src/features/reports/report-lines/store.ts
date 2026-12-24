@@ -25,6 +25,7 @@ import {
   divePackages,
   importedPaymentHistory,
   includingDeleted,
+  includingRehearsals,
   orderLineItems,
   orders,
   paymentDisputes,
@@ -281,10 +282,10 @@ async function moneyParts(
     .from(orderLineItems)
     .innerJoin(orders, and(eq(orders.id, orderLineItems.orderId), eq(orders.shopId, shopId)))
     .leftJoin(bookings, and(eq(bookings.id, orders.bookingId), eq(bookings.shopId, shopId)))
-    // diveday:allow-rehearsal: money only, and a rehearsal can never be
+    // Money only, and a rehearsal can never be
     // invoiced (`issueOrder` refuses its seats).
     .leftJoin(
-      includingDeleted(tripsWithDeleted),
+      includingRehearsals(includingDeleted(tripsWithDeleted)),
       and(eq(tripsWithDeleted.id, bookings.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(
@@ -320,10 +321,10 @@ async function moneyParts(
         eq(fareCheckouts.shopId, shopId),
       ),
     )
-    // diveday:allow-rehearsal: money only, and a rehearsal can never be
+    // Money only, and a rehearsal can never be
     // checked out (`startBookingCheckout` refuses it).
     .innerJoin(
-      includingDeleted(tripsWithDeleted),
+      includingRehearsals(includingDeleted(tripsWithDeleted)),
       and(eq(tripsWithDeleted.id, fareCheckouts.tripId), eq(tripsWithDeleted.shopId, shopId)),
     )
     .where(

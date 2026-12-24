@@ -209,9 +209,11 @@ export function AddressSearch({
             <Field
               label={t("settings.main.address.searchLabel")}
               hint={t("settings.main.optionalHint")}
+              htmlFor={`${listId}-search`}
             >
               <div className="relative">
                 <input
+                  id={`${listId}-search`}
                   type="text"
                   role="combobox"
                   aria-expanded={suggestions.length > 0}

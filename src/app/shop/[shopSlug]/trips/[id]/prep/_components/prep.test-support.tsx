@@ -1,5 +1,3 @@
-// i18n-exempt-file: test fixtures; the unit labels and names are seeded data a test reads back.
-
 import { render, within } from "@testing-library/react";
 import type { TripPrep } from "@/features/trips/trip-prep";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";

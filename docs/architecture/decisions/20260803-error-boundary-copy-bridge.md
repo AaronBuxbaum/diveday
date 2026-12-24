@@ -54,20 +54,15 @@ Three things about the shape, each load-bearing:
   Seven near-identical files is the Next file-convention tax; a wrapper would hide from a reader —
   and from `scripts/check-intl-providers.mjs` — exactly which namespaces cross to the client.
 
-**Staff boundaries stay English, by decision rather than deferral.** `/shop/[shopSlug]/error.tsx`
-and `/shop/[shopSlug]/trips/[id]/error.tsx` cannot use this mechanism: there is no
-`StaffIntlProvider`, and staff copy deliberately never crosses to the client as a bundle
-(`src/i18n/staff-messages.ts` states why — one global `AppConfig.Messages` augmentation, and staff
-words have no business in an anonymous visitor's payload). The staff-shaped version of this same
-decision is a `copy`-prop context: `staffTranslator` resolves three strings in
-`shop/[shopSlug]/layout.tsx`, a small client provider carries them down, no bundle ships. That is
-the change those two files are waiting on, and their exemption comments now say so.
-`/s/[shopSlug]/error.tsx` is the one diver surface still on the old footing for a purely mechanical
-reason: its layout already resolves `locale` and the shop's timezone, so finishing it is one
-`DiverIntlProvider` wrap plus a new key for its "Nothing was booked" body.
+**Staff boundaries read the same namespace.** The staff layout mounts `ErrorBoundaryIntlProvider`
+around its page, so `/shop/[shopSlug]/error.tsx` and `/shop/[shopSlug]/trips/[id]/error.tsx` are
+`useTranslations("errorBoundary")` consumers too, with one key of their own (`bodyUnsaved`: a tap
+that failed may not have saved). No staff bundle crosses to the client, and the layout stays
+synchronous, because that provider picks the language in the browser.
 
-`global-error.tsx` is permanently exempt and unchanged: it *replaces* the root layout, so by
-construction nothing can render above it.
+`global-error.tsx` *replaces* the root layout, so nothing can render above it. Its four strings live
+in `src/i18n/crash-copy.ts` in every language, picked from the browser's own list, rather than in a
+bundle every visitor's script would then carry.
 
 Guarding it: `scripts/check-intl-providers.mjs` walks `src/app` and fails when a Client Component
 calls `useTranslations()` with no `DiverIntlProvider` in an ancestor segment, or when the provider's
@@ -85,8 +80,7 @@ degrades the page to a blank client-only 200 — which nothing in `pnpm check` c
   worst place to switch languages on someone.
 - **A bespoke `ErrorBoundaryCopyProvider`** carrying three resolved strings through a hand-rolled
   React context — no smaller than the namespace-narrowed provider, but a second copy-delivery
-  mechanism to keep correct, typed, and reviewed. Rejected for the diver side; it is precisely what
-  the staff side needs, because staff have no first mechanism to reuse.
+  mechanism to keep correct, typed, and reviewed.
 - **Read `document.documentElement.lang` in the client boundary and pick from an inlined table** —
   no provider needed, but the words would live in a component instead of a bundle, which is the one
   rule `pnpm check:repo copy` exists to hold.
@@ -108,6 +102,4 @@ that as correct, but it is a visible difference from every other page on the rou
 
 Escape hatch: if a route ever needs the shop's default locale on its boundary, the layout resolves
 the token itself and passes `requestLocale(shop.defaultLocale)` — one DB read per visit, which is
-the price and the reason it is not the default. If the staff `copy`-prop context lands and proves
-pleasant, the diver side could migrate to it for uniformity; there is no reason to, and the
-provider-coverage test would need a matching staff-side guard first.
+the price and the reason it is not the default.
