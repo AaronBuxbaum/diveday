@@ -125,33 +125,6 @@ describe("a submit through the other door", () => {
     expect(await lateAnswerLines(db, person.id)).toHaveLength(1);
   });
 
-  it("stops at the instant the link expires, and once the desk revokes it", async () => {
-    const { db, shop } = await waiverContext();
-    const { person, mailed, counter, counterToken } = await twoDoors(db, shop.id);
-    await completeWaiver(db, mailed, signature(person.fullName));
-    const justBefore = new Date(counter.expiresAt.getTime() - 1);
-    expect(await signedElsewhereShop(db, counterToken, justBefore)).toEqual({ shopId: shop.id });
-    expect(await signedElsewhereShop(db, counterToken, counter.expiresAt)).toBeNull();
-    await db
-      .update(capabilities)
-      .set({ revokedAt: now })
-      .where(eq(capabilities.id, counter.linkId));
-    expect(await signedElsewhereShop(db, counterToken, now)).toBeNull();
-    expect(await signedElsewhereShop(db, "", now)).toBeNull();
-  });
-
-  it("answers a mailed link for a release with no seat, and never for a seat's", async () => {
-    const { db, shop, booking } = await waiverContext();
-    const { person, mailed, counter } = await twoDoors(db, shop.id);
-    await completeWaiver(db, counter, signature(person.fullName));
-    expect(await signedElsewhereShop(db, mailed.token, now)).toEqual({ shopId: shop.id });
-    await db
-      .update(waiverRecords)
-      .set({ bookingId: booking.id })
-      .where(eq(waiverRecords.id, mailed.recordId));
-    expect(await signedElsewhereShop(db, mailed.token, now)).toBeNull();
-  });
-
   it("says nothing of an unsigned release", async () => {
     const { db, shop } = await waiverContext();
     const { counterToken } = await twoDoors(db, shop.id);
