@@ -1,5 +1,10 @@
 import type { listedDepartureSummaries } from "@/app/s/[shopSlug]/_components/schedule-reads";
 import type { pagedUpcomingTripsWithCounts } from "@/db/trips/trips";
+import {
+  currentWeekWindow,
+  type MonthWindow,
+  weekStartsOnFor,
+} from "@/features/public-site/month-grid";
 import { offSeason } from "@/features/trips/off-season";
 import type { DiverTranslator } from "@/i18n/messages";
 import { timeZoneLabel } from "@/i18n/timezone-labels";
@@ -11,7 +16,6 @@ import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { formatRelativeDay, formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
-import { currentWeekWindow, type MonthWindow, weekStartsOnFor } from "@/lib/trips/month-grid";
 import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips/trips";
 import { offSeasonLine } from "./OffSeasonPanel";
 

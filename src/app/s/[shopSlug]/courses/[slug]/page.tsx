@@ -189,7 +189,6 @@ async function courseStructuredData(db: AppDb, shop: Shop, course: ReadersCourse
   );
 }
 
-/** What a staffer previewing a hidden course reads above it. */
 function HiddenCourseNote({ editHref, t }: { editHref: string; t: DiverTranslator }) {
   return (
     <p

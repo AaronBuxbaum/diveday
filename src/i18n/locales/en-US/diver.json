@@ -1431,7 +1431,7 @@
       "sign": "Sign",
       "done": "done",
       "open": "to do",
-      "progress": "{done} of {total} done"
+      "progress": "{done, plural, one {# of {total} done} other {# of {total} done}}"
     },
     "shopQuestionsHeading": "Questions from {shop}",
     "shopQuestionsIntro": "{shop} keeps your answers with this waiver.",

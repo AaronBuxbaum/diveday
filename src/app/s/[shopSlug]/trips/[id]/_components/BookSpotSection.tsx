@@ -13,7 +13,6 @@ import { BookingPartyFields } from "@/components/BookingPartyFields";
 import type { JuniorFacts } from "@/components/PartyMemberChoices";
 import { SectionCard } from "@/components/ui/card";
 import { ChoiceRow, choiceClass, controlClass, Field, FieldGrid } from "@/components/ui/form";
-import type { DiverTranslator } from "@/i18n/messages";
 import {
   type BookingParty,
   type BookingPartyEvent,
@@ -24,7 +23,8 @@ import {
   holdsGroup,
   partyGearCents,
   startingGear,
-} from "@/lib/bookings/booking-party";
+} from "@/features/bookings/booking-party";
+import type { DiverTranslator } from "@/i18n/messages";
 import { type ParticipantType, rentsGear } from "@/lib/bookings/participant-types";
 import {
   getOrCreateReturningDiverDeviceToken,
@@ -392,7 +392,6 @@ function BookingMoney({
   );
 }
 
-/** Who sits in each seat, and how many of each the money block prices. */
 function seatsOf(offers: SeatOffers, types: readonly ParticipantType[]) {
   const typesOffered = offers.length > 0;
   const typeOf = (index: number): ParticipantType =>
@@ -415,7 +414,6 @@ function SeatsLeft({ trip }: { trip: BookingFormTrip }) {
   return <span className="text-sm font-medium text-primary tabular-nums">{capacityText}</span>;
 }
 
-/** Who is coming: the known diver's standing facts, then the count and each person's details. */
 function PartyStep({
   context,
   initialSize,

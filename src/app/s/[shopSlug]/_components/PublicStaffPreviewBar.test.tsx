@@ -1,23 +1,17 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { navigateTo } from "@/test/client-navigation";
-import { renderStaff } from "@/test/staff-intl";
 import { PublicStaffPreviewBar } from "./PublicStaffPreviewBar";
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 afterEach(cleanup);
 const bar = (
-  <StaffIntlProvider
-    locale="en-US"
-    timeZone="America/New_York"
-    namespaces={["shared.publicPreview", "trips.publicPreview"]}
-  >
-    <PublicStaffPreviewBar shopSlug="blue-mantis" />
-  </StaffIntlProvider>
+  <PublicStaffPreviewBar shopSlug="blue-mantis" board="Open the board" manage="Manage this trip">
+    <span>Divers see this page</span>
+  </PublicStaffPreviewBar>
 );
 describe("the authorized public preview return door", () => {
   it("hydrates streamed schedule chrome after navigation to a trip without replacing its markup", async () => {
@@ -47,7 +41,7 @@ describe("the authorized public preview return door", () => {
 
   it("offers one direct trip return and follows client navigation back to the board", () => {
     navigateTo("/s/blue-mantis/trips/selected-trip");
-    const view = renderStaff(<PublicStaffPreviewBar shopSlug="blue-mantis" />);
+    const view = render(bar);
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Manage this trip" })).toHaveAttribute(
       "href",
@@ -55,7 +49,7 @@ describe("the authorized public preview return door", () => {
     );
     expect(screen.queryByRole("link", { name: "Open the board" })).toBeNull();
     navigateTo("/s/blue-mantis/courses");
-    view.rerender(<PublicStaffPreviewBar shopSlug="blue-mantis" />);
+    view.rerender(bar);
     expect(screen.getByRole("link", { name: "Open the board" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/schedule/board",
@@ -65,7 +59,7 @@ describe("the authorized public preview return door", () => {
     "keeps the known shop board for non-trip route %s",
     (pathname) => {
       navigateTo(pathname);
-      renderStaff(<PublicStaffPreviewBar shopSlug="blue-mantis" />);
+      render(bar);
       expect(screen.getByRole("link")).toHaveAttribute("href", "/shop/blue-mantis/schedule/board");
     },
   );

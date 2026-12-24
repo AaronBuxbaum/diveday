@@ -45,7 +45,6 @@ const ERRORS: Record<string, DiverMessageKey> = {
   rate: "waiver.rateLimited",
 };
 
-/** A dead forms-only link says so here; any other link the page cannot vouch for goes to `/ready`. */
 async function deadLinkPage(db: Awaited<ReturnType<typeof getDb>>, token: string) {
   const dead = await staleBookingCapabilityForToken(db, { token, purpose: "course_forms" });
   const deadShop = dead ? await getShopById(db, dead.shopId) : null;
@@ -66,7 +65,6 @@ function AllSigned({
   t,
 }: {
   shopName: string;
-  /** Null for a forms-only link, which cannot open the prep page. */
   prep: string | null;
   t: DiverTranslator;
 }) {
@@ -102,7 +100,6 @@ function needsGuardian(
   );
 }
 
-/** The guardian's half, with the Sign button (`children`) at its foot. */
 function GuardianCard({
   fullName,
   t,

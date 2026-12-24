@@ -37,7 +37,6 @@ import { ItemPrice, RENTABLE_ITEM_HINT_KEYS, widestItemPrice } from "./RentalIte
 import { RentalSizeFields, type RentalSizeValues } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
-/** What a pill needs to show its price: a kind the course `fee` includes shows none. */
 type PillPrices = {
   pricing: RentalPricing;
   fee: ReadonlySet<RentableItemKind>;
@@ -264,7 +263,6 @@ type RentalFitFormProps = {
   currency: ShopCurrency;
 };
 
-/** What the diver is planning to rent: the kinds and sizes ticked so far, over what the shop and the course offer. */
 function useKitPlan({
   rentalFit,
   rentalItems,

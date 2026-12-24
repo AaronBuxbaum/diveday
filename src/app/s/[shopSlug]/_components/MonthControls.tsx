@@ -2,8 +2,6 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { DiveDayIcon } from "@/components/DiveDayIcon";
 import { buttonClass } from "@/components/ui/button";
-import type { DiverTranslator } from "@/i18n/messages";
-import { type MonthRef, monthLabel } from "@/lib/time/calendar";
 import {
   type MonthWindow,
   monthGridWeekdays,
@@ -11,7 +9,9 @@ import {
   monthSpanLabel,
   weekStartsOnFor,
   windowGridWeeks,
-} from "@/lib/trips/month-grid";
+} from "@/features/public-site/month-grid";
+import type { DiverTranslator } from "@/i18n/messages";
+import { type MonthRef, monthLabel } from "@/lib/time/calendar";
 import { DayJumpStrip } from "./DayJumpStrip";
 import { MonthGrid } from "./MonthGrid";
 import { MonthRail } from "./MonthRail";

@@ -160,10 +160,6 @@ export function ogCredit() {
   );
 }
 
-/**
- * The shop's uploaded mark. An uploaded mark is an absolute storage URL; the demo's bundled one is a
- * root-relative path the renderer cannot fetch, so the card leaves it off rather than failing.
- */
 export function OgShopLogo({
   logoUrl,
   size,
@@ -175,13 +171,8 @@ export function OgShopLogo({
 }) {
   if (!logoUrl?.startsWith("https://")) return null;
   return (
-    // biome-ignore lint/performance/noImgElement: ImageResponse draws only plain elements, and next/image is a client component it cannot run
-    <img
-      src={logoUrl}
-      alt=""
-      width={size}
-      height={size}
-      style={{ objectFit: "cover", marginBottom }}
-    />
+    <svg aria-hidden="true" width={size} height={size} style={{ marginBottom }}>
+      <image href={logoUrl} width={size} height={size} preserveAspectRatio="xMidYMid slice" />
+    </svg>
   );
 }

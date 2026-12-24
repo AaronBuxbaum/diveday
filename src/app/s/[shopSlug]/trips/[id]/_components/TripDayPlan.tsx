@@ -356,7 +356,6 @@ function DayDive({
   bottomTime: number | null;
   interval: number | null;
   seen: SiteSightings | null;
-  /** Whether the run closes on a rule of its own. */
   closed: boolean;
   t: DiverTranslator;
   locale: string;

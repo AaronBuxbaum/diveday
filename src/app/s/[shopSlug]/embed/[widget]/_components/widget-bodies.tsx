@@ -83,9 +83,9 @@ function coursePrice(course: Parameters<typeof courseTotalCents>[0], view: Widge
   return money(courseTotalCents(course), view);
 }
 
-type WidgetTrip =
-  | Awaited<ReturnType<typeof pagedUpcomingTripsWithCounts>>["trips"][number]
-  | NonNullable<Awaited<ReturnType<typeof getTripWithBooked>>>;
+type BoardPage = Awaited<ReturnType<typeof pagedUpcomingTripsWithCounts>>;
+type ReadTrip = Awaited<ReturnType<typeof getTripWithBooked>>;
+type WidgetTrip = NonNullable<ReadTrip> | BoardPage["trips"][number];
 
 function unavailableReason(trip: WidgetTrip, now: Date, t: DiverTranslator) {
   if (acceptsNewDivers(trip, now)) return null;

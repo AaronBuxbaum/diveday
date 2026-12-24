@@ -69,7 +69,6 @@ type CloseProvider = Pick<
 
 type Statement = Awaited<ReturnType<typeof closePricingMonth>>;
 
-/** The one count a closed month's statement adds to. */
 type StatementOutcome = Exclude<keyof PricingClosePassSummary, "closed">;
 
 type StatementContext = {
@@ -78,13 +77,11 @@ type StatementContext = {
   percent: PercentBillingConfig | null;
   customerId: string;
   subscriptionCurrency: ShopSubscriptionRow["subscriptionCurrency"];
-  /** Null while the subscription is live. */
   ended: { at: Date } | null;
   month: MonthRef;
   logged: { shopId: string; month: string; currency: string };
 };
 
-/** What a statement with a fee is sent through, once everything it needs is configured. */
 type Sending = StatementContext & {
   provider: CloseProvider;
   percent: PercentBillingConfig;
@@ -141,7 +138,6 @@ async function settleStatement(
   );
 }
 
-/** Bills the fee as an invoice of its own, for a month the meter no longer takes. */
 async function invoiceStatement(
   db: AppDb,
   statement: Statement,
@@ -169,7 +165,6 @@ async function invoiceStatement(
   return sent;
 }
 
-/** Asks the meter about a send whose answer was lost long ago; null when it is still to be sent. */
 async function settleEarlierReport(
   db: AppDb,
   statement: Statement,

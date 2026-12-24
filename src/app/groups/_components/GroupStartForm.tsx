@@ -23,14 +23,14 @@ export function GroupStartForm({
   minDate: string;
 }) {
   const t = useTranslations("groupList.start");
-  const tErrors = useTranslations("groupList.errors");
+  const tAll = useTranslations();
   const tCommon = useTranslations("common");
   const tWords = useTranslations("words");
   const [state, formAction] = useActionState<GroupStartState, FormData>(startGroupListAction, {});
   const values = state.values ?? {};
   const errorFor = (field: StartField) => {
     const code = state.errors?.[field];
-    return code ? tErrors(code) : undefined;
+    return code ? tAll(`groupList.errors.${code}`) : undefined;
   };
   const formKey = JSON.stringify(state);
   return (

@@ -1,5 +1,5 @@
 import { DiveDayIcon } from "@/components/DiveDayIcon";
-import type { MonthGridCell } from "@/lib/trips/month-grid";
+import type { MonthGridCell } from "@/features/public-site/month-grid";
 import { dayAnchorId } from "./WeekLedger";
 
 /**

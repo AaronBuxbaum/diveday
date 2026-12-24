@@ -12,7 +12,7 @@ import { type JoinState, joinGroupAction } from "./actions";
 /** Name and address: all the shared link asks before the diver's own form. */
 export function JoinForm({ token }: { token: string }) {
   const t = useTranslations("groupList.join");
-  const tErrors = useTranslations("groupList.errors");
+  const tAll = useTranslations();
   const tCommon = useTranslations("common");
   const tWords = useTranslations("words");
   const [state, formAction] = useActionState<JoinState, FormData>(
@@ -22,7 +22,7 @@ export function JoinForm({ token }: { token: string }) {
   const formKey = JSON.stringify(state);
   const errorFor = (field: "fullName" | "email") => {
     const code = state.errors?.[field];
-    return code ? tErrors(code) : undefined;
+    return code ? tAll(`groupList.errors.${code}`) : undefined;
   };
   return (
     <form key={formKey} action={formAction} className="flex flex-col gap-5">

@@ -14,6 +14,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { openJoinSignStep } from "@/db/waivers/waiver-issue";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff";
+import { gearPlan } from "@/features/bookings/gear-plan";
 import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { recovered } from "@/features/platform/action-failure";
 import { parseForm, readForm } from "@/features/platform/form-parse";
@@ -22,7 +23,6 @@ import { recordShopMilestone } from "@/features/reports/founder-metrics";
 import { diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestFirstHandLocale, requestLocale, requestTranslator } from "@/i18n/request";
-import { gearPlan } from "@/lib/bookings/gear-plan";
 import { parsePartyTypes } from "@/lib/bookings/participant-types";
 import {
   declarationWithinPersonBudget,

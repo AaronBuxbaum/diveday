@@ -1393,7 +1393,7 @@
     "answerYes": "Sí",
     "answerNo": "No",
     "questionnaire": {
-      "answered": "{total, plural, one {{answered} de {total} respondida} other {{answered} de {total} respondidas}}",
+      "answered": "{answered} de {total, plural, one {# respondida} other {# respondidas}}",
       "yesReassurance": "Un “sí” significa que un médico debería confirmar que estás en condiciones de bucear. No cancela tu salida.",
       "yesOpensFollowUps": "Un “sí” por sí solo no requiere médico. Solo abre algunas preguntas de seguimiento más abajo.",
       "outcomeClear": "Aquí has terminado: con tus respuestas no hace falta ninguna evaluación médica.",
@@ -1431,7 +1431,7 @@
       "sign": "Firma",
       "done": "hecho",
       "open": "pendiente",
-      "progress": "{done, plural, one {{done} de {total} completado} other {{done} de {total} completados}}"
+      "progress": "{done, plural, one {# de {total} completado} other {# de {total} completados}}"
     },
     "shopQuestionsHeading": "Preguntas de {shop}",
     "shopQuestionsIntro": "{shop} guarda tus respuestas junto con esta exención.",

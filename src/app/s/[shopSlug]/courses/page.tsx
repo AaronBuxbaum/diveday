@@ -78,7 +78,6 @@ export async function generateMetadata({
   };
 }
 
-/** One course on the ladder: its row, and its next dates under it. */
 function CourseRow({
   course,
   shop,

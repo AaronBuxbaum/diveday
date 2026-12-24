@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_RENTAL_PRICING, type RentalPricing } from "@/lib/gear/rentals";
+import { mustExist } from "@/lib/platform/must-exist";
 import { renderDiver } from "@/test/intl";
 import { aTrip, type TripOverrides } from "@/test/trip";
 import { BookSpotSection } from "./BookSpotSection";
@@ -470,7 +471,7 @@ describe("BookSpotSection rental gear at checkout", () => {
 
   it("charges nothing for the gear of a diver who left the party, and does not bring it back", () => {
     renderDiver(<BookSpotSection context={{ ...gearContext, requestedPartySize: 2 }} />);
-    fireEvent.click(screen.getAllByLabelText("Need rental gear?")[1] as HTMLElement);
+    fireEvent.click(mustExist(screen.getAllByLabelText("Need rental gear?")[1], "a gear question"));
     fireEvent.click(screen.getByLabelText(/^BCD/));
     expect(loudFigures()).toEqual(["$255"]);
 
@@ -482,7 +483,7 @@ describe("BookSpotSection rental gear at checkout", () => {
 
   it("drops the gear when the group is held instead", () => {
     renderDiver(<BookSpotSection context={{ ...gearContext, requestedPartySize: 2 }} />);
-    fireEvent.click(screen.getAllByLabelText("Need rental gear?")[0] as HTMLElement);
+    fireEvent.click(mustExist(screen.getAllByLabelText("Need rental gear?")[0], "a gear question"));
     fireEvent.click(screen.getByLabelText(/^BCD/));
 
     const hold = screen.getByRole("checkbox", { name: /hold/i });

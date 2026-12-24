@@ -76,10 +76,6 @@ type WaiverSigningProps = {
   };
 };
 
-/**
- * Everything the form shows, read in one place: who signs, for which trip, what the saved draft
- * already answers, and which control a refusal named.
- */
 async function readSigningForm({
   db,
   record,
@@ -230,7 +226,6 @@ function WaiverNotices({
   );
 }
 
-/** The signer's own card, then the guardian's when a minor signs; the last one carries Sign. */
 function SignatureCards({
   form: { signerOnFile, guardianRequired, namedFieldError },
   draft,

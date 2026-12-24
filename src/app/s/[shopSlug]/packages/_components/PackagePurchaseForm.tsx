@@ -84,7 +84,6 @@ function OfferChoice({
   );
 }
 
-/** Who is paying and, for a gift, who it goes to and when. */
 function BuyerFields({
   giving,
   onGivingChange,

@@ -8,7 +8,7 @@ import {
   type GearTerms,
   gearOffer,
   quoteGear,
-} from "@/lib/bookings/booking-party";
+} from "@/features/bookings/booking-party";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { RENTABLE_ITEM_TABLE } from "@/lib/gear/rentable-item-table";
 import { hasAnyRentalPricing, type RentableItemKind, type RentalPricing } from "@/lib/gear/rentals";

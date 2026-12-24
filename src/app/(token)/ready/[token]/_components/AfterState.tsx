@@ -165,7 +165,6 @@ function BuddyLink({ url, t }: { url: string | null; t: AfterStateProps["t"] }) 
   );
 }
 
-/** The day itself, and what it left the diver holding. */
 function DayRecord({ context }: { context: AfterStateProps }) {
   const {
     t,
@@ -341,7 +340,6 @@ function KeepsakeDoors({
   );
 }
 
-/** The way out: the seat already held or the pick, then every other door off this page. */
 function WhatComesNext({ context }: { context: AfterStateProps }) {
   const {
     t,

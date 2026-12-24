@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { tapTargetLinkClass } from "@/components/ui/button";
 import { navigateTo } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
-import { renderStaff } from "@/test/staff-intl";
 
 beforeEach(() => navigateTo("/s/blue-mantis"));
 
@@ -25,7 +24,11 @@ const WORDS = {
 
 function staffBar() {
   cleanup();
-  renderStaff(<PublicStaffPreviewBar shopSlug="blue-mantis" />);
+  render(
+    <PublicStaffPreviewBar shopSlug="blue-mantis" board={WORDS.board} manage="Manage this trip">
+      <span>{WORDS.short}</span>
+    </PublicStaffPreviewBar>,
+  );
   const link = screen.getByRole("link", { name: WORDS.board });
   const row = instance(link.parentElement, HTMLElement);
   const sentence = instance(screen.getByText(WORDS.short).parentElement, HTMLElement);

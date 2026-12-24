@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type GearTerms, startingGear } from "@/lib/bookings/booking-party";
+import { type GearTerms, startingGear } from "@/features/bookings/booking-party";
 import type { LastGear, RentalPricing } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { BookingGearFields } from "./BookingGearFields";
@@ -34,7 +34,6 @@ const rentalItems = [
 
 afterEach(cleanup);
 
-/** The picker as the booking form holds it: started from the terms, and answering its own changes. */
 function GearStep({
   rentalItems,
   course,

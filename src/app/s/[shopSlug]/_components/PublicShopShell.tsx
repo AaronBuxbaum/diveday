@@ -42,8 +42,8 @@ import { hasActiveCourses } from "@/features/training/courses";
 import { languageEndonym, localeEndonym } from "@/i18n/language-labels";
 import { type DiverTranslator, diverTranslator } from "@/i18n/messages";
 import { requestLanguageFallback, requestLocale } from "@/i18n/request";
-import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
 import { DIVER_LOCALES } from "@/i18n/settings";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { DEMO_ROLE_KEYS, DEMO_ROLE_META } from "@/lib/demo/demo-roles";
 import { whatsAppChatHref } from "@/lib/messages/contact-links";
 import { deskTimeOn } from "@/lib/messages/desk-hours";
@@ -179,6 +179,7 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
   const shop = await shopBySlugCached(shopSlug);
   const locale = await requestLocale(shop?.defaultLocale);
   const t = diverTranslator(locale);
+  const staffT = staffTranslator(locale);
   const showBanner = !isEmbed && (shop?.isDemo ?? false);
   // "You asked for a language we don't have" — the acknowledgement that used to
   // be missing entirely (review finding I18N-L1). Null whenever the visitor's
@@ -245,13 +246,14 @@ export async function PublicShopChrome({ params }: { params: Promise<{ shopSlug:
         </p>
       ) : null}
       {showStaffBar && shop ? (
-        <StaffIntlProvider
-          locale={locale}
-          timeZone={shop.timezone}
-          namespaces={["shared.publicPreview", "trips.publicPreview"]}
+        <LazyPublicStaffPreviewBar
+          shopSlug={shop.slug}
+          board={staffT("shared.publicPreview.openTheBoard")}
+          manage={staffT("trips.publicPreview.manage")}
         >
-          <LazyPublicStaffPreviewBar shopSlug={shop.slug} />
-        </StaffIntlProvider>
+          <span className="sm:hidden">{staffT("shared.publicPreview.divesSee")}</span>
+          <span className="max-sm:hidden">{staffT("shared.publicPreview.youWorkHere")}</span>
+        </LazyPublicStaffPreviewBar>
       ) : null}
       {!isEmbed && shop ? (
         <PublicShopHeader
