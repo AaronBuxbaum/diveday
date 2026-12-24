@@ -19,7 +19,7 @@ import {
   recordOrderPaymentIntent,
   recordPaymentOnOpenOrder,
 } from "@/db/money/orders";
-import { fakeInvoicing } from "@/db/money/orders.test-support";
+import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import {
   REFUND_FAILURE_ATTRIBUTION,
   SETTLEMENT_AFTER_FINAL_STATE,
@@ -59,9 +59,11 @@ import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/st
 export const FARE_CENTS = 10_000;
 export const DEPOSIT_CENTS = 3_000;
 export const REST_CENTS = FARE_CENTS - DEPOSIT_CENTS;
+export const GEAR_CENTS = 2_500;
 
 const ACCOUNT = "acct_seat_money";
 const INVOICE = "in_seat_money";
+const GEAR_INTENT = "pi_seat_money_gear";
 const DEPARTS = new Date("2031-08-02T12:00:00Z");
 const INSIDE_WINDOW = new Date("2031-07-01T12:00:00Z");
 const PACKAGE_DIVES = 10;
@@ -280,6 +282,36 @@ export async function openMoneyWorld(
     handBack: (on: AppDb, seat: SeatName, cents: number) =>
       markByHand(on, seat, { status: "refunded", refundAmount: minorToMajorText(cents, "usd") }),
     chargeRefunded,
+    payForGear: async (on: AppDb) => {
+      const made = await createOrder(
+        on,
+        {
+          shopId,
+          personId: payer.personId,
+          createdByPersonId: owner,
+          bookingId: seatIds.ana,
+          lineItems: [
+            { kind: "rental", description: "Gear", quantity: 1, unitAmountCents: GEAR_CENTS },
+          ],
+        },
+        fakeInvoicing(),
+      );
+      if (!made.ok) throw new Error(made.reason);
+      const stripeInvoiceId = invoiceIdOf(made.order);
+      advanceClock();
+      await applyInvoicePaid(on, { stripeInvoiceId, amountPaidCents: GEAR_CENTS });
+      await recordOrderPaymentIntent(on, { stripeInvoiceId, paymentIntentId: GEAR_INTENT });
+    },
+    refundGear: async (on: AppDb) => {
+      advanceClock();
+      await recordStripeChargeRefund(on, {
+        stripeAccountId: ACCOUNT,
+        paymentIntentId: GEAR_INTENT,
+        chargeId: "ch_seat_money_gear",
+        amountRefundedCents: GEAR_CENTS,
+        occurredAt: nowDate(),
+      });
+    },
     refundFailed: async (on: AppDb, name: ChargeName, refund: { id: string; cents: number }) => {
       advanceClock();
       await recordStripeRefundFailure(on, {

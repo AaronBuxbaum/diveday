@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { allocateSettledTotal, type SettlementShare } from "@/lib/money/payments/settlement";
 import { taxAddedCents } from "@/lib/money/tax";
+import { mustExist } from "@/lib/platform/must-exist";
 
 /**
  * The most this checkout can have captured, for the branch where Stripe
@@ -127,10 +128,10 @@ async function seatShareOfCheckout(
       ),
     );
   const seat = seats.find((row) => row.bookingId === bookingId);
-  const capturedCents = seat ? capturedTotalCents(seat.checkout) : 0;
-  const shareCents =
-    seat && allocateSettledTotal(seatAsks(seat.checkout, seats), capturedCents).get(bookingId);
-  if (!seat || shareCents === undefined) return null;
+  if (!seat) return null;
+  const capturedCents = capturedTotalCents(seat.checkout);
+  const shares = allocateSettledTotal(seatAsks(seat.checkout, seats), capturedCents);
+  const shareCents = mustExist(shares.get(bookingId), "the seat's share of its checkout");
   return {
     notReturnedToSeatCents: Math.max(0, shareCents - seat.refundedToSeatCents),
     leftOnCheckoutCents: Math.max(0, capturedCents - seat.checkout.refundedCents),

@@ -3,25 +3,19 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { countDivesSpentOnBooking } from "@/db/money/dive-packages";
-import { applyInvoicePaid, createOrder, recordOrderPaymentIntent } from "@/db/money/orders";
-import { fakeInvoicing, invoiceIdOf } from "@/db/money/orders.test-support";
 import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments";
-import { queueBookingRefundOnShopCancellation, recordStripeChargeRefund } from "@/db/money/refunds";
+import { queueBookingRefundOnShopCancellation } from "@/db/money/refunds";
 import { bookings, divePackageEntitlements } from "@/db/schema";
-import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { DEPOSIT_CENTS, openMoneyWorld } from "@/test/seat-money-world";
 import { setBookingPayment } from "@/test/seat-payment";
-import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { setTripStatus } from "./trips";
 import { reinstateTrip } from "./trips-minimum";
 
 const ctx = fileScopedShopContext();
 const DIVES_ON_THE_DAY = 2;
-const GEAR = 2_500;
 
-let gearAccount: string | null = null;
 let world: Awaited<ReturnType<typeof openMoneyWorld>>;
 
 const divesSpent = () => countDivesSpentOnBooking(ctx.db, world.shopId, world.seatIds.ana);
@@ -37,39 +31,6 @@ async function callOffByCrew() {
   return queueBookingRefundOnShopCancellation(ctx.db, {
     shopId: world.shopId,
     bookingId: world.seatIds.ana,
-  });
-}
-
-async function payGear() {
-  const [seat] = await ctx.db.select().from(bookings).where(eq(bookings.id, world.seatIds.ana));
-  if (!seat) throw new Error("seat missing");
-  const made = await createOrder(
-    ctx.db,
-    {
-      shopId: world.shopId,
-      personId: seat.personId,
-      createdByPersonId: await seededStaffPersonId(ctx.db, world.shopId, SEEDED_OWNER_EMAIL),
-      bookingId: seat.id,
-      lineItems: [{ kind: "rental", description: "Gear", quantity: 1, unitAmountCents: GEAR }],
-    },
-    fakeInvoicing(),
-  );
-  if (!made.ok) throw new Error(made.reason);
-  const stripeInvoiceId = invoiceIdOf(made.order);
-  advanceClock();
-  await applyInvoicePaid(ctx.db, { stripeInvoiceId, amountPaidCents: GEAR });
-  await recordOrderPaymentIntent(ctx.db, { stripeInvoiceId, paymentIntentId: "pi_gear" });
-  gearAccount = made.order.stripeAccountId;
-}
-
-async function refundGear() {
-  advanceClock();
-  await recordStripeChargeRefund(ctx.db, {
-    stripeAccountId: gearAccount ?? "",
-    paymentIntentId: "pi_gear",
-    chargeId: "ch_gear",
-    amountRefundedCents: GEAR,
-    occurredAt: nowDate(),
   });
 }
 
@@ -144,7 +105,7 @@ describe("a package seat on a departure called off and reinstated", () => {
 describe("a refunded seat on a departure called off and reinstated", () => {
   async function gearBesidePackage() {
     world = await openMoneyWorld(ctx, { seats: ["ana"], package: "bought after booking" });
-    await payGear();
+    await world.payForGear(ctx.db);
     await world.cancel(ctx.db, "ana", () => "refused");
     await world.restore(ctx.db, "ana");
     expect(await divesSpent()).toBe(DIVES_ON_THE_DAY);
@@ -154,9 +115,9 @@ describe("a refunded seat on a departure called off and reinstated", () => {
     "spends the dives again when the gear money went back %s the call-off",
     async (when) => {
       await gearBesidePackage();
-      if (when === "before") await refundGear();
+      if (when === "before") await world.refundGear(ctx.db);
       await callOffByCrew();
-      if (when === "after") await refundGear();
+      if (when === "after") await world.refundGear(ctx.db);
       expect(await divesSpent()).toBe(0);
       expect(await anasPayment()).toMatchObject({ status: "refunded" });
       await reinstate();
