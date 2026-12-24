@@ -8,6 +8,7 @@ import {
   like,
   lt,
   lte,
+  ne,
   notInArray,
   or,
   type SQL,
@@ -39,6 +40,17 @@ export function notAHeldSettlement(): SQL {
   return anyOf(
     isNull(paymentOperationIntents.errorMessage),
     notInArray(paymentOperationIntents.errorMessage, HELD_SETTLEMENTS),
+  );
+}
+
+export function stopsHandMarks(): SQL {
+  return allOf(
+    eq(paymentOperationIntents.kind, "refund"),
+    eq(paymentOperationIntents.status, "started"),
+    anyOf(
+      isNull(paymentOperationIntents.errorMessage),
+      ne(paymentOperationIntents.errorMessage, REFUND_FAILURE_ATTRIBUTION),
+    ),
   );
 }
 

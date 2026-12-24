@@ -92,7 +92,8 @@ the `order.refunded` the shop's books needed. A dispute was invisible until the 
 - DiveDay's own refund write still adds its amount rather than setting Stripe's cumulative
   figure: setting it would swallow a dashboard refund made in the same minutes, which then never
   reaches the books. A confirmed-but-unrecorded own refund is held off by the deferral instead.
-- If a whole refund of a party checkout later fails at the bank, its seats stay blocked until staff
-  settle the returned money: Stripe names no seat for it.
+- If a whole refund of a party checkout later fails at the bank, its seats stay blocked until the
+  desk takes money for them: Stripe names no seat for the returned amount. That open row does not stop
+  a hand mark, and a hand mark does not close it, because the whole amount is still at Stripe.
 - A tip's refund or dispute is not recorded anywhere.
 - Leaving costs one migration: drop the PaymentIntent columns, `refunded_cents` and the table.

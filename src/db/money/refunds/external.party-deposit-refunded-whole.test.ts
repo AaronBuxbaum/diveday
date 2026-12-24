@@ -1,3 +1,4 @@
+import "@/test/harness";
 import { expect, it } from "vitest";
 import { getBookingReadiness, upsertTripRequirements } from "@/db/boarding/readiness";
 import { fileScopedShopContext } from "@/test/db";

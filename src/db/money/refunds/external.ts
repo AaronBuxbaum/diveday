@@ -13,7 +13,6 @@ import {
   awaitingStripeReconciliation,
   cancelledSeatHoldsWithMoney,
   drawDownCancelledSeatHold,
-  finishRefundedSettlementHolds,
   notAHeldSettlement,
 } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
@@ -399,8 +398,6 @@ async function applyStripeChargeRefund(
       { id: current.id, shopId: current.shopId, refundedCents: current.refundedCents + delta },
       delta,
     );
-    if (current.refundedCents + delta >= captured)
-      await finishRefundedSettlementHolds(tx, current.shopId, { checkoutId: current.id }, captured);
 
     // The seats this session still holds money for, read under the seats' and the checkout's locks.
     const holding = await seatsHoldingMoneyFrom(tx, current, coveredIds);

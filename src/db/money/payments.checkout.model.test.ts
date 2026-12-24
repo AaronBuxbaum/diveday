@@ -1,3 +1,4 @@
+import "@/test/harness";
 import { and, asc, eq, sum } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";

@@ -39,6 +39,7 @@ import {
   SETTLEMENT_AFTER_FINAL_STATE,
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
+  stopsHandMarks,
 } from "./payment-operations";
 import { sourcesThatPaidSeat } from "./seat-checkouts";
 import { paidOnlyExtras, seatFareCovered } from "./seat-fare";
@@ -256,8 +257,7 @@ export async function setSeatSource(
         .where(
           and(
             eq(paymentOperationIntents.shopId, input.shopId),
-            eq(paymentOperationIntents.kind, "refund"),
-            eq(paymentOperationIntents.status, "started"),
+            stopsHandMarks(),
             or(
               eq(paymentOperationIntents.bookingId, input.bookingId),
               eq(checkoutBookingsOfEitherPurpose.bookingId, input.bookingId),

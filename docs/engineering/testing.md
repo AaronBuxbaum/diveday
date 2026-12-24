@@ -243,7 +243,7 @@ writers in `src/test/seat-money-world.ts`: a deposit checkout, a balance checkou
 online or at the desk, cash, a dive package, refunds that land or fail, cancel, put back and return
 by hand. `payments.two-checkouts.model.test.ts` (`src/db/money/`) walks one seat four moves deep (440
 states, 800 steps) and beside a dive package (10 states and 31 steps; 153 and 309);
-`payments.checkout.model.test.ts` walks two seats sharing a deposit (721 states, 1,350 steps). A
+`payments.checkout.model.test.ts` walks two seats sharing a deposit (730 states, 1,335 steps). A
 plain tally of captures, refunds and cash says what the shop holds, and every step compares it with
 the seats, plus payments waiting for the desk, plus failed refunds waiting for a seat, less refunds
 not yet matched to one. Where the app disagrees the step carries a fault name, the walk stops there

@@ -311,12 +311,15 @@ export async function markCheckoutPaidBySessionId(
     // `setBookingPaymentIfNotFinal` re-checks for a cancelled seat (ADR 20260821-the-diver-may-release-their-own-seat).
     for (const [bookingId, shareCents] of allocation) {
       await recordSeatTax(tx, checkout.id, bookingId, taxAllocation.get(bookingId) ?? 0); // mutation-ok: both allocations hold the same seats
+      const amountCents = shareLeftAfterRefund(linked, bookingId, shareCents);
+      const wholeShareWentBack = shareCents > 0 && amountCents === 0;
+      if (wholeShareWentBack) continue;
       await setBookingPaymentIfNotFinal(tx, {
         shopId: checkout.shopId,
         bookingId,
         // `deposit_paid` clears the readiness gate; the balance is collected later.
         status: checkout.isDeposit ? "deposit_paid" : "paid",
-        amountCents: shareLeftAfterRefund(linked, bookingId, shareCents),
+        amountCents,
         currency: checkout.currency,
         provider: "stripe",
         providerRef: checkout.stripeSessionId,
