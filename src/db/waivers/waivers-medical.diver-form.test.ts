@@ -6,13 +6,13 @@ import {
   bookings,
   mediaDeletionAttempts,
   peopleWithRemoved,
-  shops,
   tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -470,17 +470,13 @@ describe("the doctor's form a diver sends", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), ne(peopleWithRemoved.id, person.id)))
       .limit(1);
     if (!stranger) throw new Error("expected a second person at the demo shop");
-    const [foreign] = await db
-      .insert(waiverRecords)
-      .values({
-        ...withoutIdentity(record),
-        personId: stranger.id,
-        bookingId: null,
-        diverMedicalFormUrl: `${MEDIA}/medical-clearances/stranger.jpg`,
-        diverMedicalFormSentAt: later,
-      })
-      .returning({ id: waiverRecords.id });
-    if (!foreign) throw new Error("expected the stranger's release");
+    const foreign = await insertWaiverRecord(db, {
+      ...withoutIdentity(record),
+      personId: stranger.id,
+      bookingId: null,
+      diverMedicalFormUrl: `${MEDIA}/medical-clearances/stranger.jpg`,
+      diverMedicalFormSentAt: later,
+    });
     for (const diverFormRecordId of [foreign.id, record.id]) {
       const refused = await recordMedicalEvaluation(db, {
         outcome: "cleared",
@@ -518,11 +514,11 @@ async function setAside(db: Awaited<ReturnType<typeof waiverContext>>["db"], rec
 
 /** A second shop, so a read scoped to it must find nothing at the first. */
 async function otherShopId(db: Awaited<ReturnType<typeof waiverContext>>["db"]) {
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other Shop", slug: "other-shop-2797", timezone: "UTC" })
-    .returning({ id: shops.id });
-  if (!other) throw new Error("expected a second shop");
+  const other = await insertShop(db, {
+    name: "Other Shop",
+    slug: "other-shop-2797",
+    timezone: "UTC",
+  });
   return other.id;
 }
 

@@ -12,7 +12,8 @@ questions — read the schema module.
 ## Steps
 
 1. **Edit the domain's module under `src/db/schema/`** (a new table goes beside its domain; a
-   new domain gets a module and an `export *` line in `index.ts`). Keep TS unions aligned with their pg enums (e.g. `Role` in
+   new domain gets a module and an `export *` line in `index.ts`). A new table states its
+   retention and export fate in the module of the same name under `src/db/schema/facts/`, and any table states there what a merge, an erasure and an export do with each new column that references `people`; `tsc` fails until it does. Keep TS unions aligned with their pg enums (e.g. `Role` in
    `src/lib/accounts/authz.ts` ↔ `person_role`). Multi-tenancy rule: every domain table carries
    `shop_id`. A surprising modeling choice gets an ADR; a new domain concept goes in the
    glossary — same PR.

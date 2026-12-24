@@ -4,19 +4,13 @@ import { deleteCard } from "@/db/boarding/readiness";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  activityEvents,
-  bookings,
-  cards,
-  courses,
-  peopleWithRemoved,
-  tripAssignments,
-} from "@/db/schema";
+import { activityEvents, bookings, courses, peopleWithRemoved, tripAssignments } from "@/db/schema";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { markBookingNoShow, undoBookingNoShow } from "@/features/boarding/no-show";
 import { restoreCard } from "@/features/certifications/card-restore";
 import { MINUTE_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 import { cancelBooking, createBooking, restoreBooking } from "./bookings";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -77,26 +71,23 @@ async function session(db: AppDb, shopId: string, courseTitle: string) {
 /** A diver holding a verified Open Water card, seated by staff. */
 async function seatCardedStudent(db: AppDb, shopId: string, tripId: string) {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Undo Student ${seq}`, email: `undo-student-${seq}@example.com` })
-    .returning();
-  if (!person) throw new Error("student not inserted");
-  const [card] = await db
-    .insert(cards)
-    .values({
+  const person = await insertPerson(db, shopId, {
+    fullName: `Undo Student ${seq}`,
+    email: `undo-student-${seq}@example.com`,
+  });
+  const card = await insertCard(
+    db,
+    { shopId, personId: person.id },
+    {
       reviewedAt: nowDate(),
       reviewedByPersonId: person.id,
       kind: "level",
-      shopId,
-      personId: person.id,
       agency: "padi",
       level: "open_water",
       identifier: `UNDO-${seq}`,
       status: "verified",
-    })
-    .returning({ id: cards.id });
-  if (!card) throw new Error("card not inserted");
+    },
+  );
   const booked = await createBooking(db, { actor: "staff", shopId, tripId, personId: person.id });
   if (!booked.ok) throw new Error(`student refused at the sale: ${booked.reason}`);
   return { personId: person.id, cardId: card.id, bookingId: booked.bookingId };

@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { openOwnTrip, readDiverProfile } from "./diver-profile";
 
 /**
@@ -28,16 +28,8 @@ async function seat(db: AppDb, shopId: string, hoursFromNow: number, email: stri
     plannedDives: 2,
   });
   if (!trip) throw new Error("trip not created");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Nora Quinn", email })
-    .returning();
-  if (!person) throw new Error("person not created");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking not created");
+  const person = await insertPerson(db, shopId, { fullName: "Nora Quinn", email });
+  const booking = await insertBooking(db, { shopId, tripId: trip.id, personId: person.id });
   return { personId: person.id, bookingId: booking.id };
 }
 
@@ -86,14 +78,11 @@ describe("readDiverProfile", () => {
         plannedDives: 2,
       });
       if (!trip) throw new Error("trip not created");
-      await db.insert(bookings).values({
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: own.personId,
-        bookedAs: "diver",
-        identityUnconfirmedAt: now,
-        identityBookedAs: "Tom Quinn",
-      });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip.id, personId: own.personId },
+        { identityUnconfirmedAt: now, identityBookedAs: "Tom Quinn" },
+      );
     };
     await held(72);
     await held(-24 * 7);

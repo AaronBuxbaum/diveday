@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { shops, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
+import { tripScheduleDays } from "@/db/schema";
 import { listShopDayDepartures } from "@/db/trips/trips-queries";
 import { inHorizonReadiness } from "@/features/boarding/blockers";
 import { shopClock } from "@/features/day/shop-clock";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import {
   getShopDayDepartures,
   nextOfTodaysDepartures,
@@ -37,27 +38,18 @@ beforeEach(() => clockAt("2026-08-01T14:00:00.000Z"));
 afterEach(() => vi.unstubAllEnvs());
 
 async function shop(db: AppDb, slug: string) {
-  const [row] = await db
-    .insert(shops)
-    .values({ name: "Key Largo Divers", slug, timezone: ZONE })
-    .returning();
-  if (!row) throw new Error("shop insert failed");
+  const row = await insertShop(db, { name: "Key Largo Divers", slug, timezone: ZONE });
   return row;
 }
 
 /** One departure whose run spans both Saturdays, with a day row on each. */
 async function twoSaturdayCourse(db: AppDb, shopId: string, title = "Open Water, two Saturdays") {
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt: new Date(SAT_ONE.start),
-      endsAt: new Date(SAT_TWO.end),
-      capacity: 6,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shopId, {
+    title,
+    startsAt: new Date(SAT_ONE.start),
+    endsAt: new Date(SAT_TWO.end),
+    capacity: 6,
+  });
   await db.insert(tripScheduleDays).values([
     {
       tripId: trip.id,
@@ -143,16 +135,12 @@ describe("a departure that meets on two Saturdays", () => {
   it("keeps an ordinary departure with no day rows, and never lists one boat twice", async () => {
     const { db } = ctx;
     const s = await shop(db, "md-plain");
-    const [plain] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: s.id,
-        title: "Plain charter",
-        startsAt: new Date("2026-08-15T15:00:00.000Z"),
-        endsAt: new Date("2026-08-15T19:00:00.000Z"),
-        capacity: 6,
-      })
-      .returning();
+    const plain = await insertTrip(db, s.id, {
+      title: "Plain charter",
+      startsAt: new Date("2026-08-15T15:00:00.000Z"),
+      endsAt: new Date("2026-08-15T19:00:00.000Z"),
+      capacity: 6,
+    });
     const course = await twoSaturdayCourse(db, s.id);
     // A second session the same shop day reads as one boat, its first.
     await db.insert(tripScheduleDays).values({

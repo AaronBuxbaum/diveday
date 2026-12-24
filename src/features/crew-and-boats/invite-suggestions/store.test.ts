@@ -2,21 +2,27 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { tripAdmissionFor } from "@/db/bookings/bookings";
 import {
-  bookings,
-  cards,
-  courses,
-  diveSites,
-  interests,
   peopleWithRemoved,
-  personRoles,
   tripDives,
   tripRequirements,
   tripsWithDeleted,
-  waiverRecords,
+  type waiverRecords,
   waiverTemplates,
 } from "@/db/schema/index";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertAll,
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertDiveSite,
+  insertEach,
+  insertInterest,
+  insertPerson,
+  insertTrip,
+  insertWaiverRecord,
+} from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { INVITE_SUGGESTIONS_SHOWN } from "./rules";
 import {
@@ -36,7 +42,7 @@ describe("recent invite dates for the manual picker", () => {
     const notRequested = await diver("Not Requested");
     if (!person || !notRequested || !target || !march || !july) throw new Error("setup failed");
     const latest = new Date(now.getTime() - 2 * DAY_MS);
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         tripId: target.id,
@@ -88,23 +94,20 @@ describe("recent invite dates for the manual picker", () => {
 async function fixture() {
   const { db, shop } = ctx;
   const now = nowDate();
-  const [site] = await db
-    .insert(diveSites)
-    .values({ shopId: shop.id, name: "Invite Test Wall", slug: "invite-test-wall" })
-    .returning();
+  const site = await insertDiveSite(db, {
+    shopId: shop.id,
+    name: "Invite Test Wall",
+    slug: "invite-test-wall",
+  });
   const trip = async (title: string, startsAt: Date, isRehearsal = false) => {
-    const [row] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title,
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 12,
-        isRehearsal,
-        isPrivate: isRehearsal,
-      })
-      .returning();
+    const row = await insertTrip(db, shop.id, {
+      title,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 12,
+      isRehearsal,
+      isPrivate: isRehearsal,
+    });
     await db.insert(tripDives).values({ tripId: row.id, diveNumber: 1, diveSiteId: site.id });
     return row;
   };
@@ -117,16 +120,11 @@ async function fixture() {
     fullName: string,
     extra: Partial<typeof peopleWithRemoved.$inferInsert> = {},
   ) => {
-    const [row] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName,
-        email: `${fullName.toLowerCase().replaceAll(" ", ".")}@invite-test.example`,
-        ...extra,
-      })
-      .returning();
-    await db.insert(personRoles).values({ personId: row.id, role: "diver" });
+    const row = await insertPerson(db, shop.id, {
+      fullName,
+      email: `${fullName.toLowerCase().replaceAll(" ", ".")}@invite-test.example`,
+      ...extra,
+    });
     return row;
   };
   const seat = (
@@ -135,7 +133,7 @@ async function fixture() {
     status: "booked" | "cancelled" | "no_show" = "booked",
     participantType: "diver" | "snorkeler" | "rider" = "diver",
   ) =>
-    db.insert(bookings).values({
+    insertBooking(db, {
       bookedAs: participantType,
       participantType,
       shopId: shop.id,
@@ -144,7 +142,7 @@ async function fixture() {
       status,
     });
   const card = (personId: string, level: "open_water" | "advanced_open_water") =>
-    db.insert(cards).values({
+    insertCard(db, {
       reviewedAt: nowDate(),
       reviewedByPersonId: personId,
       kind: "level",
@@ -168,7 +166,7 @@ async function fixture() {
       .orderBy(waiverTemplates.version, waiverTemplates.id)
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       personId,
       templateId: template.id,
@@ -228,7 +226,7 @@ describe("listInviteSuggestions", () => {
     for (const p of [aboard, invitedHere, invitedRecently, invitedLongAgo])
       await seat(march.id, p.id);
     await seat(target.id, aboard.id);
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         tripId: target.id,
@@ -364,28 +362,21 @@ describe("listInviteSuggestions", () => {
     await seat(march.id, rider.id, "booked", "rider");
     await seat(march.id, snorkeler.id, "booked", "snorkeler");
     await seat(march.id, real.id);
-    const [dsd] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Discover Scuba",
-        slug: `invite-dsd-${now.getTime()}`,
-        agency: "PADI",
-        isIntroCourse: true,
-      })
-      .returning();
+    const dsd = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Discover Scuba",
+      slug: `invite-dsd-${now.getTime()}`,
+      agency: "PADI",
+      isIntroCourse: true,
+    });
     const startsAt = new Date(now.getTime() - 40 * DAY_MS);
-    const [dsdSession] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "DSD at the wall",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 4,
-        courseId: dsd.id,
-      })
-      .returning();
+    const dsdSession = await insertTrip(db, shop.id, {
+      title: "DSD at the wall",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 4,
+      courseId: dsd.id,
+    });
     await db
       .insert(tripDives)
       .values({ tripId: dsdSession.id, diveNumber: 1, diveSiteId: site.id });
@@ -404,17 +395,19 @@ describe("listInviteSuggestions", () => {
     for (const p of [underLevel, advanced, noDeep, deep]) await seat(march.id, p.id);
     await card(underLevel.id, "open_water");
     for (const p of [advanced, noDeep, deep]) await card(p.id, "advanced_open_water");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: deep.id,
-      kind: "specialty",
-      shopId: shop.id,
-      personId: deep.id,
-      agency: "padi",
-      specialty: "deep",
-      status: "verified",
-      identifier: "DEEP-1",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: deep.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: deep.id,
+        kind: "specialty",
+        agency: "padi",
+        specialty: "deep",
+        status: "verified",
+        identifier: "DEEP-1",
+      },
+    );
     await db.insert(tripRequirements).values({
       shopId: shop.id,
       tripId: target.id,
@@ -429,28 +422,21 @@ describe("listInviteSuggestions", () => {
   it("suggests nobody on a course session", async () => {
     const { db, shop, now, site, march, diver, seat } = await fixture();
     await seat(march.id, (await diver("Certified Regular")).id);
-    const [ow] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Open Water",
-        slug: `invite-ow-${now.getTime()}`,
-        agency: "PADI",
-        certifiesLevel: "open_water",
-      })
-      .returning();
+    const ow = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: `invite-ow-${now.getTime()}`,
+      agency: "PADI",
+      certifiesLevel: "open_water",
+    });
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
-    const [session] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "OW at the wall",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 6,
-        courseId: ow.id,
-      })
-      .returning();
+    const session = await insertTrip(db, shop.id, {
+      title: "OW at the wall",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 6,
+      courseId: ow.id,
+    });
     await db.insert(tripDives).values({ tripId: session.id, diveNumber: 1, diveSiteId: site.id });
     expect(
       await listInviteSuggestions(db, { shopId: shop.id, tripId: session.id, now }),
@@ -468,76 +454,76 @@ describe("admittedToTrip", () => {
     const stranger = await diver("Gate No Cards");
     await card(underLevel.id, "open_water");
     await card(advanced.id, "advanced_open_water");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: deletedCard.id,
-      deletionKind: "system" as const,
-      kind: "level",
-      shopId: shop.id,
-      personId: deletedCard.id,
-      agency: "padi",
-      level: "advanced_open_water",
-      status: "verified",
-      identifier: "C-DELETED",
-      deletedAt: now,
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: deletedCard.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: deletedCard.id,
+        deletionKind: "system" as const,
+        kind: "level",
+        agency: "padi",
+        level: "advanced_open_water",
+        status: "verified",
+        identifier: "C-DELETED",
+        deletedAt: now,
+      },
+    );
     // An Advanced course that finishes before the target sails: admission
     // sells the seat on it (readiness still waits for the card).
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Gate Advanced Course",
-        slug: `gate-advanced-${now.getTime()}`,
-        certifiesLevel: "advanced_open_water",
-      })
-      .returning();
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Gate Advanced Course",
+      slug: `gate-advanced-${now.getTime()}`,
+      certifiesLevel: "advanced_open_water",
+    });
     const session = await trip("Gate Advanced session", new Date(now.getTime() + 3 * DAY_MS));
     await db
       .update(tripsWithDeleted)
       .set({ courseId: course.id })
       .where(eq(tripsWithDeleted.id, session.id));
-    await db.insert(bookings).values({
-      bookedAs: "diver",
-      participantType: "diver",
-      shopId: shop.id,
-      tripId: session.id,
-      personId: trainee.id,
-      status: "booked",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: session.id, personId: trainee.id },
+      { status: "booked" },
+    );
     await db.insert(tripRequirements).values({
       shopId: shop.id,
       tripId: target.id,
       minimumCertificationLevel: "advanced_open_water",
       requiredSpecialties: ["deep"],
     });
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: advanced.id,
-      kind: "specialty",
-      shopId: shop.id,
-      personId: advanced.id,
-      agency: "padi",
-      specialty: "deep",
-      status: "verified",
-      identifier: "DEEP-GATE",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: advanced.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: advanced.id,
+        kind: "specialty",
+        agency: "padi",
+        specialty: "deep",
+        status: "verified",
+        identifier: "DEEP-GATE",
+      },
+    );
 
     // Admitted by the booking gate, but parked on a physician's referral (X3):
     // the one place the batch is stricter than the one-diver gate.
     const referred = await diver("Gate Advanced Referred");
     await card(referred.id, "advanced_open_water");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: referred.id,
-      kind: "specialty",
-      shopId: shop.id,
-      personId: referred.id,
-      agency: "padi",
-      specialty: "deep",
-      status: "verified",
-      identifier: "DEEP-REFERRED",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: referred.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: referred.id,
+        kind: "specialty",
+        agency: "padi",
+        specialty: "deep",
+        status: "verified",
+        identifier: "DEEP-REFERRED",
+      },
+    );
     await referral(referred.id);
 
     const candidates = [underLevel, advanced, deletedCard, trainee, stranger, referred].map(
@@ -598,7 +584,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const verified = await diver("Nitrox Verified");
     const pending = await diver("Nitrox Pending");
     const none = await diver("Nitrox None");
-    await db.insert(cards).values(
+    await insertEach(
       wholeCards([
         {
           kind: "nitrox",
@@ -617,6 +603,7 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
           identifier: "EAN-P",
         },
       ]),
+      (row) => insertCard(db, row),
     );
     await db.insert(tripRequirements).values({
       shopId: shop.id,
@@ -631,26 +618,19 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
 
   it("agrees on a requirement that comes from the site alone", async () => {
     const { db, shop, now, diver, card } = await fixture();
-    const [deepSite] = await db
-      .insert(diveSites)
-      .values({
-        shopId: shop.id,
-        name: "Parity Deep Wall",
-        slug: `parity-deep-wall-${now.getTime()}`,
-        minimumCertificationLevel: "advanced_open_water",
-      })
-      .returning();
+    const deepSite = await insertDiveSite(db, {
+      shopId: shop.id,
+      name: "Parity Deep Wall",
+      slug: `parity-deep-wall-${now.getTime()}`,
+      minimumCertificationLevel: "advanced_open_water",
+    });
     const startsAt = new Date(now.getTime() + 9 * DAY_MS);
-    const [siteTrip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Parity deep wall",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 12,
-      })
-      .returning();
+    const siteTrip = await insertTrip(db, shop.id, {
+      title: "Parity deep wall",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 12,
+    });
     await db
       .insert(tripDives)
       .values({ tripId: siteTrip.id, diveNumber: 1, diveSiteId: deepSite.id });
@@ -659,15 +639,17 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const pendingAow = await diver("Site Pending AOW");
     await card(aow.id, "advanced_open_water");
     await card(ow.id, "open_water");
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: pendingAow.id,
-      agency: "padi",
-      level: "advanced_open_water",
-      status: "pending",
-      identifier: "C-PENDING-SITE",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: pendingAow.id },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "advanced_open_water",
+        status: "pending",
+        identifier: "C-PENDING-SITE",
+      },
+    );
     const admitted = await parity(db, shop.id, siteTrip.id, [aow, ow, pendingAow]);
     expect(admitted).toContain(aow.id);
     expect(admitted).not.toContain(ow.id);
@@ -678,50 +660,41 @@ describe("admittedToTrip, the branches the booking gate takes", () => {
     const pending = await diver("Level Pending");
     const lateTrainee = await diver("Course After Departure");
     const pastTrainee = await diver("Course Ended No Card");
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: pending.id,
-      agency: "padi",
-      level: "advanced_open_water",
-      status: "pending",
-      identifier: "C-PENDING-LEVEL",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: pending.id },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "advanced_open_water",
+        status: "pending",
+        identifier: "C-PENDING-LEVEL",
+      },
+    );
     await card(lateTrainee.id, "open_water");
     await card(pastTrainee.id, "open_water");
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Parity Advanced Course",
-        slug: `parity-advanced-${now.getTime()}`,
-        certifiesLevel: "advanced_open_water",
-      })
-      .returning();
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Parity Advanced Course",
+      slug: `parity-advanced-${now.getTime()}`,
+      certifiesLevel: "advanced_open_water",
+    });
     const after = await trip("Advanced after the wall", new Date(now.getTime() + 11 * DAY_MS));
     const ended = await trip("Advanced last week", new Date(now.getTime() - 5 * DAY_MS));
     await db
       .update(tripsWithDeleted)
       .set({ courseId: course.id })
       .where(inArray(tripsWithDeleted.id, [after.id, ended.id]));
-    await db.insert(bookings).values([
-      {
-        bookedAs: "diver",
-        participantType: "diver",
-        shopId: shop.id,
-        tripId: after.id,
-        personId: lateTrainee.id,
-        status: "booked",
-      },
-      {
-        bookedAs: "diver",
-        participantType: "diver",
-        shopId: shop.id,
-        tripId: ended.id,
-        personId: pastTrainee.id,
-        status: "booked",
-      },
-    ]);
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: after.id, personId: lateTrainee.id },
+      { status: "booked" },
+    );
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: ended.id, personId: pastTrainee.id },
+      { status: "booked" },
+    );
     await db.insert(tripRequirements).values({
       shopId: shop.id,
       tripId: target.id,

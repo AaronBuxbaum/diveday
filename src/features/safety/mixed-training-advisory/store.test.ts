@@ -13,6 +13,7 @@ import { createTrip, editTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import { mixedTrainingAdvisories } from "./store";
 
 const ctx = fileScopedShopContext();
@@ -45,10 +46,8 @@ async function fixture() {
   const a = await make(intro.id, "Intro advisory fixture");
   const b = await make(entry.id, "Entry advisory fixture");
   if (!a || !b) throw new Error("sessions not created");
-  await db.insert(tripAssignments).values([
-    { shopId: shop.id, tripId: a.id, personId: instructor.person.id },
-    { shopId: shop.id, tripId: b.id, personId: instructor.person.id },
-  ]);
+  await insertTripAssignment(db, { shopId: shop.id, tripId: a.id, personId: instructor.person.id });
+  await insertTripAssignment(db, { shopId: shop.id, tripId: b.id, personId: instructor.person.id });
   const booking = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,

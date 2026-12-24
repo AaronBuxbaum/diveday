@@ -3,6 +3,7 @@ import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, diveSites, gearItems, peopleWithRemoved } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertCourse, insertDiveSite, insertEach, insertPerson } from "@/test/rows";
 
 /**
  * **`people.full_name` carries its own ICU collation**, so a name-ordered list
@@ -44,10 +45,10 @@ const ICU_ORDER = ["Ana", "Ángel", "Bea", "Ñuria", "Zoe"];
 
 describe("people.full_name ordering (PGlite, the engine the suite runs on)", () => {
   it("returns ICU order from a query that names no collation", async () => {
-    const inserted = await ctx.db
-      .insert(peopleWithRemoved)
-      .values(NAMES.map((fullName) => ({ shopId: ctx.shop.id, fullName })))
-      .returning({ id: peopleWithRemoved.id });
+    const inserted = await insertEach(
+      NAMES.map((fullName) => ({ shopId: ctx.shop.id, fullName })),
+      (row) => insertPerson(ctx.db, row.shopId, row),
+    );
 
     const rows = await ctx.db
       .select({ fullName: peopleWithRemoved.fullName })
@@ -78,12 +79,11 @@ describe("dive_sites.name, gear_items.label and courses.title ordering (PGlite)"
       .toLowerCase()}-${at}`;
 
   it("orders dive sites by ICU order from a query that names no collation", async () => {
-    const inserted = await ctx.db
-      .insert(diveSites)
-      .values(
-        NAMES.map((name, at) => ({ shopId: ctx.shop.id, name, slug: slug(`site-${name}`, at) })),
-      )
-      .returning({ id: diveSites.id });
+    const inserted = await insertAll(
+      ctx.db,
+      insertDiveSite,
+      NAMES.map((name, at) => ({ shopId: ctx.shop.id, name, slug: slug(`site-${name}`, at) })),
+    );
     const rows = await ctx.db
       .select({ name: diveSites.name })
       .from(diveSites)
@@ -116,16 +116,15 @@ describe("dive_sites.name, gear_items.label and courses.title ordering (PGlite)"
   });
 
   it("orders courses by ICU order from a query that names no collation", async () => {
-    const inserted = await ctx.db
-      .insert(courses)
-      .values(
-        NAMES.map((title, at) => ({
-          shopId: ctx.shop.id,
-          title,
-          slug: slug(`course-${title}`, at),
-        })),
-      )
-      .returning({ id: courses.id });
+    const inserted = await insertAll(
+      ctx.db,
+      insertCourse,
+      NAMES.map((title, at) => ({
+        shopId: ctx.shop.id,
+        title,
+        slug: slug(`course-${title}`, at),
+      })),
+    );
     const rows = await ctx.db
       .select({ title: courses.title })
       .from(courses)
@@ -187,11 +186,7 @@ describe("people.full_name matching, not ordering", () => {
   });
 
   it("folds case but never accents, so a search says what it means", async () => {
-    const [inserted] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: ctx.shop.id, fullName: "ÁNGEL RUIZ" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!inserted) throw new Error("person insert returned no row");
+    const inserted = await insertPerson(ctx.db, ctx.shop.id, { fullName: "ÁNGEL RUIZ" });
 
     const matches = async (query: string) =>
       (

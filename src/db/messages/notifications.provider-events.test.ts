@@ -1,16 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import {
-  bookings,
-  notificationDeliveries,
-  peopleWithRemoved,
-  shops,
-  waiverRecords,
-  waiverTemplates,
-} from "@/db/schema";
+import { bookings, notificationDeliveries, waiverRecords, waiverTemplates } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 import { applyProviderEmailEvent, listNotificationDeliveryIssues } from "./notification-deliveries";
 import { recordNotificationDelivery } from "./notifications";
 
@@ -57,20 +51,16 @@ describe("provider-reported delivery events", () => {
       .where(eq(waiverTemplates.shopId, shop.id))
       .limit(1);
     if (!template) throw new Error("waiver template missing");
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        bookingId: null,
-        personId: bookingRow.personId,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        deliveryProviderMessageId: providerMessageId,
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("waiver record insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      bookingId: null,
+      personId: bookingRow.personId,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      deliveryProviderMessageId: providerMessageId,
+    });
     return { db, shop, booking, providerMessageId, recordId: record.id };
   }
 
@@ -287,16 +277,12 @@ describe("provider-reported delivery events", () => {
   it("scopes independent-waiver provider events to the given shop", async () => {
     const providerMessageId = "shared-provider-message-id";
     const { db, shop } = await independentWaiverDelivery(providerMessageId);
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-provider-scope", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
-    const [otherPerson] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Other Diver" })
-      .returning();
-    if (!otherPerson) throw new Error("second shop person insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-provider-scope",
+      timezone: "UTC",
+    });
+    const otherPerson = await insertPerson(db, otherShop.id, { fullName: "Other Diver" });
     const [otherTemplate] = await db
       .insert(waiverTemplates)
       .values({
@@ -307,20 +293,16 @@ describe("provider-reported delivery events", () => {
       })
       .returning();
     if (!otherTemplate) throw new Error("second shop template insert failed");
-    const [otherRecord] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: otherShop.id,
-        bookingId: null,
-        personId: otherPerson.id,
-        templateId: otherTemplate.id,
-        templateTitle: otherTemplate.title,
-        templateVersion: otherTemplate.version,
-        templateBody: otherTemplate.body,
-        deliveryProviderMessageId: providerMessageId,
-      })
-      .returning({ id: waiverRecords.id });
-    if (!otherRecord) throw new Error("second shop waiver insert failed");
+    const otherRecord = await insertWaiverRecord(db, {
+      shopId: otherShop.id,
+      bookingId: null,
+      personId: otherPerson.id,
+      templateId: otherTemplate.id,
+      templateTitle: otherTemplate.title,
+      templateVersion: otherTemplate.version,
+      templateBody: otherTemplate.body,
+      deliveryProviderMessageId: providerMessageId,
+    });
 
     await expect(
       applyProviderEmailEvent(db, {

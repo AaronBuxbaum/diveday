@@ -7,6 +7,7 @@ import { people } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { handleInboundReplyKeyword } from "@/features/messages/reply-keywords/store";
 import { defineTestRoute, requireDemoTenant } from "@/features/platform/e2e-test-routes";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -56,7 +57,7 @@ export const POST = defineTestRoute(async (request) => {
       and(
         eq(people.shopId, shop.id),
         parsed.data.channel === "email"
-          ? eq(people.email, parsed.data.from.toLowerCase())
+          ? eq(people.email, toEmail(parsed.data.from))
           : eq(people.phone, parsed.data.from),
       ),
     )

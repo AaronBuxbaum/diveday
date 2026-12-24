@@ -18,6 +18,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertInterest } from "@/test/rows";
 import { addDepartureAction } from "./actions";
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -56,7 +57,7 @@ async function fullDepartureWithOneWaiting() {
     email: "wendy-waiting-carry@example.com",
   });
   if (!diver) throw new Error("diver failed");
-  await db.insert(interests).values({
+  await insertInterest(db, {
     shopId: shop.id,
     tripId: source.id,
     scope: "departure",

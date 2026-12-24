@@ -13,14 +13,19 @@ import {
   personRoles,
   recapPulses,
   rollCallEventsBothSubjects,
-  shops,
   tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema/index";
 import { enqueueOrderIntegrationEvent } from "@/db/shop-setup/integration-events";
 import { recordShopIntegration } from "@/features/shop-setup/integrations/store";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertAll,
+  insertInterest,
+  insertPerson,
+  insertShop,
+  insertUserAccount,
+} from "@/test/rows";
 import { demoteOwnerToManager } from "@/test/staff-session";
 import { anonymizeDiver } from "./anonymize";
 
@@ -321,25 +326,14 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
    */
   it("destroys the tokens a provider sign-in would have left behind", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Rafaela Costa",
-        email: "rafaela@example.com",
-      })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    const [account] = await db
-      .insert(userAccounts)
-      .values({
-        personId: diver.id,
-        email: "rafaela@example.com",
-        hashedPassword: "argon2-of-something",
-        status: "active",
-      })
-      .returning({ id: userAccounts.id });
-    if (!account) throw new Error("fixture insert failed");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Rafaela Costa",
+      email: "rafaela@example.com",
+    });
+    const account = await insertUserAccount(db, diver.id, {
+      email: "rafaela@example.com",
+      hashedPassword: "argon2-of-something",
+    });
     await db.insert(authProviderAccounts).values({
       userAccountId: account.id,
       providerId: "google",
@@ -389,12 +383,10 @@ describe("anonymizeDiver — a provider login (issue #1594)", () => {
 describe("anonymizeDiver — a wait-listed diver who was also invited (issue #1616)", () => {
   it("erases through, rather than rolling the whole transaction back", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Lucia Ferreira", email: "lucia@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Lucia Ferreira",
+      email: "lucia@example.com",
+    });
 
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
@@ -404,7 +396,7 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
 
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         scope: "departure",
@@ -440,12 +432,10 @@ describe("anonymizeDiver — a wait-listed diver who was also invited (issue #16
 describe("anonymizeDiver — an unfinished form about the erased diver (issue #1620)", () => {
   it("drops the draft that names them and leaves the one that does not", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Tomás Herrera", email: "tomas@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Tomás Herrera",
+      email: "tomas@example.com",
+    });
 
     // Both drafts are the owner's; one is about the erased diver, the other about a stranger.
     await db.insert(formDrafts).values([
@@ -490,19 +480,12 @@ describe("anonymizeDiver — an unfinished form about the erased diver (issue #1
 describe("anonymizeDiver — a draft about a diver with no address (issue #1620)", () => {
   it("reaches it by phone, and by name when there is no phone either", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [byPhone] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ingrid Solberg", phone: "+47 900 55 019" })
-      .returning({ id: peopleWithRemoved.id });
-    const [byName] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Kwabena Osei-Bonsu" })
-      .returning({ id: peopleWithRemoved.id });
+    const byPhone = await insertPerson(db, shop.id, {
+      fullName: "Ingrid Solberg",
+      phone: "+47 900 55 019",
+    });
+    const byName = await insertPerson(db, shop.id, { fullName: "Kwabena Osei-Bonsu" });
     if (!byPhone || !byName) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values([
-      { personId: byPhone.id, role: "diver" },
-      { personId: byName.id, role: "diver" },
-    ]);
     expect(
       (await db.select().from(peopleWithRemoved).where(eq(peopleWithRemoved.id, byPhone.id)))[0]
         ?.email,
@@ -541,21 +524,14 @@ describe("anonymizeDiver — the address sweeps stop at the shop boundary", () =
   it("leaves another shop's draft and recipient row alone", async () => {
     const { db, shop, owner } = await erasureFixtures();
     const shared = "nadia@example.com";
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-boundary", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("fixture insert failed");
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Nadia Haddad", email: shared })
-      .returning({ id: peopleWithRemoved.id });
-    const [elsewhere] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: "Nadia Haddad", email: shared })
-      .returning({ id: peopleWithRemoved.id });
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-boundary",
+      timezone: "UTC",
+    });
+    const diver = await insertPerson(db, shop.id, { fullName: "Nadia Haddad", email: shared });
+    const elsewhere = await insertPerson(db, other.id, { fullName: "Nadia Haddad", email: shared });
     if (!diver || !elsewhere) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
 
     await db.insert(formDrafts).values({
       shopId: other.id,
@@ -581,12 +557,10 @@ describe("anonymizeDiver — who may erase", () => {
   it("refuses a manager who is not the owner, and erases nothing", async () => {
     const { db, shop, owner } = await erasureFixtures();
     await demoteOwnerToManager(db, owner.id);
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Marta Quiroga", email: "marta@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Marta Quiroga",
+      email: "marta@example.com",
+    });
 
     expect(
       await anonymizeDiver(db, { shopId: shop.id, personId: diver.id, actorPersonId: owner.id }),

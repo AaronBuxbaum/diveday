@@ -15,6 +15,7 @@ import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { ageOnDate, birthdayCallout } from "@/lib/people/age";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { ensureTripAssignment, insertRoles, insertTripAssignment } from "@/test/rows";
 import { ctx, manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, recordRollCall } from "./manifests";
 
@@ -126,7 +127,7 @@ describe("the roll-call recorder must be live staff (defense in depth)", () => {
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));
-    await db.insert(personRoles).values({ personId: staff.id, role: "diver" });
+    await insertRoles(db, staff.id, "diver");
 
     await expect(
       recordRollCall(db, {
@@ -280,10 +281,12 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
         emergencyContactPhone: "+1-305-555-0114",
       })
       .where(eq(peopleWithRemoved.id, staff.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "captain" })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      personId: staff.id,
+      tripRole: "captain",
+    });
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     const member = manifest?.crew.find((crew) => crew.id === staff.id);
@@ -304,14 +307,14 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));
-    await db.insert(personRoles).values([
-      { personId: staff.id, role: "divemaster" },
-      { personId: staff.id, role: "assistant_instructor" },
-    ]);
+    await insertRoles(db, staff.id, "divemaster");
+    await insertRoles(db, staff.id, "assistant_instructor");
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "divemaster" });
+    await insertTripAssignment(
+      db,
+      { shopId: shop.id, tripId: reef.id, personId: staff.id },
+      { tripRole: "divemaster" },
+    );
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     const member = manifest?.crew.find((crew) => crew.id === staff.id);
@@ -326,14 +329,10 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));
-    await db.insert(personRoles).values([
-      { personId: staff.id, role: "divemaster" },
-      { personId: staff.id, role: "assistant_instructor" },
-    ]);
+    await insertRoles(db, staff.id, "divemaster");
+    await insertRoles(db, staff.id, "assistant_instructor");
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: staff.id });
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     const member = manifest?.crew.find((crew) => crew.id === staff.id);
@@ -350,10 +349,12 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
       .update(peopleWithRemoved)
       .set({ emergencyContactName: null, emergencyContactPhone: null })
       .where(eq(peopleWithRemoved.id, staff.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "captain" })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      personId: staff.id,
+      tripRole: "captain",
+    });
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     const member = manifest?.crew.find((crew) => crew.id === staff.id);
@@ -375,10 +376,12 @@ describe("crew emergency contacts (in-memory PGlite)", () => {
       .update(peopleWithRemoved)
       .set({ emergencyContactName: "Marta Okonkwo", emergencyContactPhone: "+1-305-555-0114" })
       .where(eq(peopleWithRemoved.id, staff.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: staff.id, tripRole: "captain" })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: reef.id,
+      personId: staff.id,
+      tripRole: "captain",
+    });
 
     const manifest = await getTripManifest(db, shop.id, reef.id);
     if (!manifest) throw new Error("manifest missing");

@@ -25,11 +25,13 @@
  * Codes and geometry only, no sentences (AGENTS.md).
  */
 
+import type { z } from "zod";
 import { safeJson } from "@/lib/platform/safe-json";
 import { isRecord } from "@/lib/platform/unknown-value";
+import type { routePoint } from "./dive-site-route-shape";
 
 /** One waypoint, as a percentage of the satellite frame. */
-export type RoutePoint = { x: number; y: number };
+export type RoutePoint = z.infer<typeof routePoint>;
 
 /**
  * The most waypoints a route may carry.

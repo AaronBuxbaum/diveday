@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { syncReceipt } from "@/test/offline-manifest-response";
+import { insertStaff } from "@/test/rows";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
@@ -10,16 +11,12 @@ import type { AppDb } from "@/db/client";
 import {
   bookingArrivalEvents,
   bookings,
-  peopleWithRemoved,
   personRoles,
   rollCallEventsBothSubjects,
-  shops,
-  userAccounts,
 } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
-import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
@@ -39,6 +36,7 @@ const fileCtx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { insertRoles, insertShop } from "@/test/rows";
 import { POST } from "./route";
 
 function postRequest(body: unknown, headers: Record<string, string> = {}) {
@@ -90,42 +88,6 @@ const staffSession = (
     roles,
   },
 });
-
-let seq = 0;
-
-/**
- * A staff member built to order, so a test can say "their account is disabled"
- * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
- * `loadActiveStaffRoles` is specified against.
- */
-async function makeStaff(
-  db: AppDb,
-  shopId: string,
-  roles: Role[],
-  opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
-): Promise<string> {
-  seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: `Sync Staff ${seq}`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `sync.staff.${seq}@example.com`,
-    hashedPassword: "x",
-    status: opts.status ?? "active",
-  });
-  return person.id;
-}
 
 /**
  * One well-formed offline roll-call event, `not_boarded` by default.
@@ -513,7 +475,7 @@ describe("POST /api/offline-manifests/sync", () => {
   describe("live roles, not the ones the token was stamped with", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop, trip, booking } = await seededContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await POST(
@@ -528,7 +490,7 @@ describe("POST /api/offline-manifests/sync", () => {
 
     it("refuses a caller demoted to diver, token still saying owner", async () => {
       const { db, shop, trip, booking } = await seededContext();
-      const demoted = await makeStaff(db, shop.id, ["diver"]);
+      const demoted = (await insertStaff(db, shop.id, ["diver"])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, demoted));
 
       const response = await POST(
@@ -546,8 +508,12 @@ describe("POST /api/offline-manifests/sync", () => {
       // would be worse than no 401 at all, so this measures the table, not the
       // status code alone.
       const { db, shop, trip, booking } = await seededContext();
-      const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
-      const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
+      const deleted = (
+        await insertStaff(db, shop.id, ["owner"], { deletedAt: new Date("2026-06-01T00:00:00Z") })
+      ).id;
+      const disabled = (
+        await insertStaff(db, shop.id, ["owner"], { account: { status: "disabled" } })
+      ).id;
 
       const before = await rollCallEventIds(db, shop.id);
       const statuses: number[] = [];
@@ -579,12 +545,12 @@ describe("POST /api/offline-manifests/sync", () => {
       // the tenant boundary `shopId` already draws: this shop's id paired with a
       // person who is not theirs finds nothing.
       const { db, shop, trip, booking } = await seededContext();
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-        .returning();
-      if (!otherShop) throw new Error("insert failed");
-      const foreign = await makeStaff(db, otherShop.id, ["owner"]);
+      const otherShop = await insertShop(db, {
+        name: "Reef Runners",
+        slug: "reef-runners",
+        timezone: "America/New_York",
+      });
+      const foreign = (await insertStaff(db, otherShop.id, ["owner"])).id;
 
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
@@ -599,7 +565,7 @@ describe("POST /api/offline-manifests/sync", () => {
       // side of the delete, and the only thing that changed is a row. Before
       // this fix the second write was applied and became part of the record.
       const { db, shop, trip, booking } = await seededContext();
-      const person = await makeStaff(db, shop.id, ["captain"]);
+      const person = (await insertStaff(db, shop.id, ["captain"])).id;
       const session = staffSession(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
 
@@ -626,7 +592,7 @@ describe("POST /api/offline-manifests/sync", () => {
       // The other direction, so the refusals above are not just "this helper
       // always says no". Re-granting the role is enough — no new sign-in.
       const { db, shop, trip, booking } = await seededContext();
-      const person = await makeStaff(db, shop.id, []);
+      const person = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
       expect(
         (
@@ -636,7 +602,7 @@ describe("POST /api/offline-manifests/sync", () => {
         ).status,
       ).toBe(401);
 
-      await db.insert(personRoles).values({ personId: person, role: "captain" });
+      await insertRoles(db, person, "captain");
       const event = rollCallEvent({ bookingId: booking.id, tripId: trip.id });
       const response = await POST(postRequest({ events: [event] }));
       expect(response.status).toBe(200);
@@ -653,7 +619,7 @@ describe("POST /api/offline-manifests/sync", () => {
       // 415/400 for a live staff member (two tests above), which is what makes
       // this an ordering assertion and not a restatement.
       const { db, shop } = await seededContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const wrongType = await POST(postRequest({ events: [] }, { "content-type": "text/plain" }));

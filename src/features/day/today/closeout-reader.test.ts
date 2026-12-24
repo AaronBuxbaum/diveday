@@ -23,6 +23,7 @@ import { rollCallCheckpoints } from "@/lib/boarding/roll-call";
 import { nowMs } from "@/lib/time/clock";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertTrip } from "@/test/rows";
 import { assembleEveningClose } from "./closeout";
 import { getDayCloseout, listHeadCountCloses } from "./closeout-reader";
 
@@ -116,36 +117,25 @@ describe("day close-out (in-memory PGlite)", () => {
     // diver counted aboard at the dock and never counted back after dive one
     // — the day-with-an-unreconciled-roll-call shape.
     const endsAt = new Date(nowMs() - 2 * HOUR);
-    const [trip] = await db
-      .insert(tripsTable)
-      .values({
-        shopId: shop.id,
-        title: "Returned Two-Tank — Molasses",
-        startsAt: new Date(endsAt.getTime() - 4 * HOUR),
-        endsAt,
-        capacity: 12,
-        plannedDives: 1,
-        priceCents: 13000,
-      })
-      .returning();
-    if (!trip) throw new Error("fixture trip insert returned no row");
+    const trip = await insertTrip(db, shop.id, {
+      title: "Returned Two-Tank — Molasses",
+      startsAt: new Date(endsAt.getTime() - 4 * HOUR),
+      endsAt,
+      capacity: 12,
+      plannedDives: 1,
+      priceCents: 13000,
+    });
     const [diver] = await db
       .select({ id: peopleWithRemoved.id })
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!diver) throw new Error("seed has no people");
-    const [booking] = await db
-      .insert(bookingsTable)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: diver.id,
-        status: "booked" as const,
-      })
-      .returning();
-    if (!booking) throw new Error("fixture booking insert returned no row");
+    const booking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: diver.id },
+      { status: "booked" as const },
+    );
     await markArrived(db, booking.id, { recordedByPersonId: staff.person.id }); // the arrival trail
     await seedRollCallEvidence(db, {
       shopId: shop.id,
@@ -502,19 +492,14 @@ describe("day close-out (in-memory PGlite)", () => {
       const [staff] = await listStaff(db, shop.id);
       if (!staff) throw new Error("seed staff missing");
       const now = new Date(nowMs() + HOUR);
-      const [trip] = await db
-        .insert(tripsTable)
-        .values({
-          shopId: shop.id,
-          title: "Sailed Short — Molasses",
-          startsAt: new Date(now.getTime() - 5 * HOUR),
-          endsAt: new Date(now.getTime() - 2 * HOUR),
-          capacity: 12,
-          plannedDives: 1,
-          priceCents: 13000,
-        })
-        .returning();
-      if (!trip) throw new Error("fixture trip insert returned no row");
+      const trip = await insertTrip(db, shop.id, {
+        title: "Sailed Short — Molasses",
+        startsAt: new Date(now.getTime() - 5 * HOUR),
+        endsAt: new Date(now.getTime() - 2 * HOUR),
+        capacity: 12,
+        plannedDives: 1,
+        priceCents: 13000,
+      });
       const divers = await db
         .select({ id: peopleWithRemoved.id })
         .from(peopleWithRemoved)
@@ -528,11 +513,7 @@ describe("day close-out (in-memory PGlite)", () => {
       db: Awaited<ReturnType<typeof boatThatSailedShort>>["db"],
       values: { shopId: string; tripId: string; personId: string; status: "booked" },
     ) => {
-      const [booking] = await db
-        .insert(bookingsTable)
-        .values({ bookedAs: "diver", ...values })
-        .returning();
-      if (!booking) throw new Error("fixture booking insert returned no row");
+      const booking = await insertBooking(db, { bookedAs: "diver", ...values });
       return booking;
     };
 

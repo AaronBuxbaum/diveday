@@ -9,6 +9,7 @@ import { divePackages, includingRemoved, peopleWithRemoved, personRoles, shops }
 import { isStaff } from "@/lib/accounts/authz";
 import { packageOnSale } from "@/lib/money/dive-packages";
 import type { InvoicingProvider } from "@/lib/money/payments/invoicing";
+import { toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { issueOrder, type NewOrderLineItem, orderPreconditions } from "./create";
 
@@ -42,7 +43,7 @@ async function publicBuyer(
   const found = await findOrCreatePerson(db, {
     shopId: input.shopId,
     fullName: input.fullName,
-    email: input.email,
+    email: toEmail(input.email),
     origin: "public_order",
   });
   if (found.created) return { personId: found.person.id, attached: true };

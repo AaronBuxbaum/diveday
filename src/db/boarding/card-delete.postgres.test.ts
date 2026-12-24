@@ -1,12 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { cancelBooking, createBooking, restoreBooking } from "@/db/bookings/bookings";
-import { bookings, cards, courses, peopleWithRemoved } from "@/db/schema";
+import { bookings, cards, courses } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, listStaff, setTripCrew } from "@/db/trips/trips";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertCard, insertPerson } from "@/test/rows";
 import { wholeCard } from "@/test/whole-card";
 import { deleteCard } from "./readiness/card-delete";
 
@@ -44,27 +45,23 @@ describePostgres("a card delete and an undone removal", () => {
     if (!trip || !(await setTripCrew(pg.db, shop.id, trip.id, [instructor.person.id]))) {
       throw new Error("session not created");
     }
-    const [student] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Race Student", email: "race-student@example.com" })
-      .returning();
-    if (!student) throw new Error("student missing");
-    const [card] = await pg.db
-      .insert(cards)
-      .values(
-        wholeCard({
-          kind: "level",
-          shopId: shop.id,
-          personId: student.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: "RACE-CARD",
-          status: "verified",
-          reviewedByPersonId: instructor.person.id,
-        }),
-      )
-      .returning({ id: cards.id });
-    if (!card) throw new Error("card missing");
+    const student = await insertPerson(pg.db, shop.id, {
+      fullName: "Race Student",
+      email: "race-student@example.com",
+    });
+    const card = await insertCard(
+      pg.db,
+      wholeCard({
+        kind: "level",
+        shopId: shop.id,
+        personId: student.id,
+        agency: "padi",
+        level: "open_water",
+        identifier: "RACE-CARD",
+        status: "verified",
+        reviewedByPersonId: instructor.person.id,
+      }),
+    );
     const booked = await createBooking(pg.db, {
       actor: "staff",
       shopId: shop.id,

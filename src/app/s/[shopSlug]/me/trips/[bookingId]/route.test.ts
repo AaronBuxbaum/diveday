@@ -3,12 +3,13 @@
 import { describe, expect, it } from "vitest";
 import "@/test/fake-next-server";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
-import { bookings, peopleWithRemoved } from "@/db/schema";
+
 import { createTrip } from "@/db/trips/trips";
 import { DIVER_SESSION_COOKIE } from "@/features/accounts/diver-sign-in";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { requestWith } from "@/test/harness";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
@@ -23,16 +24,13 @@ async function seatedDiver(fullName: string, email: string) {
     capacity: 6,
     plannedDives: 2,
   });
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName, email })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName, email });
   if (!trip || !person) throw new Error("fixture insert failed");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("fixture insert failed");
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   return { email, bookingId: booking.id };
 }
 

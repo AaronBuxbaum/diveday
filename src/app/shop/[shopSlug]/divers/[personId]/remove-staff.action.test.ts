@@ -1,13 +1,7 @@
 import { and, eq, gt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
-import {
-  peopleWithRemoved,
-  personRoles,
-  tripAssignments,
-  trips,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -19,21 +13,18 @@ const ctx = fileScopedShopContext();
 /** **Removing someone who also works here**. */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson, insertTripAssignment } from "@/test/rows";
 import { deletePersonAction } from "./record-actions";
 
 async function dualRolePerson() {
   const { db, shop } = ctx;
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(owner);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Ines Dual-Role", email: "ines.dual@example.invalid" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("insert failed");
-  await db.insert(personRoles).values([
-    { personId: person.id, role: "diver" },
-    { personId: person.id, role: "divemaster" },
-  ]);
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Ines Dual-Role",
+    email: "ines.dual@example.invalid",
+    roles: ["diver", "divemaster"],
+  });
   return person.id;
 }
 
@@ -64,9 +55,11 @@ async function isRemoved(personId: string) {
 describe("removing a person who also holds a staff role", () => {
   it("refuses while they are crew on a departure still ahead", async () => {
     const personId = await dualRolePerson();
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ shopId: ctx.shop.id, tripId: await anUpcomingTrip(), personId });
+    await insertTripAssignment(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: await anUpcomingTrip(),
+      personId,
+    });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
@@ -84,7 +77,7 @@ describe("removing a person who also holds a staff role", () => {
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 2 * HOUR_MS), endsAt: new Date(now + 2 * HOUR_MS) })
       .where(eq(tripsWithDeleted.id, tripId));
-    await ctx.db.insert(tripAssignments).values({ shopId: ctx.shop.id, tripId, personId });
+    await insertTripAssignment(ctx.db, { shopId: ctx.shop.id, tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 
@@ -100,7 +93,7 @@ describe("removing a person who also holds a staff role", () => {
       .update(tripsWithDeleted)
       .set({ startsAt: new Date(now - 30 * HOUR_MS), endsAt: new Date(now - 26 * HOUR_MS) })
       .where(eq(tripsWithDeleted.id, tripId));
-    await ctx.db.insert(tripAssignments).values({ shopId: ctx.shop.id, tripId, personId });
+    await insertTripAssignment(ctx.db, { shopId: ctx.shop.id, tripId, personId });
 
     const to = await redirectedTo(() => deletePersonAction(personId, new FormData()));
 

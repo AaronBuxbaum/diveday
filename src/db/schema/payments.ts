@@ -8,7 +8,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   pgView,
@@ -17,12 +16,14 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { LAST_MINUTE_DISCOUNT_MAX, LAST_MINUTE_DISCOUNT_MIN } from "@/lib/money/last-minute-list";
 import { PROMO_DISCOUNT_MAX, PROMO_DISCOUNT_MIN, PROMO_SCOPES } from "@/lib/money/promo-codes";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
 import { currencyCode, inShopCurrency } from "./currency";
+import { jsonOf } from "./json";
 import { checkoutCompletedStamped, orderLifecycleChecks } from "./order-lifecycle";
 import { paymentEventChecks, seatSourceColumns } from "./seat-source";
 import { tripsWithDeleted } from "./trips";
@@ -480,13 +481,16 @@ export const orders = pgTable(
     /** Separately recorded gratuity included in the received total; excluded from fees. */
     tipCents: integer("tip_cents").notNull().default(0),
     /** Immutable original split for a locally recorded receipt, including zero-basis sales. */
-    counterReceipt: jsonb("counter_receipt").$type<{
-      taxCents: number;
-      taxKnown: boolean;
-      tipCents: number;
-      passThroughCents: number;
-      reference: string | null;
-    }>(),
+    counterReceipt: jsonOf(
+      "counter_receipt",
+      z.strictObject({
+        taxCents: z.number(),
+        taxKnown: z.boolean(),
+        tipCents: z.number(),
+        passThroughCents: z.number(),
+        reference: z.string().nullable(),
+      }),
+    ),
     amountPaidCents: integer("amount_paid_cents").notNull().default(0),
     /**
      * Sum of every refund, in minor units, never reset; `amount_paid_cents` is what is still held,

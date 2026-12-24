@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { shopMilestones, shopSubscriptions, shops } from "@/db/schema/index";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import type { BillingEventEffect } from "./billing/events";
 import {
   applyBillingEffect,
@@ -56,11 +57,11 @@ function completed(
 }
 
 async function otherShop(db: AppDb): Promise<string> {
-  const [row] = await db
-    .insert(shops)
-    .values({ name: "Other Shop", slug: "other-shop-billing", timezone: "UTC" })
-    .returning({ id: shops.id });
-  if (!row) throw new Error("fixture insert failed");
+  const row = await insertShop(db, {
+    name: "Other Shop",
+    slug: "other-shop-billing",
+    timezone: "UTC",
+  });
   return row.id;
 }
 

@@ -13,13 +13,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
 import type { AppDb } from "@/db/client";
-import {
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  shops,
-  userAccounts,
-} from "@/db/schema";
+import { rollCallEventsBothSubjects } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import {
@@ -31,6 +25,7 @@ import {
 import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import { fileScopedShopContext } from "@/test/db";
 import { purgeAsVerifiedShop } from "@/test/offline-manifest-purge";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { POST } from "./route";
 
 const { auth } = await import("@/db/accounts/auth");
@@ -55,23 +50,16 @@ afterEach(
 );
 
 async function otherShopStaff(db: AppDb) {
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("failed to create second shop");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Synthetic Shop B Staff" })
-    .returning();
-  if (!person) throw new Error("failed to create second-shop staff");
-  await db.insert(personRoles).values({ personId: person.id, role: "owner" });
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `shop-b-${crypto.randomUUID()}@example.com`,
-    hashedPassword: "x",
-    status: "active",
+  const shop = await insertShop(db, {
+    name: "Reef Runners",
+    slug: "reef-runners",
+    timezone: "America/New_York",
   });
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Synthetic Shop B Staff",
+    roles: ["owner"],
+  });
+  await insertUserAccount(db, person.id, { email: `shop-b-${crypto.randomUUID()}@example.com` });
   return { shop, person };
 }
 

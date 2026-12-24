@@ -1,4 +1,5 @@
 // file-length-ok: over the limit when the rule was set
+
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import { getTripRequirements, getTripSiteRequirement } from "@/db/boarding/readiness";
@@ -47,6 +48,7 @@ import {
 } from "@/lib/bookings/interests";
 import { seatRefusal } from "@/lib/bookings/participant-types";
 import type { DiveDeclaration } from "@/lib/certifications/dive-declaration";
+import { type Email, toEmail, toEmailOrNull } from "@/lib/people/email";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { toDateInputValue, utcToWallTime } from "@/lib/time/zoned";
@@ -87,7 +89,7 @@ const NEVER_INVITED = { askedBy: "diver", offeredAt: null, emailedAt: null } as 
  * Uses the booking door's trip lock and counts, so "join" and "book" agree (ADR 20261017-one-interest-with-a-scope).
  */
 export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<DepartureAskOutcome> {
-  const email = req.email.trim().toLowerCase();
+  const email = toEmail(req.email);
   const fullName = req.fullName.trim();
   const askedParty = Math.min(
     MAX_PUBLIC_PARTY_SIZE,
@@ -449,12 +451,12 @@ function normalizeOptional(value: string | null | undefined): string | null {
 async function livePersonIdForEmail(
   db: DbExecutor,
   shopId: string,
-  email: string,
+  email: Email,
 ): Promise<string | null> {
   const [match] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), sql`lower(${people.email}) = ${email}`))
+    .where(and(eq(people.shopId, shopId), eq(people.email, email)))
     .limit(1);
   return match?.id ?? null;
 }
@@ -491,7 +493,7 @@ export async function askForDate(
   db: DbExecutor,
   input: DateAsk,
 ): Promise<{ id: string; askedAt: Date }> {
-  const email = normalizeOptional(input.email)?.toLowerCase() ?? null;
+  const email = toEmailOrNull(input.email);
   const courseId = input.courseId ?? null;
   const interest = normalizeOptional(input.interest);
   // Also a check constraint and an action check; this layer must not depend on either.
@@ -700,7 +702,7 @@ export type AnytimeAskOutcome = { interestId: string; personName: string };
 
 /** Add or reopen a shop-wide last-minute interest; a re-submit overwrites the window and reopens an unsubscribe. */
 export async function askAnytime(db: AppDb, input: AnytimeAsk): Promise<AnytimeAskOutcome> {
-  const email = input.email.trim().toLowerCase();
+  const email = toEmail(input.email);
   const fullName = input.fullName.trim();
   const availableFrom = input.availableFrom || null;
   const availableUntil = input.availableUntil || null;

@@ -6,6 +6,7 @@ import {
 } from "@/db/bookings/interests";
 import { interests, peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertInterest, insertPerson, insertRoles } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -21,18 +22,18 @@ async function twoRecords() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("merge fixture needs the seeded owner");
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("merge fixture people insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  const source = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    email: "maya@example.com",
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   return { db, shop, owner, source, survivor };
 }
 
@@ -42,20 +43,17 @@ describe("diver record merge and the last-minute list", () => {
   it("keeps the merged-away record's unsubscribe, and its links", async () => {
     const { db, shop, owner, source, survivor } = await twoRecords();
     const unsubscribedAt = new Date("2026-01-02T00:00:00Z");
-    const [gone, kept] = await db
-      .insert(interests)
-      .values([
-        {
-          shopId: shop.id,
-          scope: "anytime",
-          askedBy: "diver",
-          personId: source.id,
-          closedAt: unsubscribedAt,
-          closedAs: "unsubscribed",
-        },
-        { shopId: shop.id, scope: "anytime", askedBy: "diver", personId: survivor.id },
-      ])
-      .returning();
+    const [gone, kept] = await insertAll(db, insertInterest, [
+      {
+        shopId: shop.id,
+        scope: "anytime",
+        askedBy: "diver",
+        personId: source.id,
+        closedAt: unsubscribedAt,
+        closedAs: "unsubscribed",
+      },
+      { shopId: shop.id, scope: "anytime", askedBy: "diver", personId: survivor.id },
+    ]);
     if (!gone || !kept) throw new Error("setup: interests missing");
     const token = await issueInterestUnsubscribeToken(db, { shopId: shop.id, interestId: gone.id });
 

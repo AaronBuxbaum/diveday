@@ -1,11 +1,13 @@
+import { z } from "zod";
+
 /** Complimentary classroom recovery never changes a seat, payment, or course evidence. */
-export type RecoveryActivitySnapshot = {
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  location: string;
-  revision: number;
-};
+export const recoveryActivitySnapshot = z.strictObject({
+  title: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  location: z.string(),
+  revision: z.number(),
+});
 const RECOVERY_ACTIVITY_EVENT_CODES = [
   "identity_merged",
   "created",

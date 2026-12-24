@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { cards } from "@/db/schema/index";
+import { insertCard } from "@/test/rows";
 import {
   heldBy,
   insertShop,
@@ -34,7 +35,8 @@ async function nitroxCard(
   personId: string,
   overrides: Partial<typeof cards.$inferInsert> = {},
 ) {
-  await db.insert(cards).values(
+  await insertCard(
+    db,
     wholeCard({
       kind: "nitrox",
       shopId,

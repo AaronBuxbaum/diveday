@@ -5,7 +5,6 @@ import type { AppDb } from "@/db/client";
 import { listTripActivity } from "@/db/platform/operations";
 import {
   bookings,
-  courses,
   internalNotes,
   peopleWithRemoved,
   tripsWithDeleted,
@@ -16,6 +15,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest } from "@/db/waivers/waivers";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCourse, insertPerson } from "@/test/rows";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import {
   createBooking,
@@ -86,16 +86,12 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
      */
     describe("what the staffer says about the new diver", () => {
       async function ageGate(db: AppDb, shopId: string, tripId: string, minimumAge: number) {
-        const [course] = await db
-          .insert(courses)
-          .values({
-            shopId,
-            title: `Split age gate ${tripId}`,
-            slug: `split-age-gate-${tripId}`,
-            minimumAge,
-          })
-          .returning();
-        if (!course) throw new Error("course setup failed");
+        const course = await insertCourse(db, {
+          shopId,
+          title: `Split age gate ${tripId}`,
+          slug: `split-age-gate-${tripId}`,
+          minimumAge,
+        });
         await db
           .update(tripsWithDeleted)
           .set({ courseId: course.id })
@@ -456,11 +452,10 @@ describe("createBooking identity safeguard (H-20260724-one-person-per-email)", (
         const { db, shop, open } = await seededContext();
         const { night, nora, shared } = await heldSeat(db, shop.id, open.id);
         // A second "Ben Quinn" on the same boat, guessed onto another diver.
-        const [omar] = await db
-          .insert(peopleWithRemoved)
-          .values({ shopId: shop.id, fullName: "Omar Quinn", email: "quinns@example.com" })
-          .returning();
-        if (!omar) throw new Error("person setup failed");
+        const omar = await insertPerson(db, shop.id, {
+          fullName: "Omar Quinn",
+          email: "quinns@example.com",
+        });
         const twin = await createBooking(db, {
           actor: "staff",
           shopId: shop.id,

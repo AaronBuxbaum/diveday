@@ -19,6 +19,7 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { verifyAccountLinkPath } from "@/lib/accounts/account-tokens";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { alertRecipient } from "@/lib/platform/platform-mail";
 import { RATE_LIMIT_MESSAGE, RATE_LIMITS } from "@/lib/platform/rate-limit";
@@ -177,7 +178,7 @@ export const onboardAction = definePublicAction({
             shopId,
             to: alertRecipient(),
             ownerName,
-            ownerEmail: ownerEmail.toLowerCase(),
+            ownerEmail: toEmail(ownerEmail),
             shopName,
             shopSlug,
             ...(createdShop.nameFlaggedAt ? { nameFlagged: true as const } : {}),
@@ -208,7 +209,7 @@ export const onboardAction = definePublicAction({
               kind: "welcome",
               userAccountId: accountId,
               shopId,
-              to: ownerEmail.toLowerCase(),
+              to: toEmail(ownerEmail),
               locale,
               ownerName,
               shopName,
@@ -223,7 +224,7 @@ export const onboardAction = definePublicAction({
                 userAccountId: accountId,
                 tokenId: issued.tokenId,
                 shopId,
-                to: ownerEmail.toLowerCase(),
+                to: toEmail(ownerEmail),
                 locale,
                 ownerName,
                 confirmUrl: new URL(verifyAccountLinkPath(issued.token), `${origin}/`).toString(),
@@ -241,7 +242,7 @@ export const onboardAction = definePublicAction({
     try {
       const auth = await getAuth();
       const signedIn = await auth.api.signInDiveDayCredentials({
-        body: { email: ownerEmail.toLowerCase(), password: ownerPassword },
+        body: { email: toEmail(ownerEmail), password: ownerPassword },
         headers: await headers(),
       });
       pendingSignIn = signedIn.pending;

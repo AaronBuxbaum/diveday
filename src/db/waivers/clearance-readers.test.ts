@@ -5,6 +5,7 @@ import { createPerson } from "@/db/people/people";
 import { bookings, waiverRecords } from "@/db/schema";
 import { physicianReferrals } from "@/features/crew-and-boats/invite-suggestions/store";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
+import { toEmail } from "@/lib/people/email";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -176,7 +177,7 @@ describe("the repoint's medical refusal", () => {
     const other = await createPerson(ctx.db, {
       shopId: ctx.shop.id,
       fullName: ctx.person.fullName,
-      email: "namesake-clearance@example.com",
+      email: toEmail("namesake-clearance@example.com"),
       phone: null,
       origin: "identity_split",
     });

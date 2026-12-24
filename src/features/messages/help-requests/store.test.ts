@@ -23,6 +23,7 @@ import { deleteDiver } from "@/features/people/divers/store";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
 import { liveSeat } from "@/test/ready-page";
+import { insertPerson } from "@/test/rows";
 import {
   assignHelpRequestHelper,
   completeHelpRequest,
@@ -514,12 +515,10 @@ describe("day-of help requests", () => {
   it("refuses a staff role with no sign-in account at all", async () => {
     const { db, shop } = ctx;
     const { requested, helper, now } = await requestedHelp(db, shop.id);
-    const [ghost] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Roleless Account" })
-      .returning();
-    if (!ghost) throw new Error("person insert failed");
-    await db.insert(personRoles).values({ personId: ghost.id, role: "owner" });
+    const ghost = await insertPerson(db, shop.id, {
+      fullName: "Roleless Account",
+      roles: ["owner"],
+    });
     expect(
       await assignHelpRequestHelper(db, {
         shopId: shop.id,

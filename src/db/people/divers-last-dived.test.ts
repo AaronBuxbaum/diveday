@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, priorVisits, shops, tripsWithDeleted } from "@/db/schema";
+import { priorVisits } from "@/db/schema";
 import { listDiverSummaries, notBackCutoff } from "@/features/people/divers/roster";
 import { createDiver } from "@/features/people/divers/store";
 import { unseededTestDb } from "@/test/db";
+import { insertBooking, insertShop, insertTrip } from "@/test/rows";
 
 /**
  * The roster's "Last dived" sort and its "Not back in 12 months" view.
@@ -14,11 +15,11 @@ let seq = 0;
 
 async function freshShop(db: AppDb) {
   seq += 1;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Roster Shop", slug: `roster-shop-${seq}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Roster Shop",
+    slug: `roster-shop-${seq}`,
+    timezone: "UTC",
+  });
   return shop.id;
 }
 
@@ -35,20 +36,13 @@ async function dived(
   startsAt: Date,
   status: "booked" | "cancelled" | "no_show" = "booked",
 ) {
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity: 10,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
-  await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId: trip.id, personId, status });
+  const trip = await insertTrip(db, shopId, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity: 10,
+  });
+  await insertBooking(db, { shopId, tripId: trip.id, personId }, { status });
 }
 
 async function roster(db: AppDb, shopId: string) {

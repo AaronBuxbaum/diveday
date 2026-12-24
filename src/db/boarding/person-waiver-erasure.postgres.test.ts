@@ -5,8 +5,6 @@ import { drainNotificationRetries } from "@/db/messages/notifications";
 import {
   notificationSendQueue,
   peopleWithRemoved,
-  personRoles,
-  shops,
   waiverDeliveries,
   waiverRecords,
   waiverTemplates,
@@ -17,29 +15,24 @@ import { pruneExpiredRecords } from "@/features/records/retention/store";
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop } from "@/test/rows";
 import { lockBoardingCertificationEvidence } from "./boarding-certification-snapshot";
 
 async function fixture(pg: Awaited<ReturnType<typeof postgresTestDb>>, suffix: string) {
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: `Person waiver ${suffix}`, slug: `person-waiver-${suffix}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Unscheduled Diver",
-      email: `person-${suffix}@example.org`,
-    })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
-  const [owner] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Shop Owner", email: `owner-${suffix}@example.org` })
-    .returning();
-  if (!owner) throw new Error("owner insert returned no row");
-  await pg.db.insert(personRoles).values({ personId: owner.id, role: "owner" });
+  const shop = await insertShop(pg.db, {
+    name: `Person waiver ${suffix}`,
+    slug: `person-waiver-${suffix}`,
+    timezone: "UTC",
+  });
+  const person = await insertPerson(pg.db, shop.id, {
+    fullName: "Unscheduled Diver",
+    email: `person-${suffix}@example.org`,
+  });
+  const owner = await insertPerson(pg.db, shop.id, {
+    fullName: "Shop Owner",
+    email: `owner-${suffix}@example.org`,
+    roles: ["owner"],
+  });
   await pg.db.execute(
     sql`insert into user_accounts (person_id, email) values (${owner.id}, ${owner.email})`,
   );

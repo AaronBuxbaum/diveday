@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { interests, shops } from "@/db/schema";
+import { interests } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   addInterest,
   interestRow,
@@ -126,11 +127,11 @@ describe("erasing a diver who asked for a date", () => {
       interestIds: [linkedInterest],
       createdByPersonId: actor,
     });
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-erasure", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-erasure",
+      timezone: "UTC",
+    });
     const theirs = await addInterest(db, rival.id, {
       interest: "theirs",
       email: "esme@example.com",

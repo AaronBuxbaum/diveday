@@ -13,6 +13,7 @@ import {
 import { nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { createDiver, findSimilarDivers, lastDiveDaysHere } from "./store";
 
 /**
@@ -52,17 +53,12 @@ describe("findSimilarDivers last dive day", () => {
     title: string,
     startsAt: Date,
   ) {
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId,
-        title,
-        startsAt: new Date(nowMs() + 48 * HOUR_MS),
-        endsAt: new Date(nowMs() + 52 * HOUR_MS),
-        capacity: 6,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
+    const trip = await insertTrip(db, shopId, {
+      title,
+      startsAt: new Date(nowMs() + 48 * HOUR_MS),
+      endsAt: new Date(nowMs() + 52 * HOUR_MS),
+      capacity: 6,
+    });
     const booking = await createBooking(db, { actor: "staff", shopId, tripId: trip.id, personId });
     expect(booking.ok, `seating on ${title} has to land`).toBe(true);
     const [sailed] = await db
@@ -93,17 +89,12 @@ describe("findSimilarDivers last dive day", () => {
       new Date(nowMs() - 24 * HOUR_MS),
     );
     // A seat on a boat that has not left is not a dive day, however soon it is.
-    const [ahead] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Next week",
-        startsAt: new Date(nowMs() + 7 * 24 * HOUR_MS),
-        endsAt: new Date(nowMs() + 7 * 24 * HOUR_MS + 4 * HOUR_MS),
-        capacity: 6,
-      })
-      .returning();
-    if (!ahead) throw new Error("trip insert returned no row");
+    const ahead = await insertTrip(db, shop.id, {
+      title: "Next week",
+      startsAt: new Date(nowMs() + 7 * 24 * HOUR_MS),
+      endsAt: new Date(nowMs() + 7 * 24 * HOUR_MS + 4 * HOUR_MS),
+      capacity: 6,
+    });
     const booked = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,

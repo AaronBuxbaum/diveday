@@ -61,7 +61,7 @@ export async function seedCourseInquiries(
             courseId: advancedCourseId,
             personId: regular.id,
             name: "Priya Sharma",
-            email: regular.email.toLowerCase(),
+            email: regular.email,
             phone: null,
             experienceLevel: "certified" as const,
             timing: "Next month, if you run one",

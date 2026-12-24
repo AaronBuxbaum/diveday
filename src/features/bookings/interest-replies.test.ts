@@ -10,6 +10,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { INTEREST_REPLY_MAX } from "@/lib/bookings/interest-reply-limit";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { insertInterest, insertShop } from "@/test/rows";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   addInterest,
@@ -383,11 +384,11 @@ describe("sendInterestReply", () => {
    */
   it("never reaches another shop's request, in either direction", async () => {
     const { db, shop, id, staff } = await openRequest({ email: "priya@example.com" });
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-2555", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-2555",
+      timezone: "America/New_York",
+    });
     const rivalLead = await addInterest(db, rival.id, {
       interest: "Wreck dive",
       email: "rival-lead@example.com",
@@ -424,17 +425,13 @@ describe("sendInterestReply", () => {
       email: "ana@example.com",
     });
     if (!diver) throw new Error("diver insert failed");
-    const [anytime] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "anytime",
-        askedBy: "diver",
-        personId: diver.id,
-        email: "ana@example.com",
-      })
-      .returning({ id: interests.id });
-    if (!anytime) throw new Error("anytime insert failed");
+    const anytime = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: diver.id,
+      email: "ana@example.com",
+    });
     const email = fakeEmail();
     for (const interestId of [anytime.id, crypto.randomUUID()]) {
       expect(

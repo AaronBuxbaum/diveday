@@ -2,19 +2,13 @@ import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  peopleWithRemoved,
-  personRoles,
-  tripAssignments,
-  tripHelpRequests,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema/index";
+import { tripAssignments, tripHelpRequests, userAccounts } from "@/db/schema/index";
 import { setTripCrew } from "@/db/trips/trips";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop, withinOrParked } from "@/test/postgres-shop";
+import { insertPerson, insertTrip, insertTripAssignment, insertUserAccount } from "@/test/rows";
 import { assignHelpRequestHelper, recordHelpRequest } from "./store";
 
 /** A statement trigger parks removal after request cleanup but before assignment tuple locks. */
@@ -23,30 +17,16 @@ const removalGate = sql`select pg_advisory_xact_lock(2851)`;
 async function requestedHelp(db: AppDb) {
   const shop = await raceShop(db, "Help race");
   const now = nowDate();
-  const [helper] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Confirmed Crew" })
-    .returning();
-  if (!helper) throw new Error("helper insert failed");
-  await db.insert(personRoles).values({ personId: helper.id, role: "crew" });
+  const helper = await insertPerson(db, shop.id, { fullName: "Confirmed Crew", roles: ["crew"] });
   // The helper is also the acting staffer, so it needs the active account every staff write checks.
-  await db
-    .insert(userAccounts)
-    .values({ personId: helper.id, email: `${helper.id}@example.invalid` });
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Helper race charter",
-      startsAt: new Date(now.getTime() + HOUR_MS),
-      endsAt: new Date(now.getTime() + 4 * HOUR_MS),
-      capacity: 4,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: helper.id });
+  await insertUserAccount(db, helper.id, { email: `${helper.id}@example.invalid` });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Helper race charter",
+    startsAt: new Date(now.getTime() + HOUR_MS),
+    endsAt: new Date(now.getTime() + 4 * HOUR_MS),
+    capacity: 4,
+  });
+  await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: helper.id });
   const booking = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,

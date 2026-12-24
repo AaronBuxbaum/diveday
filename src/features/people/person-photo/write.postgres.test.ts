@@ -8,16 +8,21 @@ import {
   bookingCapabilities,
   bookings,
   peopleWithRemoved,
-  personRoles,
   privatePersonPhotoUploads,
-  shops,
-  tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema";
 import { removeStaffMember } from "@/features/accounts/staff-accounts";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertBooking,
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import { cleanupPrivatePersonPhotos } from "./cleanup";
 import { changePrivatePersonPhoto } from "./write";
 
@@ -56,43 +61,26 @@ afterEach(() => {
 
 async function fixture() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Photo Race", slug: "photo-race", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop missing");
-  const [person, owner] = await pg.db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Photo Diver" },
-      { shopId: shop.id, fullName: "Owner" },
-    ])
-    .returning();
-  if (!person || !owner) throw new Error("person missing");
-  await pg.db.insert(personRoles).values({ personId: owner.id, role: "owner" });
-  await pg.db.insert(userAccounts).values({
-    personId: owner.id,
+  const shop = await insertShop(pg.db, { name: "Photo Race", slug: "photo-race", timezone: "UTC" });
+  const person = await insertPerson(pg.db, shop.id, { fullName: "Photo Diver" });
+  const owner = await insertPerson(pg.db, shop.id, { fullName: "Owner", roles: ["owner"] });
+  await insertUserAccount(pg.db, owner.id, {
     email: "owner@example.org",
     emailVerified: true,
     emailVerifiedAt: nowDate(),
   });
   const now = nowDate();
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Photo",
-      startsAt: new Date(now.getTime() + 172800000),
-      endsAt: new Date(now.getTime() + 180000000),
-      capacity: 3,
-    })
-    .returning();
-  if (!trip) throw new Error("trip missing");
-  const [booking] = await pg.db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking missing");
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Photo",
+    startsAt: new Date(now.getTime() + 172800000),
+    endsAt: new Date(now.getTime() + 180000000),
+    capacity: 3,
+  });
+  const booking = await insertBooking(pg.db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   const capability = await issueBookingCapability(pg.db, {
     shopId: shop.id,
     bookingId: booking.id,
@@ -112,17 +100,9 @@ async function fixture() {
 describePostgres("private photo lifecycle races", () => {
   it("fails promptly rather than deadlocking with staff removal, then refuses the removed staffer", async () => {
     const f = await fixture();
-    const [staff] = await f.pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: f.shop.id, fullName: "Crew" })
-      .returning();
-    if (!staff) throw new Error("staff missing");
-    const [account] = await f.pg.db
-      .insert(userAccounts)
-      .values({ personId: staff.id, email: "crew@example.org" })
-      .returning();
-    if (!account) throw new Error("staff account missing");
-    await f.pg.db.insert(personRoles).values({ personId: staff.id, role: "instructor" });
+    const staff = await insertPerson(f.pg.db, f.shop.id, { fullName: "Crew", roles: [] });
+    const account = await insertUserAccount(f.pg.db, staff.id, { email: "crew@example.org" });
+    await insertRoles(f.pg.db, staff.id, "instructor");
     const gate = await holdRowLock(
       f.pg,
       sql`select user_accounts.id from user_accounts join people on people.id = user_accounts.person_id where user_accounts.id = ${account.id} for share of user_accounts for update of people`,
@@ -158,7 +138,7 @@ describePostgres("private photo lifecycle races", () => {
 
   it("serializes with the account-then-person locks of real sign-in", async () => {
     const f = await fixture();
-    const issued = await issueMagicSignIn(f.pg.db, "owner@example.org");
+    const issued = await issueMagicSignIn(f.pg.db, toEmail("owner@example.org"));
     if (!issued) throw new Error("sign-in link missing");
     let release!: () => void;
     let entered!: () => void;
@@ -205,15 +185,7 @@ describePostgres("private photo lifecycle races", () => {
     expect(await changePrivatePersonPhoto(f.pg.db, { actor: f.actor, file: f.file })).toBe(
       "failed",
     );
-    const [survivor] = await f.pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: f.shop.id, fullName: "Photo Diver" })
-      .returning();
-    if (!survivor) throw new Error("survivor missing");
-    await f.pg.db.insert(personRoles).values([
-      { personId: f.person.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    const survivor = await insertPerson(f.pg.db, f.shop.id, { fullName: "Photo Diver" });
     const merged = await mergeDiverRecords({
       db: f.pg.db,
       shopId: f.shop.id,

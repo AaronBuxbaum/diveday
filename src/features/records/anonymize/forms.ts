@@ -206,7 +206,7 @@ export async function scrubUnfinishedForms(
   if (ctx.email) {
     draftHandles.push({
       predicate: "form_draft_address",
-      match: sql`lower(field.value) = ${ctx.email.toLowerCase()}`,
+      match: sql`lower(field.value) = ${ctx.email}`,
     });
   }
   const draftPhoneDigits = erasablePhoneDigits(ctx.phone);

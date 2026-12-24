@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { diveSites, gearItems, gearServiceEvents, shops } from "@/db/schema";
+import { gearItems, gearServiceEvents } from "@/db/schema";
 import { prepareGearImport } from "@/features/gear/gear-import";
 import { prepareDiveSiteImport } from "@/features/sites/dive-sites";
 import { fileScopedShopContext } from "@/test/db";
+import { insertDiveSite, insertShop } from "@/test/rows";
 import { previewDiveSiteImport, previewGearImport } from "./file-review";
 
 const ctx = fileScopedShopContext();
@@ -33,15 +34,17 @@ describe("existing import advisory tenant matches", () => {
   });
   it("does not match another shop’s site or equipment", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ slug: "preview-other-shop", name: "Other", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, {
+      slug: "preview-other-shop",
+      name: "Other",
+      timezone: "UTC",
+    });
     await db.insert(gearItems).values({ shopId: other.id, label: "FOREIGN-GEAR", kind: "tank" });
-    const [site] = await db
-      .insert(diveSites)
-      .values({ shopId: other.id, name: "Foreign Reef", slug: "foreign-reef" })
-      .returning();
+    const site = await insertDiveSite(db, {
+      shopId: other.id,
+      name: "Foreign Reef",
+      slug: "foreign-reef",
+    });
     expect(
       (await previewGearImport(db, shop.id, prepareGearImport("gear_label\nFOREIGN-GEAR")))[0]
         .outcome,

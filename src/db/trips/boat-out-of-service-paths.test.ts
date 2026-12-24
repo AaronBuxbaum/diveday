@@ -1,11 +1,12 @@
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { boats, shops, tripSeriesSkips, trips, tripsWithDeleted } from "@/db/schema";
+import { boats, tripSeriesSkips, trips, tripsWithDeleted } from "@/db/schema";
 import { createBoat, deleteBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { refusedBy } from "@/test/other-shop";
+import { insertShop } from "@/test/rows";
 import {
   createTrip,
   createTripSeriesOrRefusal,
@@ -158,11 +159,11 @@ describe("moveTrip onto a hull in the yard", () => {
 
   it("cannot hold another shop's hull: the database refuses it", async () => {
     const { db, trip } = await hullInTheYard();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-out-of-service", timezone: TZ })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-out-of-service",
+      timezone: TZ,
+    });
     const foreign = await createBoat(db, { shopId: other.id, name: "Their hull", capacity: 12 });
     await refusedBy(
       db,
@@ -254,11 +255,11 @@ describe("createTripSeries on a hull in the yard", () => {
 
   it("refuses a series on another shop's hull as a bad form, not a yard day", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-series-hull", timezone: TZ })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-series-hull",
+      timezone: TZ,
+    });
     const foreign = await createBoat(db, { shopId: other.id, name: "Their hull", capacity: 12 });
     expect(
       await createTripSeriesOrRefusal(db, weekly(shop.id, foreign.id, WED, "2030-12-04")),

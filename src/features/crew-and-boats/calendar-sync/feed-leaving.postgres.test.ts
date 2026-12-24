@@ -2,10 +2,11 @@ import { randomBytes } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities } from "@/db/schema";
 import { removeStaffMember, setStaffRoles } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { issueCalendarFeed } from "./feed-store";
 
 /**
@@ -21,24 +22,15 @@ import { issueCalendarFeed } from "./feed-store";
 
 async function shopWithStaff(db: AppDb, roles: Role[]) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Feeds ${suffix}`, slug: `feeds-${suffix}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(db, {
+    name: `Feeds ${suffix}`,
+    slug: `feeds-${suffix}`,
+    timezone: "UTC",
+  });
   const make = async (label: string, staffRoles: Role[]) => {
     const email = `${label}-${suffix}@example.com`;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: label, email })
-      .returning();
-    if (!person) throw new Error("person insert returned no row");
-    await db.insert(personRoles).values(staffRoles.map((role) => ({ personId: person.id, role })));
-    const [account] = await db
-      .insert(userAccounts)
-      .values({ personId: person.id, email, hashedPassword: "x", status: "active" })
-      .returning();
-    if (!account) throw new Error("account insert returned no row");
+    const person = await insertPerson(db, shop.id, { fullName: label, email, roles: staffRoles });
+    const account = await insertUserAccount(db, person.id, { email });
     return { personId: person.id, userAccountId: account.id };
   };
   // A second owner, so the subject is never the last one.

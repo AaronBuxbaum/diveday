@@ -5,10 +5,9 @@ import { tripAdmissionFor, tripAdmissionsFor } from "@/db/bookings/bookings";
 import {
   bookings,
   cards,
-  courses,
+  type courses,
   peopleWithRemoved,
   personRoles,
-  tripAssignments,
   trips,
   tripsWithDeleted,
 } from "@/db/schema";
@@ -16,6 +15,13 @@ import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import {
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertPerson,
+  insertTripAssignment,
+} from "@/test/rows";
 import { departureOpenToDiver, departuresOpenToDivers } from "./open-departures";
 
 const ctx = fileScopedShopContext();
@@ -41,16 +47,12 @@ async function departure(
 }
 
 async function diver(fullName: string, shopId = ctx.shop.id) {
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(ctx.db, shopId, { fullName });
   return person.id;
 }
 
 const levelCard = (personId: string, level: "open_water" | "rescue", shopId = ctx.shop.id) =>
-  ctx.db.insert(cards).values({
+  insertCard(ctx.db, {
     kind: "level",
     shopId,
     personId,
@@ -77,10 +79,7 @@ const seat = (
   tripId: string,
   personId: string,
   status: "booked" | "cancelled" | "no_show" = "booked",
-) =>
-  ctx.db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: ctx.shop.id, tripId, personId, status });
+) => insertBooking(ctx.db, { bookedAs: "diver", shopId: ctx.shop.id, tripId, personId, status });
 
 const openFor = async (tripIds: string[], personIds: string[], shopId = ctx.shop.id) => {
   const open = await departuresOpenToDivers(ctx.db, { shopId, tripIds, personIds });
@@ -140,23 +139,19 @@ describe("departuresOpenToDivers", () => {
       .limit(1);
     if (!instructor) throw new Error("seeded instructor missing");
     const course = async (title: string, values: Partial<typeof courses.$inferInsert>) => {
-      const [row] = await ctx.db
-        .insert(courses)
-        .values({
-          shopId: ctx.shop.id,
-          title,
-          slug: title.toLowerCase(),
-          agency: "padi",
-          ...values,
-        })
-        .returning({ id: courses.id });
-      if (!row) throw new Error("course insert failed");
+      const row = await insertCourse(ctx.db, {
+        shopId: ctx.shop.id,
+        title,
+        slug: title.toLowerCase(),
+        agency: "padi",
+        ...values,
+      });
       return row.id;
     };
     const rescue = await course("Openrescue", { minimumCertificationLevel: "rescue" });
     const intro = await course("Openintro", { isIntroCourse: true });
     const teach = (tripId: string) =>
-      ctx.db.insert(tripAssignments).values({
+      insertTripAssignment(ctx.db, {
         shopId: ctx.shop.id,
         tripId,
         personId: instructor.id,

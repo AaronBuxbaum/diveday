@@ -2,10 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listExecutedDives, upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { getTripManifest, recordRollCall } from "@/db/boarding/manifests";
-import { bookings, courses, peopleWithRemoved, tripDives, tripsWithDeleted } from "@/db/schema";
+import { courses, tripDives } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { listStaff } from "./trips";
 import { createTrip, normalizedDiveCount } from "./trips-create";
 import { editTrip } from "./trips-record";
@@ -60,15 +61,11 @@ describe("five-dive course sessions", () => {
 
   it("accepts a five-dive course at the database boundary", async () => {
     const { db, shop } = ctx;
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        ...tripDetails,
-        shopId: shop.id,
-        courseId: await activeCourseId(),
-        plannedDives: 5,
-      })
-      .returning();
+    const trip = await insertTrip(db, shop.id, {
+      ...tripDetails,
+      courseId: await activeCourseId(),
+      plannedDives: 5,
+    });
     expect(trip?.plannedDives).toBe(5);
   });
 
@@ -82,21 +79,13 @@ describe("five-dive course sessions", () => {
     });
     if (!trip) throw new Error("course session not created");
     const [staff] = await listStaff(db, shop.id);
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Five Dive Student" })
-      .returning();
+    const person = await insertPerson(db, shop.id, { fullName: "Five Dive Student" });
     if (!staff || !person) throw new Error("staff or student missing");
-    const [booking] = await db
-      .insert(bookings)
-      .values({
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: person.id,
-        bookedAs: "diver",
-      })
-      .returning();
-    if (!booking) throw new Error("booking missing");
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: person.id,
+    });
     expect(
       await upsertExecutedDive(db, {
         shopId: shop.id,
@@ -221,7 +210,7 @@ describe("five-dive course sessions", () => {
     ]) {
       await expect(
         db.transaction(async (tx) => {
-          await tx.insert(tripsWithDeleted).values({ ...tripDetails, shopId: shop.id, ...invalid });
+          await insertTrip(tx, shop.id, { ...tripDetails, ...invalid });
         }),
       ).rejects.toThrow();
     }

@@ -6,7 +6,6 @@ import { openGearReservation } from "@/db/gear/gear";
 import {
   activityEvents,
   bookings,
-  cards,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   gearItems,
@@ -21,6 +20,7 @@ import { issueWaiverRequest } from "@/db/waivers/waivers";
 import type { ParticipantType } from "@/lib/bookings/participant-types";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { diverSignatureFields } from "@/test/waiver-signature";
 import { formBuddyTeam } from "./buddy-teams";
@@ -81,17 +81,19 @@ async function openWaterCard(db: AppDb, shopId: string, bookingId: string) {
     .from(bookings)
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: row.personId,
-    kind: "level",
-    shopId,
-    personId: row.personId,
-    agency: "padi",
-    level: "open_water",
-    identifier: `OW-${bookingId.slice(0, 8)}`,
-    status: "verified",
-  });
+  await insertCard(
+    db,
+    { shopId, personId: row.personId },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: row.personId,
+      kind: "level",
+      agency: "padi",
+      level: "open_water",
+      identifier: `OW-${bookingId.slice(0, 8)}`,
+      status: "verified",
+    },
+  );
 }
 
 describe("setBookingParticipantType", () => {
@@ -389,17 +391,19 @@ async function cardAt(db: AppDb, shopId: string, bookingId: string, level: "adva
     .from(bookings)
     .where(eq(bookings.id, bookingId));
   if (!row) throw new Error("booking missing");
-  await db.insert(cards).values({
-    reviewedAt: nowDate(),
-    reviewedByPersonId: row.personId,
-    kind: "level",
-    shopId,
-    personId: row.personId,
-    agency: "padi",
-    level,
-    identifier: `AOW-${bookingId.slice(0, 8)}`,
-    status: "verified",
-  });
+  await insertCard(
+    db,
+    { shopId, personId: row.personId },
+    {
+      reviewedAt: nowDate(),
+      reviewedByPersonId: row.personId,
+      kind: "level",
+      agency: "padi",
+      level,
+      identifier: `AOW-${bookingId.slice(0, 8)}`,
+      status: "verified",
+    },
+  );
 }
 
 describe("a boarding record is not carried into the water", () => {

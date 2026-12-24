@@ -20,14 +20,6 @@ describe("dive-site landmarks", () => {
     ]);
   });
 
-  it("reads a bare name as a landmark with nothing said about it", () => {
-    // What every row held before landmarks carried a note, and what the CSV
-    // import still accepts.
-    expect(parseDiveSiteLandmarks(["Cleaning station"])).toEqual([
-      { name: "Cleaning station", kind: "pointOfInterest", note: "" },
-    ]);
-  });
-
   it("parses the JSON string the site form posts", () => {
     const landmarks = parseDiveSiteLandmarks('[{"name":"Bow section","kind":"wreckFeature"}]');
     expect(landmarks).toEqual([{ name: "Bow section", kind: "wreckFeature", note: "" }]);
@@ -39,8 +31,12 @@ describe("dive-site landmarks", () => {
   });
 
   it("drops entries with no name, and anything past the cap", () => {
-    expect(parseDiveSiteLandmarks([{ note: "orphan" }, "  ", 7, null])).toEqual([]);
-    const many = Array.from({ length: MAX_SITE_LANDMARKS + 5 }, (_, index) => `Mark ${index}`);
+    expect(
+      parseDiveSiteLandmarks([{ note: "orphan" }, { name: "  " }, "Bare name", 7, null]),
+    ).toEqual([]);
+    const many = Array.from({ length: MAX_SITE_LANDMARKS + 5 }, (_, index) => ({
+      name: `Mark ${index}`,
+    }));
     expect(parseDiveSiteLandmarks(many)).toHaveLength(MAX_SITE_LANDMARKS);
   });
 

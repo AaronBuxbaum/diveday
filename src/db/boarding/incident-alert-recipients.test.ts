@@ -4,10 +4,10 @@ import {
   incidentAlertRecipients,
   incidentReports,
   peopleWithRemoved,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { alertRecipientsOf } from "@/test/substrate-fixtures/db/alert-recipients-test-fixtures";
 import {
   alarmReached,
@@ -117,16 +117,12 @@ describe("what the database refuses", () => {
 
   it("refuses a person of another shop", async () => {
     const { db, report } = await setting();
-    const [elsewhere] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: "other-alarm-shop", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!elsewhere) throw new Error("shop not written");
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: elsewhere.id, fullName: "Someone Else" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!stranger) throw new Error("person not written");
+    const elsewhere = await insertShop(db, {
+      name: "Other",
+      slug: "other-alarm-shop",
+      timezone: "UTC",
+    });
+    const stranger = await insertPerson(db, elsewhere.id, { fullName: "Someone Else" });
     await expect(recordAlarmAttempt(db, report, stranger.id)).rejects.toMatchObject({
       cause: { constraint: "incident_alert_recipients_person_id_fk" },
     });
@@ -135,11 +131,11 @@ describe("what the database refuses", () => {
   it("changes nothing on another shop's row, whichever shop is named", async () => {
     const { db, report, owner } = await setting();
     await claimAlarmText(db, report, owner);
-    const [elsewhere] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: "other-alarm-shop", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!elsewhere) throw new Error("shop not written");
+    const elsewhere = await insertShop(db, {
+      name: "Other",
+      slug: "other-alarm-shop",
+      timezone: "UTC",
+    });
     const before = await db.select().from(incidentAlertRecipients);
     const asElsewhere = { id: report.id, shopId: elsewhere.id };
     await recordAlarmOutcome(db, asElsewhere, owner, true);

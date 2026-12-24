@@ -28,7 +28,7 @@ export async function listDiverMergeDuplicateIds(
              ${peopleWithRemoved.email} as email,
              ${peopleWithRemoved.phone} as phone,
              ${peopleWithRemoved.dateOfBirth}::text as date_of_birth,
-             nullif(lower(btrim(${peopleWithRemoved.email})), '') as email_key,
+             nullif(${peopleWithRemoved.email}, '') as email_key,
              nullif(regexp_replace(coalesce(${peopleWithRemoved.phone}, ''), '[^0-9]', '', 'g'), '') as phone_key,
              nullif(regexp_replace(lower(immutable_unaccent(${peopleWithRemoved.fullName})), '[[:space:][:punct:]’]+', '', 'g'), '') as name_key
         from ${peopleWithRemoved}

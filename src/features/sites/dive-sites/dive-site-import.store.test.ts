@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
-import { diveSites, peopleWithRemoved, shops } from "@/db/schema/index";
+import { diveSites, peopleWithRemoved } from "@/db/schema/index";
 import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { buildCsv } from "@/lib/records/export";
@@ -11,6 +11,7 @@ import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/sites/div
 import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertDiveSite, insertPerson, insertShop } from "@/test/rows";
 import { DIVE_SITE_IMPORT_COLUMNS, prepareDiveSiteImport } from "./dive-site-import.rules";
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
@@ -18,10 +19,7 @@ import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
 function shapedLandmarks(
   row: ReturnType<typeof prepareDiveSiteImport>["rows"][number] | undefined,
 ): DiveSiteLandmark[] {
-  return (row?.landmarks ?? []).map((landmark) => {
-    if (typeof landmark === "string") throw new Error(`"${landmark}" was not shaped`);
-    return landmark;
-  });
+  return row?.landmarks ?? [];
 }
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -296,6 +294,17 @@ describe("the dive-site importer", () => {
     expect(landmark?.note.length).toBeLessThan(1_000);
   });
 
+  it("reads a bare name in a landmark cell as a landmark with nothing said about it", () => {
+    const cells = DIVE_SITE_IMPORT_COLUMNS.map((column) =>
+      column === "name" ? "Bare" : column === "landmarks" ? '["Cleaning station"]' : null,
+    );
+    const row = prepareDiveSiteImport(buildCsv([...DIVE_SITE_IMPORT_COLUMNS], [cells])).rows[0];
+    expect(row?.issues).toEqual([]);
+    expect(row?.landmarks).toEqual([
+      { name: "Cleaning station", kind: "pointOfInterest", note: "" },
+    ]);
+  });
+
   /**
    * **A landmark photo from a file never names one of our stored objects.**
    * Storage URLs are public and carry no shop, so a CSV could name another
@@ -420,11 +429,11 @@ describe("the dive-site importer", () => {
     vi.stubEnv("MEDIA_PUBLIC_URL_BASE", "https://media.example.com");
     try {
       const { db, shop } = ctx;
-      const [other] = await db
-        .insert(shops)
-        .values({ name: "Other Reef", slug: "other-reef-photos", timezone: "America/New_York" })
-        .returning();
-      if (!other) throw new Error("shop insert failed");
+      const other = await insertShop(db, {
+        name: "Other Reef",
+        slug: "other-reef-photos",
+        timezone: "America/New_York",
+      });
       const [site] = await db
         .select({ id: diveSites.id })
         .from(diveSites)
@@ -447,7 +456,7 @@ describe("the dive-site importer", () => {
           deletedAt: nowDate(),
         })
         .where(eq(diveSites.id, site.id));
-      await db.insert(diveSites).values({
+      await insertDiveSite(db, {
         shopId: other.id,
         name: "Their Reef",
         slug: "their-reef",
@@ -622,16 +631,15 @@ describe("the dive-site importer", () => {
  */
 async function bareShopContext(slug: string) {
   const db = await unseededTestDb();
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bare Reef Divers", slug, timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [staff] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Importer", email: `${slug}@example.com` })
-    .returning();
-  if (!staff) throw new Error("person insert failed");
+  const shop = await insertShop(db, {
+    name: "Bare Reef Divers",
+    slug,
+    timezone: "America/New_York",
+  });
+  const staff = await insertPerson(db, shop.id, {
+    fullName: "Importer",
+    email: `${slug}@example.com`,
+  });
   return { db, shop, staffId: staff.id };
 }
 

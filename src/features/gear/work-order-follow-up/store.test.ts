@@ -3,12 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createGearItem } from "@/db/gear/gear";
 import { markOrderVoidedByInvoiceId } from "@/db/money/orders";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import {
-  customerGearItems,
-  customerGearNotices,
-  peopleWithRemoved,
-  shops,
-} from "@/db/schema/index";
+import { customerGearItems, customerGearNotices, peopleWithRemoved } from "@/db/schema/index";
 import {
   createWorkOrder,
   deleteCustomerGearItem,
@@ -18,6 +13,7 @@ import type { Notification } from "@/lib/messages/notifications/index";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -45,11 +41,11 @@ const TODAY = "2026-07-21";
 
 async function context() {
   const { db, shop: demo } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Bench Divers", slug: "bench-follow-up", timezone: "America/New_York" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Bench Divers",
+    slug: "bench-follow-up",
+    timezone: "America/New_York",
+  });
   return { db, shop, demo };
 }
 

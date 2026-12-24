@@ -1,17 +1,13 @@
+import { date, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import {
-  date,
-  index,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
-import type { BoatPaperRecord, BoatRadioRecord, BoatSafetyNotice } from "@/lib/safety/boat-safety";
+  boatNoticeRecords,
+  boatPaperRecord,
+  boatRadioRecord,
+} from "@/lib/safety/boat-snapshot-shape";
 import { boats } from "./boats";
 import { sameShopKey } from "./columns";
 import { shops } from "./core";
+import { jsonOf } from "./json";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -51,18 +47,17 @@ export const departureBoatSafetySnapshots = pgTable(
      * existing record cannot safely be rewritten.
      */
     departureStartsAt: timestamp("departure_starts_at", { withTimezone: true }),
-    papers: jsonb("papers").$type<BoatPaperRecord>().notNull(),
+    papers: jsonOf("papers", boatPaperRecord).notNull(),
     /**
      * The radio identity the emergency card printed for this departure (call
      * sign, MMSI, working channel), written at the
      * same checkpoint as `papers`. A snapshot kept before it existed reads
      * every fact as not recorded.
      */
-    radio: jsonb("radio")
-      .$type<BoatRadioRecord>()
+    radio: jsonOf("radio", boatRadioRecord)
       .notNull()
       .default({ callSign: null, mmsi: null, workingChannel: null }),
-    notices: jsonb("notices").$type<BoatSafetyNotice[]>().notNull(),
+    notices: jsonOf("notices", boatNoticeRecords).notNull(),
     capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
   },
   (table) => [

@@ -19,6 +19,7 @@ const ctx = fileScopedShopContext();
 
 import { notFound } from "next/navigation";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
 import {
   clearNoCertificationAction,
   deleteCertificationAction,
@@ -30,11 +31,10 @@ async function context() {
   const { db, shop } = ctx;
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(owner);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Declared Della", email: "della@example.com" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Declared Della",
+    email: "della@example.com",
+  });
   return { db, shop, personId: person.id };
 }
 

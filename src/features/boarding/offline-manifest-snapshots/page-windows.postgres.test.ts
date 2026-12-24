@@ -1,11 +1,12 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it, onTestFinished, vi } from "vitest";
 import { getTripManifests } from "@/db/boarding/manifests";
-import { bookings, offlineManifestSnapshotRevisions, peopleWithRemoved } from "@/db/schema";
+import { offlineManifestSnapshotRevisions } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, editTrip } from "@/db/trips/trips";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertPerson } from "@/test/rows";
 import {
   issueOfflineManifestSnapshotAtSchedule,
   nextOfflineManifestSnapshotRevision,
@@ -69,13 +70,8 @@ async function setup() {
 describePostgres("page snapshot claims against second-day schedule edits", () => {
   it("keeps roster and windows in one view when an old writer edits during the read", async () => {
     const { pg, shop, trip, edit, days } = await setup();
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Meeting Day Diver" })
-      .returning({ id: peopleWithRemoved.id });
-    await pg.db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" });
+    const person = await insertPerson(pg.db, shop.id, { fullName: "Meeting Day Diver" });
+    await insertBooking(pg.db, { shopId: shop.id, tripId: trip.id, personId: person.id });
     vi.stubEnv("DIVEDAY_CLOCK", "2035-04-11T02:15:00.000Z");
     onTestFinished(() => {
       vi.unstubAllEnvs();

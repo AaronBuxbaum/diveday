@@ -3,16 +3,13 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  notificationSendQueue,
-  retentionPruneState,
-  shops,
-  stripeWebhookEvents,
-} from "@/db/schema/index";
+import type { RetainedTable } from "@/db/schema";
+import { notificationSendQueue, retentionPruneState, stripeWebhookEvents } from "@/db/schema/index";
 import { keysOf } from "@/lib/platform/typed-record";
 import { unseededTestDb } from "@/test/db";
 import { instance } from "@/test/narrow";
-import { RETENTION_DAYS, type RetainedTable } from "./rules";
+import { insertShop } from "@/test/rows";
+import { RETENTION_DAYS } from "./rules";
 import { PRUNE_ARMS, PRUNE_TIME_BUDGET_MS, pruneExpiredRecords } from "./store";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -124,11 +121,7 @@ describe("pruneExpiredRecords under a time budget", () => {
   });
 
   it("rechecks extra eligibility when a completed send becomes queued before deletion", async () => {
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Retention", slug: "retention", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
+    const shop = await insertShop(db, { name: "Retention", slug: "retention", timezone: "UTC" });
     const [send] = await db
       .insert(notificationSendQueue)
       .values({

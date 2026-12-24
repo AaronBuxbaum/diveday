@@ -7,7 +7,6 @@ import {
   claudeUsage,
   peopleWithRemoved,
   personRoles,
-  shops,
   waiverRecords,
 } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
@@ -29,6 +28,7 @@ import {
   WAIVER_INTEGRITY_VERSION_MOVED,
 } from "@/lib/waivers/waiver-integrity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   draftsOf,
   medicalReferralAnswers,
@@ -388,17 +388,16 @@ describe("eraseGuardianEmail", () => {
     const [seat] = roster;
     if (!seat) throw new Error("seat missing");
     const id = await coSignedRelease(db, shop.id, seat, "jonas@example.com");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "guardian-erasure-other", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("shop insert failed");
-    const [otherOwner] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: "Other Owner", email: "owner@other.example" })
-      .returning();
-    if (!otherOwner) throw new Error("person insert failed");
-    await db.insert(personRoles).values({ personId: otherOwner.id, role: "owner" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "guardian-erasure-other",
+      timezone: "UTC",
+    });
+    const otherOwner = await insertPerson(db, other.id, {
+      fullName: "Other Owner",
+      email: "owner@other.example",
+      roles: ["owner"],
+    });
 
     expect(
       await eraseGuardianEmail(db, {

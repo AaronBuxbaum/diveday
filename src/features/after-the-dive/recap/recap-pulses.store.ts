@@ -144,9 +144,7 @@ export async function getRecapPulseForBooking(
     .from(recapPulses)
     .where(and(eq(recapPulses.bookingId, bookingId), isNull(recapPulses.deletedAt)))
     .limit(1);
-  // Re-narrowed on the way out: `categories` is jsonb, `$type<>` is compile-time
-  // only, and the check constraint guards the array's length, not its members.
-  return row ? { categories: parseRecapPulseCategories(row.categories), note: row.note } : null;
+  return row ?? null;
 }
 
 /** Newest first, the `recap_pulses_shop_open_idx` query verbatim. Bounded, not paged. */
@@ -155,7 +153,7 @@ export async function listOpenRecapPulses(
   shopId: string,
   options: { limit?: number } = {},
 ): Promise<OpenRecapPulse[]> {
-  const rows = await db
+  return await db
     .select({
       id: recapPulses.id,
       categories: recapPulses.categories,
@@ -187,8 +185,6 @@ export async function listOpenRecapPulses(
     )
     .orderBy(desc(recapPulses.createdAt), asc(recapPulses.note), asc(recapPulses.id))
     .limit(options.limit ?? 20);
-  // Re-narrowed for the same reason as the reader above.
-  return rows.map((row) => ({ ...row, categories: parseRecapPulseCategories(row.categories) }));
 }
 
 /**

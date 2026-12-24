@@ -1,17 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { expect, it } from "vitest";
-import {
-  bookingCapabilities,
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookingCapabilities } from "@/db/schema";
 import { capabilityExpiryFor } from "@/lib/bookings/booking-capabilities";
 import { bookingLinkToken } from "@/lib/bookings/booking-link-token";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { issueBookingCapability, mintBookingCapabilities } from "./booking-capabilities";
 
 /**
@@ -24,33 +19,27 @@ import { issueBookingCapability, mintBookingCapabilities } from "./booking-capab
  */
 async function seat(pg: Awaited<ReturnType<typeof postgresTestDb>>) {
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: `Live link ${suffix}`, slug: `live-link-${suffix}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(pg.db, {
+    name: `Live link ${suffix}`,
+    slug: `live-link-${suffix}`,
+    timezone: "UTC",
+  });
   const now = nowDate();
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Live link",
-      startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
-      endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
-      capacity: 4,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Live Diver", email: `live-${suffix}@example.org` })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
-  const [booking] = await pg.db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking insert returned no row");
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Live link",
+    startsAt: new Date(now.getTime() + 48 * 60 * 60 * 1000),
+    endsAt: new Date(now.getTime() + 52 * 60 * 60 * 1000),
+    capacity: 4,
+  });
+  const person = await insertPerson(pg.db, shop.id, {
+    fullName: "Live Diver",
+    email: `live-${suffix}@example.org`,
+  });
+  const booking = await insertBooking(pg.db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   return { shop, trip, booking, now };
 }
 

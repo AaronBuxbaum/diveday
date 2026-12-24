@@ -2,7 +2,6 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
-  bookings,
   peopleWithRemoved,
   personRoles,
   reviewModerationEvents,
@@ -13,6 +12,7 @@ import {
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 
 const ctx = fileScopedShopContext({ history: true });
 
@@ -34,38 +34,24 @@ async function owner(db: AppDb, shopId: string) {
 }
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
-  const [row] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName })
-    .returning({ id: peopleWithRemoved.id });
-  if (!row) throw new Error("fixture insert failed");
-  await db.insert(personRoles).values({ personId: row.id, role: "diver" });
+  const row = await insertPerson(db, shopId, { fullName });
   return row;
 }
 
 async function departure(db: AppDb, shopId: string, title: string, isPrivate = false) {
   const startsAt = new Date("2026-11-20T13:00:00Z");
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-      capacity: 8,
-      isPrivate,
-    })
-    .returning({ id: tripsWithDeleted.id });
-  if (!row) throw new Error("fixture insert failed");
+  const row = await insertTrip(db, shopId, {
+    title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+    capacity: 8,
+    isPrivate,
+  });
   return row;
 }
 
 async function seat(db: AppDb, shopId: string, tripId: string, personId: string) {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId })
-    .returning({ id: bookings.id });
-  if (!row) throw new Error("fixture insert failed");
+  const row = await insertBooking(db, { shopId, tripId, personId });
   return row;
 }
 

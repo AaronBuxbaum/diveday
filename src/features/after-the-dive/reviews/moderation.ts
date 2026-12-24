@@ -1,4 +1,5 @@
 import { and, count, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { asText } from "@/db/platform/sql-values";
 import {
@@ -54,13 +55,10 @@ export async function setReviewPublished(
     // Compare-and-swap, so a repeat or a race appends no duplicate event. The
     // live-person predicate keeps an erased diver's review unpublishable.
     const hidden = hiddenReviewExists(tx);
-    const transitionState = isPublished
-      ? eq(tripReviews.isPublished, false)
-      : or(eq(tripReviews.isPublished, true), and(eq(tripReviews.isPublished, false), not(hidden)));
+    const transitionState = isPublished ? not(reviewPublished) : or(reviewPublished, not(hidden));
     const [updated] = await tx
       .update(tripReviews)
       .set({
-        isPublished,
         isStandout: false,
         publishedAt: isPublished ? now : null,
         updatedAt: now,
@@ -87,7 +85,7 @@ export async function setReviewPublished(
     if (!updated) {
       const [current] = await tx
         .select({
-          isPublished: tripReviews.isPublished,
+          isPublished: reviewPublished,
           anonymizedAt: peopleWithRemoved.anonymizedAt,
         })
         .from(tripReviews)
@@ -132,7 +130,7 @@ export async function setReviewStandout(
       and(
         eq(tripReviews.id, reviewId),
         eq(tripReviews.shopId, shopId),
-        eq(tripReviews.isPublished, true),
+        reviewPublished,
         isNotNull(tripReviews.comment),
         exists(
           db
@@ -151,7 +149,7 @@ export async function setReviewStandout(
   if (updated) return true;
   const [review] = await db
     .select({
-      isPublished: tripReviews.isPublished,
+      isPublished: reviewPublished,
       comment: tripReviews.comment,
       anonymizedAt: peopleWithRemoved.anonymizedAt,
     })
@@ -183,16 +181,15 @@ export async function setReviewsPublished(
     const updated = await tx
       .update(tripReviews)
       .set({
-        isPublished: true,
         isStandout: false,
-        publishedAt: sql`coalesce(${tripReviews.publishedAt}, ${now})`,
+        publishedAt: now,
         updatedAt: now,
       })
       .where(
         and(
           eq(tripReviews.shopId, shopId),
           inArray(tripReviews.id, ids),
-          eq(tripReviews.isPublished, false),
+          not(reviewPublished),
           exists(
             tx
               .select({ one: peopleWithRemoved.id })

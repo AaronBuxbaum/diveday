@@ -1,13 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { ratingCredentialsByPerson } from "@/db/accounts/staff-credentials";
-import {
-  peopleWithRemoved,
-  personRoles,
-  staffCredentials,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { staffCredentials, tripsWithDeleted } from "@/db/schema";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
 import { lapsedRungs, lastDayOfDeparture } from "@/lib/crew-and-boats/crew-roles";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
@@ -24,6 +18,7 @@ import {
 const ctx = fileScopedShopContext({ history: true });
 
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson, insertTripAssignment } from "@/test/rows";
 import { deleteStaffCredentialAction, saveStaffCredentialAction } from "./actions";
 
 /**
@@ -105,12 +100,10 @@ describe("adding a staff credential", () => {
 describe("renewing annual professional status", () => {
   it("accepts the same original issue date or no new issue date", async () => {
     const { db, shop } = await setup();
-    const [member] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Renewed instructor" })
-      .returning();
-    if (!member) throw new Error("staff member missing");
-    await db.insert(personRoles).values({ personId: member.id, role: "instructor" });
+    const member = await insertPerson(db, shop.id, {
+      fullName: "Renewed instructor",
+      roles: ["instructor"],
+    });
     const old = credentialForm(member.id, "instructor_rating", "2026-12-31");
     old.set("identifier", "ANNUAL-STATUS");
     old.set("issuedAt", "2010-05-01");
@@ -144,12 +137,10 @@ describe("renewing annual professional status", () => {
 describe("future-dated renewals", () => {
   it("refuses renewal or correction issued after today and keeps the current crew warning", async () => {
     const { db, shop } = await setup();
-    const [member] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Lapsed instructor" })
-      .returning();
-    if (!member) throw new Error("staff member missing");
-    await db.insert(personRoles).values({ personId: member.id, role: "instructor" });
+    const member = await insertPerson(db, shop.id, {
+      fullName: "Lapsed instructor",
+      roles: ["instructor"],
+    });
     const today = calendarDateInTimezone(nowDate(), shop.timezone);
     const old = credentialForm(member.id, "instructor_rating", shiftCalendarDate(today, -1));
     old.set("identifier", "FUTURE-RATING");
@@ -191,15 +182,16 @@ describe("renewing a staff credential", () => {
       )
       .limit(1);
     if (!sailing) throw new Error("expected a sailed history boat");
-    const [member] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Renewal test" })
-      .returning();
-    if (!member) throw new Error("expected a staff member");
-    await db.insert(personRoles).values({ personId: member.id, role: "captain" });
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: sailing.id, personId: member.id, tripRole: "captain" });
+    const member = await insertPerson(db, shop.id, {
+      fullName: "Renewal test",
+      roles: ["captain"],
+    });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: sailing.id,
+      personId: member.id,
+      tripRole: "captain",
+    });
     const day = lastDayOfDeparture(sailing.endsAt, shop.timezone);
     vi.stubEnv("DIVEDAY_CLOCK", new Date(sailing.endsAt.getTime() - 2 * 86_400_000).toISOString());
     const oldForm = credentialForm(member.id, "captains_licence", shiftCalendarDate(day, -1));

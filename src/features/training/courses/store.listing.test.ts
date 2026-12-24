@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { courses, shops } from "@/db/schema/index";
 import { nextSessionStartByCourse } from "@/db/trips/trips";
 import { canonicalAgency } from "@/lib/training/courses";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertAll, insertCourse, insertShop } from "@/test/rows";
 import { hasActiveCourses, listActiveCourses, pagedCourses, setCourseVisibility } from "./store";
 import { createCourse, listCourses } from "./store.test-support";
 
@@ -238,7 +238,7 @@ describe("agency groups (in-memory PGlite)", () => {
 
   it("sorts the imported spellings of one agency into a single run", async () => {
     const { db, shop } = ctx;
-    await db.insert(courses).values([
+    await insertAll(db, insertCourse, [
       {
         shopId: shop.id,
         title: "Imported Uppercase PADI",
@@ -272,14 +272,16 @@ describe("agency groups (in-memory PGlite)", () => {
 describe("hasActiveCourses", () => {
   it("is false for a shop that teaches nothing, and never sees another shop's catalog", async () => {
     const db = await unseededTestDb();
-    const [empty] = await db
-      .insert(shops)
-      .values({ name: "Empty Shop", slug: "empty-shop-nav", timezone: "America/New_York" })
-      .returning();
-    const [teaching] = await db
-      .insert(shops)
-      .values({ name: "Teaching Shop", slug: "teaching-shop-nav", timezone: "America/New_York" })
-      .returning();
+    const empty = await insertShop(db, {
+      name: "Empty Shop",
+      slug: "empty-shop-nav",
+      timezone: "America/New_York",
+    });
+    const teaching = await insertShop(db, {
+      name: "Teaching Shop",
+      slug: "teaching-shop-nav",
+      timezone: "America/New_York",
+    });
     if (!empty || !teaching) throw new Error("setup shop insert failed");
     await createCourse(db, { shopId: teaching.id, title: "Open Water", slug: "open-water-nav" });
 
@@ -289,11 +291,11 @@ describe("hasActiveCourses", () => {
 
   it("goes false again when the shop's last course is hidden, and true when it comes back", async () => {
     const db = await unseededTestDb();
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Toggling Shop", slug: "toggling-shop-nav", timezone: "America/New_York" })
-      .returning();
-    if (!shop) throw new Error("setup shop insert failed");
+    const shop = await insertShop(db, {
+      name: "Toggling Shop",
+      slug: "toggling-shop-nav",
+      timezone: "America/New_York",
+    });
     const course = await createCourse(db, {
       shopId: shop.id,
       title: "Nitrox",

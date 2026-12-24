@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  cards,
-  courses,
-  interests,
-  peopleWithRemoved,
-  tripsWithDeleted,
-  waiverRecords,
-} from "@/db/schema/index";
+import type { waiverRecords } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertAll,
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertInterest,
+  insertPerson,
+  insertTrip,
+  insertWaiverRecord,
+} from "@/test/rows";
 import { readOwnerStats } from "./owner-stats";
 
 // One seeded database for the file and a rolled-back transaction per test. Every row here sits in
@@ -25,8 +27,7 @@ const YEAR = { since: new Date("2020-01-01T12:00:00Z"), until: NOW };
 const HOUR = 3_600_000;
 
 async function person(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
-  if (!row) throw new Error("person");
+  const row = await insertPerson(db, shopId, { fullName: name });
   return row.id;
 }
 
@@ -37,18 +38,13 @@ async function trip(
   extra: { courseId?: string; status?: "scheduled" | "cancelled"; cancelledAt?: Date } = {},
 ): Promise<{ id: string; startsAt: Date }> {
   const start = new Date(startsAt);
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Reef",
-      startsAt: start,
-      endsAt: new Date(start.getTime() + 3 * HOUR),
-      capacity: 10,
-      ...extra,
-    })
-    .returning();
-  if (!row) throw new Error("trip");
+  const row = await insertTrip(db, shopId, {
+    title: "Reef",
+    startsAt: start,
+    endsAt: new Date(start.getTime() + 3 * HOUR),
+    capacity: 10,
+    ...extra,
+  });
   return { id: row.id, startsAt: start };
 }
 
@@ -59,11 +55,7 @@ async function seat(
   personId: string,
   status: "booked" | "cancelled" | "no_show" = "booked",
 ): Promise<string> {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status })
-    .returning();
-  if (!row) throw new Error("booking");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status });
   return row.id;
 }
 
@@ -76,7 +68,7 @@ async function waiver(
 ): Promise<void> {
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("template");
-  await db.insert(waiverRecords).values({
+  await insertWaiverRecord(db, {
     shopId,
     personId,
     templateId: template.id,
@@ -204,17 +196,17 @@ describe("readOwnerStats", () => {
 
   it("follows each course from the ask to the card its departure issued", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Open Water", slug: "ow-owner-stats" })
-      .returning();
-    if (!course) throw new Error("course");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: "ow-owner-stats",
+    });
     const [ana, ben] = await Promise.all(["Ana", "Ben"].map((name) => person(db, shop.id, name)));
     if (!ana || !ben) throw new Error("people");
     const t = await trip(db, shop.id, "2020-08-01T09:00:00Z", { courseId: course.id });
     await seat(db, shop.id, t.id, ana);
     await seat(db, shop.id, t.id, ben);
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         scope: "date",
@@ -226,18 +218,20 @@ describe("readOwnerStats", () => {
         askedAt: new Date("2020-07-20T09:00:00Z"),
       },
     ]);
-    await db.insert(cards).values({
-      issuedByPersonId: ana,
-      kind: "level",
-      shopId: shop.id,
-      personId: ana,
-      agency: "padi",
-      level: "open_water",
-      identifier: "PADI-1",
-      status: "verified",
-      issuedByShopAt: new Date("2020-08-03T09:00:00Z"),
-      issuedFromTripId: t.id,
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: ana },
+      {
+        issuedByPersonId: ana,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "PADI-1",
+        status: "verified",
+        issuedByShopAt: new Date("2020-08-03T09:00:00Z"),
+        issuedFromTripId: t.id,
+      },
+    );
 
     const { courses: funnel } = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(funnel).toEqual([

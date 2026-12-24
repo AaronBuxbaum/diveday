@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { recordCheckoutCollection } from "@/db/money/collection-ledger";
-import { checkoutsOfEitherPurpose, shops, tripsWithDeleted } from "@/db/schema";
+import { checkoutsOfEitherPurpose, shops } from "@/db/schema";
 import { unseededTestDb } from "@/test/db";
+import { insertShop, insertTrip } from "@/test/rows";
 import { closePricingMonth } from "./pricing-volume";
 
 const TERMS = { plan: "percent_of_volume", monthlyCents: 0, basisPoints: 300 } as const;
@@ -11,22 +12,13 @@ afterEach(() => vi.unstubAllEnvs());
 describe("a held checkout after the shop corrects its time zone", () => {
   it("is still billed once its evidence arrives", async () => {
     const db = await unseededTestDb();
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Held Zone", slug: "held-zone", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop");
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Reef",
-        startsAt: new Date("2031-09-01T12:00:00Z"),
-        endsAt: new Date("2031-09-01T15:00:00Z"),
-        capacity: 8,
-      })
-      .returning();
-    if (!trip) throw new Error("trip");
+    const shop = await insertShop(db, { name: "Held Zone", slug: "held-zone", timezone: "UTC" });
+    const trip = await insertTrip(db, shop.id, {
+      title: "Reef",
+      startsAt: new Date("2031-09-01T12:00:00Z"),
+      endsAt: new Date("2031-09-01T15:00:00Z"),
+      capacity: 8,
+    });
     const [checkout] = await db
       .insert(checkoutsOfEitherPurpose)
       .values({

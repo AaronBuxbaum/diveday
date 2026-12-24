@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { peopleWithRemoved, shops, userAccounts } from "@/db/schema";
 import { publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
@@ -29,7 +30,7 @@ describe("deferred email sign-in delivery", () => {
   it("delivers the correct purpose and canonical link only to the verified account address", async () => {
     const { account } = await fixture();
     const mail = fakeEmail();
-    await sendMagicSignInMail(ctx.db, "verified@example.com", mail.provider);
+    await sendMagicSignInMail(ctx.db, toEmail("verified@example.com"), mail.provider);
     expect(mail.sent).toHaveLength(1);
     const notice = mail.sent[0];
     expect(notice.kind).toBe("magic_sign_in_request");
@@ -65,7 +66,7 @@ describe("deferred email sign-in delivery", () => {
           .where(eq(peopleWithRemoved.id, person.id));
       await sendMagicSignInMail(
         ctx.db,
-        reason === "missing" ? "missing@example.com" : "verified@example.com",
+        toEmail(reason === "missing" ? "missing@example.com" : "verified@example.com"),
         mail.provider,
       );
       expect(mail.sent).toEqual([]);

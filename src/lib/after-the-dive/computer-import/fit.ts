@@ -138,7 +138,7 @@ export function parseFit(bytes: Uint8Array): ParsedComputerDive[] {
       sourceFormat: "fit",
       sourceId: null,
       device:
-        file.productName ?? (typeof file.garminProduct === "string" ? file.garminProduct : null),
+        [file.productName, file.garminProduct].find((name) => typeof name === "string") ?? null,
       deviceId: file.serialNumber === undefined ? null : String(file.serialNumber),
       // FIT date_time is UTC. Its UTC representation is not the original local wall clock.
       localStart: null,

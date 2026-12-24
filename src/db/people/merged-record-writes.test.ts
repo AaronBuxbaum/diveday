@@ -6,6 +6,7 @@ import { internalNotes, peopleWithRemoved, personRoles, rentalFitProfiles } from
 import { setShopRentalItems } from "@/db/shop-setup/shops.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 import { writeTargetPersonId } from "./people";
 
@@ -25,18 +26,18 @@ async function mergedAway() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("expected the seeded owner");
-  const [gone, kept] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
-      { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
-    ])
-    .returning();
-  if (!gone || !kept) throw new Error("insert failed");
-  await db.insert(personRoles).values([
-    { personId: gone.id, role: "diver" },
-    { personId: kept.id, role: "diver" },
-  ]);
+  const gone = await insertPerson(db, shop.id, {
+    fullName: "Iris Lund",
+    phone: "+1 305 555 0177",
+    roles: [],
+  });
+  const kept = await insertPerson(db, shop.id, {
+    fullName: "Iris Lund",
+    phone: "+1 305 555 0177",
+    roles: [],
+  });
+  await insertRoles(db, gone.id, "diver");
+  await insertRoles(db, kept.id, "diver");
   const merged = await mergeDiverRecords({
     db,
     shopId: shop.id,

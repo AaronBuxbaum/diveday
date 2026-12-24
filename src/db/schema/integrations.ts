@@ -3,7 +3,6 @@ import {
   bigint,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -12,8 +11,10 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonObject, jsonOf, textRecord } from "./json";
 
 export const shopBackupDestinations = pgTable("shop_backup_destinations", {
   /** One per shop; reconfiguring is an upsert. */
@@ -146,14 +147,15 @@ export const integrationDeliveryStatus = pgEnum("integration_delivery_status", [
 ]);
 
 /** Secrets and OAuth tokens live sealed in `credentials_sealed`. */
-export type IntegrationSettings = {
-  eventTypes?: string[];
-  shopDomain?: string;
-  environment?: "sandbox" | "production";
-  incomeAccountId?: string;
-  squareLocationId?: string;
-  squareLocationName?: string;
-};
+const integrationSettings = z.strictObject({
+  eventTypes: z.array(z.string()).optional(),
+  shopDomain: z.string().optional(),
+  environment: z.enum(["sandbox", "production"]).optional(),
+  incomeAccountId: z.string().optional(),
+  squareLocationId: z.string().optional(),
+  squareLocationName: z.string().optional(),
+});
+export type IntegrationSettings = z.infer<typeof integrationSettings>;
 
 /** The one encrypted credential envelope shared by OAuth and webhook providers. */
 export type IntegrationCredentials = Record<string, string | number | undefined>;
@@ -172,7 +174,7 @@ export const shopIntegrations = pgTable(
     /** Never a token or URL secret. */
     externalLabel: text("external_label"),
     credentialsSealed: text("credentials_sealed").notNull(),
-    settings: jsonb("settings").$type<IntegrationSettings>().notNull().default({}),
+    settings: jsonOf("settings", integrationSettings).notNull().default({}),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
     lastError: text("last_error"),
     connectedAt: appNowTimestamp("connected_at").notNull(),
@@ -203,7 +205,7 @@ export const integrationOauthStates = pgTable(
       .references(() => shops.id, { onDelete: "cascade" }),
     personId: uuid("person_id").notNull(),
     provider: integrationProvider("provider").notNull(),
-    context: jsonb("context").$type<Record<string, string>>().notNull().default({}),
+    context: jsonOf("context", textRecord).notNull().default({}),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
@@ -226,7 +228,7 @@ export const integrationEvents = pgTable(
     entityType: text("entity_type").notNull(),
     entityId: text("entity_id").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
-    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    payload: jsonOf("payload", jsonObject).notNull(),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [
@@ -286,17 +288,21 @@ export const integrationSyncRecords = pgTable(
     operation: text("operation").notNull(),
     externalId: text("external_id").notNull(),
     /** Never raw provider payloads or card data. */
-    receiptEvidence: jsonb("receipt_evidence").$type<{
-      environment: "sandbox" | "production";
-      merchantId: string;
-      paymentId: string;
-      locationId: string;
-      currency: string;
-      totalCents: number;
-      tipCents: number;
-      refundedCents: number;
-      receiptNumber: string | null;
-    }>(),
+    receiptEvidence: jsonOf(
+      "receipt_evidence",
+      z.strictObject({
+        environment: z.enum(["sandbox", "production"]),
+        merchantId: z.string(),
+        paymentId: z.string(),
+        locationId: z.string(),
+        currency: z.string(),
+        totalCents: z.number(),
+        tipCents: z.number(),
+        refundedCents: z.number(),
+        receiptNumber: z.string().nullable(),
+        status: z.string(),
+      }),
+    ),
     lastSyncedAt: appNowTimestamp("last_synced_at").notNull(),
     lastError: text("last_error"),
     createdAt: appNowTimestamp("created_at").notNull(),

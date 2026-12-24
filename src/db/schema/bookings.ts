@@ -7,7 +7,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   smallint,
@@ -21,6 +20,7 @@ import { PARTICIPANT_TYPES } from "@/lib/bookings/participant-types";
 import { CANCELLED_BY, OWED_AFTER_CANCEL_REASONS } from "@/lib/money/owed-after-cancel";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf, textList } from "./json";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -108,7 +108,7 @@ export const bookings = pgTable(
      * The rental kinds paid for at checkout. It matters for a held seat (`identity_unconfirmed_at`),
      * which writes nothing to the matched person's fit. Never nitrox.
      */
-    paidRentalKinds: jsonb("paid_rental_kinds").$type<string[]>().notNull().default([]),
+    paidRentalKinds: jsonOf("paid_rental_kinds", textList).notNull().default([]),
     /**
      * Every type holds a seat against `trips.capacity`; only a diver also counts against
      * `trips.diver_capacity` (ADR 20261007-participant-types).

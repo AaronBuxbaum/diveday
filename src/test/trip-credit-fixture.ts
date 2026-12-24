@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import type { AppDb } from "@/db/client";
 import { createPerson } from "@/db/people/people";
 import { bookings, shops, tripsWithDeleted, userAccounts } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 export async function tripCreditTestFixture(db: AppDb, existingShop?: typeof shops.$inferSelect) {
@@ -22,7 +23,7 @@ export async function tripCreditTestFixture(db: AppDb, existingShop?: typeof sho
   const actor = await createPerson(db, {
     shopId: shop.id,
     fullName: "Credit Manager",
-    email: actorEmail,
+    email: toEmail(actorEmail),
     phone: null,
     origin: "counter",
     roles: ["owner"],
@@ -31,7 +32,7 @@ export async function tripCreditTestFixture(db: AppDb, existingShop?: typeof sho
   const diver = await createPerson(db, {
     shopId: shop.id,
     fullName: "Credit Diver",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
   });

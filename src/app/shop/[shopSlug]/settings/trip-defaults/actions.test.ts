@@ -13,6 +13,7 @@ import {
 const ctx = fileScopedShopContext();
 
 import { signInAsPerson } from "@/test/harness";
+import { insertShop } from "@/test/rows";
 import { saveTripDefaultsAction } from "./actions";
 
 async function signIn(email: string) {
@@ -45,10 +46,7 @@ it("saves the shop's values, including zero, and refuses invalid or foreign tags
     snorkelerPriceCents: 0,
     riderPriceCents: 2000,
   });
-  const [other] = await db
-    .insert(shops)
-    .values({ name: "Other", slug: "other-defaults", timezone: "UTC" })
-    .returning();
+  const other = await insertShop(db, { name: "Other", slug: "other-defaults" });
   const tag = await createTripLens(db, other.id, "Other's tag");
   if (!tag) throw new Error("tag missing");
   expect(await redirectedTo(() => saveTripDefaultsAction(form({ lensId: tag.id })))).toContain(

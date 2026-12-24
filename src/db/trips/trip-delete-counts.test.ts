@@ -2,13 +2,14 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, tripAssignments, tripsWithDeleted } from "@/db/schema";
+import { bookings, tripsWithDeleted } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { countDeparturesByBoat, createBoat } from "@/features/crew-and-boats/boats/store";
 import { countDeparturesByTripLens, createTripLens } from "@/features/trips/trip-lenses";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment } from "@/test/rows";
 import { getTripRoster, listStaff } from "./trips";
 import { createTrip } from "./trips-create";
 
@@ -121,10 +122,11 @@ describe("boat and trip-tag deletion counts", () => {
 
     // The crew trail uses the same sailed rule as the diver trail.
     const crewAfterDive = await targetTrip("crew-after-dive");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: crewAfterDive.trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: crewAfterDive.trip.id,
+      personId: staff.person.id,
+    });
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: crewAfterDive.trip.id,
@@ -139,10 +141,11 @@ describe("boat and trip-tag deletion counts", () => {
     // The crew checkpoint follows newest-wins too: clearing a boarding mark
     // retracts that checkpoint's sailed evidence.
     const crewCleared = await targetTrip("crew-cleared");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: crewCleared.trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: crewCleared.trip.id,
+      personId: staff.person.id,
+    });
     await seedRollCallEvidence(db, [
       {
         shopId: shop.id,

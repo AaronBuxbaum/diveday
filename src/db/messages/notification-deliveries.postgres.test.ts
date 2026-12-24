@@ -2,10 +2,11 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, notificationDeliveries, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { notificationDeliveries } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
 import { raceShop, withinOrParked } from "@/test/postgres-shop";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { recordNotificationDelivery } from "./notifications";
 
 /**
@@ -17,31 +18,21 @@ import { recordNotificationDelivery } from "./notifications";
 async function bookingFixture(db: AppDb) {
   const shop = await raceShop(db, "Delivery Race");
   const now = nowDate();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Delivery race",
-      startsAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
-      endsAt: new Date(now.getTime() + 28 * 60 * 60 * 1000),
-      capacity: 4,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Race Diver",
-      email: `race-${randomBytes(4).toString("hex")}@example.org`,
-    })
-    .returning();
-  if (!person) throw new Error("person insert returned no row");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking insert returned no row");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Delivery race",
+    startsAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+    endsAt: new Date(now.getTime() + 28 * 60 * 60 * 1000),
+    capacity: 4,
+  });
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Race Diver",
+    email: `race-${randomBytes(4).toString("hex")}@example.org`,
+  });
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   return { shop, booking };
 }
 

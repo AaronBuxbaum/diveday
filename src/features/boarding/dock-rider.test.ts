@@ -12,7 +12,6 @@ import {
   courses,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, heldSeatCounts, setTripStatus } from "@/db/trips/trips";
@@ -21,6 +20,7 @@ import { recordTripStage } from "@/features/trips/trip-stages";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { issueCounterLink, openOnDevice } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { addDockRider, type DockRiderInput } from "./dock-rider";
 
@@ -258,20 +258,12 @@ describe("addDockRider", () => {
   it("cannot reach a departure of another shop", async () => {
     const { db, shop } = ctx;
     const trip = await departure(db, shop.id);
-    const [otherShop] = await db
-      .insert(shops)
-      .values({
-        name: "Coral Ledge Divers",
-        slug: "coral-ledge-dock-rider",
-        timezone: "America/New_York",
-      })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("second shop not inserted");
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Stranger" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!stranger) throw new Error("second shop's staffer not inserted");
+    const otherShop = await insertShop(db, {
+      name: "Coral Ledge Divers",
+      slug: "coral-ledge-dock-rider",
+      timezone: "America/New_York",
+    });
+    const stranger = await insertPerson(db, otherShop.id, { fullName: "Stranger" });
 
     expect(await addDockRider(db, rider(otherShop.id, trip.id, stranger.id))).toEqual({
       ok: false,

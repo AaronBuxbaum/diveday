@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   capabilities,
   deals,
   gearItems,
@@ -22,6 +21,7 @@ import {
   waiverTemplates,
 } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertInterest, insertPerson, insertWaiverRecord } from "@/test/rows";
 import { insertTip, tipsOf } from "@/test/tips";
 import { anonymizeDiver } from "./anonymize";
 
@@ -49,12 +49,10 @@ async function erasureFixtures() {
 describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () => {
   it("takes the imported money trail, the rental words, and the bounce text", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Kwame Mensah", email: "kwame@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Kwame Mensah",
+      email: "kwame@example.com",
+    });
 
     const [trip] = await db
       .select({ id: tripsWithDeleted.id })
@@ -63,11 +61,11 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       .orderBy(tripsWithDeleted.id)
       .limit(1);
     if (!trip) throw new Error("expected a seeded departure");
-    const [booking] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: diver.id })
-      .returning({ id: bookings.id });
-    if (!booking) throw new Error("fixture insert failed");
+    const booking = await insertBooking(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: diver.id,
+    });
 
     // 1. The prior system's payment trail, and the receipt document behind it.
     await db.insert(importedPaymentHistory).values({
@@ -171,12 +169,13 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
     if (!promo) throw new Error("fixture insert failed");
     // The deal went out as a departure row copied from the diver's anytime interest,
     // with a way out of the list.
-    const [anytime] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: diver.id })
-      .returning({ id: interests.id });
-    if (!anytime) throw new Error("fixture insert failed");
-    await db.insert(interests).values({
+    const anytime = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: diver.id,
+    });
+    await insertInterest(db, {
       shopId: shop.id,
       scope: "departure",
       askedBy: "shop",
@@ -236,19 +235,15 @@ describe("anonymizeDiver — what the coverage sweep found (issue #1607)", () =>
       .orderBy(waiverTemplates.id)
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        personId: diver.id,
-        templateId: template.id,
-        templateTitle: "Liability release",
-        templateVersion: 1,
-        templateBody: "the text as it stood",
-        deliveryError: "550 5.1.1 <kwame@example.com>: recipient rejected",
-      })
-      .returning({ id: waiverRecords.id });
-    if (!record) throw new Error("fixture insert failed");
+    const record = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      personId: diver.id,
+      templateId: template.id,
+      templateTitle: "Liability release",
+      templateVersion: 1,
+      templateBody: "the text as it stood",
+      deliveryError: "550 5.1.1 <kwame@example.com>: recipient rejected",
+    });
     await db.insert(waiverDeliveries).values({
       shopId: shop.id,
       waiverRecordId: record.id,

@@ -17,12 +17,13 @@ itself (`people`).
 
 ## Invariants
 
-- Every table and every exported column is exported, folded or excluded (the coverage test);
+- Every table states its export in `src/db/schema/facts/`: its own file, folded into another, or
+  excluded with a reason. Every exported column is exported or excluded (the coverage test);
   access is re-checked against the database on each request.
 - An imported card lands verified and flagged, and a number another diver holds is reported,
   never reassigned; an imported waiver never overrides a live medical hold; imported prior visits
   write inert, deduplicated history and never an operational table.
-- Every append-only table is in exactly one of `RETENTION_DAYS`, `UNBOUNDED_BY_DECISION` or
-  `OUTSIDE_RETENTION`; retention prunes trails, never people; the windows are a human decision
+- Every table states its retention in `src/db/schema/facts/`: a window (its days are in
+  `RETENTION_DAYS`), unbounded by decision, or outside retention with a reason; retention prunes trails, never people; the windows are a human decision
   (HD-11); one pass is bounded.
 - Erasure is safety- and security-sensitive: a `dive-domain-expert` and a `security-reviewer` run.

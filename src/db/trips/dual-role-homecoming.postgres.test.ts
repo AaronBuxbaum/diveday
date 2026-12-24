@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordCrewRollCall, recordRollCall } from "@/db/boarding/manifests";
-import { personRoles, tripAssignments } from "@/db/schema";
+import { tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
@@ -9,6 +9,7 @@ import { assembleEveningClose } from "@/features/day/today/closeout";
 import { getDayCloseout } from "@/features/day/today/closeout-reader";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertRoles } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { getTripRoster, setTripCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -29,7 +30,7 @@ describePostgres("dual-role homecoming physical totals", () => {
     const booking = roster[0];
     if (!booking) throw new Error("seeded booking missing");
     const actor = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    await db.insert(personRoles).values({ personId: booking.person.id, role: "divemaster" });
+    await insertRoles(db, booking.person.id, "divemaster");
     const existingCrew = await db
       .select()
       .from(tripAssignments)

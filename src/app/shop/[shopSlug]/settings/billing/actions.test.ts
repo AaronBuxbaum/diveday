@@ -26,6 +26,7 @@ const fileCtx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertShop } from "@/test/rows";
 import { openBillingPortalAction, startBillingCheckoutAction } from "./actions";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -385,10 +386,7 @@ describe("one subscription per shop", () => {
     const { db, owner, signIn } = await context();
     configure();
     await signIn(owner);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-billing-action", timezone: "UTC" })
-      .returning({ id: shops.id });
+    const other = await insertShop(db, { name: "Other Shop", slug: "other-shop-billing-action" });
     await db
       .insert(shopSubscriptions)
       .values({ shopId: other?.id ?? "", stripeCustomerId: "cus_x" });

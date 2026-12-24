@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { count, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, interests, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import type { CsvValue, ExportTable } from "@/lib/records/export";
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertInterest } from "@/test/rows";
 import { loadDiverExportBundleInput, loadShopExportBundleInput } from ".";
 
 const ctx = fileScopedShopContext({ history: true });
@@ -171,31 +172,28 @@ describe("the export bundle, pinned", () => {
       .limit(1);
     if (!diver || !trip) throw new Error("seeded diver or trip missing");
     const askedAt = new Date("2026-05-01T12:00:00Z");
-    const [own, stranger] = await db
-      .insert(interests)
-      .values([
-        {
-          shopId: shop.id,
-          scope: "date",
-          askedBy: "diver",
-          personId: diver.id,
-          interest: "wrecks",
-          email: diver.email,
-          askedAt,
-        },
-        {
-          shopId: shop.id,
-          scope: "date",
-          askedBy: "diver",
-          interest: "reef",
-          name: "Stranger Sam",
-          email: "sam@example.com",
-          askedAt,
-        },
-      ])
-      .returning({ id: interests.id });
+    const [own, stranger] = await insertAll(db, insertInterest, [
+      {
+        shopId: shop.id,
+        scope: "date",
+        askedBy: "diver",
+        personId: diver.id,
+        interest: "wrecks",
+        email: diver.email,
+        askedAt,
+      },
+      {
+        shopId: shop.id,
+        scope: "date",
+        askedBy: "diver",
+        interest: "reef",
+        name: "Stranger Sam",
+        email: "sam@example.com",
+        askedAt,
+      },
+    ]);
     if (!own || !stranger) throw new Error("date interests missing");
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         scope: "departure",

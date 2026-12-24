@@ -3,15 +3,11 @@ import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   type PaymentStatus,
-  peopleWithRemoved,
-  tripsWithDeleted,
-  waiverRecords,
 } from "@/db/schema/index";
 import { deleteTrip, getTripRoster } from "@/db/trips/trips";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
@@ -19,6 +15,7 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTrip, insertWaiverRecord } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { summarizeMonth } from "./rules";
 import { getMonthlyReport } from "./store";
@@ -31,8 +28,7 @@ type TripStatus = "scheduled" | "cancelled";
 let seq = 0;
 
 async function makePerson(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
-  if (!row) throw new Error("failed to insert person");
+  const row = await insertPerson(db, shopId, { fullName: name });
   return row.id;
 }
 
@@ -72,18 +68,13 @@ async function makeTrip(
   title = "Trip",
   status: TripStatus = "scheduled",
 ): Promise<string> {
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity,
-      ...(status === "cancelled" ? calledOffColumns() : {}),
-    })
-    .returning();
-  if (!row) throw new Error("failed to insert trip");
+  const row = await insertTrip(db, shopId, {
+    title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity,
+    ...(status === "cancelled" ? calledOffColumns() : {}),
+  });
   return row.id;
 }
 
@@ -94,11 +85,7 @@ async function makeBooking(
   personId: string,
   status: BookingStatus = "booked",
 ): Promise<string> {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status })
-    .returning();
-  if (!row) throw new Error("failed to insert booking");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status });
   return row.id;
 }
 
@@ -224,7 +211,7 @@ async function completeWaiverFor(
 ): Promise<void> {
   const template = await getCurrentWaiverTemplate(db, shopId);
   if (!template) throw new Error("seeded shop is missing a waiver template");
-  await db.insert(waiverRecords).values({
+  await insertWaiverRecord(db, {
     shopId,
     bookingId,
     personId,

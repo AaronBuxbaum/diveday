@@ -1,4 +1,5 @@
 import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb } from "@/db/client";
 import { tripReviews } from "@/db/schema/index";
 import { writeReviewReply } from "@/features/after-the-dive/review-replies";
@@ -16,13 +17,7 @@ export async function answerTheNewestReview(
   const [review] = await db
     .select({ id: tripReviews.id })
     .from(tripReviews)
-    .where(
-      and(
-        eq(tripReviews.shopId, shopId),
-        eq(tripReviews.isPublished, true),
-        isNotNull(tripReviews.comment),
-      ),
-    )
+    .where(and(eq(tripReviews.shopId, shopId), reviewPublished, isNotNull(tripReviews.comment)))
     .orderBy(desc(tripReviews.createdAt))
     .limit(1);
   if (!review) return null;

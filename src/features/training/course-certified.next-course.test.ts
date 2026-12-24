@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { courses } from "@/db/schema/index";
+
 import { fileScopedShopContext } from "@/test/db";
+import { insertAll, insertCourse } from "@/test/rows";
 import { nextCourseAfter } from "./course-certified";
 
 const ctx = fileScopedShopContext();
@@ -10,7 +11,7 @@ describe("nextCourseAfter", () => {
   it("offers the issuing agency's course first, then the first by title", async () => {
     const { db, shop } = ctx;
     const gated = { shopId: shop.id, minimumCertificationLevel: "instructor" as const };
-    await db.insert(courses).values([
+    await insertAll(db, insertCourse, [
       { ...gated, title: "Aaa other agency", slug: "next-aaa", agency: "next-other" },
       { ...gated, title: "Ccc issuing agency", slug: "next-ccc", agency: "next-issuing" },
       { ...gated, title: "Bbb issuing agency", slug: "next-bbb", agency: "next-issuing" },

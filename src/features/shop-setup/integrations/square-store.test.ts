@@ -9,12 +9,13 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  userAccounts,
 } from "@/db/schema";
 import { recordPurchaseRefund } from "@/features/money/recorded-purchases";
 import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
+import { toEmail } from "@/lib/people/email";
 import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
+import { insertShop, insertUserAccount } from "@/test/rows";
 import {
   getSquareReceiptState,
   linkSquareReceipt,
@@ -273,22 +274,20 @@ it("deletes only the receipt association, retaining history and allowing a corre
 
 it("scopes real foreign orders and staff before HTTP and reserves a merchant payment across shops", async () => {
   const { db, linkInput, input } = await fixture();
-  const [otherShop] = await db
-    .insert(shops)
-    .values({ name: "Other Square shop", slug: `square-${randomUUID()}`, timezone: "UTC" })
-    .returning();
-  if (!otherShop) throw new Error("other shop missing");
+  const otherShop = await insertShop(db, {
+    name: "Other Square shop",
+    slug: `square-${randomUUID()}`,
+    timezone: "UTC",
+  });
   const otherStaff = await createPerson(db, {
     shopId: otherShop.id,
     fullName: "Other owner",
-    email: "square-other@example.test",
+    email: toEmail("square-other@example.test"),
     phone: null,
     origin: "seed",
     roles: ["owner"],
   });
-  await db
-    .insert(userAccounts)
-    .values({ personId: otherStaff.id, email: "square-other@example.test", status: "active" });
+  await insertUserAccount(db, otherStaff.id, { email: "square-other@example.test" });
   const otherOrder = await recordCounterOrder(db, {
     ...input,
     shopId: otherShop.id,

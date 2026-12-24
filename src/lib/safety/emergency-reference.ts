@@ -1,3 +1,6 @@
+import type { z } from "zod";
+import type { emergencyReferenceShape } from "./emergency-reference-shape";
+
 /**
  * **The numbers a crew reaches for during, not after.**
  *
@@ -19,29 +22,10 @@
  * messages, or opens an incident report. It is fixed text a shop already has
  * laminated somewhere the phone is not.
  */
-export type EmergencyContactLine = {
-  /** What this number is, in the shop's words — "Chamber (Key Largo)". */
-  label: string;
-  /** Dialled as typed. Kept as free text: an international dive line is not a `tel:`-shaped string until the shop writes it. */
-  phone: string;
-};
+export type EmergencyReference = z.infer<typeof emergencyReferenceShape>;
 
-export type EmergencyReference = {
-  /** The lines a crew dials, in the order the shop wants to read them. */
-  lines: EmergencyContactLine[];
-  /**
-   * The vessel and who to raise on shore — the two facts a coastguard asks for
-   * first and the one person who can start everything else.
-   */
-  vessel: string;
-  shoreContact: string;
-  /**
-   * The shop's own emergency action plan, as prose. Free text on purpose: it is
-   * a laminated card being retyped, not a form to fill in, and every shop's is
-   * shaped by its dock.
-   */
-  plan: string;
-};
+/** `label` is the shop's words; `phone` is dialled as typed, never a parsed number. */
+export type EmergencyContactLine = EmergencyReference["lines"][number];
 
 export const EMPTY_EMERGENCY_REFERENCE: EmergencyReference = {
   lines: [],

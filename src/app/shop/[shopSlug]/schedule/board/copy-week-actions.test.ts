@@ -1,7 +1,7 @@
 import { and, eq, gte, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
-import { activityEvents, tripDives, tripScheduleDays, trips, tripsWithDeleted } from "@/db/schema";
+import { activityEvents, tripDives, tripScheduleDays, trips } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
   redirectedTo,
@@ -17,6 +17,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertTrip } from "@/test/rows";
 import { copyLastYearWeekAction } from "./copy-week-actions";
 
 // Far past the seed's own departures: Monday, June 3, 2030, and a year before.
@@ -28,11 +29,12 @@ async function context() {
   const { db, shop } = ctx;
   const start = new Date("2029-06-05T13:00:00Z");
   const end = new Date(start.getTime() + 3 * 3_600_000);
-  const [source] = await db
-    .insert(tripsWithDeleted)
-    .values({ shopId: shop.id, title: "Year-ago wreck", startsAt: start, endsAt: end, capacity: 8 })
-    .returning();
-  if (!source) throw new Error("trip insert failed");
+  const source = await insertTrip(db, shop.id, {
+    title: "Year-ago wreck",
+    startsAt: start,
+    endsAt: end,
+    capacity: 8,
+  });
   await db.insert(tripDives).values({ tripId: source.id, diveNumber: 1 });
   await db
     .insert(tripScheduleDays)

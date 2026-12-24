@@ -6,7 +6,6 @@ import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   bookings,
-  cards,
   peopleWithRemoved,
   personRoles,
   tripRequirements,
@@ -17,6 +16,7 @@ import { seatParty } from "@/features/bookings/seat-diver";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertPerson } from "@/test/rows";
 import { clearAnswers, now } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { completeWaiver } from "./waivers-completion";
 import { issueWaiverRequest } from "./waivers-requests";
@@ -225,11 +225,10 @@ describe("seatParty", () => {
   it("writes a counter-typed date of birth onto a new person, never over one on file", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const stamp = crypto.randomUUID().slice(0, 8);
-    const [regular] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: `Dob Regular ${stamp}`, dateOfBirth: "2011-03-04" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!regular) throw new Error("fixture insert failed");
+    const regular = await insertPerson(db, shop.id, {
+      fullName: `Dob Regular ${stamp}`,
+      dateOfBirth: "2011-03-04",
+    });
     const result = await seatParty(db, {
       shopId: shop.id,
       tripId: open.id,
@@ -272,11 +271,7 @@ describe("seatParty", () => {
   it("never writes a counter-typed date of birth onto a record the name match left unconfirmed", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const stamp = crypto.randomUUID().slice(0, 8);
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: `Dob Other ${stamp}` })
-      .returning({ id: peopleWithRemoved.id });
-    if (!other) throw new Error("fixture insert failed");
+    const other = await insertPerson(db, shop.id, { fullName: `Dob Other ${stamp}` });
     const result = await seatParty(db, {
       shopId: shop.id,
       tripId: open.id,
@@ -305,11 +300,7 @@ describe("seatParty", () => {
   it("seats a member on the record picked from the on-file prompt rather than making a namesake", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const stamp = crypto.randomUUID().slice(0, 8);
-    const [regular] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: `Picked Regular ${stamp}` })
-      .returning({ id: peopleWithRemoved.id });
-    if (!regular) throw new Error("fixture insert failed");
+    const regular = await insertPerson(db, shop.id, { fullName: `Picked Regular ${stamp}` });
     const result = await seatParty(db, {
       shopId: shop.id,
       tripId: open.id,
@@ -345,22 +336,20 @@ describe("seatParty", () => {
     const stamp = crypto.randomUUID().slice(0, 8);
     // A regular whose card on file falls short of the trip, picked from the
     // on-file prompt for the second row.
-    const [regular] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: `Gate Regular ${stamp}` })
-      .returning({ id: peopleWithRemoved.id });
-    if (!regular) throw new Error("fixture insert failed");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: regular.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: regular.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: `C-${stamp}`,
-      status: "verified",
-    });
+    const regular = await insertPerson(db, shop.id, { fullName: `Gate Regular ${stamp}` });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: regular.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: regular.id,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: `C-${stamp}`,
+        status: "verified",
+      },
+    );
     await db
       .update(tripRequirements)
       .set({

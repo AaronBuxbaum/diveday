@@ -7,7 +7,6 @@ import {
   doublePrecision,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   pgView,
@@ -16,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { ALL_ROLES } from "@/lib/accounts/authz";
 import { CERTIFICATION_LEVELS } from "@/lib/certifications/certification-levels";
 import {
@@ -23,15 +23,19 @@ import {
   DIVE_SPECIALTIES,
 } from "@/lib/certifications/certification-options";
 import { NITROX_FILL_METHODS } from "@/lib/gear/nitrox-fill";
-import { DEFAULT_SHOP_RENTAL_ITEMS, type RentalPricing } from "@/lib/gear/rentals";
+import { rentalPricingShape } from "@/lib/gear/rental-pricing-shape";
+import { DEFAULT_SHOP_RENTAL_ITEMS } from "@/lib/gear/rentals";
 import { DESK_PAYMENTS } from "@/lib/money/desk-payment";
-import type { SpokenLanguageTag } from "@/lib/people/spoken-languages";
-import type { EmergencyReference } from "@/lib/safety/emergency-reference";
+import { passThroughFeeShape } from "@/lib/money/pass-through-fee";
+import { COMMON_SPOKEN_LANGUAGES } from "@/lib/people/spoken-languages";
+import { publicStaffProfileSchema } from "@/lib/public-site/public-staff-profile";
+import { emergencyReferenceShape } from "@/lib/safety/emergency-reference-shape";
 import { DEPTH_UNITS } from "@/lib/sites/depth-units";
 import { TEMPERATURE_UNITS } from "@/lib/sites/temperature-units";
-import type { TripDefaults } from "@/lib/trips/trip-defaults";
+import { tripDefaultsShape } from "@/lib/trips/trip-defaults";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { currencyCode } from "./currency";
+import { jsonOf, textList } from "./json";
 
 /** Which diver medical questionnaire a shop presents. */
 export const medicalJurisdiction = pgEnum("medical_jurisdiction", ["rstc", "uk"]);
@@ -80,14 +84,12 @@ export const shops = pgTable(
      * `shop_stripe_accounts.default_currency` is advisory.
      */
     currency: currencyCode("currency").notNull().default("usd"),
-    tripDefaults: jsonb("trip_defaults").$type<TripDefaults | null>(),
+    tripDefaults: jsonOf("trip_defaults", tripDefaultsShape),
     taxEnabled: boolean("tax_enabled").notNull().default(false),
     /** The shop's own answer; null follows its country (`shopPricesIncludeTax`). */
     pricesIncludeTax: boolean("prices_include_tax"),
     /** Conservation/park fee passed through per diver. */
-    passThroughFee: jsonb("pass_through_fee")
-      .$type<{ name: string; amountCents: number } | null>()
-      .default(null),
+    passThroughFee: jsonOf("pass_through_fee", passThroughFeeShape.nullable()).default(null),
     jurisdiction: medicalJurisdiction("jurisdiction").notNull().default("rstc"),
     /**
      * Display and entry only; `dive_sites.max_depth_meters` is always metres.
@@ -210,8 +212,7 @@ export const shops = pgTable(
     addressRegion: text("address_region"),
     addressPostalCode: text("address_postal_code"),
     addressCountry: text("address_country"),
-    packingList: jsonb("packing_list")
-      .$type<string[]>()
+    packingList: jsonOf("packing_list", textList)
       .notNull()
       .default(["Swimsuit and towel", "Reef-safe sun protection"]),
     /** A flag, not a `packing_list` line, so a try-dive student can go without (`packsLogbook`). */
@@ -219,13 +220,11 @@ export const shops = pgTable(
     /**
      * What a diver may pick, and whether nitrox can be requested at all (`shopOffersNitrox`).
      */
-    rentalItems: jsonb("rental_items")
-      .$type<string[]>()
+    rentalItems: jsonOf("rental_items", textList)
       .notNull()
       .default([...DEFAULT_SHOP_RENTAL_ITEMS]),
     /** Minor units; unpriced reads "ask the shop". */
-    rentalPricing: jsonb("rental_pricing")
-      .$type<RentalPricing>()
+    rentalPricing: jsonOf("rental_pricing", rentalPricingShape)
       .notNull()
       .default({ setCents: null, perItemCents: {}, nitroxCents: null }),
     /**
@@ -246,8 +245,7 @@ export const shops = pgTable(
      * **The numbers a crew reaches for during, not after**, carried in the encrypted offline
      * snapshot. DiveDay ships no values: a default would be a confidently wrong number.
      */
-    emergencyReference: jsonb("emergency_reference")
-      .$type<EmergencyReference>()
+    emergencyReference: jsonOf("emergency_reference", emergencyReferenceShape)
       .notNull()
       .default({ lines: [], vessel: "", shoreContact: "", plan: "" }),
     /**
@@ -353,12 +351,12 @@ export const shops = pgTable(
     brandHeroImageUrl: text("brand_hero_image_url"),
     brandHeroImageAlt: text("brand_hero_image_alt"),
     /** First-party URLs only; decorative. */
-    shopfrontPhotoUrls: jsonb("shopfront_photo_urls").$type<string[]>().notNull().default([]),
+    shopfrontPhotoUrls: jsonOf("shopfront_photo_urls", textList).notNull().default([]),
     establishedYear: integer("established_year"),
     /**
      * `BRAND_BADGE_CODES` codes, never words (H-20261123-badge-logos-shipped); shop claims.
      */
-    brandBadges: jsonb("brand_badges").$type<string[]>().notNull().default([]),
+    brandBadges: jsonOf("brand_badges", textList).notNull().default([]),
     latitude: doublePrecision("latitude"),
     longitude: doublePrecision("longitude"),
     createdAt: appNowTimestamp("created_at").notNull(),
@@ -582,7 +580,9 @@ export const peopleWithRemoved = pgTable(
      * BCP-47 primary tags, unranked; typed to the fixed set so a writer that skips
      * `setStaffLanguages` fails to compile.
      */
-    spokenLanguages: jsonb("spoken_languages").$type<SpokenLanguageTag[]>().notNull().default([]),
+    spokenLanguages: jsonOf("spoken_languages", z.array(z.enum(COMMON_SPOKEN_LANGUAGES)))
+      .notNull()
+      .default([]),
     /**
      * **When this staff member agreed to be named to divers.** Why:
      * `docs/engineering/code-notes/db-schema-core.md`, "crewPublicConsentAt".
@@ -593,10 +593,10 @@ export const peopleWithRemoved = pgTable(
      */
     crewPublicName: text("crew_public_name"),
     publicStaffProfileEnabled: boolean("public_staff_profile_enabled").notNull().default(false),
-    publicStaffProfile:
-      jsonb("public_staff_profile").$type<
-        import("@/lib/public-site/public-staff-profile").PublicStaffProfile
-      >(),
+    publicStaffProfile: jsonOf(
+      "public_staff_profile",
+      z.strictObject(publicStaffProfileSchema.shape),
+    ),
     /**
      * Opted out of courtesy email (`courtesy-email.ts`); never suppresses confirmations, waiver
      * requests, reminders or a conditions hold.
@@ -651,9 +651,9 @@ export const peopleWithRemoved = pgTable(
       "people_cannot_merge_into_self",
       sql`${table.mergedIntoPersonId} is null or ${table.mergedIntoPersonId} <> ${table.id}`,
     ),
-    // Case-insensitive, over live rows only.
+    check("people_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
     uniqueIndex("people_shop_email_unique")
-      .on(table.shopId, sql`lower(${table.email})`)
+      .on(table.shopId, table.email)
       .where(sql`${table.deletedAt} is null and ${table.email} is not null`),
     // Must match `personNameMatch` (src/db/people/person-search.ts), or Postgres skips the index.
     index("people_full_name_trgm_idx").using(

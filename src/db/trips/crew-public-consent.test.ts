@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { peopleWithRemoved, personRoles, shops, tripAssignments } from "@/db/schema";
+import { peopleWithRemoved, personRoles, tripAssignments } from "@/db/schema";
 import {
   listShopStaff,
   setCrewPublicConsent,
@@ -9,6 +9,7 @@ import {
 } from "@/features/accounts/staff-accounts";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { listStaff, setTripCrew, tripCrewSpokenLanguages, tripPublicCrew } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
@@ -292,11 +293,11 @@ describe("tripPublicCrew", () => {
     // `trip_assignments` carries no shop_id of its own (CR-007), so the read
     // proves membership through `trips` on one side and `people` on the other.
     const { db, tripId } = await aCrewedDeparture();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-crew-consent", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-crew-consent",
+      timezone: "America/New_York",
+    });
     expect(await tripPublicCrew(db, other.id, tripId)).toEqual([]);
   });
 });
@@ -304,11 +305,7 @@ describe("tripPublicCrew", () => {
 describe("setCrewPublicConsent", () => {
   it("refuses a person who is not this shop's staff", async () => {
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Priya Raman" })
-      .returning();
-    if (!diver) throw new Error("diver insert failed");
+    const diver = await insertPerson(db, shop.id, { fullName: "Priya Raman" });
 
     // No staff role: the same subject guard `setStaffLanguages` keeps, so this
     // cannot be pointed at an arbitrary `people` row.
@@ -326,11 +323,11 @@ describe("setCrewPublicConsent", () => {
     const { db, shop } = ctx;
     const [staff] = await listStaff(db, shop.id);
     if (!staff) throw new Error("seeded shop has no staff");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-crew-consent-2", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("second shop insert failed");
+    const other = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-crew-consent-2",
+      timezone: "UTC",
+    });
 
     expect(
       await setCrewPublicConsent(db, {

@@ -230,9 +230,7 @@ export async function commitContactImport(
       : null;
 
     // Matched by email, so a re-import updates rather than duplicates.
-    const emails = [
-      ...new Set(rows.map((row) => row.email).filter((v): v is string => Boolean(v))),
-    ];
+    const emails = [...new Set(rows.map((row) => row.email).filter((v) => v !== null))];
     const existingPeople = emails.length
       ? await tx
           .select({ id: people.id, email: people.email })
@@ -262,19 +260,15 @@ export async function commitContactImport(
           .for("no key update")
       : [];
     const identityConflicts = importIdentityConflicts(rows, lockedPeople);
-    const lockedEmails = new Map(
-      lockedPeople.map((person) => [person.id, person.email?.toLowerCase()]),
-    );
+    const lockedEmails = new Map(lockedPeople.map((person) => [person.id, person.email]));
     // An erasure or removal may commit while the lock waits: skip that match entirely.
     const unavailableEmails = new Set(
       existingPeople.flatMap((person) =>
-        person.email && lockedEmails.get(person.id) !== person.email.toLowerCase()
-          ? [person.email.toLowerCase()]
-          : [],
+        person.email && lockedEmails.get(person.id) !== person.email ? [person.email] : [],
       ),
     );
     const personIdByEmail = new Map(
-      existingPeople.flatMap((p) => (p.email ? [[p.email.toLowerCase(), p.id] as const] : [])),
+      existingPeople.flatMap((p) => (p.email ? [[p.email, p.id] as const] : [])),
     );
 
     // Never touch a card on file. Each map is keyed like its unique index and carries the holder, so
@@ -326,7 +320,7 @@ export async function commitContactImport(
     );
 
     for (const row of rows) {
-      const emailKey = row.email?.toLowerCase();
+      const emailKey = row.email;
       if (emailKey && (unavailableEmails.has(emailKey) || identityConflicts.has(emailKey))) {
         summary.rowsSkipped += 1;
         if (identityConflicts.has(emailKey))
@@ -440,7 +434,7 @@ export async function commitContactImport(
               .where(
                 and(
                   eq(peopleWithRemoved.shopId, shopId),
-                  sql`lower(${peopleWithRemoved.email}) = lower(${row.email ?? ""})`,
+                  eq(peopleWithRemoved.email, row.email ?? ""),
                   isNull(peopleWithRemoved.deletedAt),
                 ),
               )

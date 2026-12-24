@@ -53,19 +53,20 @@ it("matches known instants for possible duplicates without treating every absent
   const scope = await computerFixture(db);
   await commitComputerFiles(db, scope, await selectedInput(db, scope));
   const [existing] = (await historyComputerDives(db, scope)).dives;
+  const { samples: _samples, ...stored } = existing.record;
   const files = [fitFile()];
   const [candidate] = (await previewComputerFiles(db, scope, files)).dives;
   await db
     .update(computerDives)
     .set({
-      record: { ...existing.record, localStart: null, startInstant: "2026-06-01T00:00:00.000Z" },
+      record: { ...stored, localStart: null, startInstant: "2026-06-01T00:00:00.000Z" },
     })
     .where(eq(computerDives.id, existing.id));
   expect((await previewComputerFiles(db, scope, files)).dives[0].duplicate).toBeNull();
   await db
     .update(computerDives)
     .set({
-      record: { ...existing.record, localStart: null, startInstant: candidate.record.startInstant },
+      record: { ...stored, localStart: null, startInstant: candidate.record.startInstant },
     })
     .where(eq(computerDives.id, existing.id));
   expect((await previewComputerFiles(db, scope, files)).dives[0].duplicate).toBe("possible");

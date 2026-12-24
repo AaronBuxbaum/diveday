@@ -2,9 +2,6 @@ import { and, eq, ne } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import {
   activityEvents,
-  peopleWithRemoved,
-  personRoles,
-  shops,
   tripAssignments,
   tripsWithDeleted,
   userAccounts,
@@ -35,6 +32,13 @@ vi.mock("@/db/platform/operations", async (importOriginal) => {
 
 import { recordDiverActivity } from "@/db/platform/operations";
 import { afterTheSessionGate, requestWith, signInAsPerson, signOut } from "@/test/harness";
+import {
+  ensureTripAssignment,
+  insertPerson,
+  insertShop,
+  insertTripAssignment,
+  insertUserAccount,
+} from "@/test/rows";
 import {
   emergencyShowSeatMedicalAlertAction,
   showSeatMedicalAlertAction,
@@ -86,25 +90,17 @@ async function readLines(
 
 /** An active owner of a second shop: the session's shop, not the ids, decides whose seat it is. */
 async function otherShopOwner(db: Awaited<ReturnType<typeof alerted>>["db"]) {
-  const [shop] = await db
-    .insert(shops)
-    .values({
-      name: "Reef Runners",
-      slug: `reef-runners-${crypto.randomUUID().slice(0, 8)}`,
-      timezone: "America/New_York",
-    })
-    .returning();
-  if (!shop) throw new Error("expected a second shop");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Synthetic Shop B Owner" })
-    .returning();
-  if (!person) throw new Error("expected a second-shop owner");
-  await db.insert(personRoles).values({ personId: person.id, role: "owner" });
-  await db.insert(userAccounts).values({
-    personId: person.id,
+  const shop = await insertShop(db, {
+    name: "Reef Runners",
+    slug: `reef-runners-${crypto.randomUUID().slice(0, 8)}`,
+    timezone: "America/New_York",
+  });
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Synthetic Shop B Owner",
+    roles: ["owner"],
+  });
+  await insertUserAccount(db, person.id, {
     email: `shop-b-${crypto.randomUUID()}@example.com`,
-    hashedPassword: "x",
     status: "active",
   });
   return { shop, personId: person.id };
@@ -140,9 +136,12 @@ describe("showSeatMedicalAlertAction", () => {
     });
     expect(await readLines(db, person.id)).toEqual([]);
     // Rostered by themselves: still refused.
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: captain, assignedByPersonId: captain });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: captain,
+      assignedByPersonId: captain,
+    });
     await expect(
       showSeatMedicalAlertAction({ tripId: trip.id, bookingId: booking.id }),
     ).resolves.toEqual({
@@ -170,10 +169,12 @@ describe("showSeatMedicalAlertAction", () => {
       .limit(1);
     if (!other) throw new Error("expected a second seeded departure");
     const elsewhere = other.id;
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: elsewhere, personId: captain, assignedByPersonId: owner })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: elsewhere,
+      personId: captain,
+      assignedByPersonId: owner,
+    });
     await signInAsPerson(captain);
     // Crewing another departure and naming it with this seat reads nothing.
     await expect(

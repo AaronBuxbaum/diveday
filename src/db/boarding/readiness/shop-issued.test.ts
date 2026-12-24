@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { cards, courses, tripAssignments } from "@/db/schema";
+import { courses } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertTripAssignment } from "@/test/rows";
 import { issueShopCard } from "./shop-issued";
 
 const ctx = fileScopedShopContext();
@@ -30,9 +31,11 @@ async function student(email: string) {
     plannedDives: 2,
   });
   if (!trip) throw new Error("failed to create course trip");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: instructor.person.id });
+  await insertTripAssignment(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: instructor.person.id,
+  });
   const party = await createBookingParty(db, [
     { actor: "staff", shopId: shop.id, tripId: trip.id, fullName: "Iris Student", email },
   ]);
@@ -51,7 +54,7 @@ async function student(email: string) {
 describe("a shop's class issues over a card for something else", () => {
   it("issues a level the diver does not hold beside the one they do", async () => {
     const { db, issue, onFile } = await student("iris-level@example.com");
-    await db.insert(cards).values({
+    await insertCard(db, {
       ...onFile,
       kind: "level",
       level: "open_water",
@@ -67,9 +70,7 @@ describe("a shop's class issues over a card for something else", () => {
 
   it("issues a level over a claim for it that nobody has reviewed", async () => {
     const { db, issue, onFile } = await student("iris-pending@example.com");
-    await db
-      .insert(cards)
-      .values({ ...onFile, kind: "level", level: "rescue", identifier: "IRIS-CLAIM" });
+    await insertCard(db, { ...onFile, kind: "level", level: "rescue", identifier: "IRIS-CLAIM" });
 
     const issued = await issueShopCard(db, { ...issue, kind: "level", level: "rescue" });
     expect(issued).toMatchObject({ level: "rescue", status: "verified" });
@@ -77,9 +78,12 @@ describe("a shop's class issues over a card for something else", () => {
 
   it("issues a specialty the diver does not hold beside the one they do", async () => {
     const { db, issue, onFile } = await student("iris-specialty@example.com");
-    await db
-      .insert(cards)
-      .values({ ...onFile, kind: "specialty", specialty: "wreck", identifier: "IRIS-W" });
+    await insertCard(db, {
+      ...onFile,
+      kind: "specialty",
+      specialty: "wreck",
+      identifier: "IRIS-W",
+    });
 
     const issued = await issueShopCard(db, { ...issue, kind: "specialty", specialty: "deep" });
     expect(issued).toMatchObject({ specialty: "deep", status: "pending" });

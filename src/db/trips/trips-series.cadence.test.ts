@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { calendarDateWeekday } from "@/lib/time/calendar-date";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking } from "@/test/rows";
 import {
   createTripSeries,
   editSeriesCadence,
@@ -114,9 +115,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!diver) throw new Error("seed people missing");
-    await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: wednesday.id, personId: diver.id });
+    await insertBooking(db, { shopId: shop.id, tripId: wednesday.id, personId: diver.id });
 
     await editSeriesCadence(
       db,

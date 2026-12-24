@@ -12,14 +12,7 @@ import {
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { createPerson } from "@/db/people/people";
-import {
-  cards,
-  courses,
-  peopleWithRemoved,
-  personRoles,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { courses, peopleWithRemoved, personRoles, tripsWithDeleted } from "@/db/schema/index";
 import { convertImportedSiteProseToUnit } from "@/db/sites/dive-sites";
 import { listNonBoatOfferOptions } from "@/db/trips/blowout-alternatives";
 import { readRecoveryActivities } from "@/db/trips/recovery-activities";
@@ -31,9 +24,11 @@ import { previewPartyPayment } from "@/features/money/payment-marks";
 import { listUnattributedRefunds } from "@/features/money/unattributed-refunds";
 import { getSafetyMonth, getSafetyYear } from "@/features/safety/safety-report/store";
 import { chartersRelyingOnCourseSeats } from "@/features/training/course-dependent-seats";
+import { toEmail } from "@/lib/people/email";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fakeCheckout } from "@/test/fakes";
 import { countingShopContext, expectQueryCountInvariant } from "@/test/query-count";
+import { insertCard, insertTripAssignment } from "@/test/rows";
 import { setBookingPayment } from "@/test/seat-payment";
 import { createRecoveryActivity } from "./recovery-activities";
 import { classroomFixture } from "./recovery-activities/fixture.test-support";
@@ -297,9 +292,11 @@ describe("readers that once asked per row", () => {
       .where(and(eq(peopleWithRemoved.shopId, ctx.shop.id), eq(personRoles.role, "instructor")));
     if (!course || !instructor) throw new Error("seeded course missing");
     const session = await departure(db, ctx.shop, "Advanced session", 60, { courseId: course.id });
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: ctx.shop.id, tripId: session.id, personId: instructor.id });
+    await insertTripAssignment(db, {
+      shopId: ctx.shop.id,
+      tripId: session.id,
+      personId: instructor.id,
+    });
     const charter = await departure(db, ctx.shop, "Charter", 70);
     await upsertTripRequirements(db, {
       shopId: ctx.shop.id,
@@ -315,21 +312,23 @@ describe("readers that once asked per row", () => {
       const person = await createPerson(db, {
         shopId: ctx.shop.id,
         fullName: `Student ${index}`,
-        email: `student-batched-${index}@example.com`,
+        email: toEmail(`student-batched-${index}@example.com`),
         phone: null,
         origin: "import",
       });
-      await db.insert(cards).values({
-        kind: "level",
-        shopId: ctx.shop.id,
-        personId: person.id,
-        agency: "padi",
-        level: "open_water",
-        identifier: `OW-BATCHED-${index}`,
-        status: "verified",
-        reviewedAt: nowDate(),
-        reviewedByPersonId: instructor.id,
-      });
+      await insertCard(
+        db,
+        { shopId: ctx.shop.id, personId: person.id },
+        {
+          kind: "level",
+          agency: "padi",
+          level: "open_water",
+          identifier: `OW-BATCHED-${index}`,
+          status: "verified",
+          reviewedAt: nowDate(),
+          reviewedByPersonId: instructor.id,
+        },
+      );
       for (const tripId of [session.id, charter.id]) {
         const seat = await createBooking(db, {
           actor: "staff",

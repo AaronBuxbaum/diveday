@@ -90,6 +90,7 @@ import {
 } from "@/features/records/processor-erasure";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import type { CustomerProvider } from "@/lib/money/payments/customers";
+import { toEmailOrNull } from "@/lib/people/email";
 import { log } from "@/lib/platform/log";
 import { nowDate } from "@/lib/time/clock";
 
@@ -274,7 +275,7 @@ export async function anonymizeDiver(
       personId: input.personId,
       actorPersonId: input.actorPersonId,
       fullName: person.fullName,
-      email: person.email,
+      email: toEmailOrNull(person.email),
       phone: person.phone,
       deletedAt: person.deletedAt ?? now,
       now,
@@ -416,13 +417,13 @@ async function scrub(tx: AppTransaction, ctx: ScrubContext): Promise<ScrubResult
               ),
             )),
           ...(await tx
-            .selectDistinct({ address: sql`lower(${people.email})`.mapWith(asText) })
+            .selectDistinct({ address: people.email })
             .from(people)
             .where(
               and(
                 eq(people.shopId, shopId),
                 ne(people.id, personId),
-                inArray(sql`lower(${people.email})`, candidates),
+                inArray(people.email, candidates),
               ),
             )),
         ].map((row) => row.address);

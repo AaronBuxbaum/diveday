@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { integrationOauthStates, personRoles, shops } from "@/db/schema";
+import { integrationOauthStates, shops } from "@/db/schema";
 import {
   createIntegrationOAuthState,
   getShopIntegration,
@@ -8,12 +8,12 @@ import {
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
+import { insertRoles } from "@/test/rows";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
   seededStaffPersonId,
 } from "@/test/staff-session";
-
 import { GET } from "./route";
 
 const ctx = fileScopedShopContext({ realShop: true });
@@ -92,7 +92,7 @@ describe("Square callback", () => {
     const state = await authorize();
     const stranger = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_CAPTAIN_EMAIL);
     // A second real manager still cannot spend the initiating person’s state.
-    await ctx.db.insert(personRoles).values({ personId: stranger, role: "manager" });
+    await insertRoles(ctx.db, stranger, "manager");
     await signInAsPerson(stranger);
     expect(
       (await GET(callback(`state=${state}&code=test-code`))).headers.get("location"),

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { courses, diveSites, shops } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { DEMO_SHOP_BRAND, MINTED_DEMO_BRAND } from ".";
 import { seedCoursePhotos } from "./course-photos";
 import { syncDemoShopBrand } from "./shop-brand";
@@ -59,11 +60,11 @@ describe("the demo shop's profile and brand", () => {
       .update(shops)
       .set({ logoUrl: null, description: null, brandColor: null })
       .where(eq(shops.id, shop.id));
-    const [real] = await db
-      .insert(shops)
-      .values({ name: "Real Shop", slug: "real-shop-brand", timezone: "UTC" })
-      .returning();
-    if (!real) throw new Error("shop missing");
+    const real = await insertShop(db, {
+      name: "Real Shop",
+      slug: "real-shop-brand",
+      timezone: "UTC",
+    });
 
     await syncDemoShopBrand(db);
 

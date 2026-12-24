@@ -13,10 +13,10 @@ import { createTrip, listStaff } from "@/db/trips/trips";
 import { toDiverLocale } from "@/i18n/settings";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeCourtesy, fakeEmail, fakeSms } from "@/test/fakes";
+import { insertBooking } from "@/test/rows";
 import { sendDueRecaps, sendTripRecaps } from "@/test/words-wiring";
 import { pauseTripRecapAutoSend, unpauseTripRecapAutoSend } from "./recap-send.store";
 import { getRecapPageData } from "./store";
-
 import { recapFixtureContext } from "./store.test-support";
 
 const ORIGIN = "https://diveday.test";
@@ -200,15 +200,11 @@ describe("sendDueRecaps", () => {
     if (!yesterday) throw new Error("createTrip refused yesterday's departure");
     // Inserted rather than booked: `createBookingParty` refuses a departure
     // that has already sailed, which yesterday's has.
-    await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: yesterday.id,
-        personId: alsoToday.bookings[0].personId,
-      })
-      .returning();
+    await insertBooking(db, {
+      shopId: shop.id,
+      tripId: yesterday.id,
+      personId: alsoToday.bookings[0].personId,
+    });
     const yesterdayDive = await upsertExecutedDive(db, {
       shopId: shop.id,
       tripId: yesterday.id,
@@ -301,13 +297,11 @@ describe("sendDueRecaps", () => {
       if (!rae) throw new Error("today’s booking missing");
       // Inserted rather than booked: `createBookingParty` refuses a departure
       // that has already sailed, which yesterday's has.
-      await db.insert(bookings).values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: yesterday.id,
-        personId: rae.personId,
-        status,
-      });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: yesterday.id, personId: rae.personId },
+        { status },
+      );
       const recorded = await upsertExecutedDive(db, {
         shopId: shop.id,
         tripId: yesterday.id,

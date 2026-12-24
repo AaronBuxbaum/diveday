@@ -7,7 +7,6 @@ import {
   foreignKey,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   pgView,
@@ -16,21 +15,25 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { DIVE_PARTICIPATIONS } from "@/lib/after-the-dive/dive-participation";
 import { SNAG_NOTE_MAX } from "@/lib/boarding/pre-departure-check";
-import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import {
   ROLL_CALL_EVENT_STATUSES,
   ROLL_CALL_SUBJECT_KINDS,
   type RollCallCheckpoint,
 } from "@/lib/boarding/roll-call";
-import type { CrewCredentialSnapshot } from "@/lib/crew-and-boats/crew-credential-snapshot";
-import type { IncidentCertificationEvidence } from "@/lib/safety/incident-export-document";
+import {
+  capturedCards,
+  crewCredentials,
+  readinessBlockers,
+} from "@/lib/boarding/roll-call-evidence-shape";
 import type { RecoveryOutcome } from "@/lib/trips/disruption-recovery";
 import { boats } from "./boats";
 import { bookings } from "./bookings";
 import { appNowTimestamp, checkpointKnown, sameShopKey, seatOnItsTrip } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf, textList } from "./json";
 import { tripsWithDeleted } from "./trips";
 
 /** Append-only original statements. Ordinary withdrawal names one target;
@@ -75,25 +78,28 @@ export const rollCallEventsBothSubjects = pgTable(
     offlineAssignmentGeneration: integer("offline_assignment_generation"),
     offlineCrewAssignmentId: uuid("offline_crew_assignment_id"),
     /** Raw tap intent for replay validation; null on retained opaque evidence. */
-    captureContext: jsonb("capture_context").$type<{
-      /** Set only after a signed offline witness was verified. */
-      offlineSnapshotId?: string;
-      offlineWitnessFrontier?: string[];
-      liveRecountVerified?: boolean;
-      occurredAt?: string;
-      meetingDay?: number;
-      retractsEventId?: string;
-      retractsClientEventId?: string;
-      /** Explicit physical observation, preserving the independent readiness gate. */
-      physicalPresenceOnly?: boolean;
-    }>(),
+    captureContext: jsonOf(
+      "capture_context",
+      z.object({
+        /** Set only after a signed offline witness was verified. */
+        offlineSnapshotId: z.string().optional(),
+        offlineWitnessFrontier: textList.optional(),
+        liveRecountVerified: z.boolean().optional(),
+        occurredAt: z.string().optional(),
+        meetingDay: z.number().optional(),
+        retractsEventId: z.string().optional(),
+        retractsClientEventId: z.string().optional(),
+        /** Explicit physical observation, preserving the independent readiness gate. */
+        physicalPresenceOnly: z.boolean().optional(),
+      }),
+    ),
     /** Stable evidence IDs actually observed when the crew tapped; null proves no basis. */
-    observedEvidenceIds: jsonb("observed_evidence_ids").$type<string[]>(),
+    observedEvidenceIds: jsonOf("observed_evidence_ids", textList),
     reconcilesEvidence: boolean("reconciles_evidence").notNull().default(false),
     /** Effective day scope; -1 is unknown. Raw selected day stays in captureContext. */
     meetingDay: integer("meeting_day"),
     /** Materialized frontier for the subject/checkpoint/day, never the global sequence. */
-    causalFrontier: jsonb("causal_frontier").$type<string[]>().notNull(),
+    causalFrontier: jsonOf("causal_frontier", textList).notNull(),
     evidenceConflict: boolean("evidence_conflict").notNull().default(false),
     evidenceOrderingUnknown: boolean("evidence_ordering_unknown").notNull().default(false),
 
@@ -129,10 +135,7 @@ export const rollCallEventsBothSubjects = pgTable(
      */
     readinessStatus: text("readiness_status"),
     /** The card evidence captured in a seat's live boarding INSERT; null means unavailable. */
-    certificationSnapshot:
-      jsonb("certification_snapshot").$type<
-        (IncidentCertificationEvidence & { reviewedByPersonId: string | null })[]
-      >(),
+    certificationSnapshot: jsonOf("certification_snapshot", capturedCards),
     /** The app clock before the statement that reads the cards. */
     certificationSnapshotStartedAt: timestamp("certification_snapshot_started_at", {
       withTimezone: true,
@@ -142,11 +145,11 @@ export const rollCallEventsBothSubjects = pgTable(
       withTimezone: true,
     }),
     /** Null unless the snapshot is `blocked`. */
-    readinessBlockers: jsonb("readiness_blockers").$type<ReadinessBlocker[]>(),
+    readinessBlockers: jsonOf("readiness_blockers", readinessBlockers),
     /**
      * The credential state observed at a crew member's boarding; crew rows only.
      */
-    credentialSnapshot: jsonb("credential_snapshot").$type<CrewCredentialSnapshot[]>(),
+    credentialSnapshot: jsonOf("credential_snapshot", crewCredentials),
     credentialSnapshotStartedAt: timestamp("credential_snapshot_started_at", {
       withTimezone: true,
     }),
@@ -561,7 +564,7 @@ export const buddyTeamEvents = pgTable(
     pairId: uuid("pair_id").notNull(),
     action: buddyTeamEventAction("action").notNull(),
     /** As they stood at this moment, in display order. */
-    memberNames: jsonb("member_names").$type<string[]>().notNull().default([]),
+    memberNames: jsonOf("member_names", textList).notNull().default([]),
     recordedByPersonId: uuid("recorded_by_person_id").notNull(),
     /**
      * The recorder attested everyone is 18 or over where nothing on file said so.
@@ -658,7 +661,7 @@ export const tripBlowoutDivers = pgTable(
     notifiedAt: timestamp("notified_at", { withTimezone: true }),
     /** WhatsApp, else SMS. */
     textedAt: timestamp("texted_at", { withTimezone: true }),
-    offeredTripIds: jsonb("offered_trip_ids").$type<string[]>().notNull().default([]),
+    offeredTripIds: jsonOf("offered_trip_ids", textList).notNull().default([]),
     createdAt: appNowTimestamp("created_at").notNull(),
   },
   (table) => [

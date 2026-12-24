@@ -1,6 +1,9 @@
-import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { z } from "zod";
+import { setupLineShape } from "@/lib/shop-setup/setup-line";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
+import { jsonOf } from "./json";
 
 /**
  * **What Claude drafted from a shop's own website** (ADR
@@ -8,7 +11,7 @@ import { shops } from "./core";
  * reading, replaced when the owner reads the site again. Kept so a page view
  * or an accepted line never pays for the reading twice.
  *
- * `lines` is a list of `SetupLine` (`src/features/ai/website-reading.ts`): each
+ * `lines` is a list of `SetupLine` (`src/lib/shop-setup/setup-line.ts`): each
  * proposal, the sentence on the site it came from, and whether the owner has
  * accepted or dismissed it. Nothing in it is live: an accepted line is written
  * through the shop's own writers by the owner's tap, and a dismissed one
@@ -21,7 +24,7 @@ export const websiteSetupDrafts = pgTable("website_setup_drafts", {
     .references(() => shops.id, { onDelete: "cascade" }),
   /** The host the owner pasted, the one `web_fetch` was allowed to read. */
   host: text("host").notNull(),
-  lines: jsonb("lines").notNull(),
+  lines: jsonOf("lines", z.array(setupLineShape)).notNull(),
   readAt: timestamp("read_at", { withTimezone: true }).notNull(),
   createdAt: appNowTimestamp("created_at").notNull(),
 });

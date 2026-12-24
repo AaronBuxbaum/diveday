@@ -1,12 +1,13 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { personRoles, rollCallEventsBothSubjects, shops, tripAssignments } from "@/db/schema";
+import { personRoles, rollCallEventsBothSubjects, tripAssignments } from "@/db/schema";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { type RollCallCheckpoint, rollCallCompleteness } from "@/lib/boarding/manifests";
 import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { log } from "@/lib/platform/log";
 import { nowDate, nowMs } from "@/lib/time/clock";
+import { insertShop, insertTripAssignment } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { getTripManifest, getTripManifests, recordCrewRollCall, recordRollCall } from "./manifests";
 import { capturedBasis } from "./manifests.test-support";
@@ -114,9 +115,7 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
     );
     const extra = staffRows.find((row) => !assignedIds.has(row.person.id));
     if (!extra) throw new Error("seed should have a staff member not on this trip");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: reef.id, personId: extra.person.id });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: extra.person.id });
 
     const reopened = await getTripManifest(db, shop.id, reef.id, "after_dive_1");
     expect(reopened?.crew.length).toBe(assigned + 1);
@@ -508,11 +507,11 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
 
     it("refuses a subject who is not this trip's crew, another shop's trip, or a bad checkpoint", async () => {
       const { db, shop, reef, staff, booking } = await manifestContext();
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Other Shop", slug: "other-shop-crew-roll-call", timezone: "UTC" })
-        .returning();
-      if (!otherShop) throw new Error("second shop insert failed");
+      const otherShop = await insertShop(db, {
+        name: "Other Shop",
+        slug: "other-shop-crew-roll-call",
+        timezone: "UTC",
+      });
       const crew = (await getTripManifest(db, shop.id, reef.id))?.crew ?? [];
       const subject = crew[0];
       if (!subject) throw new Error("crew missing");
@@ -585,9 +584,11 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       const { db, shop, reef, staff, booking } = await manifestContext();
       // A booked diver, rostered onto the trip by a direct insert: assigned,
       // but not staff.
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: reef.id, personId: booking.person.id });
+      await insertTripAssignment(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        personId: booking.person.id,
+      });
       expect(
         (await getTripManifest(db, shop.id, reef.id))?.crew.some(
           (member) => member.id === booking.person.id,
@@ -690,9 +691,11 @@ describe("crew aboard attestation (in-memory PGlite)", () => {
       // rostered non-staff person with no events stays off the list and off
       // the denominator, so no checkpoint is held open by a ghost.
       const { db, shop, reef, staff, booking } = await manifestContext();
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: reef.id, personId: booking.person.id });
+      await insertTripAssignment(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        personId: booking.person.id,
+      });
 
       const manifest = await getTripManifest(db, shop.id, reef.id);
       expect(manifest?.crew.some((member) => member.id === booking.person.id)).toBe(false);

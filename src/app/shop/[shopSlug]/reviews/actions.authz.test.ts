@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, recapPulses, tripAssignments, tripReviews } from "@/db/schema";
+import { bookings, recapPulses, tripReviews } from "@/db/schema";
 import { crewThanksChoice } from "@/features/after-the-dive/crew-thanks-choice";
 import { submitRecapPulse } from "@/features/after-the-dive/recap/recap-pulses.store";
 import { liveReviewReply } from "@/features/after-the-dive/review-replies.test-support";
@@ -24,6 +24,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { ensureTripAssignment } from "@/test/rows";
 import { markPulseAddressedAction, reviewReplyAction, reviewRowAction } from "./actions";
 
 /** The pulse row as the shop's panel would find it: open, or answered. */
@@ -208,10 +209,7 @@ describe("hiding a thanks to the crew", () => {
       .orderBy(bookings.id)
       .limit(1);
     if (!booking) throw new Error("seeded shop has no live booking");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: booking.tripId, personId: captain })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, { shopId: shop.id, tripId: booking.tripId, personId: captain });
     const submitted = await submitTripReview(db, {
       bookingId: booking.id,
       rating: 5,

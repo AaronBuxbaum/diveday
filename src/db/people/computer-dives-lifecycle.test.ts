@@ -15,6 +15,7 @@ import { storedDiveRecord } from "@/features/after-the-dive/computer-dives/recor
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertShop } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 const ctx = fileScopedShopContext();
@@ -31,18 +32,11 @@ async function fixture() {
     .innerJoin(personRoles, eq(personRoles.personId, peopleWithRemoved.id))
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Computer Diver" },
-      { shopId: shop.id, fullName: "Computer Diver" },
-    ])
-    .returning();
+  const source = await insertPerson(db, shop.id, { fullName: "Computer Diver", roles: [] });
+  const survivor = await insertPerson(db, shop.id, { fullName: "Computer Diver", roles: [] });
   if (!owner || !source || !survivor) throw new Error("fixture missing");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   return { db, shop, owner, source, survivor };
 }
 
@@ -96,21 +90,13 @@ describe("personal computer evidence lifecycle", () => {
     "clears personal computer evidence during shop %s",
     async (operation) => {
       const { db, shop: existingShop } = ctx;
-      const [shop] = await db
-        .insert(shops)
-        .values({
-          slug: `computer-${operation}`,
-          name: "Computer fixture",
-          timezone: "UTC",
-          isDemo: true,
-        })
-        .returning();
-      if (!shop) throw new Error("shop fixture missing");
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Computer fixture" })
-        .returning();
-      if (!person) throw new Error("person fixture missing");
+      const shop = await insertShop(db, {
+        slug: `computer-${operation}`,
+        name: "Computer fixture",
+        timezone: "UTC",
+        isDemo: true,
+      });
+      const person = await insertPerson(db, shop.id, { fullName: "Computer fixture" });
       await recording(person.id, "cleared", "Private source", shop.id);
       if (operation === "reset") await clearDemoSchedule(db, shop.id);
       else await deleteDemoShopCascade(db, shop.id);

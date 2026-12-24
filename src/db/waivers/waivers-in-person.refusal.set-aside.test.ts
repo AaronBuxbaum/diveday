@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { listTripReadiness } from "@/db/boarding/readiness";
-import { bookings, waiverRecords } from "@/db/schema";
+import { waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -63,17 +64,11 @@ async function secondSeat(context: Ctx) {
     plannedDives: 2,
   });
   if (!trip) throw new Error("trip insert failed");
-  const [seat] = await db
-    .insert(bookings)
-    .values({
-      bookedAs: "diver",
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: person.id,
-      status: "booked",
-    })
-    .returning();
-  if (!seat) throw new Error("booking insert failed");
+  const seat = await insertBooking(
+    db,
+    { shopId: shop.id, tripId: trip.id, personId: person.id },
+    { status: "booked" },
+  );
   return seat;
 }
 
@@ -115,25 +110,21 @@ describe("paper over a refusal a set-aside release does not answer", () => {
     const template = await getCurrentWaiverTemplate(db, shop.id);
     if (!template) throw new Error("template missing");
     const importedAt = new Date(now.getTime() + 5 * minute);
-    const [imported] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: shop.id,
-        personId: person.id,
-        templateId: template.id,
-        templateTitle: template.title,
-        templateVersion: template.version,
-        templateBody: template.body,
-        templateGeneration: template.materialGeneration,
-        status: "completed",
-        signedName: person.fullName,
-        signatureMethod: "imported",
-        consentedAt: importedAt,
-        signedAt: importedAt,
-        completedAt: importedAt,
-      })
-      .returning();
-    if (!imported) throw new Error("imported insert failed");
+    const imported = await insertWaiverRecord(db, {
+      shopId: shop.id,
+      personId: person.id,
+      templateId: template.id,
+      templateTitle: template.title,
+      templateVersion: template.version,
+      templateBody: template.body,
+      templateGeneration: template.materialGeneration,
+      status: "completed",
+      signedName: person.fullName,
+      signatureMethod: "imported",
+      consentedAt: importedAt,
+      signedAt: importedAt,
+      completedAt: importedAt,
+    });
     const setAside = await setAsideImportedOverHold(db, {
       shopId: shop.id,
       personId: person.id,

@@ -26,6 +26,7 @@ import {
   phoneMatches,
   truncateInboundBody,
 } from "@/lib/messages/inbox";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { hasSailed } from "@/lib/trips/trips";
 
@@ -81,7 +82,7 @@ export async function matchPersonByAddress(
         and(
           live,
           isNull(peopleWithRemoved.deletedAt),
-          sql`lower(${peopleWithRemoved.email}) = ${normalizedAddress}`,
+          eq(peopleWithRemoved.email, toEmail(normalizedAddress)),
         ),
       )
       .orderBy(

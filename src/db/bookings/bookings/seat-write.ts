@@ -25,6 +25,7 @@ import {
   type SeatCounts,
   seatRefusal,
 } from "@/lib/bookings/participant-types";
+import { toEmailOrNull } from "@/lib/people/email";
 import { personNamesMatch } from "@/lib/people/person-name";
 import { partnerReferralSlug } from "@/lib/public-site/referrals";
 import { nowDate } from "@/lib/time/clock";
@@ -550,7 +551,7 @@ async function resolveBookingPerson(
     identityUnconfirmed = true;
     identityClaim = { bookedAs: req.fullName.trim() };
   } else {
-    const email = req.email?.trim().toLowerCase() || null;
+    const email = toEmailOrNull(req.email);
     if (email) {
       [person] = await tx
         .select()

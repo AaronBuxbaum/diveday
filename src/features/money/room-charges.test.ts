@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { applyStripeRefundedTotalToOrder, recordPaymentOnOpenOrder } from "@/db/money/orders";
-import { orders, peopleWithRemoved } from "@/db/schema/index";
+import { orders } from "@/db/schema/index";
 import { REDACTED_TEXT } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeInvoicing } from "@/test/fake-invoicing";
+import { insertPerson } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { roomChargesByHotel } from "./room-charges";
 
@@ -23,10 +24,10 @@ describe("room charges (fifth-loop ideas, item 57)", () => {
   it("a room charge names its room, and the month's room charges add up per hotel", async () => {
     const { db, shop } = ctx;
     const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    const [guest] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Room Guest", email: "room-guest@example.com" })
-      .returning();
+    const guest = await insertPerson(db, shop.id, {
+      fullName: "Room Guest",
+      email: "room-guest@example.com",
+    });
     const open = async (totalCents: number, invoice: string) => {
       const [row] = await db
         .insert(orders)
@@ -112,10 +113,10 @@ describe("room charges (fifth-loop ideas, item 57)", () => {
   it("counts what the shop still holds of a partly refunded room charge, once", async () => {
     const { db, shop } = ctx;
     const staff = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
-    const [guest] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Refund Guest", email: "refund-guest@example.com" })
-      .returning();
+    const guest = await insertPerson(db, shop.id, {
+      fullName: "Refund Guest",
+      email: "refund-guest@example.com",
+    });
     const [order] = await db
       .insert(orders)
       .values({

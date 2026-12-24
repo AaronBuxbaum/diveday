@@ -1,10 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, bookings, shops, tripsWithDeleted } from "@/db/schema";
+import { boats, bookings } from "@/db/schema";
 import { createBoat, editBoatWithinCertificate } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertTrip } from "@/test/rows";
 import { createBooking } from "./bookings";
 
 /**
@@ -22,29 +23,20 @@ describePostgres("a hull's certificate edit against a booking on its departure",
   it("both return, the seat is sold within the certificate, and the edit lands", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: `Cert Race ${suffix}`,
-        slug: `cert-race-${suffix}`,
-        timezone: "America/New_York",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Cert Race ${suffix}`,
+      slug: `cert-race-${suffix}`,
+      timezone: "America/New_York",
+    });
     const boat = await createBoat(pg.db, { shopId: shop.id, name: "Certified Hull", capacity: 6 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "On the hull",
-        startsAt,
-        endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
-        capacity: 2,
-        boatId: boat.id,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "On the hull",
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * 3_600_000),
+      capacity: 2,
+      boatId: boat.id,
+    });
     const first = await createBooking(pg.db, {
       actor: "staff",
       shopId: shop.id,

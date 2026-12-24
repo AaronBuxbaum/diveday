@@ -12,6 +12,7 @@ import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment } from "@/test/rows";
 import {
   type RollCallCausalSubject,
   refreshCausalRollCall,
@@ -29,10 +30,7 @@ async function reefWithCrew(db: AppDb, shopId: string) {
   const [seat] = reef ? await getTripRoster(db, shopId, reef.id) : [];
   const [staff] = await listStaff(db, shopId);
   if (!reef || !seat || !staff) throw new Error("demo reef trip, seat or staff missing");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shopId, tripId: reef.id, personId: staff.person.id })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: shopId, tripId: reef.id, personId: staff.person.id });
   const [trip] = await db
     .select({ meeting: tripsWithDeleted.offlineMeetingGeneration })
     .from(tripsWithDeleted)

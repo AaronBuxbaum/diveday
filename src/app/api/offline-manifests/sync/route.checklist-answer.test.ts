@@ -4,13 +4,7 @@ import { syncReceipt } from "@/test/offline-manifest-response";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import {
-  preDepartureCheckEvents,
-  preDepartureChecklistItems,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { preDepartureCheckEvents, preDepartureChecklistItems, shops } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { getIncidentExport } from "@/features/safety/incident-export";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
@@ -25,6 +19,7 @@ const fileCtx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { insertTrip, insertTripAssignment } from "@/test/rows";
 import { POST } from "./route";
 
 function postRequest(body: unknown) {
@@ -79,22 +74,14 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
       capacity: 12,
       description: null,
     });
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        boatId: boat.id,
-        title: "Sync departure 2725",
-        // Sailed half an hour ago; the tablet only now finds signal.
-        startsAt: at(30),
-        endsAt: new Date(now + 3 * 3_600_000),
-        capacity: 10,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert failed");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staffPersonId });
+    const trip = await insertTrip(db, shop.id, {
+      boatId: boat.id,
+      title: "Sync departure 2725",
+      startsAt: at(30),
+      endsAt: new Date(now + 3 * 3_600_000),
+      capacity: 10,
+    });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staffPersonId });
     const [oxygen, flares, radio] = await db
       .insert(preDepartureChecklistItems)
       .values(
@@ -191,21 +178,14 @@ describe("POST /api/offline-manifests/sync — the checklist answer on the depar
       capacity: 12,
       description: null,
     });
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        boatId: boat.id,
-        title: "Erasure checklist sync",
-        startsAt: new Date(now.getTime() - 30 * 60_000),
-        endsAt: new Date(now.getTime() + 3 * 3_600_000),
-        capacity: 10,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert failed");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staffPersonId });
+    const trip = await insertTrip(db, shop.id, {
+      boatId: boat.id,
+      title: "Erasure checklist sync",
+      startsAt: new Date(now.getTime() - 30 * 60_000),
+      endsAt: new Date(now.getTime() + 3 * 3_600_000),
+      capacity: 10,
+    });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staffPersonId });
     const [item] = await db
       .insert(preDepartureChecklistItems)
       .values({ shopId: shop.id, label: "Erasure checklist oxygen" })

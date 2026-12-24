@@ -2,20 +2,14 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getBookingReadiness, listTripReadiness } from "@/db/boarding/readiness";
-import {
-  bookings,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  userAccounts,
-  waiverRecords,
-} from "@/db/schema";
+import { bookings, waiverRecords } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { verifyWaiverIntegrity } from "@/lib/waivers/waiver-integrity";
 import { isUnresolvedMedicalHold, shopWaiverStanding } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {
   clearAnswers,
   medicalReferralAnswers,
@@ -249,15 +243,11 @@ describe("physician medical clearance", () => {
         .select()
         .from(waiverRecords)
         .where(eq(waiverRecords.bookingId, booking.id));
-      const [other] = await db
-        .insert(shops)
-        .values({
-          name: "Rival Reef",
-          slug: "rival-reef-clearance-read",
-          timezone: "America/New_York",
-        })
-        .returning();
-      if (!other) throw new Error("second shop insert failed");
+      const other = await insertShop(db, {
+        name: "Rival Reef",
+        slug: "rival-reef-clearance-read",
+        timezone: "America/New_York",
+      });
 
       expect(await getMedicalClearanceDocument(db, other.id, record.id)).toBeNull();
     });
@@ -350,10 +340,10 @@ describe("physician medical clearance", () => {
 
   it("refuses a recorder who is not this shop's live staff, failing closed", async () => {
     const { db, shop, booking } = await heldContext();
-    const [outsider] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Not Staff", email: `outsider-${randomUUID()}@x.test` })
-      .returning();
+    const outsider = await insertPerson(db, shop.id, {
+      fullName: "Not Staff",
+      email: `outsider-${randomUUID()}@x.test`,
+    });
     const outcome = await recordMedicalEvaluation(db, {
       outcome: "cleared",
       shopId: shop.id,
@@ -371,10 +361,11 @@ describe("physician medical clearance", () => {
 
   it("never reaches another shop's held record", async () => {
     const { db, booking, staff } = await heldContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: `other-${randomUUID()}`, timezone: "America/New_York" })
-      .returning();
+    const otherShop = await insertShop(db, {
+      name: "Other",
+      slug: `other-${randomUUID()}`,
+      timezone: "America/New_York",
+    });
     const outcome = await recordMedicalEvaluation(db, {
       outcome: "cleared",
       shopId: otherShop.id,
@@ -452,25 +443,17 @@ describe("physician medical clearance", () => {
     // proves nothing about the query's own shop condition. This one gets a real
     // live staff member of shop B past that gate and still finds nothing.
     const { db, shop, booking } = await heldContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other", slug: `other-${randomUUID()}`, timezone: "America/New_York" })
-      .returning();
-    const [otherStaff] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: otherShop.id,
-        fullName: "Other Owner",
-        email: `other-owner-${randomUUID()}@x.test`,
-      })
-      .returning();
-    await db.insert(personRoles).values({ personId: otherStaff.id, role: "owner" });
-    await db.insert(userAccounts).values({
-      personId: otherStaff.id,
-      email: `other-owner-${randomUUID()}@x.test`,
-      hashedPassword: "x",
-      status: "active",
+    const otherShop = await insertShop(db, {
+      name: "Other",
+      slug: `other-${randomUUID()}`,
+      timezone: "America/New_York",
     });
+    const otherStaff = await insertPerson(db, otherShop.id, {
+      fullName: "Other Owner",
+      email: `other-owner-${randomUUID()}@x.test`,
+      roles: ["owner"],
+    });
+    await insertUserAccount(db, otherStaff.id, { email: `other-owner-${randomUUID()}@x.test` });
 
     const outcome = await recordMedicalEvaluation(db, {
       outcome: "cleared",
@@ -535,17 +518,11 @@ describe("physician medical clearance", () => {
       plannedDives: 2,
     });
     if (!nextTrip) throw new Error("trip insert failed");
-    const [nextBooking] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: nextTrip.id,
-        personId: person.id,
-        status: "booked",
-      })
-      .returning();
-    if (!nextBooking) throw new Error("booking insert failed");
+    const nextBooking = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: nextTrip.id, personId: person.id },
+      { status: "booked" },
+    );
     expect((await getBookingReadiness(db, shop.id, nextBooking.id))?.status).toBe("blocked");
 
     // H-20261007-after-physician-says-no: another of their seats is the owner's or manager's send.
@@ -620,17 +597,11 @@ describe("physician medical clearance", () => {
       plannedDives: 2,
     });
     if (!diveTrip) throw new Error("trip insert failed");
-    const [diving] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: diveTrip.id,
-        personId: person.id,
-        status: "booked",
-      })
-      .returning();
-    if (!diving) throw new Error("booking insert failed");
+    const diving = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: diveTrip.id, personId: person.id },
+      { status: "booked" },
+    );
     const divingRow = async () =>
       (await listTripReadiness(db, shop.id, diveTrip.id)).find(
         (row) => row.booking.id === diving.id,
@@ -690,17 +661,11 @@ describe("physician medical clearance", () => {
       plannedDives: 2,
     });
     if (!otherTrip) throw new Error("trip insert failed");
-    const [other] = await db
-      .insert(bookings)
-      .values({
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: otherTrip.id,
-        personId: person.id,
-        status: "booked",
-      })
-      .returning();
-    if (!other) throw new Error("booking insert failed");
+    const other = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: otherTrip.id, personId: person.id },
+      { status: "booked" },
+    );
     const later = new Date(now.getTime() + 60 * 60 * 1000);
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: other.id, now });
     if (!issued.ok) throw new Error(`the second link was refused: ${issued.reason}`);

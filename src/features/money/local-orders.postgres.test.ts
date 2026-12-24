@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
 import { activityEvents, collectionEntries, orders, shops, userAccounts } from "@/db/schema";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertUserAccount } from "@/test/rows";
 import { createLocalOrder, recordLocalOrderReceipt } from "./local-orders";
 
 describePostgres("local ancillary receipt concurrency", () => {
@@ -56,11 +57,11 @@ describePostgres("local ancillary receipt concurrency", () => {
 
 async function fixture() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Desk", slug: `desk-${randomUUID()}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("missing shop");
+  const shop = await insertShop(pg.db, {
+    name: "Desk",
+    slug: `desk-${randomUUID()}`,
+    timezone: "UTC",
+  });
   const owner = await createPerson(pg.db, {
     shopId: shop.id,
     fullName: "Owner",
@@ -69,11 +70,9 @@ async function fixture() {
     origin: "counter",
     roles: ["owner"],
   });
-  await pg.db.insert(userAccounts).values({
-    personId: owner.id,
+  await insertUserAccount(pg.db, owner.id, {
     email: `${randomUUID()}@example.com`,
     hashedPassword: "unused",
-    status: "active",
   });
   const customer = await createPerson(pg.db, {
     shopId: shop.id,

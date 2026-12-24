@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { endDiverSession, issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import { createPerson } from "@/db/people/people";
 import { bookings, peopleWithRemoved } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
@@ -56,7 +57,7 @@ it("refuses someone else's booking", async () => {
   const stranger = await createPerson(f.db, {
     shopId: f.shop.id,
     fullName: "Someone Else",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
   });

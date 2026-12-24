@@ -3,16 +3,12 @@ import type { AppDb, AppTransaction } from "@/db/client";
 import { courses, shops, websiteSetupDrafts } from "@/db/schema/index";
 import { type AssistOptions, assistsAvailable, runAssist } from "@/features/ai/assists";
 import { allowedFetchHost } from "@/features/ai/claude";
-import {
-  readSetupLines,
-  type SetupLine,
-  setupLines,
-  websiteReadingCall,
-} from "@/features/ai/website-reading";
+import { setupLines, websiteReadingCall } from "@/features/ai/website-reading";
 import { setShopDeskHours } from "@/features/messages/desk-pings";
 import { recordFormDraft } from "@/features/platform/form-drafts";
 import { listActiveCourses } from "@/features/training/courses";
 import { minorToMajorText } from "@/lib/money/money";
+import type { SetupLine } from "@/lib/shop-setup/setup-line";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -53,7 +49,7 @@ export async function readWebsiteSetup(db: AppDb, shopId: string): Promise<Websi
     .where(eq(websiteSetupDrafts.shopId, shopId))
     .limit(1);
   if (!row) return null;
-  const lines = readSetupLines(row.lines).map((line) => ({
+  const lines = row.lines.map((line) => ({
     ...line,
     key: readingKey(row.readAt, line.key),
   }));
@@ -80,7 +76,7 @@ async function lockOpenLine(
   if (!row) return null;
   const lineKey = lineKeyIn(row.readAt, key);
   if (!lineKey) return null;
-  const lines = readSetupLines(row.lines);
+  const lines = row.lines;
   const index = lines.findIndex((candidate) => candidate.key === lineKey);
   const line = lines[index];
   return line && line.status === "open" ? { line, index } : null;

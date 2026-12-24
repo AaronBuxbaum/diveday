@@ -4,11 +4,12 @@ import { getTripManifest, recordCrewRollCall } from "@/db/boarding/manifests";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import type { Course } from "@/db/schema";
-import { bookings, courses, peopleWithRemoved, personRoles, shops } from "@/db/schema";
+import { bookings, courses } from "@/db/schema";
 import { deleteDiver } from "@/features/people/divers/store";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { courseCrewGap, courseSession } from "@/lib/training/course-ratios";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   changeTripCrew,
   createTrip,
@@ -420,12 +421,11 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
     if (!seededInstructor) throw new Error("seeded instructor missing");
     // The seed carries one instructor; this session needs two so the ratio has
     // somewhere to fall from when one of them calls in sick.
-    const [second] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Ana Silva", email: "ana-silva@example.com" })
-      .returning();
-    if (!second) throw new Error("failed to insert second instructor");
-    await db.insert(personRoles).values({ personId: second.id, role: "instructor" });
+    const second = await insertPerson(db, shopId, {
+      fullName: "Ana Silva",
+      email: "ana-silva@example.com",
+      roles: ["instructor"],
+    });
 
     const trip = await createTrip(db, {
       shopId,
@@ -564,11 +564,11 @@ describe("trip crew (CR-007: cross-tenant write path)", () => {
 
   it("does not leak a trip's roster to a genuinely different shop (CR-007)", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-roster-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-roster-test",
+      timezone: "UTC",
+    });
 
     const trips = await upcomingTripsWithCounts(db, shop.id);
     const trip = trips.find((t) => t.booked > 0);
@@ -639,11 +639,7 @@ describe("changeTripCrewOutcome", () => {
 
     // A person who holds no staff role in this shop is a different refusal and
     // keeps the general sentence: nothing about a second boat is true of them.
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Not on the roster" })
-      .returning();
-    if (!stranger) throw new Error("person not created");
+    const stranger = await insertPerson(db, shop.id, { fullName: "Not on the roster" });
     expect(
       await changeTripCrewOutcome(db, shop.id, wreck.id, {
         personId: stranger.id,
@@ -714,15 +710,11 @@ describe("changeTripCrewOutcome", () => {
  */
 describe("a dual-role person removed as a diver", () => {
   async function dualRolePerson(db: AppDb, shopId: string) {
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Ines Dual-Role", email: "ines.dual@example.invalid" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("insert failed");
-    await db.insert(personRoles).values([
-      { personId: person.id, role: "diver" },
-      { personId: person.id, role: "divemaster" },
-    ]);
+    const person = await insertPerson(db, shopId, {
+      fullName: "Ines Dual-Role",
+      email: "ines.dual@example.invalid",
+      roles: ["diver", "divemaster"],
+    });
     return person.id;
   }
 

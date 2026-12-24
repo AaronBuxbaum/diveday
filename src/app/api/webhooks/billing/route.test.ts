@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-sentry";
 import type { AppDb } from "@/db/client";
-import { shops, stripeWebhookEvents } from "@/db/schema";
+import { stripeWebhookEvents } from "@/db/schema";
 import {
   ensureShopBillingCustomer,
   getShopSubscription,
@@ -38,6 +38,7 @@ const actualApply = (
 ).applyBillingEffect;
 
 import * as Sentry from "@sentry/nextjs";
+import { insertShop } from "@/test/rows";
 import { POST } from "./route";
 
 const WEBHOOK_SECRET = "whsec_billing_test";
@@ -172,10 +173,11 @@ describe("POST /api/webhooks/billing — applies what Stripe says, once", () => 
   });
 
   it("writes nothing when the event's metadata names another shop than the customer's", async () => {
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-billing-route", timezone: "UTC" })
-      .returning({ id: shops.id });
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-billing-route",
+      timezone: "UTC",
+    });
     const payload = subscriptionEvent("evt_cross", { metadata: { shop_id: other?.id } });
     expect((await deliver(payload, signed(payload))).status).toBe(200);
     expect((await getShopSubscription(db, shopId))?.stripeStatus).toBeNull();

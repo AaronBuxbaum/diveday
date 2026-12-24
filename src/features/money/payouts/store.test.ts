@@ -2,9 +2,10 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { disconnectShopStripeAccount, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
-import { shops, stripePayouts } from "@/db/schema/index";
+import { stripePayouts } from "@/db/schema/index";
 import type { PayoutSummary, PayoutSummaryLookup } from "@/features/money/payments/payout-summary";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   latestShopPayouts,
   listShopPayoutsArriving,
@@ -327,11 +328,11 @@ describe("recordStripePayout", () => {
   it("never moves a payout to another account", async () => {
     const { db } = ctx;
     await connected(db);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-payouts", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-payouts",
+      timezone: "America/New_York",
+    });
     await upsertShopStripeAccount(db, other.id, "acct_otherReefShop");
     const { lookup } = lookupAnswering(SUMMARIZED);
     await recordAndSummarize(db, payoutEvent({ at: "2026-10-03T01:00:00Z" }), lookup);

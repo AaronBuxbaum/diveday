@@ -5,6 +5,7 @@ import { bookings, peopleWithRemoved, personRoles } from "@/db/schema";
 import { getTripWithBooked } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertRoles } from "@/test/rows";
 import { restoreBooking } from "./bookings";
 
 const ctx = fileScopedShopContext();
@@ -21,38 +22,28 @@ async function mergedWithASeatLeftBehind(survivorStatus: "booked" | "cancelled")
     (candidate) => candidate.capacity - candidate.booked >= 2,
   );
   if (!owner || !trip) throw new Error("fixture needs the seeded owner and an open trip");
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      { shopId: shop.id, fullName: "Maya Rivera", email: "maya@example.com" },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("people insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
-  const [leftBehind, kept] = await db
-    .insert(bookings)
-    .values([
-      {
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: source.id,
-        status: "cancelled",
-      },
-      {
-        bookedAs: "diver",
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: survivor.id,
-        status: survivorStatus,
-      },
-    ])
-    .returning({ id: bookings.id });
-  if (!leftBehind || !kept) throw new Error("seat insert failed");
+  const source = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    email: "maya@example.com",
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
+  const leftBehind = await insertBooking(
+    db,
+    { shopId: shop.id, tripId: trip.id, personId: source.id },
+    { status: "cancelled" },
+  );
+  const kept = await insertBooking(
+    db,
+    { shopId: shop.id, tripId: trip.id, personId: survivor.id },
+    { status: survivorStatus },
+  );
   const before = (await getTripWithBooked(db, shop.id, trip.id))?.booked ?? 0;
   expect(
     await mergeDiverRecords({

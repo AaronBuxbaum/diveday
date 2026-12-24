@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import { tripAssignments } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { recordDiveNotMade, undoDiveNotMade } from "@/db/trips/dive-not-made";
 import { listStaff } from "@/db/trips/trips";
@@ -9,6 +8,7 @@ import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertEach, insertTripAssignment } from "@/test/rows";
 import {
   boardAtDeparture,
   HOUR,
@@ -163,9 +163,11 @@ describe("listRollCallGaps", () => {
 describe("a dive recorded not made", () => {
   async function notMadeBoat() {
     const made = await boat({ endedHoursAgo: 3 });
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId });
+    await insertTripAssignment(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: made.trip.id,
+      personId: made.staffId,
+    });
     const word = { shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId };
     const notMade = async (diveNumber: number) => {
       advanceClock(1000);
@@ -303,7 +305,7 @@ describe("who a crew count is about", () => {
       tripId: made.trip.id,
       personId,
     }));
-    await db.insert(tripAssignments).values(crew);
+    await insertEach(crew, (row) => insertTripAssignment(db, row));
     for (const id of made.bookingIds) {
       await made.say(id, "after_dive_1", "boarded");
       await made.say(id, "after_dive_2", "boarded");

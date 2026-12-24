@@ -1,12 +1,13 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { tripAssignments, trips } from "@/db/schema";
+import { trips } from "@/db/schema";
 import { resetDemoSchedule } from "@/db/seed";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { latestTripStage, readDepartureStage, recordTripStage } from "@/features/trips/trip-stages";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import {
   boardAtDeparture,
   HOUR,
@@ -77,9 +78,11 @@ async function boat() {
 
 /** Puts the boat's staff member on its crew list, so crew marks count. */
 async function crewOn(made: { trip: { id: string }; staffId: string }) {
-  await ctx.db
-    .insert(tripAssignments)
-    .values({ shopId: ctx.shop.id, tripId: made.trip.id, personId: made.staffId });
+  await insertTripAssignment(ctx.db, {
+    shopId: ctx.shop.id,
+    tripId: made.trip.id,
+    personId: made.staffId,
+  });
 }
 
 describe("readDepartureStage: an after-dive count still open", () => {
@@ -336,9 +339,7 @@ describe("readDepartureStage: crew counted back at a later dive", () => {
   it("finishes when a divemaster missing after dive 1 is counted aboard after dive 2 (dock S2)", async () => {
     const { db, shop } = ctx;
     const { trip, staffId, bookingIds, say, reading } = await boat();
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staffId });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staffId });
     let minute = 30;
     const crew = async (checkpoint: RollCallCheckpoint, status: "boarded" | "not_boarded") => {
       minute += 1;

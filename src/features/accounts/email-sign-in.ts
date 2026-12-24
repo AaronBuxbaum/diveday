@@ -3,11 +3,12 @@ import type { DbExecutor } from "@/db/client";
 import { sendNotification } from "@/db/messages/notifications";
 import { toDiverLocale } from "@/i18n/settings";
 import { type NotificationProvider, publicAppUrl } from "@/lib/messages/notifications";
+import type { Email } from "@/lib/people/email";
 
 /** The deferred send's entire account/recipient decision, with a provider seam for isolated tests. */
 export async function sendMagicSignInMail(
   db: DbExecutor,
-  email: string,
+  email: Email,
   provider?: NotificationProvider,
 ) {
   const origin = publicAppUrl();

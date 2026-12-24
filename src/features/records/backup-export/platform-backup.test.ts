@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { platformBackupProgress, shops, tripsWithDeleted } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { instance, record, text } from "@/test/narrow";
+import { insertShop } from "@/test/rows";
 import {
   claimPlatformBackupShop,
   finishPlatformBackupShop,
@@ -182,26 +183,20 @@ describe("listShopsForPlatformBackup", () => {
   it("rotates a failed early shop behind untouched shops across later weekly invocations", async () => {
     const { db, shop } = ctx;
     const suffix = crypto.randomUUID().slice(0, 8);
-    const [later, latest] = await db
-      .insert(shops)
-      .values([
-        {
-          name: "Fairness later",
-          slug: `fairness-later-${suffix}`,
-          timezone: "UTC",
-          isDemo: false,
-          createdAt: new Date("2027-01-02T00:00:00Z"),
-        },
-        {
-          name: "Fairness latest",
-          slug: `fairness-latest-${suffix}`,
-          timezone: "UTC",
-          isDemo: false,
-          createdAt: new Date("2028-01-03T00:00:00Z"),
-        },
-      ])
-      .returning();
-    if (!later || !latest) throw new Error("fairness shops were not created");
+    const later = await insertShop(db, {
+      name: "Fairness later",
+      slug: `fairness-later-${suffix}`,
+      timezone: "UTC",
+      isDemo: false,
+      createdAt: new Date("2027-01-02T00:00:00Z"),
+    });
+    const latest = await insertShop(db, {
+      name: "Fairness latest",
+      slug: `fairness-latest-${suffix}`,
+      timezone: "UTC",
+      isDemo: false,
+      createdAt: new Date("2028-01-03T00:00:00Z"),
+    });
     await db
       .update(shops)
       .set({ isDemo: false, createdAt: new Date("2026-01-01T00:00:00Z") })

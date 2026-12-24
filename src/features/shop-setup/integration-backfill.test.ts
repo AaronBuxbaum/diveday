@@ -8,7 +8,6 @@ import {
   integrationDeliveries,
   integrationEvents,
   shopIntegrations,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { enqueueCheckoutIntegrationEvent } from "@/db/shop-setup/integration-events";
@@ -17,6 +16,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { recordingCheckout } from "@/test/fakes";
+import { insertShop } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import {
   BACKFILL_FLOOR_DAYS,
@@ -346,11 +346,11 @@ describe("integration backfill (issue #2606)", () => {
   it("never reads or fans out for another shop's integration", async () => {
     const f = await priced();
     await completedCheckout(f, 2);
-    const [other] = await f.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-backfill", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(f.db, {
+      name: "Other Reef",
+      slug: "other-reef-backfill",
+      timezone: "America/New_York",
+    });
     const theirs = await connect(other.id, "zapier");
 
     // Our shop id with their integration, and their shop id with ours.

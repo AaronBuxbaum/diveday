@@ -34,6 +34,7 @@ import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import {
   DEMO_SCHEDULE_MIN_RUNWAY_DAYS,
   ensureDemoSailsToday,
@@ -277,10 +278,10 @@ describe("refreshCanonicalDemoSchedule", () => {
     if (!captain) throw new Error("seed-cast: no captain Sal Moretti in staffDefs");
     // The same booking `e2e/returning-diver.spec.ts` makes: the captain's name,
     // the diver's own address.
-    const [impostor] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: captain.fullName, email: "sal@example.com" })
-      .returning({ id: peopleWithRemoved.id });
+    const impostor = await insertPerson(db, shop.id, {
+      fullName: captain.fullName,
+      email: "sal@example.com",
+    });
     await ageTheBoard(db, shop.id, (await runwayDays(db, shop.id)) + 2);
 
     await refreshCanonicalDemoSchedule(db);

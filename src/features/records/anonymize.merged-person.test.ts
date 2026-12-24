@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { peopleWithRemoved, personRoles } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { anonymizeDiver } from "./anonymize";
 
 const fileCtx = fileScopedShopContext({ history: true });
@@ -21,15 +22,10 @@ async function erasureFixtures() {
 
 it("clears a directly erased person's staff portrait path", async () => {
   const { db, shop, owner } = await erasureFixtures();
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Portrait subject",
-      staffPhotoPath: "/demo-staff/dana-reyes.webp",
-    })
-    .returning();
-  await db.insert(personRoles).values({ personId: person.id, role: "diver" });
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Portrait subject",
+    staffPhotoPath: "/demo-staff/dana-reyes.webp",
+  });
   expect(
     (await anonymizeDiver(db, { shopId: shop.id, personId: person.id, actorPersonId: owner.id }))
       .ok,
@@ -52,34 +48,20 @@ describe("anonymizeDiver — a merged-away record (issue #1014)", () => {
    */
   it("erases the shell a merge left behind", async () => {
     const { db, shop, owner } = await erasureFixtures();
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        {
-          shopId: shop.id,
-          fullName: "Adaeze Nwosu",
-          email: "adaeze@old.example",
-          staffPhotoPath: "/demo-staff/dana-reyes.webp",
-          phone: "+1 (305) 555-0142",
-          dateOfBirth: "1990-04-02",
-          emergencyContactName: "Ngozi Nwosu",
-          emergencyContactPhone: "+1 (305) 555-0143",
-        },
-        // The same date on both: a name and a date agree, so the merge needs
-        // no "two people" acknowledgement (`assessMerge`).
-        {
-          shopId: shop.id,
-          fullName: "Adaeze Nwosu",
-          email: "adaeze@new.example",
-          dateOfBirth: "1990-04-02",
-        },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Adaeze Nwosu",
+      email: "adaeze@old.example",
+      staffPhotoPath: "/demo-staff/dana-reyes.webp",
+      phone: "+1 (305) 555-0142",
+      dateOfBirth: "1990-04-02",
+      emergencyContactName: "Ngozi Nwosu",
+      emergencyContactPhone: "+1 (305) 555-0143",
+    });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Adaeze Nwosu",
+      email: "adaeze@new.example",
+      dateOfBirth: "1990-04-02",
+    });
 
     const merged = await mergeDiverRecords({
       db,

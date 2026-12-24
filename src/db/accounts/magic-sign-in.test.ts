@@ -6,9 +6,11 @@ import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { bindSignInToken } from "@/lib/accounts/magic-sign-in";
 import { totpCode } from "@/lib/accounts/totp";
 import { DEMO_BYPASS_ENV_VAR } from "@/lib/demo/demo-bypass";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import { beginTotpEnrollment, enableTotp } from "./account-security";
 import { checkAccountToken, issueAccountToken, withdrawAccountTokens } from "./account-tokens";
 import { issueMagicSignIn, startMagicSignIn } from "./magic-sign-in";
@@ -32,7 +34,7 @@ async function fixture() {
     .where(eq(userAccounts.id, account.id));
   const persist = vi.fn(async () => "session");
   const issue = async () => {
-    const issued = await issueMagicSignIn(db, email);
+    const issued = await issueMagicSignIn(db, toEmail(email));
     if (!issued) throw new Error("expected eligible account");
     return issued;
   };
@@ -107,11 +109,13 @@ describe("magic email sign-in", () => {
       expect(
         await issueMagicSignIn(
           h.db,
-          reason === "unknown"
-            ? "missing@example.com"
-            : reason === "namespace"
-              ? "owner@demo.invalid"
-              : h.email,
+          toEmail(
+            reason === "unknown"
+              ? "missing@example.com"
+              : reason === "namespace"
+                ? "owner@demo.invalid"
+                : h.email,
+          ),
         ),
       ).toBeNull();
     },
@@ -205,9 +209,9 @@ describe("demo link security boundaries", () => {
   it("refuses owner demotion, withdrawal, and the operator kill switch", async () => {
     const h = await demo();
     await h.db.delete(personRoles).where(eq(personRoles.personId, h.person.id));
-    await h.db.insert(personRoles).values({ personId: h.person.id, role: "captain" });
+    await insertRoles(h.db, h.person.id, "captain");
     expect((await h.redeem(h.issued.token)).status).toBe("invalid");
-    await h.db.insert(personRoles).values({ personId: h.person.id, role: "owner" });
+    await insertRoles(h.db, h.person.id, "owner");
     vi.stubEnv(DEMO_BYPASS_ENV_VAR, "off");
     try {
       expect((await h.redeem(h.issued.token)).status).toBe("invalid");

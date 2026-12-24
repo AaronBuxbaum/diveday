@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { personSentMessages } from "./person-sent-messages";
 
 /**
@@ -70,11 +70,11 @@ describe("personSentMessages", () => {
 
     expect(await personSentMessages(db, shop.id, other.personId)).toEqual([]);
 
-    const [stranger] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef", timezone: "UTC" })
-      .returning();
-    if (!stranger) throw new Error("setup: shop missing");
+    const stranger = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef",
+      timezone: "UTC",
+    });
     expect(await personSentMessages(db, stranger.id, mine.personId)).toEqual([]);
   });
 });

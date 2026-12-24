@@ -6,6 +6,7 @@ import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
 import { countingShopContext } from "@/test/query-count";
+import { insertCourse } from "@/test/rows";
 import {
   createTripSeriesOrRefusal,
   deleteTrip,
@@ -142,17 +143,13 @@ describe("getTripSeriesSummary's yard line", () => {
   // week off for the yard: the line names none, but still names the weeks on
   // the board that would sail into the yard.
   it("names no week left off for an archived course, only the weeks still on the board", async () => {
-    const [course] = await ctx.db
-      .insert(courses)
-      .values({
-        shopId: ctx.shop.id,
-        title: "Advanced",
-        slug: `yard-line-advanced-${Date.UTC(2030, 0, 1)}`,
-        agency: "PADI",
-        certifiesLevel: "advanced_open_water",
-      })
-      .returning();
-    if (!course) throw new Error("course missing");
+    const course = await insertCourse(ctx.db, {
+      shopId: ctx.shop.id,
+      title: "Advanced",
+      slug: `yard-line-advanced-${Date.UTC(2030, 0, 1)}`,
+      agency: "PADI",
+      certifiesLevel: "advanced_open_water",
+    });
     const run = await wednesdayRun({ courseId: course.id });
     await run.yard("2031-01-08", "2031-01-14");
     expect((await run.line())?.leftOff).toEqual(["2031-01-08"]);

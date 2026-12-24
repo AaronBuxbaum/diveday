@@ -12,6 +12,7 @@ import { issuePreview } from "@/features/demo/demo-preview/store";
 import { issueSetupLink } from "@/features/shop-setup/setup-links";
 import { issueShopContactEmailConfirmation } from "@/features/shop-setup/shop-contact-email";
 import { DEFAULT_DIVER_LOCALE } from "@/i18n/settings";
+import { toEmail } from "@/lib/people/email";
 import { setupLinkPath } from "@/lib/shop-setup/setup-links";
 import { holdOnboardFixture } from "@/test/onboard-fixture";
 import { FactRefused } from "./refusal";
@@ -43,14 +44,14 @@ export const accountTokenArgs = z
  */
 export async function mintAnAccountToken(db: AppDb, args: z.output<typeof accountTokenArgs>) {
   if (args.purpose === "magic_sign_in") {
-    const issued = await issueMagicSignIn(db, args.email.toLowerCase());
+    const issued = await issueMagicSignIn(db, toEmail(args.email));
     if (!issued) throw new FactRefused("not_available", 404);
     return { token: issued.token, expiresAt: issued.expiresAt.toISOString() };
   }
   const [account] = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)
-    .where(eq(userAccounts.email, args.email.toLowerCase()));
+    .where(eq(userAccounts.email, toEmail(args.email)));
   // The one refusal: no separate "no such account" answer.
   if (!account) throw new FactRefused("not_available", 404);
   const issued = await issueAccountToken(db, {
@@ -81,7 +82,7 @@ async function personByEmail(db: AppDb, shopId: string, email: string) {
   const [person] = await db
     .select({ id: people.id })
     .from(people)
-    .where(and(eq(people.shopId, shopId), eq(people.email, email.toLowerCase())));
+    .where(and(eq(people.shopId, shopId), eq(people.email, toEmail(email))));
   if (!person) throw new FactRefused("person_not_found", 404);
   return person;
 }
@@ -136,7 +137,7 @@ export async function mintAnInterestUnsubscribe(
       and(
         eq(interests.shopId, shopId),
         eq(interests.scope, "anytime"),
-        eq(people.email, email.toLowerCase()),
+        eq(people.email, toEmail(email)),
       ),
     );
   if (!interest) throw new FactRefused("interest_not_found", 404);

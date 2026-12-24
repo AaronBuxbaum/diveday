@@ -5,14 +5,10 @@ import type { AppDb } from "@/db/client";
 import { paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   importedPaymentHistory,
   type PaymentStatus,
-  peopleWithRemoved,
-  personRoles,
   shops,
   tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema/index";
 import { listStaff, setTripCrew } from "@/db/trips/trips";
 import type { Role } from "@/lib/accounts/authz";
@@ -20,6 +16,13 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { shiftInstantByCalendarDays, shopDayBounds, shopMonthBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertBooking,
+  insertPerson,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { crewCountsByTrip, pagedMonthlyReportTrips } from "./report-trips";
 import { type MonthlyReport, summarizeMonth } from "./rules";
@@ -34,8 +37,7 @@ type TripStatus = "scheduled" | "cancelled";
 let seq = 0;
 
 async function makePerson(db: AppDb, shopId: string, name: string): Promise<string> {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
-  if (!row) throw new Error("failed to insert person");
+  const row = await insertPerson(db, shopId, { fullName: name });
   return row.id;
 }
 
@@ -75,18 +77,13 @@ async function makeTrip(
   title = "Trip",
   status: TripStatus = "scheduled",
 ): Promise<string> {
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity,
-      ...(status === "cancelled" ? calledOffColumns() : {}),
-    })
-    .returning();
-  if (!row) throw new Error("failed to insert trip");
+  const row = await insertTrip(db, shopId, {
+    title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity,
+    ...(status === "cancelled" ? calledOffColumns() : {}),
+  });
   return row.id;
 }
 
@@ -97,11 +94,7 @@ async function makeBooking(
   personId: string,
   status: BookingStatus = "booked",
 ): Promise<string> {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status })
-    .returning();
-  if (!row) throw new Error("failed to insert booking");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status });
   return row.id;
 }
 
@@ -164,11 +157,11 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
     status: BookingStatus = "booked",
   ) {
     const personId = await makePerson(db, shopId, name);
-    const [row] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId, tripId, personId, status, referralSource: partner })
-      .returning();
-    if (!row) throw new Error("failed to insert booking");
+    const row = await insertBooking(
+      db,
+      { shopId, tripId, personId },
+      { status, referralSource: partner },
+    );
     return row.id;
   }
 
@@ -248,11 +241,11 @@ describe("getMonthlyReport partner referrals (issue #1285)", () => {
   it("cannot hold a referred seat whose own shop_id doesn't match the trip's (CR-007)", async () => {
     // The `bookings_trip_shop_fk` composite key refuses a seat carrying another shop's id.
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-referral-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-referral-test",
+      timezone: "UTC",
+    });
     const trip = await makeTrip(db, shop.id, new Date("2026-06-10T12:00:00Z"), 10, "Reef");
     await referredBooking(db, shop.id, trip, "Ours", "coral-sands");
     expect((await getMonthlyReport(db, shop.id, JUNE_START, JULY_START)).partnerReferredSeats).toBe(
@@ -408,13 +401,11 @@ describe("earliestReportedTripStart", () => {
 
   it("is shop-scoped, and null for a shop that has never scheduled a trip", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      // A unique suffix, not a time read: `shops.slug` is unique and this
-      // test inserts a second shop alongside the seeded one.
-      .values({ name: "Empty Shop", slug: `empty-${crypto.randomUUID()}`, timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("failed to insert shop");
+    const other = await insertShop(db, {
+      name: "Empty Shop",
+      slug: `empty-${crypto.randomUUID()}`,
+      timezone: "UTC",
+    });
 
     expect(await earliestReportedTripStart(db, other.id)).toBeNull();
     expect(await earliestReportedTripStart(db, shop.id)).not.toBeNull();
@@ -463,20 +454,13 @@ describe("canPerson, viewShopReports", () => {
     opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
   ): Promise<string> {
     seq += 1;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId,
-        fullName: `Staff ${seq}`,
-        deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-      })
-      .returning();
-    if (!person) throw new Error("failed to insert staff");
-    await db.insert(personRoles).values({ personId: person.id, role });
-    await db.insert(userAccounts).values({
-      personId: person.id,
+    const person = await insertPerson(db, shopId, {
+      fullName: `Staff ${seq}`,
+      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
+      roles: [role],
+    });
+    await insertUserAccount(db, person.id, {
       email: `staff.${seq}@example.com`,
-      hashedPassword: "x",
       status: opts.status ?? "active",
     });
     return person.id;
@@ -572,11 +556,11 @@ describe("crewCountsByTrip (issue #700 — crew load, never a cost)", () => {
 
   it("never counts a genuinely different shop's crew against this trip id (CR-007)", async () => {
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-crew-count-test", timezone: "UTC" })
-      .returning();
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-crew-count-test",
+      timezone: "UTC",
+    });
     const staff = await listStaff(db, shop.id);
     const [first] = staff;
     if (!first) throw new Error("seeded shop needs a staff member");

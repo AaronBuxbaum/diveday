@@ -1,15 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import {
-  bookings,
-  peopleWithRemoved,
-  recapPulses,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { bookings, peopleWithRemoved, recapPulses, tripsWithDeleted } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   getRecapPulseForBooking,
   listOpenRecapPulses,
@@ -247,26 +242,18 @@ describe("taking it back", () => {
     ).rejects.toThrow();
   });
 
-  /**
-   * The writers all parse, so nothing off-enum can reach the column through the
-   * app. `categories` is jsonb and drizzle's `$type<>` is a compile-time
-   * assertion; the check constraint guards the array's *length*, never its
-   * membership — so the narrowing has to happen again on the way out, or a row
-   * written by anything but a writer hands a surface a key its bundle does not
-   * have and `t(undefined)` reaches a reader. Raised by a `security-reviewer`
-   * pass over slice 16i as a by-convention property worth making structural.
-   */
-  it("re-narrows the codes on the way out, so a row written past the writers cannot reach a surface", async () => {
-    const { db, shop, bookingIds } = await pulseContext();
+  it("refuses a code the form does not offer at the write, whoever writes it", async () => {
+    const { db, bookingIds } = await pulseContext();
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["gear"] });
-    await db
-      .update(recapPulses)
-      // @ts-expect-error a code no writer stores
-      .set({ categories: ["gear", "sabotage"] })
-      .where(eq(recapPulses.bookingId, bookingIds[0]));
+    const sabotage = async () =>
+      await db
+        .update(recapPulses)
+        // @ts-expect-error a code no writer stores
+        .set({ categories: ["gear", "sabotage"] })
+        .where(eq(recapPulses.bookingId, bookingIds[0]));
 
+    await expect(sabotage()).rejects.toThrow(/^categories was given/);
     expect((await getRecapPulseForBooking(db, bookingIds[0]))?.categories).toEqual(["gear"]);
-    expect((await listOpenRecapPulses(db, shop.id))[0]?.categories).toEqual(["gear"]);
   });
 });
 
@@ -347,11 +334,11 @@ describe("the shop's panel", () => {
     await submitRecapPulse(db, { bookingId: bookingIds[0], categories: ["gear"] });
     const [open] = await listOpenRecapPulses(db, shop.id);
 
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: "other-shop-pulse", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Other Shop",
+      slug: "other-shop-pulse",
+      timezone: "UTC",
+    });
     // The composite key now refuses this row, so lift it for this transaction to probe the read.
     await db.execute(sql`set local session_replication_role = replica`);
     await db

@@ -1,28 +1,21 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { accountSessions, peopleWithRemoved, shops, userAccounts } from "@/db/schema/index";
+import { accountSessions } from "@/db/schema/index";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { touchStaffSession } from "./session-activity";
 
 describePostgres("staff session activity under row contention", () => {
   it("cannot renew when the deadline passes while a request waits for the row", async () => {
     const pg = await postgresTestDb();
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: "Session race", slug: "session-race", timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop missing");
-    const [person] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Owner" })
-      .returning();
-    if (!person) throw new Error("person missing");
-    const [account] = await pg.db
-      .insert(userAccounts)
-      .values({ personId: person.id, email: "owner@example.test" })
-      .returning();
-    if (!account) throw new Error("account missing");
+    const shop = await insertShop(pg.db, {
+      name: "Session race",
+      slug: "session-race",
+      timezone: "UTC",
+    });
+    const person = await insertPerson(pg.db, shop.id, { fullName: "Owner" });
+    const account = await insertUserAccount(pg.db, person.id, { email: "owner@example.test" });
     const at = new Date("2026-10-27T10:00:00Z");
     const [session] = await pg.db
       .insert(accountSessions)

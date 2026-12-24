@@ -1,15 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  peopleWithRemoved,
-  personRoles,
-  pushSubscriptions,
-  shops,
-  tripAssignments,
-} from "@/db/schema";
+import { personRoles, pushSubscriptions, tripAssignments } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { listShopStaff } from "@/features/accounts/staff-accounts";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment, insertPerson, insertRoles, insertShop } from "@/test/rows";
 import {
   COALESCE_WINDOW_MS,
   claimDuePushTargets,
@@ -39,10 +34,7 @@ async function context() {
       !member.roles.some((role) => role === "owner" || role === "manager"),
   );
   if (!trip || !other || !staffer) throw new Error("expected two seeded trips and a staffer");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: staffer.personId })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staffer.personId });
   const device = {
     shopId: shop.id,
     personId: staffer.personId,
@@ -122,7 +114,7 @@ describe("claimDuePushTargets", () => {
   it("follows every departure for a manager who crews none, until they stop being one", async () => {
     const { db, shop, other, personId, device } = await context();
     await db.delete(tripAssignments).where(eq(tripAssignments.personId, personId));
-    await db.insert(personRoles).values({ personId, role: "manager" });
+    await insertRoles(db, personId, "manager");
     await recordPushDevice(db, device);
     const claimAt = (now: Date) => claimDuePushTargets(db, shop.id, other.id, now);
     expect((await claimAt(other.startsAt)).map((target) => target.endpoint)).toContain(ENDPOINT);
@@ -157,16 +149,12 @@ describe("deletePushDevice", () => {
 
   it("says when another shop still pushes to the same browser subscription", async () => {
     const { db, shop, device } = await context();
-    const [second] = await db
-      .insert(shops)
-      .values({ name: "Second dock", slug: "push-second-shop", timezone: "UTC" })
-      .returning();
-    if (!second) throw new Error("missing second shop");
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: second.id, fullName: "Two-shop captain" })
-      .returning();
-    if (!person) throw new Error("missing second person");
+    const second = await insertShop(db, {
+      name: "Second dock",
+      slug: "push-second-shop",
+      timezone: "UTC",
+    });
+    const person = await insertPerson(db, second.id, { fullName: "Two-shop captain" });
     await recordPushDevice(db, device);
     await recordPushDevice(db, { ...device, shopId: second.id, personId: person.id });
 

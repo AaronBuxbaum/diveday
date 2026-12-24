@@ -5,12 +5,12 @@ import {
   bookings,
   courseFormVersions,
   peopleWithRemoved,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   createCourseForm,
   listCourseForms,
@@ -183,11 +183,11 @@ describe("course forms — the medical-screening marker (#2337)", () => {
   it("will not mark another shop's form", async () => {
     const ctx = await courseContext();
     const form = await formOn(ctx, false);
-    const [other] = await ctx.db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-medical", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(ctx.db, {
+      name: "Other Reef",
+      slug: "other-reef-medical",
+      timezone: "America/New_York",
+    });
     const saved = await recordCourseFormVersion(ctx.db, {
       shopId: other.id,
       formId: form.id,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { arrivalElsewhere } from "./arrival-elsewhere.store";
 
 const ctx = fileScopedShopContext();
@@ -14,14 +14,11 @@ describe("arrivalElsewhere (fifth loop, item 12)", () => {
     const trips = await upcomingTripsWithCounts(db, shop.id, now);
     const later = trips.at(-1);
     if (!later) throw new Error("demo needs an upcoming trip");
-    const [bjorn] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Bjorn Aasen", email: "bjorn@example.com" })
-      .returning();
-    if (!bjorn) throw new Error("no person");
-    await db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: later.id, personId: bjorn.id, bookedAs: "diver" });
+    const bjorn = await insertPerson(db, shop.id, {
+      fullName: "Bjorn Aasen",
+      email: "bjorn@example.com",
+    });
+    await insertBooking(db, { shopId: shop.id, tripId: later.id, personId: bjorn.id });
 
     const [match] = await arrivalElsewhere(db, shop.id, "Bjorn", now);
     expect(match).toMatchObject({ personId: bjorn.id, fullName: "Bjorn Aasen" });
@@ -30,9 +27,7 @@ describe("arrivalElsewhere (fifth loop, item 12)", () => {
 
   it("says nobody is booked ahead, and answers nothing for a stray letter", async () => {
     const { db, shop } = ctx;
-    await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Quentin Zabriskie", email: "qz@example.com" });
+    await insertPerson(db, shop.id, { fullName: "Quentin Zabriskie", email: "qz@example.com" });
     const [match] = await arrivalElsewhere(db, shop.id, "Zabriskie", nowDate());
     expect(match?.next).toBeNull();
     expect(await arrivalElsewhere(db, shop.id, "Z", nowDate())).toEqual([]);

@@ -13,9 +13,11 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { buddyCreditEntryId } from "@/lib/money/trip-credit";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertTrip } from "@/test/rows";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { BUDDY_CREDIT_SWEEP_LIMIT, grantBuddyCredits } from "./buddy-credit";
 import { grantTripCredit, readTripCredit } from "./store";
@@ -50,31 +52,24 @@ async function referral(options: { endsAgoMs?: number } = {}) {
   const friend = await createPerson(db, {
     shopId: shop.id,
     fullName: "Brought Friend",
-    email: `${randomUUID()}@example.com`,
+    email: toEmail(`${randomUUID()}@example.com`),
     phone: null,
     origin: "counter",
   });
   const endsAt = new Date(nowDate().getTime() - (options.endsAgoMs ?? DAY));
-  const [past] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Yesterday's reef",
-      startsAt: new Date(endsAt.getTime() - 3 * 3_600_000),
-      endsAt,
-      capacity: 8,
-      priceCents: 10_000,
-    })
-    .returning();
+  const past = await insertTrip(db, shop.id, {
+    title: "Yesterday's reef",
+    startsAt: new Date(endsAt.getTime() - 3 * 3_600_000),
+    endsAt,
+    capacity: 8,
+    priceCents: 10_000,
+  });
   const seat = await bookFriend(base.shop.id, past.id, friend.id, booking.id);
   return { ...base, friend, past, seat, referrerId: diver.id };
 }
 
 async function bookFriend(shopId: string, tripId: string, personId: string, viaBookingId: string) {
-  const [seat] = await ctx.db
-    .insert(bookings)
-    .values({ shopId, tripId, personId, bookedAs: "diver" })
-    .returning();
+  const seat = await insertBooking(ctx.db, { shopId, tripId, personId });
   await ctx.db
     .insert(bookingReferrals)
     .values({ shopId, bookingId: seat.id, referredByBookingId: viaBookingId });
@@ -314,22 +309,18 @@ describe("buddy credit", () => {
 
   it("credits a friend once, not each seat they book on the same link", async () => {
     const { db, shop, booking, friend, past, referrerId } = await referral();
-    const [again] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Another past reef",
-        startsAt: new Date(past.startsAt.getTime() - DAY),
-        endsAt: new Date(past.endsAt.getTime() - DAY),
-        capacity: 8,
-        priceCents: 10_000,
-      })
-      .returning();
+    const again = await insertTrip(db, shop.id, {
+      title: "Another past reef",
+      startsAt: new Date(past.startsAt.getTime() - DAY),
+      endsAt: new Date(past.endsAt.getTime() - DAY),
+      capacity: 8,
+      priceCents: 10_000,
+    });
     await bookFriend(shop.id, again.id, friend.id, booking.id);
     const second = await createPerson(db, {
       shopId: shop.id,
       fullName: "Second Friend",
-      email: `${randomUUID()}@example.com`,
+      email: toEmail(`${randomUUID()}@example.com`),
       phone: null,
       origin: "counter",
     });

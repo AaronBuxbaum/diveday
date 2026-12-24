@@ -228,6 +228,22 @@ describe("an index is a door", () => {
     ]);
   });
 
+  it("reads a folder with its own index inside a module as a door of its own", async () => {
+    const root = await fixture({
+      "src/db/schema/index.ts": "export {};\n",
+      "src/db/schema/people.ts": "export {};\n",
+      "src/db/schema/facts/index.ts": 'export { crew } from "./crew";\n',
+      "src/db/schema/facts/crew.ts": "export const crew = 1;\n",
+      "src/db/people/rows.ts": 'import { crew } from "@/db/schema/facts";\n',
+      "src/db/people/past.ts": 'import { crew } from "@/db/schema/facts/crew";\n',
+      "src/db/people/table.ts": 'import type { P } from "@/db/schema/people";\n',
+    });
+    expect(flat(await collectViolations(root)).sort()).toEqual([
+      expect.stringContaining('reach it through "@/db/schema/facts"'),
+      expect.stringContaining('reach it through "@/db/schema"'),
+    ]);
+  });
+
   it("leaves a directory with no index alone, and exempts tests", async () => {
     const root = await fixture({
       "src/lib/plain/a.ts": "export const a = 1;\n",

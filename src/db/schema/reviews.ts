@@ -4,7 +4,6 @@ import {
   check,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -12,9 +11,11 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { z } from "zod";
 import { bookings } from "./bookings";
 import { appNowTimestamp, sameShopKey } from "./columns";
 import { peopleWithRemoved, shops } from "./core";
+import { jsonOf } from "./json";
 import { tripsWithDeleted } from "./trips";
 
 /**
@@ -90,8 +91,7 @@ export const tripReviews = pgTable(
     rating: integer("rating").notNull(),
     comment: text("comment"),
     isStandout: boolean("is_standout").notNull().default(false),
-    isPublished: boolean("is_published").notNull().default(false),
-    /** Null until published. */
+    /** Null until published; the one record of it (`reviewPublished`). */
     publishedAt: timestamp("published_at", { withTimezone: true }),
     /**
      * **Thanks to one of the crew** (glossary "Crew thanks"): never published; read by staff and, once
@@ -123,7 +123,7 @@ export const tripReviews = pgTable(
     // The public aggregate and list, newest first.
     index("trip_reviews_shop_published_idx")
       .on(table.shopId, table.publishedAt)
-      .where(sql`${table.isPublished}`),
+      .where(sql`${table.publishedAt} is not null`),
     index("trip_reviews_shop_created_idx").on(table.shopId, table.createdAt),
     // The export and the erasure read a diver's reviews this way.
     index("trip_reviews_shop_person_idx").on(table.shopId, table.personId),
@@ -256,8 +256,7 @@ export const recapPulses = pgTable(
     tripId: uuid("trip_id").notNull(),
     personId: uuid("person_id").notNull(),
     /** The jsonb-array shape `trip_requirements.required_specialties` uses. */
-    categories: jsonb("categories")
-      .$type<(typeof recapPulseCategory.enumValues)[number][]>()
+    categories: jsonOf("categories", z.array(z.enum(recapPulseCategory.enumValues)))
       .notNull()
       .default([]),
     /** Optional, bounded at `MAX_RECAP_PULSE_NOTE_LENGTH`. */

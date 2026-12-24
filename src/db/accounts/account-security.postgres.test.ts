@@ -1,10 +1,11 @@
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { accountSecurity, peopleWithRemoved, shops, userAccounts } from "@/db/schema";
+import { accountSecurity } from "@/db/schema";
 import { recoveryCodeHashes, TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import { secretKeyFromEnvironment } from "@/lib/platform/secret-box";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {
   beginTotpEnrollment,
   enableTotp,
@@ -14,21 +15,13 @@ import {
 
 async function fixture() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Security contention", slug: "security-contention", timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop missing");
-  const [person] = await pg.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Security owner" })
-    .returning();
-  if (!person) throw new Error("person missing");
-  const [account] = await pg.db
-    .insert(userAccounts)
-    .values({ personId: person.id, email: "security@example.com" })
-    .returning();
-  if (!account) throw new Error("account missing");
+  const shop = await insertShop(pg.db, {
+    name: "Security contention",
+    slug: "security-contention",
+    timezone: "UTC",
+  });
+  const person = await insertPerson(pg.db, shop.id, { fullName: "Security owner" });
+  const account = await insertUserAccount(pg.db, person.id, { email: "security@example.com" });
   return { pg, id: account.id };
 }
 

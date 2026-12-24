@@ -39,6 +39,7 @@ import { readSessionCookieCache } from "@/lib/accounts/session-cookie-cache";
 import { STAFF_IDLE_LIMIT_MS } from "@/lib/accounts/session-idle";
 import { withHashedSessionTokens } from "@/lib/accounts/session-token-hash";
 import { APP_ORIGIN, publicAppUrl } from "@/lib/messages/notifications";
+import { toEmail } from "@/lib/people/email";
 import { trackEvent } from "@/lib/platform/analytics";
 import { liveEnvironment } from "@/lib/platform/env";
 import { log } from "@/lib/platform/log";
@@ -177,7 +178,7 @@ function diveDayCredentialsPlugin(db: DbExecutor) {
           if (!trustedSignInOrigin(ctx.headers, Boolean(ctx.request), origins))
             throw new APIError("FORBIDDEN", { message: "invalid_origin" });
           const ip = await clientIp(ctx.headers ?? null);
-          const emailKey = rateLimitKey("sign-in-email", ctx.body.email.toLowerCase());
+          const emailKey = rateLimitKey("sign-in-email", toEmail(ctx.body.email));
           const ipCheck = checkRateLimit(rateLimitKey("sign-in-ip", ip), RATE_LIMITS.signInByIp);
           const emailCheck = checkRateLimit(emailKey, RATE_LIMITS.signInByEmail);
           const [byIp, byEmail] = await Promise.all([ipCheck, emailCheck]); // diveday:allow-db-concurrency: the rate-limit store, not a transaction

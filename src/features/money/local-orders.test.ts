@@ -6,12 +6,14 @@ import { createBooking } from "@/db/bookings/bookings";
 import { getBookingPayment } from "@/db/money/payments";
 import * as currencies from "@/db/money/stripe-accounts";
 import { createPerson } from "@/db/people/people";
-import { activityEvents, collectionEntries, orders, shops } from "@/db/schema";
+import { activityEvents, collectionEntries, orders } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { anonymizeDiver } from "@/features/records/anonymize";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   SEEDED_CAPTAIN_EMAIL,
   SEEDED_OWNER_EMAIL,
@@ -28,7 +30,7 @@ async function setup() {
   const payer = await createPerson(db, {
     shopId: shop.id,
     fullName: "Local balance diver",
-    email: "local-balance@example.com",
+    email: toEmail("local-balance@example.com"),
     phone: null,
     origin: "counter",
   });
@@ -162,10 +164,11 @@ describe("account-free ancillary amounts due", () => {
   });
   it("refuses foreign or erased customers and stale total/currency without moving money", async () => {
     const { db, shop, owner, input, payer, payment } = await opened();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other shop", slug: `other-${randomUUID()}`, timezone: "America/New_York" })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Other shop",
+      slug: `other-${randomUUID()}`,
+      timezone: "America/New_York",
+    });
     expect(
       await createLocalOrder(db, { ...input, shopId: other.id, attemptId: randomUUID() }),
     ).toEqual({ ok: false, reason: "invalid" });

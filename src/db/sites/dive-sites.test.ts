@@ -107,6 +107,11 @@ describe("dive-site library", () => {
     const [updated] = await db.select().from(diveSites).where(eq(diveSites.id, imported.id));
     expect(updated?.sourceTemplateVersion).toBe(next);
     expect(updated?.description).toBe("Our local briefing for this boat.");
+    const kept = updated?.templateUpdateUndo?.snapshot;
+    expect(kept).toMatchObject({ description: "Our local briefing for this boat." });
+    for (const field of ["id", "shopId", "planningNoteByPersonId", "templateUpdateUndo"]) {
+      expect(kept).not.toHaveProperty(field);
+    }
     // **A pull is a second writer of the prose the editor owns**, so it moves
     // the edit generation like any other. If it did not, a briefing opened
     // before the pull would silently revert it on its next save — the
@@ -328,7 +333,10 @@ describe("dive-site library", () => {
       depthRange: "30–55 ft",
       currentNote: "Expect a gentle northbound drift.",
       divePlan: "Enter on the mooring and finish at the stern line.",
-      landmarks: ["Old anchor", "Sandy swim-through"],
+      landmarks: [
+        { name: "Old anchor", kind: "pointOfInterest" as const, note: "" },
+        { name: "Sandy swim-through", kind: "pointOfInterest" as const, note: "" },
+      ],
       minimumCertificationLevel: "advanced_open_water",
       requiredSpecialties: ["deep", "night"],
       requiresNitrox: true,
@@ -339,7 +347,10 @@ describe("dive-site library", () => {
       depthRange: "30–55 ft",
       currentNote: "Expect a gentle northbound drift.",
       divePlan: "Enter on the mooring and finish at the stern line.",
-      landmarks: ["Old anchor", "Sandy swim-through"],
+      landmarks: [
+        { name: "Old anchor", kind: "pointOfInterest" as const, note: "" },
+        { name: "Sandy swim-through", kind: "pointOfInterest" as const, note: "" },
+      ],
       minimumCertificationLevel: "advanced_open_water",
       requiredSpecialties: ["deep", "night"],
       requiresNitrox: true,
@@ -352,7 +363,7 @@ describe("dive-site library", () => {
       depthRange: "40–70 ft",
       currentNote: "Check the tide before departure.",
       divePlan: "Follow the reef edge and return along the mooring line.",
-      landmarks: ["New anchor"],
+      landmarks: [{ name: "New anchor", kind: "pointOfInterest" as const, note: "" }],
       minimumCertificationLevel: "rescue",
       requiredSpecialties: ["wreck"],
       requiresNitrox: false,
@@ -361,7 +372,7 @@ describe("dive-site library", () => {
     expect(edited).toMatchObject({
       difficultyLevel: "advanced" as const,
       depthRange: "40–70 ft",
-      landmarks: ["New anchor"],
+      landmarks: [{ name: "New anchor", kind: "pointOfInterest" as const, note: "" }],
       minimumCertificationLevel: "rescue",
       requiredSpecialties: ["wreck"],
       requiresNitrox: false,

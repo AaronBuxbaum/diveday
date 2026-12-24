@@ -6,6 +6,7 @@ import { waiverLinkDoor } from "@/db/waivers/waivers-completion";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers-templates";
 import { DAY_MS, nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertWaiverRecord } from "@/test/rows";
 import { mergeDiverRecords } from "./diver-merge";
 
 /**
@@ -27,24 +28,19 @@ async function mergeFixtures() {
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
     .limit(1);
   if (!owner) throw new Error("merge fixture needs the seeded owner");
-  const [source, survivor] = await db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Maya Rivera", phone: "+1 (305) 555-0142" },
-      // The same phone on both, so the merge changes no contact and revokes no link of its own.
-      {
-        shopId: shop.id,
-        fullName: "Maya Rivera",
-        email: "maya@example.com",
-        phone: "+1 (305) 555-0142",
-      },
-    ])
-    .returning();
-  if (!source || !survivor) throw new Error("merge fixture people insert failed");
-  await db.insert(personRoles).values([
-    { personId: source.id, role: "diver" },
-    { personId: survivor.id, role: "diver" },
-  ]);
+  const source = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    phone: "+1 (305) 555-0142",
+    roles: [],
+  });
+  const survivor = await insertPerson(db, shop.id, {
+    fullName: "Maya Rivera",
+    email: "maya@example.com",
+    phone: "+1 (305) 555-0142",
+    roles: [],
+  });
+  await insertRoles(db, source.id, "diver");
+  await insertRoles(db, survivor.id, "diver");
   return { owner, source, survivor };
 }
 
@@ -53,29 +49,25 @@ async function release(personId: string, status: "pending" | "completed" = "pend
   const { db, shop } = ctx;
   const template = await getCurrentWaiverTemplate(db, shop.id);
   if (!template) throw new Error("expected a seeded waiver template");
-  const [row] = await db
-    .insert(waiverRecords)
-    .values({
-      shopId: shop.id,
-      personId,
-      templateId: template.id,
-      templateTitle: template.title,
-      templateVersion: template.version,
-      templateBody: template.body,
-      templateGeneration: template.materialGeneration,
-      status,
-      ...(status === "completed"
-        ? {
-            signedName: "Maya Rivera",
-            signatureMethod: "typed_consent" as const,
-            consentedAt: nowDate(),
-            signedAt: nowDate(),
-            completedAt: nowDate(),
-          }
-        : {}),
-    })
-    .returning();
-  if (!row) throw new Error("release insert failed");
+  const row = await insertWaiverRecord(db, {
+    shopId: shop.id,
+    personId,
+    templateId: template.id,
+    templateTitle: template.title,
+    templateVersion: template.version,
+    templateBody: template.body,
+    templateGeneration: template.materialGeneration,
+    status,
+    ...(status === "completed"
+      ? {
+          signedName: "Maya Rivera",
+          signatureMethod: "typed_consent" as const,
+          consentedAt: nowDate(),
+          signedAt: nowDate(),
+          completedAt: nowDate(),
+        }
+      : {}),
+  });
   const doors: string[] = [];
   for (const purpose of ["waiver_link", "release_link"] as const) {
     const minted = await mintCapability(db, {

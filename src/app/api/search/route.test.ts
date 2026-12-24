@@ -3,10 +3,9 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
-import type { Role } from "@/lib/accounts/authz";
+import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertStaff } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -21,6 +20,7 @@ const ctx = fileScopedShopContext();
 const { auth } = await import("@/db/accounts/auth");
 
 import { text } from "@/test/narrow";
+import { insertPerson, insertShop } from "@/test/rows";
 import { GET } from "./route";
 
 function searchRequest(query: string) {
@@ -47,40 +47,6 @@ async function staffContext() {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   return { db, shop, personId };
-}
-
-let seq = 0;
-
-/**
- * A staff member built to order, so a test can say "their account is disabled" or "they have no
- * roles left" as a fact in the database rather than a claim on a token.
- */
-async function makeStaff(
-  db: AppDb,
-  shopId: string,
-  roles: Role[],
-  opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
-): Promise<string> {
-  seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: `Search Staff ${seq}`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `search.staff.${seq}@example.com`,
-    hashedPassword: "x",
-    status: opts.status ?? "active",
-  });
-  return person.id;
 }
 
 const EMPTY_RESULTS = {
@@ -132,16 +98,15 @@ describe("GET /api/search", () => {
 
   it("never returns another shop's people, even when both have a same-named diver", async () => {
     const { db, shop, personId } = await staffContext();
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Second Shop", slug: "second-shop", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("insert failed");
-    const [otherPriya] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Priya Sharma", email: "priya@second.example" })
-      .returning();
-    if (!otherPriya) throw new Error("insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Second Shop",
+      slug: "second-shop",
+      timezone: "America/New_York",
+    });
+    const otherPriya = await insertPerson(db, otherShop.id, {
+      fullName: "Priya Sharma",
+      email: "priya@second.example",
+    });
 
     // DiveDaySession is scoped to the seeded shop, not the newly-created one — the
     // route must never let a query parameter widen the search beyond the
@@ -160,14 +125,12 @@ describe("GET /api/search", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.fullName, "Priya Sharma"))
       .limit(1);
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Fourth Shop", slug: "fourth-shop", timezone: "UTC" })
-      .returning();
-    const [elsewhere] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: text(otherShop?.id), fullName: "Elsewhere Diver" })
-      .returning({ id: peopleWithRemoved.id });
+    const otherShop = await insertShop(db, {
+      name: "Fourth Shop",
+      slug: "fourth-shop",
+      timezone: "UTC",
+    });
+    const elsewhere = await insertPerson(db, text(otherShop?.id), { fullName: "Elsewhere Diver" });
     if (!priya || !elsewhere) throw new Error("fixture missing");
     vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
 
@@ -203,7 +166,7 @@ describe("GET /api/search", () => {
   describe("live roles, not the ones the token was stamped with", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop } = await staffContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await GET(searchRequest("priya"));
@@ -218,7 +181,7 @@ describe("GET /api/search", () => {
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, personId));
       expect(await (await GET(searchRequest("priya"))).text()).toContain("Priya Sharma");
 
-      const demoted = await makeStaff(db, shop.id, ["diver"]);
+      const demoted = (await insertStaff(db, shop.id, ["diver"])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, demoted));
       const refused = await GET(searchRequest("priya"));
       expect(refused.status).toBe(401);
@@ -230,8 +193,12 @@ describe("GET /api/search", () => {
 
     it("refuses a disabled account and a deleted person, both still holding a staff token", async () => {
       const { db, shop } = await staffContext();
-      const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
-      const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
+      const disabled = (
+        await insertStaff(db, shop.id, ["owner"], { account: { status: "disabled" } })
+      ).id;
+      const deleted = (
+        await insertStaff(db, shop.id, ["owner"], { deletedAt: new Date("2026-06-01T00:00:00Z") })
+      ).id;
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
@@ -244,12 +211,12 @@ describe("GET /api/search", () => {
       // the tenant boundary `shopId` already draws: this shop's id paired with a
       // person who is not theirs finds nothing.
       const { db, shop } = await staffContext();
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-        .returning();
-      if (!otherShop) throw new Error("insert failed");
-      const foreign = await makeStaff(db, otherShop.id, ["owner"]);
+      const otherShop = await insertShop(db, {
+        name: "Reef Runners",
+        slug: "reef-runners",
+        timezone: "America/New_York",
+      });
+      const foreign = (await insertStaff(db, otherShop.id, ["owner"])).id;
 
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
@@ -260,7 +227,7 @@ describe("GET /api/search", () => {
       // The revocation window itself, measured: the same session object either side of the delete,
       // and the only thing that changed is a row.
       const { db, shop } = await staffContext();
-      const person = await makeStaff(db, shop.id, ["captain"]);
+      const person = (await insertStaff(db, shop.id, ["captain"])).id;
       const session = staffSession(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
       expect((await GET(searchRequest("priya"))).status).toBe(200);
@@ -285,7 +252,7 @@ describe("GET /api/search", () => {
       // A new branch out of this handler, and still an authenticated, per-session answer: a proxy
       // that held it would hand the next caller on a shared machine a refusal they did not earn.
       const { db, shop } = await staffContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const response = await GET(searchRequest("priya"));

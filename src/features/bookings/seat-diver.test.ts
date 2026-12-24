@@ -21,7 +21,6 @@ vi.mock("@aws-sdk/client-sesv2", async (importOriginal) => {
 import {
   activityEvents,
   bookings,
-  cards,
   peopleWithRemoved,
   personRoles,
   tripRequirements,
@@ -31,6 +30,7 @@ import {
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { levelShort } from "@/test/admission-refusals";
+import { insertCard, insertPerson } from "@/test/rows";
 import { seatDiver } from "./seat-diver";
 
 /** The same two seeded departures `bookings.test.ts` works against. */
@@ -591,12 +591,10 @@ describe("seatDiver identity reporting (what a door is allowed to claim)", () =>
   it("holds nothing on a search-list seat, even with a namesake on file", async () => {
     const { db, shop, open, actorPersonId } = await context();
     const diver = await bookableDiver(db, shop.id);
-    const [namesake] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: diver.fullName, phone: "+447700900123" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!namesake) throw new Error("namesake insert returned no row");
-    await db.insert(personRoles).values({ personId: namesake.id, role: "diver" });
+    const _namesake = await insertPerson(db, shop.id, {
+      fullName: diver.fullName,
+      phone: "+447700900123",
+    });
 
     const result = await seatDiver(db, {
       participantType: "diver",
@@ -735,17 +733,19 @@ describe("seatDiver refusal granularity (the per-surface parameter)", () => {
 describe("seatDiver trip admission (the boat's own cert gate reaches every staff door)", () => {
   /** Put one verified card on file, so the shop has actually adjudicated this diver. */
   async function card(db: AppDb, shopId: string, personId: string, level: CertificationLevel) {
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: personId,
-      kind: "level",
-      shopId,
-      personId,
-      agency: "padi",
-      level,
-      identifier: `C-${Math.random().toString(36).slice(2, 10)}`,
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId, personId },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
+        kind: "level",
+        agency: "padi",
+        level,
+        identifier: `C-${Math.random().toString(36).slice(2, 10)}`,
+        status: "verified",
+      },
+    );
   }
 
   async function demandOf(

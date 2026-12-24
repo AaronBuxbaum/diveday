@@ -6,9 +6,11 @@ import { createPerson } from "@/db/people/people";
 import { cards, peopleWithRemoved, waiverDeliveries, waiverRecords } from "@/db/schema/index";
 import { completeWaiver, getWaiverForToken, issueWaiverRequest } from "@/db/waivers/waivers";
 import { rentalFitSizeText as fitSize } from "@/lib/gear/rental-fit-text";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { deliverSelfRegistrationWaiver, registerDiverAtShop } from "./self-registration";
 
 const now = new Date("2026-07-18T12:00:00.000Z");
@@ -20,7 +22,7 @@ const referralAnswers = {
 
 const walkIn = (overrides: Partial<Parameters<typeof registerDiverAtShop>[1]> = {}) => ({
   fullName: "Ines Oyelaran",
-  email: `ines-${randomUUID()}@example.com`,
+  email: toEmail(`ines-${randomUUID()}@example.com`),
   now,
   ...overrides,
 });
@@ -32,7 +34,10 @@ describe("self-registration", () => {
   it("creates the person, marks where the record came from, and sends their release", async () => {
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
-    const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const { personId } = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     // The action runs this in `after()`, off the request path — the send is
     // what a new diver and a returning one would otherwise be timed apart by.
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now });
@@ -148,10 +153,13 @@ describe("self-registration", () => {
   it("reuses the person on a second submission, and never splits their history", async () => {
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
-    const first = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const first = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     const second = await registerDiverAtShop(db, {
       shopId: shop.id,
-      ...walkIn({ email, now: new Date(now.getTime() + 86_400_000) }),
+      ...walkIn({ email: toEmail(email), now: new Date(now.getTime() + 86_400_000) }),
     });
     expect(second.personId).toBe(first.personId);
     const rows = await db
@@ -166,14 +174,17 @@ describe("self-registration", () => {
     // here recently" — so a second visit must not rewrite it.
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
-    const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const { personId } = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     const [before] = await db
       .select()
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.id, personId));
     await registerDiverAtShop(db, {
       shopId: shop.id,
-      ...walkIn({ email, now: new Date(now.getTime() + 86_400_000) }),
+      ...walkIn({ email: toEmail(email), now: new Date(now.getTime() + 86_400_000) }),
     });
     const [person] = await db
       .select()
@@ -191,11 +202,14 @@ describe("self-registration", () => {
     const typed = await createPerson(db, {
       shopId: shop.id,
       fullName: "Ines Oyelaran",
-      email,
+      email: toEmail(email),
       phone: null,
       origin: "counter",
     });
-    const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const { personId } = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     expect(personId).toBe(typed.id);
     const [person] = await db
       .select()
@@ -207,7 +221,10 @@ describe("self-registration", () => {
   it("mints no second link for a diver whose release still stands — sign-once holds", async () => {
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
-    const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const { personId } = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now });
 
     const issued = await issueWaiverRequest(db, { shopId: shop.id, personId, now });
@@ -224,7 +241,10 @@ describe("self-registration", () => {
     });
 
     const again = new Date(now.getTime() + 3_600_000);
-    await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email, now: again }) });
+    await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email), now: again }),
+    });
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now: again });
     const records = await db
       .select()
@@ -267,7 +287,10 @@ describe("self-registration", () => {
   it("never reaches another shop's diver with a matching address", async () => {
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
-    const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const { personId } = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     const [person] = await db
       .select()
       .from(peopleWithRemoved)
@@ -279,7 +302,10 @@ describe("self-registration", () => {
     // `registerDiverAtShop` returns the same shape whatever the medical answers were.
     const { db, shop } = ctx;
     const email = `ines-${randomUUID()}@example.com`;
-    const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+    const { personId } = await registerDiverAtShop(db, {
+      shopId: shop.id,
+      ...walkIn({ email: toEmail(email) }),
+    });
     await deliverSelfRegistrationWaiver(db, { shopId: shop.id, personId, now });
     const issued = await issueWaiverRequest(db, { shopId: shop.id, personId, now });
     if (!issued.ok) throw new Error("expected the registration's own pending link");
@@ -319,7 +345,10 @@ describe("self-registration", () => {
     it("never overwrites the fit a returning diver already has", async () => {
       const { db, shop } = ctx;
       const email = `ines-${randomUUID()}@example.com`;
-      const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
+      const { personId } = await registerDiverAtShop(db, {
+        shopId: shop.id,
+        ...walkIn({ email: toEmail(email) }),
+      });
       await recordRentalFit(db, {
         shopId: shop.id,
         personId,
@@ -343,7 +372,7 @@ describe("self-registration", () => {
 
       await registerDiverAtShop(db, {
         shopId: shop.id,
-        ...walkIn({ email, now: new Date(now.getTime() + 86_400_000) }),
+        ...walkIn({ email: toEmail(email), now: new Date(now.getTime() + 86_400_000) }),
         fit: {
           wetsuitSize: fitSize.parse("XS"),
           bootSize: fitSize.parse("5"),
@@ -367,23 +396,28 @@ describe("self-registration", () => {
     it("never displaces the card the shop verified with a claim typed on a phone", async () => {
       const { db, shop } = ctx;
       const email = `ines-${randomUUID()}@example.com`;
-      const { personId } = await registerDiverAtShop(db, { shopId: shop.id, ...walkIn({ email }) });
-      // The card a staffer sighted, off the physical plastic.
-      await db.insert(cards).values({
-        reviewedAt: nowDate(),
-        reviewedByPersonId: personId,
-        kind: "level",
+      const { personId } = await registerDiverAtShop(db, {
         shopId: shop.id,
-        personId,
-        agency: "padi",
-        level: "open_water",
-        identifier: "PADI-11111",
-        status: "verified",
+        ...walkIn({ email: toEmail(email) }),
       });
+      // The card a staffer sighted, off the physical plastic.
+      await insertCard(
+        db,
+        { shopId: shop.id, personId },
+        {
+          reviewedAt: nowDate(),
+          reviewedByPersonId: personId,
+          kind: "level",
+          agency: "padi",
+          level: "open_water",
+          identifier: "PADI-11111",
+          status: "verified",
+        },
+      );
 
       await registerDiverAtShop(db, {
         shopId: shop.id,
-        ...walkIn({ email, now: new Date(now.getTime() + 86_400_000) }),
+        ...walkIn({ email: toEmail(email), now: new Date(now.getTime() + 86_400_000) }),
         certification: { agency: "padi", level: "instructor", identifier: "PADI-99999" },
       });
 

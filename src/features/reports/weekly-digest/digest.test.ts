@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   activityEvents,
   bookings,
-  courses,
-  interests,
   orders,
   paymentOperationIntents,
   peopleWithRemoved,
@@ -23,6 +21,7 @@ import { messageFor } from "@/lib/messages/notifications/render";
 import { NO_EMERGENCY_READS } from "@/lib/reports/weekly-digest";
 import { nowDate } from "@/lib/time/clock";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertAll, insertCourse, insertInterest, insertShop } from "@/test/rows";
 import {
   previewWeeklyDigest,
   readWeeklyDigestFacts,
@@ -124,10 +123,11 @@ describe("who gets the Monday email", () => {
 
   it("never writes another shop's account", async () => {
     const { db, owner } = await context();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere", slug: "elsewhere-digest", timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Elsewhere",
+      slug: "elsewhere-digest",
+      timezone: "UTC",
+    });
     expect(
       await setWeeklyDigestChoice(db, {
         shopId: other.id,
@@ -463,7 +463,7 @@ describe("previewWeeklyDigest", () => {
     const waitingOf = async () =>
       (await readWeeklyDigestFacts(db, shop, monday)).grades.reports.dateRequestsWaiting;
     const before = await waitingOf();
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       {
         shopId: shop.id,
         scope: "date",
@@ -493,19 +493,15 @@ describe("previewWeeklyDigest", () => {
       (await readWeeklyDigestFacts(db, shop, monday)).grades.reports.dateRequestsWaiting;
     await db.update(shops).set({ dateRequestsEnabled: false }).where(eq(shops.id, shop.id));
     const before = await waitingOf();
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Open Water",
-        slug: "digest-open-water",
-        agency: "PADI",
-        certifiesLevel: "open_water",
-      })
-      .returning();
-    if (!course) throw new Error("course not inserted");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Open Water",
+      slug: "digest-open-water",
+      agency: "PADI",
+      certifiesLevel: "open_water",
+    });
     const ask = { shopId: shop.id, scope: "date" as const, askedBy: "diver" as const };
-    await db.insert(interests).values([
+    await insertAll(db, insertInterest, [
       { ...ask, interest: "Night dive", name: "Day ask", preferredDate: day },
       { ...ask, courseId: course.id, name: "Course inquiry", preferredDate: day },
     ]);

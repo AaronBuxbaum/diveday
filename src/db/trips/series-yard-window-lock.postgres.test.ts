@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { boats, shops, tripsWithDeleted } from "@/db/schema";
+import { boats, tripsWithDeleted } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { createTripSeriesOrRefusal, isSeriesBoatOutOfService, rollSeriesForward } from "./trips";
 
 /**
@@ -25,11 +26,11 @@ describePostgres("the yard window read in the nightly roll", () => {
   it("waits for a window save already open, then leaves the saved yard weeks off", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Yard lock ${suffix}`, slug: `yard-lock-${suffix}`, timezone: TZ })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Yard lock ${suffix}`,
+      slug: `yard-lock-${suffix}`,
+      timezone: TZ,
+    });
     const boat = await createBoat(pg.db, { shopId: shop.id, name: "Hull Y", capacity: 12 });
     const made = await createTripSeriesOrRefusal(pg.db, {
       shopId: shop.id,

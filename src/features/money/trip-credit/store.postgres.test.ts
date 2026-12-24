@@ -4,15 +4,10 @@ import { expect, it } from "vitest";
 import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { createPerson } from "@/db/people/people";
-import {
-  bookings,
-  collectionEntries,
-  tripCreditEntries,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { bookings, collectionEntries, tripCreditEntries, userAccounts } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertTrip } from "@/test/rows";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";
 
@@ -42,21 +37,18 @@ describePostgres("promotional trip credit under contention", () => {
     const pg = await postgresTestDb();
     const f = await tripCreditTestFixture(pg.db);
     await grantTripCredit(pg.db, f.grant);
-    const [otherTrip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: f.shop.id,
-        title: "Second credit fare",
-        startsAt: new Date(f.trip.startsAt.getTime() + 86_400_000),
-        endsAt: new Date(f.trip.endsAt.getTime() + 86_400_000),
-        capacity: 2,
-        priceCents: 10_000,
-      })
-      .returning();
-    const [otherBooking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: f.shop.id, tripId: otherTrip.id, personId: f.diver.id, bookedAs: "diver" })
-      .returning();
+    const otherTrip = await insertTrip(pg.db, f.shop.id, {
+      title: "Second credit fare",
+      startsAt: new Date(f.trip.startsAt.getTime() + 86_400_000),
+      endsAt: new Date(f.trip.endsAt.getTime() + 86_400_000),
+      capacity: 2,
+      priceCents: 10_000,
+    });
+    const otherBooking = await insertBooking(pg.db, {
+      shopId: f.shop.id,
+      tripId: otherTrip.id,
+      personId: f.diver.id,
+    });
     const other = { ...f.redeem, attemptId: randomUUID(), bookingId: otherBooking.id };
     // NO KEY UPDATE blocks the money lock while remaining compatible with the
     // journal's FK KEY SHARE; removing the money lock makes this assertion fail.

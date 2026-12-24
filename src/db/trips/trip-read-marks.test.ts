@@ -9,7 +9,6 @@ import {
   people,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripHelpRequests,
   tripReadMarks,
   trips,
@@ -18,6 +17,7 @@ import {
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { listCatchUpSince, markTripCaughtUp } from "./trip-read-marks";
 
 /**
@@ -318,20 +318,15 @@ describe("listCatchUpSince", () => {
       subjectPersonId: seat.personId,
       actorPersonId: desk.id,
     });
-    const [otherShop] = await db
-      .insert(shops)
-      .values({
-        name: "Coral Ledge Divers",
-        slug: "coral-ledge-desk-lines",
-        timezone: "America/New_York",
-      })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("test setup: a second shop is required");
-    const [stranger] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: otherShop.id, fullName: "Stranger", email: "stranger@example.invalid" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!stranger) throw new Error("test setup: a second shop’s staffer is required");
+    const otherShop = await insertShop(db, {
+      name: "Coral Ledge Divers",
+      slug: "coral-ledge-desk-lines",
+      timezone: "America/New_York",
+    });
+    const stranger = await insertPerson(db, otherShop.id, {
+      fullName: "Stranger",
+      email: "stranger@example.invalid",
+    });
 
     // Neither the mark nor the events are reachable across the tenant line, and
     // the mark write is refused rather than silently landing.

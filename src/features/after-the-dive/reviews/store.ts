@@ -1,3 +1,4 @@
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import { asBoolean, asInteger, asOneOf, asText } from "@/db/platform/sql-values";
 import type { PublicReview } from "@/lib/after-the-dive/public-review";
 import { CREW_THANKS_RULINGS } from "@/lib/after-the-dive/reviews";
@@ -167,7 +168,6 @@ export async function submitTripReview(
       personId: booking.personId,
       rating: input.rating,
       comment,
-      isPublished: publish,
       publishedAt: publish ? now : null,
       crewThanksPersonId: thanks?.personId ?? null,
       crewThanks: thanks?.text ?? null,
@@ -207,7 +207,7 @@ export async function getReviewForBooking(
     .select({
       rating: tripReviews.rating,
       comment: tripReviews.comment,
-      isPublished: tripReviews.isPublished,
+      isPublished: reviewPublished,
       crewThanks: tripReviews.crewThanks,
       crewThanksPersonId: tripReviews.crewThanksPersonId,
       tripId: tripReviews.tripId,
@@ -262,13 +262,7 @@ async function countSuppressedReviews(db: DbExecutor, shopId: string): Promise<n
   const [row] = await db
     .select({ count: count() })
     .from(tripReviews)
-    .where(
-      and(
-        eq(tripReviews.shopId, shopId),
-        eq(tripReviews.isPublished, false),
-        hiddenReviewExists(db),
-      ),
-    );
+    .where(and(eq(tripReviews.shopId, shopId), not(reviewPublished), hiddenReviewExists(db)));
   return row?.count ?? 0;
 }
 
@@ -286,11 +280,7 @@ const PUBLIC_REVIEW_PAGE_SIZE = PAGE_SIZE.preview;
 export const PUBLIC_REVIEW_ARCHIVE_PAGE_SIZE = PAGE_SIZE.list;
 
 function publishedReviewScope(shopId: string) {
-  return and(
-    eq(tripReviews.shopId, shopId),
-    eq(tripReviews.isPublished, true),
-    isNotNull(tripReviews.publishedAt),
-  );
+  return and(eq(tripReviews.shopId, shopId), reviewPublished);
 }
 
 /** The schedule preview stays editorial: an empty card says nothing. */
@@ -581,7 +571,7 @@ export function waitingWhere(
   hidden: ReturnType<typeof hiddenReviewExists>,
   withCrewThanks: boolean,
 ) {
-  const review = and(eq(tripReviews.isPublished, false), not(hidden));
+  const review = and(not(reviewPublished), not(hidden));
   return withCrewThanks ? or(review, crewThanksWaiting) : review;
 }
 
@@ -621,7 +611,7 @@ export async function listShopReviewsForStaff(
   // `orderBy` takes a rest parameter, and TypeScript only accepts a spread
   // followed by further arguments when the spread has a tuple type.
   const order = [
-    ...(options.scope === "moderated" ? [desc(tripReviews.isPublished)] : []),
+    ...(options.scope === "moderated" ? [desc(reviewPublished)] : []),
     desc(tripReviews.createdAt),
     desc(tripReviews.id),
   ];
@@ -640,8 +630,8 @@ export async function listShopReviewsForStaff(
           rating: tripReviews.rating,
           comment: tripReviews.comment,
           isStandout: tripReviews.isStandout,
-          isPublished: tripReviews.isPublished,
-          isHidden: sql`${tripReviews.isPublished} = false and ${hidden}`.mapWith(asBoolean),
+          isPublished: reviewPublished,
+          isHidden: sql`not ${reviewPublished} and ${hidden}`.mapWith(asBoolean),
           diverName: peopleWithRemoved.fullName,
           personId: tripReviews.personId,
           tripId: tripReviews.tripId,
@@ -749,8 +739,8 @@ export async function countStaffReviewGroups(
   };
   const [waiting, published, suppressed] = await queryAll(db, [
     () => countWhere(and(shop, worklist)),
-    () => countWhere(and(shop, not(worklist), eq(tripReviews.isPublished, true))),
-    () => countWhere(and(shop, not(worklist), eq(tripReviews.isPublished, false), hidden)),
+    () => countWhere(and(shop, not(worklist), reviewPublished)),
+    () => countWhere(and(shop, not(worklist), not(reviewPublished), hidden)),
   ]);
   return { waiting, published, hidden: suppressed };
 }

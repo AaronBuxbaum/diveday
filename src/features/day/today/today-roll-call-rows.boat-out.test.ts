@@ -18,6 +18,7 @@ import { formatDateTimeTz } from "@/lib/time/format";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import {
   boardAtDeparture,
   HOUR,
@@ -294,19 +295,14 @@ describe("unclosed roll call (DOM-H3), the boat out", () => {
         // the crew tying up for the night, and only one from the last day ends it.
         const { db, shop } = ctx;
         const dayTwo = shopDayBounds(new Date(nowMs()), shop.timezone).from.getTime();
-        const [course] = await db
-          .insert(tripsTable)
-          .values({
-            shopId: shop.id,
-            title: "Open Water weekend — Molasses",
-            startsAt: new Date(dayTwo - 16 * HOUR),
-            endsAt: new Date(dayTwo + 16 * HOUR),
-            capacity: 8,
-            plannedDives: 2,
-            priceCents: 45000,
-          })
-          .returning();
-        if (!course) throw new Error("fixture trip insert returned no row");
+        const course = await insertTrip(db, shop.id, {
+          title: "Open Water weekend — Molasses",
+          startsAt: new Date(dayTwo - 16 * HOUR),
+          endsAt: new Date(dayTwo + 16 * HOUR),
+          capacity: 8,
+          plannedDives: 2,
+          priceCents: 45000,
+        });
         const [staff] = await listStaff(db, shop.id);
         if (!staff) throw new Error("seed staff missing");
         const tap = (recordedAt: Date) =>

@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { interests, peopleWithRemoved, shops } from "@/db/schema/index";
+import { peopleWithRemoved, shops } from "@/db/schema/index";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { MINUTE_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import { insertInterest } from "@/test/rows";
 import { noShowSalvage } from "./no-show";
 
 // A wait list switched off on the Features page is
@@ -28,9 +29,10 @@ describe("noShowSalvage with the wait list switched off", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(1);
     if (!seat || !waiting) throw new Error("seeded rows missing");
-    await db
-      .insert(interests)
-      .values(departureInterest({ shopId: shop.id, tripId: trip.id, personId: waiting.id }));
+    await insertInterest(
+      db,
+      departureInterest({ shopId: shop.id, tripId: trip.id, personId: waiting.id }),
+    );
     const salvage = async () =>
       (
         await noShowSalvage(db, {

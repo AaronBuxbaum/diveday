@@ -7,7 +7,6 @@ import {
   activityEvents,
   bookings,
   peopleWithRemoved,
-  personRoles,
   shops,
   tripsWithDeleted,
   userAccounts,
@@ -19,6 +18,7 @@ import { recordWaiverTemplate } from "@/db/waivers/waivers-templates";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertUserAccount, insertWaiverRecord } from "@/test/rows";
 import {
   clearAnswers,
   now,
@@ -178,21 +178,17 @@ describe("medicalAlertPrefill", () => {
       .limit(1);
     if (!signed) throw new Error("signed record missing");
     seq += 1;
-    const [record] = await db
-      .insert(waiverRecords)
-      .values({
-        shopId: signed.shopId,
-        bookingId: null,
-        personId,
-        templateId: signed.templateId,
-        templateTitle: signed.templateTitle,
-        templateVersion: signed.templateVersion,
-        templateGeneration: signed.templateGeneration,
-        templateBody: signed.templateBody,
-        status: "pending",
-      })
-      .returning();
-    if (!record) throw new Error("fresh record missing");
+    const record = await insertWaiverRecord(db, {
+      shopId: signed.shopId,
+      bookingId: null,
+      personId,
+      templateId: signed.templateId,
+      templateTitle: signed.templateTitle,
+      templateVersion: signed.templateVersion,
+      templateGeneration: signed.templateGeneration,
+      templateBody: signed.templateBody,
+      status: "pending",
+    });
     return record;
   }
 
@@ -261,11 +257,7 @@ describe("medicalAlertPrefill", () => {
 
   it("reads the record's person at render, so a link moved to someone else says nothing", async () => {
     const { db, shop, record } = await freshLinkAfterSigning(alert);
-    const [someoneElse] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Someone Else" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!someoneElse) throw new Error("person insert failed");
+    const someoneElse = await insertPerson(db, shop.id, { fullName: "Someone Else" });
     await db
       .update(waiverRecords)
       .set({ personId: someoneElse.id })
@@ -287,16 +279,9 @@ async function staffer(
   opts: { status?: "active" | "disabled" } = {},
 ): Promise<string> {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Alert Staff ${seq}` })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("failed to insert staff");
-  await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  await db.insert(userAccounts).values({
-    personId: person.id,
+  const person = await insertPerson(db, shopId, { fullName: `Alert Staff ${seq}`, roles });
+  await insertUserAccount(db, person.id, {
     email: `alert.staff.${seq}@example.com`,
-    hashedPassword: "x",
     status: opts.status ?? "active",
   });
   return person.id;

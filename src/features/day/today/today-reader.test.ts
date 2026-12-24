@@ -4,7 +4,7 @@ import { getTripManifest, recordCrewRollCall, recordRollCall } from "@/db/boardi
 import { listTripReadiness } from "@/db/boarding/readiness";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { boats, diveSites, shops as shopsTable, tripAssignments, tripDives } from "@/db/schema";
+import { boats, shops as shopsTable, tripAssignments, tripDives } from "@/db/schema";
 import { markShopUnitsConfirmed } from "@/db/shop-setup/shops";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -16,6 +16,7 @@ import { nowDate, nowMs } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertDiveSite, insertTripAssignment } from "@/test/rows";
 import { unfilteredToday } from "./today.test-support";
 import { getTodayWork } from "./today-reader";
 
@@ -47,11 +48,11 @@ describe("today's work queue (in-memory PGlite)", () => {
     const { db, shop } = ctx;
     const [departure] = (await getTodayWork(db, unfilteredToday(shop))).departures;
     if (!departure) throw new Error("seed has no departure today");
-    const [second] = await db
-      .insert(diveSites)
-      .values({ shopId: shop.id, name: "Zed Wall", slug: "zed-wall" })
-      .returning({ id: diveSites.id });
-    if (!second) throw new Error("site was not inserted");
+    const second = await insertDiveSite(db, {
+      shopId: shop.id,
+      name: "Zed Wall",
+      slug: "zed-wall",
+    });
     const dives = await db
       .select({ id: tripDives.id, number: tripDives.diveNumber })
       .from(tripDives)
@@ -314,9 +315,11 @@ describe("today's work queue (in-memory PGlite)", () => {
     expect(pair).toHaveLength(2);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, reef.id));
     for (const member of pair) {
-      await db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: reef.id, personId: member.person.id });
+      await insertTripAssignment(db, {
+        shopId: shop.id,
+        tripId: reef.id,
+        personId: member.person.id,
+      });
     }
 
     const work = await getTodayWork(db, unfilteredToday(shop));

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import {
   bookings,
-  interests,
   notificationDeliveries,
   notificationSendQueue,
   peopleWithRemoved,
@@ -19,6 +18,7 @@ import { nowMs } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import { insertInterest } from "@/test/rows";
 import { listNotificationDeliveryIssues } from "./notification-deliveries";
 import {
   drainNotificationRetries,
@@ -451,11 +451,10 @@ describe("a courtesy message waiting in the retry queue", () => {
     const context = await seededBooking();
     const { db, shop, trip, booking } = context;
     const personId = await personOf(db, booking.bookingId);
-    const [invitation] = await db
-      .insert(interests)
-      .values(departureInterest({ shopId: shop.id, tripId: trip.id, personId }))
-      .returning();
-    if (!invitation) throw new Error("invitation insert failed");
+    const invitation = await insertInterest(
+      db,
+      departureInterest({ shopId: shop.id, tripId: trip.id, personId }),
+    );
     const { provider, sent } = flakyProvider();
     await queueThenOptOut(
       context,

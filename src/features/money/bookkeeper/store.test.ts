@@ -1,15 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  activityEvents,
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  userAccounts,
-} from "@/db/schema/index";
+import { activityEvents, shops } from "@/db/schema/index";
 import { issueShoreAlertStopToken } from "@/features/safety/shore-alert-tokens";
 import { unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {
   bookkeeperNoticeRecipients,
   checkBookkeeperConfirmation,
@@ -40,11 +35,7 @@ const OCT_20 = new Date("2026-10-20T15:00:00Z");
 const BOOKS = "books@example.com";
 
 async function shopRow(db: AppDb, slug: string, values: Partial<typeof shops.$inferInsert> = {}) {
-  const [row] = await db
-    .insert(shops)
-    .values({ name: slug, slug, timezone: TZ, ...values })
-    .returning();
-  if (!row) throw new Error("shop insert failed");
+  const row = await insertShop(db, { name: slug, slug, timezone: TZ, ...values });
   return row.id;
 }
 
@@ -78,15 +69,12 @@ async function staffer(
   shopId: string,
   input: { name: string; email: string; role: "owner" | "manager"; status?: "active" | "disabled" },
 ) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: input.name, email: input.email })
-    .returning();
-  if (!person) throw new Error("person insert failed");
-  await db.insert(personRoles).values({ personId: person.id, role: input.role });
-  await db
-    .insert(userAccounts)
-    .values({ personId: person.id, email: input.email, status: input.status ?? "active" });
+  const person = await insertPerson(db, shopId, {
+    fullName: input.name,
+    email: input.email,
+    roles: [input.role],
+  });
+  await insertUserAccount(db, person.id, { email: input.email, status: input.status ?? "active" });
   return person.id;
 }
 

@@ -1,14 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import {
-  diveSites,
-  tripDives,
-  tripReviews,
-  tripsWithDeleted as tripsTable,
-} from "@/db/schema/index";
+import { tripDives, tripReviews, tripsWithDeleted as tripsTable } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext } from "@/test/db";
+import { insertDiveSite } from "@/test/rows";
 import { listSiteReviews } from "./store";
 
 const OTHER_SHOP_ID = "00000000-0000-0000-0000-000000000000";
@@ -24,11 +20,11 @@ const ctx = fileScopedShopContext();
  */
 describe("listSiteReviews", () => {
   async function site(name: string) {
-    const [row] = await ctx.db
-      .insert(diveSites)
-      .values({ shopId: ctx.shop.id, name, slug: name.toLowerCase().replaceAll(" ", "-") })
-      .returning({ id: diveSites.id });
-    if (!row) throw new Error("site insert failed");
+    const row = await insertDiveSite(ctx.db, {
+      shopId: ctx.shop.id,
+      name,
+      slug: name.toLowerCase().replaceAll(" ", "-"),
+    });
     return row.id;
   }
 
@@ -68,7 +64,6 @@ describe("listSiteReviews", () => {
       personId: booking.personId,
       rating: 5,
       comment: review.comment,
-      isPublished: review.published,
       publishedAt: review.published ? startsAt : null,
     });
     return trip;

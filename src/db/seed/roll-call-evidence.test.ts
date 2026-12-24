@@ -4,13 +4,7 @@ import { getTripManifest } from "@/db/boarding/manifests";
 import { scopedCausalEvidence } from "@/db/boarding/roll-call-causal-store";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
-import {
-  bookings,
-  rollCallEventsBothSubjects,
-  tripAssignments,
-  tripScheduleDays,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookings, rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import {
   canonicalRollCallEvidenceId,
   foldRollCallEvidence,
@@ -18,6 +12,7 @@ import {
 import { nowDate } from "@/lib/time/clock";
 import { text } from "@/test/narrow";
 import { countingShopContext } from "@/test/query-count";
+import { insertBooking, insertTrip, insertTripAssignment } from "@/test/rows";
 import { manifestContext } from "@/test/substrate-fixtures/db/manifests-test-fixtures";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 
@@ -82,18 +77,13 @@ describe("fixture evidence authorship", () => {
   it("retains scalar refresh when the trip lock found no live row", async () => {
     const counted = await countingShopContext();
     const at = nowDate();
-    const [trip] = await counted.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: counted.shop.id,
-        title: "Deleted fixture lock boundary",
-        startsAt: at,
-        endsAt: new Date(at.getTime() + 3_600_000),
-        capacity: 4,
-        deletedAt: at,
-      })
-      .returning();
-    if (!trip) throw new Error("deleted fixture trip missing");
+    const trip = await insertTrip(counted.db, counted.shop.id, {
+      title: "Deleted fixture lock boundary",
+      startsAt: at,
+      endsAt: new Date(at.getTime() + 3_600_000),
+      capacity: 4,
+      deletedAt: at,
+    });
     const captain = await createPerson(counted.db, {
       shopId: counted.shop.id,
       fullName: "Deleted fixture recorder",
@@ -102,9 +92,11 @@ describe("fixture evidence authorship", () => {
       origin: "waitlist",
       roles: ["captain"],
     });
-    await counted.db
-      .insert(tripAssignments)
-      .values({ shopId: counted.shop.id, tripId: trip.id, personId: captain.id });
+    await insertTripAssignment(counted.db, {
+      shopId: counted.shop.id,
+      tripId: trip.id,
+      personId: captain.id,
+    });
     counted.reset();
     const rows = await seedRollCallEvidence(counted.db, [
       {
@@ -127,17 +119,12 @@ describe("fixture evidence authorship", () => {
   it("does not add SQL refresh round trips for each distinct fresh subject", async () => {
     const counted = await countingShopContext();
     const at = nowDate();
-    const [trip] = await counted.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: counted.shop.id,
-        title: "Fresh scope query budget",
-        startsAt: at,
-        endsAt: new Date(at.getTime() + 3_600_000),
-        capacity: 32,
-      })
-      .returning();
-    if (!trip) throw new Error("fresh fixture trip missing");
+    const trip = await insertTrip(counted.db, counted.shop.id, {
+      title: "Fresh scope query budget",
+      startsAt: at,
+      endsAt: new Date(at.getTime() + 3_600_000),
+      capacity: 32,
+    });
     const recorder = await createPerson(counted.db, {
       shopId: counted.shop.id,
       fullName: "Fresh fixture recorder",
@@ -146,9 +133,11 @@ describe("fixture evidence authorship", () => {
       origin: "waitlist",
       roles: ["captain"],
     });
-    await counted.db
-      .insert(tripAssignments)
-      .values({ shopId: counted.shop.id, tripId: trip.id, personId: recorder.id });
+    await insertTripAssignment(counted.db, {
+      shopId: counted.shop.id,
+      tripId: trip.id,
+      personId: recorder.id,
+    });
     const events: SeedRollCallEvidenceInput[] = [];
     for (let index = 0; index < 25; index++) {
       const person = await createPerson(counted.db, {
@@ -158,17 +147,11 @@ describe("fixture evidence authorship", () => {
         phone: null,
         origin: "waitlist",
       });
-      const [seat] = await counted.db
-        .insert(bookings)
-        .values({
-          shopId: counted.shop.id,
-          tripId: trip.id,
-          personId: person.id,
-          bookedAs: "diver",
-          status: "booked",
-        })
-        .returning();
-      if (!seat) throw new Error("fresh fixture seat missing");
+      const seat = await insertBooking(
+        counted.db,
+        { shopId: counted.shop.id, tripId: trip.id, personId: person.id },
+        { status: "booked" },
+      );
       events.push({
         shopId: counted.shop.id,
         tripId: trip.id,
@@ -207,22 +190,14 @@ describe("fixture evidence authorship", () => {
         });
         let subject: Pick<SeedRollCallEvidenceInput, "bookingId" | "crewPersonId" | "subjectKind">;
         if (role === "crew") {
-          await db
-            .insert(tripAssignments)
-            .values({ shopId: shop.id, tripId: reef.id, personId: person.id });
+          await insertTripAssignment(db, { shopId: shop.id, tripId: reef.id, personId: person.id });
           subject = { bookingId: null, crewPersonId: person.id, subjectKind: "crew" };
         } else {
-          const [seat] = await db
-            .insert(bookings)
-            .values({
-              shopId: shop.id,
-              tripId: reef.id,
-              personId: person.id,
-              bookedAs: "diver",
-              status: "booked",
-            })
-            .returning();
-          if (!seat) throw new Error("sequence fixture seat missing");
+          const seat = await insertBooking(
+            db,
+            { shopId: shop.id, tripId: reef.id, personId: person.id },
+            { status: "booked" },
+          );
           subject = { bookingId: seat.id, crewPersonId: null, subjectKind: "seat" };
         }
         const common = { ...base, ...subject };
@@ -361,22 +336,18 @@ describe("fixture evidence authorship", () => {
               roles: role === "crew" ? ["captain"] : ["diver"],
             });
             if (role === "crew") {
-              await db
-                .insert(tripAssignments)
-                .values({ shopId: base.shopId, tripId: reef.id, personId: person.id });
+              await insertTripAssignment(db, {
+                shopId: base.shopId,
+                tripId: reef.id,
+                personId: person.id,
+              });
               Object.assign(common, { crewPersonId: person.id });
             } else {
-              const [seat] = await db
-                .insert(bookings)
-                .values({
-                  shopId: base.shopId,
-                  tripId: reef.id,
-                  personId: person.id,
-                  bookedAs: "diver",
-                  status: "booked",
-                })
-                .returning();
-              if (!seat) throw new Error("fresh parity seat missing");
+              const seat = await insertBooking(
+                db,
+                { shopId: base.shopId, tripId: reef.id, personId: person.id },
+                { status: "booked" },
+              );
               Object.assign(common, { bookingId: seat.id });
             }
           }

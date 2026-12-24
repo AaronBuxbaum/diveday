@@ -7,12 +7,11 @@ import {
   notificationSendQueue,
   peopleWithRemoved,
   personRoles,
-  shops,
-  waiverRecords,
   waiverTemplates,
 } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -31,18 +30,16 @@ describe("anonymizeDiver — bounce records", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: `other-reef-${shop.id.slice(0, 8)}`, timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("fixture insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: `other-reef-${shop.id.slice(0, 8)}`,
+      timezone: "UTC",
+    });
 
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Erased Diver", email: "Erased.Diver@example.org" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Erased Diver",
+      email: "erased.diver@example.org",
+    });
 
     const bounce = {
       event: "bounce",
@@ -90,12 +87,10 @@ describe("anonymizeDiver — bounce records", () => {
       .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")))
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
-    const [sender] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Leaving Staffer", email: "leaving@example.org" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!sender) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: sender.id, role: "diver" });
+    const sender = await insertPerson(db, shop.id, {
+      fullName: "Leaving Staffer",
+      email: "leaving@example.org",
+    });
     await db.insert(emailBounces).values({
       shopId: shop.id,
       providerMessageId: "sent-by-them",
@@ -142,14 +137,9 @@ describe("anonymizeDiver — a minor's guardian address", () => {
       .orderBy(waiverTemplates.id)
       .limit(1);
     if (!template) throw new Error("expected a seeded waiver template");
-    const [minor] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Lena Fischer", email: null })
-      .returning({ id: peopleWithRemoved.id });
-    if (!minor) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: minor.id, role: "diver" });
+    const minor = await insertPerson(db, shop.id, { fullName: "Lena Fischer", email: null });
     for (const [_index, guardianEmail] of guardianEmails.entries()) {
-      await db.insert(waiverRecords).values({
+      await insertWaiverRecord(db, {
         shopId: shop.id,
         personId: minor.id,
         templateId: template.id,
@@ -165,15 +155,11 @@ describe("anonymizeDiver — a minor's guardian address", () => {
 
   async function otherShop() {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Other Reef",
-        slug: `guardian-reef-${shop.id.slice(0, 8)}-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("fixture insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: `guardian-reef-${shop.id.slice(0, 8)}-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
     return other.id;
   }
 

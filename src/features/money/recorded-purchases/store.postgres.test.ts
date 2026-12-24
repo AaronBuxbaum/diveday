@@ -2,24 +2,18 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
-import {
-  activityEvents,
-  collectionEntries,
-  integrationEvents,
-  orders,
-  shops,
-  userAccounts,
-} from "@/db/schema";
+import { activityEvents, collectionEntries, integrationEvents, orders } from "@/db/schema";
 import { describePostgres, postgresTestDb } from "@/test/postgres";
+import { insertShop, insertUserAccount } from "@/test/rows";
 import { recordPurchase, recordPurchaseRefund } from "./store";
 
 async function fixture() {
   const pg = await postgresTestDb();
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({ name: "Counter", slug: `counter-${randomUUID()}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("missing shop");
+  const shop = await insertShop(pg.db, {
+    name: "Counter",
+    slug: `counter-${randomUUID()}`,
+    timezone: "UTC",
+  });
   const owner = await createPerson(pg.db, {
     shopId: shop.id,
     fullName: "Owner",
@@ -28,11 +22,9 @@ async function fixture() {
     origin: "counter",
     roles: ["owner"],
   });
-  await pg.db.insert(userAccounts).values({
-    personId: owner.id,
+  await insertUserAccount(pg.db, owner.id, {
     email: `owner-${randomUUID()}@mail.example`,
     hashedPassword: "unused",
-    status: "active",
   });
   const customer = await createPerson(pg.db, {
     shopId: shop.id,

@@ -4,6 +4,7 @@ import { interests } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertInterest } from "@/test/rows";
 import { lockDateRequestOffer } from "./date-request-offer-bookings";
 import { askForDate } from "./interests";
 
@@ -21,7 +22,7 @@ async function offeredRequest() {
     email: "offer.asker@example.com",
     partySize: 2,
   });
-  await ctx.db.insert(interests).values({
+  await insertInterest(ctx.db, {
     shopId: ctx.shop.id,
     scope: "departure",
     askedBy: "diver",

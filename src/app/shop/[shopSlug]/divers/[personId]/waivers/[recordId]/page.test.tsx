@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
-import { personRoles, shops, waiverRecords, waiverTemplates } from "@/db/schema";
+import { personRoles, waiverRecords, waiverTemplates } from "@/db/schema";
 import { DEMO_SHOP_QUESTIONS } from "@/db/seed/waiver-questions";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { staffTranslator } from "@/i18n/staff-messages";
@@ -28,6 +28,7 @@ import { getDb } from "@/db/client";
 import { mustExist } from "@/lib/platform/must-exist";
 import { anElement, callComponent, elementOf } from "@/test/element-of";
 import { NotFound, signInAsPerson } from "@/test/harness";
+import { insertRoles, insertShop } from "@/test/rows";
 import { MedicalAlertCard } from "./_components/MedicalAlertCard";
 import { MedicalAnswers } from "./_components/MedicalAnswers";
 import { ShopAnswersCard } from "./_components/ShopAnswersCard";
@@ -179,13 +180,13 @@ async function renderAs(
   const email = viewerRoles.includes("owner") ? SEEDED_OWNER_EMAIL : SEEDED_CAPTAIN_EMAIL;
   const viewer = await seededStaffPersonId(db, shop.id, email);
   await db.delete(personRoles).where(eq(personRoles.personId, viewer));
-  await db.insert(personRoles).values(viewerRoles.map((role) => ({ personId: viewer, role })));
+  await insertRoles(db, viewer, ...viewerRoles);
   if (options.recordInAnotherShop) {
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-      .returning({ id: shops.id });
-    if (!otherShop) throw new Error("second shop insert failed");
+    const otherShop = await insertShop(db, {
+      name: "Reef Runners",
+      slug: "reef-runners",
+      timezone: "America/New_York",
+    });
     await db.execute(sql`set session_replication_role = replica`);
     await db
       .update(waiverRecords)

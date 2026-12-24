@@ -12,6 +12,7 @@ import { pricingConfig } from "@/features/money/pricing-flags";
 import { recordSetupLinkShop, spendSetupLink } from "@/features/shop-setup/setup-links";
 import { hashPassword } from "@/lib/accounts/password-hashing";
 import { configuredPricing, type PricingConfig } from "@/lib/money/billing/pricing-plans";
+import { toEmail } from "@/lib/people/email";
 import { shopDefaultsForTimeZone } from "@/lib/shop-setup/curated-defaults";
 import { shopNameNeedsReview } from "@/lib/shop-setup/shop-name-review";
 import { nowDate } from "@/lib/time/clock";
@@ -61,7 +62,7 @@ export async function createSignedUpShop(
   signup: ShopSignup,
   pricing: PricingConfig = pricingConfig(),
 ): Promise<ShopSignupOutcome> {
-  const email = signup.ownerEmail.toLowerCase();
+  const email = toEmail(signup.ownerEmail);
   try {
     return await db.transaction(async (tx) => {
       // Spend the link first: the conditional update is the claim, so of two

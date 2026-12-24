@@ -19,6 +19,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 const ctx = fileScopedShopContext();
 const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
+import { insertRoles } from "@/test/rows";
 import { POST } from "./route";
 
 beforeEach(() => {
@@ -148,7 +149,7 @@ it("retries an earlier committed mark after staff access is restored", async () 
     },
   });
   expect((await POST(req)).status).toBe(401);
-  await db.insert(personRoles).values({ personId, role: "owner" });
+  await insertRoles(db, personId, "owner");
   const retry = await POST(request({ events: [first, second] }));
   expect(await retry.json()).toMatchObject({
     results: [
@@ -192,7 +193,7 @@ it("retries the whole batch after a role is revoked between two writer commits",
       .where(eq(rollCallEventsBothSubjects.clientEventId, second.clientEventId)),
   ).toHaveLength(0);
   await db.execute(sql`drop trigger test_revoke_after_mark on ${rollCallEventsBothSubjects}`);
-  await db.insert(personRoles).values({ personId, role: "owner" });
+  await insertRoles(db, personId, "owner");
   const retry = await POST(request({ events: [first, second] }));
   expect(await retry.json()).toMatchObject({
     results: [

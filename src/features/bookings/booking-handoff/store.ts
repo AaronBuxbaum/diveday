@@ -22,7 +22,6 @@ import {
 } from "@/db/schema/index";
 import { diveDay } from "@/db/trips/dive-days";
 import { seatNotCancelled } from "@/db/trips/trips";
-
 import {
   getCurrentWaiverGeneration,
   getEmergencyContactForPerson,
@@ -35,6 +34,7 @@ import {
   notificationProviderSignal,
   recipientLocale,
 } from "@/lib/messages/notifications";
+import { toEmailOrNull } from "@/lib/people/email";
 import { publicTripPath } from "@/lib/public-site/public-routes";
 import { nowDate } from "@/lib/time/clock";
 import {
@@ -218,7 +218,7 @@ export async function offerBookingHandoffByEmail(
   options: { provider?: NotificationProvider } = {},
 ): Promise<HandoffOfferOutcome> {
   const now = input.now ?? nowDate();
-  const email = input.email.trim().toLowerCase();
+  const email = toEmailOrNull(input.email);
   if (!email || !input.origin) return "skipped";
   const [match] = await db
     .select({

@@ -7,6 +7,7 @@ import { isStaff } from "@/lib/accounts/authz";
 import { bindSignInToken, openSignInToken } from "@/lib/accounts/magic-sign-in";
 import { demoBypassEnabled } from "@/lib/demo/demo-bypass";
 import { isDemoAccountEmail } from "@/lib/demo/demo-identity";
+import type { Email } from "@/lib/people/email";
 import { checkAccountToken, consumeAccountToken, issueAccountToken } from "./account-tokens";
 import { cancelPendingSignIn, finishFirstFactor, lockAccount } from "./sign-in-challenges";
 import { getAccountContact } from "./user-accounts";
@@ -15,7 +16,7 @@ async function eligible(tx: AppTransaction, id: string, demo = false) {
   const locked = await lockAccount(tx, id);
   if (
     locked?.account.status !== "active" ||
-    (!demo && (!locked.account.emailVerified || !locked.account.emailVerifiedAt)) ||
+    (!demo && !locked.account.emailVerified) ||
     isDemoAccountEmail(locked.account.email) !== demo ||
     !locked.person ||
     locked.person.deletedAt ||
@@ -41,7 +42,7 @@ async function eligible(tx: AppTransaction, id: string, demo = false) {
 }
 
 /** Deferred callers receive the current account address, never a supplied destination. */
-export async function issueMagicSignIn(db: DbExecutor, email: string) {
+export async function issueMagicSignIn(db: DbExecutor, email: Email) {
   const [candidate] = await db
     .select({ id: userAccounts.id })
     .from(userAccounts)

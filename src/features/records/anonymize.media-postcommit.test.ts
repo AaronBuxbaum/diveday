@@ -4,6 +4,7 @@ import { queueMediaDeletion } from "@/db/platform/media-deletions";
 import { mediaDeletionAttempts, peopleWithRemoved, personRoles } from "@/db/schema";
 import { createDiver } from "@/features/people/divers/store";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { ANONYMIZED_PERSON_NAME } from "./anonymization";
 import { anonymizeDiver } from "./anonymize";
 
@@ -15,10 +16,7 @@ it("attempts all-version media erasure after local redaction commits", async () 
     .from(personRoles)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")));
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Media Erasure" })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName: "Media Erasure" });
   if (!owner || !person) throw new Error("missing fixture");
   await queueMediaDeletion(db, {
     shopId: shop.id,
@@ -58,10 +56,7 @@ it("retries outstanding media on an erased replay until recovery succeeds", asyn
     .from(personRoles)
     .innerJoin(peopleWithRemoved, eq(peopleWithRemoved.id, personRoles.personId))
     .where(and(eq(peopleWithRemoved.shopId, shop.id), eq(personRoles.role, "owner")));
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Retry Erasure" })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName: "Retry Erasure" });
   if (!owner || !person) throw new Error("missing fixture");
   await queueMediaDeletion(db, {
     shopId: shop.id,

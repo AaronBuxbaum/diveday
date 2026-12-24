@@ -1,7 +1,8 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { includingRemoved, interests, people, peopleWithRemoved, shops } from "@/db/schema";
+import { toEmail } from "@/lib/people/email";
 import { nowDate } from "@/lib/time/clock";
 
 /**
@@ -35,8 +36,7 @@ export async function issuePersonCourtesyEmailUnsubscribeToken(
  * "the purchaser" cannot be re-derived from the join — the address is the only
  * handle there is, and consent has to be resolved through it.
  *
- * Case-insensitive, mirroring the `lower(email)` unique index, and blind to
- * removed records: a deleted person is not somebody to email either way.
+ * Blind to removed records: a deleted person is not somebody to email either way.
  * Returns `null` when the address belongs to nobody in this shop, which is the
  * caller's signal that it has no opt-out to honour and no token to mint —
  * never a signal that the check passed
@@ -49,9 +49,7 @@ export async function findCourtesyEmailRecipientByAddress(
   const [row] = await db
     .select({ id: people.id, optOutAt: people.courtesyEmailOptOutAt, locale: people.locale })
     .from(people)
-    .where(
-      and(eq(people.shopId, input.shopId), sql`lower(${people.email}) = lower(${input.email})`),
-    )
+    .where(and(eq(people.shopId, input.shopId), eq(people.email, toEmail(input.email))))
     .limit(1);
   return row ? { personId: row.id, optedOut: row.optOutAt !== null, locale: row.locale } : null;
 }
@@ -146,9 +144,7 @@ export async function optOutAddressAfterComplaint(
   const matching = await db
     .select({ id: people.id })
     .from(people)
-    .where(
-      and(eq(people.shopId, input.shopId), sql`lower(${people.email}) = lower(${input.email})`),
-    );
+    .where(and(eq(people.shopId, input.shopId), eq(people.email, toEmail(input.email))));
   if (matching.length === 0) return { people: 0, listEntries: 0 };
   const ids = matching.map((row) => row.id);
 

@@ -9,6 +9,7 @@ import { getShopBySlug } from "@/db/shop-setup/shops";
 import { parseForm } from "@/features/platform/form-parse";
 import { defineTokenAnswer, go, leave, publicDoor } from "@/features/platform/token-action";
 import { requestTranslator } from "@/i18n/request";
+import { toEmail } from "@/lib/people/email";
 import { RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
@@ -71,7 +72,7 @@ export const buyPackageAction = defineTokenAnswer({
         // spend a diver's tries at every other.
         per: ({ bound: shopSlug, form }) => {
           const parsed = parseForm(purchaseSchema, form);
-          return parsed.ok ? `${shopSlug}:${parsed.data.email.trim().toLowerCase()}` : null;
+          return parsed.ok ? `${shopSlug}:${toEmail(parsed.data.email)}` : null;
         },
         spend: "once-others-allow",
       },
@@ -97,7 +98,7 @@ async function purchase(shopSlug: string, formData: FormData): Promise<{ error: 
   const { t } = await requestTranslator();
   const parsed = parseForm(purchaseSchema, formData);
   if (!parsed.ok) return { error: t("packages.error.invalid") };
-  const email = parsed.data.email.trim().toLowerCase();
+  const email = toEmail(parsed.data.email);
 
   const db = await getDb();
   const shop = await getShopBySlug(db, shopSlug);
@@ -117,7 +118,7 @@ async function purchase(shopSlug: string, formData: FormData): Promise<{ error: 
     }
     gift = {
       fullName: giftParsed.data.recipientName,
-      email: giftParsed.data.recipientEmail.trim().toLowerCase(),
+      email: toEmail(giftParsed.data.recipientEmail),
       sendOn: giftParsed.data.sendOn,
     };
   }

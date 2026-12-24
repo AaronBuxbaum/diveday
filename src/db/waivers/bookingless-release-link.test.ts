@@ -19,6 +19,7 @@ import { calendarDateInTimezone, shiftCalendarDate } from "@/lib/time/calendar-d
 import { DAY_MS, MINUTE_MS } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { openOnDevice, shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import { emailFreshWaiverLink, issueAndDeliverPersonWaiver } from "./waiver-issue";
 import {
@@ -55,16 +56,11 @@ const now = new Date("2026-07-18T12:00:00.000Z");
 afterEach(() => vi.unstubAllEnvs());
 
 async function diver(email: string | null = "unscheduled@dive.day") {
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: ctx.shop.id,
-      fullName: "Unscheduled Diver",
-      email,
-      phone: "+13055550188",
-    })
-    .returning();
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(ctx.db, ctx.shop.id, {
+    fullName: "Unscheduled Diver",
+    email,
+    phone: "+13055550188",
+  });
   return person;
 }
 

@@ -60,7 +60,7 @@ Mechanically:
 keyed to a checkout, not a booking: its recipient is `booking_checkouts.customer_email`, the address
 the submitter typed, and a party checkout covers several bookings with no lead marker to re-derive a
 purchaser from. So consent is resolved by matching that address against `people` within the shop,
-case-insensitively, mirroring the `lower(email)` unique index. When no person answers to it there is
+in the lower-cased form `people.email` is stored in. When no person answers to it there is
 no opt-out to honour and no token to mint against, and a commercial message with no working way out
 of it is not sent — counted as `unaddressable` so it is visible in the run summary rather than
 silently dropped. It is never treated as a consent check that passed.

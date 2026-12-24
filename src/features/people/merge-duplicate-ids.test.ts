@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { peopleWithRemoved, personRoles } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertEach, insertPerson } from "@/test/rows";
 import { listDiverMergeDuplicateIds } from "./merge-duplicate-ids";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -11,13 +12,10 @@ async function divers(
   rows: { fullName: string; email?: string; phone?: string; dateOfBirth?: string }[],
 ) {
   const { db, shop } = ctx;
-  const inserted = await db
-    .insert(peopleWithRemoved)
-    .values(rows.map((row) => ({ shopId: shop.id, ...row })))
-    .returning({ id: peopleWithRemoved.id });
-  await db
-    .insert(personRoles)
-    .values(inserted.map((row) => ({ personId: row.id, role: "diver" as const })));
+  const inserted = await insertEach(
+    rows.map((row) => ({ shopId: shop.id, ...row })),
+    (row) => insertPerson(db, row.shopId, row),
+  );
   return inserted.map((row) => row.id);
 }
 
@@ -52,8 +50,8 @@ describe("the roster's possible-duplicate badges", () => {
     const [mary, , ines] = await divers([
       { fullName: "Mary-Ann O’Brien", dateOfBirth: "1979-11-02" },
       { fullName: "mary ann o'brien", dateOfBirth: "1979-11-02" },
-      { fullName: "Ines Calloway", email: " Ines@Example.org " },
-      { fullName: "I. Calloway", email: "ines@example.org" },
+      { fullName: "Ines Calloway", phone: "+1 305 555 0123" },
+      { fullName: "I. Calloway", phone: "+1 (305) 555-0123" },
       { fullName: "Kai Loa", phone: "+1 305 555 0199" },
     ]);
     expect(await listDiverMergeDuplicateIds(ctx.db, ctx.shop.id, [mary, ines])).toEqual(

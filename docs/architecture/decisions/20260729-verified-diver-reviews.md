@@ -33,7 +33,7 @@ refused, the same fail-closed treatment the rest of the recap surface already gi
 unique index makes a replayed submit a revision rather than a duplicate, so a bookmarked form can't
 inflate a shop's average.
 
-**A bare rating publishes; words wait for staff.** `is_published` defaults false, the same moderation
+**A bare rating publishes; words wait for staff.** `published_at` starts null, the same moderation
 seam as `dive_site_moments`. A review with no comment has nothing to moderate and publishes on
 arrival; a review carrying text lands on the shop's public schedule page, so it waits. Editing a
 published review to *add* words sends it back to the queue — otherwise "rate, then edit freely" would

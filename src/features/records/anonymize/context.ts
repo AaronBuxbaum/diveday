@@ -1,11 +1,12 @@
 import type { ProcessorErasureObligation } from "@/db/schema/index";
+import type { Email } from "@/lib/people/email";
 
 export type ScrubContext = {
   shopId: string;
   personId: string;
   actorPersonId: string;
   fullName: string;
-  email: string | null;
+  email: Email | null;
   phone: string | null;
   deletedAt: Date;
   now: Date;

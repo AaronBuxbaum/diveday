@@ -8,13 +8,14 @@ import { issueWaiverRequest } from "@/db/waivers/waivers-requests";
 import { joinGroupList, recordGroupList } from "@/features/groups/group-list/store";
 import { recordSetupRequest } from "@/features/reports/funnel";
 import { CAPABILITY_POLICY, type CapabilityPurpose } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 
 /** One row of every kind a capability can name, for `capabilities.test.ts`. */
 export async function capabilitySubjects({ db, shop }: { db: AppDb; shop: { id: string } }) {
   const { person } = await findOrCreatePerson(db, {
     shopId: shop.id,
     fullName: "Nora Quinn",
-    email: "nora-capability@example.com",
+    email: toEmail("nora-capability@example.com"),
     origin: "counter",
   });
   const joined = await askAnytime(db, {

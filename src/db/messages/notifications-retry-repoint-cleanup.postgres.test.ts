@@ -1,13 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, notificationSendQueue, peopleWithRemoved } from "@/db/schema";
+import { bookings, notificationSendQueue } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { repointHeldBooking } from "@/features/people/identity-repoint";
 import type { Notification } from "@/lib/messages/notifications";
 import { HOUR_MS } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertPerson } from "@/test/rows";
 import { drainNotificationRetries, sendNotification } from "./notifications";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -38,14 +39,11 @@ describePostgres("claimed retry cleanup after a booking repoint", () => {
       email: "original@example.org",
     });
     if (!booking.ok) throw new Error(`booking failed: ${booking.reason}`);
-    const [actor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Staff actor" })
-      .returning({ id: peopleWithRemoved.id });
-    const [replacement] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Same Name Diver", email: "replacement@example.org" })
-      .returning();
+    const actor = await insertPerson(pg.db, shop.id, { fullName: "Staff actor" });
+    const replacement = await insertPerson(pg.db, shop.id, {
+      fullName: "Same Name Diver",
+      email: "replacement@example.org",
+    });
     if (!actor || !replacement) throw new Error("repoint fixture people missing");
     await pg.db
       .update(bookings)

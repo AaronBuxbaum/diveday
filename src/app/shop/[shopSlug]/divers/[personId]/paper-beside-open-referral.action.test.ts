@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import "@/test/fake-analytics";
-import { bookings, tripsWithDeleted, waiverRecords } from "@/db/schema";
+import { waiverRecords } from "@/db/schema";
 import { listStaff } from "@/db/trips/trips";
 import { completeWaiver } from "@/db/waivers/waivers-completion";
 import { recordMedicalEvaluation } from "@/db/waivers/waivers-medical";
@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { PAPER_WAIVER_IDLE } from "@/lib/waivers/paper-waiver-form";
 import { fileScopedShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
+import { insertBooking, insertTrip } from "@/test/rows";
 import {
   medicalReferralAnswers,
   waiverContextFor,
@@ -23,28 +24,18 @@ const HOUR_MS = 60 * 60 * 1000;
 it("never says paper is on file when an older open referral kept it from being recorded", async () => {
   const { db, shop, booking, person } = await waiverContext();
   const at = (hoursAgo: number) => new Date(nowDate().getTime() - hoursAgo * HOUR_MS);
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Second Boat",
-      startsAt: at(-72),
-      endsAt: at(-76),
-      capacity: 8,
-    })
-    .returning();
-  if (!trip) throw new Error("trip missing");
-  const [second] = await db
-    .insert(bookings)
-    .values({
-      shopId: shop.id,
-      tripId: trip.id,
-      personId: person.id,
-      bookedAs: "diver",
-      status: "booked",
-    })
-    .returning();
-  if (!second) throw new Error("seat missing");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Second Boat",
+    startsAt: at(-72),
+    endsAt: at(-76),
+    capacity: 8,
+  });
+  const second = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+    status: "booked",
+  });
   const links = [];
   for (const bookingId of [booking.id, second.id]) {
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId, now: at(6) });

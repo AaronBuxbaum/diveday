@@ -1,5 +1,6 @@
-import { and, count, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull, lt, not, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb } from "@/db/client";
 import { refreshCanonicalDemoSchedule } from "@/db/demo/demo-refresh";
 import {
@@ -74,7 +75,7 @@ async function publishedReviewsInWindow(
     .where(
       and(
         eq(tripReviews.shopId, shopId),
-        eq(tripReviews.isPublished, true),
+        reviewPublished,
         gte(tripsWithDeleted.startsAt, start),
         lt(tripsWithDeleted.startsAt, end),
       ),
@@ -227,7 +228,7 @@ describe("seedRecentRecaps", () => {
       const [row] = await db
         .select({ total: count() })
         .from(tripReviews)
-        .where(and(eq(tripReviews.shopId, shop.id), eq(tripReviews.isPublished, false)));
+        .where(and(eq(tripReviews.shopId, shop.id), not(reviewPublished)));
       return row?.total ?? 0;
     };
     const before = await awaiting();

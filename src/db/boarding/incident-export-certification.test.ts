@@ -2,13 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking } from "@/db/bookings/bookings";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
-import {
-  bookings,
-  cards,
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-} from "@/db/schema";
+import { bookings, cards, peopleWithRemoved, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -19,6 +13,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertCard, insertPerson, insertRoles } from "@/test/rows";
 import { getTripManifest, recordRollCall } from "./manifests";
 import { createCard, reviewCard } from "./readiness";
 
@@ -240,15 +235,9 @@ describe("departure-log certification captures", () => {
     const { db, shop, reef, staff } = await exportContext();
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    const [reviewer, shell, bystander] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Chain reviewer" },
-        { shopId: shop.id, fullName: "Chain reviewer, merged away" },
-        { shopId: shop.id, fullName: "Bystander reviewer" },
-      ])
-      .returning();
-    if (!reviewer || !shell || !bystander) throw new Error("reviewers missing");
+    const reviewer = await insertPerson(db, shop.id, { fullName: "Chain reviewer" });
+    const shell = await insertPerson(db, shop.id, { fullName: "Chain reviewer, merged away" });
+    const bystander = await insertPerson(db, shop.id, { fullName: "Bystander reviewer" });
     await db
       .update(peopleWithRemoved)
       .set({
@@ -311,11 +300,7 @@ describe("departure-log certification captures", () => {
     const { db, shop, reef, staff } = await exportContext();
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    const [reviewer] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Former reviewer" })
-      .returning();
-    if (!reviewer) throw new Error("reviewer missing");
+    const reviewer = await insertPerson(db, shop.id, { fullName: "Former reviewer" });
     const [event] = await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: reef.id,
@@ -397,29 +382,31 @@ describe("departure-log certification captures", () => {
     const { db, shop, reef, staff } = await exportContext();
     const [first] = await getTripRoster(db, shop.id, reef.id);
     if (!first) throw new Error("demo booking missing");
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
-        { shopId: shop.id, fullName: "Former reviewer", dateOfBirth: "1980-04-02" },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("reviewers missing");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: first.person.id,
-      agency: "padi",
-      level: "rescue",
-      identifier: "MERGED-REVIEWER-CARD",
-      status: "verified",
-      reviewedAt: nowDate(),
-      reviewedByPersonId: source.id,
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Former reviewer",
+      dateOfBirth: "1980-04-02",
+      roles: [],
     });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Former reviewer",
+      dateOfBirth: "1980-04-02",
+      roles: [],
+    });
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, survivor.id, "diver");
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: first.person.id },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "rescue",
+        identifier: "MERGED-REVIEWER-CARD",
+        status: "verified",
+        reviewedAt: nowDate(),
+        reviewedByPersonId: source.id,
+      },
+    );
     expect(
       await mergeDiverRecords({
         db,
@@ -486,26 +473,24 @@ describe("departure-log certification captures", () => {
       .update(peopleWithRemoved)
       .set({ dateOfBirth: "1980-04-02" })
       .where(eq(peopleWithRemoved.id, first.person.id));
-    const [survivor] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: first.person.fullName, dateOfBirth: "1980-04-02" })
-      .returning();
-    if (!survivor) throw new Error("survivor missing");
-    await db.insert(personRoles).values({ personId: survivor.id, role: "diver" });
-    await db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: reef.id, personId: survivor.id, bookedAs: "diver" });
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: first.person.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: first.person.id,
-      agency: "padi",
-      level: "rescue",
-      identifier: "LEFT-BEHIND-CARD",
-      status: "verified",
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: first.person.fullName,
+      dateOfBirth: "1980-04-02",
     });
+    await insertBooking(db, { shopId: shop.id, tripId: reef.id, personId: survivor.id });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: first.person.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: first.person.id,
+        kind: "level",
+        agency: "padi",
+        level: "rescue",
+        identifier: "LEFT-BEHIND-CARD",
+        status: "verified",
+      },
+    );
     const issued = await issueWaiverRequest(db, { shopId: shop.id, bookingId: first.booking.id });
     if (!issued.ok) throw new Error("waiver missing");
     await completeWaiver(db, issued.key, {

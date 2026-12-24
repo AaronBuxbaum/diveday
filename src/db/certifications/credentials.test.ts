@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEV_STAFF_LOGINS } from "@/db/demo/dev-credentials";
 import { userAccounts } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import { verifyCredentials } from "./credentials";
 
 const ctx = fileScopedShopContext();
@@ -61,7 +62,7 @@ describe("verifyCredentials (in-memory PGlite)", () => {
     // dual-role person, so the captain is given the diver role here.
     const db = ctx.db;
     const { email, password } = DEV_STAFF_LOGINS.captain;
-    const { personRoles, peopleWithRemoved } = await import("@/db/schema");
+    const { peopleWithRemoved } = await import("@/db/schema");
     const { deleteDiver } = await import("@/features/people/divers/store");
     const [account] = await db
       .select({ personId: userAccounts.personId })
@@ -73,7 +74,7 @@ describe("verifyCredentials (in-memory PGlite)", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.id, account.personId));
     if (!person) throw new Error("seeded captain missing");
-    await db.insert(personRoles).values({ personId: account.personId, role: "diver" });
+    await insertRoles(db, account.personId, "diver");
     expect(await verifyCredentials(db, email, password)).not.toBeNull();
 
     expect(await deleteDiver(db, person.shopId, account.personId)).toBe(true);

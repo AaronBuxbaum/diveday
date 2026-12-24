@@ -1,4 +1,5 @@
 // @vitest-environment node
+
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createPerson } from "@/db/people/people";
@@ -9,6 +10,7 @@ import {
   tripsWithDeleted as tripsTable,
 } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { toEmail, toEmailOrNull } from "@/lib/people/email";
 import { fileScopedShopContext } from "@/test/db";
 import { matchPastedPeople, PASTE_NEW_PERSON, seatPastedList } from "./store";
 
@@ -45,7 +47,7 @@ async function onFile(fullName: string, contact: { email?: string; phone?: strin
   return createPerson(ctx.db, {
     shopId: ctx.shop.id,
     fullName,
-    email: contact.email ?? null,
+    email: toEmailOrNull(contact.email),
     phone: contact.phone ?? null,
     origin: "counter",
   });
@@ -70,7 +72,7 @@ describe("matchPastedPeople", () => {
     const tomas = await onFile("Tomas Brightwater", { phone: "+13055550177" });
 
     const [byEmail, byPhone] = await matchPastedPeople(db, shop.id, [
-      { fullName: "marta quillfeather", email: "marta@quill.test" },
+      { fullName: "marta quillfeather", email: toEmail("marta@quill.test") },
       { fullName: "Tomas Brightwater", phone: "(305) 555-0177" },
     ]);
 
@@ -85,7 +87,7 @@ describe("matchPastedPeople", () => {
     const namesake = await onFile("Bruno Quillfeather");
 
     const [sibling, sameName, stranger] = await matchPastedPeople(db, shop.id, [
-      { fullName: "Rosa Pennywhistle", email: "family@quill.test" },
+      { fullName: "Rosa Pennywhistle", email: toEmail("family@quill.test") },
       { fullName: "Bruno Quillfeather" },
       { fullName: "Zebedee Nobody-Here" },
     ]);
@@ -105,7 +107,7 @@ describe("matchPastedPeople", () => {
     const { db } = await context();
     await onFile("Marta Quillfeather", { email: "marta@quill.test" });
     const [row] = await matchPastedPeople(db, OTHER_SHOP_ID, [
-      { fullName: "Marta Quillfeather", email: "marta@quill.test" },
+      { fullName: "Marta Quillfeather", email: toEmail("marta@quill.test") },
     ]);
     expect(row).toEqual({ candidates: [], choice: PASTE_NEW_PERSON });
   });
@@ -121,7 +123,12 @@ describe("seatPastedList", () => {
       tripId: open.id,
       actorPersonId,
       rows: [
-        { row: 2, fullName: "Marta Quillfeather", email: "marta@quill.test", choice: marta.id },
+        {
+          row: 2,
+          fullName: "Marta Quillfeather",
+          email: toEmail("marta@quill.test"),
+          choice: marta.id,
+        },
         { row: 3, fullName: "Rosa Pennywhistle", phone: "+1 305 555 0188", choice: "new" },
         { row: 4, fullName: "Ugo Saltmarsh", choice: "new" },
       ],
@@ -146,8 +153,8 @@ describe("seatPastedList", () => {
       tripId: open.id,
       actorPersonId,
       rows: [
-        { row: 1, fullName: "Ana Lopez", email: "a@x.test", choice: "new" },
-        { row: 2, fullName: "Leo Lopez", email: "a@x.test", choice: "new" },
+        { row: 1, fullName: "Ana Lopez", email: toEmail("a@x.test"), choice: "new" },
+        { row: 2, fullName: "Leo Lopez", email: toEmail("a@x.test"), choice: "new" },
       ],
     });
 
@@ -230,7 +237,12 @@ describe("seatPastedList", () => {
     const { db, shop, open, actorPersonId } = await context();
     const marta = await onFile("Marta Quillfeather", { email: "marta@quill.test" });
     const rows = [
-      { row: 1, fullName: "Marta Quillfeather", email: "marta@quill.test", choice: marta.id },
+      {
+        row: 1,
+        fullName: "Marta Quillfeather",
+        email: toEmail("marta@quill.test"),
+        choice: marta.id,
+      },
     ];
     await seatPastedList(db, { shopId: shop.id, tripId: open.id, actorPersonId, rows });
 

@@ -6,6 +6,7 @@ import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { shopDayBounds } from "@/lib/time/zoned";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { returnedTrip } from "@/test/substrate-fixtures/db/roll-call-test-fixtures";
 import {
   dockBoardLink,
@@ -136,19 +137,14 @@ describe("readDockBoard", () => {
     const dayTwoStart = new Date(Math.max(today.from.getTime(), now.getTime() + 2 * HOUR_MS));
     if (dayTwoStart.getTime() + 3 * HOUR_MS > today.to.getTime()) return;
     const dayOneStart = new Date(dayTwoStart.getTime() - 24 * HOUR_MS);
-    const [course] = await ctx.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: ctx.shop.id,
-        title: "Board fixture course",
-        startsAt: dayOneStart,
-        endsAt: new Date(dayTwoStart.getTime() + 3 * HOUR_MS),
-        capacity: 6,
-        plannedDives: 2,
-        priceCents: 30000,
-      })
-      .returning();
-    if (!course) throw new Error("fixture insert returned no row");
+    const course = await insertTrip(ctx.db, ctx.shop.id, {
+      title: "Board fixture course",
+      startsAt: dayOneStart,
+      endsAt: new Date(dayTwoStart.getTime() + 3 * HOUR_MS),
+      capacity: 6,
+      plannedDives: 2,
+      priceCents: 30000,
+    });
     await ctx.db.insert(tripScheduleDays).values([
       {
         tripId: course.id,

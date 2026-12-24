@@ -3,17 +3,17 @@ import {
   check,
   foreignKey,
   index,
-  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { PassContent, WalletPlatform } from "@/lib/boarding/wallet-passes";
+import { passContent, type WalletPlatform } from "@/lib/boarding/wallet-passes";
 import { bookings } from "./bookings";
 import { appNowTimestamp } from "./columns";
 import { shops } from "./core";
+import { jsonOf } from "./json";
 
 /** Native departure-pass snapshots. Hash-only credentials; erased with their diver. */
 export const walletPasses = pgTable(
@@ -29,7 +29,7 @@ export const walletPasses = pgTable(
     authenticationTokenHash: text("authentication_token_hash"),
     googleObjectId: text("google_object_id"),
     contentHash: text("content_hash").notNull(),
-    contentJson: jsonb("content_json").$type<PassContent>().notNull(),
+    contentJson: jsonOf("content_json", passContent).notNull(),
     issuedAt: appNowTimestamp("issued_at").notNull(),
     updatedAt: appNowTimestamp("updated_at").notNull(),
     lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),

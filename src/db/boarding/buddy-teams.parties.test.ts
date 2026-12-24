@@ -1,13 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, courses, peopleWithRemoved, shops } from "@/db/schema";
+import { bookings, cards, shops } from "@/db/schema";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { partyLeftReason } from "@/lib/boarding/party-teams";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertCard, insertCourse, insertPerson } from "@/test/rows";
 import {
   formBuddyTeam,
   formPartyTeams,
@@ -83,17 +84,11 @@ describe("party teams (fifth-loop ideas, item 50)", () => {
       .update(bookings)
       .set({ partyLeadBookingId: a.booking.id })
       .where(inArray(bookings.id, [b.booking.id, c.booking.id]));
-    const [extra] = await db
-      .insert(bookings)
-      .values({
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: staff.id,
-        status: "booked",
-        bookedAs: "diver",
-        partyLeadBookingId: a.booking.id,
-      })
-      .returning({ id: bookings.id });
+    const extra = await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: staff.id },
+      { status: "booked", partyLeadBookingId: a.booking.id },
+    );
     expect(extra).toBeDefined();
     expect(
       await formPartyTeams(db, { shopId: shop.id, tripId: trip.id, recordedByPersonId: staff.id }),
@@ -170,61 +165,55 @@ describe("which parties one tap leaves for the divemaster", () => {
     if (!staff) throw new Error("demo staff missing");
     for (const member of members) {
       made += 1;
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({
-          shopId,
-          fullName: `Party member ${made}`,
-          dateOfBirth:
-            member.dateOfBirth ??
-            (member.age === null ? null : bornYearsBefore(trip.startsAt, member.age)),
-        })
-        .returning({ id: peopleWithRemoved.id });
-      if (!person) throw new Error("person not created");
+      const person = await insertPerson(db, shopId, {
+        fullName: `Party member ${made}`,
+        dateOfBirth:
+          member.dateOfBirth ??
+          (member.age === null ? null : bornYearsBefore(trip.startsAt, member.age)),
+      });
       const card = member.card ?? true;
       if (card !== false) {
-        await db.insert(cards).values({
-          reviewedAt: nowDate(),
-          reviewedByPersonId: person.id,
-          deletionKind: card === "deleted" ? ("system" as const) : null,
-          kind: "level",
-          shopId,
-          personId: person.id,
-          agency: "padi",
-          level: "open_water",
-          ...(member.cardStatus === null
-            ? {}
-            : {
-                juniorStatus:
-                  member.cardStatus ?? (member.minor ? ("junior" as const) : ("full" as const)),
-                juniorStatusVerifiedAt: nowDate(),
-                juniorStatusVerifiedByPersonId: staff.person.id,
-              }),
-          ...(card === "self_declared"
-            ? { selfDeclaredAt: nowDate(), status: "pending" as const }
-            : {
-                identifier: `PARTY-${made}`,
-                status: card === "pending" ? ("pending" as const) : ("verified" as const),
-              }),
-          deletedAt: card === "deleted" ? nowDate() : null,
-        });
+        await insertCard(
+          db,
+          { shopId, personId: person.id },
+          {
+            reviewedAt: nowDate(),
+            reviewedByPersonId: person.id,
+            deletionKind: card === "deleted" ? ("system" as const) : null,
+            kind: "level",
+            agency: "padi",
+            level: "open_water",
+            ...(member.cardStatus === null
+              ? {}
+              : {
+                  juniorStatus:
+                    member.cardStatus ?? (member.minor ? ("junior" as const) : ("full" as const)),
+                  juniorStatusVerifiedAt: nowDate(),
+                  juniorStatusVerifiedByPersonId: staff.person.id,
+                }),
+            ...(card === "self_declared"
+              ? { selfDeclaredAt: nowDate(), status: "pending" as const }
+              : {
+                  identifier: `PARTY-${made}`,
+                  status: card === "pending" ? ("pending" as const) : ("verified" as const),
+                }),
+            deletedAt: card === "deleted" ? nowDate() : null,
+          },
+        );
       }
       const type = member.type ?? "diver";
-      const [seat]: { id: string }[] = await db
-        .insert(bookings)
-        .values({
-          shopId,
-          tripId: trip.id,
-          personId: person.id,
+      const seat = await insertBooking(
+        db,
+        { shopId, tripId: trip.id, personId: person.id },
+        {
           bookedAs: type,
           participantType: type,
           status: "booked",
           partyLeadBookingId: lead,
           minorDeclaredAt: member.minor ? nowDate() : null,
           ...(member.held ? { identityUnconfirmedAt: nowDate(), identityBookedAs: "P. M." } : {}),
-        })
-        .returning({ id: bookings.id });
-      if (!seat) throw new Error("seat not created");
+        },
+      );
       lead ??= seat.id;
       ids.push(seat.id);
     }
@@ -282,15 +271,12 @@ describe("which parties one tap leaves for the divemaster", () => {
       if (!staff) throw new Error("demo staff missing");
       let courseId: string | undefined;
       if (intro !== null) {
-        const [course] = await db
-          .insert(courses)
-          .values({
-            shopId: shop.id,
-            title: "Manual buddy course",
-            slug: `manual-buddy-${reason}`,
-            isIntroCourse: intro,
-          })
-          .returning({ id: courses.id });
+        const course = await insertCourse(db, {
+          shopId: shop.id,
+          title: "Manual buddy course",
+          slug: `manual-buddy-${reason}`,
+          isIntroCourse: intro,
+        });
         courseId = course?.id;
       }
       const trip = await departure(db, shop.id, courseId);
@@ -410,11 +396,12 @@ describe("which parties one tap leaves for the divemaster", () => {
 
   it("leaves every party on an intro (Discover Scuba) departure", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.id, title: "Party DSD", slug: "party-dsd", isIntroCourse: true })
-      .returning({ id: courses.id });
-    if (!course) throw new Error("course not created");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Party DSD",
+      slug: "party-dsd",
+      isIntroCourse: true,
+    });
     const trip = await departure(db, shop.id, course.id);
     await party(db, shop.id, trip, [
       { age: 30, card: false },
@@ -426,16 +413,12 @@ describe("which parties one tap leaves for the divemaster", () => {
 
   it("leaves every party of training seats on a course departure", async () => {
     const { db, shop } = ctx;
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Party Open Water",
-        slug: "party-open-water",
-        isIntroCourse: false,
-      })
-      .returning({ id: courses.id });
-    if (!course) throw new Error("course not created");
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Party Open Water",
+      slug: "party-open-water",
+      isIntroCourse: false,
+    });
     const trip = await departure(db, shop.id, course.id);
     await party(db, shop.id, trip, [adult, adult]);
     expect(await tap(db, shop.id, trip.id)).toBe(0);
@@ -652,20 +635,12 @@ describe("which parties one tap leaves for the divemaster", () => {
       const ids = await party(db, shop.id, trip, [undeclared, undeclared]);
       const confirmed = partyConfirmKey(ids);
       // A third seat books into the party between the panel's render and the tap.
-      const [person] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: "Late joiner" })
-        .returning({ id: peopleWithRemoved.id });
-      if (!person) throw new Error("person not created");
-      await db.insert(bookings).values({
-        shopId: shop.id,
-        tripId: trip.id,
-        personId: person.id,
-        bookedAs: "diver",
-        participantType: "diver",
-        status: "booked",
-        partyLeadBookingId: ids[0],
-      });
+      const person = await insertPerson(db, shop.id, { fullName: "Late joiner" });
+      await insertBooking(
+        db,
+        { shopId: shop.id, tripId: trip.id, personId: person.id },
+        { status: "booked", partyLeadBookingId: ids[0] },
+      );
       expect(await tap(db, shop.id, trip.id, [confirmed])).toBe(0);
       expect(await listTripBuddyTeams(db, shop.id, trip.id)).toHaveLength(0);
     });

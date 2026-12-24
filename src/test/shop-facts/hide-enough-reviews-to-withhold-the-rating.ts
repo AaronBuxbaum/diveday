@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb } from "@/db/client";
 import { tripReviews } from "@/db/schema/index";
 import { setReviewPublished } from "@/features/after-the-dive/reviews/moderation";
@@ -29,7 +30,7 @@ export async function hideEnoughReviewsToWithholdTheRating(
   const published = await db
     .select({ id: tripReviews.id })
     .from(tripReviews)
-    .where(and(eq(tripReviews.shopId, shopId), eq(tripReviews.isPublished, true)))
+    .where(and(eq(tripReviews.shopId, shopId), reviewPublished))
     .orderBy(tripReviews.createdAt)
     .limit(needed);
   for (const review of published) {

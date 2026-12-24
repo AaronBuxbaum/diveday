@@ -1,14 +1,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  peopleWithRemoved,
-  priorVisits,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { peopleWithRemoved, priorVisits } from "@/db/schema/index";
 import { unseededTestDb } from "@/test/db";
+import { insertBooking, insertShop, insertTrip } from "@/test/rows";
 import { createDiver } from "./divers/store";
 import { lastKnownDive, latestKnownDive, recordLastDive } from "./last-dive";
 
@@ -23,11 +18,11 @@ let seq = 0;
 
 async function freshShop(db: AppDb) {
   seq += 1;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Last Dive Shop", slug: `last-dive-shop-${seq}`, timezone: TIMEZONE })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: "Last Dive Shop",
+    slug: `last-dive-shop-${seq}`,
+    timezone: TIMEZONE,
+  });
   return shop.id;
 }
 
@@ -47,25 +42,21 @@ async function seat(
     participantType?: "diver" | "snorkeler";
   } = {},
 ) {
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity: 10,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
-  await db.insert(bookings).values({
-    bookedAs: options.participantType ?? "diver",
-    participantType: options.participantType ?? "diver",
-    shopId,
-    tripId: trip.id,
-    personId,
-    status: options.status ?? "booked",
+  const trip = await insertTrip(db, shopId, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity: 10,
   });
+  await insertBooking(
+    db,
+    { shopId, tripId: trip.id, personId },
+    {
+      bookedAs: options.participantType ?? "diver",
+      participantType: options.participantType ?? "diver",
+      status: options.status ?? "booked",
+    },
+  );
 }
 
 function known(db: AppDb, shopId: string, personId: string, recorded: string | null = null) {
@@ -137,21 +128,14 @@ describe("lastKnownDive", () => {
     const shopId = await freshShop(db);
     const personId = await diver(db, shopId);
     await seat(db, shopId, personId, new Date("2031-09-01T13:00:00Z"));
-    const [pool] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId,
-        title: "Refresher — pool",
-        diveMode: "pool",
-        startsAt: new Date("2031-10-01T13:00:00Z"),
-        endsAt: new Date("2031-10-01T16:00:00Z"),
-        capacity: 6,
-      })
-      .returning();
-    if (!pool) throw new Error("trip insert failed");
-    await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId, tripId: pool.id, personId, status: "booked" });
+    const pool = await insertTrip(db, shopId, {
+      title: "Refresher — pool",
+      diveMode: "pool",
+      startsAt: new Date("2031-10-01T13:00:00Z"),
+      endsAt: new Date("2031-10-01T16:00:00Z"),
+      capacity: 6,
+    });
+    await insertBooking(db, { shopId, tripId: pool.id, personId }, { status: "booked" });
     expect((await known(db, shopId, personId)).withShop).toBe("2031-09-01");
   });
 

@@ -4,11 +4,12 @@ import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
 import { table } from "@/db/export/bundle-table.test-support";
 import { raiseMissingDiverAlert } from "@/db/safety/incident-reports";
-import { incidentReports, peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
+import { incidentReports, peopleWithRemoved, userAccounts } from "@/db/schema";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
+import { insertRoles } from "@/test/rows";
 import {
   type AlertFact,
   alertLeasesOf,
@@ -62,7 +63,7 @@ async function emailOf(db: AppDb, personId: string): Promise<string> {
 
 async function twoOwners() {
   const { db, f, input } = await missingSeat(ctx.db, ctx.shop.id);
-  await db.insert(personRoles).values({ personId: f.crew.id, role: "owner" });
+  await insertRoles(db, f.crew.id, "owner");
   await db
     .update(peopleWithRemoved)
     .set({ phone: null })

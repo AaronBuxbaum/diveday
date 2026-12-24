@@ -45,6 +45,7 @@ import type { ClaudeProvider } from "@/lib/ai/claude/provider";
 import type { WeeklyDigestEmailSection } from "@/lib/messages/notifications/kinds-messages";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeClaude, fakeClaudeMessage } from "@/test/fakes";
+import { insertCard, insertDiveSite, insertEach, insertPerson } from "@/test/rows";
 import { wholeCards } from "@/test/whole-card";
 import { deleteDiveSite } from "./dive-sites";
 
@@ -205,7 +206,7 @@ describe("review themes", () => {
     for (const [index, id] of ids.entries()) {
       await ctx.db
         .update(tripReviews)
-        .set({ isPublished: true, publishedAt: now, comment: `Review words ${index}` })
+        .set({ publishedAt: now, comment: `Review words ${index}` })
         .where(eq(tripReviews.id, id));
     }
     const provider = fakeClaude({
@@ -247,7 +248,7 @@ describe("review themes", () => {
     for (const [index, id] of ids.entries()) {
       await ctx.db
         .update(tripReviews)
-        .set({ isPublished: true, publishedAt: now, comment: `Refused words ${index}` })
+        .set({ publishedAt: now, comment: `Refused words ${index}` })
         .where(eq(tripReviews.id, id));
     }
     const provider = refusing();
@@ -262,7 +263,7 @@ describe("review themes", () => {
     for (const [index, id] of ids.entries()) {
       await ctx.db
         .update(tripReviews)
-        .set({ isPublished: true, publishedAt: now, comment: `Words ${index}` })
+        .set({ publishedAt: now, comment: `Words ${index}` })
         .where(eq(tripReviews.id, id));
     }
     const provider = fakeClaude({
@@ -288,7 +289,7 @@ describe("review themes", () => {
     const first = (await readReviewThemes(ctx.db, ctx.shop.id, now))[0];
     const quoted = first?.quotes[0]?.id;
     if (!quoted) throw new Error("no quote");
-    await ctx.db.update(tripReviews).set({ isPublished: false }).where(eq(tripReviews.id, quoted));
+    await ctx.db.update(tripReviews).set({ publishedAt: null }).where(eq(tripReviews.id, quoted));
     const after = await readReviewThemes(ctx.db, ctx.shop.id, now);
     expect(after).toHaveLength(2);
     expect(JSON.stringify(after)).not.toContain(quoted);
@@ -382,11 +383,11 @@ describe("shop text translations", () => {
 
 describe("a translation's subject going", () => {
   it("takes its Spanish with it when a dive site is deleted", async () => {
-    const [site] = await ctx.db
-      .insert(diveSites)
-      .values({ shopId: ctx.shop.id, name: "Translation Reef", slug: "translation-reef" })
-      .returning({ id: diveSites.id });
-    if (!site) throw new Error("site was not inserted");
+    const site = await insertDiveSite(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "Translation Reef",
+      slug: "translation-reef",
+    });
     const subject = { kind: "dive_site", id: site.id, field: "description" } as const;
     await recordTranslation(ctx.db, ctx.shop.id, subject, {
       text: "Un arrecife.",
@@ -610,15 +611,15 @@ describe("the recap highlight", () => {
 
 describe("the same-person read", () => {
   it("sends only a pair's live, verified cards", async () => {
-    const [a, b] = await ctx.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rosa.a@example.test" },
-        { shopId: ctx.shop.id, fullName: "Rosa Quintero Assist", email: "rq.b@example.test" },
-      ])
-      .returning({ id: peopleWithRemoved.id });
-    if (!a || !b) throw new Error("people were not inserted");
-    await ctx.db.insert(cards).values(
+    const a = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Rosa Quintero Assist",
+      email: "rosa.a@example.test",
+    });
+    const b = await insertPerson(ctx.db, ctx.shop.id, {
+      fullName: "Rosa Quintero Assist",
+      email: "rq.b@example.test",
+    });
+    await insertEach(
       wholeCards([
         // A card removed as wrong, and a claim nobody checked: neither is a level held.
         {
@@ -649,6 +650,7 @@ describe("the same-person read", () => {
           status: "verified",
         },
       ]),
+      (row) => insertCard(ctx.db, row),
     );
     const pair = await readUnsurePair(ctx.db, {
       shopId: ctx.shop.id,

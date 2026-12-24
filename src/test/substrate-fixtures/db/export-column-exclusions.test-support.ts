@@ -1,6 +1,23 @@
 import { FLY_SAFE_EXPORT_EXCLUSIONS } from "@/test/export-fly-safe-exclusions";
-import { GLOBAL_SEQ_TABLES } from "./export-table-classification.test-support";
 import { ROLL_CALL_SPLIT } from "./export-test-fixtures";
+
+/** `seq` is a database-wide tiebreak whose gaps count other shops' rows, so no export carries it. */
+export const GLOBAL_SEQ_TABLES = [
+  "disruption_recovery_events",
+  "trip_credit_entries",
+  "trip_stage_events",
+  "trip_change_events",
+  "staff_credential_history",
+  "waiver_materiality_decisions",
+  "work_order_events",
+  "activity_events",
+  "booking_arrival_events",
+  "booking_payment_events",
+  "pre_departure_check_events",
+  "roll_call_deck_counts",
+  "dive_participation_notes",
+  "work_order_bills",
+] as const;
 
 /**
  * Columns on an exported table that deliberately stay out of the bundle. The
@@ -24,7 +41,6 @@ export const EXCLUDED_COLUMNS: Record<string, string[]> = {
     "offline_assignment_generation",
     "offline_crew_assignment_id",
   ],
-  // `shop_id` is the same value on every row of a single-shop bundle.
   shops: [
     "jurisdiction",
     "is_demo",

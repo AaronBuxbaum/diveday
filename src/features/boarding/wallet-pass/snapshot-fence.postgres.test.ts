@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { generateWalletTestCredentials } from "@/test/wallet-credentials";
 import { issueWalletPass, pushChangedWalletPasses } from "./store";
 
@@ -22,28 +22,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 async function fixture(db: AppDb) {
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Wallet fence", slug: "wallet-fence", timezone: "UTC" })
-    .returning();
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Wallet Diver" })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Fence reef",
-      startsAt: new Date("2026-07-22T12:00:00Z"),
-      endsAt: new Date("2026-07-22T16:00:00Z"),
-      capacity: 10,
-    })
-    .returning();
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
+  const shop = await insertShop(db, {
+    name: "Wallet fence",
+    slug: "wallet-fence",
+    timezone: "UTC",
+  });
+  const person = await insertPerson(db, shop.id, { fullName: "Wallet Diver" });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Fence reef",
+    startsAt: new Date("2026-07-22T12:00:00Z"),
+    endsAt: new Date("2026-07-22T16:00:00Z"),
+    capacity: 10,
+  });
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   return { shopId: shop.id, bookingId: booking.id, locale: "en-US" };
 }
 

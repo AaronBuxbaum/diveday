@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bookings, peopleWithRemoved } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson } from "@/test/rows";
 import { createTrip, editTripSection, listStaff, listTripScheduleDays } from "./trips";
 
 /**
@@ -32,17 +32,14 @@ async function course(windows = SATS.slice(0, 2)) {
     scheduleDays: days(windows),
   });
   if (!trip) throw new Error("course not created");
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Ana Ruiz" })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName: "Ana Ruiz" });
   const [staff] = await listStaff(db, shop.id);
   if (!person || !staff) throw new Error("fixture people missing");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-    .returning();
-  if (!booking) throw new Error("booking insert failed");
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   const countOn = (window: { startsAt: Date }) =>
     seedRollCallEvidence(db, {
       shopId: shop.id,

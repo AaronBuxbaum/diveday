@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { findOrCreatePerson } from "@/db/people/people";
-import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, peopleWithRemoved, personRoles } from "@/db/schema";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import {
   CAPABILITY_POLICY,
@@ -11,8 +11,10 @@ import {
   capabilityExpiry,
   personPurposesThatMerge,
 } from "@/lib/accounts/capabilities";
+import { toEmail } from "@/lib/people/email";
 import { ADDRESS, capabilitySubjects, subjectFor } from "@/test/capability-subjects";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertShop, insertUserAccount } from "@/test/rows";
 import {
   issueCapability,
   mintCapability,
@@ -264,18 +266,20 @@ describe("a purpose that supersedes per shop", () => {
   it("a fresh mint revokes the outstanding one, in this shop only", async () => {
     const { db, shop } = ctx;
     const at = new Date("2026-10-15T12:00:00Z");
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Other Shop",
-        slug: `other-${crypto.randomUUID().slice(0, 8)}`,
-        timezone: "UTC",
-      })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("second shop missing");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: `other-${crypto.randomUUID().slice(0, 8)}`,
+      timezone: "UTC",
+    });
     const ownerIn = async (shopId: string, email: string) =>
-      (await findOrCreatePerson(db, { shopId, fullName: "Dock Owner", email, origin: "counter" }))
-        .person.id;
+      (
+        await findOrCreatePerson(db, {
+          shopId,
+          fullName: "Dock Owner",
+          email: toEmail(email),
+          origin: "counter",
+        })
+      ).person.id;
     const purpose = "dock_board" as const;
     const elsewhere = await issueCapability(db, {
       purpose,
@@ -485,21 +489,11 @@ describe("capabilities_scope_by_purpose", () => {
   it("a finished reset ends only its own account's other reset links", async () => {
     const { db, shop } = ctx;
     const ids = await subjects();
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Second Login", email: "second-login@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!person) throw new Error("fixture insert failed");
-    const [other] = await db
-      .insert(userAccounts)
-      .values({
-        personId: person.id,
-        email: "second-login@example.com",
-        hashedPassword: "x",
-        status: "active",
-      })
-      .returning({ id: userAccounts.id });
-    if (!other) throw new Error("fixture insert failed");
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Second Login",
+      email: "second-login@example.com",
+    });
+    const other = await insertUserAccount(db, person.id, { email: "second-login@example.com" });
     const input = { purpose: "password_reset" as const, shopId: null, now: at };
     const mine = await issueCapability(db, { ...input, subjectId: ids.userAccountId });
     const theirs = await issueCapability(db, { ...input, subjectId: other.id });
@@ -598,18 +592,18 @@ describe("a capability and the person it opens", () => {
 
   it("a staff calendar feed on either record refuses the merge, and stays on its own record", async () => {
     const { db, shop } = ctx;
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Rita Feed", email: "rita-old@example.com" },
-        { shopId: shop.id, fullName: "Rita Feed", email: "rita-new@example.com" },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Rita Feed",
+      email: "rita-old@example.com",
+      roles: [],
+    });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Rita Feed",
+      email: "rita-new@example.com",
+      roles: [],
+    });
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, survivor.id, "diver");
     const token = await issueCapability(db, {
       purpose: "calendar_assignments",
       shopId: shop.id,
@@ -630,18 +624,18 @@ describe("a capability and the person it opens", () => {
 
   it("follows a merge: the link mailed to the merged-away record opts the kept one out", async () => {
     const { db, shop } = ctx;
-    const [source, survivor] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Tomas Ruiz", email: "tomas-old@example.com" },
-        { shopId: shop.id, fullName: "Tomas Ruiz", email: "tomas-new@example.com" },
-      ])
-      .returning();
-    if (!source || !survivor) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values([
-      { personId: source.id, role: "diver" },
-      { personId: survivor.id, role: "diver" },
-    ]);
+    const source = await insertPerson(db, shop.id, {
+      fullName: "Tomas Ruiz",
+      email: "tomas-old@example.com",
+      roles: [],
+    });
+    const survivor = await insertPerson(db, shop.id, {
+      fullName: "Tomas Ruiz",
+      email: "tomas-new@example.com",
+      roles: [],
+    });
+    await insertRoles(db, source.id, "diver");
+    await insertRoles(db, survivor.id, "diver");
     const token = await issueCapability(db, {
       purpose: "courtesy_email_unsubscribe",
       shopId: shop.id,
@@ -733,11 +727,10 @@ describe("a reusable purpose", () => {
   it("supersedes per person and purpose: another person's feed and the other scope stay live", async () => {
     const { db, shop } = ctx;
     const ids = await subjects();
-    const [other] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Other Feed", email: "other-feed@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!other) throw new Error("fixture insert failed");
+    const other = await insertPerson(db, shop.id, {
+      fullName: "Other Feed",
+      email: "other-feed@example.com",
+    });
     const mint = (purpose: "calendar_assignments" | "calendar_shop_trips", subjectId: string) =>
       issueCapability(db, { purpose, shopId: shop.id, subjectId, now: at });
     const mine = await mint("calendar_assignments", ids.personId);
@@ -838,7 +831,7 @@ describe("the e2e fleet's links", () => {
     const { person } = await findOrCreatePerson(db, {
       shopId: shop.id,
       fullName: "Dock Owner",
-      email: "dock-owner-capability@example.com",
+      email: toEmail("dock-owner-capability@example.com"),
       origin: "counter",
     });
     vi.stubEnv("DATABASE_URL", "");

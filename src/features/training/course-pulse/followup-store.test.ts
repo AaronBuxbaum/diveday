@@ -14,6 +14,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment, insertUserAccount } from "@/test/rows";
 import { claimCourseFollowup } from "./followup-store";
 import { getCoursePulse } from "./store";
 
@@ -66,11 +67,9 @@ describe("course preparation follow-up ownership", () => {
       origin: "counter",
       roles: ["manager"],
     });
-    await db.insert(userAccounts).values({
-      personId: managerPerson.id,
+    await insertUserAccount(db, managerPerson.id, {
       email: "followup-manager@example.com",
       hashedPassword: "unused",
-      status: "active",
     });
     const manager = { person: managerPerson };
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: true });
@@ -203,16 +202,12 @@ describe("course preparation follow-up ownership", () => {
       (row) => row.roles.includes("instructor") && row.person.id !== input.personId,
     );
     if (!instructor) throw new Error("Missing seeded instructor");
-    const { tripAssignments } = await import("@/db/schema");
-    await db
-      .insert(tripAssignments)
-      .values({
-        shopId: shop.id,
-        tripId: course.id,
-        personId: instructor.person.id,
-        tripRole: "instructor",
-      })
-      .onConflictDoNothing();
+    await ensureTripAssignment(db, {
+      shopId: shop.id,
+      tripId: course.id,
+      personId: instructor.person.id,
+      tripRole: "instructor",
+    });
     expect(await claimCourseFollowup(db, input)).toEqual({ ok: true });
     expect(
       await claimCourseFollowup(db, {

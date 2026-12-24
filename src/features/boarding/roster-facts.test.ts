@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { orders, priorVisits, tripsWithDeleted } from "@/db/schema/index";
+import { orders, priorVisits } from "@/db/schema/index";
 import { createDiver } from "@/features/people/divers/store";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTrip } from "@/test/rows";
 import { rosterFacts } from "./roster-facts";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -34,17 +35,12 @@ async function seat(db: AppDb, shopId: string, tripId: string, personId: string)
 }
 
 async function departure(db: AppDb, shopId: string, title: string, startsAt: Date) {
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000),
-      capacity: 6,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
+  const trip = await insertTrip(db, shopId, {
+    title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * 60 * 60 * 1000),
+    capacity: 6,
+  });
   return trip;
 }
 

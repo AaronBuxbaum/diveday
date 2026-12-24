@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { bookings, peopleWithRemoved, shops, tripStageEvents, tripsWithDeleted } from "@/db/schema";
+import { shops, tripStageEvents } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { readPassContent } from "./content";
 
 const ctx = fileScopedShopContext();
@@ -31,24 +32,18 @@ it.each([
 ])("applies eligibility for %s evidence on a wallet pass", async (_name, start, end, at, shown) => {
   const { db, shop } = ctx;
   await db.update(shops).set({ timezone: "America/New_York" }).where(eq(shops.id, shop.id));
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Public stage diver" })
-    .returning();
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Day-scoped boat",
-      startsAt: new Date(start),
-      endsAt: new Date(end),
-      capacity: 4,
-    })
-    .returning();
-  const [booking] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
+  const person = await insertPerson(db, shop.id, { fullName: "Public stage diver" });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Day-scoped boat",
+    startsAt: new Date(start),
+    endsAt: new Date(end),
+    capacity: 4,
+  });
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   const [raw] = await db
     .insert(tripStageEvents)
     .values({

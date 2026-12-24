@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { causalMeetingDay } from "@/db/boarding/roll-call-causal-store";
 import { tripCourseCrewCounts } from "@/db/bookings/bookings";
-import { tripAssignments, tripScheduleDays } from "@/db/schema";
+import { tripScheduleDays } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { otherShop } from "@/test/other-shop";
+import { insertTripAssignment } from "@/test/rows";
 import { lastDayStartsAt } from "./departure-notes";
 
 const ctx = fileScopedShopContext();
@@ -41,9 +42,7 @@ describe("a departure's own rows, asked as another shop", () => {
 
   it("tripCourseCrewCounts counts the crew only for the owning shop", async () => {
     const { shop, trip, person } = await twoDayDeparture();
-    await ctx.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: person.id });
+    await insertTripAssignment(ctx.db, { shopId: shop.id, tripId: trip.id, personId: person.id });
     const none = { instructorCount: 0, assistantCount: 0 };
     expect(await tripCourseCrewCounts(ctx.db, { shopId: shop.id, tripId: trip.id })).not.toEqual(
       none,

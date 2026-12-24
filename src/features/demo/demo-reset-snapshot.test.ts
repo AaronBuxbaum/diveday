@@ -11,15 +11,14 @@ import {
   bookings,
   internalNotes,
   peopleWithRemoved,
-  personRoles,
   shops,
   tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema/index";
 import type * as Seed from "@/db/seed";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { record, text } from "@/test/narrow";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import type * as Snapshot from "./demo-reset-snapshot";
 
 /**
@@ -186,18 +185,11 @@ async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<voi
       .update(tripsWithDeleted)
       .set({ deletedAt: nowDate() })
       .where(eq(tripsWithDeleted.id, other.id));
-  const [walkUp] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Walk Up", email: "walk-up@example.com" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!walkUp) throw new Error("test setup: no walk-up");
-  await db.insert(personRoles).values({ personId: walkUp.id, role: "diver" });
-  await db.insert(userAccounts).values({
-    personId: walkUp.id,
+  const walkUp = await insertPerson(db, shopId, {
+    fullName: "Walk Up",
     email: "walk-up@example.com",
-    hashedPassword: "x",
-    status: "active",
   });
+  await insertUserAccount(db, walkUp.id, { email: "walk-up@example.com" });
   await db.insert(internalNotes).values({
     shopId,
     personId: walkUp.id,

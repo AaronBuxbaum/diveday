@@ -464,6 +464,9 @@
         "!src/db/money/tips.ts",
         "!src/db/platform/unfinished.ts",
         "!src/db/schema/dive-day.ts",
+        "!src/db/schema/facts/checkout-bookings.ts",
+        "!src/db/schema/facts/dive-day.ts",
+        "!src/db/schema/facts/payments.ts",
         "!src/db/schema/checkout-bookings.ts",
         "!src/db/schema/payments.ts",
         "!src/db/seed/booking-collections.ts",
@@ -617,13 +620,38 @@
     },
     {
       "includes": [
+        "src/app/api/**/*.test.ts",
+        "src/app/api/**/*.test.tsx",
+        "src/app/actions/**/*.test.ts",
+        "src/app/actions/**/*.test.tsx",
+        "src/features/**/*.test.ts",
+        "src/features/**/*.test.tsx",
+        "src/app/s/**/*.test.ts",
+        "src/app/s/**/*.test.tsx",
+        "src/app/shop/**/*.test.ts",
+        "src/app/shop/**/*.test.tsx",
+        "src/db/**/*.test.ts",
+        "src/db/**/*.test.tsx",
+        "!src/db/money/**",
+        "!src/db/schema/**",
+        "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
+        "!src/db/certifications/cards-ledger.test.ts",
+        "!src/db/certifications/self-declared-cards.test.ts",
+        "!src/db/people/people.test.ts",
+        "!src/db/trips/five-dive-weekend.postgres.test.ts"
+      ],
+      "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
+    },
+    {
+      "includes": [
         "src/**/*.ts",
         "src/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
         "!src/db/waivers/waiver-records.ts",
         "!src/db/seed/**",
-        "!src/test/shop-facts/mark-mixed-waiver-delivery.ts"
+        "!src/test/shop-facts/mark-mixed-waiver-delivery.ts",
+        "!src/test/rows.ts"
       ],
       "plugins": ["./scripts/lint-rules/waiverWrite.grit"]
     },
@@ -1168,6 +1196,7 @@
         "!**/*.test.tsx",
         "!src/db/boarding/manifest-trail.test-support.ts",
         "!src/db/schema/activity.ts",
+        "!src/db/schema/facts/activity.ts",
         "!src/db/seed/desk-handoff.ts",
         "!src/db/seed/desk-trail.ts",
         "!src/db/seed/diver-trail.ts",
@@ -1259,6 +1288,10 @@
     {
       "includes": ["src/db/schema/**/*.ts", "!src/db/schema/columns.ts", "!**/*.test.ts"],
       "plugins": ["./scripts/lint-rules/schemaClock.grit"]
+    },
+    {
+      "includes": ["src/db/schema/**/*.ts", "!**/*.test.ts"],
+      "plugins": ["./scripts/lint-rules/bareJsonb.grit"]
     },
     {
       "includes": [

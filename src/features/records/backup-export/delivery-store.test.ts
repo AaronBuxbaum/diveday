@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   beginBackupDelivery,
   finishBackupDelivery,
@@ -26,11 +26,12 @@ const DESTINATION = {
 
 async function bareShop(suffix: string, isDemo = false) {
   const { db } = ctx;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: `Shop ${suffix}`, slug: `delivery-test-${suffix}`, timezone: "UTC", isDemo })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
+  const shop = await insertShop(db, {
+    name: `Shop ${suffix}`,
+    slug: `delivery-test-${suffix}`,
+    timezone: "UTC",
+    isDemo,
+  });
   return { db, shop };
 }
 
@@ -112,11 +113,11 @@ describe("listBackupDeliveries", () => {
 
   it("never shows another shop's deliveries", async () => {
     const { db, shop } = await bareShop("tenant-a");
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Tenant B", slug: "delivery-test-tenant-b", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, {
+      name: "Tenant B",
+      slug: "delivery-test-tenant-b",
+      timezone: "UTC",
+    });
     await beginBackupDelivery(db, { shopId: other.id, periodKey: PERIOD, trigger: "scheduled" });
 
     const page = await listBackupDeliveries(db, shop.id, { pageSize: 10 });

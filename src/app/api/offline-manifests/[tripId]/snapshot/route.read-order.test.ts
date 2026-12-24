@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTripManifests } from "@/db/boarding/manifests";
-import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { tripsWithDeleted } from "@/db/schema";
 import { meetingWindowsByTrip } from "@/db/trips/trip-meeting-windows";
 import {
   appendOfflineRollCall,
@@ -30,6 +30,7 @@ const ctx = fileScopedShopContext();
 
 const auth = vi.mocked((await import("@/db/accounts/auth")).auth);
 
+import { insertBooking, insertPerson } from "@/test/rows";
 import { POST } from "./route";
 
 const TITLE = "Two-Tank Reef — Molasses & French";
@@ -100,16 +101,8 @@ describe("a page save that lands after a newer copy (dock-operator review, issue
     };
 
     // Another phone seats the walk-up diver.
-    const [walkUp] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: WALK_UP })
-      .returning({ id: peopleWithRemoved.id });
-    if (!walkUp) throw new Error("walk-up diver missing");
-    const [seat] = await db
-      .insert(bookings)
-      .values({ shopId: shop.id, tripId: trip.id, personId: walkUp.id, bookedAs: "diver" })
-      .returning({ id: bookings.id });
-    if (!seat) throw new Error("walk-up seat missing");
+    const walkUp = await insertPerson(db, shop.id, { fullName: WALK_UP });
+    const seat = await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: walkUp.id });
 
     // The layout's board saves a newer read (R2) first, at revision 10, as
     // `/api/offline-manifests/upcoming` does: revision taken, then rows read.

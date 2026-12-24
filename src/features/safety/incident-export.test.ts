@@ -14,7 +14,7 @@ import {
   recordIncidentDraft,
   startIncidentReport,
 } from "@/db/safety/incident-reports";
-import { activityEvents, shops, waiverRecords, waiverTemplates } from "@/db/schema/index";
+import { activityEvents, waiverRecords, waiverTemplates } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { createTrip, getTripRoster, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
@@ -23,6 +23,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop, insertWaiverRecord } from "@/test/rows";
 import { getIncidentExport } from "./incident-export";
 
 const clearAnswers = emptyMedicalAnswers(RSTC_QUESTIONNAIRE);
@@ -265,11 +266,11 @@ describe("incident-ready export assembly (in-memory PGlite)", () => {
 
   it("adversarial: another shop's trip id resolves to null, not to a document", async () => {
     const { db, shop, staff } = await exportContext();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-incident", timezone: "America/New_York" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-incident",
+      timezone: "America/New_York",
+    });
     const startsAt = new Date(nowDate().getTime() + 30 * 24 * 60 * 60 * 1000);
     const rivalTrip = await createTrip(db, {
       shopId: rival.id,
@@ -486,20 +487,16 @@ describe("the departure log's roster changes and incident reports", () => {
       .returning();
     if (!nextTerms) throw new Error("amended release insert returned no row");
     const { id: _recordId, ...recordRest } = sailedOn;
-    const [signedLater] = await db
-      .insert(waiverRecords)
-      .values({
-        ...recordRest,
-        templateId: nextTerms.id,
-        templateVersion: nextTerms.version,
-        templateGeneration: nextTerms.materialGeneration,
-        signedAt: resignedAt,
-        completedAt: resignedAt,
-        supersededAt: null,
-        createdAt: resignedAt,
-      })
-      .returning();
-    if (!signedLater) throw new Error("re-signed record insert returned no row");
+    await insertWaiverRecord(db, {
+      ...recordRest,
+      templateId: nextTerms.id,
+      templateVersion: nextTerms.version,
+      templateGeneration: nextTerms.materialGeneration,
+      signedAt: resignedAt,
+      completedAt: resignedAt,
+      supersededAt: null,
+      createdAt: resignedAt,
+    });
 
     const printedLater = await getIncidentExport(db, {
       shopId: shop.id,

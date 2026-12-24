@@ -24,6 +24,7 @@ import { isCompletedWaiverCurrent } from "@/lib/waivers/waivers";
 import { fileScopedShopContext } from "@/test/db";
 import { prepareContactImport } from "@/test/import-fixture";
 import { instance } from "@/test/narrow";
+import { insertCard, insertPerson, insertShop, insertWaiverRecord } from "@/test/rows";
 import { commitContactImport } from "@/test/words-wiring";
 import { accountPersonId, personByEmail } from "./store.test-support";
 
@@ -419,25 +420,28 @@ describe("commitContactImport", () => {
 
   it("never sees another shop's divers or card numbers", async () => {
     const { db, shop } = ctx;
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-import", timezone: "America/New_York" })
-      .returning();
-    const [rivalDiver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: rival.id, fullName: "Rival Rae", email: "shared.import@example.com" })
-      .returning();
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: rivalDiver.id,
-      kind: "specialty",
-      shopId: rival.id,
-      personId: rivalDiver.id,
-      agency: "padi",
-      specialty: "deep",
-      identifier: "RIVAL-1",
-      status: "verified",
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-import",
+      timezone: "America/New_York",
     });
+    const rivalDiver = await insertPerson(db, rival.id, {
+      fullName: "Rival Rae",
+      email: "shared.import@example.com",
+    });
+    await insertCard(
+      db,
+      { shopId: rival.id, personId: rivalDiver.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: rivalDiver.id,
+        kind: "specialty",
+        agency: "padi",
+        specialty: "deep",
+        identifier: "RIVAL-1",
+        status: "verified",
+      },
+    );
 
     const importer = await accountPersonId(db, DEV_STAFF_LOGINS.owner.email);
     const summary = await commitContactImport(
@@ -655,7 +659,7 @@ describe("commitContactImport — imported waiver acceptance (ADR 20260724-impor
       .from(waiverTemplates)
       .where(eq(waiverTemplates.shopId, shop.id));
     if (!template) throw new Error("no template");
-    await db.insert(waiverRecords).values({
+    await insertWaiverRecord(db, {
       shopId: shop.id,
       bookingId: null,
       personId: person.id,

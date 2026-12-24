@@ -2,13 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { readFormDraft, recordFormDraft } from "@/features/platform/form-drafts";
 import { fileScopedShopContext } from "@/test/db";
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { staffSession } from "@/test/staff-session";
-
 import { bindFormDraft } from "./form-draft-props";
 
 const ctx = fileScopedShopContext();
@@ -26,30 +25,16 @@ function actionsFrom(origin: DiveDaySession) {
 
 async function identities(otherShop: boolean) {
   const { db, shop } = ctx;
-  const [secondShop] = otherShop
-    ? await db
-        .insert(shops)
-        .values({ name: "Second desk", slug: "draft-other-shop", timezone: "UTC" })
-        .returning()
-    : [shop];
-  if (!secondShop) throw new Error("missing second shop");
-  const [first] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "First staff" })
-    .returning();
-  const [second] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: secondShop.id, fullName: "Second staff" })
-    .returning();
-  if (!first || !second) throw new Error("missing staff");
-  await db.insert(personRoles).values([
-    { personId: first.id, role: "captain" },
-    { personId: second.id, role: "captain" },
-  ]);
-  await db.insert(userAccounts).values([
-    { personId: first.id, email: "first-staff@example.invalid" },
-    { personId: second.id, email: "second-staff@example.invalid" },
-  ]);
+  const secondShop = otherShop
+    ? await insertShop(db, { name: "Second desk", slug: "draft-other-shop" })
+    : shop;
+  const first = await insertPerson(db, shop.id, { fullName: "First staff", roles: ["captain"] });
+  const second = await insertPerson(db, secondShop.id, {
+    fullName: "Second staff",
+    roles: ["captain"],
+  });
+  await insertUserAccount(db, first.id, { email: "first-staff@example.invalid" });
+  await insertUserAccount(db, second.id, { email: "second-staff@example.invalid" });
   const origin = staffSession({ shopId: shop.id, shopSlug: shop.slug, personId: first.id });
   const replacement = staffSession({
     shopId: secondShop.id,

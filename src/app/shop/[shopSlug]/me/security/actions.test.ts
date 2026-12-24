@@ -9,13 +9,7 @@ import {
 } from "@/db/accounts/account-security";
 import { beginPasskeyRegistration, registerAccountPasskey } from "@/db/accounts/passkeys";
 import type { AppDb } from "@/db/client";
-import {
-  accountSessions,
-  accountStepUps,
-  peopleWithRemoved,
-  personRoles,
-  userAccounts,
-} from "@/db/schema";
+import { accountSessions, accountStepUps } from "@/db/schema";
 import { TOTP_STEP_SECONDS, totpCode } from "@/lib/accounts/totp";
 import { noticeUrl, shopPath } from "@/lib/platform/staff-notices";
 import { nowDate, nowMs } from "@/lib/time/clock";
@@ -29,6 +23,7 @@ import { redirectedTo } from "@/test/staff-session";
  * in-memory rate limiter, with only the session and Next's request primitives faked.
  */
 
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import {
   beginTotpEnrollmentAction,
   disableTotpAction,
@@ -45,17 +40,12 @@ let seq = 0;
 async function enrolledOwner(db: AppDb, shop: { id: string; slug: string }) {
   seq += 1;
   const email = `security.${seq}@demo.invalid`;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: `Security ${seq}`, email })
-    .returning();
-  if (!person) throw new Error("person insert failed");
-  await db.insert(personRoles).values({ personId: person.id, role: "owner" });
-  const [account] = await db
-    .insert(userAccounts)
-    .values({ personId: person.id, email, hashedPassword: "x", status: "active" })
-    .returning();
-  if (!account) throw new Error("account insert failed");
+  const person = await insertPerson(db, shop.id, {
+    fullName: `Security ${seq}`,
+    email,
+    roles: ["owner"],
+  });
+  const account = await insertUserAccount(db, person.id, { email, status: "active" });
   const sessionId = await sessionRow(db, shop, person.id, account.id);
   const started = await beginTotpEnrollment(db, account.id);
   if (!started) throw new Error("the unit suite configures a sealing key");

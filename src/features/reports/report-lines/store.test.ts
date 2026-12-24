@@ -4,25 +4,21 @@ import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  courses,
   divePackageEntitlements,
   divePackages,
   importedPaymentHistory,
   orderLineItems,
   orders,
-  peopleWithRemoved,
-  shops,
   stripePayouts,
-  tripsWithDeleted,
   workOrderBills,
   workOrders,
 } from "@/db/schema/index";
 import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
+import { insertBooking, insertCourse, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { openSeatCheckout } from "@/test/seat-checkout";
 import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { getMonthMoneyDetail } from "./store";
@@ -45,47 +41,33 @@ let seq = 0;
 
 async function freshShop(db: AppDb) {
   seq += 1;
-  const [shop] = await db
-    .insert(shops)
-    .values({ name: "Lines Shop", slug: `lines-shop-${seq}`, timezone: "UTC" })
-    .returning();
-  if (!shop) throw new Error("shop insert failed");
-  const [owner] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Owner Person" })
-    .returning();
-  if (!owner) throw new Error("person insert failed");
+  const shop = await insertShop(db, {
+    name: "Lines Shop",
+    slug: `lines-shop-${seq}`,
+    timezone: "UTC",
+  });
+  const owner = await insertPerson(db, shop.id, { fullName: "Owner Person" });
   return { shopId: shop.id, personId: owner.id };
 }
 
 async function person(db: AppDb, shopId: string, name: string) {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName: name }).returning();
-  if (!row) throw new Error("person insert failed");
+  const row = await insertPerson(db, shopId, { fullName: name });
   return row.id;
 }
 
 async function trip(db: AppDb, shopId: string, startsAt: Date, courseId: string | null = null) {
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Two-Tank Reef",
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
-      capacity: 10,
-      courseId,
-    })
-    .returning();
-  if (!row) throw new Error("trip insert failed");
+  const row = await insertTrip(db, shopId, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity: 10,
+    courseId,
+  });
   return row.id;
 }
 
 async function book(db: AppDb, shopId: string, tripId: string, personId: string) {
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status: "booked" })
-    .returning();
-  if (!row) throw new Error("booking insert failed");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status: "booked" });
   return row.id;
 }
 
@@ -267,11 +249,11 @@ describe("the month's money by line", () => {
   it("splits a booking checkout's seat between its departure's line and Rentals", async () => {
     const db = context.db;
     const shop = await freshShop(db);
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.shopId, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, {
+      shopId: shop.shopId,
+      title: "Open Water",
+      slug: "open-water",
+    });
     const reef = await trip(db, shop.shopId, new Date("2031-07-04T13:00:00Z"));
     const lesson = await trip(db, shop.shopId, new Date("2031-07-05T13:00:00Z"), course.id);
 
@@ -544,11 +526,11 @@ describe("money taken outside Stripe", () => {
     sourcesDisagreeBecause("one package seat is given an amount no package writes");
     const db = context.db;
     const shop = await freshShop(db);
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId: shop.shopId, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, {
+      shopId: shop.shopId,
+      title: "Open Water",
+      slug: "open-water",
+    });
     const reef = await trip(db, shop.shopId, new Date("2031-07-04T13:00:00Z"));
     const lesson = await trip(db, shop.shopId, new Date("2031-06-20T13:00:00Z"), course.id);
 

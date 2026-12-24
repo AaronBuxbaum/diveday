@@ -12,14 +12,18 @@ import {
   courseFormRequirements,
   courseForms,
   courseFormVersions,
-  courses,
   peopleWithRemoved,
-  tripAssignments,
-  tripsWithDeleted,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import {
+  insertBooking,
+  insertCourse,
+  insertPerson,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import {
   courseFormDisplayDigest,
   getCourseFormsForBooking,
@@ -34,57 +38,42 @@ async function fixture() {
   const now = nowDate();
   const start = new Date(now.getTime() + 86_400_000);
   const end = new Date(start.getTime() + 7_200_000);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Casey Diver", dateOfBirth: "1990-01-01" })
-    .returning();
-  const [course] = await db
-    .insert(courses)
-    .values({ shopId: shop.id, title: "Course", slug: "course" })
-    .returning();
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Casey Diver",
+    dateOfBirth: "1990-01-01",
+  });
+  const course = await insertCourse(db, { shopId: shop.id, title: "Course", slug: "course" });
   if (!person || !course) throw new Error("person or course missing");
-  const [session] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      id: "00000000-0000-4000-8000-000000000001",
-      shopId: shop.id,
-      title: "Session",
-      courseId: course.id,
-      startsAt: start,
-      endsAt: end,
-      capacity: 6,
-    })
-    .returning();
-  const [charter] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-      shopId: shop.id,
-      title: "Charter",
-      startsAt: start,
-      endsAt: end,
-      capacity: 6,
-    })
-    .returning();
+  const session = await insertTrip(db, shop.id, {
+    id: "00000000-0000-4000-8000-000000000001",
+    title: "Session",
+    courseId: course.id,
+    startsAt: start,
+    endsAt: end,
+    capacity: 6,
+  });
+  const charter = await insertTrip(db, shop.id, {
+    id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    title: "Charter",
+    startsAt: start,
+    endsAt: end,
+    capacity: 6,
+  });
   if (!session || !charter) throw new Error("departure missing");
-  const [enrollment] = await db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: session.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!enrollment) throw new Error("enrollment missing");
-  const [seat] = await db
-    .insert(bookings)
-    .values({
-      shopId: shop.id,
-      tripId: charter.id,
-      personId: person.id,
-      bookedAs: "diver",
+  const enrollment = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: session.id,
+    personId: person.id,
+  });
+  const seat = await insertBooking(
+    db,
+    { shopId: shop.id, tripId: charter.id, personId: person.id },
+    {
       trainingEnrollmentBookingId: enrollment.id,
       trainingMarkedAt: now,
       trainingMarkedByPersonId: person.id,
-    })
-    .returning();
-  if (!seat) throw new Error("seat missing");
+    },
+  );
   const [form] = await db.insert(courseForms).values({ shopId: shop.id }).returning();
   if (!form) throw new Error("form missing");
   const [version] = await db
@@ -149,17 +138,12 @@ async function fixture() {
 describePostgres("course forms signing races", () => {
   it("refuses a roster change after the displayed words were authenticated", async () => {
     const { pg, shop, session, input } = await fixture();
-    const [instructor] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "New Instructor" })
-      .returning();
-    if (!instructor) throw new Error("instructor missing");
-    await pg.db.insert(tripAssignments).values({
-      shopId: shop.id,
-      tripId: session.id,
-      personId: instructor.id,
-      tripRole: "instructor",
-    });
+    const instructor = await insertPerson(pg.db, shop.id, { fullName: "New Instructor" });
+    await insertTripAssignment(
+      pg.db,
+      { shopId: shop.id, tripId: session.id, personId: instructor.id },
+      { tripRole: "instructor" },
+    );
     expect(await signCourseFormForLink(pg.db, input)).toEqual({
       ok: false,
       reason: "version_changed",
@@ -193,17 +177,12 @@ describePostgres("course forms signing races", () => {
 
   it("refuses when an actual move commits after the signer reads its departure", async () => {
     const { pg, shop, seat, charter, input } = await fixture();
-    const [target] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Other charter",
-        startsAt: charter.startsAt,
-        endsAt: charter.endsAt,
-        capacity: 6,
-      })
-      .returning();
-    if (!target) throw new Error("target missing");
+    const target = await insertTrip(pg.db, shop.id, {
+      title: "Other charter",
+      startsAt: charter.startsAt,
+      endsAt: charter.endsAt,
+      capacity: 6,
+    });
     await pg.db.execute(
       sql`create function gate_moving_seat() returns trigger language plpgsql as $$ begin if new.trip_id <> old.trip_id then perform pg_advisory_xact_lock(2276); end if; return new; end $$`,
     );

@@ -73,6 +73,7 @@ import { consumeBookingHandoff } from "@/features/bookings/booking-handoff";
 import { sentry } from "@/features/platform/sentry-server";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/platform/rate-limit";
 import { after } from "@/test/fake-next-server";
+import { insertPerson } from "@/test/rows";
 import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
 import { recordLeadBookerLocale } from "./_lib/record-lead-booker-locale";
 import { bookSpot, joinWaitlist } from "./actions";
@@ -434,15 +435,10 @@ describe("the readiness link after booking", () => {
     capabilityIssueHook.beforeIssue = async ({ bookingId, purpose }) => {
       if (repointed || purpose !== "readiness") return;
       targetBookingId = bookingId;
-      const [replacement] = await db
-        .insert(peopleWithRemoved)
-        .values({
-          shopId: shop.id,
-          fullName: "Replacement Diver",
-          email: "replacement@example.com",
-        })
-        .returning({ id: peopleWithRemoved.id });
-      if (!replacement) throw new Error("replacement person was not created");
+      const replacement = await insertPerson(db, shop.id, {
+        fullName: "Replacement Diver",
+        email: "replacement@example.com",
+      });
       await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, bookingId));
       repointed = true;
     };
@@ -470,15 +466,10 @@ describe("the readiness link after booking", () => {
     let repointed = false;
     capabilityIssueHook.beforeIssue = async ({ bookingId, purpose }) => {
       if (repointed || purpose !== "confirm") return;
-      const [replacement] = await db
-        .insert(peopleWithRemoved)
-        .values({
-          shopId: shop.id,
-          fullName: "Replacement Diver",
-          email: "replacement@example.com",
-        })
-        .returning({ id: peopleWithRemoved.id });
-      if (!replacement) throw new Error("replacement person was not created");
+      const replacement = await insertPerson(db, shop.id, {
+        fullName: "Replacement Diver",
+        email: "replacement@example.com",
+      });
       await db.update(bookings).set({ personId: replacement.id }).where(eq(bookings.id, bookingId));
       repointed = true;
     };

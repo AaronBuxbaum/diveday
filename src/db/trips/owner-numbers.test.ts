@@ -6,19 +6,13 @@ import {
   boats,
   bookingPaymentEvents,
   bookings,
-  cards,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
-  courses,
-  diveSites,
-  peopleWithRemoved,
-  shops,
-  tripAssignments,
   tripBlowoutDivers,
   tripBlowouts,
   tripDives,
   tripLenses,
-  tripsWithDeleted,
+  type tripsWithDeleted,
 } from "@/db/schema";
 import { getMonthlyReport } from "@/features/reports/reporting/store";
 import {
@@ -32,6 +26,17 @@ import { diveSiteSlugFrom } from "@/lib/sites/dive-site-slug";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { unseededTestDb } from "@/test/db";
+import {
+  insertAll,
+  insertBooking,
+  insertCard,
+  insertCourse,
+  insertDiveSite,
+  insertPerson,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+} from "@/test/rows";
 import { weatherCallsInWindow } from "./blowouts";
 
 /**
@@ -43,14 +48,12 @@ import { weatherCallsInWindow } from "./blowouts";
 const TZ = "America/New_York";
 
 async function shopRow(db: AppDb, slug: string): Promise<string> {
-  const [row] = await db.insert(shops).values({ name: slug, slug, timezone: TZ }).returning();
-  if (!row) throw new Error("shop insert failed");
+  const row = await insertShop(db, { name: slug, slug, timezone: TZ });
   return row.id;
 }
 
 async function person(db: AppDb, shopId: string, fullName: string): Promise<string> {
-  const [row] = await db.insert(peopleWithRemoved).values({ shopId, fullName }).returning();
-  if (!row) throw new Error("person insert failed");
+  const row = await insertPerson(db, shopId, { fullName });
   return row.id;
 }
 
@@ -61,18 +64,13 @@ async function trip(
   values: Partial<typeof tripsWithDeleted.$inferInsert> = {},
 ): Promise<string> {
   const start = new Date(startsAt);
-  const [row] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId,
-      title: "Trip",
-      startsAt: start,
-      endsAt: new Date(start.getTime() + 3 * 3_600_000),
-      capacity: 10,
-      ...values,
-    })
-    .returning();
-  if (!row) throw new Error("trip insert failed");
+  const row = await insertTrip(db, shopId, {
+    title: "Trip",
+    startsAt: start,
+    endsAt: new Date(start.getTime() + 3 * 3_600_000),
+    capacity: 10,
+    ...values,
+  });
   return row.id;
 }
 
@@ -83,11 +81,7 @@ async function booking(
   status: "booked" | "cancelled" = "booked",
 ): Promise<string> {
   const personId = await person(db, shopId, `Diver ${Math.random()}`);
-  const [row] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId, tripId, personId, status })
-    .returning();
-  if (!row) throw new Error("booking insert failed");
+  const row = await insertBooking(db, { shopId, tripId, personId }, { status });
   return row.id;
 }
 
@@ -187,13 +181,10 @@ describe("the staff year's sites (section 6)", () => {
   it("counts each planned dive's site once per departure that dives it", async () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "year-departure-sites");
-    const [benwood, duane] = await db
-      .insert(diveSites)
-      .values([
-        { shopId, name: "Benwood", slug: diveSiteSlugFrom("Benwood") },
-        { shopId, name: "Duane", slug: diveSiteSlugFrom("Duane") },
-      ])
-      .returning();
+    const [benwood, duane] = await insertAll(db, insertDiveSite, [
+      { shopId, name: "Benwood", slug: diveSiteSlugFrom("Benwood") },
+      { shopId, name: "Duane", slug: diveSiteSlugFrom("Duane") },
+    ]);
     if (!benwood || !duane) throw new Error("site insert failed");
     const firstBenwood = await trip(db, shopId, "2026-05-01T13:00:00Z");
     const secondBenwood = await trip(db, shopId, "2026-05-08T13:00:00Z");
@@ -249,11 +240,7 @@ describe("bookingLeadTimes (item 34)", () => {
   it("reads boats only, never a shore day, a pool session or a course session (dive-domain review F6)", async () => {
     const db = await unseededTestDb();
     const shopId = await shopRow(db, "lead-time-boats");
-    const [course] = await db
-      .insert(courses)
-      .values({ shopId, title: "Open Water", slug: "open-water" })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    const course = await insertCourse(db, { shopId, title: "Open Water", slug: "open-water" });
     const saturday = "2026-06-13T13:00:00Z";
     const boat = await trip(db, shopId, saturday);
     const others = [
@@ -305,7 +292,7 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
       at: string,
       deleted = false,
     ) =>
-      db.insert(cards).values({
+      insertCard(db, {
         deletionKind: deleted ? ("system" as const) : null,
         kind: "level",
         shopId,
@@ -325,17 +312,19 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     await issue("open_water", "2025-12-01T15:00:00Z");
     // A card someone else issued, captured rather than issued here.
     const walkIn = await person(db, shopId, "Walk-in");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: walkIn,
-      kind: "level",
-      shopId,
-      personId: walkIn,
-      agency: "padi",
-      level: "rescue",
-      status: "verified",
-      identifier: "R-1",
-    });
+    await insertCard(
+      db,
+      { shopId, personId: walkIn },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: walkIn,
+        kind: "level",
+        agency: "padi",
+        level: "rescue",
+        status: "verified",
+        identifier: "R-1",
+      },
+    );
 
     expect(
       await certifiedHere(db, shopId, {
@@ -356,13 +345,11 @@ describe("certifiedHere and crewYearFacts (item 32)", () => {
     const cancelled = await trip(db, shopId, "2026-06-05T13:00:00Z", calledOffColumns());
     // A pool session is a day on the schedule, not at sea (dive-domain review N1).
     const pool = await trip(db, shopId, "2026-06-07T13:00:00Z", { diveMode: "pool" });
-    await db.insert(tripAssignments).values([
-      { shopId: shopId, tripId: morning, personId: marcus },
-      { shopId: shopId, tripId: night, personId: marcus },
-      { shopId: shopId, tripId: later, personId: marcus },
-      { shopId: shopId, tripId: cancelled, personId: marcus },
-      { shopId: shopId, tripId: pool, personId: marcus },
-    ]);
+    await insertTripAssignment(db, { shopId: shopId, tripId: morning, personId: marcus });
+    await insertTripAssignment(db, { shopId: shopId, tripId: night, personId: marcus });
+    await insertTripAssignment(db, { shopId: shopId, tripId: later, personId: marcus });
+    await insertTripAssignment(db, { shopId: shopId, tripId: cancelled, personId: marcus });
+    await insertTripAssignment(db, { shopId: shopId, tripId: pool, personId: marcus });
 
     const facts = await crewYearFacts(db, shopId, {
       timeZone: TZ,
@@ -443,13 +430,11 @@ describe("weatherCallsInWindow (item 27)", () => {
       ]),
     );
     // The second diver books the make-up boat after the call.
-    await db.insert(bookings).values({
-      shopId,
-      tripId: later,
-      personId: second.personId,
-      bookedAs: "diver",
-      createdAt: new Date("2026-06-10T01:00:00Z"),
-    });
+    await insertBooking(
+      db,
+      { shopId, tripId: later, personId: second.personId },
+      { createdAt: new Date("2026-06-10T01:00:00Z") },
+    );
 
     const june = {
       startUtc: new Date("2026-06-01T04:00:00Z"),
@@ -535,23 +520,16 @@ describe("weatherCallsInWindow (item 27)", () => {
     const [first, second] = snapshot;
     if (!first || !second) throw new Error("snapshot missing");
     // One books next season, months after the call; the other books soon but cancels.
-    await db.insert(bookings).values([
-      {
-        shopId,
-        tripId: nextSeason,
-        personId: first.personId,
-        bookedAs: "diver",
-        createdAt: new Date("2026-12-01T12:00:00Z"),
-      },
-      {
-        shopId,
-        tripId: soon,
-        personId: second.personId,
-        bookedAs: "diver",
-        status: "cancelled",
-        createdAt: new Date("2026-06-10T12:00:00Z"),
-      },
-    ]);
+    await insertBooking(
+      db,
+      { shopId, tripId: nextSeason, personId: first.personId },
+      { createdAt: new Date("2026-12-01T12:00:00Z") },
+    );
+    await insertBooking(
+      db,
+      { shopId, tripId: soon, personId: second.personId },
+      { status: "cancelled", createdAt: new Date("2026-06-10T12:00:00Z") },
+    );
     const counted = await weatherCallsInWindow(db, shopId, {
       startUtc: new Date("2026-06-01T04:00:00Z"),
       endUtc: new Date("2026-07-01T04:00:00Z"),

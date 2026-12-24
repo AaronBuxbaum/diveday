@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { cards, diveSites, tripDives } from "@/db/schema";
+import { diveSites, tripDives } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { createTripSeries } from "@/db/trips/trips-series";
 import { createDiver } from "@/features/people/divers/store";
@@ -8,6 +8,7 @@ import { similarDepartures } from "@/lib/bookings/similar-departures";
 import { nowDate } from "@/lib/time/clock";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { createBooking } from "./bookings";
 
 // One seeded database for the file and a rolled-back transaction per test.
@@ -35,17 +36,19 @@ describe("the run's next date is gated at the sale like a direct visit (issue #2
     const { db, shop } = ctx;
     const person = await createDiver(db, { shopId: shop.id, fullName: "Tamsin Reef", email });
     if (!person) throw new Error("diver setup failed");
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: person.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: person.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: `C-${email}`,
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: person.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: person.id,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: `C-${email}`,
+        status: "verified",
+      },
+    );
     return person;
   }
 

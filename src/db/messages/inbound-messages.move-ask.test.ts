@@ -1,17 +1,11 @@
 import { and, asc, eq, gt, ne, notExists } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  bookings,
-  inboundMessages,
-  peopleWithRemoved,
-  shops,
-  trips,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { bookings, inboundMessages, peopleWithRemoved, trips, tripsWithDeleted } from "@/db/schema";
 import { notRehearsal } from "@/db/trips/trips-live";
 import { MOVE_ASK_NOTE_MAX_LENGTH } from "@/lib/messages/inbox";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   countUnansweredMessages,
   getInboundMessage,
@@ -35,11 +29,7 @@ async function shopWithCountry(
   country: string,
   slug: string,
 ): Promise<string> {
-  const [row] = await db
-    .insert(shops)
-    .values({ name: slug, slug, timezone: "UTC", addressCountry: country })
-    .returning({ id: shops.id });
-  if (!row) throw new Error("shop insert failed");
+  const row = await insertShop(db, { name: slug, slug, timezone: "UTC", addressCountry: country });
   return row.id;
 }
 

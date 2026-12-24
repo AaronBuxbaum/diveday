@@ -9,11 +9,10 @@ import {
   publishManifestEvent,
   subscribeManifestEvents,
 } from "@/db/boarding/manifest-events";
-import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { personRoles } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
-import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertStaff } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -25,6 +24,7 @@ const ctx = fileScopedShopContext();
 
 const { auth } = await import("@/db/accounts/auth");
 
+import { insertShop } from "@/test/rows";
 import { GET, maxDuration } from "./route";
 
 function manifestEventsRequest(tripId: string, signal?: AbortSignal) {
@@ -64,42 +64,6 @@ const staffSession = (
     roles,
   },
 });
-
-let seq = 0;
-
-/**
- * A staff member built to order, so a test can say "their account is disabled"
- * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
- * `loadActiveStaffRoles` is specified against.
- */
-async function makeStaff(
-  db: AppDb,
-  shopId: string,
-  roles: Role[],
-  opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
-): Promise<string> {
-  seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: `Stream Staff ${seq}`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `stream.staff.${seq}@example.com`,
-    hashedPassword: "x",
-    status: opts.status ?? "active",
-  });
-  return person.id;
-}
 
 // Distinct sentinels rather than a shared `null` — the stream actually
 // closing (controller.close() ran) and the stream just not having produced a
@@ -416,7 +380,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
   describe("live roles, not the ones the token was stamped with", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying owner", async () => {
       const { db, shop, trip } = await seededContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const before = manifestSubscriberCount();
@@ -435,7 +399,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
 
     it("refuses a caller demoted to diver, token still saying owner", async () => {
       const { db, shop, trip } = await seededContext();
-      const demoted = await makeStaff(db, shop.id, ["diver"]);
+      const demoted = (await insertStaff(db, shop.id, ["diver"])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, demoted));
 
       const response = await GET(manifestEventsRequest(trip.id), {
@@ -446,8 +410,12 @@ describe("GET /api/trips/[id]/manifest-events", () => {
 
     it("refuses a disabled account and a deleted person, both still holding a staff token", async () => {
       const { db, shop, trip } = await seededContext();
-      const disabled = await makeStaff(db, shop.id, ["owner"], { status: "disabled" });
-      const deleted = await makeStaff(db, shop.id, ["owner"], { deleted: true });
+      const disabled = (
+        await insertStaff(db, shop.id, ["owner"], { account: { status: "disabled" } })
+      ).id;
+      const deleted = (
+        await insertStaff(db, shop.id, ["owner"], { deletedAt: new Date("2026-06-01T00:00:00Z") })
+      ).id;
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(staffSession(shop.id, person));
@@ -463,12 +431,12 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       // the tenant boundary `shopId` already draws: this shop's id paired with a
       // person who is not theirs finds nothing.
       const { db, shop, trip } = await seededContext();
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-        .returning();
-      if (!otherShop) throw new Error("insert failed");
-      const foreign = await makeStaff(db, otherShop.id, ["owner"]);
+      const otherShop = await insertShop(db, {
+        name: "Reef Runners",
+        slug: "reef-runners",
+        timezone: "America/New_York",
+      });
+      const foreign = (await insertStaff(db, otherShop.id, ["owner"])).id;
 
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, foreign));
 
@@ -483,7 +451,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       // 404 for a trip that is not their shop's (test above) — the difference is
       // only ever visible to someone who is still staff.
       const { db, shop, trip } = await seededContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(staffSession(shop.id, stripped));
 
       const real = await GET(manifestEventsRequest(trip.id), {
@@ -501,7 +469,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
       // The revocation window itself, measured: the same session object either
       // side of the delete, and the only thing that changed is a row.
       const { db, shop, trip } = await seededContext();
-      const person = await makeStaff(db, shop.id, ["captain"]);
+      const person = (await insertStaff(db, shop.id, ["captain"])).id;
       const session = staffSession(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
 
@@ -539,7 +507,7 @@ describe("GET /api/trips/[id]/manifest-events", () => {
      */
     it("lets an already-open stream finish, and refuses its reconnect", async () => {
       const { db, shop, trip } = await seededContext();
-      const person = await makeStaff(db, shop.id, ["captain"]);
+      const person = (await insertStaff(db, shop.id, ["captain"])).id;
       const session = staffSession(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
 

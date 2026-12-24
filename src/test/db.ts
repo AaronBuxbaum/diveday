@@ -10,8 +10,11 @@ import { closePglite } from "@/db/platform/close-pglite";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { appDb, pgliteOf } from "./app-db";
 import { templateBytes as readTemplateBytes, type TemplateVariant } from "./db-template";
+import { checkJsonReads } from "./json-columns";
 import { openRollbackTransaction } from "./rollback-transaction";
 import { expectSeatSourcesToAddUp } from "./seat-source-check";
+
+checkJsonReads();
 
 declare module "vitest" {
   export interface ProvidedContext {

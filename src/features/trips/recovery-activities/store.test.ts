@@ -12,7 +12,6 @@ import {
   recoveryActivityEvents,
   recoveryActivityOffers,
   recoveryActivityParticipants,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { publicRecoveryActivity, readRecoveryActivities } from "@/db/trips/recovery-activities";
@@ -20,6 +19,7 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { classroomFixture } from "./fixture.test-support";
 import { createRecoveryActivity, transitionRecoveryActivity } from "./store";
 
@@ -381,10 +381,11 @@ describe("complimentary non-diving classroom recovery", () => {
   });
   it("enforces the coordinator tenant FK even for a direct database insert", async () => {
     const { db, create } = await setup();
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other classroom", slug: `other-${randomUUID()}`, timezone: "UTC" })
-      .returning();
+    const other = await insertShop(db, {
+      name: "Other classroom",
+      slug: `other-${randomUUID()}`,
+      timezone: "UTC",
+    });
     const foreign = await createPerson(db, {
       shopId: other.id,
       fullName: "Foreign coordinator",

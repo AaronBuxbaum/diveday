@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { syncDemoShopPackingCopy } from "./shop-brand";
 
 const ctx = fileScopedShopContext();
@@ -35,17 +36,14 @@ it("leaves real shops and other demo shops alone", async () => {
     .update(shops)
     .set({ isDemo: false, packingList: oldList, replyNotes: oldNotes })
     .where(eq(shops.id, shop.id));
-  const [other] = await db
-    .insert(shops)
-    .values({
-      name: "Other demo",
-      slug: "other-packing-demo",
-      timezone: "UTC",
-      isDemo: true,
-      packingList: oldList,
-      replyNotes: oldNotes,
-    })
-    .returning();
+  const other = await insertShop(db, {
+    name: "Other demo",
+    slug: "other-packing-demo",
+    timezone: "UTC",
+    isDemo: true,
+    packingList: oldList,
+    replyNotes: oldNotes,
+  });
   await syncDemoShopPackingCopy(db);
   for (const id of [shop.id, other.id]) {
     const [kept] = await db.select().from(shops).where(eq(shops.id, id));

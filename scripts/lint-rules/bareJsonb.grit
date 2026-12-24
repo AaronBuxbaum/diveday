@@ -1,0 +1,10 @@
+// @rule db
+language js
+
+or {
+  `jsonb($...)`,
+  `$_.jsonb($...)`,
+  `jsonb as $_` as $hit where { $hit <: within JsImport() }
+} as $use where {
+  register_diagnostic(span=$use, message="bareJsonb: a JSON column is jsonOf(name, shape) from src/db/schema/json.ts, which checks each write against its zod shape. A bare jsonb column takes any value, and .$type is a cast that checks nothing. For content that really is open, give the open shape: textRecord, scalarRecord or jsonObject.", severity="error")
+}

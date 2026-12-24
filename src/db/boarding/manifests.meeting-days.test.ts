@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bookings, people, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
+import { people, tripScheduleDays } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listStaff } from "@/db/trips/trips";
 import { departureCounts } from "@/features/trips/departure-counts";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertTrip } from "@/test/rows";
 import {
   getTripManifest,
   listBoardedAtAnyCheckpointByTrip,
@@ -35,18 +36,13 @@ afterEach(() => vi.unstubAllEnvs());
 
 async function course() {
   const { db, shop } = ctx;
-  const [trip] = await db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Open Water, two Saturdays",
-      startsAt: SAT_ONE.startsAt,
-      endsAt: SAT_TWO.endsAt,
-      capacity: 6,
-      plannedDives: 1,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert failed");
+  const trip = await insertTrip(db, shop.id, {
+    title: "Open Water, two Saturdays",
+    startsAt: SAT_ONE.startsAt,
+    endsAt: SAT_TWO.endsAt,
+    capacity: 6,
+    plannedDives: 1,
+  });
   await db.insert(tripScheduleDays).values([
     { tripId: trip.id, dayNumber: 1, ...SAT_ONE },
     { tripId: trip.id, dayNumber: 2, ...SAT_TWO },
@@ -58,11 +54,11 @@ async function course() {
     .limit(1);
   const [staff] = await listStaff(db, shop.id);
   if (!person || !staff) throw new Error("seed people missing");
-  const [booking] = await db
-    .insert(bookings)
-    .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
-    .returning();
-  if (!booking) throw new Error("booking insert failed");
+  const booking = await insertBooking(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   /** Caller declares the selected day; capture time is audit only. Undo names its exact target. */
   const mark = async (
     checkpoint: RollCallCheckpoint,

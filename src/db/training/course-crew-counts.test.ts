@@ -1,17 +1,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  peopleWithRemoved,
-  personRoles,
-  shops,
-  staffCredentials,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { staffCredentials, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertRoles, insertShop, insertTripAssignment } from "@/test/rows";
 import { courseCrewCountsByTrip, NO_SUPERVISION } from "./course-crew-counts";
 
 /**
@@ -34,12 +28,11 @@ async function staffer(
   renewsAt?: string,
 ) {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: name, email: `crew-counts-${seq}@example.com` })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("staffer insert failed");
-  await db.insert(personRoles).values({ personId: person.id, role });
+  const person = await insertPerson(db, shopId, {
+    fullName: name,
+    email: `crew-counts-${seq}@example.com`,
+    roles: [role],
+  });
   if (renewsAt) {
     await db.insert(staffCredentials).values({
       shopId,
@@ -69,7 +62,7 @@ async function trip(
   });
   if (!created) throw new Error("trip not created");
   for (const member of crew) {
-    await db.insert(tripAssignments).values({ shopId: shopId, tripId: created.id, ...member });
+    await insertTripAssignment(db, { shopId: shopId, tripId: created.id, ...member });
   }
   return created.id;
 }
@@ -94,10 +87,8 @@ describe("courseCrewCountsByTrip", () => {
     // them into an instructor *and* an assistant, or into two instructors.
     const { db, shop } = ctx;
     const fay = await staffer(db, shop.id, "Fay", "instructor");
-    await db.insert(personRoles).values([
-      { personId: fay, role: "divemaster" },
-      { personId: fay, role: "diver" },
-    ]);
+    await insertRoles(db, fay, "divemaster");
+    await insertRoles(db, fay, "diver");
     const id = await trip(db, shop.id, [{ personId: fay }]);
     const counts = (await courseCrewCountsByTrip(db, shop.id, [id])).get(id);
     expect(counts).toMatchObject({ instructorCount: 1, assistantCount: 0, lapsed: [] });
@@ -113,11 +104,11 @@ describe("courseCrewCountsByTrip", () => {
 
   it("reads nothing across shops and nothing from a deleted departure", async () => {
     const { db, shop } = ctx;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-crew-counts", timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-crew-counts",
+      timezone: "UTC",
+    });
     const theirs = await trip(db, other.id, [
       { personId: await staffer(db, other.id, "Dee", "instructor") },
     ]);

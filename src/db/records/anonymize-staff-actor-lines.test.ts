@@ -5,6 +5,7 @@ import { ANONYMIZED_PERSON_NAME } from "@/features/records/anonymization";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { ACTIVITY_REDACTED } from "@/lib/records/activity";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 
 /**
  * Erasing a former staffer keeps the shop's trail of the safety
@@ -29,12 +30,7 @@ async function fixtures() {
     .limit(1);
   if (!owner || !seat) throw new Error("expected the seeded owner and a seat");
   // A former staffer: a diver role is all that is left of them.
-  const [former] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Marta Quill" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!former) throw new Error("fixture insert failed");
-  await db.insert(personRoles).values({ personId: former.id, role: "diver" });
+  const former = await insertPerson(db, shop.id, { fullName: "Marta Quill" });
   return { db, shop, owner: owner.id, seat, formerId: former.id };
 }
 

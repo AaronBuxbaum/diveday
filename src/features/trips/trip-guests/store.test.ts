@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
-import {
-  cards,
-  interests,
-  peopleWithRemoved,
-  tripHelpRequests,
-  tripRequirements,
-} from "@/db/schema/index";
+import { tripHelpRequests, tripRequirements } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertInterest, insertPerson } from "@/test/rows";
 import { getTripGuests } from "./store";
 
 const fileCtx = fileScopedShopContext();
@@ -108,38 +103,44 @@ describe("getTripGuests", () => {
           set: { minimumCertificationLevel: "open_water", requiredSpecialties: ["night"] },
         });
       const joiner = async (fullName: string, night: boolean) => {
-        const [person] = await db
-          .insert(peopleWithRemoved)
-          .values({ shopId: shop.id, fullName, email: `${fullName.split(" ")[0]}@example.com` })
-          .returning();
-        if (!person) throw new Error("setup: person missing");
-        await db.insert(cards).values({
-          reviewedAt: nowDate(),
-          reviewedByPersonId: person.id,
-          kind: "level",
-          shopId: shop.id,
-          personId: person.id,
-          agency: "padi",
-          level: "open_water",
-          identifier: `OW-${person.id.slice(0, 8)}`,
-          status: "verified",
+        const person = await insertPerson(db, shop.id, {
+          fullName,
+          email: `${fullName.split(" ")[0]}@example.com`.toLowerCase(),
         });
-        if (night) {
-          await db.insert(cards).values({
+        await insertCard(
+          db,
+          { shopId: shop.id, personId: person.id },
+          {
             reviewedAt: nowDate(),
             reviewedByPersonId: person.id,
-            kind: "specialty",
-            shopId: shop.id,
-            personId: person.id,
+            kind: "level",
             agency: "padi",
-            specialty: "night",
-            identifier: `N-${person.id.slice(0, 8)}`,
+            level: "open_water",
+            identifier: `OW-${person.id.slice(0, 8)}`,
             status: "verified",
-          });
+          },
+        );
+        if (night) {
+          await insertCard(
+            db,
+            { shopId: shop.id, personId: person.id },
+            {
+              reviewedAt: nowDate(),
+              reviewedByPersonId: person.id,
+              kind: "specialty",
+              agency: "padi",
+              specialty: "night",
+              identifier: `N-${person.id.slice(0, 8)}`,
+              status: "verified",
+            },
+          );
         }
-        await db
-          .insert(interests)
-          .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: person.id });
+        await insertInterest(db, {
+          shopId: shop.id,
+          scope: "anytime",
+          askedBy: "diver",
+          personId: person.id,
+        });
         return person.id;
       };
       const holder = await joiner("Noor Holder", true);

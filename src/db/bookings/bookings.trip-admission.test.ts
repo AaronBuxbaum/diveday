@@ -2,7 +2,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import * as readinessModule from "@/db/boarding/readiness";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, courses, diveSites, tripDives, tripRequirements } from "@/db/schema";
+import { bookings, cards, diveSites, tripDives, tripRequirements } from "@/db/schema";
 import { createTrip, getTripRoster, listStaff, setTripCrew } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createDiver } from "@/features/people/divers/store";
@@ -10,6 +10,7 @@ import type { CertificationLevel } from "@/lib/boarding/readiness";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { levelShort, NO_NITROX, noSpecialty } from "@/test/admission-refusals";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard, insertCourse, insertDiveSite } from "@/test/rows";
 import { setDiveOneSite } from "@/test/substrate-fixtures/db/trip-dives-test-fixtures";
 import { wholeCard } from "@/test/whole-card";
 import { createBooking, createBookingParty } from "./bookings";
@@ -33,7 +34,8 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
     personId: string,
     overrides: Partial<typeof cards.$inferInsert> = {},
   ) {
-    await db.insert(cards).values(
+    await insertCard(
+      db,
       wholeCard({
         kind: "level",
         shopId,
@@ -579,30 +581,22 @@ describe("createBooking trip admission (the boat's own cert gate, DOM-M6)", () =
    */
   it("enrolls an Open Water diver in the AOW course whose dive site demands AOW", async () => {
     const { db, shop } = await seededContext();
-    const [advancedSite] = await db
-      .insert(diveSites)
-      .values({
-        shopId: shop.id,
-        name: "Adventure Dive Wall",
-        slug: "adventure-dive-wall",
-        minimumCertificationLevel: "advanced_open_water",
-        requiredSpecialties: ["deep"],
-      })
-      .returning();
-    if (!advancedSite) throw new Error("gated site setup failed");
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        title: "Advanced Open Water — admission test",
-        slug: "aow-admission-test",
-        agency: "padi",
-        // The card this course *requires*, one rung below the card it issues —
-        // and one rung below what its own dive site demands.
-        minimumCertificationLevel: "open_water",
-      })
-      .returning();
-    if (!course) throw new Error("course setup failed");
+    const advancedSite = await insertDiveSite(db, {
+      shopId: shop.id,
+      name: "Adventure Dive Wall",
+      slug: "adventure-dive-wall",
+      minimumCertificationLevel: "advanced_open_water",
+      requiredSpecialties: ["deep"],
+    });
+    const course = await insertCourse(db, {
+      shopId: shop.id,
+      title: "Advanced Open Water — admission test",
+      slug: "aow-admission-test",
+      agency: "padi",
+      // The card this course *requires*, one rung below the card it issues —
+      // and one rung below what its own dive site demands.
+      minimumCertificationLevel: "open_water",
+    });
     const staff = await listStaff(db, shop.id);
     const instructor = staff.find((entry) => entry.roles.includes("instructor"));
     if (!instructor) throw new Error("seeded instructor missing");

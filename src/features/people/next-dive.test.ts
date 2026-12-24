@@ -4,17 +4,11 @@ import { createCard, upsertTripRequirements } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import { readCertificationEvidence } from "@/db/certifications/certification-evidence";
 import { createPerson } from "@/db/people/people";
-import {
-  bookings,
-  cards,
-  courses,
-  peopleWithRemoved,
-  tripAssignments,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { cards, courses, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { createTripLens } from "@/features/trips/trip-lenses";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTripAssignment } from "@/test/rows";
 import { bookedDepartures, nextDiveForBooking } from "./next-dive";
 
 // Spied rather than replaced: every case below still needs the real reads, and
@@ -229,7 +223,7 @@ describe("a departure the diver already holds a seat on", () => {
     personId: string,
     status: "booked" | "cancelled" = "booked",
   ) {
-    await db.insert(bookings).values({ shopId, tripId, personId, bookedAs: "diver", status });
+    await insertBooking(db, { shopId, tripId, personId }, { status });
   }
 
   it("is never the next dive, and the next open departure is", async () => {
@@ -271,14 +265,11 @@ describe("a departure the diver already holds a seat on", () => {
   it("leaves out a held seat, which may be someone else's (dive-domain review r5-4, fix 5)", async () => {
     const { db, shop, diverId } = await boardContext();
     const guessed = await departure(db, shop.id, { title: "Guessed", startsAt: AT(24) });
-    await db.insert(bookings).values({
-      shopId: shop.id,
-      tripId: guessed.id,
-      personId: diverId,
-      bookedAs: "diver",
-      identityUnconfirmedAt: NOW,
-      identityBookedAs: "N. Q.",
-    });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: guessed.id, personId: diverId },
+      { identityUnconfirmedAt: NOW, identityBookedAs: "N. Q." },
+    );
 
     expect(await bookedDepartures(db, { shopId: shop.id, personId: diverId, now: NOW })).toEqual(
       [],
@@ -307,11 +298,10 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
     if (!instructor) throw new Error("seeded instructor missing");
 
     // An Open Water diver the shop has verified, so admission reads their card.
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ines Duarte", email: "ines.duarte@example.com" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("person insert failed");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Ines Duarte",
+      email: "ines.duarte@example.com",
+    });
     await createCard(db, {
       kind: "level",
       shopId: shop.id,
@@ -340,9 +330,11 @@ describe("nextDiveForBooking — a diver in training (issue #2058)", () => {
       isPrivate: true,
     });
     if (!session) throw new Error("session not created");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: session.id, personId: instructor.person.id });
+    await insertTripAssignment(db, {
+      shopId: shop.id,
+      tripId: session.id,
+      personId: instructor.person.id,
+    });
     const enrolled = await createBooking(db, {
       actor: "staff",
       shopId: shop.id,

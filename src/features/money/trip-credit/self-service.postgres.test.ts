@@ -6,9 +6,10 @@ import {
   revokeBookingCapabilities,
 } from "@/db/bookings/booking-capabilities";
 import { expireGroupHolds } from "@/db/bookings/bookings";
-import { bookings, tripCreditEntries, tripsWithDeleted } from "@/db/schema";
+import { bookings, tripCreditEntries } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertBooking, insertTrip } from "@/test/rows";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { redeemOwnTripCredit } from "./self-service";
 import { grantTripCredit } from "./store";
@@ -106,21 +107,18 @@ describePostgres("self-service credit under contention", () => {
     const pg = await postgresTestDb();
     const f = await tripCreditTestFixture(pg.db);
     await grantTripCredit(pg.db, f.grant);
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: f.shop.id,
-        title: "Second fare",
-        startsAt: new Date(f.trip.startsAt.getTime() + 86_400_000),
-        endsAt: new Date(f.trip.endsAt.getTime() + 86_400_000),
-        capacity: 2,
-        priceCents: 10_000,
-      })
-      .returning();
-    const [booking] = await pg.db
-      .insert(bookings)
-      .values({ shopId: f.shop.id, tripId: trip.id, personId: f.diver.id, bookedAs: "diver" })
-      .returning();
+    const trip = await insertTrip(pg.db, f.shop.id, {
+      title: "Second fare",
+      startsAt: new Date(f.trip.startsAt.getTime() + 86_400_000),
+      endsAt: new Date(f.trip.endsAt.getTime() + 86_400_000),
+      capacity: 2,
+      priceCents: 10_000,
+    });
+    const booking = await insertBooking(pg.db, {
+      shopId: f.shop.id,
+      tripId: trip.id,
+      personId: f.diver.id,
+    });
     const first = await issueBookingCapability(pg.db, {
       shopId: f.shop.id,
       bookingId: f.booking.id,

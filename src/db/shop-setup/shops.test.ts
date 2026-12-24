@@ -2,11 +2,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { courses, divePackages, shops, tripsWithDeleted } from "@/db/schema";
+import { divePackages, shops, tripsWithDeleted } from "@/db/schema";
 import { createTrip } from "@/db/trips/trips";
 import { temperatureUnitFor } from "@/lib/sites/temperature-units";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, seededShopContext, unseededTestDb } from "@/test/db";
+import { insertCourse, insertShop } from "@/test/rows";
 import {
   clearPassedReopensOn,
   dismissDemoStarts,
@@ -76,11 +77,11 @@ describe("setShopAddress", () => {
 
   it("leaves an unfilled address as all null", async () => {
     const db = ctx.db;
-    const [freshShop] = await db
-      .insert(shops)
-      .values({ name: "Plain Shop", slug: "plain-shop-address", timezone: "America/New_York" })
-      .returning();
-    if (!freshShop) throw new Error("setup shop insert failed");
+    const freshShop = await insertShop(db, {
+      name: "Plain Shop",
+      slug: "plain-shop-address",
+      timezone: "America/New_York",
+    });
     expect(freshShop.addressStreet).toBeNull();
     expect(freshShop.addressCountry).toBeNull();
   });
@@ -89,11 +90,11 @@ describe("setShopAddress", () => {
 describe("setShopTemperatureUnit", () => {
   it("defaults a brand-new shop to Celsius", async () => {
     const db = ctx.db;
-    const [freshShop] = await db
-      .insert(shops)
-      .values({ name: "Plain Shop", slug: "plain-shop-temperature", timezone: "America/New_York" })
-      .returning();
-    if (!freshShop) throw new Error("setup shop insert failed");
+    const freshShop = await insertShop(db, {
+      name: "Plain Shop",
+      slug: "plain-shop-temperature",
+      timezone: "America/New_York",
+    });
     expect(freshShop.temperatureUnit).toBe("celsius");
     expect(temperatureUnitFor(freshShop)).toBe("celsius");
   });
@@ -140,10 +141,11 @@ describe("setShopTemperatureUnit", () => {
 /** How the shop fills nitrox, which places Rent out's O2-clean warning. */
 describe("nitrox fill method default", () => {
   it("starts a brand-new shop on blending, so the warning stays on every EANx fill", async () => {
-    const [freshShop] = await ctx.db
-      .insert(shops)
-      .values({ name: "Plain Shop", slug: "plain-shop-nitrox-fill", timezone: "America/New_York" })
-      .returning();
+    const freshShop = await insertShop(ctx.db, {
+      name: "Plain Shop",
+      slug: "plain-shop-nitrox-fill",
+      timezone: "America/New_York",
+    });
     expect(freshShop?.nitroxFillMethod).toBe("blending");
   });
 
@@ -229,10 +231,11 @@ describe("recordShopRentals", () => {
 describe("setShopCrewLead", () => {
   it("starts a new shop at 30 minutes, and stores or clears the shop's choice", async () => {
     const { db, shop } = ctx;
-    const [fresh] = await db
-      .insert(shops)
-      .values({ name: "Crew Shop", slug: "crew-lead-default", timezone: "America/New_York" })
-      .returning();
+    const fresh = await insertShop(db, {
+      name: "Crew Shop",
+      slug: "crew-lead-default",
+      timezone: "America/New_York",
+    });
     expect(fresh?.crewLeadMinutes).toBe(30);
     expect((await setShopCrewLead(db, shop.id, 45))?.crewLeadMinutes).toBe(45);
     expect((await setShopCrewLead(db, shop.id, null))?.crewLeadMinutes).toBeNull();
@@ -257,11 +260,12 @@ describe("setShopCrewLead", () => {
 describe("listShopsForSitemap", () => {
   async function shopWithNoDepartures(slug: string, isDemo = false) {
     const db = ctx.db;
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: `Shop ${slug}`, slug, timezone: "America/New_York", isDemo })
-      .returning();
-    if (!shop) throw new Error("test shop insert failed");
+    const shop = await insertShop(db, {
+      name: `Shop ${slug}`,
+      slug,
+      timezone: "America/New_York",
+      isDemo,
+    });
     return { db, shop };
   }
 
@@ -383,11 +387,7 @@ describe("listShopsForDiverPicker", () => {
  */
 describe("shopHasPricedRecords", () => {
   async function bareShop(db: AppDb, slug: string) {
-    const [shop] = await db
-      .insert(shops)
-      .values({ name: "Bare Reef", slug, timezone: "America/New_York" })
-      .returning();
-    if (!shop) throw new Error("shop insert failed");
+    const shop = await insertShop(db, { name: "Bare Reef", slug, timezone: "America/New_York" });
     return shop;
   }
 
@@ -441,24 +441,20 @@ describe("shopHasPricedRecords", () => {
   it("says yes for a priced course, and for one nobody is selling right now", async () => {
     const db = await unseededTestDb();
     const shop = await bareShop(db, "bare-course");
-    const [course] = await db
-      .insert(courses)
-      .values({
-        shopId: shop.id,
-        slug: "open-water",
-        title: "Open Water",
-        priceCents: 45000,
-        isActive: false,
-      })
-      .returning();
-    if (!course) throw new Error("course insert failed");
+    await insertCourse(db, {
+      shopId: shop.id,
+      slug: "open-water",
+      title: "Open Water",
+      priceCents: 45000,
+      isActive: false,
+    });
     expect(await shopHasPricedRecords(db, shop.id)).toBe(true);
   });
 
   it("says yes for a course priced only for its e-learning half", async () => {
     const db = await unseededTestDb();
     const shop = await bareShop(db, "bare-elearning");
-    await db.insert(courses).values({
+    await insertCourse(db, {
       shopId: shop.id,
       slug: "open-water-elearning",
       title: "Open Water",
@@ -530,11 +526,12 @@ describe("clearPassedReopensOn", () => {
 
 describe("dismissDemoStarts", () => {
   async function shopWith(slug: string, isDemo: boolean) {
-    const [shop] = await ctx.db
-      .insert(shops)
-      .values({ name: `Shop ${slug}`, slug, timezone: "America/New_York", isDemo })
-      .returning();
-    if (!shop) throw new Error("test shop insert failed");
+    const shop = await insertShop(ctx.db, {
+      name: `Shop ${slug}`,
+      slug,
+      timezone: "America/New_York",
+      isDemo,
+    });
     return shop;
   }
   const stamp = async (id: string) =>

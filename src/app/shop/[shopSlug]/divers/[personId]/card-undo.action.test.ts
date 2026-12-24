@@ -4,7 +4,7 @@ import "@/test/fake-analytics";
 import { createCard, reviewCard } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import { verifiedNitroxPersonIds } from "@/db/gear/nitrox";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
@@ -12,6 +12,7 @@ import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 /** **The Undo on "Certification marked verified"** (`markCertifiedAction`, `intent=undo`). */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
 import { markCertifiedAction } from "./card-actions";
 
 const ctx = fileScopedShopContext();
@@ -36,11 +37,10 @@ async function context() {
   const { db, shop } = ctx;
   const owner = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await signInAsPerson(owner);
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: "Undo Uma", email: "uma@example.com" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shop.id, {
+    fullName: "Undo Uma",
+    email: "uma@example.com",
+  });
   return { db, shop, personId: person.id };
 }
 

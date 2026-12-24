@@ -1,18 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  boats,
-  bookings,
-  cards,
-  diveSites,
-  peopleWithRemoved,
-  tripAssignments,
-  tripDives,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { boats, type cards, tripDives, tripsWithDeleted } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import {
+  insertBooking,
+  insertCard,
+  insertDiveSite,
+  insertEach,
+  insertPerson,
+  insertTripAssignment,
+} from "@/test/rows";
 import { departuresOpenToDivers } from "./open-departures";
 
 const ctx = fileScopedShopContext();
@@ -32,11 +31,7 @@ async function departure(title: string, plannedDives = 1) {
 }
 
 async function diver(fullName: string) {
-  const [person] = await ctx.db
-    .insert(peopleWithRemoved)
-    .values({ shopId: ctx.shop.id, fullName })
-    .returning({ id: peopleWithRemoved.id });
-  if (!person) throw new Error("person insert failed");
+  const person = await insertPerson(ctx.db, ctx.shop.id, { fullName });
   return person.id;
 }
 
@@ -58,11 +53,12 @@ async function onHull(
   const staff = (await listStaff(ctx.db, ctx.shop.id)).slice(0, aboard.crew);
   expect(staff).toHaveLength(aboard.crew);
   if (aboard.crew > 0)
-    await ctx.db
-      .insert(tripAssignments)
-      .values(staff.map(({ person }) => ({ shopId: ctx.shop.id, tripId, personId: person.id })));
+    await insertEach(
+      staff.map(({ person }) => ({ shopId: ctx.shop.id, tripId, personId: person.id })),
+      (row) => insertTripAssignment(ctx.db, row),
+    );
   for (let index = 0; index < aboard.divers; index += 1)
-    await ctx.db.insert(bookings).values({
+    await insertBooking(ctx.db, {
       bookedAs: "diver",
       shopId: ctx.shop.id,
       tripId,
@@ -72,7 +68,7 @@ async function onHull(
 }
 
 const card = (personId: string, values: Partial<typeof cards.$inferInsert>) =>
-  ctx.db.insert(cards).values({
+  insertCard(ctx.db, {
     kind: "level",
     shopId: ctx.shop.id,
     personId,
@@ -107,17 +103,13 @@ describe("the batched answer to who may book which boat", () => {
   it("asks each diver for the second dive's card, and never lends one diver another's", async () => {
     const wall = await departure("Reef then wall", 2);
     const reef = await departure("Reef only", 2);
-    const [deepSite] = await ctx.db
-      .insert(diveSites)
-      .values({
-        shopId: ctx.shop.id,
-        name: "The deep wall",
-        slug: "the-deep-wall",
-        minimumCertificationLevel: "advanced_open_water",
-        requiredSpecialties: ["deep"],
-      })
-      .returning({ id: diveSites.id });
-    if (!deepSite) throw new Error("site insert failed");
+    const deepSite = await insertDiveSite(ctx.db, {
+      shopId: ctx.shop.id,
+      name: "The deep wall",
+      slug: "the-deep-wall",
+      minimumCertificationLevel: "advanced_open_water",
+      requiredSpecialties: ["deep"],
+    });
     await ctx.db.delete(tripDives).where(eq(tripDives.tripId, wall));
     await ctx.db.insert(tripDives).values([
       { tripId: wall, diveNumber: 1 },

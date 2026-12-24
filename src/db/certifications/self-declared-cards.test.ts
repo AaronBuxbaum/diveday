@@ -9,6 +9,7 @@ import { nowDate } from "@/lib/time/clock";
 import { chosenLevel, levelShort } from "@/test/admission-refusals";
 import { cardReviewerId } from "@/test/card-reviewer";
 import { fileScopedShopContext } from "@/test/db";
+import { insertCard } from "@/test/rows";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { recordSelfDeclaredCards } from "./self-declared-cards";
 import { bornAtCounter, liveCards } from "./self-declared-cards.test-support";
@@ -337,16 +338,18 @@ describe("self-declared cards and the booking gate", () => {
     });
     // Forced past the anti-displacement rule, because the gate has to hold even
     // if a row like this reaches it some other way.
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: person.id,
-      agency: "other",
-      level: "instructor",
-      identifier: null,
-      status: "pending",
-      selfDeclaredAt: new Date("2026-08-14T00:00:00Z"),
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: person.id },
+      {
+        kind: "level",
+        agency: "other",
+        level: "instructor",
+        identifier: null,
+        status: "pending",
+        selfDeclaredAt: new Date("2026-08-14T00:00:00Z"),
+      },
+    );
 
     const evidence = {
       certifications: (await liveCards(db, shop.id)).filter((row) => row.personId === person.id),

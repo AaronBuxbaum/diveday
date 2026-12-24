@@ -3,11 +3,10 @@ import { getDb } from "@/db/client";
 import "@/test/harness";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DiveDaySession } from "@/db/accounts/auth";
-import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { personRoles } from "@/db/schema";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { Role } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { insertStaff } from "@/test/rows";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 // One seeded database for the file and a rolled-back transaction per test
@@ -20,6 +19,7 @@ const ctx = fileScopedShopContext();
 const { auth } = await import("@/db/accounts/auth");
 
 import { record } from "@/test/narrow";
+import { insertRoles, insertShop } from "@/test/rows";
 import { GET } from "./route";
 
 const sessionFor = (
@@ -45,42 +45,6 @@ async function staffContext() {
   const { db, shop } = ctx;
   const personId = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   return { db, shop, personId };
-}
-
-let seq = 0;
-
-/**
- * A staff member built to order, so a test can say "their account is disabled"
- * or "they have no roles left" as a fact in the database rather than a claim on
- * a token. Same shape as `src/db/accounts/authz.test.ts`'s helper, which is the one
- * `loadActiveStaffRoles` is specified against.
- */
-async function makeStaff(
-  db: AppDb,
-  shopId: string,
-  roles: Role[],
-  opts: { status?: "active" | "disabled"; deleted?: boolean } = {},
-): Promise<string> {
-  seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId,
-      fullName: `Identity Staff ${seq}`,
-      deletedAt: opts.deleted ? new Date("2026-06-01T00:00:00Z") : null,
-    })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  await db.insert(userAccounts).values({
-    personId: person.id,
-    email: `identity.staff.${seq}@example.com`,
-    hashedPassword: "x",
-    status: opts.status ?? "active",
-  });
-  return person.id;
 }
 
 const whoami = () => new Request("http://localhost/api/offline-manifests/identity");
@@ -188,12 +152,12 @@ describe("GET /api/offline-manifests/identity", () => {
     // stale `shopSlug` claim on the session must not reach the response — the
     // slug is read from the row `shopId` points at.
     const { db, shop } = ctx;
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-      .returning();
-    if (!otherShop) throw new Error("insert failed");
-    const otherStaff = await makeStaff(db, otherShop.id, ["captain"]);
+    const otherShop = await insertShop(db, {
+      name: "Reef Runners",
+      slug: "reef-runners",
+      timezone: "America/New_York",
+    });
+    const otherStaff = (await insertStaff(db, otherShop.id, ["captain"])).id;
 
     vi.mocked(auth).mockResolvedValue(
       sessionFor(otherShop.id, otherStaff, ["captain"], "blue-mantis"),
@@ -244,7 +208,7 @@ describe("GET /api/offline-manifests/identity", () => {
     // the header just as much: it is still an authenticated, per-session answer,
     // and a proxy that held it would hand the next caller on the tablet a
     // refusal they did not earn.
-    const stripped = await makeStaff(db, shop.id, []);
+    const stripped = (await insertStaff(db, shop.id, [])).id;
     vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, stripped, ["captain"]));
     const refusal = await GET(whoami());
     expect(refusal.status).toBe(401);
@@ -269,7 +233,7 @@ describe("GET /api/offline-manifests/identity", () => {
   describe("live roles, not the ones the token was stamped with", () => {
     it("refuses a caller whose person_roles rows are gone, token still saying captain", async () => {
       const { db, shop } = await staffContext();
-      const stripped = await makeStaff(db, shop.id, []);
+      const stripped = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, stripped, ["captain"]));
 
       const response = await GET(whoami());
@@ -279,7 +243,7 @@ describe("GET /api/offline-manifests/identity", () => {
 
     it("refuses a caller demoted to diver, token still saying owner", async () => {
       const { db, shop } = await staffContext();
-      const demoted = await makeStaff(db, shop.id, ["diver"]);
+      const demoted = (await insertStaff(db, shop.id, ["diver"])).id;
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, demoted, ["owner"]));
 
       const response = await GET(whoami());
@@ -288,8 +252,12 @@ describe("GET /api/offline-manifests/identity", () => {
 
     it("refuses a disabled account and a deleted person, both still holding a staff token", async () => {
       const { db, shop } = await staffContext();
-      const disabled = await makeStaff(db, shop.id, ["captain"], { status: "disabled" });
-      const deleted = await makeStaff(db, shop.id, ["captain"], { deleted: true });
+      const disabled = (
+        await insertStaff(db, shop.id, ["captain"], { account: { status: "disabled" } })
+      ).id;
+      const deleted = (
+        await insertStaff(db, shop.id, ["captain"], { deletedAt: new Date("2026-06-01T00:00:00Z") })
+      ).id;
 
       for (const person of [disabled, deleted]) {
         vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, person, ["captain"]));
@@ -302,12 +270,12 @@ describe("GET /api/offline-manifests/identity", () => {
       // same tenant boundary `shopId` already draws: a forged pairing of this
       // shop's id with a person who is not theirs finds nothing.
       const { db, shop } = await staffContext();
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Reef Runners", slug: "reef-runners", timezone: "America/New_York" })
-        .returning();
-      if (!otherShop) throw new Error("insert failed");
-      const foreign = await makeStaff(db, otherShop.id, ["owner"]);
+      const otherShop = await insertShop(db, {
+        name: "Reef Runners",
+        slug: "reef-runners",
+        timezone: "America/New_York",
+      });
+      const foreign = (await insertStaff(db, otherShop.id, ["owner"])).id;
 
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, foreign, ["owner"]));
 
@@ -320,11 +288,11 @@ describe("GET /api/offline-manifests/identity", () => {
       // The other direction, so the refusals above are not just "this helper
       // always says no". Re-granting the role is enough — no new sign-in.
       const { db, shop } = await staffContext();
-      const person = await makeStaff(db, shop.id, []);
+      const person = (await insertStaff(db, shop.id, [])).id;
       vi.mocked(auth).mockResolvedValue(sessionFor(shop.id, person, ["captain"]));
       expect((await GET(whoami())).status).toBe(401);
 
-      await db.insert(personRoles).values({ personId: person, role: "captain" });
+      await insertRoles(db, person, "captain");
       const response = await GET(whoami());
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ shop: { slug: "blue-mantis" } });
@@ -334,7 +302,7 @@ describe("GET /api/offline-manifests/identity", () => {
       // The revocation window itself, measured: same session object either side
       // of the delete, and the only thing that changed is a row.
       const { db, shop } = await staffContext();
-      const person = await makeStaff(db, shop.id, ["captain"]);
+      const person = (await insertStaff(db, shop.id, ["captain"])).id;
       const session = sessionFor(shop.id, person, ["captain"]);
       vi.mocked(auth).mockResolvedValue(session);
       expect((await GET(whoami())).status).toBe(200);

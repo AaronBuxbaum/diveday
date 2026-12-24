@@ -13,6 +13,7 @@ import { serializeManifests } from "@/lib/boarding/offline-manifests";
 import { withholdHeldSeatParticulars } from "@/lib/bookings/held-seat";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
@@ -39,17 +40,12 @@ async function heldSeat(options: { recordContact?: boolean } = {}) {
   const recordContact = options.recordContact ?? true;
   seq += 1;
   const email = `marisol-${seq}@example.com`;
-  const [marisol] = await db
-    .insert(peopleWithRemoved)
-    .values({
-      shopId: shop.id,
-      fullName: "Marisol Vega",
-      email,
-      emergencyContactName: recordContact ? "Pilar Vega" : null,
-      emergencyContactPhone: recordContact ? "+34 600 111 222" : null,
-    })
-    .returning({ id: peopleWithRemoved.id });
-  if (!marisol) throw new Error("person insert failed");
+  const marisol = await insertPerson(db, shop.id, {
+    fullName: "Marisol Vega",
+    email,
+    emergencyContactName: recordContact ? "Pilar Vega" : null,
+    emergencyContactPhone: recordContact ? "+34 600 111 222" : null,
+  });
   const trips = await upcomingTripsWithCounts(db, shop.id);
   const trip = trips.find((row) => !row.courseId && row.booked < row.capacity);
   if (!trip) throw new Error("no open charter");

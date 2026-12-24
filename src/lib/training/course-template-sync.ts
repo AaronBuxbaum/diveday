@@ -4,7 +4,7 @@ import {
   type CertificationLevel,
 } from "@/lib/certifications/certification-levels";
 import { sameTemplateValue } from "@/lib/sites/template-value-comparison";
-import type { CourseContent } from "./courses";
+import { type CourseContent, courseFaq, courseScheduleDay } from "./courses";
 
 /**
  * Fields that a published course template owns. Media, prices, visibility, and
@@ -47,34 +47,32 @@ const COURSE_TEMPLATE_SHOP_EDITABLE_FIELDS = [
 
 export type CourseTemplateField = (typeof COURSE_TEMPLATE_SYNC_FIELDS)[number];
 
-/** The JSON-safe baseline stored when a course starts following a template. */
-export type CourseTemplateSnapshot = {
-  title: string;
-  agency: string;
-  description: string;
-  minimumCertificationLevel: CertificationLevel | null;
-  /** The rung the course leaves its students on, or null (`courses.certifies_level`). */
-  certifiesLevel: CertificationLevel | null;
-  minimumAge: number | null;
-  isIntroCourse: boolean;
-  summary: string | null;
-  overview: string | null;
-  durationText: string | null;
-  groupSizeText: string | null;
-  prerequisiteNote: string | null;
-  includes: string[];
-  excludes: string[];
-  scheduleDays: CourseContent["scheduleDays"];
-  faqs: CourseContent["faqs"];
-  /**
-   * The titles of the agency forms this template version named (ADR
-   * 20261008-course-forms). Not a synced field — a form is the shop's own
-   * once set up — but the baseline a sync reads to tell a form new in this
-   * version from one the shop already had the chance to keep. Absent on a
-   * course read back from its row.
-   */
-  standardForms?: string[];
-};
+const certificationLevelSchema = z.enum(CERTIFICATION_LEVELS).nullable();
+
+/**
+ * The JSON-safe baseline stored when a course starts following a template. `standardForms` names the
+ * forms this version had (ADR 20261008-course-forms), so a sync can tell a new one; absent off a row.
+ */
+export const courseTemplateSnapshotShape = z.strictObject({
+  title: z.string(),
+  agency: z.string(),
+  description: z.string(),
+  minimumCertificationLevel: certificationLevelSchema,
+  certifiesLevel: certificationLevelSchema,
+  minimumAge: z.number().nullable(),
+  isIntroCourse: z.boolean(),
+  summary: z.string().nullable(),
+  overview: z.string().nullable(),
+  durationText: z.string().nullable(),
+  groupSizeText: z.string().nullable(),
+  prerequisiteNote: z.string().nullable(),
+  includes: z.array(z.string()),
+  excludes: z.array(z.string()),
+  scheduleDays: z.array(courseScheduleDay),
+  faqs: z.array(courseFaq),
+  standardForms: z.array(z.string()).optional(),
+});
+export type CourseTemplateSnapshot = z.infer<typeof courseTemplateSnapshotShape>;
 
 /** Structural shape accepted from the code-owned template module. */
 export type CourseTemplateSource = {
@@ -100,36 +98,6 @@ export type CourseTemplateDiff = {
 };
 
 export type CourseTemplateUpdateMode = "preserve-shop-edits" | "replace-template-copy";
-
-const certificationLevelSchema = z.enum(CERTIFICATION_LEVELS).nullable();
-
-const scheduleDaySchema = z.object({
-  title: z.string(),
-  startTime: z.string().optional(),
-  endTime: z.string().optional(),
-  timeNote: z.string().optional(),
-  items: z.array(z.string()),
-});
-
-const courseTemplateSnapshotSchema = z.object({
-  title: z.string(),
-  agency: z.string(),
-  description: z.string(),
-  minimumCertificationLevel: certificationLevelSchema,
-  certifiesLevel: certificationLevelSchema,
-  minimumAge: z.number().int().nullable(),
-  isIntroCourse: z.boolean(),
-  summary: z.string().nullable(),
-  overview: z.string().nullable(),
-  durationText: z.string().nullable(),
-  groupSizeText: z.string().nullable(),
-  prerequisiteNote: z.string().nullable(),
-  includes: z.array(z.string()),
-  excludes: z.array(z.string()),
-  scheduleDays: z.array(scheduleDaySchema),
-  faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
-  standardForms: z.array(z.string()).optional(),
-});
 
 /** Convert the code-owned template into the baseline comparable to a course row. */
 export function courseTemplateSnapshot(template: CourseTemplateSource): CourseTemplateSnapshot {
@@ -182,7 +150,7 @@ export function courseTemplateSnapshotFromCourse(
 
 /** Parse stored JSON defensively; a malformed baseline disables syncing rather than guessing. */
 export function parseCourseTemplateSnapshot(value: unknown): CourseTemplateSnapshot | null {
-  const parsed = courseTemplateSnapshotSchema.safeParse(value);
+  const parsed = courseTemplateSnapshotShape.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
 

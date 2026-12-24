@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { inboundMessages, peopleWithRemoved, personRoles, staffReplies } from "@/db/schema";
 import { anonymizeDiver } from "@/features/records/anonymize";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { recordInboundMessage, recordStaffReply } from "./inbound-messages";
 
 const ctx = fileScopedShopContext();
@@ -26,17 +27,11 @@ describe("anonymizeDiver — the inbox", () => {
       .limit(1);
     if (!owner) throw new Error("expected the seeded owner");
 
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({
-        shopId: shop.id,
-        fullName: "Erased Diver",
-        email: "erased.diver@example.org",
-        phone: "+1 (305) 555-0177",
-      })
-      .returning({ id: peopleWithRemoved.id });
-    if (!diver) throw new Error("fixture insert failed");
-    await db.insert(personRoles).values({ personId: diver.id, role: "diver" });
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Erased Diver",
+      email: "erased.diver@example.org",
+      phone: "+1 (305) 555-0177",
+    });
 
     const matched = await recordInboundMessage(db, {
       senderAuthenticated: true,

@@ -8,8 +8,6 @@ import type { AppDb } from "@/db/client";
 import {
   activityEvents,
   diveNotMadeEvents,
-  peopleWithRemoved,
-  shops,
   tripAssignments,
   tripScheduleDays,
   tripsWithDeleted,
@@ -19,6 +17,7 @@ import { nowMs } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertTripAssignment } from "@/test/rows";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -42,9 +41,7 @@ async function departure() {
   const [crew, other] = await listStaff(db, shop.id);
   if (!crew || !other) throw new Error("seeded staff missing");
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: crew.person.id });
+  await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: crew.person.id });
   const seat = await createBooking(db, {
     actor: "staff",
     shopId: shop.id,
@@ -106,12 +103,8 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
     const { db, shopId, tripId } = await departure();
     await sail(db, tripId);
     // A diver on the crew list is not staff at this shop.
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: "Not Staff" })
-      .returning();
-    if (!diver) throw new Error("test person insert failed");
-    await db.insert(tripAssignments).values({ shopId: shopId, tripId, personId: diver.id });
+    const diver = await insertPerson(db, shopId, { fullName: "Not Staff" });
+    await insertTripAssignment(db, { shopId: shopId, tripId, personId: diver.id });
     expect(
       await recordDiveNotMade(db, { shopId, tripId, diveNumber: 2, personId: diver.id }),
     ).toEqual({ ok: false, reason: "not_crew" });
@@ -189,11 +182,11 @@ describe("recordDiveNotMade refuses, and writes nothing", () => {
   it("refuses a cancelled departure and another shop's", async () => {
     const { db, shopId, tripId, crewId } = await departure();
     await sail(db, tripId);
-    const [elsewhere] = await db
-      .insert(shops)
-      .values({ name: "Elsewhere", slug: "elsewhere-not-made", timezone: "UTC" })
-      .returning();
-    if (!elsewhere) throw new Error("test shop insert failed");
+    const elsewhere = await insertShop(db, {
+      name: "Elsewhere",
+      slug: "elsewhere-not-made",
+      timezone: "UTC",
+    });
     expect(
       await recordDiveNotMade(db, {
         shopId: elsewhere.id,

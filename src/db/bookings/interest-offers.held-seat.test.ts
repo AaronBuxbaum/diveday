@@ -4,6 +4,7 @@ import type { Notification } from "@/lib/messages/notifications/kinds";
 import { HOUR_MS, nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertInterest } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -20,7 +21,7 @@ vi.mock("@/lib/messages/notifications", async (importOriginal) => {
 const { sendNotification } = await import("@/db/messages/notifications");
 const { offerSeats } = await import("./interest-offers");
 const { askAnytime } = await import("./interests");
-const { bookings, interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
+const { interests, peopleWithRemoved, tripsWithDeleted } = await import("@/db/schema");
 const { setShopStripeAccountStatus, upsertShopStripeAccount } = await import(
   "@/db/money/stripe-accounts"
 );
@@ -68,18 +69,14 @@ describe("a held offer rechecks its departure when it fires", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
-    const [own] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: person.id,
-        partySize: 1,
-      })
-      .returning();
-    if (!own) throw new Error("setup: wait-list row missing");
+    const own = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      personId: person.id,
+      partySize: 1,
+    });
     await db.update(tripsWithDeleted).set(change).where(eq(tripsWithDeleted.id, trip.id));
 
     const outcome = await offerSeats(db, {
@@ -108,18 +105,14 @@ describe("a seat released as the boat loads", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
-    const [own] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: person.id,
-        partySize: 1,
-      })
-      .returning();
-    if (!own) throw new Error("setup: wait-list row missing");
+    const own = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
+      tripId: trip.id,
+      personId: person.id,
+      partySize: 1,
+    });
     const startsAt = new Date(nowDate().getTime() - 10 * 60_000);
     await db
       .update(tripsWithDeleted)
@@ -149,24 +142,15 @@ describe("an offer to someone already aboard", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
-    const [own] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: person.id,
-        partySize: 1,
-      })
-      .returning();
-    if (!own) throw new Error("setup: wait-list row missing");
-    await db.insert(bookings).values({
-      bookedAs: "diver",
+    const own = await insertInterest(db, {
       shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
       tripId: trip.id,
       personId: person.id,
+      partySize: 1,
     });
+    await insertBooking(db, { shopId: shop.id, tripId: trip.id, personId: person.id });
 
     const outcome = await offerSeats(db, {
       shopId: shop.id,
@@ -192,25 +176,19 @@ describe("an offer to someone already aboard", () => {
       .from(peopleWithRemoved)
       .where(eq(peopleWithRemoved.email, ana.email));
     if (!person) throw new Error("setup: person missing");
-    const [own] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        scope: "departure",
-        askedBy: "diver",
-        tripId: trip.id,
-        personId: person.id,
-        partySize: 1,
-      })
-      .returning();
-    if (!own) throw new Error("setup: wait-list row missing");
-    await db.insert(bookings).values({
-      bookedAs: "diver",
+    const own = await insertInterest(db, {
       shopId: shop.id,
+      scope: "departure",
+      askedBy: "diver",
       tripId: trip.id,
       personId: person.id,
-      status: "cancelled",
+      partySize: 1,
     });
+    await insertBooking(
+      db,
+      { shopId: shop.id, tripId: trip.id, personId: person.id },
+      { status: "cancelled" },
+    );
 
     const outcome = await offerSeats(db, {
       shopId: shop.id,

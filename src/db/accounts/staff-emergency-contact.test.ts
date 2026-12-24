@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { listShopStaff, setStaffEmergencyContact } from "@/features/accounts/staff-accounts";
 import type { Role } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -19,24 +20,15 @@ async function makeStaff(
   opts: { status?: "invited" | "active" | "disabled" } = {},
 ): Promise<{ personId: string; userAccountId: string }> {
   seq += 1;
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: `Staff ${seq}`, email: `staff.${seq}@example.com` })
-    .returning();
-  if (!person) throw new Error("failed to insert staff");
-  if (roles.length > 0) {
-    await db.insert(personRoles).values(roles.map((role) => ({ personId: person.id, role })));
-  }
-  const [account] = await db
-    .insert(userAccounts)
-    .values({
-      personId: person.id,
-      email: `staff.${seq}@example.com`,
-      hashedPassword: "x",
-      status: opts.status ?? "active",
-    })
-    .returning();
-  if (!account) throw new Error("failed to insert account");
+  const person = await insertPerson(db, shopId, {
+    fullName: `Staff ${seq}`,
+    email: `staff.${seq}@example.com`,
+    roles,
+  });
+  const account = await insertUserAccount(db, person.id, {
+    email: `staff.${seq}@example.com`,
+    status: opts.status ?? "active",
+  });
   return { personId: person.id, userAccountId: account.id };
 }
 
@@ -117,11 +109,11 @@ describe("setStaffEmergencyContact", () => {
     // boundary for the write.
     const { db, shop } = ctx;
     seq += 1;
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop", slug: `other-shop-${seq}`, timezone: "UTC" })
-      .returning();
-    if (!other) throw new Error("failed to insert shop");
+    const other = await insertShop(db, {
+      name: "Other Shop",
+      slug: `other-shop-${seq}`,
+      timezone: "UTC",
+    });
     const { personId } = await makeStaff(db, other.id, ["captain"]);
 
     const result = await setStaffEmergencyContact(db, {
@@ -141,11 +133,10 @@ describe("setStaffEmergencyContact", () => {
     // general-purpose writer for any `people` row in the shop — every diver
     // record included — reachable by editing one hidden field.
     const { db, shop } = ctx;
-    const [diver] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Ana Diaz", email: "ana.diaz@example.com" })
-      .returning();
-    if (!diver) throw new Error("failed to insert diver");
+    const diver = await insertPerson(db, shop.id, {
+      fullName: "Ana Diaz",
+      email: "ana.diaz@example.com",
+    });
 
     const result = await setStaffEmergencyContact(db, {
       shopId: shop.id,

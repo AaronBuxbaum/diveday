@@ -19,6 +19,7 @@ import {
   PENDING_SIGN_IN_TTL_SECONDS,
 } from "@/lib/accounts/pending-sign-in";
 import { demoBypassAccepted } from "@/lib/demo/demo-bypass";
+import { toEmail } from "@/lib/people/email";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { verifyAccountSecondFactor } from "./account-security";
 
@@ -95,7 +96,7 @@ export async function startCredentialSignIn<T>(
     const locked = await lockAccount(tx, checked.id);
     if (
       locked?.account.status !== "active" ||
-      locked.account.email !== input.email.toLowerCase() ||
+      locked.account.email !== toEmail(input.email) ||
       locked.account.hashedPassword !== observed.hashedPassword ||
       !locked.person ||
       locked.person.id !== checked.personId ||

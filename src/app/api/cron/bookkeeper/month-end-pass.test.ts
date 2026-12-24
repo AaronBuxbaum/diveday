@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { capabilities, peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema";
+import { capabilities, personRoles, shops } from "@/db/schema";
 import {
   consumeBookkeeperConfirmation,
   issueBookkeeperConfirmation,
@@ -13,6 +13,7 @@ import type { Notification, NotificationProvider } from "@/lib/messages/notifica
 import { messageFor } from "@/lib/messages/notifications/render";
 import { mustExist } from "@/lib/platform/must-exist";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { sendDueMonthEndEmails } from "./month-end-pass";
 
@@ -441,27 +442,17 @@ describe("a month-end send that bounced (issue #2798)", () => {
 
   it("leaves another real shop naming the same address untouched, and both keep sending", async () => {
     const { db, shopId } = await sentOnce();
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Coral Ledge Divers",
-        slug: "coral-ledge-bounce",
-        timezone: "America/New_York",
-        isDemo: false,
-      })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("no second shop");
-    const [otherOwner] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: other.id, fullName: "Coral Owner" })
-      .returning({ id: peopleWithRemoved.id });
-    if (!otherOwner) throw new Error("no second owner");
-    await db.insert(personRoles).values({ personId: otherOwner.id, role: "owner" });
-    await db.insert(userAccounts).values({
-      personId: otherOwner.id,
-      email: "owner@coral-ledge.example",
-      hashedPassword: "x",
+    const other = await insertShop(db, {
+      name: "Coral Ledge Divers",
+      slug: "coral-ledge-bounce",
+      timezone: "America/New_York",
+      isDemo: false,
     });
+    const otherOwner = await insertPerson(db, other.id, {
+      fullName: "Coral Owner",
+      roles: ["owner"],
+    });
+    await insertUserAccount(db, otherOwner.id, { email: "owner@coral-ledge.example" });
     const setAt = new Date("2026-10-20T15:00:00Z");
     await setBookkeeper(db, {
       shopId: other.id,

@@ -9,7 +9,7 @@ import {
   recordFlySafeTold,
   sendFlySafeCorrections,
 } from "@/db/safety/fly-safe-correction";
-import { bookings, cards, diveSites, executedDives, shops, tripDives } from "@/db/schema";
+import { bookings, diveSites, executedDives, shops, tripDives } from "@/db/schema";
 import { LISTED_SHOP_SLUGS } from "@/db/seed/listed-shops";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
@@ -26,6 +26,7 @@ import { getDiveSitePage } from "@/features/sites/dive-site-page";
 import { DAY_MS, HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fakeEmail } from "@/test/fakes";
 import { countingShopContext, expectQueryCountInvariant } from "@/test/query-count";
+import { insertCard, insertShop } from "@/test/rows";
 
 const SIZES = [1, 2, 4];
 
@@ -127,17 +128,19 @@ describe("callers whose reads once hid a query per row", () => {
     const { uncounted: db, shop } = ctx;
     const off = await departure(db, shop.id, "Called off", inDays(2));
     const { bookingId, personId } = await seat(db, shop.id, off.id, "Nora Quinn");
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId,
-      agency: "padi",
-      level: "open_water",
-      identifier: "OW-NORA",
-      status: "verified",
-      reviewedAt: nowDate(),
-      reviewedByPersonId: personId,
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId },
+      {
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "OW-NORA",
+        status: "verified",
+        reviewedAt: nowDate(),
+        reviewedByPersonId: personId,
+      },
+    );
     await setTripStatus(db, { shopId: shop.id, tripId: off.id, status: "cancelled" });
     const open = await departure(db, shop.id, "Open", inDays(20));
     let deep = 0;
@@ -272,18 +275,14 @@ describe("callers whose reads once hid a query per row", () => {
     let open = 0;
     await expectQueryCountInvariant(ctx, SIZES, async (size) => {
       for (; open < size; open += 1) {
-        const [shop] = await db
-          .insert(shops)
-          .values({
-            name: `Reef ${open}`,
-            slug: `reef-${open}`,
-            timezone: listed.timezone,
-            latitude: listed.latitude,
-            longitude: listed.longitude,
-            morningReportEnabled: true,
-          })
-          .returning({ id: shops.id });
-        if (!shop) throw new Error("shop insert failed");
+        const shop = await insertShop(db, {
+          name: `Reef ${open}`,
+          slug: `reef-${open}`,
+          timezone: listed.timezone,
+          latitude: listed.latitude,
+          longitude: listed.longitude,
+          morningReportEnabled: true,
+        });
         await departure(db, shop.id, `Later ${open}`, new Date(now.getTime() + HOUR_MS));
         const past = await departure(db, shop.id, `Earlier ${open}`, inDays(-1));
         await db.insert(executedDives).values({

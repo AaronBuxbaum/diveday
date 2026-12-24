@@ -36,10 +36,8 @@ import {
   recapPhotos,
   rentalFitProfiles,
   rollCallEventsBothSubjects,
-  shops,
   tripReviews,
   tripsWithDeleted,
-  userAccounts,
   waiverRecords,
 } from "@/db/schema/index";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
@@ -60,6 +58,14 @@ import { computeWaiverIntegrityHash, verifyWaiverIntegrity } from "@/lib/waivers
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { departureInterest } from "@/test/interests";
+import {
+  insertCard,
+  insertInterest,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertUserAccount,
+} from "@/test/rows";
 import { getDiverProfile } from "./diver-profile";
 import { listDiverSummaries } from "./roster";
 import {
@@ -116,11 +122,11 @@ describe("person-first diver records", () => {
     expect(await findLiveDiverIdByEmail(db, shop.id, "nobody-2234@example.com")).toBeNull();
     expect(await findLiveDiverIdByEmail(db, shop.id, "   ")).toBeNull();
 
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Shop 2234", slug: "other-shop-2234", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Shop 2234",
+      slug: "other-shop-2234",
+      timezone: "UTC",
+    });
     expect(await findLiveDiverIdByEmail(db, other.id, "owner-2234@example.com")).toBeNull();
 
     expect(await deleteDiver(db, shop.id, owner?.id ?? "")).toBe(true);
@@ -165,11 +171,11 @@ describe("person-first diver records", () => {
 
     // A shop with no address on file has no calling code to read a bare
     // number against, and DiveDay will not guess one.
-    const [countryless] = await db
-      .insert(shops)
-      .values({ name: "No Address Divers", slug: "no-address-divers", timezone: "UTC" })
-      .returning({ id: shops.id });
-    if (!countryless) throw new Error("shop insert failed");
+    const countryless = await insertShop(db, {
+      name: "No Address Divers",
+      slug: "no-address-divers",
+      timezone: "UTC",
+    });
     const bare = await createDiver(db, {
       shopId: countryless.id,
       fullName: "Bare Bea",
@@ -468,11 +474,11 @@ describe("person-first diver records", () => {
 
     it("never writes an emergency contact onto another shop's diver", async () => {
       const { db, shop } = ctx;
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Other Shop", slug: "other-shop-divers-contact-test", timezone: "UTC" })
-        .returning();
-      if (!otherShop) throw new Error("second shop insert failed");
+      const otherShop = await insertShop(db, {
+        name: "Other Shop",
+        slug: "other-shop-divers-contact-test",
+        timezone: "UTC",
+      });
       const diver = await createDiver(db, { shopId: shop.id, fullName: "Cross Shop Devon" });
       if (!diver) throw new Error("diver insert failed");
 
@@ -625,11 +631,11 @@ describe("person-first diver records", () => {
 
     it("does not open another shop's removed diver", async () => {
       const { db, shop } = ctx;
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Other Shop", slug: "other-shop-removed-diver-test", timezone: "UTC" })
-        .returning();
-      if (!otherShop) throw new Error("second shop insert failed");
+      const otherShop = await insertShop(db, {
+        name: "Other Shop",
+        slug: "other-shop-removed-diver-test",
+        timezone: "UTC",
+      });
       const diver = await removedDiver(db, shop.id);
       // A copied URL is the whole attack here: the record is reachable now, so
       // the tenant clause is what keeps it reachable only from its own shop.
@@ -648,11 +654,11 @@ describe("person-first diver records", () => {
      */
     it("does not open another shop's live diver", async () => {
       const { db, shop } = ctx;
-      const [otherShop] = await db
-        .insert(shops)
-        .values({ name: "Other Shop", slug: "other-shop-live-diver-test", timezone: "UTC" })
-        .returning();
-      if (!otherShop) throw new Error("second shop insert failed");
+      const otherShop = await insertShop(db, {
+        name: "Other Shop",
+        slug: "other-shop-live-diver-test",
+        timezone: "UTC",
+      });
       const summaries = (await listDiverSummaries(db, shop.id, { limit: 1000 })).divers;
       const priya = summaries.find((row) => row.fullName === "Priya Sharma");
       if (!priya) throw new Error("seed is missing Priya Sharma");
@@ -857,17 +863,12 @@ describe("roster search and pagination", () => {
     // A departure at midday in the shop's own timezone, so the assertion is
     // about the shop's calendar day rather than the server's.
     const now = new Date("2026-08-03T16:00:00Z");
-    const [trip] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Diving-today probe",
-        startsAt: new Date("2026-08-03T14:00:00Z"),
-        endsAt: new Date("2026-08-03T18:00:00Z"),
-        capacity: 6,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
+    const trip = await insertTrip(db, shop.id, {
+      title: "Diving-today probe",
+      startsAt: new Date("2026-08-03T14:00:00Z"),
+      endsAt: new Date("2026-08-03T18:00:00Z"),
+      capacity: 6,
+    });
 
     const before = await listDiverSummaries(db, shop.id, {
       filter: "diving_today",
@@ -1197,42 +1198,48 @@ describe("diver erasure", () => {
       .set({ integrityHash: computeWaiverIntegrityHash(beforeSeal), integrityVersion: 1 })
       .where(eq(waiverRecords.id, issued.recordId));
 
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: diver.id,
-      kind: "level",
-      shopId: shop.id,
-      personId: diver.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "PADI-ELENA-1",
-      reviewNote: "Checked against Elena's PADI portal record",
-      importedFromLabel: "Old Shop CRM",
-      status: "verified",
-    });
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: diver.id,
-      kind: "specialty",
-      shopId: shop.id,
-      personId: diver.id,
-      agency: "padi",
-      specialty: "deep",
-      identifier: "PADI-ELENA-1",
-      reviewNote: "Elena shared her digital certification record",
-      status: "verified",
-    });
-    await db.insert(cards).values({
-      reviewedAt: nowDate(),
-      reviewedByPersonId: diver.id,
-      kind: "nitrox",
-      shopId: shop.id,
-      personId: diver.id,
-      agency: "padi",
-      identifier: "PADI-ELENA-N1",
-      reviewNote: "Elena's nitrox ticket sighted",
-      status: "verified",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: diver.id,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "PADI-ELENA-1",
+        reviewNote: "Checked against Elena's PADI portal record",
+        importedFromLabel: "Old Shop CRM",
+        status: "verified",
+      },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: diver.id,
+        kind: "specialty",
+        agency: "padi",
+        specialty: "deep",
+        identifier: "PADI-ELENA-1",
+        reviewNote: "Elena shared her digital certification record",
+        status: "verified",
+      },
+    );
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: diver.id },
+      {
+        reviewedAt: nowDate(),
+        reviewedByPersonId: diver.id,
+        kind: "nitrox",
+        agency: "padi",
+        identifier: "PADI-ELENA-N1",
+        reviewNote: "Elena's nitrox ticket sighted",
+        status: "verified",
+      },
+    );
 
     await recordRentalFit(db, {
       shopId: shop.id,
@@ -1325,7 +1332,6 @@ describe("diver erasure", () => {
       personId: diver.id,
       rating: 5,
       comment: "Elena here — Sal was wonderful, ask for him by name!",
-      isPublished: true,
       publishedAt: erasureNow,
     });
     // The connected account the orders below were created on. A real order can
@@ -1453,14 +1459,16 @@ describe("diver erasure", () => {
       keyVersion: 1,
       expiresAt: new Date(erasureNow.getTime() + 86_400_000),
     });
-    await db
-      .insert(interests)
-      .values(departureInterest({ shopId: shop.id, tripId: trip.id, personId: diver.id }));
-    const [listInterest] = await db
-      .insert(interests)
-      .values({ shopId: shop.id, scope: "anytime", askedBy: "diver", personId: diver.id })
-      .returning();
-    if (!listInterest) throw new Error("last-minute list insert failed");
+    await insertInterest(
+      db,
+      departureInterest({ shopId: shop.id, tripId: trip.id, personId: diver.id }),
+    );
+    const listInterest = await insertInterest(db, {
+      shopId: shop.id,
+      scope: "anytime",
+      askedBy: "diver",
+      personId: diver.id,
+    });
     // The deal went out on her departure row, copied from her last-minute interest.
     await db
       .update(interests)
@@ -1483,25 +1491,21 @@ describe("diver erasure", () => {
     // Held by id, not by any of its own text: the sweep blanks every free-text
     // column on this row, so after erasure there is nothing left on it to
     // recognise it by.
-    const [elenaInquiry] = await db
-      .insert(interests)
-      .values({
-        shopId: shop.id,
-        ...DATE_INTEREST,
-        courseId: course.id,
-        name: "Erasure Elena",
-        email: "ELENA@example.com",
-        // Spelt the way a diver types it into the public composer, which is
-        // *not* the E.164 now on her record. The erasure sweeps
-        // compare digits for exactly this reason; a string comparison would
-        // leave this interest standing and read green.
-        phone: "+1 305 555 0142",
-        experienceLevel: "certified",
-        timing: "any weekend in September",
-        message: "Elena here — is the advanced course running?",
-      })
-      .returning({ id: interests.id });
-    if (!elenaInquiry) throw new Error("date interest insert returned no row");
+    const elenaInquiry = await insertInterest(db, {
+      shopId: shop.id,
+      ...DATE_INTEREST,
+      courseId: course.id,
+      name: "Erasure Elena",
+      email: "ELENA@example.com",
+      // Spelt the way a diver types it into the public composer, which is
+      // *not* the E.164 now on her record. The erasure sweeps
+      // compare digits for exactly this reason; a string comparison would
+      // leave this interest standing and read green.
+      phone: "+1 305 555 0142",
+      experienceLevel: "certified",
+      timing: "any weekend in September",
+      message: "Elena here — is the advanced course running?",
+    });
 
     return {
       db,
@@ -1643,7 +1647,7 @@ describe("diver erasure", () => {
     expect(visit?.visitedOn).toBe("2024-06-01");
 
     const [review] = await db.select().from(tripReviews).where(eq(tripReviews.personId, diver.id));
-    expect(review).toMatchObject({ comment: null, isPublished: false, publishedAt: null });
+    expect(review).toMatchObject({ comment: null, publishedAt: null });
 
     const [order] = await db.select().from(orders).where(eq(orders.personId, diver.id));
     expect(order).toMatchObject({ hostedInvoiceUrl: null, invoicePdfUrl: null });
@@ -1859,10 +1863,8 @@ describe("diver erasure", () => {
     // A manager may remove a diver; only an owner may erase one.
     const managerOnly = await createDiver(db, { shopId: shop.id, fullName: "Manager Mo" });
     if (!managerOnly) throw new Error("staff insert failed");
-    await db.insert(personRoles).values({ personId: managerOnly.id, role: "manager" });
-    await db
-      .insert(userAccounts)
-      .values({ personId: managerOnly.id, email: "mo@example.com", hashedPassword: "x" });
+    await insertRoles(db, managerOnly.id, "manager");
+    await insertUserAccount(db, managerOnly.id, { email: "mo@example.com" });
     expect(
       await anonymizeDiver(db, {
         shopId: shop.id,
@@ -1897,11 +1899,11 @@ describe("diver erasure", () => {
 
   it("is tenant-scoped and cannot reach another shop's diver", async () => {
     const { db, shop, ownerId } = await erasableDiver();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-erasure", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-erasure",
+      timezone: "UTC",
+    });
     const rivalDiver = await createDiver(db, { shopId: rival.id, fullName: "Rival Rae" });
     if (!rivalDiver) throw new Error("rival diver insert failed");
 
@@ -1940,14 +1942,11 @@ describe("diver erasure", () => {
       phone: "+1 305 555 0199",
     });
     if (!bystander) throw new Error("bystander insert failed");
-    await db.insert(cards).values({
-      kind: "level",
-      shopId: shop.id,
-      personId: bystander.id,
-      agency: "padi",
-      level: "open_water",
-      identifier: "PADI-BEA-1",
-    });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: bystander.id },
+      { kind: "level", agency: "padi", level: "open_water", identifier: "PADI-BEA-1" },
+    );
 
     const result = await anonymizeDiver(db, {
       shopId: shop.id,
@@ -2567,11 +2566,11 @@ describe("diver erasure", () => {
 
     it("does not raise an obligation visible to another shop", async () => {
       const { db, shop, diver, ownerId } = await erasableDiver();
-      const [rival] = await db
-        .insert(shops)
-        .values({ name: "Rival Reef", slug: "rival-reef-processor-erasure", timezone: "UTC" })
-        .returning();
-      if (!rival) throw new Error("rival shop insert failed");
+      const rival = await insertShop(db, {
+        name: "Rival Reef",
+        slug: "rival-reef-processor-erasure",
+        timezone: "UTC",
+      });
 
       await anonymizeDiver(
         db,
@@ -2601,21 +2600,17 @@ describe("diver erasure", () => {
         .where(eq(courses.shopId, input.shopId))
         .limit(1);
       if (!course) throw new Error("seed course missing");
-      const [row] = await db
-        .insert(interests)
-        .values({
-          shopId: input.shopId,
-          ...DATE_INTEREST,
-          courseId: course.id,
-          personId: input.personId ?? null,
-          name: input.name,
-          email: input.email ?? null,
-          phone: input.phone ?? null,
-          experienceLevel: "certified",
-          message: `${input.name} asking about the advanced course`,
-        })
-        .returning();
-      if (!row) throw new Error("inquiry insert failed");
+      const row = await insertInterest(db, {
+        shopId: input.shopId,
+        ...DATE_INTEREST,
+        courseId: course.id,
+        personId: input.personId ?? null,
+        name: input.name,
+        email: input.email ?? null,
+        phone: input.phone ?? null,
+        experienceLevel: "certified",
+        message: `${input.name} asking about the advanced course`,
+      });
       return row.id;
     }
 

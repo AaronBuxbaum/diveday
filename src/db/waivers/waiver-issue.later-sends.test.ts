@@ -7,6 +7,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson } from "@/test/rows";
 import { shopStaffer } from "@/test/substrate-fixtures/db/waivers-test-fixtures";
 import {
   emailFreshWaiverLink,
@@ -68,11 +69,7 @@ describe("emailFreshWaiverLink", () => {
   /** A diver with no seat, a release link to their release, and the instant it is dead. */
   async function expiredLink(email: string | null = "delivered@dive.day") {
     const { db, shop } = ctx;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Nora Quinn", email })
-      .returning();
-    if (!person) throw new Error("person insert failed");
+    const person = await insertPerson(db, shop.id, { fullName: "Nora Quinn", email });
     const issued = await issueWaiverRequest(db, { shopId: shop.id, personId: person.id });
     if (!issued.ok || issued.key.kind !== "release") throw new Error("expected a release link");
     const after = new Date(issued.key.expiresAt.getTime() + 1);

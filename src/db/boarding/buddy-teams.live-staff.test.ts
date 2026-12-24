@@ -4,6 +4,7 @@ import { peopleWithRemoved, personRoles, userAccounts } from "@/db/schema";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertRoles } from "@/test/rows";
 import {
   loadBuddyContext,
   buddyStateOf as stateOf,
@@ -128,7 +129,7 @@ describe("the buddy-team recorder must be live staff (defense in depth)", () => 
     await db
       .delete(personRoles)
       .where(and(eq(personRoles.personId, staff.id), inArray(personRoles.role, [...STAFF_ROLES])));
-    await db.insert(personRoles).values({ personId: staff.id, role: "diver" });
+    await insertRoles(db, staff.id, "diver");
 
     expect(
       await addBuddyTeamMember(db, {
