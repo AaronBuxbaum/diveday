@@ -35,7 +35,7 @@ const MONTHS = [
 const inStrip = (link: HTMLElement) => link.closest("ul") === null;
 
 function renderStrip(months: Parameters<typeof YearStrip>[0]["months"] = []) {
-  return render(<YearStrip cells={YEAR.strip} months={months} words={WORDS} />);
+  return render(<YearStrip cells={YEAR.strip} months={months} titles={WORDS} />);
 }
 
 describe("YearStrip", () => {
@@ -118,7 +118,7 @@ describe("YearStrip", () => {
       sites: [],
     });
     const { container } = render(
-      <YearStrip cells={month.strip} words={WORDS} row={{ days: 30 }} />,
+      <YearStrip cells={month.strip} titles={WORDS} row={{ days: 30 }} />,
     );
     const grid = instance(container.firstElementChild, HTMLElement);
     // Compare CSS semantics, not the DOM serializer's spelling of zero lengths.

@@ -1,14 +1,13 @@
-import { GroupLabel } from "@/components/ui/group-label";
-import { LedgerRow } from "@/components/ui/ledger";
-import { ProgressBar } from "@/components/ui/ProgressBar";
-import { formatReportMoney, type MonthlyReport } from "@/features/reports/reporting";
 import type { ShopYearCell, ShopYearSummary } from "@/features/reports/shop-year";
 import type { StaffTranslator } from "@/i18n/staff-messages";
 import { shopPath } from "@/lib/platform/staff-notices";
 import { formatMonthDay, monthNames, shortMonthNames } from "@/lib/time/format";
-import { type MonthFigure, MonthFigures } from "./MonthFigures";
+import { MonthFigures } from "./MonthFigures";
 import { StripLegend } from "./StripLegend";
+import { type YearMoney, YearMoneyFigures } from "./YearMoneyFigures";
+import { YearSites } from "./YearSites";
 import { YearStrip } from "./YearStrip";
+import { yearFigures } from "./year-figures";
 
 /**
  * **The shop's year**: the log read from far enough
@@ -16,20 +15,6 @@ import { YearStrip } from "./YearStrip";
  * stranger to read is absent from the read itself rather than filtered out at the last surface —
  * see `getShopYear` in `src/features/reports/reporting/store.ts`.
  */
-const SITES_SHOWN = 5;
-
-/**
- * **The year's money**: net revenue, tax and tips for the departures that have sailed this year,
- * the figures an owner pages ten months to add in January.
- */
-export type YearMoney = {
-  report: Pick<MonthlyReport, "revenueCents" | "taxCents" | "tipsCents" | "tipCount">;
-  currency: string;
-  /** Counter money in the year with no tax split out; the line shows when above 0. */
-  counterTaxIncludedCents?: number;
-};
-
-// length-ok: over the limit when the rule was set
 export function YearReport({
   year,
   lastYear,
@@ -67,63 +52,6 @@ export function YearReport({
     ? (months[year.quietestMonth.month - 1] ?? "")
     : null;
 
-  // The four figures, in reading order.
-  const figures: MonthFigure[] = [
-    {
-      key: "divers",
-      label: t("reports.year.figures.diversLabel"),
-      value: String(year.divers),
-      detail: t("reports.year.figures.diversDetail", { count: year.daysAtSea }),
-      comparison: lastYear?.divers,
-    },
-    {
-      key: "boats",
-      label: t("reports.year.figures.boatsLabel"),
-      value: String(year.boatsOut),
-      // A shop that names no hull on its departures still went to sea; the figure says so and the
-      // line under it stays empty rather than inventing a boat.
-      detail:
-        year.boats.length > 0
-          ? year.boats
-              .map((boat) =>
-                t("reports.year.figures.boatDays", { name: boat.name, count: boat.days }),
-              )
-              .join(" · ")
-          : undefined,
-      comparison: lastYear?.boats,
-    },
-    {
-      key: "busiest",
-      label: t("reports.year.figures.busiestLabel"),
-      value: String(year.busiestDay?.divers ?? 0),
-      detail:
-        busiestDayLabel && year.busiestDay
-          ? t("reports.year.figures.busiestDetail", {
-              day: busiestDayLabel,
-              count: year.busiestDay.boats,
-            })
-          : undefined,
-    },
-    {
-      key: "quietest",
-      label: t("reports.year.figures.quietestLabel"),
-      // Before a month has finished there is no quietest one, and the figure
-      // says nothing rather than naming the month that is still running.
-      value: year.quietestMonth ? String(year.quietestMonth.divers) : "—",
-      detail:
-        quietestMonthLabel && year.quietestMonth
-          ? t("reports.year.figures.quietestDetail", {
-              month: quietestMonthLabel,
-              count: year.quietestMonth.boats,
-            })
-          : undefined,
-    },
-  ];
-
-  const shownSites = year.sites.slice(0, SITES_SHOWN);
-  const restSites = year.sites.slice(SITES_SHOWN);
-  const restDives = restSites.reduce((total, site) => total + site.times, 0);
-
   return (
     <>
       <p className="mt-2 max-w-3xl text-lg leading-8">
@@ -149,107 +77,21 @@ export function YearReport({
           <YearStrip
             cells={year.strip}
             months={monthMarkers}
-            words={{ t, locale, firstDay: year.firstDay }}
+            titles={{ t, locale, firstDay: year.firstDay }}
           />
           <StripLegend t={t} />
         </section>
 
-        <MonthFigures label={t("reports.year.numbersLabel")} figures={figures} columns={4} />
+        <MonthFigures
+          label={t("reports.year.numbersLabel")}
+          figures={yearFigures(year, { busiestDayLabel, quietestMonthLabel, lastYear, t })}
+          columns={4}
+        />
 
-        {money ? (
-          <div>
-            <MonthFigures
-              label={t("reports.year.money.label")}
-              columns={3}
-              figures={[
-                {
-                  key: "revenue",
-                  label: t("reports.metrics.revenueLabel"),
-                  value: formatReportMoney(money.report.revenueCents, money.currency, locale),
-                  detail: t("reports.year.money.revenueDetail"),
-                },
-                {
-                  key: "tax",
-                  label: t("reports.year.money.taxLabel"),
-                  value: formatReportMoney(money.report.taxCents, money.currency, locale),
-                },
-                {
-                  key: "tips",
-                  label: t("reports.metrics.tipsLabel"),
-                  value: formatReportMoney(money.report.tipsCents, money.currency, locale),
-                  detail: t("reports.year.money.tipsDetail", { count: money.report.tipCount }),
-                },
-              ]}
-            />
-            {(money.counterTaxIncludedCents ?? 0) > 0 ? (
-              <p className="mt-1 text-sm text-muted sm:text-end">
-                {t("reports.counterTaxIncluded")}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {shownSites.length > 0 ? (
-          <section aria-labelledby="year-sites">
-            <GroupLabel
-              as="h2"
-              id="year-sites"
-              meta={t("reports.year.sitesCount", { count: year.siteCount })}
-            >
-              {t("reports.year.sitesLabel")}
-            </GroupLabel>
-            <ul>
-              {shownSites.map((site) => (
-                <SiteRow key={site.siteId} site={site} shopSlug={shopSlug} t={t} />
-              ))}
-            </ul>
-            {restSites.length > 0 ? (
-              <p className="mt-3 text-sm text-muted sm:text-end tabular-nums">
-                {t("reports.year.sitesRest", { count: restSites.length, dives: restDives })}
-              </p>
-            ) : null}
-          </section>
-        ) : null}
+        {money ? <YearMoneyFigures money={money} locale={locale} t={t} /> : null}
+        <YearSites year={year} shopSlug={shopSlug} t={t} />
       </div>
     </>
-  );
-}
-
-/** One site and the times the shop dived it, with the bar beside the number. */
-function SiteRow({
-  site,
-  shopSlug,
-  t,
-}: {
-  site: ShopYearSummary["sites"][number];
-  shopSlug: string;
-  t: StaffTranslator;
-}) {
-  const times = (
-    <span className="flex items-center gap-3 text-sm text-muted tabular-nums">
-      {t("reports.year.siteTimes", { count: site.times })}
-      <ProgressBar
-        aria-hidden="true"
-        className="hidden h-[5px] w-24 shrink-0 lg:block"
-        trackClassName="bg-surface-sunken"
-        segments={[{ key: "times", fraction: site.share, className: "bg-primary" }]}
-      />
-    </span>
-  );
-  const name = <span className="font-medium">{site.name}</span>;
-  return site.live ? (
-    <LedgerRow
-      stacked
-      trailing={times}
-      href={shopPath(shopSlug, "dive-sites", site.siteId)}
-      linkLabel={site.name}
-    >
-      {name}
-    </LedgerRow>
-  ) : (
-    <LedgerRow stacked trailing={times}>
-      {name}
-    </LedgerRow>
   );
 }
 

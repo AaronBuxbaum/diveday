@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   beginPasskeyRegistrationAction,
   completePasskeyRegistrationAction,
@@ -10,6 +10,7 @@ import {
 import { EmptyState } from "@/components/EmptyState";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass, Field, FormStatus } from "@/components/ui/form";
+import { useHydrated } from "@/components/use-hydrated";
 import { browserSupportsPasskeys } from "@/features/accounts/passkeys";
 
 export type PasskeyWords = Record<
@@ -36,14 +37,11 @@ export function PasskeySettings({
   passkeys: { id: string; name: string; lastUsed: string }[];
   words: PasskeyWords;
 }) {
-  const [supported, setSupported] = useState<boolean | null>(null);
+  const hydrated = useHydrated();
+  const supported = hydrated ? browserSupportsPasskeys(window) : null;
   const [pending, startTransition] = useTransition();
   const [status, setStatus] = useState<"saved" | "error" | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    setSupported(browserSupportsPasskeys(window));
-  }, []);
   function change(action: () => Promise<boolean>) {
     if (pending) return;
     setStatus(null);
