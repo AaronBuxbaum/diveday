@@ -33,15 +33,15 @@ export default defineConfig({
     // debugging one.
     silent: "passed-only",
     // Off unless asked for (`--coverage.enabled`). CI's unit shards ask, and the
-    // `coverage-floors` job merges their blob reports and holds each file below
-    // to its branch-coverage floor (scripts/coverage-floors.mjs, which names the
+    // `coverage-floors` job merges their blob reports and checks the branches of
+    // each file below (scripts/coverage-floors.mjs, which names the
     // same list; ADR 20261015-coverage-and-mutation-testing). The safety files
     // only: a whole-tree number would mostly measure reachability, which is
     // already near total.
     coverage: {
       provider: "v8",
       include: [SAFETY_FILES_AS_ONE_GLOB],
-      reporter: ["json-summary", "text-summary"],
+      reporter: ["json", "text-summary"],
       reportsDirectory: "coverage",
     },
     setupFiles: ["./src/test/setup.ts"],

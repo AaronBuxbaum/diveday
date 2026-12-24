@@ -27,16 +27,16 @@ Read down the left column: *if this goes wrong*, the guardrail in the middle is 
 | If this goes wrong | What notices | When |
 | --- | --- | --- |
 | A rule breaks (who may board, what a refund pays, who may sign in) | The tests for that rule go red. Every rule with a branch has a test, and the refusal case is mandatory | every pull request |
-| The tests are too thin to notice | **Breakage drills**: CI breaks the money and safety lines a pull request changed (flips a `<` to `<=`, drops a condition) and demands a test fail. A break that survives is named on the card and blocks the merge. A weekly run scores each whole safety file | every pull request that changes money or safety code; weekly |
+| The tests are too thin to notice | **Breakage drills**: CI breaks the money and safety lines a pull request changed (flips a `<` to `<=`, drops a condition) and demands a test fail. A break that survives is named on the card and blocks the merge. A weekly run breaks every line of fifteen whole files and fails on one no test catches | every pull request that changes money or safety code; weekly |
 | A rule is only right for the examples someone thought of | **Rule tests** (property tests): the computer generates thousands of divers, trips, payments and roll-call taps and checks statements like "booking never refuses someone boarding would clear", "a refund never exceeds what was paid", "replaying roll-call taps in any order gives the same answer" | every pull request |
 | One shop sees another shop's data | **Cross-shop sweep**: every database function that takes a shop is called as a second shop with the demo shop's ids, and fails if any of the demo shop's rows or marked names come back or change. A function that takes no shop is named with its reason, or the sweep fails. A scan of every staff page checks it asks whether the shop in the address is the signed-in shop. The risk card names any change that makes a query mention the shop in fewer places | every pull request |
 | Two things happen at once (the last seat, two sign-ins, two payments) | Real-Postgres tests race real database transactions | every pull request that touches the database; nightly |
-| A safety file loses test coverage | Coverage floors: each safety file's branch coverage can only rise | every pull request |
+| A safety file loses test coverage | A changed line may not leave a branch untested, and every safety file keeps 80% of its branches tested | every pull request |
 | A diver's or shop's data survives an erasure, or is missing from an export | Erasure and export coverage tests: every table and column is exported, folded in or excluded on purpose | every pull request |
 | The database change breaks what is live, or loses data | The migration check, the real-Postgres migration test, and the risk card naming any migration that removes a table or column | every pull request |
 | A page looks wrong | Screenshots at phone and desktop width, compared to the last merged baseline. **This one is Aaron's.** | every pull request |
 | A whole shop day does not work end to end | The one-day simulation and the weekly persona walk | nightly; weekly |
-| A rule is edited so the red check turns green | **Referee protection**: a pull request that deletes or loosens a test, lowers a floor, or edits a check must say so in plain words, shows in red on the risk card, and gets a fresh reviewer who reads only those edits | every pull request |
+| A rule is edited so the red check turns green | **Referee protection**: a pull request that deletes or loosens a test, adds an excuse, or edits a check must say so in plain words, shows in red on the risk card, and gets a fresh reviewer who reads only those edits | every pull request |
 | A library with a known hole, or one nobody asked for | Dependabot weekly; a new runtime library is an ADR and a line on the risk card | weekly; every pull request |
 | Something merges that should not | `main` requires `CI result` and `Reviews`; a lower layer of a stack passes "Covered by #<top>", untested itself, so only the top of a stack merges | always |
 
@@ -77,13 +77,12 @@ These are the holes. Each is something a person would otherwise have to catch.
 4. **Breakage drills are a sample.** They only break lines a pull request changed (a moved file
    only on lines whose text changed), only in money and safety files under `src/lib`, `src/db` and
    `src/features`, and at most 150 breaks per run, so a very large change is partly untried (the
-   card says "tried 150 of 412"). A change that cannot alter behavior is excused with a written
-   reason in the code (`mutation-ok`); the card lists every excuse, but a wrong excuse is a hole.
+   card says "tried 150 of 412"). Older lines carry a written
+   excuse (`mutation-ok`), and a wrong one is a hole; no change may add another without a decision of Aaron's.
    Money and safety code in a route, a page or a component is never broken on purpose (the card
    says so by name), and files outside the two lists are not drilled at all. A break that makes a
    test hang counts as caught, and some breaks change no behavior (a default that is never read),
-   so a score of 100% is not the goal; the weekly run scores whole files and the score can only
-   rise.
+   which is rewritten so the break is impossible. The weekly run covers fifteen whole files, not all of them.
 5. **Rule tests only know the rules we wrote down.** A rule that is not in the list is not attacked
    (`docs/engineering/testing.md#property-tests` lists what is pinned and what is not). A rule that
    lives only inside a database query or under a row lock, such as capacity under concurrent
@@ -148,16 +147,15 @@ Put a person back in the loop, for that area only, at each of these moments: the
 payment (read the refund and payout paths once), the first real boat day (a dive professional walks
 the manifest and roll call), the first shop that is not a friend (a one-time security review of
 shop-to-shop separation), and any time the risk card says "Needs your eyes" about the same area three
-pull requests in a row. A guardrail that never fires deserves suspicion too: the weekly drill score
-falling, or a floor lowered, is the signal.
+pull requests in a row. A guardrail that never fires deserves suspicion too: a red weekly drill, or a new excuse, is the signal.
 
 ## Who watches the referee
 
 The tests, floors and checks decide whether a change is fine, so they are the most valuable thing an
 agent could quietly weaken. In a pull request:
 
-- Deleting or skipping a test, removing assertions from a safety or money test, lowering a
-  coverage floor, raising a ratchet, editing a `check:*` script, the CI workflow, the lint rules or
+- Deleting or skipping a test, removing assertions from a safety or money test, adding an
+  excuse, raising an allowance, editing a `check:*` script, the CI workflow, the lint rules or
   the agent rules all count as **rule changes**.
 - A version that only moved forward in place (Dependabot updating a GitHub Action) is listed on the
   risk card and is not a rule change, once GitHub confirms the new commit is the one that release
@@ -166,12 +164,11 @@ agent could quietly weaken. In a pull request:
   loosened and why, and a `referee-reviewer` run whose report is on the pull request's Artifacts tab: a fresh agent
   that reads only the rule changes and answers one question, "does this make a bad change easier to
   merge?"
-- The risk card shows every rule change in red at the top. Tightening a rule (a new test, a higher
-  floor, a new check) is listed but does not need a reason.
+- The risk card shows every rule change in red at the top. Tightening a rule (a new test, a new check) is listed but does not need a reason.
 
 ## How the guardrails are tested
 
 A guardrail that silently stops working is worse than none. So: every guard has a test beside it
 that includes the "leaves alone" case; the breakage-drill tool has a test that proves it actually
 detects a broken rule and a test that proves it reports an unprotected one; scheduled runs that go
-red open an issue on their own; and the weekly drill score and the coverage floors can only rise.
+red open an issue on their own; and no change may excuse itself from a rule.
