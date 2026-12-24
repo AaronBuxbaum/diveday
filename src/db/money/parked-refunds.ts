@@ -1,13 +1,9 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { DbExecutor } from "@/db/client";
-import { countRefundToSeat, heldForSeatByCheckout } from "@/db/money/checkout-shares";
-import { heldUnattributedRefund } from "@/db/money/payment-operations";
+import { countRefundToSeat } from "@/db/money/checkout-shares";
+import { drawDownCancelledSeatHold, heldUnattributedRefund } from "@/db/money/payment-operations";
 import { setSeatSource } from "@/db/money/payments";
-import {
-  seatHeldFromCheckout,
-  sourcesThatPaidSeat,
-  stripeHeldAfterRefund,
-} from "@/db/money/seat-checkouts";
+import { seatHeldFromCheckout, stripeHeldAfterRefund } from "@/db/money/seat-checkouts";
 import { asInteger } from "@/db/platform/sql-values";
 import { paymentOperationIntents } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
@@ -15,18 +11,27 @@ import { nowDate } from "@/lib/time/clock";
 type Seat = { shopId: string; bookingId: string };
 type ParkedRefund = { id: string; amountCents: number };
 
-export async function takeParkedRefundOffSeat(
+export function takeParkedRefundOffSeat(
+  tx: DbExecutor,
+  seat: Seat,
+  checkout: { id: string; stripeSessionId: string },
+  refund: ParkedRefund,
+): Promise<number | null> {
+  return takeOffSeat(tx, seat, checkout, (heldCents) => Math.min(heldCents, refund.amountCents));
+}
+
+async function takeOffSeat(
   tx: DbExecutor,
   { shopId, bookingId }: Seat,
   checkout: { id: string; stripeSessionId: string },
-  refund: ParkedRefund,
+  takenOf: (heldCents: number) => number,
 ): Promise<number | null> {
   const held = await seatHeldFromCheckout(tx, shopId, bookingId, checkout);
   if (!held || held.heldCents === 0) return null;
 
   const { seat: payment, heldCents } = held;
   const { manualHeldCents } = payment;
-  const takenCents = Math.min(heldCents, refund.amountCents);
+  const takenCents = takenOf(heldCents);
   const keptCents =
     manualHeldCents + (await stripeHeldAfterRefund(tx, shopId, payment, checkout.id, takenCents));
   await setSeatSource(tx, {
@@ -48,6 +53,7 @@ export async function takeParkedRefundOffSeat(
 
 export async function spendParkedRefund(
   tx: DbExecutor,
+  shopId: string,
   refund: ParkedRefund,
   takenCents: number,
 ): Promise<number> {
@@ -59,11 +65,17 @@ export async function spendParkedRefund(
         ? { amountCents: remainingCents }
         : { amountCents: 0, status: "succeeded", resolvedAt: nowDate() },
     )
-    .where(eq(paymentOperationIntents.id, refund.id));
+    .where(
+      and(eq(paymentOperationIntents.id, refund.id), eq(paymentOperationIntents.shopId, shopId)),
+    );
   return remainingCents;
 }
 
-async function parkedAgainst(tx: DbExecutor, shopId: string, checkoutId: string) {
+async function parkedAgainst(
+  tx: DbExecutor,
+  shopId: string,
+  checkoutId: string,
+): Promise<ParkedRefund[]> {
   return tx
     .select({
       id: paymentOperationIntents.id,
@@ -83,18 +95,23 @@ async function parkedAgainst(tx: DbExecutor, shopId: string, checkoutId: string)
     .for("update");
 }
 
-/** Under the seat's lock: a checkout with nothing left holds nothing for any seat (ADR 20261009-stripe-reversals-reach-diveday). */
-export async function matchRefundsThatEmptiedCheckouts(
+/**
+ * Under the seats' and the checkout's locks: a checkout with nothing left holds nothing for any seat
+ * (ADR 20261009-stripe-reversals-reach-diveday). False when one seat or none is left to answer for it.
+ */
+export async function giveBackEmptiedCheckout(
   tx: DbExecutor,
-  { shopId, bookingId }: Seat,
-): Promise<void> {
-  const seat = { shopId, bookingId };
-  const { checkouts } = await sourcesThatPaidSeat(tx, shopId, bookingId);
-  for (const checkout of checkouts) {
-    if ((await heldForSeatByCheckout(tx, { ...seat, checkoutId: checkout.id })) > 0) continue;
-    for (const refund of await parkedAgainst(tx, shopId, checkout.id)) {
-      const takenCents = await takeParkedRefundOffSeat(tx, seat, checkout, refund);
-      if (takenCents !== null) await spendParkedRefund(tx, refund, takenCents);
-    }
-  }
+  shopId: string,
+  checkout: { id: string; stripeSessionId: string },
+  seats: readonly { bookingId: string }[],
+  cancelledSeatHolds: readonly { id: string; amountCents: number }[],
+): Promise<boolean> {
+  const parked = await parkedAgainst(tx, shopId, checkout.id);
+  if (seats.length < 2 && cancelledSeatHolds.length === 0 && parked.length === 0) return false;
+  for (const hold of cancelledSeatHolds)
+    await drawDownCancelledSeatHold(tx, shopId, hold, hold.amountCents);
+  for (const { bookingId } of seats)
+    await takeOffSeat(tx, { shopId, bookingId }, checkout, (heldCents) => heldCents);
+  for (const refund of parked) await spendParkedRefund(tx, shopId, refund, refund.amountCents);
+  return true;
 }

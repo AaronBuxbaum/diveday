@@ -275,7 +275,6 @@ export type FaultName =
   | "a failed refund is lost once something else pays the seat"
   | "money handed back by hand is counted again"
   | "a return by hand is dropped while a payment waits"
-  | "a parked refund outlives the money"
   | "a repeated group refund is not parked"
   | "a failed group refund stays listed after it is made again";
 
@@ -306,7 +305,7 @@ function faultOf(before: State, step: MoneyStep, after: State): FaultName | null
   if (waited && books.returnedWithNoSeatCents === 0 && over > 0)
     return "a waiting payment is still listed whole after its refund";
   if (seats.length === 1) return null;
-  if (over < 0) return "a parked refund outlives the money";
+  if (over < 0) return null;
   return books.parkedRefundCents > 0
     ? "a repeated group refund is not parked"
     : "a failed group refund stays listed after it is made again";

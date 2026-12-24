@@ -24,7 +24,7 @@ import {
 import { isUuid } from "@/lib/platform/uuid";
 
 /**
- * A dashboard refund names an amount, never a seat, so on a party checkout it waits here for staff
+ * A partial dashboard refund names an amount, never a seat, so on a party checkout it waits here for staff
  * to pick the seat, live or canceled; no automatic refund of those seats runs until it is matched. Money never moves
  * from here: Stripe already moved it.
  */
@@ -263,7 +263,7 @@ export async function attributeUnattributedRefund(
         : await takeParkedRefundOffSeat(tx, { shopId, bookingId }, checkout, refund);
     if (takenCents === null) return { status: "nothing_held" };
 
-    const remainingCents = await spendParkedRefund(tx, refund, takenCents);
+    const remainingCents = await spendParkedRefund(tx, shopId, refund, takenCents);
 
     await recordShopActivityWithin(tx, {
       shopId,

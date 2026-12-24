@@ -3,7 +3,6 @@ import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppTransaction, DbExecutor } from "@/db/client";
 import { recordOrderCollection } from "@/db/money/collection-ledger";
 import { grantPackageEntitlementsForPaidOrder } from "@/db/money/dive-packages";
-import { matchRefundsThatEmptiedCheckouts } from "@/db/money/parked-refunds";
 import {
   finishRefundedSettlementHolds,
   hasUndrawnSettlementHold,
@@ -71,9 +70,7 @@ async function takeRefundOffSeat(
   order: Order & { bookingId: string },
   refund: { gaveBack: number; operation: PaymentEventOperation },
 ) {
-  const { shopId, bookingId } = order;
-  await lockSeatsInOrder(tx, [bookingId]);
-  await matchRefundsThatEmptiedCheckouts(tx, { shopId, bookingId });
+  await lockSeatsInOrder(tx, [order.bookingId]);
   // `amountCents` is what the shop still holds; `partly_refunded` still clears the boarding gate (`PAYMENT_CLEARED`).
   const currentSeat = await getBookingPayment(tx, order.shopId, order.bookingId);
   const manualHeldCents = currentSeat?.provider === "mixed" ? currentSeat.manualHeldCents : 0;
