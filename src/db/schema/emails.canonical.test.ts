@@ -5,12 +5,12 @@ import { fileScopedShopContext } from "@/test/db";
 const ctx = fileScopedShopContext();
 
 async function constraintBroken(query: SQL): Promise<string | undefined> {
-  return ctx.db.transaction(async (tx) =>
-    tx.execute(query).then(
+  return ctx.db
+    .transaction((tx) => tx.execute(query))
+    .then(
       () => undefined,
       (error: { cause?: { constraint?: string } }) => error.cause?.constraint,
-    ),
-  );
+    );
 }
 
 describe.each(["Ana@Example.com", " ana@example.com", "ana@example.com "])(
