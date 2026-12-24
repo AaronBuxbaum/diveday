@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import type { AppTransaction, DbExecutor } from "@/db/client";
+import type { DbExecutor } from "@/db/client";
 import { freshEachTurn, violatesUniqueIndex } from "@/db/platform/query-helpers";
 import {
   bookings,
@@ -464,24 +464,4 @@ export async function demoRoleEmail(
     .where(and(eq(people.shopId, shopId), eq(shops.isDemo, true), eq(personRoles.role, role)))
     .limit(1);
   return matches[0]?.email ?? null;
-}
-
-/** The one real delete of a person (20260820-every-delete-is-soft): this request made it, and nothing names it. */
-export async function takeBackUnnamedPerson(
-  tx: AppTransaction,
-  shopId: string,
-  personId: string,
-): Promise<void> {
-  const unnamed = and(
-    eq(peopleWithRemoved.id, personId),
-    eq(peopleWithRemoved.shopId, shopId),
-    isNull(peopleWithRemoved.email),
-  );
-  const [own] = await tx
-    .select({ id: peopleWithRemoved.id })
-    .from(includingRemoved(peopleWithRemoved))
-    .where(unnamed);
-  if (!own) return;
-  await tx.delete(personRoles).where(eq(personRoles.personId, personId));
-  await tx.delete(peopleWithRemoved).where(unnamed);
 }

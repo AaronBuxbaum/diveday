@@ -597,9 +597,19 @@
         "src/**/*.tsx",
         "!**/*.test.ts",
         "!**/*.test.tsx",
-        "!src/db/people/people.ts"
+        "!src/db/people/take-back-unnamed-person.ts"
       ],
       "plugins": ["./scripts/lint-rules/personDelete.grit"]
+    },
+    {
+      "includes": [
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "!**/*.test.tsx",
+        "!src/app/layout.tsx",
+        "!src/components/JsonLd.tsx"
+      ],
+      "plugins": ["./scripts/lint-rules/inlineScriptDoor.grit"]
     },
     {
       "includes": [

@@ -1178,8 +1178,10 @@ export function stringLiterals(source) {
   return found;
 }
 
+const WORDS_IN_SITE_NAMES = new Set(["Harbour", "Grey"]);
+
 export function inAPlaceName(value, index, word) {
-  if (!/^\p{Lu}/u.test(word)) return false;
+  if (!WORDS_IN_SITE_NAMES.has(word)) return false;
   const after = /^ \p{Lu}[\p{L}’]+/u.test(value.slice(index + word.length));
   const before = /\p{Lu}[\p{L}’]+ $/u.test(value.slice(0, index));
   return after || before;

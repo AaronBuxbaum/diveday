@@ -4,6 +4,7 @@ import {
   findMisplacedRealServerSuites,
   findParentUpdateLocks,
   findTransactionFanOut,
+  takesTheWaitingLock,
 } from "./check-db-concurrency.mjs";
 
 const lines = (findings) => findings.map((finding) => finding.line);
@@ -318,6 +319,13 @@ describe("a lock on a shops or people row", () => {
       await tx.select().from(trips).where(eq(trips.id, tripId)).for("update");
     `);
     expect(findings).toEqual([]);
+  });
+
+  it("lets only erasure and the merge take the waiting lock on people", () => {
+    const call = "await lockPeopleAgainstNewReferences(tx, shopId, [personId]);";
+    expect(takesTheWaitingLock("src/db/bookings/seat.ts", call)).toBe(true);
+    expect(takesTheWaitingLock("src/features/records/anonymize/erase.ts", call)).toBe(false);
+    expect(takesTheWaitingLock("src/db/people/diver-merge.ts", call)).toBe(false);
   });
 
   it("is not let off by a comment inside the statement", () => {

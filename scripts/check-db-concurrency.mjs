@@ -220,6 +220,16 @@ export function findTransactionFanOut(contents, { jsx = false } = {}) {
 const PARENT_FROM = /\.from\((shops|people|peopleWithRemoved)\)/g;
 const UPDATE_LOCK = /\.for\(\s*"update"/;
 const UPDATE_LOCK_HOME = "src/db/people/lock-against-new-references.ts";
+const UPDATE_LOCK_CALLERS = new Set([
+  UPDATE_LOCK_HOME,
+  "src/db/people/diver-merge.ts",
+  "src/features/records/anonymize/erase.ts",
+]);
+
+/** Whether a file other than erasure and the merge names the waiting lock on people. */
+export function takesTheWaitingLock(file, contents) {
+  return !UPDATE_LOCK_CALLERS.has(file) && contents.includes("lockPeopleAgainstNewReferences");
+}
 
 export function findParentUpdateLocks(contents) {
   const lineOf = (position) => contents.slice(0, position).split("\n").length;
@@ -297,23 +307,26 @@ async function main() {
       }
     }
   }
-  if (parentLocks.length > 0) {
-    console.error(
-      `A shops or people row locked for update:\n${parentLocks.map((v) => `- ${v}`).join("\n")}`,
-    );
-    console.error(
-      'Every insert naming that row holds FOR KEY SHARE on it, which FOR UPDATE waits on and can deadlock with. Take .for("no key update"): it still serializes with itself. A write that must wait for those inserts locks through lockPeopleAgainstNewReferences.',
-    );
-  }
-
   const misplaced = [];
   for (const file of await repoFiles(ROOT, "src", isSource)) {
     const contents = await readFile(path.join(ROOT, file), "utf8");
+    if (takesTheWaitingLock(file.split(path.sep).join("/"), contents)) {
+      parentLocks.push(`${file}: lockPeopleAgainstNewReferences`);
+    }
     if (!REAL_SERVER_NAMES.test(contents)) continue;
     for (const finding of findMisplacedRealServerSuites(file, contents)) {
       misplaced.push(`${file}:${finding.line}: ${finding.text}`);
     }
   }
+  if (parentLocks.length > 0) {
+    console.error(
+      `A shops or people row locked for update:\n${parentLocks.map((v) => `- ${v}`).join("\n")}`,
+    );
+    console.error(
+      'Every insert naming that row holds FOR KEY SHARE on it, which FOR UPDATE waits on and can deadlock with. Take .for("no key update"): it still serializes with itself. Only erasure and a merge wait for those inserts, through lockPeopleAgainstNewReferences.',
+    );
+  }
+
   if (misplaced.length > 0) {
     console.error(
       `A real-Postgres suite outside the database or feature-module PostgreSQL globs:\n${misplaced.map((v) => `- ${v}`).join("\n")}`,

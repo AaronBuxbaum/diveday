@@ -344,11 +344,15 @@ describe("findCopy — no way past it on a line", () => {
       [],
     );
     expect(texts("const I = {\n  a: <g />,\n  globe: <g />,\n};")).toEqual([]);
+    const gear = ",\n        tanks:";
+    expect(texts(`<p><b>Bring your gear</b>${gear} <i>two</i></p>`)).toContain(gear);
     expect(texts("<p><b>Gear</b>, then the boat: <i>go</i></p>")).toEqual([", then the boat:"]);
   });
 
   it("reads the arms of a nested ternary as code", () => {
     expect(texts("{a ? (\n b ? (\n <i />\n ) : null\n ) : (\n <p />\n )}")).toEqual([]);
+    const card = "<p>(<b>Nitrox</b>) : bring your card to the dock</p>";
+    expect(texts(card)).toContain(") : bring your card to the dock");
   });
 
   it("leaves out test files, their helpers and the browser fleet's fixtures, and nothing else", () => {

@@ -148,10 +148,11 @@ export function looksLikeCopy(raw) {
   const value = raw.trim();
   // The wordmark, with the full stop that is part of it (docs/design/brand.md).
   if (value === "DiveDay.") return false;
-  // The gap between two entries of a record of elements (`</g>,\n  globe: (\n<g>`), and between the
-  // arms of a nested ternary (`</a>\n) : null\n) : (\n<p>`). Neither can open a text node.
-  if (/^\)?,\s*\n\s*(?:[\w$]+|"[\w-]+"):\s*\(?$/.test(value)) return false;
-  if (/^\)\s*:\s/.test(value)) return false;
+  // The gap between two entries of a record of elements, and between the arms of a nested ternary.
+  // Without its brackets an entry sits at a record's own indent, where no element's text can.
+  if (/^\),\s*\n\s*(?:[\w$]+|"[\w-]+"):\s*\(?$/.test(value)) return false;
+  if (/^,(?: *\n)+(?: {2}| +(?=\S+: \($))(?:[\w$]+|"[\w-]+"):(?: \()?$/.test(value)) return false;
+  if (/^(?:\)\s*:\s*(?:null|\()\s*)+$/.test(value)) return false;
   // The length floor is about identifiers, not glyphs: a lone BMP emoji such as
   // `"✅"` is a single UTF-16 unit, so testing it first ate exactly the strings
   // the rule above was added for (`sourcery-ai` on #1943).

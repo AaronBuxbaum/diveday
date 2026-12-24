@@ -864,5 +864,7 @@ describe("a file with a tell", () => {
     expect(named("The Old Harbour", "Harbour")).toBe(true);
     expect(named("Harbour lights show the way in", "Harbour")).toBe(false);
     expect(named("A grey Angelfish", "grey")).toBe(false);
+    expect(named("The Colour of the reef", "Colour")).toBe(false);
+    expect(named("Favourite Bonaire dives", "Favourite")).toBe(false);
   });
 });
