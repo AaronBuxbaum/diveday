@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useCallback, useId, useRef, useState } from "react";
 import { choiceGridClass } from "@/components/ui/choice-grid";
 import { DisclosureCaret } from "@/components/ui/DisclosureCaret";
 import { ChoicePill, FormStatus } from "@/components/ui/form";
+import { useFormAnswered } from "@/components/use-form-answered";
+import { useMenuDismissalEvents } from "@/components/useMenuDismissal";
 
 export type StaffRoleOption = {
   /** The `STAFF_ROLES` value. */
@@ -24,18 +25,7 @@ const roleOf = (name: string) => name.slice("role_".length);
  * props below are the server's answer to it.
  */
 function SaveSettled({ onSettled }: { onSettled: () => void }) {
-  const { pending } = useFormStatus();
-  const wasPending = useRef(false);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (pending) {
-      wasPending.current = true;
-      return;
-    }
-    if (!wasPending.current) return;
-    wasPending.current = false;
-    onSettled();
-  }, [onSettled, pending]);
+  useFormAnswered(true, onSettled);
   return null;
 }
 
@@ -119,58 +109,34 @@ export function StaffRolesDisclosure({
   // A refusal that arrives while the row sits shut puts it back on screen with the words beside the
   // boxes.
   const [refusalCount, setRefusalCount] = useState(0);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
+  const [seenRefusal, setSeenRefusal] = useState<string | undefined>(undefined);
+  const reopenRefused = () => {
     if (!refusal) return;
     setOpen(true);
     setRefusalCount((count) => count + 1);
-  }, [refusal]);
-  const refusalRef = useRef(refusal);
-  refusalRef.current = refusal;
-  const onSettled = useCallback(() => {
-    if (!refusalRef.current) return;
-    setOpen(true);
-    setRefusalCount((count) => count + 1);
-  }, []);
-  // Separate from the two above because focus cannot be moved into a `hidden`
-  // panel: this runs on the render that has already opened it.
+  };
+  if (refusal !== seenRefusal) {
+    setSeenRefusal(refusal);
+    reopenRefused();
+  }
   const focusedFor = useRef(0);
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!open || refusalCount === focusedFor.current) return;
+  const focusRefused = (boxes: HTMLFieldSetElement | null) => {
+    if (!boxes || !open || refusalCount === focusedFor.current) return;
     focusedFor.current = refusalCount;
-    (checkboxes()[0] ?? toggleRef.current)?.focus();
-  }, [checkboxes, open, refusalCount]);
+    (boxes.querySelector<HTMLInputElement>("input[type=checkbox]") ?? toggleRef.current)?.focus();
+  };
 
-  // Read through a ref by the document listener below: `abort` closes over
-  // `options`, a fresh array on every render of the page, and a listener
-  // re-subscribing on every render is a cost with no reader.
-  const abortRef = useRef(abort);
-  abortRef.current = abort;
-
-  // A click anywhere else on the page is a close, and therefore a save.
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Node && rootRef.current?.contains(target)) return;
-      closeAndSave();
-    };
-    // Escape belongs to the open row, not to whatever happens to hold focus: a refusal reopens this
-    // panel programmatically, and a click on the panel's own padding blurs to `<body>` — both leave
-    // the row open with focus outside it, where a fieldset-scoped handler is unreachable and the
-    // next click elsewhere would write the abandoned edit.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") abortRef.current();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [closeAndSave, open]);
+  // A click anywhere else on the page is a close, and therefore a save. Escape belongs to the open
+  // row, not to whatever happens to hold focus: a refusal reopens this panel programmatically, and
+  // a click on the panel's own padding blurs to `<body>`, where a fieldset-scoped handler is
+  // unreachable and the next click elsewhere would write the abandoned edit.
+  useMenuDismissalEvents({
+    open,
+    close: closeAndSave,
+    inside: [rootRef],
+    returnFocus: toggleRef,
+    onEscape: abort,
+  });
 
   // Escape and focus-leave ride the two elements that own a real role — the
   // toggle and the fieldset — rather than the wrapping <div>: a handler on a
@@ -205,7 +171,7 @@ export function StaffRolesDisclosure({
         <span className="hover:underline">{summary}</span>
       </button>
       <form ref={formRef} action={action}>
-        <SaveSettled onSettled={onSettled} />
+        <SaveSettled onSettled={reopenRefused} />
         <input type="hidden" name="personId" value={personId} />
         <input type="hidden" name="baseline" value={saved} />
         <div id={panelId} hidden={!open} className="mt-2 flex flex-col gap-2">
@@ -218,6 +184,7 @@ export function StaffRolesDisclosure({
               the boxes stay as the reader left them, ready to be corrected. */}
           <fieldset
             key={saved}
+            ref={focusRefused}
             onKeyDown={onEscape}
             onBlur={onFocusLeave}
             className={choiceGridClass}

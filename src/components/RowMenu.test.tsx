@@ -104,6 +104,45 @@ describe("RowMenu", () => {
     }
   });
 
+  it("stays on the side it opened on while the page scrolls and the list still fits there", async () => {
+    placeTrigger(700);
+    render(<RowMenu label="More">{<button type="button">Delete</button>}</RowMenu>);
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    const panel = document.querySelector("[data-row-menu]");
+    expect(panel).toHaveClass("bottom-full");
+
+    placeTrigger(300);
+    act(() => window.dispatchEvent(new Event("scroll")));
+    expect(panel).toHaveClass("bottom-full");
+  });
+
+  it("moves below once scrolling would push an upward list under the top bar", async () => {
+    placeTrigger(700);
+    document.documentElement.style.scrollPaddingTop = "56px";
+    try {
+      render(<RowMenu label="More">{<button type="button">Delete</button>}</RowMenu>);
+      await userEvent.click(screen.getByRole("button", { name: "More" }));
+      const panel = document.querySelector("[data-row-menu]");
+
+      placeTrigger(190);
+      act(() => window.dispatchEvent(new Event("scroll")));
+      expect(panel).toHaveClass("top-full");
+    } finally {
+      document.documentElement.style.scrollPaddingTop = "";
+    }
+  });
+
+  it("picks its side afresh each time it opens", async () => {
+    placeTrigger(700);
+    render(<RowMenu label="More">{<button type="button">Delete</button>}</RowMenu>);
+    const trigger = screen.getByRole("button", { name: "More" });
+    await userEvent.click(trigger);
+    await userEvent.click(trigger);
+    placeTrigger(300);
+    await userEvent.click(trigger);
+    expect(document.querySelector("[data-row-menu]")).toHaveClass("top-full");
+  });
+
   it("a second tap on the ⋯ closes the list", async () => {
     placeTrigger(200);
     render(<RowMenu label="More">{<button type="button">Mark done</button>}</RowMenu>);

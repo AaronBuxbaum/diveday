@@ -1,6 +1,7 @@
 import type { AssistDarkReason } from "@/features/ai/claude";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
 import { isOneOf } from "@/lib/platform/is-one-of";
+import { settingsFragmentPath } from "@/lib/platform/settings-fragments";
 import { SHOP_FEATURES, type ShopFeature, type ShopSwitch } from "@/lib/shop-setup/shop-features";
 
 /** **The Features page's one list**: every on/off switch a shop owns, once. */
@@ -56,7 +57,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
   optional("selfRegistration", "bookings", "settings"),
   {
     ...optional("buddyLinks", "bookings", "settings"),
-    link: { path: "/settings#buddyCredit", labelKey: "settings.features.buddyCredit" },
+    link: { path: settingsFragmentPath("buddyCredit"), labelKey: "settings.features.buddyCredit" },
   },
   optional("partnerLinks", "bookings", "settings"),
   optional("pastDiverInvites", "bookings", "settings"),
@@ -82,7 +83,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     group: "crew",
     gate: "team",
     headingKey: "settings.main.crewSchedule.heading",
-    link: { path: "/settings#crewSchedule", labelKey: "settings.features.crewTarget" },
+    link: { path: settingsFragmentPath("crewSchedule"), labelKey: "settings.features.crewTarget" },
   },
   optional("coursePulse", "crew", "settings"),
   optional("workOrders", "crew", "settings"),

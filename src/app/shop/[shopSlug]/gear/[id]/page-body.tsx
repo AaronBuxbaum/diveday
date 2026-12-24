@@ -10,7 +10,7 @@ import { getGearItemDetail } from "@/db/gear/gear";
 import { gearItemKindLabel, gearServiceStateText } from "@/i18n/gear-labels";
 import { requestLocale } from "@/i18n/request";
 import { StaffIntlProvider } from "@/i18n/StaffIntlProvider";
-import { staffTranslator } from "@/i18n/staff-messages";
+import { type StaffTranslator, staffTranslator } from "@/i18n/staff-messages";
 import { gearServiceState } from "@/lib/gear/gear";
 import { STAFF_DESTINATION_LABEL_KEYS } from "@/lib/platform/staff-destinations";
 import { noticeFromParam } from "@/lib/platform/staff-notices";
@@ -35,7 +35,6 @@ const PULL_WORDS = [
   "words.dismiss.neverMind",
 ] as const;
 
-// length-ok: over the limit when the rule was set
 export async function GearUnitPageBody({
   surface: { db, shop },
   params: { shopSlug, id },
@@ -103,33 +102,14 @@ export async function GearUnitPageBody({
     <StaffPage width="reading">
       <FlashParams params={["notice"]} />
       <div>
-        <ShopPageHeader
-          eyebrow={t(STAFF_DESTINATION_LABEL_KEYS.gear)}
-          title={item.label}
-          description={identity}
-          meta={
-            deletedAt ? (
-              // The one fact that explains the whole page: no forms, and a Restore where the Delete
-              // was.
-              <Badge tone="warning">{t("gear.unit.deleted.badge")}</Badge>
-            ) : state.state === "due_soon" || state.state === "overdue" ? (
-              <span
-                className={`text-sm font-medium ${state.state === "overdue" ? "text-warning-strong" : "text-muted"}`}
-              >
-                {gearServiceStateText(t, state, formatCalendarDate(state.nextDueOn, locale))}
-              </span>
-            ) : undefined
-          }
-          actions={
-            deletedAt || editing ? undefined : (
-              <Link
-                href={`${unitPath}?edit=details#unit-details`}
-                className={buttonClass({ variant: "secondary" })}
-              >
-                {t("gear.unit.details.edit")}
-              </Link>
-            )
-          }
+        <UnitHeader
+          item={item}
+          identity={identity}
+          state={state}
+          editing={editing}
+          unitPath={unitPath}
+          locale={locale}
+          t={t}
         />
       </div>
 
@@ -174,29 +154,14 @@ export async function GearUnitPageBody({
             formOpen={SERVICE_NOTICES.has(notice ?? "")}
           />
         ) : deletedAt ? null : (
-          <section
-            aria-label={t("gear.unit.service.title")}
-            className="flex flex-wrap items-baseline gap-x-3 gap-y-2 sm:gap-x-4"
-          >
-            {hasRentals ? null : (
-              <p className="text-sm text-muted">{t("gear.unit.noServiceOrHistory")}</p>
-            )}
-            <ServiceLogDoor
-              item={item}
-              t={t}
-              todayLocal={todayLocal}
-              formOpen={SERVICE_NOTICES.has(notice ?? "")}
-            />
-            {notesOnLine ? (
-              <NoteDoor
-                gearItemId={item.id}
-                todayLocal={todayLocal}
-                t={t}
-                formOpen={notice === "service-logged"}
-                className="open:basis-full"
-              />
-            ) : null}
-          </section>
+          <NoServiceYet
+            item={item}
+            hasRentals={hasRentals}
+            notesOnLine={notesOnLine}
+            todayLocal={todayLocal}
+            notice={notice}
+            t={t}
+          />
         )}
 
         {hasRentals ? (
@@ -225,3 +190,96 @@ export async function GearUnitPageBody({
     </StaffPage>
   );
 }
+
+function NoServiceYet({
+  item,
+  hasRentals,
+  notesOnLine,
+  todayLocal,
+  notice,
+  t,
+}: {
+  item: UnitDetail["item"];
+  hasRentals: boolean;
+  notesOnLine: boolean;
+  todayLocal: string;
+  notice: string | undefined;
+  t: StaffTranslator;
+}) {
+  return (
+    <section
+      aria-label={t("gear.unit.service.title")}
+      className="flex flex-wrap items-baseline gap-x-3 gap-y-2 sm:gap-x-4"
+    >
+      {hasRentals ? null : (
+        <p className="text-sm text-muted">{t("gear.unit.noServiceOrHistory")}</p>
+      )}
+      <ServiceLogDoor
+        item={item}
+        t={t}
+        todayLocal={todayLocal}
+        formOpen={SERVICE_NOTICES.has(notice ?? "")}
+      />
+      {notesOnLine ? (
+        <NoteDoor
+          gearItemId={item.id}
+          todayLocal={todayLocal}
+          t={t}
+          formOpen={notice === "service-logged"}
+          className="open:basis-full"
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function UnitHeader({
+  item,
+  identity,
+  state,
+  editing,
+  unitPath,
+  locale,
+  t,
+}: {
+  item: UnitDetail["item"];
+  identity: string;
+  state: ReturnType<typeof gearServiceState>;
+  editing: boolean;
+  unitPath: string;
+  locale: string;
+  t: StaffTranslator;
+}) {
+  return (
+    <ShopPageHeader
+      eyebrow={t(STAFF_DESTINATION_LABEL_KEYS.gear)}
+      title={item.label}
+      description={identity}
+      meta={
+        item.deletedAt ? (
+          // The one fact that explains the whole page: no forms, and a Restore where the Delete
+          // was.
+          <Badge tone="warning">{t("gear.unit.deleted.badge")}</Badge>
+        ) : state.state === "due_soon" || state.state === "overdue" ? (
+          <span
+            className={`text-sm font-medium ${state.state === "overdue" ? "text-warning-strong" : "text-muted"}`}
+          >
+            {gearServiceStateText(t, state, formatCalendarDate(state.nextDueOn, locale))}
+          </span>
+        ) : undefined
+      }
+      actions={
+        item.deletedAt || editing ? undefined : (
+          <Link
+            href={`${unitPath}?edit=details#unit-details`}
+            className={buttonClass({ variant: "secondary" })}
+          >
+            {t("gear.unit.details.edit")}
+          </Link>
+        )
+      }
+    />
+  );
+}
+
+type UnitDetail = NonNullable<Awaited<ReturnType<typeof getGearItemDetail>>>;
