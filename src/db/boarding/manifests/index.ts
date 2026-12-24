@@ -10,8 +10,7 @@
  * | `aboard-reads.ts` | who is unaccounted for, counted aboard or on the water |
  * | `roll-call-gates.ts` | the record outcome and the gates on an offline note |
  * | `roll-call-write.ts` | the one write behind both, and every replay and retraction rule |
- * | `roll-call.ts` | a diver's mark: the seat, its readiness, its review |
- * | `crew-roll-call.ts` | a crew member's mark: the crew list, their credentials |
+ * | `roll-call.ts`, `crew-roll-call.ts` | what only a diver's mark does, and what only a crew member's does |
  */
 
 export {

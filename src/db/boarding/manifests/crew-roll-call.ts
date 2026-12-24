@@ -27,6 +27,7 @@ import { nowDate } from "@/lib/time/clock";
 import { isOnTripCrew } from "./crew";
 import { scheduledOrCountingHeads, standingCrewRollCall } from "./roll-call-gates";
 import {
+  boardsLiveAtDeparture,
   checkpointIsOnThisTrip,
   type RollCallMarkInput,
   type RollCallSide,
@@ -107,11 +108,6 @@ type CrewSide = RollCallSide<CrewRollCallInput, "trip_unavailable" | "crew_not_a
 
 const leftAshore = (input: RollCallMarkInput) =>
   (input.checkpoint ?? "departure") === "departure" && input.status === "not_boarded";
-const boardsLiveAtDeparture = (input: RollCallMarkInput) =>
-  (input.source ?? "live") === "live" &&
-  (input.checkpoint ?? "departure") === "departure" &&
-  input.status === "boarded";
-
 const crewSide: CrewSide = {
   kind: "crew",
   subjectOf: (input) => ({ personId: input.personId }),

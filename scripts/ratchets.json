@@ -588,8 +588,6 @@
     "src/components/ui/SegmentedControl.tsx#SegmentedControl": 198,
     "src/db/accounts/auth.ts#diveDayCredentialsPlugin": 188,
     "src/db/boarding/manifests/build.ts#getTripManifests": 298,
-    "src/db/boarding/manifests/crew-roll-call.ts#recordCrewRollCall": 295,
-    "src/db/boarding/manifests/roll-call.ts#writeRollCall": 290,
     "src/db/boarding/missing-diver-alerts.ts#sendMissingDiverAlerts": 222,
     "src/db/boarding/pre-departure-check.ts#recordPreDepartureCheck": 174,
     "src/db/boarding/readiness/load.ts#listTripsReadiness": 289,

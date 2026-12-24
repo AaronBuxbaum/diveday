@@ -146,7 +146,7 @@ export type RollCallSide<Input extends RollCallMarkInput, Refusal extends string
   kind: RollCallSubjectKind;
   subjectOf: (input: Input) => { bookingId: string } | { personId: string };
   /** Which hold on the erasure fence this tap needs, taken before the trip lock. */
-  evidenceLock: (input: Input, live: boolean) => "boarding" | "rewrite" | null;
+  evidenceLock: (input: Input) => "boarding" | "rewrite" | null;
   /** Whether a stored mark no witness vouched for is sent to review before the trip is locked. */
   reviewsUnwitnessedReplay: boolean;
   /** Locks the departure. What it returns is asked after the replay question is asked again. */
@@ -298,6 +298,11 @@ function rawRollCallCapture(input: {
     retractsClientEventId: input.retractsClientEventId,
   };
 }
+
+export const boardsLiveAtDeparture = (input: RollCallMarkInput) =>
+  (input.source ?? "live") === "live" &&
+  (input.checkpoint ?? "departure") === "departure" &&
+  input.status === "boarded";
 
 export async function checkpointIsOnThisTrip(
   tx: DbExecutor,
@@ -452,7 +457,7 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
   const subject = side.subjectOf(input);
   const causalSubject = { ...trip, ...subject, checkpoint };
   const mayWriteNote = Boolean(input.note?.trim());
-  const fence = side.evidenceLock(input, source === "live") ?? (mayWriteNote ? "boarding" : null);
+  const fence = side.evidenceLock(input) ?? (mayWriteNote ? "boarding" : null);
   if (fence) await lockBoardingCertificationEvidence(tx, input.shopId, fence);
 
   const { note, noteDisposition } = await gateOfflineRollCallNote(tx, {

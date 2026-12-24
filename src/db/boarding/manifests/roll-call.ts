@@ -19,6 +19,7 @@ import {
   standingDiverRollCall,
 } from "./roll-call-gates";
 import {
+  boardsLiveAtDeparture,
   checkpointIsOnThisTrip,
   type RollCallMarkInput,
   type RollCallSide,
@@ -65,11 +66,6 @@ const reviewRequested = (input: SeatMarkInput) =>
   input.reviewOriginalWitness !== undefined ||
   input.reviewOriginalSnapshotId !== undefined ||
   input.reviewOriginalMeetingDay !== undefined;
-
-const boardsLiveAtDeparture = (input: RollCallMarkInput) =>
-  (input.source ?? "live") === "live" &&
-  (input.checkpoint ?? "departure") === "departure" &&
-  input.status === "boarded";
 
 const seatSide: SeatSide = {
   kind: "seat",
@@ -270,7 +266,7 @@ async function readinessAtTheRail(
       // back at the gangway: "Boat full. See the desk." (dde-3 #6). Counted
       // under the departure lock taken above, as `undoBookingNoShow` counts.
       // Only here: after a dive the body is on the boat, and the reclaim
-      // below stays unrefusable.
+      // stays unrefusable.
       if (isTurnedAwaySeat(booking)) {
         // Its own dock sighting, if the desk recorded one, is this seat.
         const held = await heldSeatCounts(tx, input.shopId, input.tripId, {
