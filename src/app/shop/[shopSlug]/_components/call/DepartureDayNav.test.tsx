@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { DepartureDayNav, DepartureDaySteps } from "./DepartureDayNav";
 
 afterEach(cleanup);
 
-const words = { dayLabel: "Day", show: "Show" };
-const steps = { earlier: "Earlier days", later: "Later days" };
+const t = staffTranslator("en-US");
 
 describe("DepartureDayNav", () => {
   it("offers no Earlier days on today's window, and never a day before today", () => {
@@ -17,12 +17,12 @@ describe("DepartureDayNav", () => {
           day="2026-10-07"
           today="2026-10-07"
           carry={{ call: "1" }}
-          words={words}
+          t={t}
         />
         <DepartureDaySteps
           earlierHref={null}
           laterHref="/shop/blue-mantis?call=1&from=2026-10-09"
-          words={steps}
+          t={t}
         />
       </>,
     );
@@ -45,12 +45,12 @@ describe("DepartureDayNav", () => {
           day="2026-10-20"
           today="2026-10-07"
           carry={{ call: "1", request: "0b8a0c9e-0000-4000-8000-000000000001" }}
-          words={words}
+          t={t}
         />
         <DepartureDaySteps
           earlierHref="/shop/blue-mantis?call=1&from=2026-10-18"
           laterHref="/shop/blue-mantis?call=1&from=2026-10-22"
-          words={steps}
+          t={t}
         />
       </>,
     );

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ledgerKindColumnClass } from "@/components/ui/ledger";
 import { staffTranslator } from "@/i18n/staff-messages";
+import { renderStaff } from "@/test/staff-intl";
 import { RecapNoteEditor } from "./RecapNoteEditor";
 
 afterEach(cleanup);
@@ -17,7 +18,7 @@ const t = staffTranslator("en-US");
  */
 describe("the settled station's post-trip recap note", () => {
   it("states the note it already holds at rest, so a closed row still answers 'is there one?'", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -35,7 +36,7 @@ describe("the settled station's post-trip recap note", () => {
   });
 
   it("says so plainly when there is no note, rather than showing an empty line", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -50,7 +51,7 @@ describe("the settled station's post-trip recap note", () => {
   });
 
   it("stays closed until it is opened — the departures list is a reconciliation, not a form", () => {
-    const { container } = render(
+    const { container } = renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -66,7 +67,7 @@ describe("the settled station's post-trip recap note", () => {
   it("re-opens with its confirmation after a save, so the outcome is never hidden behind a caret", () => {
     // The same rule the trip About panel's rows carry: a form whose result lands inside
     // a closed disclosure is a form the staffer cannot see worked.
-    const { container } = render(
+    const { container } = renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -83,7 +84,7 @@ describe("the settled station's post-trip recap note", () => {
   });
 
   it("renders the recap send controls under the post-trip disclosure", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -108,7 +109,7 @@ describe("the settled station's post-trip recap note", () => {
   it("says the recap is waiting to send exactly once, open or closed", () => {
     // The station always passes `recapStatusSummary` — the same status text the summary row and the
     // send line would otherwise both say.
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -131,7 +132,7 @@ describe("the settled station's post-trip recap note", () => {
   });
 
   it("locks the note and photo controls after the recap is sent", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -164,7 +165,7 @@ describe("the settled station's post-trip recap note", () => {
   });
 
   it("adds a crew photo with one control, drawn as the gallery's next cell", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -192,7 +193,7 @@ describe("the settled station's post-trip recap note", () => {
 
 describe("the recap's photos with recap photos switched off", () => {
   it("adds no crew photo, and keeps every photo already there with its Remove", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -225,7 +226,7 @@ describe("the recap's photos with recap photos switched off", () => {
   });
 
   it("draws no empty crew gallery to add to", () => {
-    render(
+    renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),
@@ -248,7 +249,7 @@ describe("the recap row at rest", () => {
   const WAITING = "This recap will go out automatically in about 3 hours.";
 
   function renderClosed() {
-    return render(
+    return renderStaff(
       <RecapNoteEditor
         context={{
           action: vi.fn(),

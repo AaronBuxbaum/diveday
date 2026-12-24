@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useActionState,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { createContext, useActionState, useContext, useId, useRef, useState } from "react";
 import { type HelpRequestActionResult, helpRequestAction } from "@/app/shop/[shopSlug]/actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ErrorToast } from "@/components/Toast";
@@ -16,75 +8,35 @@ import { UndoToast } from "@/components/UndoToast";
 import { buttonClass } from "@/components/ui/button";
 import { controlClass } from "@/components/ui/form";
 import { LedgerRow, type LedgerRowKindTone } from "@/components/ui/ledger";
-
-export type HelpRequestCopy = {
-  // copy-type-ok: there when the rule was set
-  complete: string;
-  // copy-type-ok: there when the rule was set
-  confirm: string;
-  // copy-type-ok: there when the rule was set
-  cancel: string;
-  // copy-type-ok: there when the rule was set
-  selector: string;
-  // copy-type-ok: there when the rule was set
-  speakFirst: string;
-  // copy-type-ok: there when the rule was set
-  saving: string;
-  // copy-type-ok: there when the rule was set
-  assigned: string;
-  // copy-type-ok: there when the rule was set
-  completed: string;
-  // copy-type-ok: there when the rule was set
-  undone: string;
-  // copy-type-ok: there when the rule was set
-  reopened: string;
-  // copy-type-ok: there when the rule was set
-  stale: string;
-  // copy-type-ok: there when the rule was set
-  invalidHelper: string;
-  // copy-type-ok: there when the rule was set
-  failed: string;
-  // copy-type-ok: there when the rule was set
-  undoRefused: string;
-  // copy-type-ok: there when the rule was set
-  undo: string;
-  // copy-type-ok: there when the rule was set
-  undoPending: string;
-  // copy-type-ok: there when the rule was set
-  dismiss: string;
-};
+import { useFocusWhen } from "@/components/use-focus-when";
+import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { useStaffTranslations } from "@/i18n/use-staff-translations";
 
 type HelpRequestContextValue = {
   result: HelpRequestActionResult | null;
   run: (formData: FormData) => void;
-  copy: HelpRequestCopy;
 };
 
 const HelpRequestContext = createContext<HelpRequestContextValue | null>(null);
 
 /** Keep outcomes above the active list so completion can leave it and still offer Undo. */
-export function HelpRequestProvider({
-  children,
-  copy,
-}: {
-  children: React.ReactNode;
-  copy: HelpRequestCopy;
-}) {
+export function HelpRequestProvider({ children }: { children: React.ReactNode }) {
+  const t = useStaffTranslations();
   const [result, run] = useActionState(helpRequestAction, null);
   const completed = result?.ok && result.effect === "completed" ? result : null;
   // A handled request has no row on Today, so a refused undo is said here, where its toast was.
   const refusedUndo =
     result && !result.ok && result.intent === "undo"
       ? result.reason === "stale"
-        ? copy.undoRefused
-        : copy.failed
+        ? t("today.helpRequest.undoRefused")
+        : t("today.helpRequest.failed")
       : null;
   return (
-    <HelpRequestContext.Provider value={{ result, run, copy }}>
+    <HelpRequestContext.Provider value={{ result, run }}>
       {refusedUndo ? <ErrorToast message={refusedUndo} /> : null}
       {completed ? (
         <UndoToast
-          message={copy.completed}
+          message={t("today.helpRequest.completed")}
           action={run}
           fields={{
             requestId: completed.requestId,
@@ -92,9 +44,9 @@ export function HelpRequestProvider({
             intent: "undo",
             expectedRevision: String(completed.revision),
           }}
-          pendingLabel={copy.undoPending}
-          undoLabel={copy.undo}
-          dismissLabel={copy.dismiss}
+          pendingLabel={t("words.busy.restoring")}
+          undoLabel={t("today.helpRequest.undo")}
+          dismissLabel={t("today.helpRequest.dismiss")}
         />
       ) : null}
       {children}
@@ -116,7 +68,29 @@ export type HelpRequestRowFace = {
   closed: boolean;
 };
 
-// length-ok: over the limit when the rule was set
+function outcomeKeys(result: HelpRequestActionResult | null): {
+  success: StaffMessageKey | null;
+  error: StaffMessageKey | null;
+} {
+  if (!result) return { success: null, error: null };
+  if (result.ok) {
+    return {
+      success: result.effect === "completed" ? null : `today.helpRequest.${result.effect}`,
+      error: null,
+    };
+  }
+  if (result.intent === "undo") return { success: null, error: null };
+  return {
+    success: null,
+    error:
+      result.reason === "helper"
+        ? "today.helpRequest.invalidHelper"
+        : result.reason === "stale"
+          ? "today.helpRequest.stale"
+          : "today.helpRequest.failed",
+  };
+}
+
 export function HelpRequestControl({
   requestId,
   revision,
@@ -140,162 +114,73 @@ export function HelpRequestControl({
   meetingLine: string | null;
   row?: HelpRequestRowFace;
 }) {
-  const { result, run, copy } = useHelpRequest();
-  const [open, setOpen] = useState(false);
+  const { result, run } = useHelpRequest();
+  const t = useStaffTranslations();
   const trigger = useRef<HTMLButtonElement>(null);
-  const picker = useRef<HTMLSelectElement>(null);
   const editorId = useId();
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (open) picker.current?.focus({ preventScroll: true });
-  }, [open]);
+  const ownResult = result?.requestId === requestId ? result : null;
+  const saved = ownResult?.ok && ownResult.effect === "assigned" ? ownResult : null;
+  // The saved helper when the editor opened: a newer one is its own answer, and folds it.
+  const [opened, setOpened] = useState<{ after: typeof saved } | null>(null);
+  const open = opened !== null && opened.after === saved;
+  useFocusWhen(trigger, saved);
   const closeEditor = () => {
-    setOpen(false);
+    setOpened(null);
     trigger.current?.focus({ preventScroll: true });
   };
   const assigned = Boolean(helperPersonId && helperPersonName);
-  // The picker starts on the saved helper only while they are still on the crew list.
-  const preselected =
-    assigned && crew.some((member) => member.personId === helperPersonId)
-      ? (helperPersonId ?? "")
-      : "";
-  const ownResult = result?.requestId === requestId ? result : null;
-  // effect-ok: over the limit when the rule was set
-  useEffect(() => {
-    if (ownResult?.ok && ownResult.effect === "assigned") {
-      setOpen(false);
-      trigger.current?.focus({ preventScroll: true });
-    }
-  }, [ownResult]);
-  const success = ownResult?.ok
-    ? ownResult.effect === "assigned"
-      ? copy.assigned
-      : ownResult.effect === "undone"
-        ? copy.undone
-        : ownResult.effect === "reopened"
-          ? copy.reopened
-          : null
-    : null;
-  // A refused undo is the provider's to say (`HelpRequestProvider`).
-  const error =
-    ownResult && !ownResult.ok && ownResult.intent !== "undo"
-      ? ownResult.reason === "helper"
-        ? copy.invalidHelper
-        : ownResult.reason === "stale"
-          ? copy.stale
-          : copy.failed
-      : null;
+  const { success, error } = outcomeKeys(ownResult);
 
-  const actions = (
-    <>
-      {status === "acknowledged" && assigned ? (
-        <div className="flex flex-wrap gap-2">
-          <button
-            ref={trigger}
-            type="button"
-            aria-expanded={open}
-            aria-controls={open ? editorId : undefined}
-            onClick={() => setOpen((current) => !current)}
-            className={buttonClass({
-              variant: "secondary",
-              size: "sm",
-              className: "shrink-0",
-            })}
-          >
-            {open ? copy.cancel : label}
-          </button>
-          <form action={run}>
-            <input type="hidden" name="requestId" value={requestId} />
-            <input type="hidden" name="expectedRevision" value={revision} />
-            <input type="hidden" name="helperPersonId" value={helperPersonId ?? ""} />
-            <input type="hidden" name="intent" value="complete" />
-            <SubmitButton
-              pendingLabel={copy.saving}
-              className={buttonClass({
-                variant: "secondary",
-                size: "sm",
-                className: "shrink-0",
-              })}
-            >
-              {copy.complete}
-            </SubmitButton>
-          </form>
-        </div>
-      ) : (
-        <button
-          ref={trigger}
-          type="button"
-          aria-expanded={open}
-          aria-controls={open ? editorId : undefined}
-          onClick={() => setOpen((current) => !current)}
-          className={buttonClass({
-            variant: "secondary",
-            size: "sm",
-            className: "shrink-0",
-          })}
-        >
-          {open ? copy.cancel : label}
-        </button>
-      )}
-    </>
+  const openButton = (
+    <button
+      ref={trigger}
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? editorId : undefined}
+      onClick={() => setOpened(open ? null : { after: saved })}
+      className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
+    >
+      {open ? t("today.helpRequest.cancel") : label}
+    </button>
   );
+  const actions =
+    status === "acknowledged" && assigned ? (
+      <div className="flex flex-wrap gap-2">
+        {openButton}
+        <form action={run}>
+          <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="expectedRevision" value={revision} />
+          <input type="hidden" name="helperPersonId" value={helperPersonId ?? ""} />
+          <input type="hidden" name="intent" value="complete" />
+          <SubmitButton
+            pendingLabel={t("words.busy.saving")}
+            className={buttonClass({ variant: "secondary", size: "sm", className: "shrink-0" })}
+          >
+            {t("today.helpRequest.markHandled")}
+          </SubmitButton>
+        </form>
+      </div>
+    ) : (
+      openButton
+    );
   const editorAndOutcome = (
     <>
       {open ? (
-        <form
+        <HelperEditor
           id={editorId}
-          action={run}
-          onReset={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              closeEditor();
-            }
-          }}
-          className="w-full space-y-3 rounded-inset border border-border bg-surface-sunken p-3 sm:max-w-lg"
-        >
-          <input type="hidden" name="requestId" value={requestId} />
-          <input type="hidden" name="expectedRevision" value={revision} />
-          <input type="hidden" name="expectedStatus" value={status} />
-          <input type="hidden" name="intent" value="assign" />
-          <label className="block text-sm font-medium sm:max-w-sm">
-            <span className="mb-1 block">{copy.selector}</span>
-            <select
-              ref={picker}
-              name="helperPersonId"
-              required
-              defaultValue={preselected}
-              className={controlClass}
-            >
-              <option value="" disabled>
-                {copy.selector}
-              </option>
-              {crew.map((member) => (
-                <option key={member.personId} value={member.personId}>
-                  {member.fullName}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="text-sm text-muted">{copy.speakFirst}</p>
-          {meetingLine ? <p className="text-sm text-muted">{meetingLine}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <SubmitButton
-              pendingLabel={copy.saving}
-              disabled={crew.length === 0}
-              className={buttonClass({ variant: "primary", size: "sm" })}
-            >
-              {copy.confirm}
-            </SubmitButton>
-          </div>
-        </form>
+          request={{ requestId, revision, status }}
+          crew={crew}
+          savedHelperId={assigned ? helperPersonId : null}
+          meetingLine={meetingLine}
+          onClose={closeEditor}
+        />
       ) : null}
       {success ? (
         <p role="status" className="text-sm font-medium text-success-strong">
-          {success}
+          {t(success)}
         </p>
       ) : null}
-      {error ? <ErrorToast message={error} /> : null}{" "}
+      {error ? <ErrorToast message={t(error)} /> : null}{" "}
     </>
   );
   return row ? (
@@ -317,6 +202,80 @@ export function HelpRequestControl({
   );
 }
 
+function HelperEditor({
+  id,
+  request,
+  crew,
+  savedHelperId,
+  meetingLine,
+  onClose,
+}: {
+  id: string;
+  request: { requestId: string; revision: number; status: "requested" | "acknowledged" };
+  crew: readonly { personId: string; fullName: string }[];
+  savedHelperId: string | null;
+  meetingLine: string | null;
+  onClose: () => void;
+}) {
+  const { run } = useHelpRequest();
+  const t = useStaffTranslations();
+  const picker = useRef<HTMLSelectElement>(null);
+  useFocusWhen(picker, true);
+  // The picker starts on the saved helper only while they are still on the crew list.
+  const preselected = crew.some((member) => member.personId === savedHelperId)
+    ? (savedHelperId ?? "")
+    : "";
+  return (
+    <form
+      id={id}
+      action={run}
+      onReset={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onClose();
+        }
+      }}
+      className="w-full space-y-3 rounded-inset border border-border bg-surface-sunken p-3 sm:max-w-lg"
+    >
+      <input type="hidden" name="requestId" value={request.requestId} />
+      <input type="hidden" name="expectedRevision" value={request.revision} />
+      <input type="hidden" name="expectedStatus" value={request.status} />
+      <input type="hidden" name="intent" value="assign" />
+      <label className="block text-sm font-medium sm:max-w-sm">
+        <span className="mb-1 block">{t("today.helpRequest.crewSelector")}</span>
+        <select
+          ref={picker}
+          name="helperPersonId"
+          required
+          defaultValue={preselected}
+          className={controlClass}
+        >
+          <option value="" disabled>
+            {t("today.helpRequest.crewSelector")}
+          </option>
+          {crew.map((member) => (
+            <option key={member.personId} value={member.personId}>
+              {member.fullName}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-sm text-muted">{t("today.helpRequest.speakFirst")}</p>
+      {meetingLine ? <p className="text-sm text-muted">{meetingLine}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <SubmitButton
+          pendingLabel={t("words.busy.saving")}
+          disabled={crew.length === 0}
+          className={buttonClass({ variant: "primary", size: "sm" })}
+        >
+          {t("today.helpRequest.confirmHelper")}
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
 export type HandledHelpRow = {
   requestId: string;
   revision: number;
@@ -335,7 +294,8 @@ export function HandledHelpRequests({
   summary: string;
   rows: readonly HandledHelpRow[];
 }) {
-  const { run, copy } = useHelpRequest();
+  const { run } = useHelpRequest();
+  const t = useStaffTranslations();
   if (rows.length === 0) return null;
   return (
     <details className="rounded-inset border border-border bg-surface-sunken px-3 py-2">
@@ -350,7 +310,7 @@ export function HandledHelpRequests({
               <input type="hidden" name="helperPersonId" value={row.helperPersonId} />
               <input type="hidden" name="intent" value="undo" />
               <SubmitButton
-                pendingLabel={copy.saving}
+                pendingLabel={t("words.busy.saving")}
                 ariaLabel={row.reopenAriaLabel}
                 className={buttonClass({
                   variant: "secondary",

@@ -1,46 +1,22 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HelpRequestActionResult } from "@/app/shop/[shopSlug]/actions";
+import { renderStaff } from "@/test/staff-intl";
 
 const { helpRequestAction } = vi.hoisted(() => ({ helpRequestAction: vi.fn() }));
 vi.mock("@/app/shop/[shopSlug]/actions", () => ({ helpRequestAction }));
 
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
-import {
-  HandledHelpRequests,
-  HelpRequestControl,
-  type HelpRequestCopy,
-  HelpRequestProvider,
-} from "./HelpRequestControl";
+import { HandledHelpRequests, HelpRequestControl, HelpRequestProvider } from "./HelpRequestControl";
 
 afterEach(cleanup);
 
-const copy: HelpRequestCopy = {
-  complete: "Help completed",
-  confirm: "Confirm helper",
-  cancel: "Cancel",
-  selector: "Crew member",
-  speakFirst: "Speak to them first, then confirm.",
-  saving: "Saving…",
-  assigned: "Helper saved.",
-  completed: "Help marked complete.",
-  undone: "Assignment restored.",
-  reopened: "The helper is off this departure, so the request is back on the list.",
-  stale: "This request changed. Refresh the page and check it again.",
-  invalidHelper: "That crew member is no longer assigned to this departure.",
-  failed: "Couldn’t save this change. Try again.",
-  undoRefused:
-    "Undo didn’t go through: the request, its booking, or its departure changed. It stays complete.",
-  undo: "Undo",
-  undoPending: "Restoring…",
-  dismiss: "Dismiss",
-};
-
 function renderControl(status: "requested" | "acknowledged" = "requested", helper = false) {
-  return render(
-    <HelpRequestProvider copy={copy}>
+  return renderStaff(
+    <HelpRequestProvider>
       <HelpRequestControl
         requestId="request-1"
         revision={7}
@@ -54,6 +30,8 @@ function renderControl(status: "requested" | "acknowledged" = "requested", helpe
     </HelpRequestProvider>,
   );
 }
+
+const t = staffTranslator("en-US");
 
 describe("HelpRequestControl", () => {
   it("closes the editor with Escape and returns focus to its action", () => {
@@ -84,7 +62,7 @@ describe("HelpRequestControl", () => {
     expect(screen.getByRole("button", { name: "Help completed" })).toBeTruthy();
     expect(document.querySelector('input[name="expectedRevision"]')).toHaveValue("7");
     rerender(
-      <HelpRequestProvider copy={copy}>
+      <HelpRequestProvider>
         <HelpRequestControl
           requestId="request-1"
           revision={7}
@@ -118,7 +96,7 @@ describe("HelpRequestControl", () => {
     expect(screen.queryByLabelText("Crew member")).toBeNull();
     expect(screen.getByRole("button", { name: "Arrange help" })).toHaveFocus();
     rerender(
-      <HelpRequestProvider copy={copy}>
+      <HelpRequestProvider>
         <HelpRequestControl
           requestId="request-1"
           revision={8}
@@ -152,11 +130,11 @@ describe("HelpRequestControl", () => {
     if (!form) throw new Error("Missing helper form");
     form.reset();
     expect(select).toHaveValue("person-1");
-    expect(screen.getByRole("alert")).toHaveTextContent(copy.stale);
+    expect(screen.getByRole("alert")).toHaveTextContent(t("today.helpRequest.stale"));
   });
   it("does not preselect another crew member when the saved helper is gone", () => {
-    render(
-      <HelpRequestProvider copy={copy}>
+    renderStaff(
+      <HelpRequestProvider>
         <HelpRequestControl
           requestId="request-1"
           revision={7}
@@ -193,8 +171,8 @@ describe("HelpRequestProvider", () => {
       revision: 8,
     } satisfies HelpRequestActionResult);
     helpRequestAction.mockResolvedValueOnce(result);
-    render(
-      <HelpRequestProvider copy={copy}>
+    renderStaff(
+      <HelpRequestProvider>
         <HelpRequestControl
           requestId="request-9"
           revision={7}
@@ -218,13 +196,13 @@ describe("HelpRequestProvider", () => {
 
   it("shows why an undo was refused, though the handled request has no row", async () => {
     await submitUndo({ ok: false, requestId: "request-9", intent: "undo", reason: "stale" });
-    expect((await screen.findByRole("alert")).textContent).toBe(copy.undoRefused);
+    expect((await screen.findByRole("alert")).textContent).toBe(t("today.helpRequest.undoRefused"));
     expect(screen.queryByText("Help marked complete.")).toBeNull();
   });
 
   it("shows a failed undo that was not a refusal as a plain failure", async () => {
     await submitUndo({ ok: false, requestId: "request-9", intent: "undo", reason: "error" });
-    expect((await screen.findByRole("alert")).textContent).toBe(copy.failed);
+    expect((await screen.findByRole("alert")).textContent).toBe(t("today.helpRequest.failed"));
   });
 
   it("says the request went back to the desk when undo reopened it", async () => {
@@ -235,7 +213,7 @@ describe("HelpRequestProvider", () => {
       helperPersonId: "person-1",
       revision: 9,
     });
-    expect((await screen.findByRole("status")).textContent).toBe(copy.reopened);
+    expect((await screen.findByRole("status")).textContent).toBe(t("today.helpRequest.reopened"));
   });
 });
 
@@ -252,8 +230,8 @@ describe("HandledHelpRequests", () => {
   ];
 
   it("renders nothing when no request is handled", () => {
-    const { container } = render(
-      <HelpRequestProvider copy={copy}>
+    const { container } = renderStaff(
+      <HelpRequestProvider>
         <HandledHelpRequests summary="0 handled help requests" rows={[]} />
       </HelpRequestProvider>,
     );
@@ -261,8 +239,8 @@ describe("HandledHelpRequests", () => {
   });
 
   it("collapses the handled requests and reopens one through the undo transition", async () => {
-    render(
-      <HelpRequestProvider copy={copy}>
+    renderStaff(
+      <HelpRequestProvider>
         <HandledHelpRequests summary="1 handled help request" rows={rows} />
       </HelpRequestProvider>,
     );
@@ -288,8 +266,8 @@ describe("HandledHelpRequests", () => {
   });
 
   it("says why a reopen was refused when the request changed", async () => {
-    render(
-      <HelpRequestProvider copy={copy}>
+    renderStaff(
+      <HelpRequestProvider>
         <HandledHelpRequests summary="1 handled help request" rows={rows} />
       </HelpRequestProvider>,
     );
@@ -302,6 +280,6 @@ describe("HandledHelpRequests", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Reopen help for Ana Lopez" }));
     });
-    expect((await screen.findByRole("alert")).textContent).toBe(copy.undoRefused);
+    expect((await screen.findByRole("alert")).textContent).toBe(t("today.helpRequest.undoRefused"));
   });
 });

@@ -32,7 +32,7 @@ import {
   hoursFromNow,
   renderSpine,
   stationStage,
-} from "./day-spine-test-fixtures";
+} from "./day-spine.test-support";
 import "@/test/client-navigation";
 import { instance, instances } from "@/test/narrow";
 

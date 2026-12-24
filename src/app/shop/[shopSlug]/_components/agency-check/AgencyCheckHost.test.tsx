@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   AgencyCheckResult,
   AgencyListedAddResult,
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
-import { staffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { router } from "@/test/client-navigation";
 import { callArgs } from "@/test/mock-calls";
+import { renderStaff } from "@/test/staff-intl";
 import { AgencyCheckAll } from "./AgencyCheckAll";
-import { AgencyCheckHost, AgencyListedOffersSlot, agencyCheckCardsToRun } from "./AgencyCheckHost";
+import { AgencyCheckHost, AgencyListedOffersSlot } from "./AgencyCheckHost";
 import { AgencyCheckRow } from "./AgencyCheckRow";
-import { agencyCheckAllCopy, agencyCheckCopies } from "./agency-check-copy";
+import { agencyCheckCardsToRun } from "./agency-check-state";
 
 /**
  * **The agency check on a departure's Trip page** (H-20261008-cert-check-extension): each row's own
@@ -31,9 +31,6 @@ vi.mock("@/app/actions/agency-check-report", () => ({
 const { requestAgencyPage } = await import("@/components/useCertCheckExtension");
 
 const MATCH = { ok: true, verdict: "match", effect: "certified" } as const;
-
-const t = staffTranslator("en-US");
-const copies = agencyCheckCopies(t);
 
 function card(n: number, agency: "ssi" | "naui" | "padi" = "naui"): AgencyCheckableCard {
   const [firstName, lastName] = ["Diver", `Number${n}`];
@@ -70,8 +67,8 @@ it("shows a card's last check on its row, with who ran it and when", () => {
     ...card(1),
     lastCheck: { verdict: "no_record" as const, at: "2026-12-04T08:02:00Z", byName: "Ana" },
   };
-  render(
-    <AgencyCheckHost action={vi.fn()} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
+  renderStaff(
+    <AgencyCheckHost action={vi.fn()} pauseMs={0} locale="en-US" timeZone="UTC">
       <AgencyCheckRow personId="person-1" cards={[checked]} />
     </AgencyCheckHost>,
   );
@@ -82,8 +79,8 @@ it("shows a card's last check on its row, with who ran it and when", () => {
 it("keeps the agency's link under a check that could not read the page", async () => {
   withExtension();
   vi.mocked(requestAgencyPage).mockResolvedValue({ ok: false, reason: "timeout" });
-  render(
-    <AgencyCheckHost action={vi.fn()} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
+  renderStaff(
+    <AgencyCheckHost action={vi.fn()} pauseMs={0} locale="en-US" timeZone="UTC">
       <AgencyCheckRow personId="person-1" cards={[card(1)]} />
     </AgencyCheckHost>,
   );
@@ -128,17 +125,16 @@ function renderDeparture(
       form: FormData,
     ): Promise<AgencyCheckResult> => answer(personId, form),
   );
-  render(
+  renderStaff(
     <AgencyCheckHost
       action={action}
       addListedAction={options.addListed}
       offersAt={options.offersAt}
-      copies={copies}
       pauseMs={0}
       locale="en-US"
       timeZone="UTC"
     >
-      <AgencyCheckAll cards={cards} copy={agencyCheckAllCopy(t, cards.length)} />
+      <AgencyCheckAll cards={cards} />
       <ul>
         {cards.map((each) => (
           <li key={each.personId} data-testid={each.personId}>
@@ -686,8 +682,8 @@ describe("AgencyCheckRow with a nitrox card beside a level card", () => {
       effect: "certified",
       undo: { certificationId: "card-nitrox" },
     }));
-    render(
-      <AgencyCheckHost action={action} copies={copies} pauseMs={0} locale="en-US" timeZone="UTC">
+    renderStaff(
+      <AgencyCheckHost action={action} pauseMs={0} locale="en-US" timeZone="UTC">
         <AgencyCheckRow personId="person-1" cards={[level, nitrox]} />
       </AgencyCheckHost>,
     );
