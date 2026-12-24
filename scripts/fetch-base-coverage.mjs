@@ -9,7 +9,17 @@ import { pathToFileURL } from "node:url";
 import { readBounded } from "./subprocess.mjs";
 
 const ARTIFACT = "coverage-report";
-const COMMITS_BACK = 100;
+const COMMITS_BACK = 1000;
+const PAGE_SIZE = 100;
+
+export function everyPage(readPage) {
+  const all = [];
+  for (let page = 1; ; page += 1) {
+    const found = readPage(page);
+    all.push(...found);
+    if (found.length < PAGE_SIZE) return all;
+  }
+}
 
 /** The run holding the report nearest the front of `commits`, or null. */
 export function newestReport(artifacts, commits) {
@@ -28,11 +38,12 @@ function main([base, directory]) {
     readBounded(command, args, { encoding: "utf8", timeoutMs: 120_000 }).trim();
   const repository = process.env.GITHUB_REPOSITORY;
   const commits = run("git", ["rev-list", "--first-parent", `-n${COMMITS_BACK}`, base]).split("\n");
-  const listed = run("gh", [
-    "api",
-    `repos/${repository}/actions/artifacts?name=${ARTIFACT}&per_page=100`,
-  ]);
-  const found = newestReport(JSON.parse(listed).artifacts, commits);
+  const reports = everyPage((page) => {
+    const query = `name=${ARTIFACT}&per_page=${PAGE_SIZE}&page=${page}`;
+    return JSON.parse(run("gh", ["api", `repos/${repository}/actions/artifacts?${query}`]))
+      .artifacts;
+  });
+  const found = newestReport(reports, commits);
   if (found === null) {
     console.log("base-coverage: main has recorded no report at or before this base");
     return;
