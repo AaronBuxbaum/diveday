@@ -558,7 +558,7 @@ describe("places excused from a fixed limit", () => {
     const list = (...keys) =>
       `export const UNREACHED_OK = [\n${keys.map((key) => `  "${key}",\n`).join("")}];`;
     const file = "scripts/check-bundle-reach.mjs";
-    expect(excuses(file, list("trip.wind", "trip.tide"))).toBe(2);
+    expect(excuses(file, list("trip.wind", "trip.tide"))).toHaveLength(2);
     const found = report({
       changes: [change(file, "M", 1, 0)],
       before: texts({ [file]: list("trip.wind") }),
@@ -574,8 +574,25 @@ describe("places excused from a fixed limit", () => {
       after: texts({ "src/b.ts": tag }),
     });
     expect(moved.loosens).toBe(0);
-    expect(excuses("src/a.ts", "x(); // mutation-ok: nothing reads it")).toBe(0);
-    expect(excuses("scripts/check-effects.test.mjs", tag)).toBe(0);
-    expect(excuses("docs/a.md", tag)).toBe(0);
+    expect(excuses("src/a.ts", "x(); // mutation-ok: nothing reads it")).toEqual([]);
+    expect(excuses("scripts/check-effects.test.mjs", tag)).toEqual([]);
+    expect(excuses("docs/a.md", tag)).toEqual([]);
+  });
+
+  it("does not let a deleted tag of one kind hide a new one of another", () => {
+    const swapped = report({
+      changes: [change("src/app/a/page.tsx"), change("src/db/a.test.ts")],
+      before: texts({ "src/app/a/page.tsx": tag }),
+      after: texts({ "src/db/a.test.ts": "// db-mock-ok: the driver throws here\nvi.mock();" }),
+    });
+    expect(swapped.loosens).toBe(1);
+    expect(swapped.needsEyes[0].what).toContain("1 place was excused");
+    expect(swapped.needsEyes[0].what).toContain("src/db/a.test.ts");
+  });
+
+  it("counts a length tag on a script's own test", () => {
+    const file = "scripts/check-effects.test.mjs";
+    const source = "// file-length-ok: one table of cases";
+    expect(report({ changes: [change(file)], after: texts({ [file]: source }) }).loosens).toBe(1);
   });
 });

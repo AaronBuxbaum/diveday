@@ -69,6 +69,39 @@ describe("promotional trip credit lifecycle", () => {
     },
   );
 
+  it("refuses credit on a seat package dives already cover for no money", async () => {
+    const { db, shop, booking, diver, grant, redeem } = await fixture();
+    expect((await grantTripCredit(db, grant)).ok).toBe(true);
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      status: "paid",
+      amountCents: 0,
+      currency: "usd",
+      provider: "dive_package",
+    });
+    expect(await redeemTripCredit(db, redeem)).toEqual({ ok: false, reason: "unavailable" });
+    expect((await readTripCredit(db, shop.id, diver.id, "usd")).balanceCents).toBe(10_000);
+    expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({
+      status: "paid",
+      provider: "dive_package",
+    });
+  });
+
+  it("refuses credit on a seat whose fare the desk waived", async () => {
+    const { db, shop, booking, diver, grant, redeem } = await fixture();
+    expect((await grantTripCredit(db, grant)).ok).toBe(true);
+    await setBookingPayment(db, {
+      shopId: shop.id,
+      bookingId: booking.id,
+      status: "waived",
+      currency: "usd",
+    });
+    expect(await redeemTripCredit(db, redeem)).toEqual({ ok: false, reason: "unavailable" });
+    expect((await readTripCredit(db, shop.id, diver.id, "usd")).balanceCents).toBe(10_000);
+    expect(await getBookingPayment(db, shop.id, booking.id)).toMatchObject({ status: "waived" });
+  });
+
   it("does not let an old promotional return replace the later cash-refund story", async () => {
     const { db, shop, booking, trip, diver, grant, redeem } = await fixture();
     expect((await grantTripCredit(db, grant)).ok).toBe(true);
