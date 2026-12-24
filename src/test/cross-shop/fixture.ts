@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, notInArray, type SQL, sql } from "drizzle-orm";
 import { issueDiverSignIn, startDiverSession } from "@/db/accounts/diver-sign-in";
 import type { AppDb } from "@/db/client";
 import { holdSend } from "@/db/messages/held-sends";
@@ -9,6 +9,7 @@ import {
 } from "@/db/money/payment-operations";
 import { startIncidentReport } from "@/db/safety/incident-reports";
 import {
+  bookingPayments,
   bookings,
   courseElearningCodes,
   paymentOperationIntents,
@@ -18,7 +19,8 @@ import { createDemoShop } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { text } from "@/test/narrow";
+import { instance, text } from "@/test/narrow";
+import { setBookingPayment } from "@/test/seat-payment";
 import { FILLED_NUMBER } from "./discover";
 import { LEAK_MARKER, type ShopAFingerprint } from "./oracle";
 import type { Perspective } from "./plan";
@@ -551,7 +553,8 @@ async function addWhatTheSeedLacks(db: AppDb, a: Shop, picked: Record<string, un
   await assignCourseCode(db, a, picked);
   await crewCourseInstructorsOnFunDives(db, a, owner.person_id);
   return {
-    reopenedLeadBookingId: await reopenPartyLead(db, a, tripId),
+    ...(await parkRefundOnEmptiedCheckout(db, a, picked)),
+    reopenedLeadBookingId: await reopenPartyLead(db, picked),
     token: session.token,
     sendId: held.id,
     reportId: report.reportId,
@@ -589,6 +592,58 @@ async function holdReceiptsOnCancelledSeat(
   return byCheckout.id;
 }
 
+async function parkRefundOnEmptiedCheckout(db: AppDb, a: Shop, picked: Record<string, unknown>) {
+  const pickedIds = instance(picked.bookingIds, Array).map(text);
+  const [seat] = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id))
+    .where(
+      and(
+        eq(bookings.shopId, a.id),
+        eq(bookings.status, "booked"),
+        isNull(bookingPayments.bookingId),
+        notInArray(bookings.id, [...pickedIds, text(picked.bookingId)]),
+      ),
+    )
+    .orderBy(bookings.createdAt, bookings.id)
+    .limit(1);
+  if (!seat) throw new Error("cross-shop fixture: no unpaid seat to empty a checkout for");
+  const sessionId = "cs_swept_emptied";
+  await setBookingPayment(db, {
+    shopId: a.id,
+    bookingId: seat.id,
+    status: "paid",
+    amountCents: FILLED_NUMBER,
+    currency: "usd",
+    provider: "stripe",
+    providerRef: sessionId,
+  });
+  const checkoutId = await first(
+    db,
+    sql`update booking_checkouts set refunded_cents = ${FILLED_NUMBER}
+          where stripe_session_id = ${sessionId} returning id::text as v`,
+  );
+  if (!checkoutId) throw new Error("cross-shop fixture: no emptied checkout in shop A");
+  const [parked] = await db
+    .insert(paymentOperationIntents)
+    .values({
+      shopId: a.id,
+      checkoutId,
+      kind: "refund",
+      amountCents: FILLED_NUMBER,
+      errorMessage: `unattributed_refund:${FILLED_NUMBER}`,
+      stripeObjectId: "ch_swept_emptied",
+    })
+    .returning({ id: paymentOperationIntents.id });
+  if (!parked) throw new Error("cross-shop fixture: no parked refund in shop A");
+  return {
+    emptiedBookingId: seat.id,
+    emptiedCheckoutId: checkoutId,
+    parkedRefundId: parked.id,
+  };
+}
+
 async function crewCourseInstructorsOnFunDives(db: AppDb, a: Shop, assignerId: string) {
   await db
     .update(tripAssignments)
@@ -615,23 +670,14 @@ async function assignCourseCode(db: AppDb, a: Shop, picked: Record<string, unkno
   });
 }
 
-async function reopenPartyLead(db: AppDb, a: Shop, tripId: string): Promise<string> {
-  const [lead, member] = await db
-    .select({ id: bookings.id })
-    .from(bookings)
-    .where(
-      and(
-        eq(bookings.shopId, a.id),
-        eq(bookings.tripId, tripId),
-        isNull(bookings.partyLeadBookingId),
-      ),
-    )
-    .orderBy(desc(bookings.id))
-    .limit(2);
-  if (!lead || !member) throw new Error("cross-shop fixture: no two seats to make a party of");
-  await db.update(bookings).set({ seatReopenedAt: nowDate() }).where(eq(bookings.id, lead.id));
-  await db.update(bookings).set({ partyLeadBookingId: lead.id }).where(eq(bookings.id, member.id));
-  return lead.id;
+async function reopenPartyLead(db: AppDb, picked: Record<string, unknown>): Promise<string> {
+  const [leadId, memberId] = instance(picked.bookingIds, Array).map(text);
+  if (!leadId || !memberId) {
+    throw new Error("cross-shop fixture: no two seats to make a party of");
+  }
+  await db.update(bookings).set({ seatReopenedAt: nowDate() }).where(eq(bookings.id, leadId));
+  await db.update(bookings).set({ partyLeadBookingId: leadId }).where(eq(bookings.id, memberId));
+  return leadId;
 }
 
 export async function buildTwoShops(db: AppDb): Promise<TwoShops> {

@@ -41,14 +41,14 @@ import {
   listUnattributedRefunds,
 } from "@/features/money/unattributed-refunds";
 import { minorToMajorText } from "@/lib/money/money";
+import { heldBySeatSource } from "@/lib/money/seat-source";
 import { recordFrom } from "@/lib/platform/typed-record";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import type { TestShop } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
 import { signInAsPerson } from "@/test/harness";
-import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
-import { heldBySource } from "@/test/seat-source-check";
+import { openSeatCheckout } from "@/test/seat-checkout";
 import { redirectedTo, SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
 export const FARE_CENTS = 10_000;
@@ -428,7 +428,7 @@ async function readSources(on: AppDb, world: WorldRows) {
   const sources: Partial<Record<SeatName, SeatSources>> = {};
   for (const name of world.seatNames) {
     const trail = await trailOf(on, world.shopId, world.seatIds[name]);
-    const held = heldBySource(trail.reverse());
+    const held = heldBySeatSource(trail.reverse());
     const from = (source: string) => held.get(source) ?? 0;
     sources[name] = {
       deposit: from(world.chargeIds.deposit),

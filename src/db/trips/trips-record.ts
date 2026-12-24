@@ -1,4 +1,5 @@
 import { and, asc, count, eq, isNull, max, type SQL, type SQLWrapper, sql } from "drizzle-orm";
+import { arrivalTrailHighWater } from "@/db/boarding/arrival-provenance";
 import { publishManifestEvent } from "@/db/boarding/manifest-events";
 import { nextOfflineGeneration } from "@/db/boarding/offline-generation";
 import { recordedRollCallRows } from "@/db/boarding/roll-call-history";
@@ -7,6 +8,7 @@ import type { AppDb, DbExecutor } from "@/db/client";
 import { clearCrewAwayAcknowledgements } from "@/db/crew-and-boats/crew-away-acknowledgements";
 import { flushUrgentCrewNotices, recordCrewTimeMoved } from "@/db/crew-and-boats/crew-notices";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
+import { rewindowTripGearReservations } from "@/db/gear/gear";
 import { rearmTripReminders } from "@/db/messages/reminder-rearm";
 import { recordDeskLine } from "@/db/platform/operations";
 import { asBoolean, asText } from "@/db/platform/sql-values";
@@ -27,9 +29,10 @@ import {
   tripsWithDeleted,
 } from "@/db/schema";
 import { maxRecordedDiveNumber } from "@/lib/boarding/manifests";
+import { tripReservationWindow } from "@/lib/gear/gear";
 import { log } from "@/lib/platform/log";
 import { firstRow } from "@/lib/platform/must-exist";
-import type { CalendarDate } from "@/lib/time/calendar-date";
+import { type CalendarDate, calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
 import { tripArrivalSnapshot, tripChangeSnapshotsEqual } from "@/lib/trips/trip-change-events";
 import { meetingDayWindows, rollCallDayOf, rollCallDayStarts } from "@/lib/trips/trip-days";
@@ -141,6 +144,7 @@ export type UpdateTripOutcome =
        * the same line the schedule builder's move writes.
        */
       startMoved: boolean;
+      gearReleased: number;
       /**
        * The fly-safe corrections this save sent, present whenever the
        * departure is marked as decompression diving after it; `"failed"` when
@@ -181,14 +185,45 @@ async function followScheduleEdit(
     after: Pick<Trip, "startsAt" | "endsAt">;
     now: Date;
   },
-): Promise<void> {
+): Promise<{ startMoved: boolean; gearReleased: number }> {
   const { shopId, tripId, before, after, now } = input;
-  if (after.startsAt.getTime() !== before.startsAt.getTime()) {
+  const startMoved = after.startsAt.getTime() !== before.startsAt.getTime();
+  const endMoved = after.endsAt.getTime() !== before.endsAt.getTime();
+  if (startMoved) {
     await rebindDepartureBoatSafetyTime(tx, input);
   }
-  if (after.endsAt.getTime() !== before.endsAt.getTime()) {
+  if (endMoved) {
     await realignTripLinkExpiry(tx, { shopId, tripId, endsAt: after.endsAt, now });
   }
+  if (!startMoved && !endMoved) return { startMoved, gearReleased: 0 };
+  const timeZone = await shopTimeZone(tx, shopId);
+  if (startMoved && !sameShopDay(before.startsAt, after.startsAt, timeZone)) {
+    await forgetCheckInsForTheOldDay(tx, { shopId, tripId, now });
+  }
+  const gear = await rewindowTripGearReservations(tx, {
+    shopId,
+    tripId,
+    window: tripReservationWindow(after, timeZone),
+  });
+  return { startMoved, gearReleased: gear.released };
+}
+
+function sameShopDay(a: Date, b: Date, timeZone: string): boolean {
+  return calendarDateInTimezone(a, timeZone) === calendarDateInTimezone(b, timeZone);
+}
+
+async function forgetCheckInsForTheOldDay(
+  tx: DbExecutor,
+  input: { shopId: string; tripId: string; now: Date },
+): Promise<void> {
+  await tx
+    .update(bookings)
+    .set({
+      arrivalTrailAfterSeq: arrivalTrailHighWater,
+      seatReopenedAt: input.now,
+      runningLateAt: null,
+    })
+    .where(and(eq(bookings.tripId, input.tripId), eq(bookings.shopId, input.shopId)));
 }
 
 /** Replaces a departure's meeting days; `true` when any day's window changed. */
@@ -617,7 +652,6 @@ async function updateTripRecord(
     // A patch with no `dives` leaves the plan exactly as it was, so its "after"
     // is its "before" — the dive rows are only replaced when `drafts` exists.
     const afterSites = drafts ? tripSiteList(drafts) : beforeSites;
-    const startMoved = patch.startsAt.getTime() !== existing.startsAt.getTime();
     const sitesMoved = tripSiteListChanged(beforeSites, afterSites);
 
     const [trip] = await tx
@@ -630,7 +664,8 @@ async function updateTripRecord(
       .where(and(eq(tripsWithDeleted.id, tripId), eq(tripsWithDeleted.shopId, shopId)))
       .returning();
     if (!trip) return { ok: false, reason: "not_found" };
-    await followScheduleEdit(tx, { shopId, tripId, before: existing, after: trip, now: changedAt });
+    const edit = { shopId, tripId, before: existing, after: trip, now: changedAt };
+    const { startMoved, gearReleased } = await followScheduleEdit(tx, edit);
     if (patch.boatId !== undefined && patch.boatId !== existing.boatId) {
       await recordBoatSwap(tx, {
         shopId,
@@ -736,7 +771,7 @@ async function updateTripRecord(
         write: { code: "departure_moved", tripId },
       });
     }
-    return { ok: true, trip, startMoved };
+    return { ok: true, trip, startMoved, gearReleased };
   });
   // Late news goes now, not on the hour (`flushUrgentCrewNotices`).
   if (timeMoved) await flushUrgentCrewNotices(db, { shopId, tripIds: [tripId] });

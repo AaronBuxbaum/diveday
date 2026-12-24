@@ -66,7 +66,7 @@ export async function spendParkedRefund(
         : { amountCents: 0, status: "succeeded", resolvedAt: nowDate() },
     )
     .where(
-      and(eq(paymentOperationIntents.id, refund.id), eq(paymentOperationIntents.shopId, shopId)),
+      and(eq(paymentOperationIntents.shopId, shopId), eq(paymentOperationIntents.id, refund.id)),
     );
   return remainingCents;
 }

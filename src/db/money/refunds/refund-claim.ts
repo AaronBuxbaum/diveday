@@ -196,7 +196,7 @@ async function checkoutHasUnreconciledReversal(
 }
 
 export async function lockCheckout(tx: AppTransaction, shopId: string, checkoutId: string | null) {
-  if (!checkoutId) return;
+  if (!checkoutId) return; // mutation-ok: this only takes a row lock, which a one-connection test cannot see
   await tx
     .select({ id: checkoutsOfEitherPurpose.id })
     .from(checkoutsOfEitherPurpose)

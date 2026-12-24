@@ -363,7 +363,9 @@ function shareLeftAfterRefund(
   bookingId: string,
   shareCents: number,
 ): number {
-  const refundedCents = linked.find((row) => row.bookingId === bookingId)?.refundedToSeatCents ?? 0; // mutation-ok: every allocated seat is linked, so ?? and || agree
+  const refundedCents = linked
+    .filter((row) => row.bookingId === bookingId)
+    .reduce((sum, row) => sum + row.refundedToSeatCents, 0);
   return Math.max(0, shareCents - refundedCents);
 }
 

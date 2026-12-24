@@ -325,7 +325,7 @@ describe("the deal: an offer with a discount (in-memory PGlite)", () => {
     expect(outcome.ok).toBe(true);
     const { listTripLastMinutePromoRecipients } = await import("./trip-promos");
     const sentRecipients = await listTripLastMinutePromoRecipients(db, shop.id, openTrip.id);
-    expect(sentRecipients.map((r) => r.email)).toEqual(["selected@example.com"]);
+    expect(sentRecipients.map((r) => r.fullName)).toEqual(["Selected Diver"]);
   });
 });
 

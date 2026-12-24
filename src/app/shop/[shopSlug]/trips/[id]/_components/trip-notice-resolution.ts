@@ -40,6 +40,12 @@ export const TRIP_NOTICE_KEYS: Record<
     key: "trips.notices.savedFlySafeUnreached",
     countKey: "trips.notices.savedFlySafeUnreachedCount",
   },
+  "saved-gear-released": {
+    form: "details",
+    tone: "warning",
+    key: "trips.notices.savedGearReleased",
+    countKey: "trips.notices.savedGearReleasedCount",
+  },
   "saved-fly-safe-failed": {
     form: "details",
     tone: "warning",
