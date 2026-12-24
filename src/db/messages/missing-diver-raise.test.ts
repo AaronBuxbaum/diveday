@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ownerLogins } from "@/db/accounts/owner-logins";
 import { sendMissingDiverAlerts } from "@/db/boarding/missing-diver-alerts";
 import type { AppDb } from "@/db/client";
@@ -16,6 +16,7 @@ import { activityEvents, incidentReportPeople, incidentReports } from "@/db/sche
 import type { NotificationProvider } from "@/lib/messages/notifications";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { fakePushService, turnOnAlerts } from "@/test/fake-push-service";
 import { insertRoles } from "@/test/rows";
 import {
   complete,
@@ -31,23 +32,8 @@ import {
   stateOf,
 } from "@/test/substrate-fixtures/db/missing-diver-test-fixtures";
 
-// The boat's followers are pushed by the alert; counted here, never sent.
-const push = vi.hoisted(() => ({ calls: 0 }));
-// db-mock-ok: there when the rule was set
-vi.mock("./push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./push-subscriptions")>();
-  return {
-    ...actual,
-    pushTripAlert: async () => {
-      push.calls += 1;
-      return 0;
-    },
-  };
-});
-
-afterEach(() => {
-  push.calls = 0;
-});
+vi.mock("web-push", async () => (await import("@/test/fake-push-service")).webPushModule);
+const push = fakePushService();
 
 /**
  * **"Missing diver, alert owners now"**. Safety-critical, so
@@ -84,6 +70,7 @@ const minutesAfterMark = (minutes: number) => new Date(MARKED_AT.getTime() + min
 describe("Missing diver, alert owners now (issue #2694, in-memory PGlite)", () => {
   it("tells the owners at once from a draft, the report started behind the tap", async () => {
     const { db, f, input } = await seat();
+    await turnOnAlerts(db, ctx.shop.id, f.owner.id);
     const { provider, kinds } = recorder();
     const result = await raiseMissingDiverAlert(db, {
       ...input,
@@ -98,7 +85,7 @@ describe("Missing diver, alert owners now (issue #2694, in-memory PGlite)", () =
     expect(state.sentAt).toBeInstanceOf(Date);
     expect(state.subjectRowId).not.toBeNull();
     expect(kinds("incident_missing_diver")).toBeGreaterThan(0);
-    expect(push.calls).toBe(1);
+    expect(push.sent).toHaveLength(1);
     expect(await activityCodes(db, f)).toEqual(["missing_diver_alert_raised"]);
     // "Start a missing diver report" opens the same report.
     expect(await startMissingDiverReport(db, { ...input, actorPersonId: f.crew.id })).toEqual({
@@ -109,6 +96,7 @@ describe("Missing diver, alert owners now (issue #2694, in-memory PGlite)", () =
 
   it("is one alert for a double tap, and for a second crew member's tap", async () => {
     const { db, f, input } = await seat();
+    await turnOnAlerts(db, ctx.shop.id, f.owner.id);
     const { provider, kinds } = recorder();
     // PGlite is one connection, so the taps run one after the other here; the
     // advisory lock is what serializes them on Postgres.
@@ -134,7 +122,7 @@ describe("Missing diver, alert owners now (issue #2694, in-memory PGlite)", () =
     });
     expect(owner).toMatchObject({ ok: true, alreadyRaised: true, told: true });
     expect(kinds("incident_missing_diver")).toBe(once);
-    expect(push.calls).toBe(1);
+    expect(push.sent).toHaveLength(1);
     expect(await activityCodes(db, f)).toEqual(["missing_diver_alert_raised"]);
   });
 

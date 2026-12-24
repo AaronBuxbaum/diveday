@@ -1,5 +1,5 @@
-import { eq, inArray } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { eq, inArray, sql } from "drizzle-orm";
+import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { recordSmsKeyword } from "@/db/messages/sms-opt-outs";
 import {
@@ -9,6 +9,7 @@ import {
   startIncidentReport,
 } from "@/db/safety/incident-reports";
 import {
+  incidentAlertRecipients,
   incidentReports,
   peopleWithRemoved,
   shops,
@@ -21,7 +22,8 @@ import type { Notification, NotificationProvider } from "@/lib/messages/notifica
 import type { IncidentDraftFields } from "@/lib/safety/incident-reports";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
-import { fileScopedShopContext } from "@/test/db";
+import { fileScopedShopContext, seededShopContext } from "@/test/db";
+import { fakePushService, turnOnAlerts } from "@/test/fake-push-service";
 import { fakeSms } from "@/test/fakes";
 import { insertRoles } from "@/test/rows";
 import { demoteOwnerToManager } from "@/test/staff-session";
@@ -37,26 +39,8 @@ import {
   sendMissingDiverAllClear,
 } from "./missing-diver-alerts";
 
-// The push half of the send path, counted and made to throw on demand: the
-// email half reports a provider failure as a status, so a throw is the database's.
-const push = vi.hoisted(() => ({ calls: 0, throws: false, reaches: 0 }));
-// db-mock-ok: there when the rule was set
-vi.mock("@/db/messages/push-subscriptions", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/db/messages/push-subscriptions")>();
-  return {
-    ...actual,
-    pushTripAlert: async () => {
-      push.calls += 1;
-      if (push.throws) throw new Error("push exploded");
-      return push.reaches;
-    },
-  };
-});
-afterEach(() => {
-  push.calls = 0;
-  push.throws = false;
-  push.reaches = 0;
-});
+vi.mock("web-push", async () => (await import("@/test/fake-push-service")).webPushModule);
+const push = fakePushService();
 
 /**
  * H-20261016-missing-diver-report-alerts: a filed incident report of kind "missing diver" tells
@@ -106,11 +90,15 @@ async function fixture(db: AppDb, shopId: string) {
   const staff = await listStaff(db, shopId);
   const owner = staff.find((member) => member.roles.includes("owner"))?.person;
   if (!trip || !owner) throw new Error("expected a booked trip and an owner");
+  await turnOnAlerts(db, shopId, owner.id);
   return { trip, owner };
 }
 
-async function draft(fields: IncidentDraftFields, tripId?: string) {
-  const { db, shop } = ctx;
+async function draft(
+  fields: IncidentDraftFields,
+  tripId?: string,
+  { db, shop }: Pick<typeof ctx, "db" | "shop"> = ctx,
+) {
   const { trip, owner } = await fixture(db, shop.id);
   const target = { shopId: shop.id, tripId: tripId ?? trip.id, actorPersonId: owner.id };
   const started = await startIncidentReport(db, target);
@@ -120,8 +108,8 @@ async function draft(fields: IncidentDraftFields, tripId?: string) {
   return { db, shop, trip, owner, target: { ...target, reportId: started.reportId } };
 }
 
-async function claimed(reportId: string) {
-  return (await alertLeasesOf(ctx.db, reportId)).alarm;
+async function claimed(reportId: string, db: AppDb = ctx.db) {
+  return (await alertLeasesOf(db, reportId)).alarm;
 }
 
 async function sentAtOf(reportId: string) {
@@ -151,10 +139,9 @@ describe("filing a report of a missing diver", () => {
   it("emails every owner once, with a link and no name, and pushes the manifest's followers once", async () => {
     const { db, target, trip } = await draft(missing);
     const { sent, provider } = recorder();
-    push.reaches = 2;
     expect(await fileIncidentReport(db, { ...target, provider })).toEqual({ ok: true });
     expect(sent.length).toBeGreaterThan(0);
-    expect(push.calls).toBe(1);
+    expect(push.sent).toHaveLength(1);
     for (const notification of sent) {
       if (notification.kind !== "incident_missing_diver") throw new Error("wrong kind");
       expect(notification).toMatchObject({ tripId: trip.id, incidentReportId: target.reportId });
@@ -186,7 +173,7 @@ describe("filing a report of a missing diver", () => {
     });
     expect(again.sent).toHaveLength(0);
     expect(count).toBeGreaterThan(0);
-    expect(push.calls).toBe(1);
+    expect(push.sent).toHaveLength(1);
   });
 
   it("sends nothing for any other kind of report", async () => {
@@ -196,7 +183,7 @@ describe("filing a report of a missing diver", () => {
       await fileIncidentReport(db, { ...target, provider });
       expect(sent).toHaveLength(0);
     }
-    expect(push.calls).toBe(0);
+    expect(push.sent).toHaveLength(0);
   });
 
   it("sends nothing for a draft, even one that already says missing diver", async () => {
@@ -204,7 +191,7 @@ describe("filing a report of a missing diver", () => {
     const { sent, provider } = recorder();
     expect(await sendMissingDiverAlerts(db, { provider })).toMatchObject({ checked: 0 });
     expect(sent).toHaveLength(0);
-    expect(push.calls).toBe(0);
+    expect(push.sent).toHaveLength(0);
   });
 
   it("never alerts about a rehearsal, or from a demo shop", async () => {
@@ -226,7 +213,7 @@ describe("filing a report of a missing diver", () => {
     const second = recorder();
     await fileIncidentReport(demo.db, { ...demo.target, provider: second.provider });
     expect(second.sent).toHaveLength(0);
-    expect(push.calls).toBe(0);
+    expect(push.sent).toHaveLength(0);
   });
 
   it("gives the claim back when nobody was reached, and the next pass tries again", async () => {
@@ -248,9 +235,8 @@ describe("filing a report of a missing diver", () => {
 
   it("does not count a push as reaching the owners: every email fails, the push reaches one device, the next pass retries", async () => {
     const { db, target } = await draft(missing);
-    push.reaches = 1;
     await fileIncidentReport(db, { ...target, provider: recorder("failed").provider });
-    expect(push.calls).toBe(1);
+    expect(push.sent).toHaveLength(1);
     expect(await claimed(target.reportId)).toBe(false);
     expect(await sentAtOf(target.reportId)).toBeNull();
     const retry = recorder();
@@ -326,7 +312,7 @@ describe("filing a report of a missing diver", () => {
     const { sent, provider } = recorder();
     await fileIncidentReport(db, { ...target, provider });
     expect(sent).toHaveLength(0);
-    expect(push.calls).toBe(0);
+    expect(push.sent).toHaveLength(0);
   });
 
   it("emails but does not push for an incident long before the filing", async () => {
@@ -334,11 +320,10 @@ describe("filing a report of a missing diver", () => {
       ...missing,
       occurredAt: new Date(nowDate().getTime() - 7 * 60 * 60 * 1000),
     });
-    push.reaches = 3;
     const { sent, provider } = recorder();
     await fileIncidentReport(db, { ...target, provider });
     expect(sent.length).toBeGreaterThan(0);
-    expect(push.calls).toBe(0);
+    expect(push.sent).toHaveLength(0);
   });
 
   it("carries the incident time and the emergency reference link in the mail", async () => {
@@ -388,8 +373,12 @@ describe("filing a report of a missing diver", () => {
   });
 
   it("stays filed when the send path throws, gives the claim back, and rethrows from the pass", async () => {
-    const { db, target } = await draft(missing);
-    push.throws = true;
+    // A database of its own: a statement that fails would abort the file's shared transaction.
+    const { db, target } = await draft(missing, undefined, await seededShopContext());
+    // The database refuses to write down who is about to be told, as an outage would.
+    await db.execute(
+      sql`alter table ${incidentAlertRecipients} add constraint outage check (false) not valid`,
+    );
     expect(
       await fileIncidentReport(db, { ...target, provider: recorder("failed").provider }),
     ).toEqual({ ok: true });
@@ -398,12 +387,12 @@ describe("filing a report of a missing diver", () => {
       .from(incidentReports)
       .where(eq(incidentReports.id, target.reportId));
     expect(row?.status).toBe("filed");
-    expect(await claimed(target.reportId)).toBe(false);
+    expect(await claimed(target.reportId, db)).toBe(false);
 
     await expect(
       sendMissingDiverAlerts(db, { provider: recorder("failed").provider }),
-    ).rejects.toThrow("push exploded");
-    push.throws = false;
+    ).rejects.toMatchObject({ cause: { constraint: "outage" } });
+    await db.execute(sql`alter table ${incidentAlertRecipients} drop constraint outage`);
     expect(await sendMissingDiverAlerts(db, { provider: recorder().provider })).toMatchObject({
       alerted: 1,
     });
