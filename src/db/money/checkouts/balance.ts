@@ -13,6 +13,7 @@ import { bookingPayments, bookings, courses, divePackageEntitlements, trips } fr
 import { seatHeld } from "@/db/trips/trips-queries";
 import { seatListPriceCents } from "@/lib/money/deposits";
 import { type CheckoutProvider, stripeLineDescription } from "@/lib/money/payments/checkout";
+import { orNull } from "@/lib/platform/must-exist";
 import { nowDate } from "@/lib/time/clock";
 import { claimCheckoutAttempt, openCheckoutPage, type StartCheckoutOutcome } from "./open";
 import { latestCheckoutForBookingIds } from "./reads";
@@ -25,14 +26,14 @@ export type DepositBalance = {
   deskCollects: boolean;
 };
 
-/** What a part-paid seat still owes, or undefined where its fare is not known for certain (ADR 20260721-deposit-cancellation-policy). */
+/** What a part-paid seat still owes, or null where its fare is not known for certain (ADR 20260721-deposit-cancellation-policy). */
 export async function depositBalanceOf(
   db: DbExecutor,
   shopId: string,
   bookingId: string,
-): Promise<DepositBalance | undefined> {
+): Promise<DepositBalance | null> {
   const balances = await depositBalancesFor(db, shopId, [bookingId]);
-  return balances.get(bookingId);
+  return orNull(balances.get(bookingId));
 }
 
 export async function depositBalancesFor(
