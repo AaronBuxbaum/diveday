@@ -36,6 +36,8 @@ export const ERASURE_KEEPS: Record<string, string> = {
     "the shop's liability record: the narrative is staff prose and is kept verbatim; the diver is unlinked through the seat and the erased name (ADR 20261012-incident-reports, H-20261013-incident-report-erasure)",
   incident_report_addenda:
     "dated staff additions to a filed report; kept verbatim for the same reason as the report",
+  incident_alert_recipients:
+    "which owners the missing-diver alarm reached, by id and time; part of the same liability record, and it holds no name or address",
   // --- the diver is named only by a pointer, or not at all -----------------
   buddy_team_members:
     "which seats dived together, by id; the team's words live in `buddy_team_events`, which the erasure does redact",
