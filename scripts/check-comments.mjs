@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { compareCounts, diffCounts } from "./diff-counts.mjs";
 
 /**
- * Code under `src` and `e2e` says it in code, so a change may not add comment lines.
+ * Code under `src`, `e2e` and `scripts` (tests left out) says it in code, so a change may not add comment lines.
  *
  * Comments were 23% of `src`. Every agent that opens a file pays to read them, and a comment
  * that justifies a workaround makes the next agent copy the workaround. The rule is
@@ -13,7 +13,7 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  * trunk: a file's counted comment lines may not rise, and neither may the total across the
  * diff, so a split or a move carries its comments along but nothing new is written. A line is
  * not counted when it is a tool directive (`biome-ignore`, `@ts-expect-error`, a reasoned
- * `<tag>-ok:`) or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
+ * `<tag>-ok:` in a file its guard reads) or cites the id of an ADR or H- decision that exists, the one-line pointer to a constraint code cannot express.
  * The issue numbers, dates, review citations and names inside the comments of a changed file
  * under `src`, `e2e` or `scripts` may not rise either: history belongs to the commit. Nor may the
  * `biome-ignore` lines under `src` and `e2e`: an exemption is a name the rule reads, not a note.
@@ -23,12 +23,28 @@ import { compareCounts, diffCounts } from "./diff-counts.mjs";
  */
 
 /** Source roots held; content data is prose and is left out. */
-export const COMMENT_ROOTS = ["src", "e2e"];
+export const COMMENT_ROOTS = ["src", "e2e", "scripts"];
 const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
-const SKIPPED = [/^src\/content\//];
+const SKIPPED = [/^src\/content\//, /^scripts\/.*\.test\.mjs$/];
 
 const DIRECTIVE =
-  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S|(?:effect|length|file-length|state|copy-type|source-read|harness-mock|db-client-mock|db-mock|english|voice)-ok:\s*\S)/;
+  /^\s*\*?\s*(?:biome-ignore|@ts-expect-error|@ts-ignore|@vitest-environment|@jsxImportSource|prettier-ignore|v8 ignore|c8 ignore|webpack[A-Z]\w*:|[#@]__PURE__|i18n-exempt(?:-file)?:\s*\S)/;
+const EXCEPTION_TAG = /^\s*\*?\s*([a-z]+(?:-[a-z]+)*)-ok:\s*\S/;
+const HELD_BY_TEST_GUARDS = /^src\/.+\.test\.[cm]?[jt]sx?$/;
+const HELD_BY_PRODUCT_GUARDS = /^src\/(?!.*\.test\.)/;
+
+const FILES_EACH_TAGS_GUARD_READS = {
+  effect: /^src\/(?:app|features)\/(?!.*\.test\.)/,
+  "copy-type": /^src\/(?:app|components|features)\/(?!.*\.test\.)/,
+  length: HELD_BY_PRODUCT_GUARDS,
+  state: HELD_BY_PRODUCT_GUARDS,
+  voice: HELD_BY_PRODUCT_GUARDS,
+  "file-length": /^(?:src|e2e|scripts)\//,
+  "source-read": HELD_BY_TEST_GUARDS,
+  "db-mock": HELD_BY_TEST_GUARDS,
+  "db-client-mock": HELD_BY_TEST_GUARDS,
+  "harness-mock": HELD_BY_TEST_GUARDS,
+};
 const SLASH_COMMENT_DRILL_EXCUSE = /^\s*mutation-ok:\s*\S.{6,}\S\s*$/;
 const LINT_IGNORE = /^\s*\*?\s*biome-ignore(?!-end)\b/;
 const DECISION = /\b20\d{6}-[a-z0-9]+(?:-[a-z0-9]+)+\b/g;
@@ -95,17 +111,20 @@ function comments(source) {
   return out;
 }
 
+const tagsAnException = (file, text) =>
+  FILES_EACH_TAGS_GUARD_READS[EXCEPTION_TAG.exec(text)?.[1]]?.test(file) ?? false;
+
 /**
  * How many comment lines of a source count against the rule.
  *
  * @param {string} source
  * @param {Set<string>} decisions the ids a line may cite to go uncounted
  */
-export function countComments(source, decisions) {
+export function countComments(source, decisions, file) {
   let count = 0;
   for (const { text, slashes } of comments(source)) {
     if (!/[\p{L}\p{N}]/u.test(text)) continue;
-    if (DIRECTIVE.test(text)) continue;
+    if (DIRECTIVE.test(text) || tagsAnException(file, text)) continue;
     if (slashes && SLASH_COMMENT_DRILL_EXCUSE.test(text)) continue;
     if ((text.match(DECISION) ?? []).some((id) => decisions.has(id))) continue;
     count += 1;
@@ -184,7 +203,7 @@ function main() {
   const lines = diffCounts({
     ...RULE,
     held: isHeld,
-    count: (source) => countComments(source, decisions),
+    count: (source, file) => countComments(source, decisions, file),
   });
   const history = diffCounts({ ...HISTORY, held: holdsHistory, count: countHistoryMarkers });
   const ignores = diffCounts({ ...IGNORES, held: isHeld, count: countLintIgnores });

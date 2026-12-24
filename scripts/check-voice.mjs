@@ -1284,6 +1284,8 @@ export async function scanBundles() {
   return { counts, details };
 }
 
+export const TELLS_A_TAG_ALLOWS = 1;
+
 export function judgeVoice(counts, details, sources) {
   const sample = (file) =>
     details
@@ -1296,7 +1298,14 @@ export function judgeVoice(counts, details, sources) {
     const breach = count > 0 ? `${count} voice tell(s).${sample(file)}` : null;
     const source = sources.get(file);
     if (source === undefined) return breach ? [`${file}: ${breach}`] : [];
-    return judgeFileTag({ file, source, guard: "voice", breach });
+    return [
+      ...judgeFileTag({ file, source, guard: "voice", breach }),
+      ...(count > TELLS_A_TAG_ALLOWS
+        ? [
+            `${file}: ${count} voice tells; no tag allows more than ${TELLS_A_TAG_ALLOWS}.${sample(file)}`,
+          ]
+        : []),
+    ];
   });
 }
 

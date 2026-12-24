@@ -1,12 +1,12 @@
 import { and, inArray, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { setBookingPayment } from "@/db/money/payments";
 import { bookings } from "@/db/schema";
 import { createTrip, heldSeatCounts } from "@/db/trips/trips";
 import { HOUR_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { walkEveryState } from "@/test/model-walk";
+import { setBookingPayment } from "@/test/seat-payment";
 import { cancelBooking, createBooking, createBookingParty, expireGroupHolds } from "./bookings";
 
 const ctx = fileScopedShopContext();

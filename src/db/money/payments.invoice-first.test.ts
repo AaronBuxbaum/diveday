@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { SETTLEMENT_SOURCE_MISMATCH } from "@/db/money/payment-operations";
-import { setBookingPayment } from "@/db/money/payments";
 import { paymentOperationIntents } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import {
@@ -10,6 +9,7 @@ import {
   type SeatPaidTwice,
   seatPaidByTwoCheckouts,
 } from "@/test/seat-paid-by-two-checkouts";
+import { setBookingPayment } from "@/test/seat-payment";
 
 const ctx = fileScopedShopContext();
 

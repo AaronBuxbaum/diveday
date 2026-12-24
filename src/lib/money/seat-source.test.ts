@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { lineWithoutReceipt, namesReceipt, receiptColumns, receiptHeldCents } from "./seat-source";
+
+const CHECKOUT = { checkoutId: "checkout-1" };
+const ORDER = { orderId: "order-1" };
+const seat = (status: string, amountCents: number | null, manualHeldCents = amountCents ?? 0) => ({
+  status,
+  amountCents,
+  manualHeldCents,
+});
+
+describe("receiptHeldCents", () => {
+  it.each([
+    ["a settlement states the figure, whatever was held", { holds: 7_000 }, 3_000, 7_000],
+    ["a refund takes its amount off", { gaveBack: 2_000 }, 7_000, 5_000],
+    ["a refund never leaves less than nothing", { gaveBack: 2_000 }, 0, 0],
+    ["a failed refund puts its amount back", { tookBack: 2_000 }, 5_000, 7_000],
+    [
+      "a failed refund after a return by hand puts back only its own",
+      { tookBack: 2_000 },
+      0,
+      2_000,
+    ],
+  ])("%s", (_why, change, before, after) => {
+    expect(receiptHeldCents({ from: CHECKOUT, ...change }, before)).toBe(after);
+  });
+});
+
+describe("receiptColumns", () => {
+  it("names a checkout or an order, never both", () => {
+    expect(receiptColumns(CHECKOUT)).toEqual({
+      sourceKind: "checkout",
+      checkoutId: "checkout-1",
+      orderId: null,
+    });
+    expect(receiptColumns(ORDER)).toEqual({
+      sourceKind: "order",
+      checkoutId: null,
+      orderId: "order-1",
+    });
+  });
+});
+
+describe("namesReceipt", () => {
+  it("tells a receipt from a source that has none", () => {
+    expect(namesReceipt({ from: ORDER, holds: 1 })).toBe(true);
+    expect(namesReceipt({ from: "hand" })).toBe(false);
+  });
+});
+
+describe("lineWithoutReceipt", () => {
+  const none = { checkoutId: null, orderId: null };
+
+  it.each([
+    ["cash that settles the seat", seat("paid", 9_000), 9_000],
+    ["cash beside a card payment", seat("paid", 9_000, 2_000), 2_000],
+    ["cash all handed back", seat("refunded", 0), 0],
+    ["a deposit of a stated amount", seat("deposit_paid", 2_000), 2_000],
+    ["a deposit nobody stated the amount of", seat("deposit_paid", null), null],
+  ])("holds by hand: %s", (_why, after, sourceHeldCents) => {
+    expect(lineWithoutReceipt("hand", after)).toEqual({
+      ...none,
+      sourceKind: "hand",
+      sourceHeldCents,
+    });
+  });
+
+  it.each([
+    ["unpaid", seat("unpaid", null)],
+    ["waived", seat("waived", null)],
+    ["paid with no amount", seat("paid", null)],
+  ])("starts the seat's sources again when a hand marks it %s", (_why, after) => {
+    expect(lineWithoutReceipt("hand", after)).toEqual({
+      ...none,
+      sourceKind: "decision",
+      sourceHeldCents: 0,
+    });
+  });
+
+  it.each(["dive_package", "trip_credit", "decision"] as const)(
+    "holds no money from %s",
+    (from) => {
+      expect(lineWithoutReceipt(from, seat("paid", 9_000))).toEqual({
+        ...none,
+        sourceKind: from,
+        sourceHeldCents: 0,
+      });
+    },
+  );
+});

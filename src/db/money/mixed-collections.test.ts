@@ -16,9 +16,10 @@ import { heldAfterDepositReceipt } from "@/lib/money/payment-marks";
 import { advanceClock } from "@/test/clock";
 import { unseededTestDb } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId } from "./checkouts";
 import { recordCheckoutCollection } from "./collection-ledger";
-import { getBookingPayment, setBookingPayment, setBookingPaymentIfNotFinal } from "./payments";
+import { getBookingPayment } from "./payments";
 import { recordStripeChargeRefund, refundBookingOnShopCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
@@ -119,7 +120,7 @@ describe("mixed Stripe deposit and external balance", () => {
       ["booking", 7_000],
     ]);
     const replay = await f.db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: f.shop.id,
         bookingId: f.booking.id,
         status: "deposit_paid",

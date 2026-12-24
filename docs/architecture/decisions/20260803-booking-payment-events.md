@@ -1,7 +1,8 @@
 # 20260803-booking-payment-events — Keep a local append-only money trail beside the mutable payment row
 
 - **Status:** Accepted; amended 2026-11-03 (issue #2716): the entries are now the only store, and
-  `booking_payments` is a view that folds them. See "Amendment 2026-11-03" below.
+  `booking_payments` is a view that folds them. See "Amendment 2026-11-03" below. Amended
+  2026-12-23: each entry also names the payment it is about. See "Amendment 2026-12-23".
 - **Date:** 2026-08-03
 
 ## Context
@@ -155,3 +156,28 @@ mutable row was a second copy that could only drift from it, and a refund still 
 The rest of #2716 (one `money_entries` table with components and directions, tips, orders and
 checkouts as entries, one monthly report grouped by component) is not part of this amendment.
 
+## Amendment 2026-12-23: each entry names its payment and what that payment still holds
+
+A seat can be paid by a deposit, a balance, an invoice and cash at once, but an entry carried only
+the running total. Whoever wrote the next entry had to work out what every other payment still held,
+and most of December's money faults were that step missing one.
+
+- **Four columns on the entry:** `source_kind` (`checkout`, `order`, `hand`, `dive_package`,
+  `trip_credit`, `decision`), `checkout_id` or `order_id` to match, and `source_held_cents`, what
+  that payment alone holds for this seat after the entry. Two checks tie them together.
+- **It states a level, not a movement.** Repeating a Stripe message changes nothing, and the prune
+  keeps the newest entry of each payment where it used to keep the newest of the seat.
+- **`decision` starts the seat again.** Waived, unpaid, a blank Paid mark, or everything handed back
+  after a cancel: nothing written before it counts as held. A seat's payments are the newest entry of
+  each one written since the newest `decision`, added up.
+- **One writer, `setSeatSource`** (was `setBookingPayment`). A caller says what its own payment did:
+  it `holds` an amount, it `gaveBack` an amount, or it `tookBack` a refund that failed. A receipt is
+  named by checkout or order, and the type requires it.
+- **Nothing reads the new columns yet.** The total is still written and still the only thing a
+  screen, a report or a refund reads. The money tests compare the two after every test and fail
+  when they differ, except where a named fault makes the written total wrong.
+- **The columns are nullable** so the release before can still write during a deploy. Entries written
+  before this say nothing about their payment, and are not converted. The change that starts reading
+  the sum has to deal with them first.
+- **DiveDay's own seat refund now locks the seat, then the checkout, before it writes.** Naming the
+  checkout takes a share lock on it, and two seats of one party refunded together would deadlock.

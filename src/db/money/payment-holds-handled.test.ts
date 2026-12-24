@@ -6,6 +6,7 @@ import { activityEvents, paymentOperationIntents } from "@/db/schema";
 import { getTripRoster } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import {
   markReconciliationHoldHandled,
@@ -14,7 +15,6 @@ import {
   SETTLEMENT_ON_CANCELLED_SEAT,
   SETTLEMENT_SOURCE_MISMATCH,
 } from "./payment-operations";
-import { setBookingPayment, setBookingPaymentIfNotFinal } from "./payments";
 
 const ctx = fileScopedShopContext();
 const OTHER_SHOP = "99999999-8888-4777-8666-555555555555";
@@ -31,7 +31,7 @@ async function heldSeat() {
   await cancelBooking(db, shop.id, bookingId);
   const settle = () =>
     db.transaction((tx) =>
-      setBookingPaymentIfNotFinal(tx, {
+      settleReceipt(tx, {
         shopId: shop.id,
         bookingId,
         status: "paid",

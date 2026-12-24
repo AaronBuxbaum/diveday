@@ -25,12 +25,15 @@ const TEST = /\.test\.tsx?$|\.test-support\.ts$/;
 const FIX =
   "Derive the value during render, do the work in the event handler that causes it, or read an outside store with useSyncExternalStore. Behavior that truly needs an effect or a timer is a named hook under src/components or src/lib that the page calls, or a call tagged `effect-ok: <why>`";
 
+const INLINE_COMMENT = /\/\*.*?\*\/|^\s*\*\//g;
+
 /** The 1-based line of each effect or timer call, comments left out. */
 export function effectLines(source) {
   return source
     .split("\n")
-    .flatMap((text, index) =>
-      COMMENT_LINE.test(text) ? [] : [...text.matchAll(CALL)].map(() => index + 1),
+    .map((text) => text.replace(INLINE_COMMENT, ""))
+    .flatMap((code, index) =>
+      COMMENT_LINE.test(code) ? [] : [...code.matchAll(CALL)].map(() => index + 1),
     );
 }
 

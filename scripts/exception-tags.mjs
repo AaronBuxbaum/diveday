@@ -61,10 +61,7 @@ export function judgeTags({ file, source, guard, breaches, hash }) {
     ...tags.filter((tag) => tag.why === "").map((tag) => noReason(file, guard, tag)),
     ...tags
       .filter((tag) => !breached.has(tag.covers))
-      .map(
-        (tag) =>
-          `${file}:${tag.line}: ${guard}-ok with nothing to excuse here — delete it.`,
-      ),
+      .map((tag) => `${file}:${tag.line}: ${guard}-ok with nothing to excuse here — delete it.`),
   ];
 }
 
@@ -82,8 +79,7 @@ export function judgeFileTag({ file, source, guard, breach, hash }) {
     ...(breach
       ? []
       : tags.map(
-          (tag) =>
-            `${file}:${tag.line}: ${guard}-ok with nothing to excuse here — delete it.`,
+          (tag) => `${file}:${tag.line}: ${guard}-ok with nothing to excuse here — delete it.`,
         )),
   ];
 }

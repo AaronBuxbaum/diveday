@@ -461,23 +461,29 @@ async function saveDepartureDetails(
       : null;
   // The save sent any fly-safe corrections it owed (`editTripSection`); one
   // that reached nobody, or threw, is said here, never as a failed save.
-  const flySafe = outcome.flySafe;
-  const savedNotice =
-    flySafe === "failed"
-      ? "saved-fly-safe-failed"
-      : flySafe && flySafe.unreached.length > 0
-        ? "saved-fly-safe-unreached"
-        : "saved";
-  return land(back, savedNotice, {
+  const saved = savedDepartureNotice(outcome);
+  return land(back, saved.notice, {
     extra: {
       view: "edit",
       form: section,
       ...(notice ? { held: notice.id, tell: notice.told } : {}),
-      ...(savedNotice === "saved-fly-safe-unreached" && flySafe && flySafe !== "failed"
-        ? { count: flySafe.unreached.length }
-        : {}),
+      ...(saved.count ? { count: saved.count } : {}),
     },
   });
+}
+
+function savedDepartureNotice({
+  flySafe,
+  gearReleased,
+}: Pick<Extract<UpdateTripOutcome, { ok: true }>, "flySafe" | "gearReleased">): {
+  notice: "saved" | "saved-fly-safe-failed" | "saved-fly-safe-unreached" | "saved-gear-released";
+  count?: number;
+} {
+  if (flySafe === "failed") return { notice: "saved-fly-safe-failed" };
+  if (flySafe && flySafe.unreached.length > 0)
+    return { notice: "saved-fly-safe-unreached", count: flySafe.unreached.length };
+  if (gearReleased > 0) return { notice: "saved-gear-released", count: gearReleased };
+  return { notice: "saved" };
 }
 
 /** The Details form's refusal from `tripDetailsPatch`, as its notice. */

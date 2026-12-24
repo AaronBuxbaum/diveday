@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import { lockSeat, lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
-import { setBookingPayment } from "@/db/money/payments";
 import { claimBookingRefund } from "@/db/money/refunds/refund-claim";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { startTipCheckout } from "@/db/money/tips";
@@ -11,6 +10,7 @@ import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import * as bounds from "./lock-bounds";
 
 // db-mock-ok: there when the rule was set

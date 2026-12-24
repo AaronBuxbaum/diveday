@@ -195,6 +195,17 @@ async function checkoutHasUnreconciledReversal(
   return held !== undefined;
 }
 
+export async function lockCheckout(tx: AppTransaction, shopId: string, checkoutId: string | null) {
+  if (!checkoutId) return;
+  await tx
+    .select({ id: checkoutsOfEitherPurpose.id })
+    .from(checkoutsOfEitherPurpose)
+    .where(
+      and(eq(checkoutsOfEitherPurpose.shopId, shopId), eq(checkoutsOfEitherPurpose.id, checkoutId)),
+    )
+    .for("update");
+}
+
 /**
  * Add a reversal DiveDay itself just made to the checkout's running
  * `refunded_cents`, so that when the same refund comes back as a

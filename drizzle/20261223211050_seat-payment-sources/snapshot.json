@@ -1,0 +1,338 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ab9c5187-7a95-4b16-ae22-bf7e5206bc65",
+  "prevIds": [
+    "1da388eb-e6f7-4ffa-8971-385d541a79db"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "seat_source_kind"
+      ],
+      "writes": [
+        "s|enum|public.seat_source_kind",
+        "n|enum|public.seat_source_kind",
+        "e|enum|public.seat_source_kind",
+        "n|type|public.seat_source_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_payment_events",
+        "source_kind"
+      ],
+      "writes": [
+        "s|col|public.booking_payment_events.source_kind",
+        "n|col|public.booking_payment_events.source_kind",
+        "e|col|public.booking_payment_events.source_kind"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|enum|public.seat_source_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_payment_events",
+        "checkout_id"
+      ],
+      "writes": [
+        "s|col|public.booking_payment_events.checkout_id",
+        "n|col|public.booking_payment_events.checkout_id",
+        "e|col|public.booking_payment_events.checkout_id"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_payment_events",
+        "order_id"
+      ],
+      "writes": [
+        "s|col|public.booking_payment_events.order_id",
+        "n|col|public.booking_payment_events.order_id",
+        "e|col|public.booking_payment_events.order_id"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "booking_payment_events",
+        "source_held_cents"
+      ],
+      "writes": [
+        "s|col|public.booking_payment_events.source_held_cents",
+        "n|col|public.booking_payment_events.source_held_cents",
+        "e|col|public.booking_payment_events.source_held_cents"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|fk|public.booking_payment_events.booking_payment_events_checkout_id_fk",
+        "n|fk|public.booking_payment_events.booking_payment_events_checkout_id_fk",
+        "e|fk|public.booking_payment_events.booking_payment_events_checkout_id_fk",
+        "n|con|public.booking_payment_events.booking_payment_events_checkout_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|tbl|public.booking_checkouts",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.shop_id",
+        "n|col|public.booking_payment_events.checkout_id",
+        "n|col|public.booking_checkouts.shop_id",
+        "n|col|public.booking_checkouts.id",
+        "e|uniqueness|public.booking_checkouts.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|fk|public.booking_payment_events.booking_payment_events_order_id_fk",
+        "n|fk|public.booking_payment_events.booking_payment_events_order_id_fk",
+        "e|fk|public.booking_payment_events.booking_payment_events_order_id_fk",
+        "n|con|public.booking_payment_events.booking_payment_events_order_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.shop_id",
+        "n|col|public.booking_payment_events.order_id",
+        "n|col|public.orders.shop_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id.shop_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|ck|public.booking_payment_events.booking_payment_events_source_named",
+        "n|ck|public.booking_payment_events.booking_payment_events_source_named",
+        "e|ck|public.booking_payment_events.booking_payment_events_source_named",
+        "n|con|public.booking_payment_events.booking_payment_events_source_named"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.checkout_id",
+        "n|col|public.booking_payment_events.source_kind",
+        "n|col|public.booking_payment_events.order_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "booking_payment_events"
+      ],
+      "writes": [
+        "s|ck|public.booking_payment_events.booking_payment_events_source_held",
+        "n|ck|public.booking_payment_events.booking_payment_events_source_held",
+        "e|ck|public.booking_payment_events.booking_payment_events_source_held",
+        "n|con|public.booking_payment_events.booking_payment_events_source_held"
+      ],
+      "reads": [
+        "n|tbl|public.booking_payment_events",
+        "n|sch|public",
+        "n|col|public.booking_payment_events.source_kind",
+        "n|col|public.booking_payment_events.source_held_cents"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "seat_source_kind",
+        "values": [
+          "checkout",
+          "order",
+          "hand",
+          "dive_package",
+          "trip_credit",
+          "decision"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "source_kind",
+        "type": "seat_source_kind",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "checkout_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "source_held_cents",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_checkout_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "checkout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "booking_checkouts",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_order_id_fk",
+        "nameExplicit": true,
+        "columns": [
+          "shop_id",
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "shop_id",
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_source_named",
+        "value": "(\"checkout_id\" is not null) = (\"source_kind\" is not distinct from 'checkout') and (\"order_id\" is not null) = (\"source_kind\" is not distinct from 'order')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "booking_payment_events",
+        "name": "booking_payment_events_source_held",
+        "value": "case when \"source_kind\" is null then \"source_held_cents\" is null when \"source_kind\" in ('checkout', 'order') then \"source_held_cents\" is not null and \"source_held_cents\" >= 0 when \"source_kind\" = 'hand' then coalesce(\"source_held_cents\", 0) >= 0 else \"source_held_cents\" is not distinct from 0 end",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

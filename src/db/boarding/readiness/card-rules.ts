@@ -80,7 +80,7 @@ export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   level: {
     asCard: asLevelCard,
     numberIndex: "cards_level_shop_agency_identifier_unique",
-    createLocksPerson: true,
+    createLocksPerson: true, // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     needsSighting: isUnsightedSelfDeclaration,
     sighted: (sighting) => ({ ...plainSighting(sighting), level: sighting.level }),
     agencyPageSettlesClaim: true,
@@ -94,7 +94,7 @@ export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   specialty: {
     asCard: asSpecialtyCard,
     numberIndex: "cards_specialty_shop_agency_specialty_identifier_unique",
-    createLocksPerson: false,
+    createLocksPerson: false, // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     needsSighting: needsCardSighting,
     sighted: plainSighting,
     agencyPageSettlesClaim: false,
@@ -108,7 +108,7 @@ export const CARD_RULES: { readonly [K in CardKind]: CardRule<K> } = {
   nitrox: {
     asCard: asNitroxCard,
     numberIndex: "cards_nitrox_shop_agency_identifier_unique",
-    createLocksPerson: false,
+    createLocksPerson: false, // mutation-ok: the person lock shows only on Postgres (buddy-teams-junior.postgres.test.ts)
     needsSighting: needsCardSighting,
     sighted: plainSighting,
     agencyPageSettlesClaim: false,

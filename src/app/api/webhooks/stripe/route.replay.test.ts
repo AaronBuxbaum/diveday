@@ -48,11 +48,7 @@ const ctx = fileScopedShopContext();
 import { createBookingParty } from "@/db/bookings/bookings";
 import { markCheckoutExpiredBySessionId, startBookingCheckout } from "@/db/money/checkouts";
 import { createOrder, recordPaymentOnOpenOrder, refundOrder } from "@/db/money/orders";
-import {
-  getBookingPayment,
-  listBookingPaymentEvents,
-  setBookingPayment,
-} from "@/db/money/payments";
+import { getBookingPayment, listBookingPaymentEvents } from "@/db/money/payments";
 import {
   getShopStripeAccount,
   setShopStripeAccountStatus,
@@ -62,6 +58,7 @@ import { startTipCheckout } from "@/db/money/tips";
 import { checkoutsOfEitherPurpose, orders } from "@/db/schema";
 import { editTrip } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
+import { setBookingPayment } from "@/test/seat-payment";
 import { POST } from "./route";
 
 type Db = AppDb;

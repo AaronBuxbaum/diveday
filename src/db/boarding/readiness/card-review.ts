@@ -98,7 +98,7 @@ export async function reviewCard<K extends CardKind>(
       .set({
         status: input.status,
         reviewNote:
-          reviewNoteFor(input.reviewNote) ?? (rule.confirmKeepsNote ? existing.reviewNote : null),
+          reviewNoteFor(input.reviewNote) ?? (rule.confirmKeepsNote ? existing.reviewNote : null), // mutation-ok: the left side is never an empty string
         reviewedAt: nowDate(),
         agencyCheckedAt: input.agencyChecked ? nowDate() : null,
         reviewedByPersonId,

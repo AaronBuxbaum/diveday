@@ -6,7 +6,13 @@ import type { AppDb } from "@/db/client";
 import { bookingPaymentEvents, bookingPayments, shops, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { setBookingPayment } from "./payments";
+import {
+  BALANCE_CENTS,
+  DEPOSIT_CENTS,
+  seatPaidByTwoCheckouts,
+} from "@/test/seat-paid-by-two-checkouts";
+import { setBookingPayment } from "@/test/seat-payment";
+import { seatsWhoseSourcesDisagree } from "@/test/seat-source-check";
 
 /**
  * `withBookingPaymentLock`, under genuine contention.
@@ -155,5 +161,53 @@ describePostgres("booking payment writes under real concurrency", () => {
       .from(bookingPayments)
       .where(eq(bookingPayments.bookingId, bookingId));
     expect(row?.status).toBe(second[0]?.status);
+  });
+
+  it("records both payments when a deposit and a balance land at the same instant", async () => {
+    const pg = await postgresTestDb();
+    const { shopId } = await bookedDiver(pg.db);
+    const two = await seatPaidByTwoCheckouts(pg.db, shopId);
+
+    const gate = await holdRowLock(pg, bookingRowLock(two.bookingId));
+    const paying = [two.pay("deposit", pg.connect()), two.pay("balance", pg.connect())];
+    await waitForLockWaiters(pg.db, 2);
+    await gate.release();
+    await Promise.all(paying);
+
+    expect((await two.seat())?.amountCents).toBe(DEPOSIT_CENTS + BALANCE_CENTS);
+    const lines = await pg.db
+      .select({
+        checkoutId: bookingPaymentEvents.checkoutId,
+        held: bookingPaymentEvents.sourceHeldCents,
+      })
+      .from(bookingPaymentEvents)
+      .where(eq(bookingPaymentEvents.bookingId, two.bookingId));
+    expect(new Map(lines.map(({ checkoutId, held }) => [checkoutId, held]))).toEqual(
+      new Map([
+        [two.checkoutIds.deposit, DEPOSIT_CENTS],
+        [two.checkoutIds.balance, BALANCE_CENTS],
+      ]),
+    );
+    expect(await seatsWhoseSourcesDisagree(pg.db)).toEqual([]);
+  });
+
+  it("takes each refund off its own payment when two land at the same instant", async () => {
+    const pg = await postgresTestDb();
+    const { shopId } = await bookedDiver(pg.db);
+    const two = await seatPaidByTwoCheckouts(pg.db, shopId);
+    await two.pay("deposit");
+    await two.pay("balance");
+
+    const gate = await holdRowLock(pg, bookingRowLock(two.bookingId));
+    const refunding = [
+      two.refunded("deposit", 1_000, pg.connect()),
+      two.refunded("balance", 2_000, pg.connect()),
+    ];
+    await waitForLockWaiters(pg.db, 2);
+    await gate.release();
+    await Promise.all(refunding);
+
+    expect((await two.seat())?.amountCents).toBe(DEPOSIT_CENTS + BALANCE_CENTS - 3_000);
+    expect(await seatsWhoseSourcesDisagree(pg.db)).toEqual([]);
   });
 });

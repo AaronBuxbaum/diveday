@@ -212,8 +212,8 @@ export function ShopQuestionsEditor({
   const serialised = JSON.stringify(questions);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `serialised` is the list's identity; the callback is read through a ref.
   // effect-ok: over the limit when the rule was set
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `serialised` is the list's identity; the callback is read through a ref.
   useEffect(() => {
     onChangeRef.current?.(questions);
   }, [serialised]);

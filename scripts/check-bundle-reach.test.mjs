@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findReaches, loadBundles, judgeUnreached } from "./check-bundle-reach.mjs";
+import { findReaches, judgeUnreached, loadBundles } from "./check-bundle-reach.mjs";
 
 /**
  * The direction that matters is the false positive.

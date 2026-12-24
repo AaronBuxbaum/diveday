@@ -76,18 +76,15 @@ import { bodySpecifier, declaredBody } from "./staff-page-declaration.mjs";
  */
 
 const ROOT = process.cwd();
-const GUARD = "page-length";
 export const PAGE_LINE_LIMIT = 400;
 const GUARDED_ROOT = "src/app";
 const PAGE_FILES = new Set(["page.tsx", "page-body.tsx"]);
 
-const DECLARATION_GUARD = "staff-page-declarations";
 const STAFF_ROOT = "src/app/shop";
 const DECLARATION_ADVICE = {
   over: 'A staff page is a declaration: `export default staffPage(Body, { allow, refusal, uuids })` with `Body` imported from "./page-body" (src/app/shop/[shopSlug]/_components/declare-staff-page.ts).',
 };
 
-const FUNCTION_GUARD = "function-length";
 /** Code lines: blank and comment lines are not counted ({@link countCodeLines}). */
 export const FUNCTION_LINE_LIMIT = 150;
 /** The most a tagged function may reach. */
@@ -96,7 +93,6 @@ export const FUNCTION_ROOTS = ["src/app", "src/components", "src/features", "src
 const SOURCE_FILE = /\.(?:ts|tsx|mjs|js)$/;
 const TEST_FILE = /\.test\.(?:ts|tsx|mjs|js)$/;
 
-const FILE_GUARD = "file-length";
 /** The read guard's own number: a file over it is never handed to an agent whole. */
 export const FILE_LINE_LIMIT = LARGE_FILE_LINES;
 /** The most a tagged file may reach. */
@@ -116,7 +112,6 @@ export const FILE_ROOTS = [
 /** Every test file under these is measured too. */
 const TEST_ROOTS = ["src", "scripts"];
 
-const SURFACE_GUARD = "surface-size";
 export const SURFACE_LIMITS = { "src/app/s": 20_000, "src/app/(token)": 22_000 };
 export const SURFACES = Object.keys(SURFACE_LIMITS);
 const SURFACE_FILE = /\.(?:ts|tsx|mjs|js|css)$/;
@@ -411,12 +406,14 @@ async function measureSurfaces() {
   return totals;
 }
 
-const perFile = (judge, measure) => async () => {
+const lengthCounts = (files) => new Map(files.map(([file, source]) => [file, countLines(source)]));
+
+const perFile = (judge, measure, counts, limit) => async () => {
   const files = await measure();
   return {
     problems: files.flatMap(([file, source]) => judge(file, source)),
     ok: `${files.length} files within the limit or tagged`,
-    near: [],
+    near: nearLimit(counts(files), limit),
   };
 };
 
@@ -437,8 +434,8 @@ const HALVES = {
       near: [],
     };
   },
-  "function-length": perFile(judgeFunctions, heldFunctions),
-  "file-length": perFile(judgeFileLength, heldByLength),
+  "function-length": perFile(judgeFunctions, heldFunctions, functionCounts, FUNCTION_LINE_LIMIT),
+  "file-length": perFile(judgeFileLength, heldByLength, lengthCounts, FILE_LINE_LIMIT),
   "surface-size": async () => {
     const totals = await measureSurfaces();
     return {

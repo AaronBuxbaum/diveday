@@ -229,7 +229,7 @@ and is printed. Both run in about four seconds.
 `src/app/shop/[shopSlug]/trips/[id]/roster-payment-actions.model.test.ts` walks one $120 seat
 through the real roster payment action (seven hand marks, by an owner and by a captain) and the
 real webhook writer (`setBookingPaymentIfNotFinal`, an online charge and an online deposit), four
-moves deep: 281 states, 1,968 steps, 1,158 refused. A ledger kept beside the walk counts money in
+moves deep: 309 states, 2,125 steps, 1,386 refused. A ledger kept beside the walk counts money in
 and money back, and every step must keep the row's held money at or under what came in less what
 went back, never below zero, the manual part inside the whole; a captain never lands a write-off
 or lowers cash held; a hand mark lands only a hand status (or a part refund); a webhook never moves
@@ -237,6 +237,25 @@ a status the transition table refuses. What an owner may do that the table refus
 refunded or waived seat) is pinned in the snapshot, as is the most money the seat ever held. Each
 step runs in a savepoint through `walkEveryState` (`src/test/model-walk.ts`), the walker the seat
 model uses too.
+
+The order money arrives in has its own walks, driven by `src/test/seat-money-model.ts` over the real
+writers in `src/test/seat-money-world.ts`: a deposit checkout, a balance checkout, an invoice paid
+online or at the desk, cash, a dive package, refunds that land or fail, cancel, put back and return
+by hand. `payments.two-checkouts.model.test.ts` (`src/db/money/`) walks one seat four moves deep (438
+states, 800 steps) and beside a dive package (10 states and 31 steps; 160 and 318);
+`payments.checkout.model.test.ts` walks two seats sharing a deposit (719 states, 1,350 steps). A
+plain tally of captures, refunds and cash says what the shop holds, and every step compares it with
+the seats, plus payments waiting for the desk, plus failed refunds waiting for a seat, less refunds
+not yet matched to one. Where the app disagrees the step carries a fault name, the walk stops there
+and the snapshot counts it; a mismatch with no name fails the walk and prints its order. Each named
+fault also has its shortest order as a case of its own, which fails once the fault is fixed: delete
+the case and the name in that change. Every step without a fault also checks what each payment is
+recorded as holding (`source_held_cents`) against the seat and the tally; each fault case records
+that sum as `sourcesSay`. The two files take about 100 seconds together.
+
+Every test on a file-scoped database ends with the same check over whatever it wrote
+(`src/test/seat-source-check.ts`): at each entry, a seat's payments must add up to its total. A test
+of a known fault says so with `sourcesDisagreeBecause`, which itself fails once they agree.
 
 `src/db/boarding/manifests/roll-call.model.test.ts` puts two guests (one cleared to board, one with
 an unsigned waiver) and one crew member on a boat that left ten minutes ago, and walks the real
@@ -1030,6 +1049,12 @@ the runner window with the active stack owner. Preserve the artifacts and publis
 elapsed time, all-file/test counts and the slowest-shard comparison in the PR. A missing,
 failed, cancelled or mismatched fleet is inconclusive, never a speedup. Keep #4416 open until
 the acceptance evidence is reviewed and the trial lands (or is reverted for failure/no gain).
+
+Trial run 51464500851 (2026-12-23, PR #5568, three seeds) is inconclusive by that rule: 11 of 36 jobs
+failed, all on `queue-roll-call.test.ts` and `cross-shop.sweep.test.ts`, which were already red on
+main. No file failed only when shared. Runner minutes per seed, isolated against shared: 63.9/48.2,
+61.9/45.9 and 63.4/44.5; slowest shard 13.0/9.8, 12.6/9.2 and 12.6/8.6 minutes. Acceptance needs a
+rerun on a green base.
 
 ## Conventions
 

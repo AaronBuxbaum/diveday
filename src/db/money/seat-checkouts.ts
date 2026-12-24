@@ -14,6 +14,7 @@ import {
   paymentOperationIntents,
 } from "@/db/schema";
 import { capturedPaymentStatuses } from "@/lib/money/payment-source";
+import type { ReceiptSource } from "@/lib/money/seat-source";
 
 export type SeatCheckout = {
   id: string;
@@ -25,8 +26,6 @@ export type SeatCheckout = {
 
 export type SeatSources = { checkouts: SeatCheckout[]; invoiceIds: string[] };
 
-export type ReceiptSource = { checkoutId: string } | { orderId: string };
-
 export type HeldElsewhere = { heldCents: number; refundedCents: number };
 
 const capturedFromStripe = and(
@@ -34,7 +33,10 @@ const capturedFromStripe = and(
   inArray(bookingPaymentEvents.status, [...capturedPaymentStatuses]),
 );
 
-export const invoicePaidItsSeat = sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${orders.shopId} and ${bookingPaymentEvents.bookingId} = ${orders.bookingId} and ${bookingPaymentEvents.providerRef} = ${orders.stripeInvoiceId} and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`;
+export const invoicePaidItsSeat =
+  sql`exists (select 1 from ${bookingPaymentEvents} where ${bookingPaymentEvents.shopId} = ${orders.shopId} and ${bookingPaymentEvents.bookingId} = ${orders.bookingId} and ${bookingPaymentEvents.providerRef} = ${orders.stripeInvoiceId} and ${bookingPaymentEvents.status} in ('deposit_paid', 'paid', 'partly_refunded'))`.mapWith(
+    asBoolean,
+  );
 
 const paidEntry = alias(bookingPaymentEvents, "paid_entry");
 const freshStart = alias(bookingPaymentEvents, "fresh_start");
