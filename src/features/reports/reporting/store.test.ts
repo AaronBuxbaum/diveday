@@ -3,14 +3,11 @@ import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   importedPaymentHistory,
   orders,
   type PaymentStatus,
-  peopleWithRemoved,
-  tripsWithDeleted,
   waiverRecords,
 } from "@/db/schema/index";
 import { deleteTrip, getTripRoster } from "@/db/trips/trips";
@@ -19,10 +16,10 @@ import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 import { insertTip } from "@/test/tips";
 import { summarizeMonth } from "./rules";
 import { getMonthlyReport } from "./store";
-import { insertBooking, insertPerson, insertTrip } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -72,7 +69,13 @@ async function makeTrip(
   title = "Trip",
   status: TripStatus = "scheduled",
 ): Promise<string> {
-  const row = await insertTrip(db, shopId, { title, startsAt, endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000), capacity, ...(status === "cancelled" ? calledOffColumns() : {}) });
+  const row = await insertTrip(db, shopId, {
+    title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity,
+    ...(status === "cancelled" ? calledOffColumns() : {}),
+  });
   return row.id;
 }
 

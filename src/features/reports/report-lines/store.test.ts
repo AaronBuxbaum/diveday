@@ -4,7 +4,6 @@ import type { AppDb } from "@/db/client";
 import { type PaymentEntrySeed, paymentEntries } from "@/db/money/payments";
 import {
   bookingPaymentEvents,
-  bookings,
   checkoutBookingsOfEitherPurpose,
   checkoutsOfEitherPurpose,
   courses,
@@ -13,20 +12,17 @@ import {
   importedPaymentHistory,
   orderLineItems,
   orders,
-  peopleWithRemoved,
-  shops,
   stripePayouts,
-  tripsWithDeleted,
   workOrderBills,
   workOrders,
 } from "@/db/schema/index";
 import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
 import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { getMonthMoneyDetail } from "./store";
-import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 
 /**
  * The Reports page's line-by-line money, package dives owed and returning
@@ -46,7 +42,11 @@ let seq = 0;
 
 async function freshShop(db: AppDb) {
   seq += 1;
-  const shop = await insertShop(db, { name: "Lines Shop", slug: `lines-shop-${seq}`, timezone: "UTC" });
+  const shop = await insertShop(db, {
+    name: "Lines Shop",
+    slug: `lines-shop-${seq}`,
+    timezone: "UTC",
+  });
   const owner = await insertPerson(db, shop.id, { fullName: "Owner Person" });
   return { shopId: shop.id, personId: owner.id };
 }
@@ -57,7 +57,13 @@ async function person(db: AppDb, shopId: string, name: string) {
 }
 
 async function trip(db: AppDb, shopId: string, startsAt: Date, courseId: string | null = null) {
-  const row = await insertTrip(db, shopId, { title: "Two-Tank Reef", startsAt, endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000), capacity: 10, courseId });
+  const row = await insertTrip(db, shopId, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 3 * 60 * 60 * 1000),
+    capacity: 10,
+    courseId,
+  });
   return row.id;
 }
 

@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createCard } from "@/db/boarding/readiness";
 import { createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, cards, shops } from "@/db/schema/index";
+import { bookings, cards } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { record, text } from "@/test/narrow";
+import { insertShop } from "@/test/rows";
 import { HANDOFF_TTL_MS } from "./rules";
 import {
   consumeBookingHandoff,
@@ -18,7 +19,6 @@ import {
   offerBookingHandoffByEmail,
   readKnownDiver,
 } from "./store";
-import { insertShop } from "@/test/rows";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -125,7 +125,11 @@ describe("booking handoff", () => {
 
   it("answers only for its own shop", async () => {
     const { db, shop, bookingId } = await fixture();
-    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-handoff", timezone: "America/New_York" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-handoff",
+      timezone: "America/New_York",
+    });
     const issued = await issueBookingHandoff(db, { shopId: shop.id, bookingId, now: NOW });
     if (!issued) throw new Error("expected a handoff");
     expect(

@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { issueCapability, verifyCapability } from "@/db/accounts/capabilities";
-import { capabilities, peopleWithRemoved, shops, userAccounts } from "@/db/schema/index";
+import { capabilities, shops } from "@/db/schema/index";
 import { deleteSetupRequestsByEmail, recordSetupRequest } from "@/features/reports/funnel";
 import { hashBearerToken } from "@/lib/accounts/bearer-tokens";
 import { SETUP_LINK_TTL_MS, setupLinkPath } from "@/lib/shop-setup/setup-links";
 import { unseededTestDb } from "@/test/db";
-import { issueSetupLink, openSetupLink, recordSetupLinkShop, spendSetupLink } from "./setup-links";
 import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
+import { issueSetupLink, openSetupLink, recordSetupLinkShop, spendSetupLink } from "./setup-links";
 
 const NOW = new Date("2026-10-09T12:00:00Z");
 
@@ -117,7 +117,11 @@ describe("a setup link (ADR 20261009-single-use-setup-links)", () => {
   it("names the shop it opened, and forgets it when that shop is deleted", async () => {
     const db = await unseededTestDb();
     const { link } = await requestedLink(db);
-    const shop = await insertShop(db, { name: "Reef Line Divers", slug: "reef-line-divers", timezone: "America/New_York" });
+    const shop = await insertShop(db, {
+      name: "Reef Line Divers",
+      slug: "reef-line-divers",
+      timezone: "America/New_York",
+    });
     expect(await spendSetupLink(db, link.token, NOW)).toBe(true);
     await recordSetupLinkShop(db, link.token, shop.id);
     const [row] = await db.select().from(capabilities);
@@ -140,8 +144,15 @@ describe("a setup link (ADR 20261009-single-use-setup-links)", () => {
     const { link } = await requestedLink(db);
     expect(await verifyCapability(db, { purpose: "password_reset", token: link.token })).toBeNull();
     expect(await verifyCapability(db, { purpose: "invite", token: link.token })).toBeNull();
-    const owner = await insertShop(db, { name: "Other", slug: "other-setup-links", timezone: "UTC" });
-    const person = await insertPerson(db, owner.id, { fullName: "Owner", email: "owner-setup@example.com" });
+    const owner = await insertShop(db, {
+      name: "Other",
+      slug: "other-setup-links",
+      timezone: "UTC",
+    });
+    const person = await insertPerson(db, owner.id, {
+      fullName: "Owner",
+      email: "owner-setup@example.com",
+    });
     const account = await insertUserAccount(db, person.id, { email: "owner-setup@example.com" });
     const reset = await issueCapability(db, {
       purpose: "password_reset",
@@ -166,7 +177,11 @@ describe("a setup link (ADR 20261009-single-use-setup-links)", () => {
   it("the table refuses a setup link with a shop, with no request, or a spent-by shop on another purpose", async () => {
     const db = await unseededTestDb();
     const { request } = await requestedLink(db);
-    const shop = await insertShop(db, { name: "Scoped", slug: "scoped-setup-link", timezone: "UTC" });
+    const shop = await insertShop(db, {
+      name: "Scoped",
+      slug: "scoped-setup-link",
+      timezone: "UTC",
+    });
     const expiresAt = new Date(NOW.getTime() + SETUP_LINK_TTL_MS);
     const bad = [
       { purpose: "shop_setup" as const, shopId: shop.id, setupRequestId: request.id, expiresAt },

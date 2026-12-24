@@ -2,17 +2,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  peopleWithRemoved,
-  priorVisits,
-  shops,
-  tripsWithDeleted,
-} from "@/db/schema/index";
+import { bookings, priorVisits, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
-import { shopFirstBooking } from "./first-booking";
 import { insertBooking, insertPerson, insertShop } from "@/test/rows";
+import { shopFirstBooking } from "./first-booking";
 
 const ctx = fileScopedShopContext();
 

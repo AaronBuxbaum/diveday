@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  cards,
-  courses,
-  interests,
-  peopleWithRemoved,
-  tripsWithDeleted,
-  waiverRecords,
-} from "@/db/schema/index";
+import { courses, interests, waiverRecords } from "@/db/schema/index";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { readOwnerStats } from "./owner-stats";
 import { insertBooking, insertCard, insertPerson, insertTrip } from "@/test/rows";
+import { readOwnerStats } from "./owner-stats";
 
 // One seeded database for the file and a rolled-back transaction per test. Every row here sits in
 // 2020, a year the seed never reaches, and each read is dated 2021-01-01.
@@ -37,7 +29,13 @@ async function trip(
   extra: { courseId?: string; status?: "scheduled" | "cancelled"; cancelledAt?: Date } = {},
 ): Promise<{ id: string; startsAt: Date }> {
   const start = new Date(startsAt);
-  const row = await insertTrip(db, shopId, { title: "Reef", startsAt: start, endsAt: new Date(start.getTime() + 3 * HOUR), capacity: 10, ...extra });
+  const row = await insertTrip(db, shopId, {
+    title: "Reef",
+    startsAt: start,
+    endsAt: new Date(start.getTime() + 3 * HOUR),
+    capacity: 10,
+    ...extra,
+  });
   return { id: row.id, startsAt: start };
 }
 
@@ -211,7 +209,20 @@ describe("readOwnerStats", () => {
         askedAt: new Date("2020-07-20T09:00:00Z"),
       },
     ]);
-    await insertCard(db, { shopId: shop.id, personId: ana }, { issuedByPersonId: ana, kind: "level", agency: "padi", level: "open_water", identifier: "PADI-1", status: "verified", issuedByShopAt: new Date("2020-08-03T09:00:00Z"), issuedFromTripId: t.id });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: ana },
+      {
+        issuedByPersonId: ana,
+        kind: "level",
+        agency: "padi",
+        level: "open_water",
+        identifier: "PADI-1",
+        status: "verified",
+        issuedByShopAt: new Date("2020-08-03T09:00:00Z"),
+        issuedFromTripId: t.id,
+      },
+    );
 
     const { courses: funnel } = await readOwnerStats(db, shop.id, { ...YEAR, timeZone: TZ });
     expect(funnel).toEqual([

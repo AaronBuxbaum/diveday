@@ -5,7 +5,6 @@ import {
   activityEvents,
   cards,
   peopleWithRemoved,
-  personRoles,
   rentalFitProfiles,
   userAccounts,
 } from "@/db/schema/index";
@@ -15,8 +14,8 @@ import { anonymizeDiver } from "@/features/records/anonymize";
 import { checkDrysuitCard } from "@/lib/safety/drysuit-card";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { clearDrysuitExperienceSeen, recordDrysuitExperienceSeen } from "./drysuit-experience";
 import { insertCard, insertPerson, insertUserAccount } from "@/test/rows";
+import { clearDrysuitExperienceSeen, recordDrysuitExperienceSeen } from "./drysuit-experience";
 
 const ctx = fileScopedShopContext();
 const NOTE = "Own DUI shell, three Breakwater shore dives in October";
@@ -146,7 +145,17 @@ describe("drysuit experience seen (issue #2136)", () => {
     expect(await record(wet.id, by)).toEqual({ ok: false, reason: "not_recordable" });
 
     const carded = await dryDiver("Pending Pia");
-    await insertCard(db, { shopId: shop.id, personId: carded.id }, { kind: "specialty", specialty: "drysuit", agency: "padi", identifier: "DRY-1", status: "pending" });
+    await insertCard(
+      db,
+      { shopId: shop.id, personId: carded.id },
+      {
+        kind: "specialty",
+        specialty: "drysuit",
+        agency: "padi",
+        identifier: "DRY-1",
+        status: "pending",
+      },
+    );
     expect(await record(carded.id, by)).toEqual({ ok: false, reason: "not_recordable" });
     // A deleted card is not a card on file: recording is open again.
     await db

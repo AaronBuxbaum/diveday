@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
-import { diveSites, peopleWithRemoved, shops } from "@/db/schema/index";
+import { diveSites, peopleWithRemoved } from "@/db/schema/index";
 import { diveSitePhotoUrlsHeldByShop } from "@/db/sites/dive-site-photos";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { buildCsv } from "@/lib/records/export";
@@ -11,10 +11,10 @@ import { DIVE_SITE_LANDMARK_KINDS, type DiveSiteLandmark } from "@/lib/sites/div
 import { MAX_ROUTE_POINTS } from "@/lib/sites/dive-site-route";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import { DIVE_SITE_IMPORT_COLUMNS, prepareDiveSiteImport } from "./dive-site-import.rules";
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
-import { insertPerson, insertShop } from "@/test/rows";
 
 function shapedLandmarks(
   row: ReturnType<typeof prepareDiveSiteImport>["rows"][number] | undefined,
@@ -421,7 +421,11 @@ describe("the dive-site importer", () => {
     vi.stubEnv("MEDIA_PUBLIC_URL_BASE", "https://media.example.com");
     try {
       const { db, shop } = ctx;
-      const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-photos", timezone: "America/New_York" });
+      const other = await insertShop(db, {
+        name: "Other Reef",
+        slug: "other-reef-photos",
+        timezone: "America/New_York",
+      });
       const [site] = await db
         .select({ id: diveSites.id })
         .from(diveSites)
@@ -619,8 +623,15 @@ describe("the dive-site importer", () => {
  */
 async function bareShopContext(slug: string) {
   const db = await unseededTestDb();
-  const shop = await insertShop(db, { name: "Bare Reef Divers", slug, timezone: "America/New_York" });
-  const staff = await insertPerson(db, shop.id, { fullName: "Importer", email: `${slug}@example.com` });
+  const shop = await insertShop(db, {
+    name: "Bare Reef Divers",
+    slug,
+    timezone: "America/New_York",
+  });
+  const staff = await insertPerson(db, shop.id, {
+    fullName: "Importer",
+    email: `${slug}@example.com`,
+  });
   return { db, shop, staffId: staff.id };
 }
 

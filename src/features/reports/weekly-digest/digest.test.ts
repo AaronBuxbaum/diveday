@@ -23,6 +23,7 @@ import { messageFor } from "@/lib/messages/notifications/render";
 import { NO_EMERGENCY_READS } from "@/lib/reports/weekly-digest";
 import { nowDate } from "@/lib/time/clock";
 import { dbNow, fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   previewWeeklyDigest,
   readWeeklyDigestFacts,
@@ -35,7 +36,6 @@ import {
   setWeeklyDigestChoice,
   type WeeklyDigestShop,
 } from "./store";
-import { insertShop } from "@/test/rows";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).
@@ -125,7 +125,11 @@ describe("who gets the Monday email", () => {
 
   it("never writes another shop's account", async () => {
     const { db, owner } = await context();
-    const other = await insertShop(db, { name: "Elsewhere", slug: "elsewhere-digest", timezone: "UTC" });
+    const other = await insertShop(db, {
+      name: "Elsewhere",
+      slug: "elsewhere-digest",
+      timezone: "UTC",
+    });
     expect(
       await setWeeklyDigestChoice(db, {
         shopId: other.id,

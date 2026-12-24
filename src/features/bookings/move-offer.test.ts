@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { createBooking, moveBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { hasMoveAsk, pagedInboxMessages, recordMoveAsk } from "@/db/messages/inbound-messages";
-import { shops, tripsWithDeleted } from "@/db/schema/index";
+import { tripsWithDeleted } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
 import { nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { MOVE_OFFER_CANDIDATES, strandedMoveAsk, strandedMoveOffer } from "./move-offer";
 import { insertShop } from "@/test/rows";
+import { MOVE_OFFER_CANDIDATES, strandedMoveAsk, strandedMoveOffer } from "./move-offer";
 
 /**
  * **The one boat a called-off seat is offered** (H-20261022-called-off-boat-offers): same kind,
@@ -91,7 +91,11 @@ describe("strandedMoveOffer", () => {
     await seat(db, shop.id, full.id, "Pia Ortiz");
     await departure(db, shop.id, "Private", 5 * HOUR_MS, { isPrivate: true });
     await departure(db, shop.id, "Already left", -2 * HOUR_MS);
-    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-move-offer", timezone: "America/New_York" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-move-offer",
+      timezone: "America/New_York",
+    });
     await departure(db, other.id, "Theirs", 6 * HOUR_MS);
     const ours = await departure(db, shop.id, "Ours", 5 * DAY_MS);
 
@@ -129,7 +133,11 @@ describe("strandedMoveOffer", () => {
     expect(await offerFor(db, shop.id, kai.bookingId)).toBeNull();
 
     const { nora } = await stranded();
-    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-move-offer-2", timezone: "UTC" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-move-offer-2",
+      timezone: "UTC",
+    });
     expect(await offerFor(db, other.id, nora.bookingId)).toBeNull();
   });
 

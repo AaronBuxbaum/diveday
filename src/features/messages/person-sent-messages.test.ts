@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { recordNotificationDelivery } from "@/db/messages/notifications";
-import { shops } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
-import { personSentMessages } from "./person-sent-messages";
 import { insertShop } from "@/test/rows";
+import { personSentMessages } from "./person-sent-messages";
 
 /**
  * **What the shop sent a diver**: one line per send, newest first,
@@ -71,7 +70,11 @@ describe("personSentMessages", () => {
 
     expect(await personSentMessages(db, shop.id, other.personId)).toEqual([]);
 
-    const stranger = await insertShop(db, { name: "Other Reef", slug: "other-reef", timezone: "UTC" });
+    const stranger = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef",
+      timezone: "UTC",
+    });
     expect(await personSentMessages(db, stranger.id, mine.personId)).toEqual([]);
   });
 });

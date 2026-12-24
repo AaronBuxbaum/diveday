@@ -2,13 +2,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, shops, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { seasonStartInstant } from "@/lib/reports/season";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
-import { seasonScale } from "./season-scale";
 import { insertBooking, insertPerson, insertShop } from "@/test/rows";
+import { seasonScale } from "./season-scale";
 
 const ctx = fileScopedShopContext();
 
@@ -196,7 +196,11 @@ describe("seasonScale", () => {
     // season departure must not take this shop's first boat away, and a
     // neighbour's divers must not count toward this shop's hundred.
     const { db, shopId } = await freshShop("season-tenant-isolation");
-    const neighbour = await insertShop(db, { name: "Neighbour", slug: "season-neighbour", timezone: ZONE });
+    const neighbour = await insertShop(db, {
+      name: "Neighbour",
+      slug: "season-neighbour",
+      timezone: ZONE,
+    });
     const theirs = await aDeparture(db, neighbour.id, new Date("2026-06-10T14:00:00.000Z"));
     await aSeat(db, neighbour.id, theirs.id, "Someone Else");
     await aDeparture(db, shopId, new Date("2026-07-21T15:00:00.000Z"));

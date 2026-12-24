@@ -2,26 +2,20 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import {
-  bookings,
-  peopleWithRemoved,
-  shops,
-  tripsWithDeleted,
-  waiverRecords,
-} from "@/db/schema/index";
+import { bookings, peopleWithRemoved, tripsWithDeleted, waiverRecords } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { issueWaiverRequest, recordWaiverTemplate } from "@/db/waivers/waivers";
 import { nowMs } from "@/lib/time/clock";
 import { DEFAULT_WAIVER_BODY, WAIVER_SIGNATURE_VALIDITY_MS } from "@/lib/waivers/waivers";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   claimPartySeat,
   getClaimPageData,
   issuePartySeatClaims,
   partySeatsKeptAfterLeadCancel,
 } from "./store";
-import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 

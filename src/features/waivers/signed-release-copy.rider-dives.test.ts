@@ -9,8 +9,8 @@ import { messageFor } from "@/lib/messages/notifications/render";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
-import { sendSignedReleaseCopy } from "./signed-release-copy";
 import { insertBooking } from "@/test/rows";
+import { sendSignedReleaseCopy } from "./signed-release-copy";
 
 const fileCtx = fileScopedShopContext();
 const now = new Date("2026-08-01T12:00:00.000Z");
@@ -85,7 +85,11 @@ describe("a rider who also dives with the shop", () => {
     const trips = await upcomingTripsWithCounts(ctx.db, ctx.shop.id, new Date(0));
     const dive = trips.find((row) => row.id !== ctx.booking.tripId && !row.courseId);
     if (!dive) throw new Error("no second departure");
-    const diving = await insertBooking(ctx.db, { shopId: ctx.shop.id, tripId: dive.id, personId: ctx.person.id });
+    const diving = await insertBooking(ctx.db, {
+      shopId: ctx.shop.id,
+      tripId: dive.id,
+      personId: ctx.person.id,
+    });
 
     const recordId = await sign(ctx, { referred: true });
     const held = await getBookingReadiness(ctx.db, ctx.shop.id, diving.id);

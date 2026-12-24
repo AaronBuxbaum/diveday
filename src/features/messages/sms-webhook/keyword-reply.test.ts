@@ -7,14 +7,13 @@ import {
   notificationDeliveries,
   peopleWithRemoved,
   staffReplies,
-  tripsWithDeleted,
 } from "@/db/schema";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeSms } from "@/test/fakes";
-import { handleSmsKeyword } from "./keyword-reply";
 import { insertTrip } from "@/test/rows";
+import { handleSmsKeyword } from "./keyword-reply";
 
 const ctx = fileScopedShopContext();
 const PHONE = "+13055550707";
@@ -179,7 +178,12 @@ describe("handleSmsKeyword: C, M and the code by text, as on WhatsApp", () => {
 
   describe("from a diver holding two departures", () => {
     async function departure(title: string, startsAt: Date) {
-      const trip = await insertTrip(ctx.db, ctx.shop.id, { title, startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS), capacity: 8 });
+      const trip = await insertTrip(ctx.db, ctx.shop.id, {
+        title,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+        capacity: 8,
+      });
       return trip;
     }
 

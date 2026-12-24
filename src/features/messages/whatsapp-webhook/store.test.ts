@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { loadShopExportBundleInput } from "@/db/export";
-import { shops, shopWhatsappAccounts, whatsAppDeliveredUsage } from "@/db/schema";
+import { shopWhatsappAccounts, whatsAppDeliveredUsage } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { parseWhatsAppDeliveryEvents } from "./rules";
 import { readWhatsAppDeliveredUsage, recordWhatsAppDeliveredUsage } from "./store";
-import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 function event(overrides: Record<string, unknown> = {}) {
@@ -67,7 +67,11 @@ describe("delivered WhatsApp accounting", () => {
     await recordWhatsAppDeliveredUsage(db, shop.id, old);
     await db.delete(shopWhatsappAccounts).where(eq(shopWhatsappAccounts.shopId, shop.id));
     advanceClock(10_000);
-    const other = await insertShop(db, { name: "New number owner", slug: "new-number-owner", timezone: "UTC" });
+    const other = await insertShop(db, {
+      name: "New number owner",
+      slug: "new-number-owner",
+      timezone: "UTC",
+    });
     await account(db, other.id);
     await recordWhatsAppDeliveredUsage(db, other.id, old);
     expect(

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { loadShopExportBundleInput } from "@/db/export";
-import { peopleWithRemoved, shops } from "@/db/schema/index";
+import { peopleWithRemoved } from "@/db/schema/index";
 import {
   listDiveSiteCreatures,
   listDiveSites,
@@ -12,6 +12,7 @@ import { buildCsv } from "@/lib/records/export";
 import { MAX_IMPORT_BYTES, MAX_IMPORT_CELL_LENGTH, MAX_IMPORT_ROWS } from "@/lib/records/import";
 import { MAX_SITE_CREATURES } from "@/lib/sites/dive-site-field-guide";
 import { fileScopedShopContext, unseededTestDb } from "@/test/db";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   DIVE_SITE_CREATURE_IMPORT_COLUMNS,
   DIVE_SITE_IMPORT_COLUMNS,
@@ -20,7 +21,6 @@ import {
 } from "./dive-site-import.rules";
 import { commitDiveSiteImport } from "./dive-site-import.store";
 import { exportedCsv, exportedDiveSitesCsv } from "./dive-site-import.store.test-support";
-import { insertPerson, insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -141,8 +141,15 @@ describe("restoring the field guide from dive_site_creatures.csv", () => {
     const [theirs] = await listDiveSites(victim.db, victim.shop.id);
     if (!theirs) throw new Error("expected a seeded dive site");
     const before = await listDiveSiteCreatures(victim.db, victim.shop.id, theirs.id);
-    const attacker = await insertShop(victim.db, { name: "Other Reef", slug: "import-guides-attacker", timezone: "UTC" });
-    const staff = await insertPerson(victim.db, attacker.id, { fullName: "Attacker", email: "attacker@example.com" });
+    const attacker = await insertShop(victim.db, {
+      name: "Other Reef",
+      slug: "import-guides-attacker",
+      timezone: "UTC",
+    });
+    const staff = await insertPerson(victim.db, attacker.id, {
+      fullName: "Attacker",
+      email: "attacker@example.com",
+    });
 
     // The file claims the victim's site id for its own row, then names it again.
     const summary = await commitDiveSiteImport(
@@ -256,8 +263,15 @@ describe("restoring the field guide from dive_site_creatures.csv", () => {
 
 async function bareShopContext(slug: string) {
   const db = await unseededTestDb();
-  const shop = await insertShop(db, { name: "Bare Reef Divers", slug, timezone: "America/New_York" });
-  const staff = await insertPerson(db, shop.id, { fullName: "Importer", email: `${slug}@example.com` });
+  const shop = await insertShop(db, {
+    name: "Bare Reef Divers",
+    slug,
+    timezone: "America/New_York",
+  });
+  const staff = await insertPerson(db, shop.id, {
+    fullName: "Importer",
+    email: `${slug}@example.com`,
+  });
   return { db, shop, staffId: staff.id };
 }
 

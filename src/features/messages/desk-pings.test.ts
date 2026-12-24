@@ -6,6 +6,7 @@ import { peopleWithRemoved, personRoles, shops, userAccounts } from "@/db/schema
 import { AFTER_HOURS_PING_INTERVAL_MS } from "@/lib/messages/desk-hours";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   countWaitingSince,
   pingDeskAfterHours,
@@ -14,7 +15,6 @@ import {
   setAfterHoursPingChoice,
   setShopDeskHours,
 } from "./desk-pings";
-import { insertShop } from "@/test/rows";
 
 /**
  * **The desk is pinged when divers write in after hours**: the shop's own hours decide "after", the
@@ -388,7 +388,11 @@ describe("sendTrailingDeskPings", () => {
       origin: ORIGIN,
       provider: recorder().provider,
     });
-    const other = await insertShop(db, { name: "Other Desk", slug: `other-desk-${randomUUID()}`, timezone: ZONE });
+    const other = await insertShop(db, {
+      name: "Other Desk",
+      slug: `other-desk-${randomUUID()}`,
+      timezone: ZONE,
+    });
     const soon = new Date(NIGHT.getTime() + 10 * 60_000);
     const filed = await recordInboundMessage(db, {
       shopId: other.id,

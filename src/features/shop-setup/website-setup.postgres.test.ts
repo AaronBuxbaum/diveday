@@ -5,8 +5,8 @@ import type { AppDb } from "@/db/client";
 import { shops, websiteSetupDrafts } from "@/db/schema/index";
 import type { SetupLine } from "@/features/ai/website-reading";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
-import { acceptSetupLine, dismissSetupLine, readWebsiteSetup } from "./website-setup";
 import { insertShop } from "@/test/rows";
+import { acceptSetupLine, dismissSetupLine, readWebsiteSetup } from "./website-setup";
 
 /**
  * The website setup's taps on two real connections (db #2).
@@ -32,7 +32,11 @@ const lines: SetupLine[] = [
 ];
 
 async function shopWithReading(db: AppDb): Promise<string> {
-  const row = await insertShop(db, { name: "setup", slug: `setup-${randomBytes(4).toString("hex")}`, timezone: "UTC" });
+  const row = await insertShop(db, {
+    name: "setup",
+    slug: `setup-${randomBytes(4).toString("hex")}`,
+    timezone: "UTC",
+  });
   await db
     .insert(websiteSetupDrafts)
     .values({ shopId: row.id, host: "example.com", lines, readAt });

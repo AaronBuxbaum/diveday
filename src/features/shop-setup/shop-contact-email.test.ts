@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { shops } from "@/db/schema/index";
 import { setShopContact } from "@/db/shop-setup/shops";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import {
   checkShopContactEmailConfirmation,
   consumeShopContactEmailConfirmation,
   issueShopContactEmailConfirmation,
   wasShopContactEmailConfirmed,
 } from "./shop-contact-email";
-import { insertShop } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -117,7 +117,12 @@ describe("confirming a shop's contact email", () => {
   // one shop cannot touch another's row.
   it("confirms the shop it was minted for and no other", async () => {
     const { db, shop } = await shopWithAddress("desk@bluemantis.dive");
-    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef", timezone: "America/New_York", contactEmail: "desk@bluemantis.dive" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef",
+      timezone: "America/New_York",
+      contactEmail: "desk@bluemantis.dive",
+    });
     const forOther = await issueShopContactEmailConfirmation(db, {
       shopId: other.id,
       email: "desk@bluemantis.dive",

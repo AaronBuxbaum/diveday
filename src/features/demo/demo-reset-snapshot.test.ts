@@ -11,17 +11,15 @@ import {
   bookings,
   internalNotes,
   peopleWithRemoved,
-  personRoles,
   shops,
   tripsWithDeleted,
-  userAccounts,
 } from "@/db/schema/index";
 import type * as Seed from "@/db/seed";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
 import { record, text } from "@/test/narrow";
-import type * as Snapshot from "./demo-reset-snapshot";
 import { insertPerson, insertUserAccount } from "@/test/rows";
+import type * as Snapshot from "./demo-reset-snapshot";
 
 /**
  * The e2e reset replays a copy of the re-seed instead of running it
@@ -187,7 +185,10 @@ async function mutate(db: AppDb, shopId: string, boatName?: string): Promise<voi
       .update(tripsWithDeleted)
       .set({ deletedAt: nowDate() })
       .where(eq(tripsWithDeleted.id, other.id));
-  const walkUp = await insertPerson(db, shopId, { fullName: "Walk Up", email: "walk-up@example.com" });
+  const walkUp = await insertPerson(db, shopId, {
+    fullName: "Walk Up",
+    email: "walk-up@example.com",
+  });
   await insertUserAccount(db, walkUp.id, { email: "walk-up@example.com" });
   await db.insert(internalNotes).values({
     shopId,

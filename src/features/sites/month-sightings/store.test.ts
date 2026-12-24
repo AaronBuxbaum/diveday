@@ -6,16 +6,15 @@ import {
   executedDives,
   peopleWithRemoved,
   personRoles,
-  shops,
   tripSightings,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { HOUR_MS } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { MIN_MONTH_TRIPS } from "./rules";
 import { monthSightings } from "./store";
-import { insertShop } from "@/test/rows";
 
 /**
  * **"What you might see in March"** (batch 4, K4), read against a real
@@ -166,7 +165,11 @@ describe("monthSightings", () => {
 
   it("does not let another shop's query read these logged and tapped departures", async () => {
     const f = await fixture();
-    const other = await insertShop(f.db, { name: "Other Shop", slug: "other-shop-month-sightings", timezone: "UTC" });
+    const other = await insertShop(f.db, {
+      name: "Other Shop",
+      slug: "other-shop-month-sightings",
+      timezone: "UTC",
+    });
 
     for (let index = 0; index < MIN_MONTH_TRIPS; index += 1) {
       const trip = await marchDeparture(f, march(2029, index + 1), ["green-sea-turtle"]);

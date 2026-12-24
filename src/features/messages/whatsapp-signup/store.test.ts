@@ -10,11 +10,10 @@ import {
   shopIdForWhatsAppEvent,
   whatsAppProviderForAccount,
 } from "@/db/messages/whatsapp-accounts";
-import { shops } from "@/db/schema/index";
 import { fileScopedShopContext } from "@/test/db";
 import { callArgs } from "@/test/mock-calls";
-import { completeWhatsAppSignup } from "./store";
 import { insertShop } from "@/test/rows";
+import { completeWhatsAppSignup } from "./store";
 
 // One seeded database for the file and a rolled-back transaction per test
 // (src/test/db.ts, `fileScopedShopContext`).

@@ -1,14 +1,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, notificationDeliveries, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { bookings, notificationDeliveries, peopleWithRemoved } from "@/db/schema";
 import { sendDueReminders } from "@/features/messages/reminders";
 import { DAY_MS, HOUR_MS, nowDate } from "@/lib/time/clock";
 import { wallTimeToUtc } from "@/lib/time/zoned";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
-import { handleSmsKeyword } from "./keyword-reply";
 import { insertTrip } from "@/test/rows";
+import { handleSmsKeyword } from "./keyword-reply";
 
 const ctx = fileScopedShopContext();
 const PHONE = "+13055550909";
@@ -34,7 +34,12 @@ it("does not guess between a weekend's two boats reminded by the same reminder r
     ["Sunday Wreck", 5],
   ] as const) {
     const startsAt = new Date(run.getTime() + daysOut * DAY_MS);
-    const trip = await insertTrip(db, shop.id, { title, startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS), capacity: 8 });
+    const trip = await insertTrip(db, shop.id, {
+      title,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+      capacity: 8,
+    });
     const party = await createBookingParty(db, [
       {
         actor: "staff",

@@ -9,12 +9,12 @@ import {
   peopleWithRemoved,
   personRoles,
   shops,
-  userAccounts,
 } from "@/db/schema";
 import { recordPurchaseRefund } from "@/features/money/recorded-purchases";
 import { percentFeeCents } from "@/lib/money/billing/pricing-plans";
 import { nowMs } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
+import { insertShop, insertUserAccount } from "@/test/rows";
 import {
   getSquareReceiptState,
   linkSquareReceipt,
@@ -22,7 +22,6 @@ import {
   squareReceiptMatch,
 } from "./square-store";
 import { disconnectShopIntegration, getShopIntegration, recordShopIntegration } from "./store";
-import { insertShop, insertUserAccount } from "@/test/rows";
 
 beforeEach(() => {
   vi.stubEnv("SQUARE_CLIENT_ID", "test-client");
@@ -274,7 +273,11 @@ it("deletes only the receipt association, retaining history and allowing a corre
 
 it("scopes real foreign orders and staff before HTTP and reserves a merchant payment across shops", async () => {
   const { db, linkInput, input } = await fixture();
-  const otherShop = await insertShop(db, { name: "Other Square shop", slug: `square-${randomUUID()}`, timezone: "UTC" });
+  const otherShop = await insertShop(db, {
+    name: "Other Square shop",
+    slug: `square-${randomUUID()}`,
+    timezone: "UTC",
+  });
   const otherStaff = await createPerson(db, {
     shopId: otherShop.id,
     fullName: "Other owner",

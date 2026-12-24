@@ -1,17 +1,17 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, tripsWithDeleted } from "@/db/schema/index";
 import { createTrip } from "@/db/trips/trips";
 import { DAY_MS, HOUR_MS } from "@/lib/time/clock";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 import {
   comparableDepartures,
   getMonthDeparturesWithEmptySeats,
   getTripOpenSeatsDebrief,
 } from "./store";
-import { insertBooking, insertPerson, insertShop } from "@/test/rows";
 
 /**
  * The db half of the open-seats debrief; the rules are
@@ -87,7 +87,11 @@ describe("comparableDepartures", () => {
 
   it("never reaches into another shop's runs of the same title", async () => {
     const { db, shop } = ctx;
-    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-open-seats", timezone: "UTC" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-open-seats",
+      timezone: "UTC",
+    });
     const short = await departure(db, shop.id, { daysAgo: 1, capacity: 4, booked: 1 });
     await departure(db, other.id, { daysAgo: 7, capacity: 1, booked: 1 });
     expect((await comparableDepartures(db, shop.id, [short])).get(short.id)).toBeNull();
@@ -153,7 +157,11 @@ describe("getMonthDeparturesWithEmptySeats", () => {
       .update(tripsWithDeleted)
       .set({ deletedAt: NOW })
       .where(eq(tripsWithDeleted.id, deleted.id));
-    const other = await insertShop(db, { name: "Other Reef", slug: "other-reef-empty-seats", timezone: "UTC" });
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-empty-seats",
+      timezone: "UTC",
+    });
     await departure(db, other.id, { daysAgo: 1, capacity: 6, booked: 0 });
     expect(await getMonthDeparturesWithEmptySeats(db, shop.id, window, NOW)).toEqual({
       departures: 0,

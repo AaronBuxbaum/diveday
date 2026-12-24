@@ -1,24 +1,18 @@
 // @vitest-environment node
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import {
-  peopleWithRemoved,
-  personRoles,
-  safetyDrills,
-  shops,
-  userAccounts,
-} from "@/db/schema/index";
+import { peopleWithRemoved, safetyDrills } from "@/db/schema/index";
 import { listStaff } from "@/db/trips/trips";
 import { calendarDateInTimezone, shiftCalendarDateMonths } from "@/lib/time/calendar-date";
 import { DAY_MS, nowDate, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 import {
   deleteSafetyDrill,
   lastSafetyDrills,
   listSafetyDrills,
   recordSafetyDrill,
 } from "./safety-drills";
-import { insertPerson, insertShop, insertUserAccount } from "@/test/rows";
 
 const ctx = fileScopedShopContext();
 
@@ -182,7 +176,11 @@ describe("lastSafetyDrills and deleteSafetyDrill", () => {
   it("names who deleted a drill, not who logged it", async () => {
     const { db, shop } = ctx;
     const { ownerId, today } = await cast();
-    const manager = await insertPerson(db, shop.id, { fullName: "Mia", email: "mia.drills@shop.example", roles: ["manager"] });
+    const manager = await insertPerson(db, shop.id, {
+      fullName: "Mia",
+      email: "mia.drills@shop.example",
+      roles: ["manager"],
+    });
     await insertUserAccount(db, manager.id, { email: "mia.drills@shop.example" });
     const drill = await recordSafetyDrill(db, {
       shopId: shop.id,
@@ -226,7 +224,11 @@ describe("lastSafetyDrills and deleteSafetyDrill", () => {
       participantIds: [],
     });
     if (!made.ok) throw new Error("drill not recorded");
-    const other = await insertShop(db, { name: "Other", slug: "other-drills", timezone: "America/New_York" });
+    const other = await insertShop(db, {
+      name: "Other",
+      slug: "other-drills",
+      timezone: "America/New_York",
+    });
     await expect(
       deleteSafetyDrill(db, { shopId: other.id, personId: ownerId, drillId: made.id }),
     ).resolves.toBe(false);

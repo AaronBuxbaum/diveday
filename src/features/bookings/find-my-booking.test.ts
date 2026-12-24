@@ -8,8 +8,6 @@ import {
   activityEvents,
   bookings,
   notificationDeliveries,
-  peopleWithRemoved,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema/index";
 import { createTrip, setTripStatus } from "@/db/trips/trips";
@@ -17,8 +15,8 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { record, text } from "@/test/narrow";
-import { sendFindMyBookingLinks } from "./find-my-booking";
 import { insertBooking, insertPerson, insertShop } from "@/test/rows";
+import { sendFindMyBookingLinks } from "./find-my-booking";
 
 const failBooking: { id: string | null } = vi.hoisted(() => ({ id: null }));
 
@@ -128,7 +126,11 @@ describe("sendFindMyBookingLinks", () => {
   /** An unauthenticated door: mailing, minting or spending budget would each be visible to the other shop or the diver. */
   it("finds nothing at this shop for an address whose only booking is at another shop", async () => {
     const { db, shop } = ctx;
-    const rival = await insertShop(db, { name: "Rival Reef", slug: "rival-reef-find-my-booking", timezone: "UTC" });
+    const rival = await insertShop(db, {
+      name: "Rival Reef",
+      slug: "rival-reef-find-my-booking",
+      timezone: "UTC",
+    });
     const startsAt = new Date(nowDate().getTime() + 14 * 24 * 60 * 60 * 1000);
     const rivalTrip = await createTrip(db, {
       shopId: rival.id,
@@ -213,7 +215,10 @@ describe("sendFindMyBookingLinks", () => {
       plannedDives: 2,
     });
     if (!past) throw new Error("trip not created");
-    const person = await insertPerson(db, shop.id, { fullName: "Lena Ortiz", email: "log.days@example.com" });
+    const person = await insertPerson(db, shop.id, {
+      fullName: "Lena Ortiz",
+      email: "log.days@example.com",
+    });
     await insertBooking(db, { shopId: shop.id, tripId: past.id, personId: person.id });
     const ask = () =>
       sendFindMyBookingLinks(db, {

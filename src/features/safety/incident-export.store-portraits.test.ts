@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getTripManifest } from "@/db/boarding/manifests";
-import { peopleWithRemoved, shops } from "@/db/schema";
+import { peopleWithRemoved } from "@/db/schema";
 import { createTrip, listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { seededShopContext } from "@/test/db";
-import { getIncidentExport, getTripLogPage } from "./incident-export";
 import { insertShop } from "@/test/rows";
+import { getIncidentExport, getTripLogPage } from "./incident-export";
 
 it("pairs screen portraits by roster identity while leaving the evidence document unchanged", async () => {
   const { db, shop } = await seededShopContext();

@@ -3,12 +3,12 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema/index";
+import { bookings, peopleWithRemoved } from "@/db/schema/index";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertTrip } from "@/test/rows";
 import { getGroupClaimPageData, issueGroupSeatClaim } from "./group";
 import { claimPartySeat, issuePartySeatClaims } from "./store";
-import { insertShop, insertTrip } from "@/test/rows";
 
 /**
  * Two people claiming one party seat at once.
@@ -29,9 +29,18 @@ const HOUR_MS = 60 * 60 * 1000;
 
 async function partySeat(db: AppDb, throughGroup: boolean) {
   const suffix = randomBytes(4).toString("hex");
-  const shop = await insertShop(db, { name: `Claims ${suffix}`, slug: `claims-${suffix}`, timezone: "America/New_York" });
+  const shop = await insertShop(db, {
+    name: `Claims ${suffix}`,
+    slug: `claims-${suffix}`,
+    timezone: "America/New_York",
+  });
   const startsAt = new Date(nowDate().getTime() + 48 * HOUR_MS);
-  const trip = await insertTrip(db, shop.id, { title: "Two-Tank Reef", startsAt, endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS), capacity: 8 });
+  const trip = await insertTrip(db, shop.id, {
+    title: "Two-Tank Reef",
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    capacity: 8,
+  });
   const party = await createBookingParty(db, [
     {
       actor: "public",

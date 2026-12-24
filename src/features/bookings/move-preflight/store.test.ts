@@ -17,8 +17,8 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
-import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
 import { insertShop } from "@/test/rows";
+import { DELIVERY_KIND_CLASSIFICATION, getMovePreflight } from "./store";
 
 const ctx = fileScopedShopContext();
 
@@ -89,7 +89,11 @@ async function markTold(
 describe("getMovePreflight", () => {
   it("has no preview for a departure that is not this shop's", async () => {
     const trip = await busiestTrip();
-    const other = await insertShop(ctx.db, { name: "Another Shop", slug: "another-shop-preflight", timezone: "UTC" });
+    const other = await insertShop(ctx.db, {
+      name: "Another Shop",
+      slug: "another-shop-preflight",
+      timezone: "UTC",
+    });
     expect(await getMovePreflight(ctx.db, other.id, trip.id)).toBeNull();
   });
 
