@@ -48,6 +48,7 @@ export async function takeParkedRefundOffSeat(
 
 export async function spendParkedRefund(
   tx: DbExecutor,
+  shopId: string,
   refund: ParkedRefund,
   takenCents: number,
 ): Promise<number> {
@@ -59,7 +60,9 @@ export async function spendParkedRefund(
         ? { amountCents: remainingCents }
         : { amountCents: 0, status: "succeeded", resolvedAt: nowDate() },
     )
-    .where(eq(paymentOperationIntents.id, refund.id));
+    .where(
+      and(eq(paymentOperationIntents.shopId, shopId), eq(paymentOperationIntents.id, refund.id)),
+    );
   return remainingCents;
 }
 
@@ -94,7 +97,7 @@ export async function matchRefundsThatEmptiedCheckouts(
     if ((await heldForSeatByCheckout(tx, { ...seat, checkoutId: checkout.id })) > 0) continue;
     for (const refund of await parkedAgainst(tx, shopId, checkout.id)) {
       const takenCents = await takeParkedRefundOffSeat(tx, seat, checkout, refund);
-      if (takenCents !== null) await spendParkedRefund(tx, refund, takenCents);
+      if (takenCents !== null) await spendParkedRefund(tx, shopId, refund, takenCents);
     }
   }
 }

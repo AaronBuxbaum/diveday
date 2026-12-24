@@ -263,7 +263,7 @@ export async function attributeUnattributedRefund(
         : await takeParkedRefundOffSeat(tx, { shopId, bookingId }, checkout, refund);
     if (takenCents === null) return { status: "nothing_held" };
 
-    const remainingCents = await spendParkedRefund(tx, refund, takenCents);
+    const remainingCents = await spendParkedRefund(tx, shopId, refund, takenCents);
 
     await recordShopActivityWithin(tx, {
       shopId,

@@ -50,8 +50,6 @@ export async function seatsWhoseSourcesDisagree(db: DbExecutor): Promise<SourceD
   return z.object({ rows: z.array(disagreement) }).parse(result).rows;
 }
 
-export { heldBySeatSource as heldBySource } from "@/lib/money/seat-source";
-
 let expectedDisagreement: string | null = null;
 
 export function sourcesDisagreeBecause(why: string) {
