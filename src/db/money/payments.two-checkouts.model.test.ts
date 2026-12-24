@@ -341,12 +341,13 @@ describe("the money on one seat, whatever paid it and in whatever order", () => 
           "a desk invoice misses the seat": 5,
           "a desk invoice pays a seat its package paid": 6,
           "a failed refund is lost once something else pays the seat": 8,
+          "a package on a seat put back hides the money it holds": 28,
           "a return by hand is dropped while a payment waits": 10,
           "a waiting payment is still listed whole after its refund": 6,
           "a waiting payment's failed refund is lost": 3,
         },
-        "states": 160,
-        "steps": 318,
+        "states": 153,
+        "steps": 309,
       }
     `);
   }, 120_000);
@@ -376,6 +377,13 @@ const SEAT_FAULTS: readonly {
     package: "covers the seat",
     order: ["pay invoice at the desk"],
     wrong: ["ana spent 2 dives and is paid by cash"],
+    sourcesSay: 7_000,
+  },
+  {
+    fault: "a package on a seat put back hides the money it holds",
+    package: "bought after booking",
+    order: ["pay deposit", "pay invoice", "refund deposit rest", "cancel ana", "restore ana"],
+    wrong: ["shop holds 7000, app says 0"],
     sourcesSay: 7_000,
   },
   {

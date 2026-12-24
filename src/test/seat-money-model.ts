@@ -267,6 +267,7 @@ function wrongInSources(sources: Sources, { tally, books }: State): string[] {
 export type FaultName =
   | "a desk invoice misses the seat"
   | "a desk invoice pays a seat its package paid"
+  | "a package on a seat put back hides the money it holds"
   | "a waiting payment is still listed whole after its refund"
   | "a waiting invoice's refund rewrites the seat"
   | "a waiting invoice is counted on the seat too"
@@ -288,6 +289,8 @@ function faultOf(before: State, step: MoneyStep, after: State): FaultName | null
   const seats = seatsOf(books);
   if (verb === "return") return "a return by hand is dropped while a payment waits";
   if (tally.returnedByHand > 0 && over > 0) return "money handed back by hand is counted again";
+  if (verb === "restore" && over < 0)
+    return "a package on a seat put back hides the money it holds";
   if (tail === "again") return "a repeated payment message lands a waiting payment twice";
   if (verb === "pay" && over === 0) return "a desk invoice pays a seat its package paid";
   if (verb === "pay" && over < 0) {
