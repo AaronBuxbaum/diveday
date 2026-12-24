@@ -9,6 +9,8 @@ import {
   printedKitRegister,
 } from "./PrintedBoatProcedure";
 
+const staff = staffTranslator("en-US");
+
 const copy = printedBoatProcedureCopy(staffTranslator("en-US"));
 
 /**
@@ -22,12 +24,10 @@ describe("the printed boat procedure", () => {
 
   it("prints the missing-diver procedure in full", () => {
     render(<PrintedMissingProcedure copy={copy} headingId="missing" />);
-    expect(screen.getByRole("heading", { name: "If someone is missing" })).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Note the time and mark the position. Do not leave the site. Call the roll again by name. Sound the recall and search the surface, downcurrent first. Call for help on VHF channel 16 without waiting, then on the numbers below, and call the shop.",
-      ),
+      screen.getByRole("heading", { name: staff("print.packet.missingHeading") }),
     ).toBeInTheDocument();
+    expect(screen.getByText(staff("print.packet.missing"))).toBeInTheDocument();
   });
 
   it("puts the surface search and the radio before any printed number", () => {
@@ -48,7 +48,7 @@ describe("the printed boat procedure", () => {
     // than a blank: the crew who trusts it spends the minute
     // finding out.
     render(<PrintedKitBlanks copy={copy} headingId="kit" />);
-    const section = screen.getByRole("region", { name: "Oxygen and first aid" });
+    const section = screen.getByRole("region", { name: staff("print.packet.kitHeading") });
     const terms = within(section)
       .getAllByRole("term")
       .map((term) => term.textContent);
@@ -100,7 +100,7 @@ describe("the register's line above the kit blanks (fourth review item 17, revie
       /^Register: O2 Kit A and Trauma bag aboard Mantis I; oxygen kit serviced Sep\s30,\s2026$/,
     );
     render(<PrintedKitBlanks copy={copy} headingId="kit" register={register} />);
-    const section = screen.getByRole("region", { name: "Oxygen and first aid" });
+    const section = screen.getByRole("region", { name: staff("print.packet.kitHeading") });
     expect(section).toHaveTextContent(/Register: O2 Kit A and Trauma bag aboard Mantis I/);
     const definitions = within(section).getAllByRole("definition");
     expect(definitions).toHaveLength(4);

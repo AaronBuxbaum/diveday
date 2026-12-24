@@ -6,6 +6,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { YearStrip } from "./YearStrip";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 /** A short year whose last day is today, so today's square is in the strip. */
@@ -65,7 +67,7 @@ describe("YearStrip", () => {
    */
   it("links each month to that month's report, spanning its own weeks", () => {
     renderStrip(MONTHS);
-    const nav = screen.getByRole("navigation", { name: "Choose month" });
+    const nav = screen.getByRole("navigation", { name: staff("reports.chooseMonth") });
     expect(nav).not.toHaveAttribute("aria-hidden");
     const [jan] = screen.getAllByRole("link", { name: "Jan" }).filter(inStrip);
     expect(jan).toHaveAttribute("href", "/shop/blue-mantis/reports?month=2026-01");

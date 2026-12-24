@@ -128,10 +128,10 @@ describe("the Last dive row", () => {
       known({ on: "2026-08-02", source: "with_shop", withShop: "2026-08-02" }),
     );
     expect(screen.getByText("Aug 2, 2026 · 2 months ago")).toBeInTheDocument();
-    expect(screen.getByText("From their last trip with you.")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.lastDive.fromShop"))).toBeInTheDocument();
     expect(
       screen.getByText("For their Oct 20, 2026 trip: Last dived this season — unverified"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Last dive anywhere")).toHaveValue("2026-08-02");
+    expect(screen.getByLabelText(t("divers.lastDive.fieldLabel"))).toHaveValue("2026-08-02");
   });
 });

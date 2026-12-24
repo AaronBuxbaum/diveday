@@ -42,7 +42,10 @@ import {
 } from "@/features/after-the-dive/reviews/store";
 import { shopBySlugCached } from "@/features/platform/shops-cached";
 import { activeCourseAgencies, listActiveCourses } from "@/features/training/courses/store";
+import { diverTranslator } from "@/i18n/messages";
 import { default as EmbedWidgetPage } from "./page";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -137,7 +140,7 @@ describe("the reviews widget", () => {
     // Ratings and written reviews are two counts, the archive's own line.
     expect(screen.getByText("4 ratings · 4 reviews")).toBeInTheDocument();
     // The one way on leaves the frame for the archive.
-    const all = screen.getByRole("link", { name: "All reviews" });
+    const all = screen.getByRole("link", { name: diver("reviews.allTitle") });
     expect(all).toHaveAttribute("href", "/s/blue-mantis/reviews");
     expect(all).toHaveAttribute("target", "_top");
     expect(listPublishedShopReviewsPage).toHaveBeenCalledWith({}, "shop-1", { limit: 3 });
@@ -159,7 +162,7 @@ describe("the reviews widget", () => {
     const { container } = await renderReviews();
 
     expect(container.textContent).toBe("");
-    expect(screen.queryByRole("link", { name: "Bookings by DiveDay" })).toBeNull();
+    expect(screen.queryByRole("link", { name: diver("shopChrome.credit") })).toBeNull();
   });
 
   it("reads nothing from a shop that switched reviews off", async () => {
@@ -235,7 +238,7 @@ describe("the courses widget's catalog", () => {
     await renderCourses(Array.from({ length: 9 }, (_, i) => course(i + 1)));
 
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
-    expect(screen.getByRole("link", { name: "All courses" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("courses.shelf.allCourses") })).toHaveAttribute(
       "href",
       "/s/blue-mantis/courses",
     );
@@ -244,7 +247,7 @@ describe("the courses widget's catalog", () => {
   it("names no hand-over when the whole ladder fits", async () => {
     await renderCourses([course(1), course(2)]);
 
-    expect(screen.queryByRole("link", { name: "All courses" })).toBeNull();
+    expect(screen.queryByRole("link", { name: diver("courses.shelf.allCourses") })).toBeNull();
   });
 
   it("finds a named course in any agency", async () => {
@@ -310,7 +313,7 @@ describe("the departure card", () => {
     await renderDeparture(4, true, changes);
     expect(screen.getByRole("heading", { name: "Wreck Trip" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Book" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Ask to be told" })).toBeNull();
+    expect(screen.queryByRole("link", { name: diver("embed.askToBeTold") })).toBeNull();
     expect(screen.queryByText("6 seats")).toBeNull();
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "See the full schedule" })).toHaveAttribute(
@@ -337,7 +340,7 @@ describe("the departure card", () => {
     await renderDeparture(10, true);
     expect(screen.queryByRole("link", { name: "Book" })).toBeNull();
     expect(screen.getByText("Full")).toHaveClass("text-muted");
-    expect(screen.getByRole("link", { name: "Ask to be told" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: diver("embed.askToBeTold") })).toHaveAttribute(
       "href",
       "/s/blue-mantis/trips/11111111-1111-4111-8111-111111111111#book",
     );
@@ -346,7 +349,7 @@ describe("the departure card", () => {
   it("offers nothing to click on a full boat when the shop keeps no wait list", async () => {
     await renderDeparture(10, false);
     expect(screen.queryByRole("link", { name: "Book" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Ask to be told" })).toBeNull();
+    expect(screen.queryByRole("link", { name: diver("embed.askToBeTold") })).toBeNull();
   });
 });
 

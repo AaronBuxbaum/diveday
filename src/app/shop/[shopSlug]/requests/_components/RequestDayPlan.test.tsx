@@ -5,6 +5,8 @@ import type { DateInterestRow, DepartureOnTheBoard } from "@/db/bookings/interes
 import { staffTranslator } from "@/i18n/staff-messages";
 import { RequestDayPlan } from "./RequestDayPlan";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 const request: DateInterestRow = {
   id: "request",
@@ -60,24 +62,24 @@ it("compares each departure separately and links to the requested week's crew sc
   expect(screen.getByText("2 seats left")).toBeTruthy();
   expect(screen.getByText("1 crew member assigned")).toBeTruthy();
   expect(screen.getByText("1 assigned crew member has time away to confirm")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Check the crew schedule" }).getAttribute("href")).toBe(
-    "/shop/blue-mantis/staffing?week=2027-03-01",
-  );
+  expect(
+    screen.getByRole("link", { name: staff("requests.plan.reviewCrew") }).getAttribute("href"),
+  ).toBe("/shop/blue-mantis/staffing?week=2027-03-01");
   expect(container.querySelector('[aria-hidden="true"] [style]')?.getAttribute("style")).toContain(
     "scaleX(0.5)",
   );
 });
 it("does not present private departures as open seats or assignments when disabled", () => {
   draw([{ ...departure, isPrivate: true }], false);
-  expect(screen.getByText("Private departure")).toBeTruthy();
+  expect(screen.getByText(staff("requests.plan.private"))).toBeTruthy();
   expect(screen.queryByText("2 seats left")).toBeNull();
   expect(screen.queryByText("1 crew member assigned")).toBeNull();
-  expect(screen.queryByRole("link", { name: "Check the crew schedule" })).toBeNull();
+  expect(screen.queryByRole("link", { name: staff("requests.plan.reviewCrew") })).toBeNull();
 });
 it("shows missing party sizes without inventing seats to fill", () => {
   const { container } = draw([], true, { ...request, partySize: null });
   expect(screen.getByText(/1 party size unknown/)).toBeTruthy();
-  expect(screen.getByText("No scheduled departure on this date.")).toBeTruthy();
+  expect(screen.getByText(staff("requests.plan.noDepartures"))).toBeTruthy();
   expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
 });
 it("does not draw a shared-seat comparison for a charter and renders Spanish copy", () => {

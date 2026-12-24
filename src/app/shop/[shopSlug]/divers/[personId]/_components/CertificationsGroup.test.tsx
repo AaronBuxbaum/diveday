@@ -310,8 +310,8 @@ describe("the certification records door", () => {
       }),
     );
 
-    expect(door()).toHaveTextContent("Not certified yet — unverified");
-    expect(screen.getAllByText("Not certified yet — unverified")[0]).toHaveClass(
+    expect(door()).toHaveTextContent(t("shared.certificationSummary.notCertified"));
+    expect(screen.getAllByText(t("shared.certificationSummary.notCertified"))[0]).toHaveClass(
       "text-warning-strong",
     );
   });
@@ -387,7 +387,7 @@ describe("a card gap on the certification records door", () => {
     renderGroup(aDiverProfile(), missingLevel);
     expect(screen.getByText("None on file")).toHaveClass("text-danger");
     expect(door()).toHaveTextContent("Can’t board Fri, Oct 9 · 6:30 AM.");
-    expect(door()).not.toHaveTextContent("No certification is on file for this trip.");
+    expect(door()).not.toHaveTextContent(t("shared.readiness.blockers.certificationMissing"));
     expect(screen.getByTestId("diver-file-group-certifications")).toHaveAttribute("open");
   });
 
@@ -406,9 +406,9 @@ describe("a card gap on the certification records door", () => {
       }),
       missingLevel,
     );
-    expect(door()).toHaveTextContent("Not certified for this trip.");
-    expect(door()).not.toHaveTextContent("No certification is on file for this trip.");
-    expect(screen.getByText("A certification card. None on file.")).toBeInTheDocument();
+    expect(door()).toHaveTextContent(t("divers.file.notCertified"));
+    expect(door()).not.toHaveTextContent(t("shared.readiness.blockers.certificationMissing"));
+    expect(screen.getByText(t("divers.certifications.tripNeeds.card"))).toBeInTheDocument();
   });
 });
 
@@ -725,11 +725,11 @@ describe("a card an agency check listed", () => {
         nitroxCertifications: [listed({ identifier: null })],
       }),
     );
-    expect(screen.getByText("Verify certification record")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.certifications.sightCard"))).toBeInTheDocument();
     cleanup();
     // With the number its own line showed, the ordinary one tap.
     renderGroup(aDiverProfile({ nitroxCertifications: [listed()] }));
-    expect(screen.queryByText("Verify certification record")).toBeNull();
+    expect(screen.queryByText(t("divers.certifications.sightCard"))).toBeNull();
   });
 });
 
@@ -758,7 +758,7 @@ describe("drysuit experience seen", () => {
 
   it("names who recorded it and labels it staff-observed, not a card", () => {
     renderGroup(seen());
-    expect(screen.getByText("Seen diving dry")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.certifications.drysuitSeenTitle"))).toBeInTheDocument();
     expect(
       screen.getByText(/Recorded by Dana Reyes on .*Staff-observed, not a drysuit card/),
     ).toBeInTheDocument();
@@ -769,14 +769,16 @@ describe("drysuit experience seen", () => {
 
   it("asks what was seen before recording it", () => {
     renderGroup(aDiverProfile({ rentalFit: aRentalFit({ divesDry: true }) }));
-    const note = screen.getByRole("textbox", { name: "What you saw" });
+    const note = screen.getByRole("textbox", {
+      name: t("divers.certifications.drysuitSeenNoteLabel"),
+    });
     expect(note).toBeRequired();
     expect(note).toHaveAttribute("maxLength", "200");
   });
 
   it("never reads as a card: the door and the empty state are unchanged", () => {
     renderGroup(seen());
-    expect(screen.getByText("No certification records yet")).toBeInTheDocument();
+    expect(screen.getByText(t("divers.certifications.empty"))).toBeInTheDocument();
     expect(door()).not.toHaveTextContent(/drysuit/i);
   });
 
@@ -787,15 +789,21 @@ describe("drysuit experience seen", () => {
     ) => aDiverProfile({ rentalFit: fit && aRentalFit(fit), specialtyCertifications });
 
     renderGroup(unrecorded({ divesDry: true }));
-    expect(screen.getByRole("button", { name: "I’ve seen them dive dry" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("divers.certifications.recordDrysuitSeen") }),
+    ).toBeInTheDocument();
     cleanup();
 
     renderGroup(unrecorded({ divesDry: false }));
-    expect(screen.queryByRole("button", { name: "I’ve seen them dive dry" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("divers.certifications.recordDrysuitSeen") }),
+    ).toBeNull();
     cleanup();
 
     renderGroup(unrecorded(null));
-    expect(screen.queryByRole("button", { name: "I’ve seen them dive dry" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("divers.certifications.recordDrysuitSeen") }),
+    ).toBeNull();
     cleanup();
 
     renderGroup(
@@ -812,7 +820,9 @@ describe("drysuit experience seen", () => {
         }),
       ]),
     );
-    expect(screen.queryByRole("button", { name: "I’ve seen them dive dry" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("divers.certifications.recordDrysuitSeen") }),
+    ).toBeNull();
     cleanup();
 
     // A drysuit card awaiting review: confirming it is the fix (domain review F4).
@@ -830,6 +840,8 @@ describe("drysuit experience seen", () => {
         }),
       ]),
     );
-    expect(screen.queryByRole("button", { name: "I’ve seen them dive dry" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: t("divers.certifications.recordDrysuitSeen") }),
+    ).toBeNull();
   });
 });

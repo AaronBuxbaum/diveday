@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { OfflineRollCallEvent } from "@/lib/boarding/offline-manifests";
 import { ReviewObservation } from "./ReviewObservation";
 import { controls, savedCopy } from "./section-fixtures.test-support";
+
+const staff = staffTranslator("en-US");
 
 const store = vi.hoisted(() => ({
   prepareOfflineRollCallConfirmation: vi.fn(),
@@ -57,12 +60,13 @@ it("directs a held crew observation to the current live crew count", async () =>
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
-  expect(await screen.findByText(/Dana Divemaster/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Open live roll call" })).toHaveAttribute(
-    "href",
-    "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=departure",
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
   );
+  expect(await screen.findByText(/Dana Divemaster/)).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: staff("shared.offlineManifest.single.reviewCrewLink") }),
+  ).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=departure");
 });
 
 it("requires an explicit choice and matches the new live receipt before resolving the original", async () => {
@@ -103,11 +107,17 @@ it("requires an explicit choice and matches the new live receipt before resolvin
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
   await screen.findByText(/This seat is now Priya Shah/);
-  expect(screen.getByRole("button", { name: "Save mark" })).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+  ).toBeDisabled();
   fireEvent.click(screen.getByLabelText("Boarded"));
-  fireEvent.click(screen.getByRole("button", { name: "Save mark" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+  );
   await waitFor(() =>
     expect(store.completeOfflineRollCallConfirmation).toHaveBeenCalledWith({
       tripId: "trip-1",
@@ -165,10 +175,14 @@ it("does not resolve a review when the receipt does not match", async () => {
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
   await screen.findByText(/This seat is now Priya Shah/);
   fireEvent.click(screen.getByLabelText("Boarded"));
-  fireEvent.click(screen.getByRole("button", { name: "Save mark" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+  );
   await screen.findByRole("alert");
   expect(store.completeOfflineRollCallConfirmation).not.toHaveBeenCalled();
   expect(store.releaseOfflineRollCallConfirmation).not.toHaveBeenCalled();
@@ -216,10 +230,14 @@ it("releases only an exact durable no-write refusal so the observation can be re
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
   await screen.findByText(/This seat is now Priya Shah/);
   fireEvent.click(screen.getByLabelText("Boarded"));
-  fireEvent.click(screen.getByRole("button", { name: "Save mark" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+  );
   await waitFor(() =>
     expect(store.releaseOfflineRollCallConfirmation).toHaveBeenCalledWith({
       tripId: "trip-1",
@@ -230,7 +248,9 @@ it("releases only an exact durable no-write refusal so the observation can be re
     }),
   );
   expect(store.completeOfflineRollCallConfirmation).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "Delete mark" })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
+  ).toBeVisible();
 });
 
 it("retries the exact earlier confirmation even when the subject is no longer on the current roster", async () => {
@@ -278,9 +298,15 @@ it("requires a second deliberate action before discarding an unresolved observat
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Delete mark" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewDiscard") }),
+  );
   expect(store.discardOfflineRollCallReview).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Tap again to delete" }));
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: staff("shared.offlineManifest.single.reviewDiscardConfirm"),
+    }),
+  );
   await waitFor(() =>
     expect(store.discardOfflineRollCallReview).toHaveBeenCalledWith(
       "trip-1",
@@ -321,7 +347,9 @@ it("shows the witnessed original person's current name separately from the curre
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
   expect(await screen.findByText("Now booked as Original Person.")).toBeVisible();
   expect(screen.getByText(/This seat is now Priya Shah/)).toBeVisible();
   expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({
@@ -361,9 +389,13 @@ it("keeps a reassigned or unidentifiable original observation unresolved", async
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
   await screen.findByText("Now booked as Original Person.");
-  expect(screen.queryByRole("button", { name: "Save mark" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: staff("shared.offlineManifest.single.reviewConfirm") }),
+  ).toBeNull();
   expect(store.prepareOfflineRollCallConfirmation).not.toHaveBeenCalled();
   expect(store.completeOfflineRollCallConfirmation).not.toHaveBeenCalled();
 });
@@ -391,7 +423,9 @@ it("does not display a delayed identity response after the verified tenant chang
       }}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Review current roster" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: staff("shared.offlineManifest.single.reviewLoad") }),
+  );
   await waitFor(() => expect(answer).toBeDefined());
   tenantCurrent = false;
   answer?.(

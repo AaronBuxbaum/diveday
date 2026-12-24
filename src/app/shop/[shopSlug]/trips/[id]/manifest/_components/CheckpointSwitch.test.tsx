@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { RollCallCheckpoint } from "@/lib/boarding/manifests";
 import { CheckpointSwitch } from "./CheckpointSwitch";
 import { t } from "./diver-roll-call.test-support";
 import { crewMember, tripManifest } from "./manifest-page.test-support";
+
+const staff = staffTranslator("en-US");
 
 /** One manifest per checkpoint; `open` names how many each has not accounted for. */
 function manifests(
@@ -64,10 +67,9 @@ describe("CheckpointSwitch", () => {
       // The navigation was held back, not refused.
       expect(clicked).toBe(false);
       expect(screen.getByRole("alert").textContent).toBe("2 people not marked after dive 1.");
-      expect(screen.getByRole("link", { name: "Open anyway" })).toHaveAttribute(
-        "href",
-        "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_2",
-      );
+      expect(
+        screen.getByRole("link", { name: staff("manifest.checkpointGap.openAnyway") }),
+      ).toHaveAttribute("href", "/shop/blue-mantis/trips/trip-1/manifest?checkpoint=after_dive_2");
       // Already on dive 1, "back" just puts the question away.
       fireEvent.click(screen.getByRole("button", { name: "Back to dive 1" }));
       expect(screen.queryByRole("alert")).toBeNull();

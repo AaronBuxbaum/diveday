@@ -8,6 +8,8 @@ import { elementsOf } from "@/test/server-tree";
 import { SafetyRecordPanel, SafetyRecordSection } from "./SafetyRecord";
 import { ShopfrontCounts } from "./ShopfrontCounts";
 
+const diver = diverTranslator("en-US");
+
 afterEach(cleanup);
 beforeEach(() => {
   vi.mocked(getDb).mockRejectedValue(new Error("READ"));
@@ -25,7 +27,7 @@ const record = {
 describe("SafetyRecordPanel", () => {
   it("names its four counts and the days they cover, and claims nothing else", () => {
     render(<SafetyRecordPanel record={record} locale="en-US" t={diverTranslator("en-US")} />);
-    const panel = screen.getByRole("region", { name: "Our departure record" });
+    const panel = screen.getByRole("region", { name: diver("safetyRecord.heading") });
     expect(within(panel).getByText(/Mar 3.*Nov 18, 2026/)).toBeInTheDocument();
     expect(within(panel).getByText("Departures run").nextSibling).toHaveTextContent("40");
     expect(within(panel).getByText("Boardings").nextSibling).toHaveTextContent("1,204");

@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WalkTyped } from "@/components/WalkTyped";
+import { diverTranslator } from "@/i18n/messages";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { STAGE_WORD_KEYS } from "@/lib/trips/trip-stages";
 import {
@@ -18,6 +19,8 @@ import {
   NightBeforeBriefFallback,
   RecapPageFallback,
 } from "./MarketingScreenFallbacks";
+
+const diver = diverTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -234,7 +237,7 @@ describe("MarketingScreenFallbacks", () => {
     // morning after she has, the list is one row shorter and one diver more ready.
     it("moves Priya from an open waiver to ready", () => {
       const { rerender } = render(<FrontDeskReadinessFallback locale="en-US" state="unsigned" />);
-      expect(screen.getByText("Waiver not signed, link sent")).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.waiverPending"))).toBeInTheDocument();
       expect(screen.getByText("7 of 9 ready")).toBeInTheDocument();
       rerender(<FrontDeskReadinessFallback locale="en-US" state="ready" />);
       // Her row is on the finished screen only as the collapsed one the walk closes (`walk-shrink`).
@@ -262,7 +265,7 @@ describe("MarketingScreenFallbacks", () => {
       const { container } = render(<CaptainRollCallFallback locale="en-US" />);
       expect(container.firstElementChild).not.toHaveClass("boat-mode");
       expect(screen.getByText("of 9 divers aboard")).toBeInTheDocument();
-      expect(screen.getByText("Before departure roll call")).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.rollCallHeading"))).toBeInTheDocument();
       expect(screen.getByText("Dock")).toBeInTheDocument();
       // The real mark: 56px circles, one aboard (filled) and one still to call.
       const marks = container.querySelectorAll("span.size-14.rounded-full");
@@ -279,7 +282,7 @@ describe("MarketingScreenFallbacks", () => {
     it("draws Dive 1 with every diver counted back aboard", () => {
       const { container } = render(<CaptainRollCallFallback locale="en-US" state="afterDive" />);
       expect(screen.getByText("Dive 1 roll call")).toBeInTheDocument();
-      expect(screen.queryByText("Before departure roll call")).toBeNull();
+      expect(screen.queryByText(diver("fallback.rollCallHeading"))).toBeNull();
       expect(screen.getByText("9")).toBeInTheDocument();
       const marks = container.querySelectorAll("span.size-14.rounded-full");
       expect(marks).toHaveLength(2);
@@ -300,7 +303,7 @@ describe("MarketingScreenFallbacks", () => {
       // step quotes: the shop wrote something, and the diver is asked once.
       expect(screen.getByText("Dive log entry")).toBeInTheDocument();
       expect(screen.getByText("Photos from the trip")).toBeInTheDocument();
-      expect(screen.getByText("Depth over time")).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.recap.depthHeading"))).toBeInTheDocument();
       expect(screen.getByText("Seen on your dive")).toBeInTheDocument();
     });
 
@@ -325,7 +328,7 @@ describe("MarketingScreenFallbacks", () => {
       render(<RecapPageFallback locale="en-US" />);
       expect(screen.getByText("81°F")).toBeInTheDocument();
       expect(screen.getByText("59 ft")).toBeInTheDocument();
-      expect(screen.getByText("Two-Tank Reef · Saturday · Jun 13")).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.recap.tripLine"))).toBeInTheDocument();
       expect(new Date(Date.UTC(2026, 5, 13)).getUTCDay()).toBe(6);
     });
   });
@@ -349,8 +352,8 @@ describe("MarketingScreenFallbacks", () => {
   describe("ImportPreviewFallback", () => {
     it("renders the import preview mockup in English", () => {
       render(<ImportPreviewFallback locale="en-US" />);
-      expect(screen.getByText("Import preview")).toBeInTheDocument();
-      expect(screen.getByText("Nothing saves until you say so")).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.import.label"))).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.import.title"))).toBeInTheDocument();
     });
 
     it("renders the import preview mockup in Spanish", () => {
@@ -383,7 +386,7 @@ describe("MarketingScreenFallbacks", () => {
   describe("ExportBundleFallback", () => {
     it("renders the export bundle mockup in English", () => {
       render(<ExportBundleFallback locale="en-US" />);
-      expect(screen.getByText("Data export")).toBeInTheDocument();
+      expect(screen.getByText(diver("fallback.export.label"))).toBeInTheDocument();
     });
 
     /**

@@ -6,11 +6,14 @@ import {
   repeatingItemAddClass,
   repeatingItemRemoveClass,
 } from "@/components/editor/RepeatingItemCard";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { mustExist } from "@/lib/platform/must-exist";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { DayByDayEditor } from "./DayByDayEditor";
 import { FaqEditor } from "./FaqEditor";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -32,7 +35,7 @@ describe("the course editor's repeating items", () => {
     renderStaff(
       <DayByDayEditor initialDays={[{ title: "Pool day", items: [] }]} storageKey="test-days" />,
     );
-    const remove = screen.getByRole("button", { name: "Remove day" });
+    const remove = screen.getByRole("button", { name: staff("courses.dayByDay.removeDay") });
     const { card, header } = cardOf(remove);
     expect(card).not.toBeNull();
     expect(header?.lastElementChild).toBe(remove);
@@ -43,7 +46,9 @@ describe("the course editor's repeating items", () => {
     ).toBeTruthy();
     expect(remove).toHaveClass(...REMOVE);
     expect(card).toContainElement(screen.getByRole("textbox", { name: "Day 1 title" }));
-    expect(screen.getByRole("button", { name: "Add day" })).toHaveClass(...ADD);
+    expect(screen.getByRole("button", { name: staff("courses.dayByDay.addDay") })).toHaveClass(
+      ...ADD,
+    );
   });
 
   it("draws a question on the same card, its Remove in the header rather than at its foot", () => {
