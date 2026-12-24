@@ -1050,6 +1050,12 @@ elapsed time, all-file/test counts and the slowest-shard comparison in the PR. A
 failed, cancelled or mismatched fleet is inconclusive, never a speedup. Keep #4416 open until
 the acceptance evidence is reviewed and the trial lands (or is reverted for failure/no gain).
 
+Trial run 51464500851 (2026-12-23, PR #5568, three seeds) is inconclusive by that rule: 11 of 36 jobs
+failed, all on `queue-roll-call.test.ts` and `cross-shop.sweep.test.ts`, which were already red on
+main. No file failed only when shared. Runner minutes per seed, isolated against shared: 63.9/48.2,
+61.9/45.9 and 63.4/44.5; slowest shard 13.0/9.8, 12.6/9.2 and 12.6/8.6 minutes. Acceptance needs a
+rerun on a green base.
+
 ## Conventions
 
 - **A spec never quotes a sentence.** A `getByText`/`toContainText` string of 40+ characters is
