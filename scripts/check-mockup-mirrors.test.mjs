@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { missingScreens, readMirrors } from "./check-mockup-mirrors.mjs";
+import {
+  allMirrors,
+  drawingsToCompare,
+  missingScreens,
+  readMirrors,
+} from "./check-mockup-mirrors.mjs";
 
 const SOURCE = `
 /**
@@ -27,6 +32,21 @@ describe("which drawings name which screens", () => {
       { path: "src/b/Other.tsx", mock: "OneFallback" },
       { path: "src/a/Real.tsx", mock: "TwoFallback" },
     ]);
+  });
+});
+
+describe("a screen that changed", () => {
+  it("names each drawing to compare once, with the screens it copies", () => {
+    const changed = ["src/a/Real.tsx", "src/b/Other.tsx", "src/c/Unrelated.tsx"];
+    expect(drawingsToCompare(readMirrors(SOURCE), changed)).toEqual([
+      "The marketing drawing OneFallback copies a screen that changed: src/a/Real.tsx, src/b/Other.tsx. Compare the two if the screen looks different.",
+      "The marketing drawing TwoFallback copies a screen that changed: src/a/Real.tsx. Compare the two if the screen looks different.",
+    ]);
+    expect(drawingsToCompare(readMirrors(SOURCE), ["src/c/Unrelated.tsx"])).toEqual([]);
+  });
+
+  it("finds the drawings this repository ships", () => {
+    expect(allMirrors().length).toBeGreaterThan(0);
   });
 });
 

@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
@@ -10,7 +9,8 @@ import process from "node:process";
  * (docs/product/marketing.md). A mock's docblock names what it mirrors, one `@mirrors <path>` line
  * per file, in `src/components/Marketing*.tsx` above its `export function`. A path that no longer
  * exists fails: the screen was renamed or deleted, and the drawing names something that is not
- * there. Whether the drawing still looks like the screen is a reader's call; nothing checks it.
+ * there. Whether the drawing still looks like the screen is a reader's call: the risk card names each
+ * drawing whose screen a change edits.
  *
  * @guard mockup-mirrors
  * @rule docs
@@ -44,12 +44,27 @@ export function missingScreens(entries, exists) {
     );
 }
 
-async function main() {
-  const entries = [];
-  for (const name of await readdir(path.join(ROOT, COMPONENTS))) {
-    if (!/^Marketing.*\.tsx$/.test(name) || name.endsWith(".test.tsx")) continue;
-    entries.push(...readMirrors(await readFile(path.join(ROOT, COMPONENTS, name), "utf8")));
+export function allMirrors(root = ROOT) {
+  return readdirSync(path.join(root, COMPONENTS))
+    .filter((name) => /^Marketing.*\.tsx$/.test(name) && !name.endsWith(".test.tsx"))
+    .flatMap((name) => readMirrors(readFileSync(path.join(root, COMPONENTS, name), "utf8")));
+}
+
+/** One line per drawing whose screen is among the changed files. */
+export function drawingsToCompare(entries, changed) {
+  const edited = new Set(changed);
+  const byMock = new Map();
+  for (const { path: file, mock } of entries) {
+    if (edited.has(file)) byMock.set(mock, [...(byMock.get(mock) ?? []), file]);
   }
+  return [...byMock].map(
+    ([mock, files]) =>
+      `The marketing drawing ${mock} copies a screen that changed: ${files.join(", ")}. Compare the two if the screen looks different.`,
+  );
+}
+
+function main() {
+  const entries = allMirrors();
   const problems = missingScreens(entries, (file) => existsSync(path.join(ROOT, file)));
   if (problems.length > 0) {
     console.error(
@@ -63,5 +78,5 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  await main();
+  main();
 }
