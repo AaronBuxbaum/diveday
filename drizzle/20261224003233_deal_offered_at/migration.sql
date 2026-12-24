@@ -1,0 +1,1 @@
+ALTER TABLE "interests" ADD COLUMN "deal_offered_at" timestamp with time zone;

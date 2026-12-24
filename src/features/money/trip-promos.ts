@@ -77,7 +77,7 @@ export async function listTripLastMinutePromoRecipients(
       personId: interests.personId,
       fullName: peopleWithRemoved.fullName,
       email: peopleWithRemoved.email,
-      offeredAt: interests.offeredAt,
+      dealOfferedAt: interests.dealOfferedAt,
     })
     .from(interests)
     .innerJoin(deals, eq(deals.id, interests.promoId))
@@ -91,20 +91,20 @@ export async function listTripLastMinutePromoRecipients(
         eq(interests.scope, "departure"),
         eq(deals.tripId, tripId),
         // Who the deal went to, not who was merely stamped with it: an offer
-        // whose mail never left carries no `offered_at`.
-        isNotNull(interests.offeredAt),
+        // whose mail never left carries no `deal_offered_at`.
+        isNotNull(interests.dealOfferedAt),
       ),
     )
-    .orderBy(asc(interests.offeredAt), asc(peopleWithRemoved.fullName));
+    .orderBy(asc(interests.dealOfferedAt), asc(peopleWithRemoved.fullName));
   return rows.flatMap((row) =>
-    row.promoId && row.personId && row.email && row.offeredAt
+    row.promoId && row.personId && row.email && row.dealOfferedAt
       ? [
           {
             promoId: row.promoId,
             personId: row.personId,
             fullName: row.fullName,
             email: row.email,
-            createdAt: row.offeredAt,
+            createdAt: row.dealOfferedAt,
           },
         ]
       : [],
