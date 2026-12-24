@@ -395,6 +395,7 @@ export async function scrubDiverLogin(
         // An explicit unusable value says "erased" where null says "never set".
         email: toEmail(`${redactedUniqueValue("erased")}@invalid`),
         hashedPassword: redactedUniqueValue("erased"),
+        emailVerified: false,
         emailVerifiedAt: null,
         status: "disabled",
       })

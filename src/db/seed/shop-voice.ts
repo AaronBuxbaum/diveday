@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { DbExecutor } from "@/db/client";
 import { unshownOrder } from "@/db/platform/query-helpers";
 import { departureNotes, reviewReplies, tripReviews, trips } from "@/db/schema";
@@ -26,7 +27,7 @@ export async function seedShopVoice(db: DbExecutor, shopId: string, writerId: st
     const reviews = await db
       .select({ id: tripReviews.id, rating: tripReviews.rating, createdAt: tripReviews.createdAt })
       .from(tripReviews)
-      .where(and(eq(tripReviews.shopId, shopId), eq(tripReviews.isPublished, true)))
+      .where(and(eq(tripReviews.shopId, shopId), reviewPublished))
       .orderBy(...unshownOrder(asc(tripReviews.createdAt), asc(tripReviews.id)))
       .limit(2);
     const answerToFirst =

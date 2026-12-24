@@ -1,6 +1,7 @@
 import { and, eq, exists, gt, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { cache } from "react";
 import { withdrawUnspentCapabilities } from "@/db/accounts/capabilities";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { asBoolean } from "@/db/platform/sql-values";
 import {
@@ -64,7 +65,7 @@ export async function listShopsForSitemap(db: AppDb) {
   const publishedReviews = db
     .select({ id: tripReviews.id })
     .from(tripReviews)
-    .where(and(eq(tripReviews.shopId, shops.id), eq(tripReviews.isPublished, true)));
+    .where(and(eq(tripReviews.shopId, shops.id), reviewPublished));
   return db
     .select({
       slug: shops.slug,

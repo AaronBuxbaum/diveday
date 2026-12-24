@@ -70,6 +70,10 @@ export const userAccounts = pgTable(
     updatedAt: appNowTimestamp("updated_at").notNull(),
   },
   (table) => [
+    check(
+      "user_accounts_email_verified_with_instant",
+      sql`${table.emailVerified} = (${table.emailVerifiedAt} is not null)`,
+    ),
     check("user_accounts_email_canonical", sql`${table.email} = lower(btrim(${table.email}))`),
     uniqueIndex("user_accounts_email_unique").on(table.email),
     uniqueIndex("user_accounts_person_unique").on(table.personId),

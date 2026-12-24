@@ -106,7 +106,7 @@ export async function wasAccountTokenConsumed(
 const ACCOUNT_STATUS_SPENDING = {
   invite: eq(userAccounts.status, "invited"),
   demo_sign_in: eq(userAccounts.status, "active"),
-  magic_sign_in: sql`${userAccounts.status} = 'active' and ${userAccounts.emailVerified} = true and ${userAccounts.emailVerifiedAt} is not null`,
+  magic_sign_in: sql`${userAccounts.status} = 'active' and ${userAccounts.emailVerified}`,
   password_reset: eq(userAccounts.status, "active"),
   email_verification: ne(userAccounts.status, "disabled"),
 } as const satisfies Record<AccountTokenPurpose, SQL>;

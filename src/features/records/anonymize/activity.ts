@@ -160,7 +160,6 @@ export async function scrubReviews(
     .update(tripReviews)
     .set({
       comment: null,
-      isPublished: false,
       publishedAt: null,
       isStandout: false,
       // Who, words and ruling clear together, as the shape check holds them.

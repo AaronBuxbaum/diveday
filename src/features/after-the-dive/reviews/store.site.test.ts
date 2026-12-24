@@ -68,7 +68,6 @@ describe("listSiteReviews", () => {
       personId: booking.personId,
       rating: 5,
       comment: review.comment,
-      isPublished: review.published,
       publishedAt: review.published ? startsAt : null,
     });
     return trip;

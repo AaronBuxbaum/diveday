@@ -107,7 +107,7 @@ to be one of those words to be one: "Takes this diver off your active lists", un
 declined to say it (issue #779). `pnpm check:repo` refuses that family over the message bundles.
 
 **A publish state is not a delete, and says so.** Hiding a review and taking a course off the public
-site are both *unpublishing*: `tripReviews.isPublished` is reversible by republishing and a hidden
+site are both *unpublishing*: `tripReviews.publishedAt` is reversible by republishing and a hidden
 review still counts against the shop's suppression share (ADR
 20260813-review-moderation-has-a-floor), and `courses.is_active` is the toggle on the "Live at
 /s/<slug>/courses/<slug>" line — neither table has a delete at all. So "Hidden" is the honest word

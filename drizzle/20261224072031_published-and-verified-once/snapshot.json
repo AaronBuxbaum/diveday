@@ -1,0 +1,73 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b2ab16ef-5f5f-449c-8019-867d6f6e8bb4",
+  "prevIds": [
+    "9a141da2-f620-44a2-8a9e-f8591a6d2653"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "trip_reviews",
+        "trip_reviews_shop_published_idx"
+      ],
+      "writes": [
+        "s|idx|public.trip_reviews_shop_published_idx",
+        "n|idx|public.trip_reviews_shop_published_idx",
+        "e|idx|public.trip_reviews_shop_published_idx",
+        "n|rel|public.trip_reviews_shop_published_idx"
+      ],
+      "reads": [
+        "n|tbl|public.trip_reviews",
+        "n|sch|public",
+        "n|col|public.trip_reviews.shop_id",
+        "n|col|public.trip_reviews.published_at"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "02c9d6356a0ec582"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_accounts"
+      ],
+      "writes": [
+        "s|ck|public.user_accounts.user_accounts_email_verified_with_instant",
+        "n|ck|public.user_accounts.user_accounts_email_verified_with_instant",
+        "e|ck|public.user_accounts.user_accounts_email_verified_with_instant",
+        "n|con|public.user_accounts.user_accounts_email_verified_with_instant"
+      ],
+      "reads": [
+        "n|tbl|public.user_accounts",
+        "n|sch|public",
+        "n|col|public.user_accounts.email_verified",
+        "n|col|public.user_accounts.email_verified_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_accounts",
+        "name": "user_accounts_email_verified_with_instant",
+        "value": "\"email_verified\" = (\"email_verified_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"trip_reviews_shop_published_idx\"]",
+      "set": {
+        "where": "\"published_at\" is not null"
+      }
+    }
+  ]
+}

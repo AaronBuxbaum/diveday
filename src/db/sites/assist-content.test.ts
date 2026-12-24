@@ -206,7 +206,7 @@ describe("review themes", () => {
     for (const [index, id] of ids.entries()) {
       await ctx.db
         .update(tripReviews)
-        .set({ isPublished: true, publishedAt: now, comment: `Review words ${index}` })
+        .set({ publishedAt: now, comment: `Review words ${index}` })
         .where(eq(tripReviews.id, id));
     }
     const provider = fakeClaude({
@@ -248,7 +248,7 @@ describe("review themes", () => {
     for (const [index, id] of ids.entries()) {
       await ctx.db
         .update(tripReviews)
-        .set({ isPublished: true, publishedAt: now, comment: `Refused words ${index}` })
+        .set({ publishedAt: now, comment: `Refused words ${index}` })
         .where(eq(tripReviews.id, id));
     }
     const provider = refusing();
@@ -263,7 +263,7 @@ describe("review themes", () => {
     for (const [index, id] of ids.entries()) {
       await ctx.db
         .update(tripReviews)
-        .set({ isPublished: true, publishedAt: now, comment: `Words ${index}` })
+        .set({ publishedAt: now, comment: `Words ${index}` })
         .where(eq(tripReviews.id, id));
     }
     const provider = fakeClaude({
@@ -289,7 +289,7 @@ describe("review themes", () => {
     const first = (await readReviewThemes(ctx.db, ctx.shop.id, now))[0];
     const quoted = first?.quotes[0]?.id;
     if (!quoted) throw new Error("no quote");
-    await ctx.db.update(tripReviews).set({ isPublished: false }).where(eq(tripReviews.id, quoted));
+    await ctx.db.update(tripReviews).set({ publishedAt: null }).where(eq(tripReviews.id, quoted));
     const after = await readReviewThemes(ctx.db, ctx.shop.id, now);
     expect(after).toHaveLength(2);
     expect(JSON.stringify(after)).not.toContain(quoted);

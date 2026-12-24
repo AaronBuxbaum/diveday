@@ -1325,7 +1325,6 @@ describe("diver erasure", () => {
       personId: diver.id,
       rating: 5,
       comment: "Elena here — Sal was wonderful, ask for him by name!",
-      isPublished: true,
       publishedAt: erasureNow,
     });
     // The connected account the orders below were created on. A real order can
@@ -1643,7 +1642,7 @@ describe("diver erasure", () => {
     expect(visit?.visitedOn).toBe("2024-06-01");
 
     const [review] = await db.select().from(tripReviews).where(eq(tripReviews.personId, diver.id));
-    expect(review).toMatchObject({ comment: null, isPublished: false, publishedAt: null });
+    expect(review).toMatchObject({ comment: null, publishedAt: null });
 
     const [order] = await db.select().from(orders).where(eq(orders.personId, diver.id));
     expect(order).toMatchObject({ hostedInvoiceUrl: null, invoicePdfUrl: null });

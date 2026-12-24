@@ -1,0 +1,2 @@
+-- diveday:allow-destructive drop-column trip_reviews.is_published: published_at alone says whether a review is published; pre-pilot, no users (H-20260815-no-legacy)
+ALTER TABLE "trip_reviews" DROP COLUMN "is_published";

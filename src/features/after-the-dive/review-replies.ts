@@ -1,4 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { reviewPublished } from "@/db/after-the-dive/review-published";
 import type { AppDb } from "@/db/client";
 import { recordShopActivity } from "@/db/day/shop-activity";
 import { reviewReplies, tripReviews } from "@/db/schema/index";
@@ -46,7 +47,7 @@ export async function writeReviewReply(
     const [review] = await tx
       .select({
         id: tripReviews.id,
-        isPublished: tripReviews.isPublished,
+        isPublished: reviewPublished,
         comment: tripReviews.comment,
       })
       .from(tripReviews)
