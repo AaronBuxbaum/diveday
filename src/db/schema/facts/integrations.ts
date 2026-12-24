@@ -44,6 +44,14 @@ export const integrationsFacts = {
       excluded:
         "provider linkage (credentials, retry state, external ids) that cannot be restored into another merchant or shop",
     },
+    people: {
+      personId: {
+        kind: "login",
+        merge: "leave",
+        why: "ephemeral staff OAuth state, consumed within minutes",
+        erase: "keep",
+      },
+    },
   },
   integrationEvents: {
     retention: "window",

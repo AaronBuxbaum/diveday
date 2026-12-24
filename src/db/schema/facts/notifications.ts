@@ -10,10 +10,33 @@ export const notificationsFacts = {
   emailBounces: {
     retention: "window",
     export: { excluded: "DiveDay's own record of mail SES bounced, for debugging delivery" },
+    people: {
+      sentByPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "which staffer's action sent the mail that bounced",
+      },
+    },
   },
   notificationSendQueue: {
     retention: "window",
     export: { excluded: "operational retry state, not a shop record" },
+    people: {
+      actorPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "who tapped Send on a held send; the hold lives eight seconds and settles to null",
+      },
+      recipientPersonId: {
+        kind: "subject",
+        merge: "delete",
+        why: "sealed retries retain the source subject and cannot transfer authority",
+        erase: "delete",
+        eraseIn: "scrubPersonRecord",
+        export: "withheld",
+        exportWhy: "sealed retry state; what was delivered is in notification_deliveries.csv",
+      },
+    },
   },
   notificationRateLimitState: {
     retention: {
@@ -22,8 +45,34 @@ export const notificationsFacts = {
     },
     export: { excluded: "provider coordination, not a shop record" },
   },
-  inboundMessages: { retention: "window", export: "file" },
-  staffReplies: { retention: "window", export: "file" },
+  inboundMessages: {
+    retention: "window",
+    export: "file",
+    // Inbox messages move to the surviving record (ADR 20260907-two-way-inbox).
+    people: {
+      personId: {
+        kind: "subject",
+        merge: "move",
+        erase: "scrub",
+        eraseIn: "scrubInbox",
+        export: "own",
+      },
+    },
+  },
+  staffReplies: {
+    retention: "window",
+    export: "file",
+    people: {
+      personId: {
+        kind: "subject",
+        merge: "move",
+        erase: "scrub",
+        eraseIn: "scrubInbox",
+        export: "own",
+      },
+      sentByPersonId: { kind: "actor", merge: "leave", why: "which staffer wrote the reply" },
+    },
+  },
   shopWhatsappAccounts: {
     retention: {
       outside:
@@ -48,6 +97,9 @@ export const notificationsFacts = {
     export: {
       excluded:
         "a credential to push to one device, meaningless in another system (ADR 20260804-manifest-web-push)",
+    },
+    people: {
+      personId: { kind: "login", merge: "refuse", erase: "delete", eraseIn: "scrubPersonRecord" },
     },
   },
   whatsAppDeliveredUsage: { retention: "window", export: "file" },

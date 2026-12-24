@@ -40,7 +40,7 @@ import { retentionFacts } from "./retention";
 import { reviewsFacts } from "./reviews";
 import { safetyDrillsFacts } from "./safety-drills";
 import { stripeWebhookEventsFacts } from "./stripe-webhook-events";
-import type { TableFactsOf, TablesKept } from "./table-facts";
+import type { PersonRowsOf, TableFactsOf, TablesKept } from "./table-facts";
 import { tripCreditFacts } from "./trip-credit";
 import { tripHelpRequestsFacts } from "./trip-help-requests";
 import { tripSightingsFacts } from "./trip-sightings";
@@ -109,3 +109,5 @@ export const TABLE_FACTS = {
 } satisfies TableFactsOf<typeof schema>;
 
 export type RetainedTable = TablesKept<typeof schema, typeof TABLE_FACTS, "window">;
+
+export type PersonRow = PersonRowsOf<typeof schema, typeof TABLE_FACTS>;

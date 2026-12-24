@@ -5,16 +5,41 @@ export const paymentsFacts = {
   deals: {
     retention: { outside: "shop configuration, kept until the shop edits or deletes it" },
     export: "file",
+    people: {
+      createdByPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "who wrote the code or sent the deal",
+      },
+    },
   },
   divePackages: {
     retention: { outside: "shop configuration, kept until the shop edits or deletes it" },
     export: "file",
+    people: {
+      createdByPersonId: { kind: "actor", merge: "leave", why: "who wrote the package" },
+    },
   },
   divePackageEntitlements: {
     retention: { outside: "the shop's own books; the payment trail beside them holds the window" },
     export: "file",
+    people: {
+      personId: {
+        kind: "subject",
+        merge: "move",
+        erase: "keep",
+        eraseWhy: "the shop's own balance of a package: ids, a consumption time and an expiry",
+        export: "own",
+      },
+    },
   },
-  bookingPaymentEvents: { retention: "window", export: "file" },
+  bookingPaymentEvents: {
+    retention: "window",
+    export: "file",
+    people: {
+      recordedByPersonId: { kind: "actor", merge: "leave", why: "who marked the payment by hand" },
+    },
+  },
   shopStripeAccounts: {
     retention: {
       outside:
@@ -25,6 +50,16 @@ export const paymentsFacts = {
   orders: {
     retention: { outside: "the shop's own books; the payment trail beside them holds the window" },
     export: "file",
+    people: {
+      personId: {
+        kind: "subject",
+        merge: "move",
+        erase: "scrub",
+        eraseIn: "scrubOrders",
+        export: "own",
+      },
+      createdByPersonId: { kind: "actor", merge: "leave", why: "who took the order" },
+    },
   },
   packageGifts: {
     retention: {
@@ -32,6 +67,16 @@ export const paymentsFacts = {
     },
     export: {
       foldedInto: "dive_package_entitlements.csv: recipient `person_id` beside `order_id`",
+    },
+    people: {
+      recipientPersonId: {
+        kind: "subject",
+        merge: "move",
+        erase: "keep",
+        eraseWhy: "ids and a send date: the gift's order and when its mail went",
+        export: "withheld",
+        exportWhy: "ids and a send date; the dives it gave are exported as entitlements",
+      },
     },
   },
   checkoutsOfEitherPurpose: {
@@ -73,5 +118,12 @@ export const paymentsFacts = {
         "an obligation deleted when it is discharged; a window would delete exactly the rows still owed",
     },
     export: { excluded: "internal reconciliation ledger, not a shop record" },
+    people: {
+      markedHandledByPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "which staffer marked held money handled",
+      },
+    },
   },
 } satisfies TableFactsOf<typeof tables>;

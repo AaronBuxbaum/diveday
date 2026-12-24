@@ -11,5 +11,13 @@ export const coursesFacts = {
       outside: "a student's ticked sessions follow the person; requested erasure removes them",
     },
     export: "file",
+    people: {
+      personId: { kind: "subject", merge: "move", erase: "delete", export: "own" },
+      doneByPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "which staffer ticked the session done",
+      },
+    },
   },
 } satisfies TableFactsOf<typeof tables>;

@@ -9,6 +9,15 @@ export const accountsFacts = {
   accountSessions: {
     retention: "window",
     export: { excluded: "a live or pending sign-in credential, never exported" },
+    people: {
+      personId: {
+        kind: "login",
+        merge: "refuse",
+        erase: "delete",
+        eraseIn: "scrubDiverLogin",
+        eraseBy: "userAccountId",
+      },
+    },
   },
   accountSecurity: {
     retention: { outside: "a credential that lives and dies with what it opens" },

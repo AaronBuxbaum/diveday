@@ -967,7 +967,7 @@ export const OXFORD_EXEMPT_FILES = new RegExp(
     // A concept folder's rules, and the one-file prompt concepts (the instructions themselves).
     "features/[^/]+/[^/]+/rules\\.ts",
     "|features/[^/]+/(?:bench-note|booking-request|cert-scan|description-draft|monday-summary|recap-line|rental-note|review-flags|review-themes|same-person|site-brief|waiver-draft|website-reading)\\.ts$",
-    "|lib/ai/assists/|db/people/person-columns\\.ts)|\\.test-support\\.ts$",
+    "|lib/ai/assists/|db/schema/facts/)|\\.test-support\\.ts$",
   ].join(""),
 );
 

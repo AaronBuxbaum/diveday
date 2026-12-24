@@ -242,7 +242,7 @@ export const seams = [
 
 const MODULE_ROOTS = ["src/lib", "src/db"];
 
-/** Every `src/lib/<name>` and `src/db/<name>` directory that has an `index.ts(x)`. */
+/** Every directory one or two levels under `src/lib` and `src/db` with an `index.ts(x)`, a parent before its children. */
 async function moduleDirectories(root) {
   const modules = [];
   for (const moduleRoot of MODULE_ROOTS) {
@@ -254,11 +254,8 @@ async function moduleDirectories(root) {
     }
     for (const entry of entries.filter((item) => item.isDirectory())) {
       const directory = `${moduleRoot}/${entry.name}`;
-      if (await hasIndex(root, directory)) {
-        modules.push(directory);
-        continue;
-      }
-      // An area folder has no door; each concept folder inside it with an index is one.
+      if (await hasIndex(root, directory)) modules.push(directory);
+      // An area folder has no door; each folder inside it with an index is one, whether or not it has.
       const concepts = await readdir(path.join(root, directory), { withFileTypes: true });
       for (const concept of concepts.filter((item) => item.isDirectory())) {
         const conceptDirectory = `${directory}/${concept.name}`;
@@ -447,9 +444,9 @@ export async function collectViolations(root = ROOT) {
       for (const { specifier } of importsOf(contents)) {
         const target = resolveSpecifier(file, specifier)?.replaceAll(path.sep, "/");
         if (!target) continue;
-        const module = modules.find((directory) => target.startsWith(`${directory}/`));
+        const module = modules.findLast((directory) => `${target}/`.startsWith(`${directory}/`));
         if (!module || posix.startsWith(`${module}/`)) continue;
-        if (/^index(\.[cm]?[jt]sx?)?$/.test(target.slice(module.length + 1))) continue;
+        if (/^(?:index(\.[cm]?[jt]sx?)?)?$/.test(target.slice(module.length + 1))) continue;
         record(
           file,
           `${posix}: imports ${specifier} — ${module} is a module, reach it through "@/${module.slice(4)}" (its index.ts)`,

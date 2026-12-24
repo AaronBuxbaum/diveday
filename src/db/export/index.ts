@@ -716,7 +716,7 @@ export type ShopExportContext = NonNullable<Awaited<ReturnType<typeof loadShopEx
 /**
  * Everything this shop holds about one diver (ADR 20260824-diver-record-export): the same tables, never a second exporter.
  * Shared rows: a party's `party_lead_booking_id` is blanked; buddy teams hold only the diver's own member row; staff
- * actor names are included. Person columns left out say why in `./person-columns` (`exportWhy`), enforced by
+ * actor names are included. Person columns left out say why in `src/db/schema/facts/` (`exportWhy`), enforced by
  * `diverOwnRows`. `booking_checkouts` is excluded (a party's email and totals); order descriptions are dropped as
  * staff free text. Medical answers ship (H-20261025-per-diver-record-export). Every read is scoped to shop and person,
  * except the staff `{ id, fullName }` name map.

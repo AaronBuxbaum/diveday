@@ -8,13 +8,69 @@ export const activityFacts = {
         "what a shop knows about a person, kept until requested erasure, never a dormancy timer",
     },
     export: "file",
+    people: {
+      personId: {
+        kind: "subject",
+        merge: "move",
+        erase: "delete",
+        export: "withheld",
+        exportWhy: "staff notes, never shown to a diver, whose free text can name another diver",
+      },
+      createdByPersonId: { kind: "actor", merge: "leave", why: "who wrote the note" },
+      deletedByPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "who deleted the note (issue #3701)",
+      },
+    },
   },
-  activityEvents: { retention: "window", export: "file" },
-  tripChangeEvents: { retention: "unbounded", export: "file" },
-  tripStageEvents: { retention: "unbounded", export: "file" },
+  activityEvents: {
+    retention: "window",
+    export: "file",
+    people: {
+      actorPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "who did it — attribution, not diver history",
+        erase: "scrub",
+        eraseIn: "scrubActivityEvents",
+      },
+      subjectPersonId: {
+        kind: "subject",
+        merge: "leave",
+        why: "an event trail records who it happened to at the time",
+        erase: "scrub",
+        eraseIn: "scrubActivityEvents",
+        export: "withheld",
+        exportWhy:
+          "prose written at the time that routinely names other people, on a shared booking or a roll-call line",
+      },
+    },
+  },
+  tripChangeEvents: {
+    retention: "unbounded",
+    export: "file",
+    people: {
+      actorPersonId: { kind: "actor", merge: "leave", why: "who changed the departure" },
+    },
+  },
+  tripStageEvents: {
+    retention: "unbounded",
+    export: "file",
+    people: {
+      recordedByPersonId: { kind: "actor", merge: "leave", why: "who said where the boat was" },
+    },
+  },
   diveNotMadeEvents: {
     retention: "unbounded",
     export: { foldedInto: "activity_events.csv: a `dive_not_made` line with who and when" },
+    people: {
+      recordedByPersonId: {
+        kind: "actor",
+        merge: "leave",
+        why: "which crew member recorded a planned dive not made, or undid it",
+      },
+    },
   },
   formDrafts: {
     retention: "window",
@@ -22,14 +78,39 @@ export const activityFacts = {
       excluded:
         "a day-old draft of one staffer's own, never a shop record (ADR 20260906-before-you-ask)",
     },
+    people: {
+      personId: {
+        kind: "actor",
+        merge: "leave",
+        why: "a staffer's own half-typed form, gone in a day",
+      },
+    },
   },
   tripReadMarks: {
     retention: "window",
     export: { excluded: "per-staff read state, not portable to another system" },
+    people: {
+      personId: {
+        kind: "crew",
+        merge: "refuse",
+        erase: "keep",
+        export: "withheld",
+        exportWhy: "where a staffer had read up to in a shift catch-up; app state, not a record",
+      },
+    },
   },
   todayReadMarks: {
     retention: "window",
     export: { excluded: "per-staff read state, not portable to another system" },
+    people: {
+      personId: {
+        kind: "crew",
+        merge: "refuse",
+        erase: "keep",
+        export: "withheld",
+        exportWhy: "where a staffer had read up to in the day's catch-up; app state, not a record",
+      },
+    },
   },
   todayReadMarkEvents: {
     retention: { outside: "cascades with the 30-day mark or the event" },
