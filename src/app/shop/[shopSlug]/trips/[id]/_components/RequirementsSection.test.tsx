@@ -2,11 +2,14 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { aCourse, aTrip } from "@/test/trip";
 import { aTripRequirement } from "@/test/trip-requirement";
 import { RequirementsSection } from "./RequirementsSection";
 import type { SiteRequirement, Trip } from "./types";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -154,7 +157,7 @@ describe("RequirementsSection, keeping Open Water", () => {
 
   it("offers the box while the level is still the default", () => {
     renderWith(true);
-    const box = screen.getByLabelText("Keep this level, even for marked training dives");
+    const box = screen.getByLabelText(staff("trips.requirements.keepLevel"));
     expect(instance(box, HTMLInputElement).name).toBe("keepLevelAsChosen");
     expect(instance(box, HTMLInputElement).checked).toBe(false);
   });

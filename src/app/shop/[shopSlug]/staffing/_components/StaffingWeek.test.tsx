@@ -10,6 +10,8 @@ import { instance } from "@/test/narrow";
 import { weekTailRowClass } from "./StaffingWeek";
 import { KEIKO, renderWeek, THURSDAY, WORDS } from "./staffing-week-test-fixtures";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 /** Slice 9e of ADR 20260827-the-shops-shelves, pinned as rules rather than pixels. */
@@ -37,7 +39,7 @@ describe("StaffingWeek", () => {
     for (const column of columns) expect(column).toHaveAttribute("scope", "col");
     const rows = within(table).getAllByRole("rowheader");
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("Needs crew");
+    expect(rows[0]).toHaveTextContent(staff("staffing.week.needsCrew"));
     expect(rows[1]).toHaveTextContent(KEIKO.name);
     for (const row of rows) expect(row).toHaveAttribute("scope", "row");
   });
@@ -46,7 +48,9 @@ describe("StaffingWeek", () => {
     renderWeek({ gaps: [GAP] });
 
     // The word, not the hue: every colour-carried state also carries one.
-    expect(screen.getAllByText("No divemaster").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(staff("today.actionKind.uncrewed_departure")).length,
+    ).toBeGreaterThan(0);
     // And the act, named for the departure it belongs to, pointing at that
     // trip's crew section rather than at a nav tab.
     for (const link of screen.getAllByRole("link", { name: "Assign crew to Spiegel Grove" })) {
@@ -58,17 +62,19 @@ describe("StaffingWeek", () => {
 
   it("says a lapsed rating is why a crewed departure is short, and only then", () => {
     renderWeek({ gaps: [{ ...GAP, gap: "uncrewed_course", ratingLapsed: true }] });
-    expect(screen.getAllByText("A crew rating isn’t current").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(staff("staffing.week.ratingLapsed")).length).toBeGreaterThan(0);
     cleanup();
 
     renderWeek({ gaps: [{ ...GAP, gap: "uncrewed_course" }] });
-    expect(screen.queryByText("A crew rating isn’t current")).toBeNull();
+    expect(screen.queryByText(staff("staffing.week.ratingLapsed"))).toBeNull();
   });
 
   it("does not describe an assigned instructor as absent when the rating is unverified", () => {
     renderWeek({ gaps: [{ ...GAP, gap: "uncrewed_course", ratingUnverified: true }] });
-    expect(screen.getAllByText("Check crew rating").length).toBeGreaterThan(0);
-    expect(screen.queryByText("No instructor or crew")).toBeNull();
+    expect(
+      screen.getAllByText(staff("today.actionKind.crewRatingUnverified")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(staff("today.actionKind.uncrewed_course"))).toBeNull();
   });
 
   it("says nothing about crew when every departure has some", () => {
@@ -77,7 +83,9 @@ describe("StaffingWeek", () => {
     // The gap row is absent rather than empty: seven blank cells under
     // "Needs crew" is the page saying nothing at the volume of something.
     expect(
-      within(instance(container.querySelector("table"), HTMLElement)).queryByText("Needs crew"),
+      within(instance(container.querySelector("table"), HTMLElement)).queryByText(
+        staff("staffing.week.needsCrew"),
+      ),
     ).toBeNull();
     expect(screen.queryByRole("link", { name: /^Assign crew to/ })).toBeNull();
   });
@@ -177,7 +185,9 @@ describe("StaffingWeek", () => {
     const under = renderWeek({
       gaps: [{ ...GAP, gap: "crew_below_target" }],
     });
-    expect(screen.getAllByText("Under target").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(staff("today.actionKind.crew_below_target")).length).toBeGreaterThan(
+      0,
+    );
     // The word is always present; only the volume changes.
     expect(under.container.querySelector(".bg-warning-tint")).toBeNull();
     under.unmount();
@@ -334,7 +344,7 @@ describe("StaffingWeek", () => {
     };
     const people = [{ ...KEIKO, personId: "person-2", name: "Sal Moretti", roles: ["divemaster"] }];
     const { container, unmount } = renderWeek({ people, gaps: [gap], requests: [ask] });
-    expect(screen.getAllByText("Needs cover").length).toBe(2);
+    expect(screen.getAllByText(staff("today.actionKind.cover_needed")).length).toBe(2);
     expect(screen.getAllByText("Rae Cole can’t make it").length).toBe(2);
     expect(screen.getAllByText("Takes Rae Cole’s place").length).toBe(2);
     expect(container.querySelectorAll('input[name="coverPersonId"][value="person-9"]').length).toBe(
@@ -496,7 +506,9 @@ describe("StaffingWeek geometry", () => {
     const rows = [...branches(container).grid.querySelectorAll("tr")];
     expect(rows).toHaveLength(3);
     // The gap row leads the people: a boat short of crew is the week's news.
-    expect(within(instance(rows[1], HTMLElement)).getByText("Needs crew")).toBeVisible();
+    expect(
+      within(instance(rows[1], HTMLElement)).getByText(staff("staffing.week.needsCrew")),
+    ).toBeVisible();
     for (const row of rows) {
       expect(row.firstElementChild).toHaveClass("pe-2");
       expect(row.firstElementChild).not.toHaveClass("px-2");
@@ -577,8 +589,8 @@ describe("StaffingWeek geometry", () => {
         ? grid.querySelector("summary")
         : within(grid).getByText("6:30 AM – 12:00 PM").closest("span.flex-col")?.parentElement,
       crew: grid.querySelector('a[href="/shop/blue-mantis/trips/trip-drift?view=edit#crew"]'),
-      away: within(grid).getByText("Away").parentElement,
-      gap: within(grid).getByText("No divemaster").parentElement,
+      away: within(grid).getByText(staff("staffing.week.away")).parentElement,
+      gap: within(grid).getByText(staff("today.actionKind.uncrewed_departure")).parentElement,
     };
     return { ...rendered, grid, chips };
   }

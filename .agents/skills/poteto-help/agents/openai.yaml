@@ -1,0 +1,5 @@
+interface:
+  display_name: "poteto-help"
+  short_description: "pstack: poteto help"
+policy:
+  allow_implicit_invocation: false

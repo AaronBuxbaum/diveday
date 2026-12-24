@@ -38,7 +38,10 @@ import {
   renderSpine,
 } from "./day-spine-test-fixtures";
 import "@/test/client-navigation";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
+
+const staff = staffTranslator("en-US");
 
 afterEach(() => {
   cleanup();
@@ -126,7 +129,7 @@ describe("the good-news moments", () => {
         action({ id: "later", kind: "waiver", departure: boat("t9") }),
       ],
     });
-    expect(screen.getByText("Today’s boats are all clear")).toBeInTheDocument();
+    expect(screen.getByText(staff("today.todayQueue.boatsClear"))).toBeInTheDocument();
   });
 
   it("stays quiet while a station still carries a blocking row", () => {
@@ -136,7 +139,7 @@ describe("the good-news moments", () => {
         action({ id: "later", kind: "dive_prep", departure: boat("t9") }),
       ],
     });
-    expect(screen.queryByText("Today’s boats are all clear")).toBeNull();
+    expect(screen.queryByText(staff("today.todayQueue.boatsClear"))).toBeNull();
   });
 
   it("stays quiet while the desk still carries one", () => {
@@ -147,23 +150,22 @@ describe("the good-news moments", () => {
         action({ id: "later", kind: "waiver", departure: boat("t9") }),
       ],
     });
-    expect(screen.queryByText("Today’s boats are all clear")).toBeNull();
+    expect(screen.queryByText(staff("today.todayQueue.boatsClear"))).toBeNull();
   });
 
   it("never doubles up with the whole-week empty state", () => {
     renderSpine({ actions: [] });
-    expect(screen.queryByText("Today’s boats are all clear")).toBeNull();
-    expect(screen.getByText("Nothing is waiting on you")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "View the schedule" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/schedule/board",
-    );
+    expect(screen.queryByText(staff("today.todayQueue.boatsClear"))).toBeNull();
+    expect(screen.getByText(staff("today.todayQueue.emptyHeading"))).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: staff("today.todayQueue.emptyAction") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/schedule/board");
   });
 
   it("renders neither once there is real work anywhere", () => {
     renderSpine({ actions: [action({ id: "blocked", departure: boat("t1") })] });
-    expect(screen.queryByText("Nothing is waiting on you")).toBeNull();
-    expect(screen.queryByText("Today’s boats are all clear")).toBeNull();
+    expect(screen.queryByText(staff("today.todayQueue.emptyHeading"))).toBeNull();
+    expect(screen.queryByText(staff("today.todayQueue.boatsClear"))).toBeNull();
   });
 
   it("puts the earned line above the first station, where the summary sentence ends", () => {
@@ -202,12 +204,12 @@ describe("the first morning", () => {
   it("stands the queue's own good-news state down: this shop has no roster to praise", () => {
     // "Nothing is waiting on you" is a claim about a week of divers.
     renderSpine({ firstRun: ledger, departures: [], actions: [] });
-    expect(screen.queryByText("Nothing is waiting on you")).toBeNull();
+    expect(screen.queryByText(staff("today.todayQueue.emptyHeading"))).toBeNull();
   });
 
   it("still renders the queue's good-news state for a shop past its first run", () => {
     renderSpine({ departures: [], actions: [] });
-    expect(screen.getByText("Nothing is waiting on you")).toBeInTheDocument();
+    expect(screen.getByText(staff("today.todayQueue.emptyHeading"))).toBeInTheDocument();
   });
 });
 
@@ -233,10 +235,10 @@ describe("the first booking ever", () => {
 
   it("says the moment in words beside the coral, and puts the seat under it", () => {
     renderSpine({ firstBooking: mark, actions: [action({ id: "b", departure: boat("t1") })] });
-    expect(screen.getByText("Your first booking")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.spine.firstBooking"))).toBeInTheDocument();
     expect(screen.getByText("Ravi Chandra")).toBeInTheDocument();
     expect(screen.getByText(/paid \$95/)).toBeInTheDocument();
-    expect(screen.getByText("waiver signed")).toBeInTheDocument();
+    expect(screen.getByText(staff("shopHome.spine.firstBookingWaiverSigned"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Two-Tank — Alligator Reef" })).toHaveAttribute(
       "href",
       "/shop/blue-mantis/trips/t9",
@@ -245,7 +247,7 @@ describe("the first booking ever", () => {
 
   it("renders nothing at all once the moment has passed", () => {
     renderSpine({ firstBooking: null, actions: [action({ id: "b", departure: boat("t1") })] });
-    expect(screen.queryByText("Your first booking")).toBeNull();
+    expect(screen.queryByText(staff("shopHome.spine.firstBooking"))).toBeNull();
   });
 
   it("outranks the morning all-clear: one happens once, the other on a good Tuesday", () => {
@@ -256,8 +258,8 @@ describe("the first booking ever", () => {
         action({ id: "later", kind: "waiver", departure: boat("t9") }),
       ],
     });
-    expect(screen.getByText("Your first booking")).toBeInTheDocument();
-    expect(screen.queryByText("Today’s boats are all clear")).toBeNull();
+    expect(screen.getByText(staff("shopHome.spine.firstBooking"))).toBeInTheDocument();
+    expect(screen.queryByText(staff("today.todayQueue.boatsClear"))).toBeNull();
   });
 
   it("yields to the evening: a boat that came home is the later moment", () => {
@@ -267,7 +269,7 @@ describe("the first booking ever", () => {
       evening: evening([closed({ tripId: "t1" })]),
     });
     expect(screen.getByText(/All boats are home/)).toBeInTheDocument();
-    expect(screen.queryByText("Your first booking")).toBeNull();
+    expect(screen.queryByText(staff("shopHome.spine.firstBooking"))).toBeNull();
   });
 });
 

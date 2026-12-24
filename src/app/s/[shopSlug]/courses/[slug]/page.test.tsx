@@ -47,6 +47,8 @@ import { getCourseBySlug } from "@/features/training/courses/store";
 import { navigateTo } from "@/test/client-navigation";
 import { default as CoursePage } from "./page";
 
+const diver = diverTranslator("en-US");
+
 beforeEach(() => navigateTo("/s/blue-mantis/courses/open-water"));
 
 const course: Course = {
@@ -281,11 +283,11 @@ describe("public Open Water template copy", () => {
       expect(
         screen.queryAllByText("All PADI learning materials and certification fees"),
       ).toHaveLength(0);
-      expect(screen.queryByText("Can I do the theory before I arrive?")).not.toBeInTheDocument();
       expect(
-        screen.queryAllByText(
-          "Yes, and most students do. PADI eLearning is a separate fee, billed as its own line, and finishing it beforehand frees your days for diving.",
-        ),
+        screen.queryByText(diver("course.templateCopy.openWaterElearningQuestion")),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryAllByText(diver("course.templateCopy.openWaterElearningAnswer")),
       ).toHaveLength(0);
     }
     expect(container.querySelector("#included")).toBeInTheDocument();

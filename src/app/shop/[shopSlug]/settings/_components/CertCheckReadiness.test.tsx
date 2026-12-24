@@ -2,7 +2,7 @@
 
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STAFF_MESSAGES } from "@/i18n/staff-messages";
+import { STAFF_MESSAGES, staffTranslator } from "@/i18n/staff-messages";
 import { MIN_EXTENSION_VERSION } from "@/lib/certifications/cert-check-extension";
 import { renderStaff } from "@/test/staff-intl";
 import {
@@ -10,6 +10,8 @@ import {
   CertCheckReadinessLine,
   CertCheckReadinessProvider,
 } from "./CertCheckReadiness";
+
+const staff = staffTranslator("en-US");
 
 vi.mock("@/components/useCertCheckExtension", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/useCertCheckExtension")>()),
@@ -48,7 +50,7 @@ afterEach(() => {
 describe("the Card checks row", () => {
   it("says Not added, and asks the extension nothing, when it is not here", () => {
     renderStaff(<Row />);
-    expect(screen.getByTestId("line")).toHaveTextContent("Not added");
+    expect(screen.getByTestId("line")).toHaveTextContent(staff("settings.main.certCheck.notAdded"));
     expect(requestExtensionHello).not.toHaveBeenCalled();
   });
 
@@ -75,10 +77,9 @@ describe("the Card checks row", () => {
     });
     expect(screen.getByTestId("line")).toHaveTextContent("Ready for NAUI, GUE · PADI: signed out");
     expect(screen.getByText(/^Chrome keeps the extension off SDI’s site\./)).toBeVisible();
-    expect(screen.getByRole("link", { name: "Open the Pros’ Site" })).toHaveAttribute(
-      "href",
-      "https://pro.padi.com/",
-    );
+    expect(
+      screen.getByRole("link", { name: staff("settings.main.certCheck.padiOpen") }),
+    ).toHaveAttribute("href", "https://pro.padi.com/");
   });
 
   it("asks nothing of PADI when the shop's switch is off, and has no step when all is ready", async () => {

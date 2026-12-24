@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { SquareReceiptCard } from "./SquareReceiptCard";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 vi.mock("../square-actions", () => ({
@@ -38,8 +40,8 @@ describe("Square receipt card", () => {
   });
   it("offers payment ID matching, never payment collection", () => {
     render(<SquareReceiptCard {...base} state={{ connected: true, link: null }} />);
-    expect(screen.getByLabelText("Square payment ID")).toBeRequired();
-    expect(screen.getByRole("button", { name: "Match receipt" })).toBeEnabled();
+    expect(screen.getByLabelText(staff("integrations.square.paymentId"))).toBeRequired();
+    expect(screen.getByRole("button", { name: staff("integrations.square.link") })).toBeEnabled();
     expect(screen.getByText(/does not take payment/)).toBeInTheDocument();
   });
   it("keeps the receipt readable after disconnect, with a disabled recheck and correction door", () => {
@@ -58,7 +60,9 @@ describe("Square receipt card", () => {
     );
     expect(screen.getByText("payment-id")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Check again" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete receipt link" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: staff("integrations.square.deleteLink") }),
+    ).toBeEnabled();
     expect(screen.getByText(/Square receipt and this purchase differ/)).toBeInTheDocument();
   });
 });

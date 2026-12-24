@@ -64,6 +64,7 @@ export const privatePersonPhotoUploads = pgTable(
       sql`${table.state} in ('staged', 'active', 'retired')`,
     ),
     index("private_person_photo_uploads_cleanup_idx").on(table.state, table.lastCleanupAt),
+    index("private_person_photo_uploads_person_idx").on(table.shopId, table.personId),
     sameShopKey(table.shopId, table.personId, peopleWithRemoved),
   ],
 );

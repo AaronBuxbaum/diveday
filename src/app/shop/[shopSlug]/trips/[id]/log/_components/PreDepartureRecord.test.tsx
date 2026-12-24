@@ -24,7 +24,9 @@ describe("SailedWithSnags", () => {
         dateTime={() => "Aug 4, 5:15 AM EDT"}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Open on the boat when it sailed" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: t("incidentExport.sailedWithSnagsHeading") }),
+    ).toBeTruthy();
     expect(screen.getByRole("listitem").textContent).toBe(
       "Radio check: VHF crackles on 16. Noted by Sal Moretti\u00a0· Aug 4, 5:15 AM EDT",
     );

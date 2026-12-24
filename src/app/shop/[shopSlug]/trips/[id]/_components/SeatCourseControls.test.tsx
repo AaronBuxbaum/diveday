@@ -7,6 +7,8 @@ import { instance } from "@/test/narrow";
 import { fixtures, renderRoster } from "./roster.test-support";
 import { SeatCourseControls } from "./SeatCourseControls";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 describe("certifying a student from a course session's roster (issue #2059)", () => {
@@ -35,7 +37,7 @@ describe("certifying a student from a course session's roster (issue #2059)", ()
 
   it("draws no Certify control where the session certifies nobody", () => {
     renderRoster({ ...fixtures });
-    expect(screen.queryByText("Certify")).toBeNull();
+    expect(screen.queryByText(staff("trips.roster.certifyDiver"))).toBeNull();
     expect(screen.queryAllByRole("combobox", { name: /^Level/ })).toHaveLength(0);
   });
 });

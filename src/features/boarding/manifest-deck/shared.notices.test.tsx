@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { translatorForThisDevice } from "@/features/boarding/offline-manifest/device-translator";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
 import { OFFLINE_MANIFEST_SIGN_IN_PATH } from "@/lib/boarding/offline-manifests";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
@@ -16,6 +17,8 @@ import {
   relativeAge,
   SignInToSendNotice,
 } from "./shared";
+
+const staff = staffTranslator("en-US");
 
 const t = offlineManifestTranslator("en-US");
 
@@ -142,7 +145,7 @@ describe("DiscardedRecordsNotice", () => {
       />,
     );
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Offline changes were removed");
+    expect(alert).toHaveTextContent(staff("shared.offlineManifest.discarded.heading"));
     expect(alert).toHaveTextContent(t("shared.offlineManifest.discarded.body"));
     const items = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toEqual([

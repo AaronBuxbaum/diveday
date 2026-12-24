@@ -5,6 +5,8 @@ import { staffTranslator } from "@/i18n/staff-messages";
 import type { SimilarDiver } from "@/lib/people/diver-choice-types";
 import { NameMatchPrompt } from "./NameMatchPrompt";
 
+const staff = staffTranslator("en-US");
+
 afterEach(cleanup);
 
 const match: SimilarDiver = {
@@ -44,7 +46,9 @@ describe("NameMatchPrompt", () => {
 
     expect(container.querySelectorAll('input[name="request"][value="req-9"]')).toHaveLength(2);
     expect(container.querySelectorAll('input[name="fromNameMatch"]')).toHaveLength(1);
-    const create = screen.getByRole("button", { name: "Create new diver anyway" }).closest("form");
+    const create = screen
+      .getByRole("button", { name: staff("divers.page.confirmMatchesSubmit") })
+      .closest("form");
     expect(create?.querySelector('input[name="force"]')).toHaveValue("true");
     expect(create?.querySelector('input[name="fromNameMatch"]')).toBeNull();
   });

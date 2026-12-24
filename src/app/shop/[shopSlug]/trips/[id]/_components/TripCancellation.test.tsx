@@ -31,14 +31,14 @@ describe("the cancellation", () => {
     render(<TripCancellation {...base} />);
     expect(screen.getByText(/^Canceled on Sat, Nov\s14\.$/)).toBeVisible();
     expect(screen.getByText(base.scheduledFor)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Reinstate trip" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("trips.detail.reinstate") })).toBeNull();
   });
 
   it("says a weather call as one, with its record and Reinstate for who may", () => {
     render(<TripCancellation {...base} canConfigure blowoutCalled="weather" />);
     expect(screen.getByText(/^Called off for weather on Sat, Nov\s14\.$/)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Reinstate trip" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "View cancellation record" })).toBeVisible();
+    expect(screen.getByRole("button", { name: t("trips.detail.reinstate") })).toBeVisible();
+    expect(screen.getByRole("link", { name: t("blowout.day.openRecord") })).toBeVisible();
   });
 
   it("draws nothing on a trip that is not cancelled", () => {
