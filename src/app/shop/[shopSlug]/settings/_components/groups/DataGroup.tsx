@@ -102,7 +102,6 @@ function processorErasureFailureFact(t: StaffTranslator, lastError: string | nul
  * processor erasures) and whether this reader may close an erasure are read here, so the group
  * streams under its own `<Suspense>`.
  */
-// length-ok: over the limit when the rule was set
 export async function DataGroup({
   view,
   db,
@@ -116,7 +115,7 @@ export async function DataGroup({
   canExport: boolean;
   canImport: boolean;
 }) {
-  const { shop, shopSlug, t, locale } = view;
+  const { shop, shopSlug, t } = view;
   const [unfinished, canErase, connections] = await Promise.all([
     readUnfinished(db, shop.id, { media_deletion: {}, processor_erasure: {} }),
     // Owner-only, and tighter than the gate those panels are *read* behind: a
@@ -142,52 +141,7 @@ export async function DataGroup({
       group is the row list below.
     */}
       {pendingMediaDeletions.length > 0 ? (
-        <section
-          data-settings-urgent
-          aria-label={t("settings.main.dataJobs.mediaDeletions.sectionLabel")}
-          className="mb-6"
-        >
-          <ShopNotice tone="danger" role="status" persistent>
-            <p className="font-medium">
-              {t("settings.main.dataJobs.mediaDeletions.heading", {
-                count: pendingMediaDeletions.length,
-              })}
-            </p>
-            <p className="mt-1 text-sm">{t("settings.main.dataJobs.mediaDeletions.detail")}</p>
-            <ul className="mt-3 space-y-4 text-sm">
-              {pendingMediaDeletions.map((attempt) => (
-                // The provider's own words are deliberately not here.
-                <li key={attempt.id} className="flex flex-col items-start gap-2">
-                  <p className="min-w-0">
-                    <FactLine
-                      separatorClassName="text-muted"
-                      facts={[
-                        { value: t(MEDIA_KIND_KEYS[attempt.kind]), className: "font-medium" },
-                        {
-                          value: t("settings.main.dataJobs.mediaDeletions.queued", {
-                            date: formatShortDate(attempt.createdAt, locale, shop.timezone),
-                          }),
-                          className: "text-muted",
-                        },
-                      ]}
-                    />
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <form action={retryMediaDeletionAction}>
-                      <input type="hidden" name="attemptId" value={attempt.id} />
-                      <SubmitButton
-                        pendingLabel={t("settings.main.dataJobs.mediaDeletions.retrying")}
-                        className={buttonClass({ variant: "secondary", size: "sm" })}
-                      >
-                        {t("settings.main.dataJobs.mediaDeletions.retry")}
-                      </SubmitButton>
-                    </form>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </ShopNotice>
-        </section>
+        <MediaDeletionsOwed attempts={pendingMediaDeletions} view={view} />
       ) : null}
 
       {/*
@@ -202,111 +156,14 @@ export async function DataGroup({
       what erasure already removed here.
     */}
       {owedProcessorErasures.length > 0 ? (
-        <section
-          data-settings-urgent
-          aria-label={t("settings.main.dataJobs.processorErasures.sectionLabel")}
-          className="mb-6"
-        >
-          <ShopNotice tone="danger" role="status" persistent>
-            <p className="font-medium">
-              {t("settings.main.dataJobs.processorErasures.heading", {
-                count: owedProcessorErasures.length,
-              })}
-            </p>
-            <p className="mt-1 text-sm">{t("settings.main.dataJobs.processorErasures.detail")}</p>
-            <ul className="mt-3 space-y-4 text-sm">
-              {owedProcessorErasures.map((obligation) => (
-                <li key={obligation.id} className="flex flex-col items-start gap-2">
-                  <p className="min-w-0">
-                    <FactLine
-                      separatorClassName="text-muted"
-                      facts={[
-                        {
-                          value: t(PROCESSOR_ERASURE_TARGET_KEYS[obligation.target]),
-                          className: "font-medium",
-                        },
-                        { value: obligation.externalId, className: "font-mono" },
-                        {
-                          value: t("settings.main.dataJobs.processorErasures.raised", {
-                            date: formatShortDate(obligation.createdAt, locale, shop.timezone),
-                          }),
-                          className: "text-muted",
-                        },
-                        processorErasureFailureFact(t, obligation.lastError),
-                      ]}
-                    />
-                  </p>
-                  <p className="text-sm">{t(PROCESSOR_ERASURE_TODO_KEYS[obligation.target])}</p>
-                  {canErase ? (
-                    <div className="flex flex-wrap gap-2">
-                      {obligation.target === "stripe_customer" ? (
-                        <form action={retryProcessorErasureAction}>
-                          <input type="hidden" name="obligationId" value={obligation.id} />
-                          <SubmitButton
-                            pendingLabel={t("settings.main.dataJobs.processorErasures.retrying")}
-                            className={buttonClass({ variant: "secondary", size: "sm" })}
-                          >
-                            {t("settings.main.dataJobs.processorErasures.retry")}
-                          </SubmitButton>
-                        </form>
-                      ) : null}
-                      <form action={dischargeProcessorErasureAction}>
-                        <input type="hidden" name="obligationId" value={obligation.id} />
-                        <SubmitButton
-                          pendingLabel={t("words.busy.saving")}
-                          className={buttonClass({ variant: "secondary", size: "sm" })}
-                        >
-                          {t("settings.main.dataJobs.processorErasures.discharge")}
-                        </SubmitButton>
-                      </form>
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </ShopNotice>
-        </section>
+        <ProcessorErasuresOwed
+          obligations={owedProcessorErasures}
+          canErase={canErase}
+          view={view}
+        />
       ) : null}
 
-      <InsetGroup
-        label={t("settings.main.connections.heading")}
-        as="h3"
-        bodyAs="ul"
-        className="mb-6"
-      >
-        {connections.map((connection) => (
-          <li
-            key={connection.provider}
-            data-connection={connection.provider}
-            data-connection-state={connection.state}
-            className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5"
-          >
-            <span className="font-medium">{t(CONNECTION_PROVIDER_KEYS[connection.provider])}</span>
-            <FactLine
-              separatorClassName="text-muted"
-              facts={[
-                {
-                  value: t(CONNECTION_STATE_KEYS[connection.state]),
-                  className:
-                    connection.state === "needsAttention"
-                      ? "font-medium text-warning-strong"
-                      : connection.state === "connected"
-                        ? undefined
-                        : "text-muted",
-                },
-                connection.lastSeenAt
-                  ? {
-                      value: t("settings.main.connections.lastSeen", {
-                        date: formatShortDate(connection.lastSeenAt, locale, shop.timezone),
-                      }),
-                      className: "text-muted",
-                    }
-                  : null,
-              ]}
-            />
-          </li>
-        ))}
-      </InsetGroup>
+      <ConnectionsList connections={connections} view={view} />
 
       <InsetGroup>
         {canExport ? (
@@ -345,3 +202,187 @@ export async function DataGroup({
     </SettingsGroup>
   );
 }
+
+function MediaDeletionsOwed({
+  attempts,
+  view,
+}: {
+  attempts: Unfinished["media_deletion"];
+  view: SettingsView;
+}) {
+  const { shop, t, locale } = view;
+  return (
+    <section
+      data-settings-urgent
+      aria-label={t("settings.main.dataJobs.mediaDeletions.sectionLabel")}
+      className="mb-6"
+    >
+      <ShopNotice tone="danger" role="status" persistent>
+        <p className="font-medium">
+          {t("settings.main.dataJobs.mediaDeletions.heading", {
+            count: attempts.length,
+          })}
+        </p>
+        <p className="mt-1 text-sm">{t("settings.main.dataJobs.mediaDeletions.detail")}</p>
+        <ul className="mt-3 space-y-4 text-sm">
+          {attempts.map((attempt) => (
+            // The provider's own words are deliberately not here.
+            <li key={attempt.id} className="flex flex-col items-start gap-2">
+              <p className="min-w-0">
+                <FactLine
+                  separatorClassName="text-muted"
+                  facts={[
+                    { value: t(MEDIA_KIND_KEYS[attempt.kind]), className: "font-medium" },
+                    {
+                      value: t("settings.main.dataJobs.mediaDeletions.queued", {
+                        date: formatShortDate(attempt.createdAt, locale, shop.timezone),
+                      }),
+                      className: "text-muted",
+                    },
+                  ]}
+                />
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <form action={retryMediaDeletionAction}>
+                  <input type="hidden" name="attemptId" value={attempt.id} />
+                  <SubmitButton
+                    pendingLabel={t("settings.main.dataJobs.mediaDeletions.retrying")}
+                    className={buttonClass({ variant: "secondary", size: "sm" })}
+                  >
+                    {t("settings.main.dataJobs.mediaDeletions.retry")}
+                  </SubmitButton>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </ShopNotice>
+    </section>
+  );
+}
+
+function ProcessorErasuresOwed({
+  obligations,
+  canErase,
+  view,
+}: {
+  obligations: Unfinished["processor_erasure"];
+  canErase: boolean;
+  view: SettingsView;
+}) {
+  const { shop, t, locale } = view;
+  return (
+    <section
+      data-settings-urgent
+      aria-label={t("settings.main.dataJobs.processorErasures.sectionLabel")}
+      className="mb-6"
+    >
+      <ShopNotice tone="danger" role="status" persistent>
+        <p className="font-medium">
+          {t("settings.main.dataJobs.processorErasures.heading", {
+            count: obligations.length,
+          })}
+        </p>
+        <p className="mt-1 text-sm">{t("settings.main.dataJobs.processorErasures.detail")}</p>
+        <ul className="mt-3 space-y-4 text-sm">
+          {obligations.map((obligation) => (
+            <li key={obligation.id} className="flex flex-col items-start gap-2">
+              <p className="min-w-0">
+                <FactLine
+                  separatorClassName="text-muted"
+                  facts={[
+                    {
+                      value: t(PROCESSOR_ERASURE_TARGET_KEYS[obligation.target]),
+                      className: "font-medium",
+                    },
+                    { value: obligation.externalId, className: "font-mono" },
+                    {
+                      value: t("settings.main.dataJobs.processorErasures.raised", {
+                        date: formatShortDate(obligation.createdAt, locale, shop.timezone),
+                      }),
+                      className: "text-muted",
+                    },
+                    processorErasureFailureFact(t, obligation.lastError),
+                  ]}
+                />
+              </p>
+              <p className="text-sm">{t(PROCESSOR_ERASURE_TODO_KEYS[obligation.target])}</p>
+              {canErase ? (
+                <div className="flex flex-wrap gap-2">
+                  {obligation.target === "stripe_customer" ? (
+                    <form action={retryProcessorErasureAction}>
+                      <input type="hidden" name="obligationId" value={obligation.id} />
+                      <SubmitButton
+                        pendingLabel={t("settings.main.dataJobs.processorErasures.retrying")}
+                        className={buttonClass({ variant: "secondary", size: "sm" })}
+                      >
+                        {t("settings.main.dataJobs.processorErasures.retry")}
+                      </SubmitButton>
+                    </form>
+                  ) : null}
+                  <form action={dischargeProcessorErasureAction}>
+                    <input type="hidden" name="obligationId" value={obligation.id} />
+                    <SubmitButton
+                      pendingLabel={t("words.busy.saving")}
+                      className={buttonClass({ variant: "secondary", size: "sm" })}
+                    >
+                      {t("settings.main.dataJobs.processorErasures.discharge")}
+                    </SubmitButton>
+                  </form>
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </ShopNotice>
+    </section>
+  );
+}
+
+function ConnectionsList({
+  connections,
+  view,
+}: {
+  connections: Awaited<ReturnType<typeof readShopConnections>>;
+  view: SettingsView;
+}) {
+  const { shop, t, locale } = view;
+  return (
+    <InsetGroup label={t("settings.main.connections.heading")} as="h3" bodyAs="ul" className="mb-6">
+      {connections.map((connection) => (
+        <li
+          key={connection.provider}
+          data-connection={connection.provider}
+          data-connection-state={connection.state}
+          className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-5"
+        >
+          <span className="font-medium">{t(CONNECTION_PROVIDER_KEYS[connection.provider])}</span>
+          <FactLine
+            separatorClassName="text-muted"
+            facts={[
+              {
+                value: t(CONNECTION_STATE_KEYS[connection.state]),
+                className:
+                  connection.state === "needsAttention"
+                    ? "font-medium text-warning-strong"
+                    : connection.state === "connected"
+                      ? undefined
+                      : "text-muted",
+              },
+              connection.lastSeenAt
+                ? {
+                    value: t("settings.main.connections.lastSeen", {
+                      date: formatShortDate(connection.lastSeenAt, locale, shop.timezone),
+                    }),
+                    className: "text-muted",
+                  }
+                : null,
+            ]}
+          />
+        </li>
+      ))}
+    </InsetGroup>
+  );
+}
+
+type Unfinished = Awaited<ReturnType<typeof readUnfinished>>;

@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { ShopNotice } from "@/components/ui/outcome";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 
 /** The one door every "connect payments first" fallback opens: the payments row, opened. */
 function paymentsConnectHref(shopSlug: string): string {
-  return `/shop/${shopSlug}/settings#stripe`;
+  return settingsFragmentHref(shopSlug, "stripe");
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { SendStaffReplyRefusal, SendWhatsAppReopenRefusal } from "@/db/messages/staff-reply";
 import type { DiverMergeRefusal } from "@/db/people/diver-merge";
 import type { StaffMessageKey } from "@/i18n/staff-messages";
+import { settingsFragmentHref } from "@/lib/platform/settings-fragments";
 import type { FormNotice, NoticeCodeOf } from "@/lib/platform/staff-notices";
 
 /**
@@ -653,7 +654,7 @@ export function diverNoticeForm(param: string | undefined, fallback: string): st
 export const NOTICE_LINKS: Record<string, NoticeLink> = {
   "payment-not-connected": {
     key: "shared.payments.connect",
-    href: (shopSlug) => `/shop/${shopSlug}/settings#money`,
+    href: (shopSlug) => settingsFragmentHref(shopSlug, "money"),
   },
 };
 
