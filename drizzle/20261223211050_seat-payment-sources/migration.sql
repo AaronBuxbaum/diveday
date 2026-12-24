@@ -1,0 +1,9 @@
+CREATE TYPE "seat_source_kind" AS ENUM('checkout', 'order', 'hand', 'dive_package', 'trip_credit', 'decision');--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD COLUMN "source_kind" "seat_source_kind";--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD COLUMN "checkout_id" uuid;--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD COLUMN "order_id" uuid;--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD COLUMN "source_held_cents" integer;--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD CONSTRAINT "booking_payment_events_checkout_id_fk" FOREIGN KEY ("shop_id","checkout_id") REFERENCES "booking_checkouts"("shop_id","id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD CONSTRAINT "booking_payment_events_order_id_fk" FOREIGN KEY ("shop_id","order_id") REFERENCES "orders"("shop_id","id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD CONSTRAINT "booking_payment_events_source_named" CHECK (("checkout_id" is not null) = ("source_kind" is not distinct from 'checkout') and ("order_id" is not null) = ("source_kind" is not distinct from 'order'));--> statement-breakpoint
+ALTER TABLE "booking_payment_events" ADD CONSTRAINT "booking_payment_events_source_held" CHECK (case when "source_kind" is null then "source_held_cents" is null when "source_kind" in ('checkout', 'order') then "source_held_cents" is not null and "source_held_cents" >= 0 when "source_kind" = 'hand' then coalesce("source_held_cents", 0) >= 0 else "source_held_cents" is not distinct from 0 end);

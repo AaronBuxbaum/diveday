@@ -10,9 +10,10 @@ import { getActiveTripPromoByCode } from "@/features/money/trip-promos";
 import { dbNowPlus, fileScopedShopContext } from "@/test/db";
 import { sendDeal } from "@/test/deal";
 import { fakePromotions } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "./checkouts";
 import { startPaymentOperation } from "./payment-operations";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 import {
   refundBookingOnCancellation,
   refundBookingOnShopCancellation,
@@ -218,6 +219,7 @@ describe("refundBookingOnCancellation", () => {
 
   it("hands a counter (non-Stripe) payment to staff", async () => {
     const { db, shop, bookingId, insideWindow } = await paidBookingContext(48);
+    await setBookingPayment(db, { shopId: shop.id, bookingId, status: "unpaid", currency: "usd" });
     await setBookingPayment(db, {
       shopId: shop.id,
       bookingId,

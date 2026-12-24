@@ -13,8 +13,8 @@ import {
 } from "@/db/schema";
 import { closePricingMonth } from "@/features/money/pricing-volume";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { setBookingPayment } from "@/test/seat-payment";
 import { recordCollectionBalance } from "./collection-ledger";
-import { setBookingPayment } from "./payments";
 
 async function fixture(db: AppDb) {
   const [shop] = await db

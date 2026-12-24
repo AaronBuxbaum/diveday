@@ -113,7 +113,7 @@ export function compareCounts(changes, { noun, fix }) {
 /**
  * Run one such guard and return its exit code.
  *
- * @param {{ guard: string, noun: string, fix: string, rule: string, held: (file: string) => boolean, count: (source: string) => number, root?: string }} options
+ * @param {{ guard: string, noun: string, fix: string, rule: string, held: (file: string) => boolean, count: (source: string, file: string) => number, root?: string }} options
  */
 export function diffCounts({ guard, noun, fix, rule, held, count, root = process.cwd() }) {
   const base = mergeBase(root);
@@ -125,11 +125,11 @@ export function diffCounts({ guard, noun, fix, rule, held, count, root = process
   const changed = changedFiles(root, base);
   const atBase = baseSources(root, base, changed);
   for (const { status, from, to } of changed) {
-    const before = status !== "A" && held(from) ? count(atBase.get(from) ?? "") : 0;
+    const before = status !== "A" && held(from) ? count(atBase.get(from) ?? "", from) : 0;
     let after = 0;
     if (status !== "D" && held(to)) {
       try {
-        after = count(readFileSync(path.join(root, to), "utf8"));
+        after = count(readFileSync(path.join(root, to), "utf8"), to);
       } catch {
         after = 0;
       }

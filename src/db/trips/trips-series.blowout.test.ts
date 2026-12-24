@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { callTripBlowout, getTripBlowout } from "./blowouts";
 import {
   cancelFutureSeriesTrips,

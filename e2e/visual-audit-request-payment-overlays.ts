@@ -19,6 +19,7 @@ import type { AuditCapture } from "./visual-audit-capture";
 const diverCopy = diverTranslator("en-US");
 const staffCopy = staffTranslator("en-US");
 const NAMESAKE = "Jordan Alexanderson";
+const namesakeEmail = (index: number) => `jordan.review.${index}@example.com`;
 
 /** Each duplicate is created through the counter's actual confirmation door. */
 async function addNamesake(page: Page, shopSlug: string, index: number) {
@@ -27,9 +28,7 @@ async function addNamesake(page: Page, shopSlug: string, index: number) {
     .getByRole("heading", { level: 2, name: staffCopy("divers.page.newDiverTitle") })
     .waitFor();
   await page.getByLabel(staffCopy("divers.page.fullNameLabel")).fill(NAMESAKE);
-  await page
-    .getByLabel(staffCopy("divers.page.emailLabel"))
-    .fill(`jordan.review.${index}@example.com`);
+  await page.getByLabel(staffCopy("divers.page.emailLabel")).fill(namesakeEmail(index));
   await page.getByRole("button", { name: staffCopy("divers.page.addDiver"), exact: true }).click();
   if (index > 1) {
     await page.getByRole("heading", { name: /^Is this the same Jordan Alexanderson/ }).waitFor();
@@ -104,7 +103,11 @@ export function registerRequestPaymentOverlayAuditCaptures(
         .fill("jordan.booking.review@example.com");
       await page.getByRole("button", { name: staffCopy("trips.addDiver.addToTrip") }).click();
       await page.getByRole("heading", { name: /^Is this the same Jordan Alexanderson/ }).waitFor();
-      await page.getByRole("button", { name: NAMESAKE, exact: true }).first().click();
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: namesakeEmail(1) })
+        .getByRole("button", { name: NAMESAKE, exact: true })
+        .click();
       await page.waitForURL(/\/trips\/[^/?#]+(?:[?#]|$)/);
       await expect(
         page

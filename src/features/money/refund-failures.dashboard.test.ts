@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
 import { markCheckoutPaidBySessionId, startBookingCheckout } from "@/db/money/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { checkoutsOfEitherPurpose, tripsWithDeleted } from "@/db/schema";
@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { advanceClock } from "@/test/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { recordStripeRefundFailure } from "./refund-failures";
 
 const ctx = fileScopedShopContext();

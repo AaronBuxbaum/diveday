@@ -47,7 +47,7 @@ them is wrong — fix it. `pnpm check:repo docs` refuses a backticked code path 
   and a framed departure is `/s/<slug>/embed/trip/<id>`; `?embed=1` is gone and the storefront is
   never framable. ([ADR](../architecture/decisions/20260726-schedule-embed.md))
 - **A booking's money is its entries** (built 2026-11-03): `booking_payments` is now a view over
-  `booking_payment_events`: a booking's payment state is its newest entry, and `setBookingPayment`
+  `booking_payment_events`: a booking's payment state is its newest entry, and `setSeatSource`
   only appends. ([ADR](../architecture/decisions/20260803-booking-payment-events.md))
 - **Erasure removes a person's own data only** (built 2026-11-01): Erasing a diver no longer
   searches other people's free text for their name: departure titles and change values, other crew's

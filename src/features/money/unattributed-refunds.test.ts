@@ -6,7 +6,7 @@ import {
   recordCheckoutPaymentIntent,
   startBookingCheckout,
 } from "@/db/money/checkouts";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import { recordStripeChargeRefund } from "@/db/money/refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "@/db/money/stripe-accounts";
 import { listUnfinished } from "@/db/platform/unfinished";
@@ -16,6 +16,7 @@ import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { recordStripeRefundFailure } from "./refund-failures";
 import { attributeUnattributedRefund, listUnattributedRefunds } from "./unattributed-refunds";

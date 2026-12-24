@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   ACKNOWLEDGEMENT,
   auditCopyLiterals,
+  auditLongLiterals,
   auditQuarantines,
   copyKeys,
   findCopyLiterals,
   findHygieneViolations,
+  findLongLiterals,
   findQuarantines,
   loadCopyKeys,
   QUARANTINE_CAP,
@@ -697,5 +699,51 @@ describe("copy retyped as English", () => {
     );
     expect(failures[0]).toContain('1: "Save the diver" is staff("divers.save")');
     expect(auditCopyLiterals(new Map())).toEqual([]);
+  });
+});
+
+describe("long literals", () => {
+  const sentence = "Thanks. The shop will read your words before they go up.";
+
+  it("counts getByText and toContainText literals of forty characters or more", () => {
+    const source = [
+      `await expect(page.getByText("${sentence}")).toBeVisible();`,
+      `await expect(page.getByRole("status")).toContainText('${sentence}');`,
+      'await expect(page.getByText("Saved.")).toBeVisible();',
+    ].join("\n");
+    expect(findLongLiterals(source).map((hit) => hit.line)).toEqual([1, 2]);
+  });
+
+  it("finds a literal the formatter moved to its own line", () => {
+    const source = ["await expect(", "  page.getByText(", `    "${sentence}",`, "  ),", ")"].join(
+      "\n",
+    );
+    expect(findLongLiterals(source)).toEqual([{ line: 2, text: sentence }]);
+  });
+
+  it("measures a template literal without its interpolations", () => {
+    expect(findLongLiterals("page.getByText(`${count} reviews published to your page.`)")).toEqual(
+      [],
+    );
+    expect(
+      findLongLiterals("page.getByText(`${count} reviews published to your schedule page.`)"),
+    ).toHaveLength(1);
+  });
+
+  it("leaves a role query, a regular expression and a message key alone", () => {
+    const source = [
+      `page.getByRole("heading", { name: "${sentence}" });`,
+      "page.getByText(/^Thanks. The shop will read your words before they go up.$/);",
+      'page.getByText(diver("reviews.savedPending"));',
+    ].join("\n");
+    expect(findLongLiterals(source)).toEqual([]);
+  });
+
+  it("names every file that holds a long literal and nothing else", () => {
+    const hit = { line: 1, text: sentence };
+    const failures = auditLongLiterals(new Map([["e2e/long.spec.ts", [hit, hit]]]));
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toMatch(/long\.spec\.ts \[long-literal\]: 2 getByText/);
+    expect(auditLongLiterals(new Map())).toEqual([]);
   });
 });

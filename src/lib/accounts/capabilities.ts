@@ -11,8 +11,8 @@ import {
 /** A diver's emailed sign-in link lasts as long as the staff one (ADR 20261125-diver-sign-in). */
 export const DIVER_SIGN_IN_TTL_MS = 15 * MINUTE_MS;
 
-/** The most a group list's link can live: a list is made for a trip up to a year out. */
-const GROUP_LINK_CEILING_MS = 400 * DAY_MS;
+/** The most a group list's link can live: long enough for a trip booked two years out. */
+export const GROUP_LINK_CEILING_MS = 3 * 365 * DAY_MS;
 
 /** A signed-in diver stays signed in for half a year on that device. */
 export const DIVER_SESSION_TTL_MS = 180 * DAY_MS;

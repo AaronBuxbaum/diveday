@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
-import { getBookingPayment, setBookingPayment } from "@/db/money/payments";
+import { getBookingPayment } from "@/db/money/payments";
 import {
   queueBookingRefundOnShopCancellation,
   refundBookingOnCancellation,
@@ -24,6 +24,7 @@ import { setTripStatus } from "@/db/trips/trips";
 import { reinstateTrip } from "@/db/trips/trips-minimum";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment, settleReceipt } from "@/test/seat-payment";
 import { tripCreditTestFixture } from "@/test/trip-credit-fixture";
 import { grantTripCredit, readTripCredit, redeemTripCredit } from "./store";
 
@@ -449,7 +450,6 @@ it("lets the credit a call-off returned be spent on the departure the seat moves
 it("refuses another checkout and preserves coverage when a late provider receipt is held for reconciliation", async () => {
   const { db, shop, trip, booking, grant, redeem } = await fixture();
   const { startBookingCheckout } = await import("@/db/money/checkouts");
-  const { setBookingPaymentIfNotFinal } = await import("@/db/money/payments");
   const { upsertShopStripeAccount, setShopStripeAccountStatus } = await import(
     "@/db/money/stripe-accounts"
   );
@@ -480,7 +480,7 @@ it("refuses another checkout and preserves coverage when a late provider receipt
   ).toEqual({ ok: false, reason: "already_paid" });
   expect(seen.requests).toEqual([]);
   await db.transaction((tx) =>
-    setBookingPaymentIfNotFinal(tx, {
+    settleReceipt(tx, {
       shopId: shop.id,
       bookingId: booking.id,
       status: "paid",

@@ -1,13 +1,13 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
-import { setBookingPayment } from "@/db/money/payments";
 import { notificationDeliveries, peopleWithRemoved } from "@/db/schema/index";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import type { Notification, NotificationProvider } from "@/lib/messages/notifications/index";
 import { notificationIdempotencyKey } from "@/lib/messages/notifications/kind-policy";
 import { markArrived } from "@/test/arrivals";
 import { fileScopedShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import { cancellationMoney, sendBookingCancelledNotice } from "./booking-cancelled-notice";
 
 // One seeded database for the file and a rolled-back transaction per test

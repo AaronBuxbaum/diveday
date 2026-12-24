@@ -21,6 +21,7 @@ import { listStaff } from "@/db/trips/trips";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext, type seededShopContext } from "@/test/db";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   consumeEntitlementsForBooking,
   countDivesSpentOnBooking,
@@ -36,7 +37,6 @@ import {
   singleDivePriceOnSale,
   spendableDivesForTrip,
 } from "./dive-packages";
-import { setBookingPayment } from "./payments";
 import { upsertShopStripeAccount } from "./stripe-accounts";
 
 // One seeded database for the file and a rolled-back transaction per test

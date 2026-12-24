@@ -15,6 +15,7 @@ import { editTrip, getTripRoster } from "@/db/trips/trips";
 import { setShopCurrency } from "@/features/shop-setup/shop-currency";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout, fakeEmail, recordingCheckout } from "@/test/fakes";
+import { setBookingPayment } from "@/test/seat-payment";
 import {
   getLatestCheckoutForBooking,
   markCheckoutExpiredBySessionId,
@@ -29,7 +30,7 @@ import {
   REEF_PRICE_CENTS,
   startInput,
 } from "./checkouts.test-support";
-import { getBookingPayment, setBookingPayment } from "./payments";
+import { getBookingPayment } from "./payments";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
 // One seeded database for the file and a rolled-back transaction per test

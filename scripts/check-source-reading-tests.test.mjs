@@ -153,4 +153,9 @@ describe("judgeSourceReads", () => {
     expect(judgeSourceReads("src/a.test.ts", tag, 0)[0]).toContain("nothing to excuse");
     expect(judgeSourceReads("src/a.test.ts", tag, 1)).toEqual([]);
   });
+
+  it("stops a tagged test at nine reads", () => {
+    expect(judgeSourceReads("src/a.test.ts", tag, 9)).toEqual([]);
+    expect(judgeSourceReads("src/a.test.ts", tag, 10)[0]).toContain("no tag allows more than 9");
+  });
 });

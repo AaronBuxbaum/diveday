@@ -203,6 +203,7 @@ word in a message bundle fails `pnpm check:repo`. The Spanish reasoning is
 - Recorded purchase
 - Recorded receipt day summary
 - Room charge
+- Seat source
 - Square receipt link
 - Stale package invoice
 - Subscription (DiveDay billing)

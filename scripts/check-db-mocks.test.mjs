@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  harnessEagerImports,
-  scannedForClientMocks,
-  scannedForHarnessModuleMocks,
-  dbMockLines,
   clientMockLines,
+  dbMockLines,
+  harnessEagerImports,
   harnessModuleMockLines,
   judgeMocks,
+  scannedForClientMocks,
+  scannedForHarnessModuleMocks,
 } from "./check-db-mocks.mjs";
 
 const dbMockCount = (...args) => dbMockLines(...args).length;

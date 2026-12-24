@@ -27,7 +27,6 @@ import {
   RETRACTION_SUPERSEDED,
   type RollCallCheckpoint,
   type RollCallRecord,
-  standingResultMeansSailed,
 } from "@/lib/boarding/manifests";
 import { offlineEventInstant } from "@/lib/boarding/offline-events";
 import { offlineRollCallWitnessEnabled } from "@/lib/boarding/offline-roll-call-witness";
@@ -118,7 +117,6 @@ export type Tap = {
 
 /** The subject, proved to belong on this boat under its lock. */
 export type AdmittedSubject<Refusal extends string> = {
-  ok: true;
   subject: Pick<EventColumns, "subjectKind" | "bookingId" | "crewPersonId">;
   /** The device's signed capture, or null when it carried none. */
   witness: { meetingGeneration: number; frontier: string[] } | null;
@@ -133,7 +131,7 @@ export type AdmittedSubject<Refusal extends string> = {
     | {
         ok: true;
         evidence: Partial<PgInsertValue<typeof rollCallEventsBothSubjects>>;
-        /** The seat this person holds, when the counter had released it. */
+        /** The seat the counter had released, when this mark says its holder sailed. */
         releasedSeat: { bookingId: string; personId: string } | null;
       }
   >;
@@ -299,10 +297,11 @@ function rawRollCallCapture(input: {
   };
 }
 
-export const boardsLiveAtDeparture = (input: RollCallMarkInput) =>
-  (input.source ?? "live") === "live" &&
-  (input.checkpoint ?? "departure") === "departure" &&
-  input.status === "boarded";
+export const boardsLiveAtDeparture = ({
+  source = "live",
+  checkpoint = "departure",
+  status,
+}: RollCallMarkInput) => source === "live" && checkpoint === "departure" && status === "boarded";
 
 export async function checkpointIsOnThisTrip(
   tx: DbExecutor,
@@ -399,10 +398,10 @@ function replayQuestions<Input extends RollCallMarkInput, Refusal extends string
   source: "live" | "offline",
 ) {
   const ask = async () => {
-    if (!input.clientEventId) return null;
+    if (!input.clientEventId) return null; // mutation-ok: no row is stored under a missing id
     const stored = await storedRollCallEvent(tx, input.shopId, input.clientEventId);
     const verdict = replayVerdict(stored, replaySubjectOf(input, side), "roll_call_events");
-    return stored && verdict ? { stored, verdict } : null;
+    return stored && verdict ? { stored, verdict } : null; // mutation-ok: a verdict comes back exactly when a row is stored
   };
   return {
     answered: async (): Promise<
@@ -417,7 +416,6 @@ function replayQuestions<Input extends RollCallMarkInput, Refusal extends string
         : null;
     },
     witnessedReplay: async (sameCapture: (stored: StoredMark) => boolean) => {
-      if (source !== "offline" || !offlineRollCallWitnessEnabled()) return null;
       const replay = await ask();
       if (!replay?.verdict.ok) return null;
       return sameCapture(replay.stored)
@@ -451,13 +449,12 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
   staffId: string,
   occurredAt: Date,
 ): Promise<MarkOutcome<Refusal>> {
-  const checkpoint = input.checkpoint ?? "departure";
-  const source = input.source ?? "live";
+  const { checkpoint = "departure", source = "live" } = input;
   const trip = { shopId: input.shopId, tripId: input.tripId };
   const subject = side.subjectOf(input);
   const causalSubject = { ...trip, ...subject, checkpoint };
   const mayWriteNote = Boolean(input.note?.trim());
-  const fence = side.evidenceLock(input) ?? (mayWriteNote ? "boarding" : null);
+  const fence = side.evidenceLock(input) || (mayWriteNote ? "boarding" : null);
   if (fence) await lockBoardingCertificationEvidence(tx, input.shopId, fence);
 
   const { note, noteDisposition } = await gateOfflineRollCallNote(tx, {
@@ -536,14 +533,15 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
         // erasure sweep removes them. Capture context keeps retry intent.
         ...(admitted.physicalPresenceOnly ? { physicalPresenceOnly: true } : {}),
       },
-      observedEvidenceIds: input.observedEvidenceIds ?? null,
+      observedEvidenceIds: input.observedEvidenceIds,
       reconcilesEvidence: input.reconcilesEvidence ?? false,
-      retractsEventId: retraction.eventId ?? null,
+      retractsEventId: retraction.eventId,
       note: await acceptedRollCallNote(note, checkpoint, input.status, admitted.standing),
       occurredAt,
     })
     .returning({ id: rollCallEventsBothSubjects.id });
-  if (!event) throw new Error("writeRollCallMark: insert returned no row");
+  if (!event) throw new Error("writeRollCallMark: insert returned no row"); // mutation-ok: an insert of one row returns it or throws
+
   await refreshCausalRollCall(tx, causalSubject);
   const finished = await admitted.afterWrite();
   if (finished)
@@ -558,10 +556,10 @@ async function writeUnderTripLock<Input extends RollCallMarkInput, Refusal exten
         ),
       );
   await pauseRecapOnMissingAfterDive(tx, { ...input, checkpoint });
-  // **Both statements that mean the person sailed, not the boarding alone.**
-  // After-dive marks are made with no signal and arrive hours later, so the
-  // desk may already have released a seat whose diver is still in the water.
-  if (ready.releasedSeat && standingResultMeansSailed(checkpoint, input.status)) {
+  // An after-dive mark can arrive hours late, after the desk released a seat whose diver is
+  // still in the water.
+  // mutation-ok: without a released seat the reclaim matches no row
+  if (ready.releasedSeat) {
     await reclaimReleasedSeat(tx, {
       ...trip,
       ...ready.releasedSeat,

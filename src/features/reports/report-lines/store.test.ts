@@ -23,6 +23,8 @@ import {
 import type { ShopCurrency } from "@/lib/money/money";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedEmptyContext } from "@/test/db";
+import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { sourcesDisagreeBecause } from "@/test/seat-source-check";
 import { getMonthMoneyDetail } from "./store";
 
 /**
@@ -539,6 +541,7 @@ describe("money taken at the counter, tax included", () => {
 // The lines add up to every kind of money the month took in.
 describe("money taken outside Stripe", () => {
   it("puts a staff cash mark on its departure's line, by the day it was marked", async () => {
+    sourcesDisagreeBecause("one package seat is given an amount no package writes");
     const db = context.db;
     const shop = await freshShop(db);
     const [course] = await db
@@ -575,7 +578,23 @@ describe("money taken outside Stripe", () => {
     // Marked in July: July's money.
     await marked(reef, { updatedAt: new Date("2031-07-02T09:00:00Z") });
     // Stripe's own rows reach the lines through their checkout or invoice, not here.
-    await marked(reef, { updatedAt: MID_JUNE, provider: "stripe", providerRef: "cs_x" });
+    const payer = await person(db, shop.shopId, "Card payer");
+    const unsettled = await openSeatCheckout(db, {
+      shopId: shop.shopId,
+      tripId: reef,
+      bookingIds: [await book(db, shop.shopId, reef, payer)],
+      cents: 9_000,
+      isDeposit: false,
+      accountId: "acct_x",
+      sessionId: "cs_x",
+      paymentIntentId: "pi_x",
+    });
+    await marked(reef, {
+      updatedAt: MID_JUNE,
+      provider: "stripe",
+      providerRef: "cs_x",
+      receiptSource: { checkoutId: unsettled.id },
+    });
     // A prepaid package dive was money when the package sold.
     await marked(reef, { updatedAt: MID_JUNE, provider: "dive_package" });
     // Waived, or refunded in full: nothing kept.

@@ -237,19 +237,22 @@ test("largest settings pane gives the actual rail and editor a readable measure"
   expect(await fragmentedWords(upload)).toEqual([]);
   await page.locator("#settings-logo-file").focus();
   await expect(page.locator("#settings-logo-file")).toBeFocused();
-  await upload.scrollIntoViewIfNeeded();
-  const mediaTarget = await upload.evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-    return {
-      width: box.width,
-      height: box.height,
-      isHit: hit === element || element.contains(hit),
-    };
-  });
+  const measureUpload = async () => {
+    await upload.scrollIntoViewIfNeeded();
+    return upload.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return {
+        width: box.width,
+        height: box.height,
+        isHit: hit === element || element.contains(hit),
+      };
+    });
+  };
+  await expect.poll(async () => (await measureUpload()).isHit).toBe(true);
+  const mediaTarget = await measureUpload();
   expect(mediaTarget.width).toBeGreaterThanOrEqual(44);
   expect(mediaTarget.height).toBeGreaterThanOrEqual(44);
-  expect(mediaTarget.isHit).toBe(true);
   await upload.screenshot({ path: test.info().outputPath("settings-upload-360.png") });
   await test.info().attach("settings-media-native-hit", {
     contentType: "application/json",

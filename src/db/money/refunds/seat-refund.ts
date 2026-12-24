@@ -1,3 +1,4 @@
+import { lockSeatsInOrder } from "@/db/bookings/seat-locks";
 import type { AppDb, AppTransaction } from "@/db/client";
 import { heldForSeatByCheckout } from "@/db/money/checkout-shares";
 import {
@@ -6,7 +7,7 @@ import {
   recordPaymentOperationStripeObject,
   resolvePaymentOperation,
 } from "@/db/money/payment-operations";
-import { setBookingPayment } from "@/db/money/payments";
+import { setSeatSource } from "@/db/money/payments";
 import { sourcesThatPaidSeat } from "@/db/money/seat-checkouts";
 import type { BookingPayment, PaymentEventOperation } from "@/db/schema";
 import type { CheckoutProvider } from "@/lib/money/payments/checkout";
@@ -14,6 +15,7 @@ import {
   type BookingRefundDecision,
   claimBookingRefund,
   countCheckoutRefund,
+  lockCheckout,
 } from "./refund-claim";
 
 type StillHeld = { amountCents: number; providerRef: string };
@@ -21,6 +23,7 @@ type StillHeld = { amountCents: number; providerRef: string };
 export type SeatRefundSource = {
   refundCents: number;
   providerRef: string;
+  checkoutId: string | null;
   /** What the seat's other checkout still holds once this one is given back. */
   stillHeld: StillHeld | null;
 };
@@ -37,9 +40,15 @@ export async function nextSourceToRefund(
   const { shopId, bookingId, providerRef, amountCents } = payment;
   const paidBy = await sourcesThatPaidSeat(tx, shopId, bookingId);
   if (paidBy.checkouts.length + paidBy.invoiceIds.length < 2) {
-    return { refundCents: amountCents, providerRef, stillHeld: null };
+    const paying = paidBy.checkouts.find((checkout) => checkout.stripeSessionId === providerRef);
+    return {
+      refundCents: amountCents,
+      providerRef,
+      checkoutId: paying?.id ?? null,
+      stillHeld: null,
+    };
   }
-  const holding: StillHeld[] = [];
+  const holding: (StillHeld & { checkoutId: string })[] = [];
   for (const checkout of paidBy.checkouts) {
     const heldCents = await heldForSeatByCheckout(tx, {
       shopId,
@@ -47,7 +56,11 @@ export async function nextSourceToRefund(
       checkoutId: checkout.id,
     });
     if (heldCents) {
-      holding.push({ amountCents: heldCents, providerRef: checkout.stripeSessionId });
+      holding.push({
+        amountCents: heldCents,
+        providerRef: checkout.stripeSessionId,
+        checkoutId: checkout.id,
+      });
     }
   }
   if (holding.reduce((sum, source) => sum + source.amountCents, 0) !== amountCents) return null;
@@ -57,6 +70,7 @@ export async function nextSourceToRefund(
   return {
     refundCents: next.amountCents,
     providerRef: next.providerRef,
+    checkoutId: next.checkoutId,
     stillHeld: other
       ? { amountCents: amountCents - next.amountCents, providerRef: other.providerRef }
       : null,
@@ -118,9 +132,14 @@ export async function refundSeat<Outcome extends { status: string }>(
     // local payment-row update below that could still fail (CR-005).
     if (result.refundId) await recordPaymentOperationStripeObject(db, intent.id, result.refundId);
     await db.transaction(async (tx) => {
+      await lockSeatsInOrder(tx, [input.bookingId]);
+      await lockCheckout(tx, input.shopId, plan.checkoutId);
       // An entry of its own: the capture this reverses stays in the
       // booking's entries (ADR 20260803-booking-payment-events).
-      await setBookingPayment(tx, {
+      await setSeatSource(tx, {
+        source: plan.checkoutId
+          ? { from: { checkoutId: plan.checkoutId }, gaveBack: plan.refundCents }
+          : { from: "decision" },
         shopId: input.shopId,
         bookingId: input.bookingId,
         status: plan.stillHeld ? "partly_refunded" : "refunded",

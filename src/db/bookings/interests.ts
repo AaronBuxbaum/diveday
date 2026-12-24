@@ -80,7 +80,7 @@ export type DepartureAskOutcome =
       personName?: string;
     };
 
-const WAITING_AGAIN_AFTER_AN_EARLIER_INVITE = { askedBy: "diver", offeredAt: null } as const;
+const NEVER_INVITED = { askedBy: "diver", offeredAt: null, emailedAt: null } as const;
 
 /**
  * Join a full trip's wait list: no seat reserved, no right to the next one (ADR 20260813-wait-list-is-a-lead-list).
@@ -146,7 +146,7 @@ export async function askForDeparture(db: AppDb, req: DepartureAsk): Promise<Dep
       if (nameMatches) {
         await tx
           .update(interests)
-          .set({ partySize, ...WAITING_AGAIN_AFTER_AN_EARLIER_INVITE })
+          .set({ partySize, ...NEVER_INVITED })
           .where(and(eq(interests.id, existing.id), eq(interests.shopId, req.shopId)));
       }
       return {
@@ -218,7 +218,7 @@ export async function askForDepartureAsKnownDiver(
     if (existing) {
       await tx
         .update(interests)
-        .set(WAITING_AGAIN_AFTER_AN_EARLIER_INVITE)
+        .set(NEVER_INVITED)
         .where(and(eq(interests.id, existing.id), eq(interests.shopId, req.shopId)));
       return {
         ok: false as const,

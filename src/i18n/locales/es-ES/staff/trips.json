@@ -104,6 +104,8 @@
     "saved": "Cambios guardados",
     "savedFlySafeUnreached": "Cambios guardados. No se pudo enviar una corrección sobre cuándo volar. Revisa la lista de esta salida y contacta a sus buceadores sobre cuándo volar.",
     "savedFlySafeUnreachedCount": "{count, plural, one {Cambios guardados. No se pudo enviar # corrección sobre cuándo volar. Revisa la lista de esta salida y contacta a sus buceadores sobre cuándo volar.} other {Cambios guardados. No se pudieron enviar # correcciones sobre cuándo volar. Revisa la lista de esta salida y contacta a sus buceadores sobre cuándo volar.}}",
+    "savedGearReleased": "Cambios guardados. Parte del equipo está ocupado en las nuevas fechas y se liberó. Vuelve a asignarlo en la página de preparación.",
+    "savedGearReleasedCount": "Cambios guardados. Se {count, plural, one {liberó # asignación de equipo} other {liberaron # asignaciones de equipo}}. Vuelve a asignarlas en la página de preparación.",
     "savedFlySafeFailed": "Cambios guardados, pero no se enviaron todas las correcciones del plazo para volar. Guarda de nuevo para reintentar.",
     "cancelled": "Salida cancelada. Ya no aparece en el calendario público.",
     "cancelUnderway": "Esta salida está en curso o ya zarpó, así que no se canceló.",

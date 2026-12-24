@@ -478,7 +478,7 @@ export function DeckFlow({
               className={buttonClass({ variant: "danger", className: "mt-2 w-full text-start" })}
               onClick={() => {
                 // mutation-ok: the footer's details is always drawn, so the ref is always set
-                if (detailsRef.current) detailsRef.current.open = true;
+                detailsRef.current?.setAttribute("open", "");
               }}
             >
               {deviceNotice}

@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import {
   bookings,
+  fareCheckouts,
   orders,
   paymentOperationIntents,
   peopleWithRemoved,
@@ -14,8 +15,10 @@ import type { CheckoutProvider, RefundCheckoutResult } from "@/lib/money/payment
 import type { InvoicingProvider, RefundInvoiceResult } from "@/lib/money/payments/invoicing";
 import { nowDate, nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { openSeatCheckout } from "@/test/seat-paid-by-two-checkouts";
+import { setBookingPayment } from "@/test/seat-payment";
+import { seatsWhoseSourcesDisagree } from "@/test/seat-source-check";
 import { refundOrder } from "./orders";
-import { setBookingPayment } from "./payments";
 import { refundBookingOnCancellation, refundBookingOnShopCancellation } from "./refunds";
 import { setShopStripeAccountStatus, upsertShopStripeAccount } from "./stripe-accounts";
 
@@ -370,11 +373,25 @@ async function paidPartyOfTwo(db: AppDb) {
       .values({ bookedAs: "diver", shopId: shop.id, tripId: trip.id, personId: person.id })
       .returning();
     if (!booking) throw new Error("booking insert returned no row");
-    // One `providerRef` across both seats: this *is* the shared party checkout,
-    // and the reason a second reversal of one seat is not caught by Stripe.
+    bookingIds.push(booking.id);
+  }
+  // One `providerRef` across both seats: this *is* the shared party checkout,
+  // and the reason a second reversal of one seat is not caught by Stripe.
+  await openSeatCheckout(db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    bookingIds,
+    cents: 18_000,
+    isDeposit: false,
+    accountId: `acct_${suffix}`,
+    sessionId: `cs_${suffix}`,
+    paymentIntentId: `pi_${suffix}`,
+    settledAt: nowDate(),
+  });
+  for (const seat of bookingIds)
     await setBookingPayment(db, {
       shopId: shop.id,
-      bookingId: booking.id,
+      bookingId: seat,
       status: "paid",
       amountCents: 18_000,
       currency: "usd",
@@ -382,8 +399,6 @@ async function paidPartyOfTwo(db: AppDb) {
       providerRef: `cs_${suffix}`,
       operation: "checkout_settled",
     });
-    bookingIds.push(booking.id);
-  }
   const [bookingId, otherBookingId] = bookingIds;
   if (!bookingId || !otherBookingId) throw new Error("expected a party of two");
   return { shopId: shop.id, bookingId, otherBookingId, startsAt };
@@ -522,5 +537,37 @@ describePostgres("booking refunds under real concurrency", () => {
     // Two distinct keys, so Stripe treats them as the two separate reversals
     // they are rather than collapsing the second onto the first.
     expect(new Set(checkout.keys).size).toBe(2);
+  });
+
+  it("writes both seats of one charge when their refunds land at the same instant", async () => {
+    const pg = await postgresTestDb();
+    const { shopId, bookingId, otherBookingId } = await paidPartyOfTwo(pg.db);
+    const checkout = countingCheckout();
+    const [charge] = await pg.db
+      .select({ id: fareCheckouts.id })
+      .from(fareCheckouts)
+      .where(eq(fareCheckouts.shopId, shopId));
+    if (!charge) throw new Error("expected the party's checkout");
+
+    const gate = await holdRowLock(
+      pg,
+      sql`select id from booking_checkouts where id = ${charge.id} for no key update`,
+    );
+    const refunds = [bookingId, otherBookingId].map((seat) =>
+      refundBookingOnShopCancellation(pg.connect(), { shopId, bookingId: seat }, checkout.provider),
+    );
+    await waitForLockWaiters(pg.db, 2);
+    await gate.release();
+
+    expect((await Promise.all(refunds)).map((outcome) => outcome.status)).toEqual([
+      "refunded",
+      "refunded",
+    ]);
+    const [after] = await pg.db
+      .select({ refundedCents: fareCheckouts.refundedCents })
+      .from(fareCheckouts)
+      .where(eq(fareCheckouts.id, charge.id));
+    expect(after?.refundedCents).toBe(36_000);
+    expect(await seatsWhoseSourcesDisagree(pg.db)).toEqual([]);
   });
 });

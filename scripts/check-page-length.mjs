@@ -402,12 +402,14 @@ async function measureSurfaces() {
   return totals;
 }
 
-const perFile = (judge, measure) => async () => {
+const lengthCounts = (files) => new Map(files.map(([file, source]) => [file, countLines(source)]));
+
+const perFile = (judge, measure, counts, limit) => async () => {
   const files = await measure();
   return {
     problems: files.flatMap(([file, source]) => judge(file, source)),
     ok: `${files.length} files within the limit or tagged`,
-    near: [],
+    near: nearLimit(counts(files), limit),
   };
 };
 
@@ -428,8 +430,8 @@ const HALVES = {
       near: [],
     };
   },
-  "function-length": perFile(judgeFunctions, heldFunctions),
-  "file-length": perFile(judgeFileLength, heldByLength),
+  "function-length": perFile(judgeFunctions, heldFunctions, functionCounts, FUNCTION_LINE_LIMIT),
+  "file-length": perFile(judgeFileLength, heldByLength, lengthCounts, FILE_LINE_LIMIT),
   "surface-size": async () => {
     const totals = await measureSurfaces();
     return {

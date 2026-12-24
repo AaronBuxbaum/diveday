@@ -10,7 +10,7 @@ import {
 import { lockSeatRows } from "@/db/bookings/seat-locks";
 import type { AppDb, DbExecutor } from "@/db/client";
 import { recordShopActivityWithin } from "@/db/day/shop-activity";
-import { bookingPaymentsFor, setBookingPayment } from "@/db/money/payments";
+import { bookingPaymentsFor, setSeatSource } from "@/db/money/payments";
 import { paidOnlyExtras, paidTowardFareCents } from "@/db/money/seat-fare";
 import { asBoolean } from "@/db/platform/sql-values";
 import type { BookingPayment } from "@/db/schema/index";
@@ -362,7 +362,8 @@ export async function markPartyPaid(
               amountCents: share.amountCents,
               method: input.method,
             });
-      const saved = await setBookingPayment(tx, {
+      const saved = await setSeatSource(tx, {
+        source: { from: "hand" },
         shopId: input.shopId,
         bookingId: share.bookingId,
         status,

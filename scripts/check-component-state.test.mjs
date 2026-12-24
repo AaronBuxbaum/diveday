@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isProductCode, stateCounts, judgeState } from "./check-component-state.mjs";
+import { isProductCode, judgeState, stateCounts } from "./check-component-state.mjs";
 
-const calls = (count) => "useState(0);".repeat(count);
+const _calls = (count) => "useState(0);".repeat(count);
 
 describe("what counts as a component's state", () => {
   it("counts each function's own calls, typed or through React", () => {
@@ -40,5 +40,10 @@ describe("the tag", () => {
     expect(judgeState("src/a.tsx", source(6))[0]).toContain("6 useState calls");
     expect(judgeState("src/a.tsx", source(5, tag))[0]).toContain("nothing to excuse");
     expect(judgeState("src/a.tsx", source(6, tag))).toEqual([]);
+  });
+
+  it("stops a tagged component at nine calls", () => {
+    expect(judgeState("src/a.tsx", source(9, tag))).toEqual([]);
+    expect(judgeState("src/a.tsx", source(10, tag))[0]).toContain("no tag allows more than 9");
   });
 });

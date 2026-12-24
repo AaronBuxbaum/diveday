@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { setBookingPayment } from "@/db/money/payments";
 import { refundBookingOnShopCancellation } from "@/db/money/refunds";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
@@ -8,6 +7,7 @@ import {
   DEPOSIT_CENTS,
   seatPaidByTwoCheckouts,
 } from "@/test/seat-paid-by-two-checkouts";
+import { setBookingPayment } from "@/test/seat-payment";
 
 const ctx = fileScopedShopContext();
 const CASH_CENTS = 500;

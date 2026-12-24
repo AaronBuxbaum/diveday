@@ -3,7 +3,7 @@ import { createBookingParty } from "@/db/bookings/bookings";
 import { upcomingTripsWithCounts } from "@/db/trips/trips-queries.test-support";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeCheckout } from "@/test/fakes";
-import { setBookingPayment } from "./payments";
+import { setBookingPayment } from "@/test/seat-payment";
 import { refundBookingOnShopCancellation } from "./refunds";
 
 const ctx = fileScopedShopContext();
