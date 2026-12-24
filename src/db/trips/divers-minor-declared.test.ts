@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createBookingParty } from "@/db/bookings/bookings";
-import { bookings, peopleWithRemoved, shops, tripsWithDeleted } from "@/db/schema";
+import { bookings, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
 import { completeWaiver, issueWaiverRequest } from "@/db/waivers/waivers";
 import { recordInPersonWaiver } from "@/db/waivers/waivers-in-person";
 import { counterRentalWaiverStandings } from "@/features/gear/counter-rental-reads";
@@ -11,6 +11,7 @@ import { nowDate } from "@/lib/time/clock";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { calledOffColumns } from "@/test/called-off";
 import { fileScopedShopContext } from "@/test/db";
+import { insertShop } from "@/test/rows";
 import { listStaff } from "./trips";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
@@ -195,15 +196,11 @@ describe("a declared minor with no date of birth (#2553)", () => {
   it("never reads another shop's seat", async () => {
     const s = await soloSigner("minor-other-shop@example.com");
     await declare(s);
-    const [otherShop] = await s.db
-      .insert(shops)
-      .values({
-        name: "Elsewhere Divers",
-        timezone: "UTC",
-        slug: `elsewhere-${s.personId.slice(0, 8)}`,
-      })
-      .returning();
-    if (!otherShop) throw new Error("shop insert failed");
+    const otherShop = await insertShop(s.db, {
+      name: "Elsewhere Divers",
+      timezone: "UTC",
+      slug: `elsewhere-${s.personId.slice(0, 8)}`,
+    });
     const standings = await counterRentalWaiverStandings(s.db, {
       shopId: otherShop.id,
       timezone: s.shop.timezone,

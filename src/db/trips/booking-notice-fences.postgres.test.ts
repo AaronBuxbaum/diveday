@@ -9,7 +9,6 @@ import {
   notificationDeliveries,
   notificationSendQueue,
   peopleWithRemoved,
-  shops,
   tripsWithDeleted,
 } from "@/db/schema";
 import { offerBookingHandoffByEmail } from "@/features/bookings/booking-handoff/store";
@@ -22,6 +21,7 @@ import {
   postgresTestDb,
   waitForLockWaiters,
 } from "@/test/postgres";
+import { insertBooking, insertPerson, insertShop, insertTrip } from "@/test/rows";
 import { sendRescheduleNotices } from "./trip-rescheduled";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { editTrip, editTripSection } from "./trips-record";
@@ -35,52 +35,38 @@ function barrier() {
 async function fixture(existingPg?: PostgresTestDatabase) {
   const pg = existingPg ?? (await postgresTestDb());
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({
-      name: `Reschedule race ${suffix}`,
-      slug: `reschedule-race-${suffix}`,
-      timezone: "UTC",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(pg.db, {
+    name: `Reschedule race ${suffix}`,
+    slug: `reschedule-race-${suffix}`,
+    timezone: "UTC",
+  });
   const startsAt = new Date("2035-03-12T12:00:00Z");
-  const [trip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Race trip",
-      startsAt: new Date(startsAt.getTime() + 60_000),
-      endsAt: new Date(startsAt.getTime() + 4 * 60 * 60_000),
-      capacity: 2,
-    })
-    .returning();
-  if (!trip) throw new Error("trip insert returned no row");
-  const [handoffTrip] = await pg.db
-    .insert(tripsWithDeleted)
-    .values({
-      shopId: shop.id,
-      title: "Public booking trip",
-      startsAt: new Date(startsAt.getTime() + 7 * 24 * 60 * 60_000),
-      endsAt: new Date(startsAt.getTime() + 7 * 24 * 60 * 60_000 + 4 * 60 * 60_000),
-      capacity: 2,
-      isPrivate: false,
-    })
-    .returning();
-  if (!handoffTrip) throw new Error("handoff trip insert returned no row");
-  const [person, replacement] = await pg.db
-    .insert(peopleWithRemoved)
-    .values([
-      { shopId: shop.id, fullName: "Old Diver", email: `old-${suffix}@example.com` },
-      { shopId: shop.id, fullName: "New Diver", email: `new-${suffix}@example.com` },
-    ])
-    .returning();
-  if (!person || !replacement) throw new Error("people insert returned no rows");
-  const [booking] = await pg.db
-    .insert(bookings)
-    .values({ shopId: shop.id, tripId: trip.id, personId: person.id, bookedAs: "diver" })
-    .returning();
-  if (!booking) throw new Error("booking insert returned no row");
+  const trip = await insertTrip(pg.db, shop.id, {
+    title: "Race trip",
+    startsAt: new Date(startsAt.getTime() + 60_000),
+    endsAt: new Date(startsAt.getTime() + 4 * 60 * 60_000),
+    capacity: 2,
+  });
+  const handoffTrip = await insertTrip(pg.db, shop.id, {
+    title: "Public booking trip",
+    startsAt: new Date(startsAt.getTime() + 7 * 24 * 60 * 60_000),
+    endsAt: new Date(startsAt.getTime() + 7 * 24 * 60 * 60_000 + 4 * 60 * 60_000),
+    capacity: 2,
+    isPrivate: false,
+  });
+  const person = await insertPerson(pg.db, shop.id, {
+    fullName: "Old Diver",
+    email: `old-${suffix}@example.com`,
+  });
+  const replacement = await insertPerson(pg.db, shop.id, {
+    fullName: "New Diver",
+    email: `new-${suffix}@example.com`,
+  });
+  const booking = await insertBooking(pg.db, {
+    shopId: shop.id,
+    tripId: trip.id,
+    personId: person.id,
+  });
   const now = new Date(startsAt.getTime() - 24 * 60 * 60_000);
   const payload = {
     kind: "trip_rescheduled" as const,

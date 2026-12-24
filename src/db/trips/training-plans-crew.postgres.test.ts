@@ -2,10 +2,10 @@ import { expect, it } from "vitest";
 import { lockBoardingCertificationEvidence } from "@/db/boarding/boarding-certification-snapshot";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
 import { lockCrewSchedule } from "@/db/crew-and-boats/crew-schedule-lock";
-import { tripAssignments } from "@/db/schema";
 import { seedDemo } from "@/db/seed";
 import { getShopBySlug } from "@/db/shop-setup/shops";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { ensureTripAssignment } from "@/test/rows";
 import { listStaff } from "./trips";
 import { changeTripCrewOutcome } from "./trips-crew";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
@@ -57,10 +57,11 @@ describePostgres("crew changes serialize with training plan writes", () => {
       row.title.startsWith("Two-Tank Reef"),
     );
     if (!staff || !trip) throw new Error("staff or trip missing");
-    await pg.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: staff.person.id })
-      .onConflictDoNothing();
+    await ensureTripAssignment(pg.db, {
+      shopId: shop.id,
+      tripId: trip.id,
+      personId: staff.person.id,
+    });
     let acquired!: () => void;
     let release!: () => void;
     const locked = new Promise<void>((resolve) => {

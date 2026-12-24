@@ -2,18 +2,16 @@ import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { recordCrewRollCall } from "@/db/boarding/manifests";
-import {
-  diveNotMadeEvents,
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { diveNotMadeEvents, rollCallEventsBothSubjects, tripsWithDeleted } from "@/db/schema";
 import { nowMs } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertPerson,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+  insertUserAccount,
+} from "@/test/rows";
 import { diveNotMadeStanding, recordDiveNotMade, undoDiveNotMade } from "./dive-not-made";
 
 /**
@@ -29,39 +27,25 @@ describePostgres("a dive not made raced against its first count", () => {
   async function fixture() {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({ name: `Not made ${suffix}`, slug: `not-made-${suffix}`, timezone: "UTC" })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
-    const [crew] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Sal Moretti" })
-      .returning();
-    if (!crew) throw new Error("person insert returned no row");
-    await pg.db.insert(personRoles).values({ personId: crew.id, role: "owner" });
-    await pg.db.insert(userAccounts).values({
-      personId: crew.id,
+    const shop = await insertShop(pg.db, {
+      name: `Not made ${suffix}`,
+      slug: `not-made-${suffix}`,
+      timezone: "UTC",
+    });
+    const crew = await insertPerson(pg.db, shop.id, { fullName: "Sal Moretti", roles: ["owner"] });
+    await insertUserAccount(pg.db, crew.id, {
       email: `crew-${suffix}@example.test`,
       hashedPassword: "unused",
-      status: "active",
     });
     const left = nowMs() - 2 * 60 * 60 * 1000;
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Not made race",
-        startsAt: new Date(left),
-        endsAt: new Date(left + 4 * 60 * 60 * 1000),
-        capacity: 6,
-        plannedDives: 2,
-      })
-      .returning();
-    if (!trip) throw new Error("trip insert returned no row");
-    await pg.db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: crew.id });
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: "Not made race",
+      startsAt: new Date(left),
+      endsAt: new Date(left + 4 * 60 * 60 * 1000),
+      capacity: 6,
+      plannedDives: 2,
+    });
+    await insertTripAssignment(pg.db, { shopId: shop.id, tripId: trip.id, personId: crew.id });
     const input = { shopId: shop.id, tripId: trip.id, diveNumber: 2, personId: crew.id };
     const notMade = () => recordDiveNotMade(pg.connect(), input);
     const count = () =>

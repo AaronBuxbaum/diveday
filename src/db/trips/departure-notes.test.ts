@@ -4,18 +4,12 @@ import { describe, expect, it } from "vitest";
 import { cancelBooking, createBooking } from "@/db/bookings/bookings";
 import type { AppDb } from "@/db/client";
 import { claimHeldSend, executeHeldSend, holdSend } from "@/db/messages/held-sends";
-import {
-  activityEvents,
-  departureNotes,
-  peopleWithRemoved,
-  shops,
-  tripScheduleDays,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { activityEvents, departureNotes, tripScheduleDays, tripsWithDeleted } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { DEPARTURE_NOTES_PER_DEPARTURE } from "@/lib/trips/departure-notes";
 import { fileScopedShopContext } from "@/test/db";
 import { fakeEmail, fakeSms } from "@/test/fakes";
+import { insertPerson, insertShop } from "@/test/rows";
 import {
   checkDepartureNote,
   departureNoteAudience,
@@ -70,11 +64,7 @@ async function book(
 }
 
 async function actor(db: AppDb, shopId: string) {
-  const [row] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Desk Staffer" })
-    .returning({ id: peopleWithRemoved.id });
-  if (!row) throw new Error("actor not inserted");
+  const row = await insertPerson(db, shopId, { fullName: "Desk Staffer" });
   return row.id;
 }
 
@@ -341,15 +331,11 @@ describe("sendDepartureNote", () => {
     const { db, shop } = ctx;
     const trip = await departure(db, shop.id);
     await book(db, shop.id, trip.id, { email: "note-cross@example.com" });
-    const [other] = await db
-      .insert(shops)
-      .values({
-        name: "Coral Ledge Divers",
-        slug: "coral-ledge-notes",
-        timezone: "America/New_York",
-      })
-      .returning({ id: shops.id });
-    if (!other) throw new Error("second shop not inserted");
+    const other = await insertShop(db, {
+      name: "Coral Ledge Divers",
+      slug: "coral-ledge-notes",
+      timezone: "America/New_York",
+    });
     const email = fakeEmail();
 
     const outcome = await sendDepartureNote(

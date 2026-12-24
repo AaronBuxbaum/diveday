@@ -660,10 +660,13 @@
         "src/db/people/**/*.test.tsx",
         "src/db/records/**/*.test.ts",
         "src/db/records/**/*.test.tsx",
+        "src/db/trips/**/*.test.ts",
+        "src/db/trips/**/*.test.tsx",
         "!src/db/bookings/bookings-trip-shop.postgres.test.ts",
         "!src/db/certifications/cards-ledger.test.ts",
         "!src/db/certifications/self-declared-cards.test.ts",
-        "!src/db/people/people.test.ts"
+        "!src/db/people/people.test.ts",
+        "!src/db/trips/five-dive-weekend.postgres.test.ts"
       ],
       "plugins": ["./scripts/lint-rules/testRowInsert.grit"]
     },

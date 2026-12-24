@@ -4,6 +4,7 @@ import { personRoles, pushSubscriptions, tripAssignments, userAccounts } from "@
 import { listShopStaff, setStaffAccountStatus } from "@/features/accounts/staff-accounts";
 import { STAFF_ROLES } from "@/lib/accounts/authz";
 import { fileScopedShopContext } from "@/test/db";
+import { ensureTripAssignment } from "@/test/rows";
 import { upcomingTripsWithCounts } from "./trips-queries.test-support";
 
 // Mocked at the transport boundary: who is chosen, and the words, are the
@@ -28,10 +29,7 @@ async function following() {
     (member) => member.accountStatus === "active" && !member.roles.includes("owner"),
   );
   if (!trip || !staffer) throw new Error("expected a seeded trip and staffer");
-  await db
-    .insert(tripAssignments)
-    .values({ shopId: shop.id, tripId: trip.id, personId: staffer.personId })
-    .onConflictDoNothing();
+  await ensureTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: staffer.personId });
   await recordPushDevice(db, {
     shopId: shop.id,
     personId: staffer.personId,

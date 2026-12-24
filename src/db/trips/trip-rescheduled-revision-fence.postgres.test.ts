@@ -17,6 +17,7 @@ import { calledOffColumns } from "@/test/called-off";
 import { fakeEmail } from "@/test/fakes";
 import { heldRows, insertHeldRow } from "@/test/held-sends";
 import { describePostgres, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop } from "@/test/rows";
 import { holdRescheduleNotice, sendRescheduleNotices } from "./trip-rescheduled";
 import { lockTripRevisionNotificationFence } from "./trip-revision-notification-fence";
 import { createTrip, moveTrip } from "./trips";
@@ -33,15 +34,11 @@ function barrier() {
 async function fixture() {
   const pg = await postgresTestDb();
   const suffix = randomBytes(4).toString("hex");
-  const [shop] = await pg.db
-    .insert(shops)
-    .values({
-      name: `Held reschedule ${suffix}`,
-      slug: `held-reschedule-${suffix}`,
-      timezone: "UTC",
-    })
-    .returning();
-  if (!shop) throw new Error("shop insert returned no row");
+  const shop = await insertShop(pg.db, {
+    name: `Held reschedule ${suffix}`,
+    slug: `held-reschedule-${suffix}`,
+    timezone: "UTC",
+  });
 
   const now = nowDate();
   const previousStartsAt = new Date(now.getTime() + 8 * 24 * HOUR_MS);

@@ -13,6 +13,7 @@ import {
 import { markableTrainingDives, trainingDiveReachOn } from "@/db/training/training-mark-resolve";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { fileScopedShopContext } from "@/test/db";
+import { insertTripAssignment } from "@/test/rows";
 import {
   type CharterContext,
   charterContext as charterContextFor,
@@ -80,13 +81,11 @@ async function defaultLevelCharter(
     await ctx.db
       .delete(tripAssignments)
       .where(and(eq(tripAssignments.tripId, tripId), eq(tripAssignments.personId, ctx.instructor)));
-    await ctx.db.insert(tripAssignments).values({
-      shopId: ctx.shop.id,
-      tripId,
-      personId: ctx.instructor,
-      tripRole: "instructor",
-      assignedByPersonId: ctx.owner,
-    });
+    await insertTripAssignment(
+      ctx.db,
+      { shopId: ctx.shop.id, tripId, personId: ctx.instructor },
+      { tripRole: "instructor", assignedByPersonId: ctx.owner },
+    );
   }
   return ctx;
 }

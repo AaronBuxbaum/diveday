@@ -2,14 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { describe, expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import {
-  bookings,
-  courses,
-  peopleWithRemoved,
-  tripRequirements,
-  tripSeries,
-  trips,
-} from "@/db/schema";
+import { courses, peopleWithRemoved, tripRequirements, tripSeries, trips } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import { listDiveSites } from "@/db/sites/dive-sites";
 import { createTripLens } from "@/features/trips/trip-lenses";
@@ -18,6 +11,7 @@ import { EVERY_WEEKDAY, weekdaySetFrom } from "@/lib/trips/recurrence";
 import { pgliteOf } from "@/test/app-db";
 import { fileScopedShopContext, seededShopContext } from "@/test/db";
 import { fakeEmail } from "@/test/fakes";
+import { insertBooking } from "@/test/rows";
 import {
   applyDetailsToFutureSeries,
   cancelFutureSeriesTrips,
@@ -361,10 +355,8 @@ describe("recurring trip series (in-memory PGlite)", () => {
       .where(eq(peopleWithRemoved.shopId, shop.id))
       .limit(2);
     if (!p1 || !p2) throw new Error("seed people missing");
-    await db.insert(bookings).values([
-      { bookedAs: "diver", shopId: shop.id, tripId: crowded.id, personId: p1.id },
-      { bookedAs: "diver", shopId: shop.id, tripId: crowded.id, personId: p2.id },
-    ]);
+    await insertBooking(db, { shopId: shop.id, tripId: crowded.id, personId: p1.id });
+    await insertBooking(db, { shopId: shop.id, tripId: crowded.id, personId: p2.id });
 
     await editTrip(db, shop.id, source.id, {
       title: "Sunday Reef — Deep Edition",
@@ -485,11 +477,7 @@ describe("recurring trip series (in-memory PGlite)", () => {
       .limit(1);
     const [staff] = await listStaff(db, shop.id);
     if (!p1 || !staff) throw new Error("seed people/staff missing");
-    const [booked] = await db
-      .insert(bookings)
-      .values({ bookedAs: "diver", shopId: shop.id, tripId: sailed.id, personId: p1.id })
-      .returning();
-    if (!booked) throw new Error("booking insert failed");
+    const booked = await insertBooking(db, { shopId: shop.id, tripId: sailed.id, personId: p1.id });
     await seedRollCallEvidence(db, {
       shopId: shop.id,
       tripId: sailed.id,

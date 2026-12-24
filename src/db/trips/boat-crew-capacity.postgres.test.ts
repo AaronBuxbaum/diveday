@@ -2,10 +2,11 @@ import { randomBytes } from "node:crypto";
 import { and, count, eq, ne, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createBooking } from "@/db/bookings/bookings";
-import { bookings, peopleWithRemoved, personRoles, shops, tripAssignments } from "@/db/schema";
+import { bookings, tripAssignments } from "@/db/schema";
 import { createBoat } from "@/features/crew-and-boats/boats/store";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertPerson, insertShop } from "@/test/rows";
 import { createTrip } from "./trips-create";
 import { setTripCrew } from "./trips-crew";
 
@@ -13,15 +14,11 @@ describePostgres("assigned crew reserves boat capacity against concurrent bookin
   it("serializes crew assignment before a new booking without removing existing seats", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: `Crew Capacity Race ${suffix}`,
-        slug: `crew-capacity-race-${suffix}`,
-        timezone: "America/New_York",
-      })
-      .returning();
-    if (!shop) throw new Error("shop insert returned no row");
+    const shop = await insertShop(pg.db, {
+      name: `Crew Capacity Race ${suffix}`,
+      slug: `crew-capacity-race-${suffix}`,
+      timezone: "America/New_York",
+    });
 
     const boat = await createBoat(pg.db, { shopId: shop.id, name: "Two aboard", capacity: 2 });
     const startsAt = new Date(nowDate().getTime() + 24 * 3_600_000);
@@ -43,12 +40,10 @@ describePostgres("assigned crew reserves boat capacity against concurrent bookin
     });
     expect(existing.ok).toBe(true);
 
-    const [crew] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "New assigned crew" })
-      .returning();
-    if (!crew) throw new Error("crew insert returned no row");
-    await pg.db.insert(personRoles).values({ personId: crew.id, role: "captain" });
+    const crew = await insertPerson(pg.db, shop.id, {
+      fullName: "New assigned crew",
+      roles: ["captain"],
+    });
 
     // Park both writers behind one trip-row lock. The crew edit queues first;
     // the booking must then read its committed assignment and the new ceiling.

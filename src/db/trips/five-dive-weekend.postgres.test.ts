@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { upsertExecutedDive } from "@/db/after-the-dive/executed-dives";
-import { courses, peopleWithRemoved, tripsWithDeleted } from "@/db/schema";
+import { courses, tripsWithDeleted } from "@/db/schema";
 import { weekdaySetFrom } from "@/lib/trips/recurrence";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
 import { raceShop } from "@/test/postgres-shop";
+import { insertPerson } from "@/test/rows";
 import { editTrip } from "./trips-record";
 import { applyDetailsToFutureSeries, createTripSeries } from "./trips-series";
 
@@ -44,10 +45,7 @@ describePostgres("five-dive course constraint", () => {
       .insert(courses)
       .values({ shopId: shop.id, title: "Course", slug: "course" })
       .returning();
-    const [recorder] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Recorder" })
-      .returning();
+    const recorder = await insertPerson(pg.db, shop.id, { fullName: "Recorder" });
     if (!course || !recorder) throw new Error("course or recorder missing");
     const base = {
       shopId: shop.id,
@@ -84,10 +82,7 @@ describePostgres("five-dive course constraint", () => {
       .insert(courses)
       .values({ shopId: shop.id, title: "Course", slug: "course" })
       .returning();
-    const [recorder] = await pg.db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Recorder" })
-      .returning();
+    const recorder = await insertPerson(pg.db, shop.id, { fullName: "Recorder" });
     if (!course || !recorder) throw new Error("course or recorder missing");
     const series = await createTripSeries(pg.db, {
       shopId: shop.id,
