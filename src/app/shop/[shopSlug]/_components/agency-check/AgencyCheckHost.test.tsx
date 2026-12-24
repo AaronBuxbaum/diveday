@@ -6,6 +6,7 @@ import type {
   AgencyCheckResult,
   AgencyListedAddResult,
 } from "@/app/shop/[shopSlug]/divers/[personId]/agency-check-actions";
+import { staffTranslator } from "@/i18n/staff-messages";
 import type { AgencyCheckableCard } from "@/lib/certifications/agency-check-queue";
 import { router } from "@/test/client-navigation";
 import { callArgs } from "@/test/mock-calls";
@@ -14,6 +15,8 @@ import { AgencyCheckAll } from "./AgencyCheckAll";
 import { AgencyCheckHost, AgencyListedOffersSlot } from "./AgencyCheckHost";
 import { AgencyCheckRow } from "./AgencyCheckRow";
 import { agencyCheckCardsToRun } from "./agency-check-state";
+
+const t = staffTranslator("en-US");
 
 /**
  * **The agency check on a departure's Trip page** (H-20261008-cert-check-extension): each row's own
