@@ -11,14 +11,16 @@ import {
   blockedAtRail as rowBlockedAtRail,
 } from "@/lib/boarding/manifests";
 import {
-  isOfflineManifestExpired,
   latestOfflineArrival,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineManifestEnvelope,
   offlineCounterIsOver,
-  offlineManifestFreshness,
   refusedOfflineArrival,
+} from "@/lib/boarding/offline-latest-records";
+import {
+  isOfflineManifestExpired,
+  type OfflineManifestEnvelope,
+  offlineManifestFreshness,
   rejectedOfflineEventCount,
   sendableOfflineEventCount,
 } from "@/lib/boarding/offline-manifests";

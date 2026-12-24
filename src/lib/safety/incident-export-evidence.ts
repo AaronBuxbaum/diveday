@@ -1,6 +1,7 @@
 import type { Certification, NitroxCertification, SpecialtyCertification } from "@/db/schema";
 import { isUnsightedSelfDeclaration } from "@/lib/boarding/readiness";
-import { isUnclearedReferral, type WaiverStateFields, waiverStanding } from "@/lib/waivers/waivers";
+import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
+import { isUnclearedReferral, type WaiverStateFields } from "@/lib/waivers/waivers";
 import {
   INCIDENT_WAIVER_CODES,
   type IncidentCertificationEvidence,

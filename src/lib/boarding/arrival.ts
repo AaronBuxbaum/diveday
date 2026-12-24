@@ -43,7 +43,7 @@ export const ARRIVAL_RETRACTION_SUPERSEDED = "retraction_superseded";
  * `>=` rather than `>`, and the array order is the queue order: two taps share
  * a millisecond under a coarse or frozen clock, and the later-queued one is
  * the one somebody meant. That is the tie-break `latestQueuedAttempt`
- * (`offline-manifests.ts`) and the sync route both apply, and the three have
+ * (`offline-latest-records.ts`) and the sync route both apply, and the three have
  * to agree or a device shows one thing and the server stores another.
  */
 export function latestArrival<T extends { status: ArrivalStatus; occurredAt: string | Date }>(

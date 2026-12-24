@@ -6,9 +6,8 @@ import {
   latestOfflineChecklistCheck,
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineChecklistEvent,
-  type OfflineRollCallEvent,
-} from "./offline-manifests";
+} from "./offline-latest-records";
+import type { OfflineChecklistEvent, OfflineRollCallEvent } from "./offline-manifests";
 
 describe("server time and device queue order", () => {
   const tap = (fields: Partial<OfflineRollCallEvent>): OfflineRollCallEvent => ({

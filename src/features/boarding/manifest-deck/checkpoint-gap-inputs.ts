@@ -3,8 +3,8 @@ import { isNotBackAboard, type RollCallCheckpoint } from "@/lib/boarding/manifes
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
-  type OfflineManifestEnvelope,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-latest-records";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 
 /**
  * The saved copy as `checkpointGap` reads it, this device's taps ahead of the saved copy. Absence is

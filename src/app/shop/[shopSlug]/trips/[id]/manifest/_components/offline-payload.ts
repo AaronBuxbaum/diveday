@@ -7,7 +7,10 @@ import type { OpenSnag } from "@/features/crew-and-boats/boat-snags";
 import { depthWarningText } from "@/i18n/depth-labels";
 import { crewBlockerText } from "@/i18n/identity-check-labels";
 import type { StaffTranslator } from "@/i18n/staff-messages";
-import { type OfflineManifestShop, serializeManifests } from "@/lib/boarding/offline-manifests";
+import {
+  type OfflineManifestShop,
+  serializeManifests,
+} from "@/lib/boarding/offline-manifest-serialize";
 import type { BoatSafetySection } from "@/lib/safety/boat-safety";
 import { type DayWindow, rollCallDayBoundariesOf } from "@/lib/trips/trip-days";
 import { snagSentences } from "./pre-departure-check-view";

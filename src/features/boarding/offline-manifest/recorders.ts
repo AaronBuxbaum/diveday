@@ -12,9 +12,9 @@ import { type RollCallCheckpoint, rollCallNoteAllowed } from "@/lib/boarding/man
 import {
   latestOfflineArrival,
   latestOfflineChecklistCheck,
-  type OfflineManifestEnvelope,
   type OfflineRollCallResult,
-} from "@/lib/boarding/offline-manifests";
+} from "@/lib/boarding/offline-latest-records";
+import type { OfflineManifestEnvelope } from "@/lib/boarding/offline-manifests";
 import type { PreDepartureCheckStatus } from "@/lib/boarding/pre-departure-check";
 import type { SavedCopyAction } from "./saved-copy";
 

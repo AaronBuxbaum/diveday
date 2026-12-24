@@ -40,7 +40,7 @@ import { diverPhotoDisplayPath } from "@/lib/people/person-photo";
 import { log } from "@/lib/platform/log";
 import { calendarDateInTimezone } from "@/lib/time/calendar-date";
 import { rentalFitLine } from "@/lib/trips/dive-prep";
-import { medicalWaiverMark } from "@/lib/waivers/waivers";
+import { medicalWaiverMark } from "@/lib/waivers/medical-mark";
 import { trainingDiveOf } from "./aboard-reads";
 import { listLatestRollCallsByCheckpoint } from "./checkpoint-reads";
 import { listTripCrew } from "./crew";

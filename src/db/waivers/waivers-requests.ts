@@ -30,13 +30,13 @@ import { can } from "@/lib/accounts/authz";
 import { isHeldToMedical } from "@/lib/bookings/participant-types";
 import { type GuardianSigner, guardianSignatureMissing } from "@/lib/people/guardian";
 import { nowDate } from "@/lib/time/clock";
+import { waiverStanding } from "@/lib/waivers/waiver-records-standing";
 import {
   bookingRecordLapsed,
   effectiveWaiverForBooking,
   isCleanCompletion,
   isCompletedWaiverCurrent,
   waiverClockInstant,
-  waiverStanding,
 } from "@/lib/waivers/waivers";
 import { WAIVER_STATE_COLUMNS } from "./waiver-record-columns";
 import { seatMinorDeclared } from "./waiver-signing";

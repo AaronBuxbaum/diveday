@@ -10,10 +10,10 @@ import {
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
 import { rollCallLabelText } from "@/i18n/manifest-labels";
 import { rollCallLabel } from "@/lib/boarding/manifests";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-latest-records";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
-  OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import { withSavedEnvelope } from "@/test/saved-roll-call-evidence";
 import type { OfflineRecordReceipt, OfflineTripControls } from "./controls";

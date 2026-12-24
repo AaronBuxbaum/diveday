@@ -4,6 +4,12 @@ import {
   offlineSnapshotTokenClaims,
 } from "@/lib/boarding/offline-manifest-events";
 import {
+  offlineManifestMayHoldMedicalAlertWords,
+  offlineManifestPayloads,
+  offlineManifestShopSlug,
+  offlineManifestViewerPersonId,
+} from "@/lib/boarding/offline-manifest-identity";
+import {
   canRecordOfflineArrival,
   canRecordOfflineChecklistCheck,
   canRecordOfflineCrewStatus,
@@ -14,10 +20,6 @@ import {
   type OfflineChecklistEvent,
   type OfflineManifestEnvelope,
   type OfflineRollCallEvent,
-  offlineManifestMayHoldMedicalAlertWords,
-  offlineManifestPayloads,
-  offlineManifestShopSlug,
-  offlineManifestViewerPersonId,
   offlineNetworkWorkCount,
   offlineRollCallSubject,
   sendableOfflineRollCallEvents,

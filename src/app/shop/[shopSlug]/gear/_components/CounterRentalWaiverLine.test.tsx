@@ -4,7 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { staffTranslator } from "@/i18n/staff-messages";
-import type { MedicalWaiverMark, ShopWaiverStanding } from "@/lib/waivers/waivers";
+import type { MedicalWaiverMark } from "@/lib/waivers/medical-mark";
+import type { ShopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { aSignedWaiver } from "@/test/diver-profile";
 import { aMedicalWaiverMark } from "@/test/manifest";
 

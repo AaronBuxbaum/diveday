@@ -17,7 +17,7 @@ import type { FillO2CleanGap } from "@/lib/gear/counter-rentals";
 import type { GearItemKind, GearReturnOutcome } from "@/lib/gear/gear";
 import type { CalendarDate } from "@/lib/time/calendar-date";
 import { nowDate } from "@/lib/time/clock";
-import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers/waivers";
+import { type ShopWaiverStanding, shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { sameCounterRental } from "./gear-counter-rentals";
 
 export type CounterRentalUnit = {

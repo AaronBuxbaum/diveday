@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";
 import { MANIFEST_TRIP_FACTS } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { buildTripManifest } from "./manifests";
-import { serializeManifests } from "./offline-manifests";
+import { serializeManifests } from "./offline-manifest-serialize";
 
 it("keeps the boat's total-person certificate limit through the saved JSON", () => {
   const manifest = buildTripManifest({

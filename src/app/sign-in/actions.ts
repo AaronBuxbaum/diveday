@@ -8,7 +8,7 @@ import { isBoatTagReturn } from "@/features/crew-and-boats/boat-tag";
 import { formValue, single } from "@/features/platform/form-parse";
 import { definePublicAction } from "@/features/platform/public-action";
 import { go } from "@/features/platform/token-action";
-import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifests";
+import { isOfflineManifestReturn } from "@/lib/boarding/offline-manifest-identity";
 import { safeShopReturnPath, shopPath } from "@/lib/platform/staff-notices";
 
 // Rate limiting lives in the custom credentials plugin's endpoint handler

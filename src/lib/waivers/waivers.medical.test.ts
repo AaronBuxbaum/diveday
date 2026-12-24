@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { RSTC_QUESTIONNAIRE } from "./medical";
 import {
-  effectiveReleaseForRiderSeat,
-  effectiveWaiverForBooking,
-  isCompletedWaiverCurrent,
   type MedicalWaiverMark,
   medicalWaiverMark,
   medicalWarningDays,
@@ -12,9 +9,13 @@ import {
   overriddenReferralAt,
   overriddenRefusal,
   riderMedicalHold,
-  shopWaiverStanding,
+} from "./medical-mark";
+import { shopWaiverStanding, waiverStanding } from "./waiver-records-standing";
+import {
+  effectiveReleaseForRiderSeat,
+  effectiveWaiverForBooking,
+  isCompletedWaiverCurrent,
   WAIVER_SIGNATURE_VALIDITY_MS,
-  waiverStanding,
 } from "./waivers";
 import { clear, completedWaiver, SIGN_NOW } from "./waivers.test-support";
 

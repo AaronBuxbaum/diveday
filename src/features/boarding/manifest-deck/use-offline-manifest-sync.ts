@@ -23,6 +23,8 @@ import {
   fetchOfflineManifestIdentity,
   fetchOfflineManifestShopSlug,
   OFFLINE_MANIFEST_STALE_READ,
+} from "@/lib/boarding/offline-manifest-identity";
+import {
   type OfflineManifestEnvelope,
   type OfflineManifestPayload,
   rejectedOfflineEventCount,

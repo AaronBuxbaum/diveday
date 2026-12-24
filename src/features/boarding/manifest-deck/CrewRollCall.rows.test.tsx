@@ -6,10 +6,10 @@ import {
   controls,
   savedCopy,
 } from "@/features/boarding/offline-manifest/section-fixtures.test-support";
+import type { OfflineRollCallResult } from "@/lib/boarding/offline-latest-records";
 import type {
   OfflineManifestEnvelope,
   OfflineRollCallEvent,
-  OfflineRollCallResult,
 } from "@/lib/boarding/offline-manifests";
 import { instance } from "@/test/narrow";
 import { DeckCrewRows } from "./CrewRollCall";

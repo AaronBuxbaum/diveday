@@ -8,7 +8,7 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
 import type { ReadinessBlocker } from "@/lib/boarding/readiness";
 import { formatCalendarDate } from "@/lib/time/calendar-date";
 import { formatShortDate } from "@/lib/time/format";
-import { medicalWarningDays } from "@/lib/waivers/waivers";
+import { medicalWarningDays } from "@/lib/waivers/medical-mark";
 import { EmergencyTextLink } from "./EmergencyTextLink";
 import type { EmergencyTextFacts } from "./emergency-text";
 

@@ -5,8 +5,8 @@ import {
   claimOfflineManifestSnapshot,
   fetchOfflineManifestShopSlug,
   OFFLINE_MANIFEST_STALE_READ,
-  type OfflineManifestPayload,
-} from "./offline-manifests";
+} from "./offline-manifest-identity";
+import type { OfflineManifestPayload } from "./offline-manifests";
 import { ROLL_CALL_PROTOCOL, ROLL_CALL_PROTOCOL_HEADER } from "./roll-call-protocol";
 
 const issued = {

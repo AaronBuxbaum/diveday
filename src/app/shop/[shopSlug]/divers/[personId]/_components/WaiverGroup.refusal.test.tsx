@@ -6,7 +6,7 @@ import type { WaiverRecord } from "@/db/schema";
 import { buildDiverStatus, type DiverStatusRow } from "@/features/people/diver-status";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { calculateReadiness } from "@/lib/boarding/readiness";
-import { shopWaiverStanding } from "@/lib/waivers/waivers";
+import { shopWaiverStanding } from "@/lib/waivers/waiver-records-standing";
 import { aDiverProfile } from "@/test/diver-profile";
 import { aProfileBooking } from "@/test/profile-booking";
 import { aTripRequirement } from "@/test/trip-requirement";

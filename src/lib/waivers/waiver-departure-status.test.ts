@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { WaiverRecord } from "@/db/schema";
 import { aWaiverRecord } from "@/test/waiver-record";
+import { shopWaiverStanding } from "./waiver-records-standing";
 import {
   bookingRecordLapsed,
   releaseLapseForBooking,
-  shopWaiverStanding,
   WAIVER_SIGNATURE_VALIDITY_MS,
 } from "./waivers";
 

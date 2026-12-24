@@ -26,7 +26,7 @@ import type { TripManifest } from "@/lib/boarding/manifest-types";
  * sizes and nitrox, the medical mark, the depth advisory measured against the
  * matched person's cards, and every blocker measured against their record.
  *
- * **Imports nothing at runtime**, deliberately: `offline-manifests.ts` uses
+ * **Imports nothing at runtime**, deliberately: `offline-manifest-serialize.ts` uses
  * this and is compiled into the service worker, where a value import of
  * `readiness.ts` drags `node:crypto` in and fails the worker build (see the
  * header of `roll-call.ts`). So the seat's own blocker codes are spelled here,

@@ -36,7 +36,7 @@ import {
   type SeatWaiverStanding,
   seatWaiverStanding,
   type WaiverStanding,
-} from "@/lib/waivers/waivers";
+} from "@/lib/waivers/waiver-records-standing";
 import type { ElearningCheckResult } from "../elearning-actions";
 import type { FixListPhase, TripFix } from "./guest-fix-rows";
 import type { PaymentStatus } from "./PaymentStatusControl";

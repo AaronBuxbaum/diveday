@@ -20,11 +20,9 @@ import { requestLocale } from "@/i18n/request";
 import { staffTranslator } from "@/i18n/staff-messages";
 import { mapWithLimit } from "@/lib/boarding/map-limit";
 import { signOfflineErasureEpoch } from "@/lib/boarding/offline-erasure-epoch";
-import type {
-  OfflineManifestPayload,
-  OfflineManifestUpcomingResponse,
-} from "@/lib/boarding/offline-manifests";
-import { serializeManifests } from "@/lib/boarding/offline-manifests";
+import type { OfflineManifestUpcomingResponse } from "@/lib/boarding/offline-manifest-identity";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
+import type { OfflineManifestPayload } from "@/lib/boarding/offline-manifests";
 import {
   offlineRollCallWitnessEnabled,
   signRollCallWitness,

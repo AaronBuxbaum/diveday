@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
-import {
-  canRecordOfflineStatus,
-  type OfflineArrivalEvent,
-  offlineManifestViewerPersonId,
-  refusedOfflineArrival,
-} from "./offline-manifests";
+import { refusedOfflineArrival } from "./offline-latest-records";
+import { offlineManifestViewerPersonId } from "./offline-manifest-identity";
+import { canRecordOfflineStatus, type OfflineArrivalEvent } from "./offline-manifests";
 
 function arrival(overrides: Partial<OfflineArrivalEvent> = {}): OfflineArrivalEvent {
   return {

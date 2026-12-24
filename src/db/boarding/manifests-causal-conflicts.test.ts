@@ -4,10 +4,12 @@ import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import {
   latestOfflineCrewRollCall,
   latestOfflineRollCall,
+} from "@/lib/boarding/offline-latest-records";
+import { serializeManifests } from "@/lib/boarding/offline-manifest-serialize";
+import {
   OFFLINE_MANIFEST_RECORD_VERSION,
   type OfflineManifestSnapshot,
   type OfflineRollCallEvent,
-  serializeManifests,
 } from "@/lib/boarding/offline-manifests";
 import { clientRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { EMPTY_EMERGENCY_REFERENCE } from "@/lib/safety/emergency-reference";

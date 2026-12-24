@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 import { withSavedMark } from "@/test/saved-roll-call-evidence";
 import { SOLD_AS_DIVER } from "@/test/substrate-fixtures/lib/manifest-test-fixtures";
 import { crewSnapshot, snapshot } from "@/test/substrate-fixtures/lib/offline-manifests-fixtures";
-import {
-  latestOfflineCrewRollCall,
-  latestOfflineRollCall,
-  type OfflineManifestSnapshot,
-  type OfflineRollCallEvent,
-} from "./offline-manifests";
+import { latestOfflineCrewRollCall, latestOfflineRollCall } from "./offline-latest-records";
+import type { OfflineManifestSnapshot, OfflineRollCallEvent } from "./offline-manifests";
 
 /**
  * A two-device boat: the copy carries another device's statement this tablet

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { translatorForThisDevice } from "@/features/boarding/offline-manifest/device-translator";
 import { offlineManifestTranslator } from "@/i18n/offline-manifest-messages";
 import { ROLL_CALL_NOTE_MAX } from "@/lib/boarding/manifests";
-import { OFFLINE_MANIFEST_SIGN_IN_PATH } from "@/lib/boarding/offline-manifests";
+import { OFFLINE_MANIFEST_SIGN_IN_PATH } from "@/lib/boarding/offline-manifest-identity";
 import { MINUTE_MS, nowMs } from "@/lib/time/clock";
 import {
   DiscardedRecordsNotice,
