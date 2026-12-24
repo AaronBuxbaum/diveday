@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  compare,
-  fingerprint,
-  mirrorsByPath,
-  normalize,
-  readMirrors,
-} from "./check-mockup-mirrors.mjs";
+import { missingScreens, readMirrors } from "./check-mockup-mirrors.mjs";
 
 const SOURCE = `
 /**
@@ -34,60 +28,16 @@ describe("which drawings name which screens", () => {
       { path: "src/a/Real.tsx", mock: "TwoFallback" },
     ]);
   });
+});
 
-  it("groups the drawings by the screen they mirror", () => {
-    expect(mirrorsByPath(readMirrors(SOURCE)).get("src/a/Real.tsx")).toEqual([
-      "OneFallback",
-      "TwoFallback",
+describe("a screen that is gone", () => {
+  it("is quiet when every mirrored path exists", () => {
+    expect(missingScreens(readMirrors(SOURCE), () => true)).toEqual([]);
+  });
+
+  it("names the path and every drawing that mirrors it", () => {
+    expect(missingScreens(readMirrors(SOURCE), (file) => file !== "src/a/Real.tsx")).toEqual([
+      "src/a/Real.tsx: does not exist, but OneFallback, TwoFallback draw it. Rename the path or retire the drawing.",
     ]);
-  });
-});
-
-describe("the fingerprint", () => {
-  const screen = `const a = 1; // a note\n/* old */ export const b = "x";\n`;
-
-  it("ignores comments and formatting", () => {
-    const reworded = `const a   = 1;\n// a different note\nexport const b =\n  "x";`;
-    expect(fingerprint(reworded)).toBe(fingerprint(screen));
-    expect(normalize(screen)).toBe('consta=1;exportconstb="x";'.replace(/\s/g, ""));
-  });
-
-  it("moves when the code does", () => {
-    expect(fingerprint(`${screen}export const c = 2;`)).not.toBe(fingerprint(screen));
-  });
-});
-
-describe("a screen that changed under its drawing", () => {
-  const byPath = mirrorsByPath(readMirrors(SOURCE));
-  const pins = { "src/a/Real.tsx": "aaa", "src/b/Other.tsx": "bbb" };
-
-  it("is quiet when every pin matches", () => {
-    expect(compare(byPath, { "src/a/Real.tsx": "aaa", "src/b/Other.tsx": "bbb" }, pins)).toEqual(
-      [],
-    );
-  });
-
-  it("names the file and every drawing that mirrors it", () => {
-    const [problem, ...rest] = compare(
-      byPath,
-      { "src/a/Real.tsx": "zzz", "src/b/Other.tsx": "bbb" },
-      pins,
-    );
-    expect(rest).toEqual([]);
-    expect(problem).toContain("src/a/Real.tsx");
-    expect(problem).toContain("OneFallback, TwoFallback");
-  });
-
-  it("fails a screen that is gone, one never pinned, and a pin nothing names", () => {
-    const problems = compare(
-      byPath,
-      { "src/a/Real.tsx": "aaa" },
-      { "src/a/Real.tsx": "aaa", "src/c/Stale.tsx": "ccc" },
-    );
-    expect(problems.join("\n")).toMatch(/src\/b\/Other.tsx: does not exist/);
-    expect(problems.join("\n")).toMatch(/src\/c\/Stale.tsx: pinned, but no drawing names it/);
-    expect(
-      compare(byPath, { "src/a/Real.tsx": "aaa", "src/b/Other.tsx": "bbb" }, {}).join("\n"),
-    ).toMatch(/not pinned yet/);
   });
 });
