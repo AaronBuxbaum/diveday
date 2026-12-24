@@ -22,6 +22,7 @@ import { recordShopMilestone } from "@/features/reports/founder-metrics";
 import { diverTranslator } from "@/i18n/messages";
 import { tripRequirementList } from "@/i18n/readiness-labels";
 import { requestFirstHandLocale, requestLocale, requestTranslator } from "@/i18n/request";
+import { gearPlan } from "@/lib/bookings/gear-plan";
 import { parsePartyTypes } from "@/lib/bookings/participant-types";
 import {
   declarationWithinPersonBudget,
@@ -55,7 +56,6 @@ import {
 import { validateBookingParty } from "./_lib/booking-party-fields";
 import { checkoutGearLines, persistCheckoutGear } from "./_lib/checkout-gear";
 import { commitParty } from "./_lib/commit-party";
-import { gearPlan } from "./_lib/gear-plan";
 import { issueConfirmedBookingCapability } from "./_lib/issue-confirmed-booking-capability";
 import { issueReturningDiverReceiptForBooking } from "./_lib/issue-returning-diver-receipt";
 import { landing, withParam } from "./_lib/landing";

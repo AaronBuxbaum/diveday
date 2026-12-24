@@ -189,6 +189,51 @@ async function courseStructuredData(db: AppDb, shop: Shop, course: ReadersCourse
   );
 }
 
+/** What a staffer previewing a hidden course reads above it. */
+function HiddenCourseNote({ editHref, t }: { editHref: string; t: DiverTranslator }) {
+  return (
+    <p
+      role="status"
+      className="mb-6 rounded-inset border border-warning/25 bg-warning/10 px-4 py-3 text-sm font-medium"
+    >
+      {t("course.hidden")}{" "}
+      <Link href={editHref} className="font-semibold text-primary hover:underline">
+        {t("course.backToEditing")}
+      </Link>
+    </p>
+  );
+}
+
+function AskAnotherDate({
+  shop,
+  slug,
+  locale,
+  t,
+}: {
+  shop: Shop;
+  slug: string;
+  locale: DiverLocale;
+  t: DiverTranslator;
+}) {
+  return (
+    <div className="mt-4">
+      <DiverIntlProvider
+        locale={locale}
+        timeZone={shop.timezone}
+        namespaces={["inquiry", "common", "course"]}
+      >
+        <DateRequestForm
+          submitRequest={submitInquiryAction.bind(null, shop.slug, slug)}
+          collapsible
+          contactEmail={shop.contactEmail}
+          contactPhone={shop.contactPhone}
+          copy={{ ...dateRequestCopy(t, "course"), heading: t("course.askAnotherDate") }}
+        />
+      </DiverIntlProvider>
+    </div>
+  );
+}
+
 /** The public course page, ungated like everything under /s/. */
 export default async function CoursePage({
   params,
@@ -271,18 +316,7 @@ export default async function CoursePage({
       />
       {structuredData ? <JsonLd data={structuredData} /> : null}
       {course.isActive ? null : (
-        <p
-          role="status"
-          className="mb-6 rounded-inset border border-warning/25 bg-warning/10 px-4 py-3 text-sm font-medium"
-        >
-          {t("course.hidden")}{" "}
-          <Link
-            href={`/shop/${shopSlug}/courses/${slug}/edit`}
-            className="font-semibold text-primary hover:underline"
-          >
-            {t("course.backToEditing")}
-          </Link>
-        </p>
+        <HiddenCourseNote editHref={`/shop/${shopSlug}/courses/${slug}/edit`} t={t} />
       )}
       <CourseHero
         course={course}
@@ -320,21 +354,7 @@ export default async function CoursePage({
         inquiryHref={inquiryHref}
         t={t}
       />
-      <div className="mt-4">
-        <DiverIntlProvider
-          locale={locale}
-          timeZone={shop.timezone}
-          namespaces={["inquiry", "common", "course"]}
-        >
-          <DateRequestForm
-            submitRequest={submitInquiryAction.bind(null, shopSlug, slug)}
-            collapsible
-            contactEmail={shop.contactEmail}
-            contactPhone={shop.contactPhone}
-            copy={{ ...dateRequestCopy(t, "course"), heading: t("course.askAnotherDate") }}
-          />
-        </DiverIntlProvider>
-      </div>
+      <AskAnotherDate shop={shop} slug={slug} locale={locale} t={t} />
       <CourseFaqs faqs={course.faqs} t={t} />
 
       {footBar ? <PhoneFootBar href={footBar.href}>{footBar.label}</PhoneFootBar> : null}

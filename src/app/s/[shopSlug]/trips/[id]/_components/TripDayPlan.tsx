@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { SiteBriefing } from "@/components/SiteBriefing";
 import { GroupLabel } from "@/components/ui/group-label";
 import {
@@ -259,10 +258,175 @@ function SiteSeen({
 }
 
 /**
+ * Durations, never a clock: how long a dive runs and the boat sits between
+ * two are facts about the day; its hours belong to the booked diver's thread.
+ */
+function dayMinutes(profile: DayProfileFacts | undefined, briefings: readonly DiveBriefing[]) {
+  const rows = profile
+    ? dayProfileRows({
+        dives: briefings.map(({ dive, diveSite }) => ({
+          number: dive.diveNumber,
+          siteMaxDepthMeters: diveSite?.maxDepthMeters ?? null,
+          siteBottomTimeMinutes: diveSite?.expectedBottomTimeMinutes ?? null,
+          travelMinutes: dive.travelMinutes,
+        })),
+        rhythm: profile.rhythm,
+        diveMode: profile.diveMode,
+        dayCount: profile.dayCount,
+      })
+    : [];
+  const bottomTimes = new Map(
+    rows.flatMap((row) => (row.kind === "dive" ? [[row.number, row.bottomTimeMinutes]] : [])),
+  );
+  const intervals = new Map(
+    rows.flatMap((row) =>
+      row.kind === "surfaceInterval" ? [[row.afterDiveNumber, row.minutes]] : [],
+    ),
+  );
+  return { bottomTimes, intervals };
+}
+
+// One beat per *site*, not per tank, resolved before the render because the
+// caption below the list needs to know whether any beat rendered.
+function sightingsByDive(
+  briefings: readonly DiveBriefing[],
+  sightings: ReadonlyMap<string, SiteSightings> | undefined,
+) {
+  const seenShown = new Set<string>();
+  const seenByDive = new Map<string, SiteSightings>();
+  for (const { dive, diveSite } of briefings) {
+    if (!diveSite || seenShown.has(diveSite.id)) continue;
+    const found = sightings?.get(diveSite.id);
+    if (!found) continue;
+    seenShown.add(diveSite.id);
+    seenByDive.set(dive.id, found);
+  }
+  return seenByDive;
+}
+
+function SiteReviews({
+  reviews,
+  t,
+  locale,
+  timeZone,
+}: {
+  reviews: readonly SiteReview[];
+  t: DiverTranslator;
+  locale: string;
+  timeZone: string;
+}) {
+  return (
+    <div data-testid="trip-site-reviews" className="mt-6">
+      <p className="text-sm font-medium">{t("trip.siteReviews.heading")}</p>
+      <ul className="mt-2 space-y-3">
+        {reviews.map((review) => (
+          <li key={review.id}>
+            <figure>
+              <blockquote className="line-clamp-4 text-sm leading-relaxed text-pretty">
+                {t("trip.siteReviews.quote", { words: review.comment })}
+              </blockquote>
+              <figcaption className="mt-1 text-sm text-muted">
+                {t("trip.siteReviews.byline", {
+                  name: review.reviewer,
+                  date: formatShortDate(review.divedAt, locale, timeZone),
+                })}
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DayDive({
+  briefing: { dive, diveSite },
+  shop,
+  readerDepthUnit,
+  bottomTime,
+  interval,
+  seen,
+  closed,
+  t,
+  locale,
+}: {
+  briefing: DiveBriefing;
+  shop: Pick<Shop, "slug" | "timezone" | "depthUnit">;
+  readerDepthUnit: DepthUnit | null;
+  bottomTime: number | null;
+  interval: number | null;
+  seen: SiteSightings | null;
+  /** Whether the run closes on a rule of its own. */
+  closed: boolean;
+  t: DiverTranslator;
+  locale: string;
+}) {
+  const handSetBox = closed ? ledgerRowBoxClass : ledgerRowOpenBoxClass;
+  // The recorded range in the shop's unit ("18–40 m"), or just the site's maximum; the
+  // shop's own note stands in only where no depth is recorded.
+  const depth = diveSite ? diveSiteDepthText(t, diveSite, shop.depthUnit, readerDepthUnit) : null;
+  // **The row is the door to the site's own page**: `/s/<shop>/sites/<site>` holds
+  // everything the shop wrote about the place, and this run is the one beat that names
+  // every site of the day.
+  const siteDoor =
+    diveSite &&
+    !serviceWindowCoversInstant(
+      serviceWindowFrom(diveSite.closedFrom, diveSite.closedUntil, null),
+      nowDate(),
+      shop.timezone,
+    )
+      ? { href: publicDiveSitePath(shop.slug, diveSite.slug), linkLabel: diveSite.name }
+      : {};
+  const lead = dive.title ?? diveSite?.name ?? t("trip.siteToBeConfirmed");
+  return (
+    <>
+      <LedgerRow
+        closed={closed}
+        kind={{ word: t("trip.diveNumber", { number: dive.diveNumber }), tone: "neutral" }}
+        trailing={depth ? <span className="text-sm text-muted tabular-nums">{depth}</span> : null}
+        {...siteDoor}
+      >
+        <span className="block text-sm font-medium">{lead}</span>
+        {dive.title && diveSite?.name && dive.title !== diveSite.name ? (
+          <span className="block text-sm text-muted">{diveSite.name}</span>
+        ) : null}
+        {dive.title && !diveSite ? (
+          <span className="block text-sm text-muted">{t("trip.siteToBeConfirmed")}</span>
+        ) : null}
+        {bottomTime ? (
+          <span className="block text-sm text-muted tabular-nums">
+            {t("trip.dayProfile.bottomTime", { minutes: bottomTime })}
+          </span>
+        ) : null}
+      </LedgerRow>
+      {seen ? (
+        <li className={`flex gap-3 py-2 ${handSetBox}`}>
+          <span className={`${ledgerKindColumnClass} shrink-0`} />
+          <SiteSeen
+            seen={seen}
+            t={t}
+            locale={locale}
+            timeZone={shop.timezone}
+            className="min-w-0 flex-1"
+          />
+        </li>
+      ) : null}
+      {interval ? (
+        <li className={`flex items-center gap-3 py-2 ${handSetBox}`}>
+          <span className={`${ledgerKindColumnClass} shrink-0`} />
+          <span className="text-sm text-muted tabular-nums">
+            {t("trip.dayProfile.surfaceInterval", { minutes: interval })}
+          </span>
+        </li>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * **"The day" and "Look for": the pitch, in two ledger beats.** ADR 20260827-the-divers-thread,
  * decision 2: the content that answers "is this my day?" leads, and the form closes.
  */
-// length-ok: over the limit when the rule was set
 export function TripDayPlan({
   briefings,
   shop,
@@ -317,40 +481,8 @@ export function TripDayPlan({
       </section>
     );
   }
-  // Durations, never a clock: how long a dive runs and the boat sits between
-  // two are facts about the day; its hours belong to the booked diver's thread.
-  const rows = profile
-    ? dayProfileRows({
-        dives: briefings.map(({ dive, diveSite }) => ({
-          number: dive.diveNumber,
-          siteMaxDepthMeters: diveSite?.maxDepthMeters ?? null,
-          siteBottomTimeMinutes: diveSite?.expectedBottomTimeMinutes ?? null,
-          travelMinutes: dive.travelMinutes,
-        })),
-        rhythm: profile.rhythm,
-        diveMode: profile.diveMode,
-        dayCount: profile.dayCount,
-      })
-    : [];
-  const bottomTimes = new Map(
-    rows.flatMap((row) => (row.kind === "dive" ? [[row.number, row.bottomTimeMinutes]] : [])),
-  );
-  const intervals = new Map(
-    rows.flatMap((row) =>
-      row.kind === "surfaceInterval" ? [[row.afterDiveNumber, row.minutes]] : [],
-    ),
-  );
-  // One beat per *site*, not per tank, resolved before the render because the
-  // caption below the list needs to know whether any beat rendered.
-  const seenShown = new Set<string>();
-  const seenByDive = new Map<string, SiteSightings>();
-  for (const { dive, diveSite } of briefings) {
-    if (!diveSite || seenShown.has(diveSite.id)) continue;
-    const found = sightings?.get(diveSite.id);
-    if (!found) continue;
-    seenShown.add(diveSite.id);
-    seenByDive.set(dive.id, found);
-  }
+  const { bottomTimes, intervals } = dayMinutes(profile, briefings);
+  const seenByDive = sightingsByDive(briefings, sightings);
   // A day where nothing is decided yet says so once (principle 9); the count survives.
   if (briefings.every(({ dive, diveSite }) => !dive.title && !diveSite)) {
     if (content === "reports") return null;
@@ -371,28 +503,9 @@ export function TripDayPlan({
   // a closing rule would double the door's own hairline.
   const reviews = siteReviews ?? [];
   const reviewBlock =
-    content === "itinerary" ? null : reviews.length > 0 ? (
-      <div data-testid="trip-site-reviews" className="mt-6">
-        <p className="text-sm font-medium">{t("trip.siteReviews.heading")}</p>
-        <ul className="mt-2 space-y-3">
-          {reviews.map((review) => (
-            <li key={review.id}>
-              <figure>
-                <blockquote className="line-clamp-4 text-sm leading-relaxed text-pretty">
-                  {t("trip.siteReviews.quote", { words: review.comment })}
-                </blockquote>
-                <figcaption className="mt-1 text-sm text-muted">
-                  {t("trip.siteReviews.byline", {
-                    name: review.reviewer,
-                    date: formatShortDate(review.divedAt, locale, shop.timezone),
-                  })}
-                </figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ) : null;
+    content === "itinerary" || reviews.length === 0 ? null : (
+      <SiteReviews reviews={reviews} t={t} locale={locale} timeZone={shop.timezone} />
+    );
   if (content === "reports") {
     if (seenByDive.size === 0 && !reviewBlock) return null;
     return (
@@ -411,81 +524,26 @@ export function TripDayPlan({
     );
   }
   const runCloses = !nextOpensOnRule || reviewBlock !== null;
-  const handSetBox = runCloses ? ledgerRowBoxClass : ledgerRowOpenBoxClass;
   return (
     <section>
       <GroupLabel as="h2">{t("trip.theDay")}</GroupLabel>
       {rhythmLine}
       {coursePlan}
       <ul className="mt-2">
-        {briefings.map(({ dive, diveSite }) => {
-          const bottomTime = bottomTimes.get(dive.diveNumber) ?? null;
-          const interval = intervals.get(dive.diveNumber) ?? null;
-          // The recorded range in the shop's unit ("18–40 m"), or just the site's maximum; the
-          // shop's own note stands in only where no depth is recorded.
-          const seen = content === "itinerary" ? null : (seenByDive.get(dive.id) ?? null);
-          const depth = diveSite
-            ? diveSiteDepthText(t, diveSite, shop.depthUnit, profile?.readerDepthUnit ?? null)
-            : null;
-          // **The row is the door to the site's own page**: `/s/<shop>/sites/<site>` holds
-          // everything the shop wrote about the place, and this run is the one beat that names
-          // every site of the day.
-          const siteDoor =
-            diveSite &&
-            !serviceWindowCoversInstant(
-              serviceWindowFrom(diveSite.closedFrom, diveSite.closedUntil, null),
-              nowDate(),
-              shop.timezone,
-            )
-              ? { href: publicDiveSitePath(shop.slug, diveSite.slug), linkLabel: diveSite.name }
-              : {};
-          const lead = dive.title ?? diveSite?.name ?? t("trip.siteToBeConfirmed");
-          return (
-            <Fragment key={dive.id}>
-              <LedgerRow
-                closed={runCloses}
-                kind={{ word: t("trip.diveNumber", { number: dive.diveNumber }), tone: "neutral" }}
-                trailing={
-                  depth ? <span className="text-sm text-muted tabular-nums">{depth}</span> : null
-                }
-                {...siteDoor}
-              >
-                <span className="block text-sm font-medium">{lead}</span>
-                {dive.title && diveSite?.name && dive.title !== diveSite.name ? (
-                  <span className="block text-sm text-muted">{diveSite.name}</span>
-                ) : null}
-                {dive.title && !diveSite ? (
-                  <span className="block text-sm text-muted">{t("trip.siteToBeConfirmed")}</span>
-                ) : null}
-                {bottomTime ? (
-                  <span className="block text-sm text-muted tabular-nums">
-                    {t("trip.dayProfile.bottomTime", { minutes: bottomTime })}
-                  </span>
-                ) : null}
-              </LedgerRow>
-              {seen ? (
-                <li className={`flex gap-3 py-2 ${handSetBox}`}>
-                  <span className={`${ledgerKindColumnClass} shrink-0`} />
-                  <SiteSeen
-                    seen={seen}
-                    t={t}
-                    locale={locale}
-                    timeZone={shop.timezone}
-                    className="min-w-0 flex-1"
-                  />
-                </li>
-              ) : null}
-              {interval ? (
-                <li className={`flex items-center gap-3 py-2 ${handSetBox}`}>
-                  <span className={`${ledgerKindColumnClass} shrink-0`} />
-                  <span className="text-sm text-muted tabular-nums">
-                    {t("trip.dayProfile.surfaceInterval", { minutes: interval })}
-                  </span>
-                </li>
-              ) : null}
-            </Fragment>
-          );
-        })}
+        {briefings.map((briefing) => (
+          <DayDive
+            key={briefing.dive.id}
+            briefing={briefing}
+            shop={shop}
+            readerDepthUnit={profile?.readerDepthUnit ?? null}
+            bottomTime={bottomTimes.get(briefing.dive.diveNumber) ?? null}
+            interval={intervals.get(briefing.dive.diveNumber) ?? null}
+            seen={content === "itinerary" ? null : (seenByDive.get(briefing.dive.id) ?? null)}
+            closed={runCloses}
+            t={t}
+            locale={locale}
+          />
+        ))}
       </ul>
       {reviewBlock}
     </section>

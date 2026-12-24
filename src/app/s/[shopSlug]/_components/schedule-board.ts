@@ -29,6 +29,33 @@ type Shop = NonNullable<Awaited<ReturnType<typeof shopBySlugCached>>>;
 /** Everything the schedule page draws, read in one wave and worked out for one reader. */
 export type ScheduleBoard = Awaited<ReturnType<typeof readScheduleBoard>>;
 
+/** The board's one wave: the page of departures and what hangs off them, beside the crew who said yes. */
+async function readBoard(
+  db: AppDb,
+  shop: Shop,
+  query: ScheduleQuery,
+  {
+    now,
+    listMonthBounds,
+  }: { now: Date; listMonthBounds: ReturnType<typeof scheduleMonthBounds> | null },
+) {
+  const { partySize, hasSpaceFilter, tripTypeFilter } = scheduleFiltersFor(query);
+  const [page, staffProfiles] = await Promise.all([
+    readSchedulePage(db, shop, {
+      lens: query.lens,
+      cursor: { after: query.after, before: query.before },
+      now,
+      listMonthBounds,
+      hasSpaceFilter,
+      partySize: query.partySize ? partySize : undefined,
+      tripTypeFilter,
+      limit: query.view === "month" ? 120 : undefined,
+    }),
+    listPublicStaffProfiles(db, shop.id),
+  ]);
+  return { ...page, staffProfiles };
+}
+
 export async function readScheduleBoard(
   db: AppDb,
   shop: Shop,
@@ -49,36 +76,8 @@ export async function readScheduleBoard(
   const listMonthBounds =
     rolling?.bounds ?? (explicitMonth ? scheduleMonthBounds(explicitMonth, tz) : null);
 
-  const [
-    {
-      lenses,
-      activeLens,
-      range,
-      upcoming,
-      cursors,
-      reviewAggregate,
-      activeCourses,
-      boats,
-      everHadDeparture,
-      diveSitesByTrip,
-      requirementsByTrip,
-      shelfNextStarts,
-      recentSightings,
-    },
-    staffProfiles,
-  ] = await Promise.all([
-    readSchedulePage(db, shop, {
-      lens: query.lens,
-      cursor: { after, before },
-      now,
-      listMonthBounds,
-      hasSpaceFilter,
-      partySize: query.partySize ? partySize : undefined,
-      tripTypeFilter,
-      limit: monthView ? 120 : undefined,
-    }),
-    listPublicStaffProfiles(db, shop.id),
-  ]);
+  const reads = await readBoard(db, shop, query, { now, listMonthBounds });
+  const { range, upcoming, cursors, requirementsByTrip, activeLens } = reads;
   const view: ScheduleView = {
     shopSlug,
     partySize: query.partySize ? partySize : undefined,
@@ -139,10 +138,10 @@ export async function readScheduleBoard(
 
   const weekRows = weekLedgerRows({
     listedTrips: visibleUpcoming,
-    facts: { now, shop, sightings: recentSightings },
+    facts: { now, shop, sightings: reads.recentSightings },
     partySize,
-    lenses,
-    diveSitesByTrip,
+    lenses: reads.lenses,
+    diveSitesByTrip: reads.diveSitesByTrip,
     requirementsByTrip,
     aboveStatedLevel,
     dayKeyOf,
@@ -157,8 +156,8 @@ export async function readScheduleBoard(
   const pager = schedulePagerHrefs({ view, ...cursors });
 
   const shelfCourses = shelfCourseCards({
-    activeCourses,
-    shelfNextStarts,
+    activeCourses: reads.activeCourses,
+    shelfNextStarts: reads.shelfNextStarts,
     shop,
     shopSlug,
     currency,
@@ -170,30 +169,23 @@ export async function readScheduleBoard(
     ? scheduleZoneLine(t, shop.name, upcoming[0]?.startsAt ?? range.first, locale, tz)
     : null;
   return {
-    activeLens,
-    boats,
-    cursors,
+    ...reads,
     currentMonth,
-    everHadDeparture,
     explicitMonth,
     filteredView,
     firstSkippedBoat,
     hasUpcoming,
-    lenses,
     nextBoat,
     nextBoatFlat,
     pager,
     partySize,
     quiet,
     quietLine,
-    reviewAggregate,
     rolling,
     runningLines,
     shelfCourses,
     showsWeekLedger,
     skippedBoats,
-    staffProfiles,
-    upcoming,
     view,
     visibleUpcoming,
     weekRows,

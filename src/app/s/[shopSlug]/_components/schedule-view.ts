@@ -11,8 +11,8 @@ import { type CalendarDate, shiftCalendarDate } from "@/lib/time/calendar-date";
 import { calendarDateParts } from "@/lib/time/calendar-date-parts";
 import { formatRelativeDay, formatShortDate } from "@/lib/time/format";
 import { toDateInputValue, utcToWallTime, wallTimeToUtc } from "@/lib/time/zoned";
+import { currentWeekWindow, type MonthWindow, weekStartsOnFor } from "@/lib/trips/month-grid";
 import { capacityLabel, nextBookableDeparture, schedulePartySize } from "@/lib/trips/trips";
-import { currentWeekWindow, type MonthWindow, weekStartsOnFor } from "./month-grid";
 import { offSeasonLine } from "./OffSeasonPanel";
 
 /** A level a diver can say they hold in the schedule's filter row. */

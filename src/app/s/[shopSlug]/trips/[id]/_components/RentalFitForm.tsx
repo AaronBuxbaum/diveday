@@ -37,22 +37,202 @@ import { ItemPrice, RENTABLE_ITEM_HINT_KEYS, widestItemPrice } from "./RentalIte
 import { RentalSizeFields, type RentalSizeValues } from "./RentalSizeFields";
 import type { RentalFit } from "./types";
 
-/** The diver's rental-fit capture — the action of `/ready`'s "Gear and setup" checklist row. */
-// length-ok: over the limit when the rule was set
-export function RentalFitForm({
-  action,
-  rentalFit,
-  rentalItems,
-  course,
-  pricing,
-  wantsNitrox,
-  nitroxCardVerified,
-  nitroxCardOnFile = false,
-  nitroxCardEntryOffered = false,
-  plannedDives,
-  saved,
+/** What a pill needs to show its price: a kind the course `fee` includes shows none. */
+type PillPrices = {
+  pricing: RentalPricing;
+  fee: ReadonlySet<RentableItemKind>;
+  currency: ShopCurrency;
+  widestPrice: ReturnType<typeof widestItemPrice>;
+};
+
+function SuitChoices({
+  options,
+  suit,
+  prices: { pricing, fee, currency, widestPrice },
+  onChoose,
+}: {
+  options: ReturnType<typeof offeredSuitChoices>;
+  suit: GearPlan["suit"];
+  prices: PillPrices;
+  onChoose: (choice: GearPlan["suit"]) => void;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const showPricing = hasAnyRentalPricing(pricing);
+  return (
+    <ChoiceFieldset legend={t("rental.suitLegend")}>
+      <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        {options.map((choice) => {
+          const kind = SUIT_CHOICE_TABLE[choice].rentedKind;
+          // A suit the course fee includes is the fee's: no price beside it.
+          const priceCents = kind && !fee.has(kind) ? pricing.perItemCents[kind] : undefined;
+          const hintKey = kind ? RENTABLE_ITEM_HINT_KEYS[kind] : undefined;
+          const label = t(SUIT_CHOICE_TABLE[choice].labelKey);
+          return (
+            <ChoicePill
+              key={choice}
+              type="radio"
+              name="suit"
+              value={choice}
+              checked={suit === choice}
+              onChange={() => onChoose(choice)}
+              aside={
+                hintKey || (showPricing && priceCents !== undefined) ? (
+                  <>
+                    {hintKey ? (
+                      <InfoHint
+                        // Named for the piece, not the answer: "What is
+                        // Drysuit?" is the question the hint answers.
+                        label={t("rental.jargonHintLabel", {
+                          item: t(RENTABLE_ITEM_TABLE[kind ?? "drysuit"].labelKey),
+                        })}
+                        detail={t(hintKey)}
+                      />
+                    ) : null}
+                    {showPricing && priceCents !== undefined ? (
+                      <ItemPrice
+                        price={formatMoneyCents(priceCents, currency, locale)}
+                        widest={widestPrice}
+                      />
+                    ) : null}
+                  </>
+                ) : undefined
+              }
+            >
+              {label}
+            </ChoicePill>
+          );
+        })}
+      </div>
+    </ChoiceFieldset>
+  );
+}
+
+function GearTicks({
+  items,
+  kinds,
+  prices: { pricing, fee, currency, widestPrice },
+  onTick,
+}: {
+  items: ReturnType<typeof offeredRentableItems>;
+  kinds: ReadonlySet<RentableItemKind>;
+  prices: PillPrices;
+  onTick: (kind: RentableItemKind, on: boolean) => void;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const showPricing = hasAnyRentalPricing(pricing);
+  return (
+    <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+      {items.map(({ kind, name }) => {
+        const priceCents = fee.has(kind) ? undefined : pricing.perItemCents[kind];
+        const hintKey = RENTABLE_ITEM_HINT_KEYS[kind];
+        const itemLabel = t(RENTABLE_ITEM_TABLE[kind].labelKey);
+        return (
+          // The hint sits *outside* the `<label>` — the pill's `aside`: a label's text is
+          // the checkbox's accessible name, and clicking a control nested inside one
+          // toggles the box underneath it.
+          <ChoicePill
+            key={name}
+            type="checkbox"
+            name={name}
+            checked={kinds.has(kind)}
+            onChange={(event) => onTick(kind, event.target.checked)}
+            aside={
+              <>
+                {hintKey ? (
+                  <InfoHint
+                    label={t("rental.jargonHintLabel", { item: itemLabel })}
+                    detail={t(hintKey)}
+                  />
+                ) : null}
+                {showPricing && priceCents !== undefined ? (
+                  <ItemPrice
+                    price={formatMoneyCents(priceCents, currency, locale)}
+                    widest={widestPrice}
+                  />
+                ) : null}
+              </>
+            }
+          >
+            {itemLabel}
+          </ChoicePill>
+        );
+      })}
+    </div>
+  );
+}
+
+// One line: the set price the diver pays, said as the set price, with no
+// struck-through list price and no green savings line. The set-price math is
+// unchanged (H-20260724-initial-gear-policy-sizing).
+function RentalEstimate({
+  quote,
   currency,
 }: {
+  quote: ReturnType<typeof quoteRentalFit>;
+  currency: ShopCurrency;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  if (quote.subtotalCents <= 0) return null;
+  return (
+    <p className="mt-3 text-sm">
+      {quote.unpricedKinds.length > 0
+        ? t("rental.estimatedRentalWithExtras", {
+            price: formatMoneyCents(quote.subtotalCents, currency, locale),
+          })
+        : quote.setSavingsCents > 0
+          ? t("rental.estimatedRentalFullSet", {
+              price: formatMoneyCents(quote.subtotalCents, currency, locale),
+            })
+          : t("rental.estimatedRental", {
+              price: formatMoneyCents(quote.subtotalCents, currency, locale),
+            })}{" "}
+      {t("rental.confirmAtDock")}
+    </p>
+  );
+}
+
+function NitroxRequest({
+  requested,
+  onChange,
+  cardVerified,
+  cardOnFile,
+  prices: { pricing, currency },
+}: {
+  requested: boolean;
+  onChange: (requested: boolean) => void;
+  cardVerified: boolean;
+  cardOnFile: boolean;
+  prices: PillPrices;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  return (
+    <ChoiceFieldset legend={t("rental.nitroxLegend")}>
+      <ChoicePill
+        type="checkbox"
+        name="nitrox"
+        checked={requested}
+        onChange={(event) => onChange(event.target.checked)}
+      >
+        {pricing.nitroxCents !== null
+          ? t("rental.nitroxReserveWithPrice", {
+              price: formatMoneyCents(pricing.nitroxCents, currency, locale),
+            })
+          : t("rental.nitroxReserveNoPrice")}
+      </ChoicePill>
+      {requested && (cardVerified || cardOnFile) ? (
+        <p className="mt-2 text-sm text-muted">
+          {t(cardVerified ? "rental.nitroxVerifiedNote" : "rental.nitroxCardOnFile")}
+        </p>
+      ) : null}
+    </ChoiceFieldset>
+  );
+}
+
+type RentalFitFormProps = {
   action: (formData: FormData) => void;
   rentalFit: RentalFit;
   rentalItems: string[];
@@ -82,26 +262,25 @@ export function RentalFitForm({
    * ADR 20260731-shop-currency).
    */
   currency: ShopCurrency;
-}) {
-  const t = useTranslations();
-  const locale = useLocale();
+};
+
+/** What the diver is planning to rent: the kinds and sizes ticked so far, over what the shop and the course offer. */
+function useKitPlan({
+  rentalFit,
+  rentalItems,
+  course,
+}: Pick<RentalFitFormProps, "rentalFit" | "rentalItems" | "course">) {
   const included = course?.includedRentalKinds ?? [];
-  const personal = course?.includedPersonalGear ?? [];
   const includesGear = included.length > 0;
   const fee = new Set(included);
   const offered = offeredRentableItems(rentalItems, included);
   const offers = new Set(offered.map((item) => item.kind));
-  // What the shop may charge for: everything on offer the course fee leaves out.
-  const priced = offered.filter((item) => !fee.has(item.kind));
   // The suit is one choice of four rather than two of the ticks
   // (H-20260916-rental-fit-describe-shop): a diver dives one suit, and has to be able to say a
   // drysuit is their own.
   const storedSuit = defaultSuitChoice(rentalFit, rentalItems);
   const suitOptions = offeredSuitChoices(rentalItems, storedSuit);
   const ticked = offered.filter((item) => !SUIT_KINDS.has(item.kind));
-  const nitroxOffered = nitroxAvailableOn(rentalItems, course);
-  const showPricing = hasAnyRentalPricing(pricing);
-  const widestPrice = widestItemPrice(priced, pricing, currency, locale);
   const rules = gearRules({ ticked, fee, suitOptions, storedSuit });
   const [plan, changePlan] = useReducer(
     (current: GearPlan, event: GearPlanEvent) => changeGearPlan(rules, current, event),
@@ -122,7 +301,6 @@ export function RentalFitForm({
         storedSuit,
       ),
   );
-  const { suit, kinds: tickedKinds } = plan;
   const rentedKinds = rentedKindsOf(plan);
   // Trimmed to match `optionsWithStored`, which compares a trimmed value against the grid.
   const [sizes, setSizes] = useState<RentalSizeValues>(() => ({
@@ -136,7 +314,67 @@ export function RentalFitForm({
   const bcdOk = !rentedKinds.has("bcd") || !!sizes.bcd;
   const wetsuitOk = !rentedKinds.has("wetsuit") || !!sizes.wetsuit;
   const drysuitOk = !rentedKinds.has("drysuit") || !!sizes.drysuit;
-  const isConfirmed = rentedKinds.size > 0 && bcdOk && wetsuitOk && drysuitOk;
+  const confirmed = rentedKinds.size > 0 && bcdOk && wetsuitOk && drysuitOk;
+  return {
+    included,
+    fee,
+    offered,
+    offers,
+    ticked,
+    suitOptions,
+    plan,
+    changePlan,
+    rentedKinds,
+    sizes,
+    setSizes,
+    confirmed,
+  };
+}
+
+/** The diver's rental-fit capture — the action of `/ready`'s "Gear and setup" checklist row. */
+export function RentalFitForm({
+  action,
+  rentalFit,
+  rentalItems,
+  course,
+  pricing,
+  wantsNitrox,
+  nitroxCardVerified,
+  nitroxCardOnFile = false,
+  nitroxCardEntryOffered = false,
+  plannedDives,
+  saved,
+  currency,
+}: RentalFitFormProps) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const personal = course?.includedPersonalGear ?? [];
+  const kit = useKitPlan({ rentalFit, rentalItems, course });
+  const {
+    included,
+    fee,
+    offered,
+    offers,
+    ticked,
+    suitOptions,
+    plan,
+    changePlan,
+    rentedKinds,
+    sizes,
+    setSizes,
+  } = kit;
+  const includesGear = included.length > 0;
+  const { suit, kinds: tickedKinds } = plan;
+  // What the shop may charge for: everything on offer the course fee leaves out.
+  const priced = offered.filter((item) => !fee.has(item.kind));
+  const nitroxOffered = nitroxAvailableOn(rentalItems, course);
+  const showPricing = hasAnyRentalPricing(pricing);
+  const prices = {
+    pricing,
+    fee,
+    currency,
+    widestPrice: widestItemPrice(priced, pricing, currency, locale),
+  };
 
   const [nitroxRequested, setNitroxRequested] = useState(wantsNitrox);
   /**
@@ -158,7 +396,7 @@ export function RentalFitForm({
     // and never replaces the dock-side check), while the checklist rows above it carry things that
     // actually gate a diver.
     <div className="text-start">
-      <GearStatus rented={rentedKinds.size} confirmed={isConfirmed} />
+      <GearStatus rented={rentedKinds.size} confirmed={kit.confirmed} />
 
       {saved ? (
         <p
@@ -178,137 +416,37 @@ export function RentalFitForm({
             onChange={(source) => changePlan({ type: "sourceAnswered", source })}
           />
         )}
-        <ChoiceFieldset legend={t("rental.suitLegend")}>
-          <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-            {suitOptions.map((choice) => {
-              const kind = SUIT_CHOICE_TABLE[choice].rentedKind;
-              // A suit the course fee includes is the fee's: no price beside it.
-              const priceCents = kind && !fee.has(kind) ? pricing.perItemCents[kind] : undefined;
-              const hintKey = kind ? RENTABLE_ITEM_HINT_KEYS[kind] : undefined;
-              const label = t(SUIT_CHOICE_TABLE[choice].labelKey);
-              return (
-                <ChoicePill
-                  key={choice}
-                  type="radio"
-                  name="suit"
-                  value={choice}
-                  checked={suit === choice}
-                  onChange={() => changePlan({ type: "suitChosen", suit: choice })}
-                  aside={
-                    hintKey || (hasAnyRentalPricing(pricing) && priceCents !== undefined) ? (
-                      <>
-                        {hintKey ? (
-                          <InfoHint
-                            // Named for the piece, not the answer: "What is
-                            // Drysuit?" is the question the hint answers.
-                            label={t("rental.jargonHintLabel", {
-                              item: t(RENTABLE_ITEM_TABLE[kind ?? "drysuit"].labelKey),
-                            })}
-                            detail={t(hintKey)}
-                          />
-                        ) : null}
-                        {hasAnyRentalPricing(pricing) && priceCents !== undefined ? (
-                          <ItemPrice
-                            price={formatMoneyCents(priceCents, currency, locale)}
-                            widest={widestPrice}
-                          />
-                        ) : null}
-                      </>
-                    ) : undefined
-                  }
-                >
-                  {label}
-                </ChoicePill>
-              );
-            })}
-          </div>
-        </ChoiceFieldset>
+        <SuitChoices
+          options={suitOptions}
+          suit={suit}
+          prices={prices}
+          onChoose={(choice) => changePlan({ type: "suitChosen", suit: choice })}
+        />
         {ticked.length > 0 ? (
           <ChoiceFieldset legend={t("rental.whatToPlan")}>
-            <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-              {ticked.map(({ kind, name }) => {
-                const priceCents = fee.has(kind) ? undefined : pricing.perItemCents[kind];
-                const hintKey = RENTABLE_ITEM_HINT_KEYS[kind];
-                const itemLabel = t(RENTABLE_ITEM_TABLE[kind].labelKey);
-                return (
-                  // The hint sits *outside* the `<label>` — the pill's `aside`: a label's text is
-                  // the checkbox's accessible name, and clicking a control nested inside one
-                  // toggles the box underneath it.
-                  <ChoicePill
-                    key={name}
-                    type="checkbox"
-                    name={name}
-                    checked={tickedKinds.has(kind)}
-                    onChange={(event) =>
-                      changePlan({ type: "kindTicked", kind, on: event.target.checked })
-                    }
-                    aside={
-                      <>
-                        {hintKey ? (
-                          <InfoHint
-                            label={t("rental.jargonHintLabel", { item: itemLabel })}
-                            detail={t(hintKey)}
-                          />
-                        ) : null}
-                        {showPricing && priceCents !== undefined ? (
-                          <ItemPrice
-                            price={formatMoneyCents(priceCents, currency, locale)}
-                            widest={widestPrice}
-                          />
-                        ) : null}
-                      </>
-                    }
-                  >
-                    {itemLabel}
-                  </ChoicePill>
-                );
-              })}
-            </div>
+            <GearTicks
+              items={ticked}
+              kinds={tickedKinds}
+              prices={prices}
+              onTick={(kind, on) => changePlan({ type: "kindTicked", kind, on })}
+            />
             {showPricing || includesGear ? null : (
               <p className="mt-2 text-sm text-muted">{t("rental.askWhatsIncluded")}</p>
             )}
-            {showPricing && !includesGear && quote.subtotalCents > 0 ? (
-              // One line: the set price the diver pays, said as the set price, with no
-              // struck-through list price and no green savings line. The set-price math is
-              // unchanged (H-20260724-initial-gear-policy-sizing).
-              <p className="mt-3 text-sm">
-                {quote.unpricedKinds.length > 0
-                  ? t("rental.estimatedRentalWithExtras", {
-                      price: formatMoneyCents(quote.subtotalCents, currency, locale),
-                    })
-                  : quote.setSavingsCents > 0
-                    ? t("rental.estimatedRentalFullSet", {
-                        price: formatMoneyCents(quote.subtotalCents, currency, locale),
-                      })
-                    : t("rental.estimatedRental", {
-                        price: formatMoneyCents(quote.subtotalCents, currency, locale),
-                      })}{" "}
-                {t("rental.confirmAtDock")}
-              </p>
+            {showPricing && !includesGear ? (
+              <RentalEstimate quote={quote} currency={currency} />
             ) : null}
           </ChoiceFieldset>
         ) : null}
 
         {nitroxOffered && !nitroxHidden ? (
-          <ChoiceFieldset legend={t("rental.nitroxLegend")}>
-            <ChoicePill
-              type="checkbox"
-              name="nitrox"
-              checked={nitroxRequested}
-              onChange={(event) => setNitroxRequested(event.target.checked)}
-            >
-              {pricing.nitroxCents !== null
-                ? t("rental.nitroxReserveWithPrice", {
-                    price: formatMoneyCents(pricing.nitroxCents, currency, locale),
-                  })
-                : t("rental.nitroxReserveNoPrice")}
-            </ChoicePill>
-            {nitroxRequested && (nitroxCardVerified || nitroxCardOnFile) ? (
-              <p className="mt-2 text-sm text-muted">
-                {t(nitroxCardVerified ? "rental.nitroxVerifiedNote" : "rental.nitroxCardOnFile")}
-              </p>
-            ) : null}
-          </ChoiceFieldset>
+          <NitroxRequest
+            requested={nitroxRequested}
+            onChange={setNitroxRequested}
+            cardVerified={nitroxCardVerified}
+            cardOnFile={nitroxCardOnFile}
+            prices={prices}
+          />
         ) : null}
 
         <RentalSizeFields
