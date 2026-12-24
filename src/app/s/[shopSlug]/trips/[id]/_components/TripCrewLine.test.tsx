@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { groupLabelClass } from "@/components/ui/group-label";
 import type { PublicCrewMember } from "@/db/trips/trips";
+import { diverTranslator } from "@/i18n/messages";
 import { TripCrewLine } from "./TripCrewLine";
+
+const diver = diverTranslator("en-US");
 
 /**
  * **The people, not a faceless crew label** — and the three
@@ -26,7 +29,7 @@ function member(over: Partial<PublicCrewMember> = {}): PublicCrewMember {
 describe("TripCrewLine", () => {
   it("names each crew member with their job and their languages", () => {
     render(<TripCrewLine crew={[member()]} locale="en-US" />);
-    expect(screen.getByText("Who you’re diving with")).toBeInTheDocument();
+    expect(screen.getByText(diver("trip.crewHeading"))).toBeInTheDocument();
     const row = screen.getByRole("listitem");
     expect(row).toHaveTextContent("Marcus");
     expect(row).toHaveTextContent("Divemaster");
@@ -58,7 +61,7 @@ describe("TripCrewLine", () => {
   /** **One of the door's sections, titled as its siblings are**. */
   it("opens on the door's group label, as an h2", () => {
     render(<TripCrewLine crew={[member()]} locale="en-US" />);
-    const heading = screen.getByRole("heading", { level: 2, name: "Who you’re diving with" });
+    const heading = screen.getByRole("heading", { level: 2, name: diver("trip.crewHeading") });
     expect(heading).toHaveClass(...groupLabelClass().split(" "));
     expect(heading).not.toHaveClass("text-sm");
   });

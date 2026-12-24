@@ -3,10 +3,13 @@ import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { buttonClass, tapTargetLinkClass } from "@/components/ui/button";
 import { GroupLabel } from "@/components/ui/group-label";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import { renderStaff } from "@/test/staff-intl";
 import { type BuilderWeek, WeekBoard, type WeekEntry, type WeekSpan } from "./WeekBoard";
 import { WEEK_DAY_GRID_CLASS, WEEK_EMPTY_DAY_CLASS } from "./week-geometry";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -126,7 +129,7 @@ describe("the week's label rows (K-254)", () => {
     const meta = groupMetaClasses();
     board(week(ASKED));
     expect([...screen.getByText("1 day").classList]).toEqual(meta);
-    expect(screen.getByRole("region", { name: "Asked for" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: staff("schedule.week.asked") })).toBeTruthy();
   });
 });
 
@@ -218,7 +221,7 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     const weekday = screen.getByText("Thu");
     const time = screen.getByText("7:00 AM");
     const empty = screen
-      .getAllByText("No trips")
+      .getAllByText(staff("schedule.week.noBoats"))
       .map((none) => instance(none.parentElement, HTMLElement));
     // Three empty days ahead, and Mon–Wed folded into one row that sits on the same line.
     expect(empty).toHaveLength(4);
@@ -241,7 +244,10 @@ describe("the day rail (K-326, K-327, K-328)", () => {
     // "No trips" and "+ Add" were two lines; a week with four empty days
     // spent four extra rows on them.
     board(week());
-    const line = instance(screen.getAllByText("No trips").at(-1)?.parentElement, HTMLElement);
+    const line = instance(
+      screen.getAllByText(staff("schedule.week.noBoats")).at(-1)?.parentElement,
+      HTMLElement,
+    );
     expect(within(line).getByRole("link", { name: /^Add a departure on / })).toBeTruthy();
   });
 
@@ -350,7 +356,7 @@ describe("a departure row is one door (K-325, K-530)", () => {
    */
   it("marks a rehearsal as one in the flag's slot, with no price prompt", () => {
     board(week({}, [entry({ rehearsal: true })]));
-    expect(screen.getByText("Rehearsal")).toBeInTheDocument();
+    expect(screen.getByText(staff("trips.rehearsal.label"))).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /^Set a price for / })).toBeNull();
   });
 
@@ -521,7 +527,9 @@ describe("days gone by with no boats (UX review 2026-10-10, item 24)", () => {
       within(instance(quiet[0], HTMLElement)).getByRole("heading", { level: 2 }),
     ).toHaveTextContent("Day 24 to Day 26");
     expect(quiet[0]).toHaveTextContent("Mon–Wed");
-    expect(within(instance(quiet[0], HTMLElement)).getByText("No trips")).toBeInTheDocument();
+    expect(
+      within(instance(quiet[0], HTMLElement)).getByText(staff("schedule.week.noBoats")),
+    ).toBeInTheDocument();
     // No add on days gone by, folded or not.
     expect(within(instance(quiet[0], HTMLElement)).queryByRole("button")).toBeNull();
     // The days that each keep a row: today, and every day still ahead.

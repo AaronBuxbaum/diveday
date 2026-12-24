@@ -2,10 +2,13 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DiverRentalFit } from "@/db/gear/rental-fit";
+import { diverTranslator } from "@/i18n/messages";
 import { NOTHING_RENTED } from "@/lib/gear/rentals";
 import { renderDiver } from "@/test/intl";
 import { instance } from "@/test/narrow";
 import { RentalFitForm } from "./RentalFitForm";
+
+const diver = diverTranslator("en-US");
 
 const drysuitFit: DiverRentalFit = {
   ...NOTHING_RENTED,
@@ -71,11 +74,11 @@ describe("RentalFitForm approved short cuts (issue #4221)", () => {
     for (const size of ["MS", "LS", "XLS"]) {
       fireEvent.change(select, { target: { value: size } });
       expect(submitted(container, "drysuitSize")).toBe(size);
-      expect(indicator).toHaveTextContent("Sizes recorded");
+      expect(indicator).toHaveTextContent(diver("rental.matched"));
       expect(indicator).toHaveTextContent("dock");
     }
     fireEvent.change(select, { target: { value: "" } });
     expect(submitted(container, "drysuitSize")).toBe("");
-    expect(indicator).toHaveTextContent("Select sizes to confirm your gear match.");
+    expect(indicator).toHaveTextContent(diver("rental.selectSizes"));
   });
 });

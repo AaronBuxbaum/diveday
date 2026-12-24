@@ -93,10 +93,10 @@ describe("a review row", () => {
   /** The exception a pill is *for*: the shop's own pick out of its record. */
   it("wears the one badge for a standout, and only for a published one", () => {
     row({ isPublished: true, isStandout: true }, "published");
-    expect(screen.getByText("Standout")).toBeInTheDocument();
+    expect(screen.getByText(t("reviews.standout"))).toBeInTheDocument();
     cleanup();
     row({ isStandout: true }, "waiting");
-    expect(screen.queryByText("Standout")).toBeNull();
+    expect(screen.queryByText(t("reviews.standout"))).toBeNull();
   });
 
   /**
@@ -111,14 +111,14 @@ describe("a review row", () => {
   /** Restoring words the shop took down is a republish, and says so. */
   it("offers Republish on a hidden row and Publish on a waiting one", async () => {
     row({ isHidden: true, hiddenReason: "spam" }, "hidden");
-    expect(screen.getByRole("button", { name: "Republish" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("reviews.republish") })).toBeInTheDocument();
     // Hiding what is already hidden is not on offer, so there is no ⋯ at all.
     expect(screen.queryByRole("button", { expanded: false })).toBeNull();
     cleanup();
     row({});
     expect(screen.getByRole("button", { name: "Publish" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { expanded: false }));
-    expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("reviews.hide") })).toBeInTheDocument();
   });
 
   /**
@@ -159,7 +159,7 @@ describe("a review row", () => {
     row({ comment: null, isPublished: true }, "published");
     expect(screen.queryByText("Rating only.")).toBeNull();
     // Nothing to feature, so nothing offers to feature it.
-    expect(screen.queryByRole("button", { name: "Mark as standout" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("reviews.markStandout") })).toBeNull();
   });
 
   /** The stars are decoration; the rating is spoken (`StarRating`). */

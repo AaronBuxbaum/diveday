@@ -77,13 +77,13 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       ]),
       rentalFit,
     });
-    expect(
-      screen.queryByText("A medical answer needs a doctor’s sign-off before this diver dives."),
-    ).toBeNull();
-    expect(screen.getAllByText("Payment is outstanding for this trip.").length).toBeGreaterThan(0);
+    expect(screen.queryByText(t("shared.readiness.blockers.medicalReview"))).toBeNull();
+    expect(screen.getAllByText(t("shared.readiness.blockers.paymentDue")).length).toBeGreaterThan(
+      0,
+    );
     // The medical hold on the matched person's release is theirs: no status
     // block, no follow-up line, only that other holds may still apply.
-    expect(screen.getAllByText("Other holds may still apply.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(t("trips.roster.heldSeatMoreHolds")).length).toBeGreaterThan(0);
   });
 
   it("withholds on the booking's own flag when readiness could not be read", () => {
@@ -165,7 +165,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     // Said, never silently blank — an empty panel reads as a diver with no
     // contact and no sizes, which is a wrong fact rather than an absent one.
     expect(
-      screen.getByText("Medical and gear details stay hidden until you confirm who this is."),
+      screen.getByText(t("trips.roster.identityWithheldDetails")),
       // `toBeInTheDocument`, not `toBeVisible`: the reference panel is a
       // collapsed `<details>`, which jsdom reports as hidden.
     ).toBeInTheDocument();
@@ -222,7 +222,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
 
       const armed = screen.getByRole("alert");
       expect(within(armed).getByText("Last dive day here: Wed, Aug 26")).toBeInTheDocument();
-      expect(within(armed).queryByText("No dive days here yet")).toBeNull();
+      expect(within(armed).queryByText(t("divers.page.confirmMatchesNoDiveDay"))).toBeNull();
     });
 
     it("says there is none for a diver this shop has never had on a boat", () => {
@@ -231,7 +231,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
       arm();
 
       const armed = screen.getByRole("alert");
-      expect(within(armed).getByText("No dive days here yet")).toBeInTheDocument();
+      expect(within(armed).getByText(t("divers.page.confirmMatchesNoDiveDay"))).toBeInTheDocument();
       expect(within(armed).queryByText(/Last dive day here/)).toBeNull();
     });
   });
@@ -405,7 +405,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     ).toBeVisible();
     // "Different person" offers the booked-as name for the new record.
     expect(
-      screen.getByRole("textbox", { name: "Name for their own record", hidden: true }),
+      screen.getByRole("textbox", { name: t("shared.identityCheck.newNameLabel"), hidden: true }),
     ).toHaveValue("Lucia Vega");
   });
 
@@ -447,7 +447,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     });
 
     expect(screen.getByTestId("identity-contact")).toHaveTextContent(
-      "Reminders and the waiver wait until you confirm who this is.",
+      t("shared.identityCheck.remindersHeld"),
     );
   });
 
@@ -496,8 +496,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     });
 
     expect(
-      screen.getAllByText("A medical answer needs a doctor’s sign-off before this diver dives.")
-        .length,
+      screen.getAllByText(t("shared.readiness.blockers.medicalReview")).length,
     ).toBeGreaterThan(0);
   });
 
@@ -536,9 +535,7 @@ describe("an unconfirmed identity withholds the matched person's record", () => 
     // reports as hidden — being in the document is the whole claim.
     expect(screen.getByText(/Pilar Vega/)).toBeInTheDocument();
     expect(screen.getByText(/5 mm \/ M/)).toBeInTheDocument();
-    expect(
-      screen.queryByText("Medical and gear details stay hidden until you confirm who this is."),
-    ).toBeNull();
+    expect(screen.queryByText(t("trips.roster.identityWithheldDetails"))).toBeNull();
   });
 });
 

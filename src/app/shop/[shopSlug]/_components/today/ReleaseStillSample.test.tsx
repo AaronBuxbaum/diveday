@@ -34,10 +34,9 @@ describe("the standing release row", () => {
   it("stands on Today while divers sign the sample, as a door to the release", async () => {
     liveReleaseIsSample.mockResolvedValue(true);
     await rendered();
-    expect(screen.getByRole("link", { name: "Read the release" })).toHaveAttribute(
-      "href",
-      "/shop/blue-mantis/settings/waivers#release",
-    );
+    expect(
+      screen.getByRole("link", { name: t("shopHome.firstRun.releaseAction") }),
+    ).toHaveAttribute("href", "/shop/blue-mantis/settings/waivers#release");
   });
 
   it("goes once the shop's own words are live", async () => {

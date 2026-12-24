@@ -46,7 +46,10 @@ vi.mock("./actions", () => ({ buyPackageAction: vi.fn() }));
 
 import { listPackagesOnSale, singleDivePriceOnSale } from "@/db/money/dive-packages";
 import { checkoutMode, shopStripeAccountForRender } from "@/db/money/stripe-accounts";
+import { diverTranslator } from "@/i18n/messages";
 import { default as PublicPackagesPage } from "./page";
+
+const diver = diverTranslator("en-US");
 
 type PackageOnSale = Awaited<ReturnType<typeof listPackagesOnSale>>[number];
 
@@ -68,8 +71,8 @@ afterEach(cleanup);
 describe("the public packages page with nothing on sale", () => {
   it("says so quietly and opens a door to the schedule", async () => {
     render(await PublicPackagesPage({ params: Promise.resolve({ shopSlug: "blue-mantis" }) }));
-    expect(screen.getByRole("heading", { name: "No packages right now" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to the schedule" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: diver("packages.none") })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: diver("common.backToSchedule") })).toHaveAttribute(
       "href",
       "/s/blue-mantis",
     );
@@ -146,9 +149,9 @@ describe("the public packages page with a package on sale", () => {
   it("keeps the scope on each card when the cards differ", async () => {
     await renderOnSale([card, { ...card, id: "pkg-2", scope: "all" }]);
 
-    expect(screen.getByText("Pay once, then book the dives as you go.")).toBeInTheDocument();
-    expect(screen.getByText("Courses not included")).toBeInTheDocument();
-    expect(screen.getByText("Courses included")).toBeInTheDocument();
+    expect(screen.getByText(diver("packages.intro"))).toBeInTheDocument();
+    expect(screen.getByText(diver("packages.scopeFunDives"))).toBeInTheDocument();
+    expect(screen.getByText(diver("packages.scopeAll"))).toBeInTheDocument();
   });
 
   /**

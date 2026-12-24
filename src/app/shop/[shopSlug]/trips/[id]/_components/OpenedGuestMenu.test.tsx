@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { instance } from "@/test/narrow";
 import {
   chooseGuestAction,
@@ -10,6 +11,8 @@ import {
   ready,
   renderRoster,
 } from "./roster.test-support";
+
+const staff = staffTranslator("en-US");
 
 afterEach(cleanup);
 
@@ -46,7 +49,9 @@ describe("the opened guest's More menu", () => {
     expect(sheet).not.toBeVisible();
     chooseGuestAction("Cancel booking");
     expect(sheet).toBeVisible();
-    expect(within(sheet).getByRole("button", { name: "Yes, cancel booking" })).toBeVisible();
+    expect(
+      within(sheet).getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") }),
+    ).toBeVisible();
     fireEvent.click(within(sheet).getByRole("button", { name: "Never mind" }));
     expect(sheet).not.toBeVisible();
   });
@@ -159,7 +164,9 @@ describe("Remove on a diver marked aboard at sea", () => {
         "Rene Marsh sailed on this departure, so the booking stays. To give money back, refund their order.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Yes, cancel booking" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") }),
+    ).toBeNull();
     // Nothing behind this Cancel booking can post the removal.
     expect(sheet.querySelector("form, button")).toBeNull();
   });
@@ -190,7 +197,9 @@ describe("Remove on a diver marked aboard at sea", () => {
     });
 
     chooseGuestAction("Cancel booking");
-    expect(screen.getByRole("button", { name: "Yes, cancel booking" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("trips.roster.removeBookingConfirmButton") }),
+    ).toBeInTheDocument();
   });
 });
 

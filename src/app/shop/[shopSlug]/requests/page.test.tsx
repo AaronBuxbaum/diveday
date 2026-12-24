@@ -4,9 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@/test/fake-i18n-request";
 import type { DateInterestRow } from "@/db/bookings/interest-dates";
 import { getDb } from "@/db/client";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { signInAtFakeGate } from "@/test/fake-session";
 import { redirectedTo } from "@/test/harness";
 import { EMPTY_DB } from "@/test/sentinel-db";
+
+const staff = staffTranslator("en-US");
 
 /**
  * **Reading a day is every role's; putting a boat on it is not**. Date requests is open to every
@@ -102,7 +105,7 @@ describe("a day's Add a departure", () => {
     vi.mocked(canPerson).mockResolvedValue(true);
     await renderPage();
 
-    const add = screen.getByRole("link", { name: "Open a departure for this date" });
+    const add = screen.getByRole("link", { name: staff("requests.openDeparture") });
     expect(add.getAttribute("href")).toContain("/shop/blue-mantis/schedule/board?add=full");
     expect(canPerson).toHaveBeenCalledWith({}, SHOP_ID, "staff", "configureTrips");
   });
@@ -115,7 +118,7 @@ describe("a day's Add a departure", () => {
     vi.mocked(canPerson).mockResolvedValue(false);
     await renderPage();
 
-    expect(screen.queryByRole("link", { name: "Open a departure for this date" })).toBeNull();
+    expect(screen.queryByRole("link", { name: staff("requests.openDeparture") })).toBeNull();
     expect(
       screen.getByRole("heading", { level: 2, name: /1 group · 2 divers/ }),
     ).toBeInTheDocument();
@@ -136,7 +139,7 @@ describe("a day named only as someone's alternate", () => {
 
     const group = document.getElementById("date-2027-03-14")?.closest("section");
     if (!group) throw new Error("the Mar 14 group renders as a section");
-    const add = within(group).getByRole("link", { name: "Open a departure for this date" });
+    const add = within(group).getByRole("link", { name: staff("requests.openDeparture") });
     expect(add.getAttribute("href")).toContain("date=2027-03-14");
     expect(add.getAttribute("href")).toContain(`requests=${REQUEST.id}`);
     // The act rides on the row, never beside the day's heading.
@@ -173,11 +176,11 @@ describe("closed requests", () => {
     await renderPage();
 
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Reply" })).toBeNull();
+    expect(screen.queryByRole("link", { name: staff("requests.reply") })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Actions for Priya Sharma$/ }));
 
     expect(screen.getByRole("button", { name: "Mark done" })).toBeInTheDocument();
-    const reply = screen.getByRole("link", { name: "Reply" });
+    const reply = screen.getByRole("link", { name: staff("requests.reply") });
     expect(reply.getAttribute("href")).toMatch(/^mailto:priya@example\.test\?subject=/);
   });
 
@@ -189,7 +192,7 @@ describe("closed requests", () => {
     ]);
     await renderPage();
 
-    expect(screen.queryByText("No requests yet")).toBeNull();
+    expect(screen.queryByText(staff("requests.emptyHeading"))).toBeNull();
     expect(screen.getByText(/Marked done Wed, Oct\s14/)).toBeInTheDocument();
   });
 });
@@ -203,11 +206,13 @@ describe("the reply form", () => {
 
   it("offers a reply to the address the request left", async () => {
     await renderPage();
-    expect(screen.getByText("Write a reply")).toBeInTheDocument();
+    expect(screen.getByText(staff("requests.replyForm.open"))).toBeInTheDocument();
     const box = screen.getByLabelText(/Your reply/);
     expect(box.getAttribute("maxlength")).toBe("1000");
     expect(screen.getByText("Goes to priya@example.test by email.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send reply" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: staff("requests.replyForm.send") }),
+    ).toBeInTheDocument();
   });
 
   it("offers no form for a request with no address and no readable number", async () => {
@@ -216,12 +221,12 @@ describe("the reply form", () => {
     );
     await renderPage();
     expect(screen.getAllByText("Priya Sharma").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Write a reply")).toBeNull();
+    expect(screen.queryByText(staff("requests.replyForm.open"))).toBeNull();
   });
 
   it("says a reply went at the top, and one that did not under its own row", async () => {
     await renderPage({ notice: "reply-sent" });
-    expect(screen.getByText("Reply sent.")).toBeInTheDocument();
+    expect(screen.getByText(staff("requests.replyNotice.sent"))).toBeInTheDocument();
     cleanup();
 
     await renderPage({ notice: "reply-failed", request: REQUEST.id });

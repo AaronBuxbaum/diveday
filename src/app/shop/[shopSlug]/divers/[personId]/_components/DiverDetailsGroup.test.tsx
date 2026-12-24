@@ -123,12 +123,8 @@ describe("DiverDetailsGroup", () => {
     const { container, getByText, rerender } = render(
       <DiverDetailsGroup {...props} diver={{ ...declared, minorDeclared: true }} />,
     );
-    expect(
-      getByText(
-        "A booking says this diver is under 18, so their waiver needs a parent or guardian’s signature. Add the date of birth to settle it.",
-      ),
-    ).toBeInTheDocument();
-    expect(getByText("Booked as under 18, no date on file")).toBeInTheDocument();
+    expect(getByText(t("divers.details.minorDeclaredNoDateOfBirth"))).toBeInTheDocument();
+    expect(getByText(t("divers.header.minorDeclaredHint"))).toBeInTheDocument();
     expect(container.querySelector("details")).toHaveAttribute("open");
 
     // A date on file is the answer: the prompt goes, whatever the seat says.
@@ -153,7 +149,7 @@ describe("DiverDetailsGroup", () => {
     const { container, getByText } = renderGroup();
     const details = container.querySelector("details");
     expect(details).not.toHaveAttribute("open");
-    expect(container.querySelector("#edit-details")).toHaveTextContent("Contact details");
+    expect(container.querySelector("#edit-details")).toHaveTextContent(t("divers.details.label"));
     expect(getByText("No emergency contact")).toHaveClass("text-warning-strong");
     expect(details?.querySelector("form")).not.toBeNull();
   });
@@ -171,7 +167,7 @@ describe("DiverDetailsGroup", () => {
   // alone is still the gap, and the row says which half is missing.
   it("says a contact with no number is half there", () => {
     const { getByText } = renderGroup({ emergency: "Ana Castellanos" });
-    expect(getByText("No phone number")).toHaveClass("text-warning-strong");
+    expect(getByText(t("divers.details.summaryNoPhone"))).toHaveClass("text-warning-strong");
   });
 
   it("opens for a refused save and keeps the refusal with the form", () => {

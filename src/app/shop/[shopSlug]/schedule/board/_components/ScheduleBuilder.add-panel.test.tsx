@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { staffTranslator } from "@/i18n/staff-messages";
 import { rendersFlush } from "@/test/button-flush";
 import { navigateTo, router } from "@/test/client-navigation";
 import { instance } from "@/test/narrow";
@@ -20,6 +21,8 @@ import {
   weekFrom,
   words,
 } from "./schedule-builder-test-fixtures";
+
+const staff = staffTranslator("en-US");
 
 beforeEach(() => navigateTo("/shop/blue-mantis/schedule/board"));
 afterEach(resetScheduleBuilderFixtures);
@@ -289,7 +292,7 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
     expect(
       await screen.findByText("Filled from your last 6 Sat departures. Change anything, or"),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("What is it")).toHaveValue("Two-Tank Reef");
+    expect(screen.getByLabelText(staff("schedule.builder.whatIsIt"))).toHaveValue("Two-Tank Reef");
     expect(screen.getByLabelText("Departs")).toHaveValue("7:00 AM");
     expect(container.querySelector('input[name="startTime"]')).toHaveValue("07:00");
     expect(container.querySelector('select[name="diveSiteId"]')).toHaveValue("site-1");
@@ -325,7 +328,7 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
       resolvePattern = resolve;
     });
     renderBuilder({ loadPattern: () => delayed });
-    const title = await screen.findByLabelText("What is it");
+    const title = await screen.findByLabelText(staff("schedule.builder.whatIsIt"));
     await userEvent.type(title, "My trip");
     await userEvent.clear(screen.getByLabelText(words("schedule.builder.seats")));
     await userEvent.type(screen.getByLabelText(words("schedule.builder.seats")), "6");
@@ -341,9 +344,11 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
   it("starts blank on request: the fields empty, the crew gone, the line gone", async () => {
     const { container } = renderBuilder();
     await screen.findByText(/Filled from your last 6 Sat departures/);
-    await userEvent.click(screen.getByRole("button", { name: "start blank" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: staff("schedule.builder.patternStartBlank") }),
+    );
 
-    expect(screen.getByLabelText("What is it")).toHaveValue("");
+    expect(screen.getByLabelText(staff("schedule.builder.whatIsIt"))).toHaveValue("");
     expect(container.querySelector('input[name="startTime"]')).toHaveValue("08:30");
     expect(container.querySelector('select[name="diveSiteId"]')).toHaveValue("");
     expect(container.querySelectorAll('input[name="crewPersonIds"]')).toHaveLength(0);
@@ -358,16 +363,22 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
   it("sets start blank inside the sentence that offers it", async () => {
     renderBuilder();
     await screen.findByText(/Filled from your last 6 Sat departures/);
-    expect(rendersFlush(screen.getByRole("button", { name: "start blank" }), "link", "sm")).toBe(
-      true,
-    );
+    expect(
+      rendersFlush(
+        screen.getByRole("button", { name: staff("schedule.builder.patternStartBlank") }),
+        "link",
+        "sm",
+      ),
+    ).toBe(true);
   });
 
   it("asks for no pattern when the panel arrived with something to say already", async () => {
     renderBuilder({
       addDraft: { fields: { title: "Night dive" }, savedAtLabel: "4:12 PM" },
     });
-    expect(await screen.findByLabelText("What is it")).toHaveValue("Night dive");
+    expect(await screen.findByLabelText(staff("schedule.builder.whatIsIt"))).toHaveValue(
+      "Night dive",
+    );
     expect(loadPattern).not.toHaveBeenCalled();
 
     cleanup();
@@ -375,7 +386,7 @@ describe("ScheduleBuilder add panel: the weekday pattern", () => {
       openAdd: "quick",
       initialCourse: { id: "course-1", title: "Open Water Diver", requirement: "" },
     });
-    expect(await screen.findByLabelText("What is it")).toBeInTheDocument();
+    expect(await screen.findByLabelText(staff("schedule.builder.whatIsIt"))).toBeInTheDocument();
     expect(loadPattern).not.toHaveBeenCalled();
   });
 });
