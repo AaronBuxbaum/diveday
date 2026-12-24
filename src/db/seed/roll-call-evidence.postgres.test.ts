@@ -2,44 +2,30 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import type { DbExecutor } from "@/db/client";
 import { createPerson } from "@/db/people/people";
-import {
-  rollCallEventsBothSubjects,
-  shops,
-  tripAssignments,
-  tripScheduleDays,
-  tripsWithDeleted,
-} from "@/db/schema";
+import { rollCallEventsBothSubjects, tripScheduleDays } from "@/db/schema";
 import { canonicalRollCallEvidenceId } from "@/lib/boarding/roll-call-causality";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import { insertShop, insertTrip, insertTripAssignment } from "@/test/rows";
 import { type SeedRollCallEvidenceInput, seedRollCallEvidence } from "./roll-call-evidence";
 
 describePostgres("batched fixture evidence on the real PostgreSQL sequence", () => {
   for (const fresh of [false, true]) {
     it(`holds the trip lock and preserves scalar projections, fresh scope=${fresh}`, async () => {
       const pg = await postgresTestDb();
-      const [shop] = await pg.db
-        .insert(shops)
-        .values({
-          name: "Sequence author",
-          slug: `sequence-author-${crypto.randomUUID()}`,
-          timezone: "UTC",
-          isDemo: true,
-        })
-        .returning();
-      if (!shop) throw new Error("fixture shop missing");
+      const shop = await insertShop(pg.db, {
+        name: "Sequence author",
+        slug: `sequence-author-${crypto.randomUUID()}`,
+        timezone: "UTC",
+        isDemo: true,
+      });
       const at = nowDate();
-      const [trip] = await pg.db
-        .insert(tripsWithDeleted)
-        .values({
-          shopId: shop.id,
-          title: "Sequence author departure",
-          startsAt: at,
-          endsAt: new Date(at.getTime() + 3_600_000),
-          capacity: 4,
-        })
-        .returning();
-      if (!trip) throw new Error("fixture trip missing");
+      const trip = await insertTrip(pg.db, shop.id, {
+        title: "Sequence author departure",
+        startsAt: at,
+        endsAt: new Date(at.getTime() + 3_600_000),
+        capacity: 4,
+      });
       const captain = await createPerson(pg.db, {
         shopId: shop.id,
         fullName: "Sequence captain",
@@ -48,9 +34,7 @@ describePostgres("batched fixture evidence on the real PostgreSQL sequence", () 
         origin: "waitlist",
         roles: ["captain"],
       });
-      await pg.db
-        .insert(tripAssignments)
-        .values({ shopId: shop.id, tripId: trip.id, personId: captain.id });
+      await insertTripAssignment(pg.db, { shopId: shop.id, tripId: trip.id, personId: captain.id });
       const base = {
         shopId: shop.id,
         tripId: trip.id,

@@ -2,20 +2,19 @@ import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { crewSubject } from "@/db/boarding/roll-call-subject";
-import {
-  executedDives,
-  peopleWithRemoved,
-  personRoles,
-  rollCallEventsBothSubjects,
-  shops,
-  tripAssignments,
-  tripsWithDeleted,
-  userAccounts,
-} from "@/db/schema";
+import { executedDives, rollCallEventsBothSubjects } from "@/db/schema";
 import { seedRollCallEvidence } from "@/db/seed/roll-call-evidence";
 import type { RollCallCheckpoint } from "@/lib/boarding/roll-call";
 import { nowDate } from "@/lib/time/clock";
 import { describePostgres, holdRowLock, postgresTestDb, waitForLockWaiters } from "@/test/postgres";
+import {
+  insertPerson,
+  insertRoles,
+  insertShop,
+  insertTrip,
+  insertTripAssignment,
+  insertUserAccount,
+} from "@/test/rows";
 import { AT_SEA_DAY_TITLE, bringDemoBoatsAtSeaHome } from "./boat-at-sea";
 
 /**
@@ -30,46 +29,32 @@ describePostgres("the demo boat at sea under a doubled pass", () => {
   it("writes her return once when two passes start together", async () => {
     const pg = await postgresTestDb();
     const suffix = randomBytes(4).toString("hex");
-    const [shop] = await pg.db
-      .insert(shops)
-      .values({
-        name: `At sea race ${suffix}`,
-        slug: `at-sea-race-${suffix}`,
-        timezone: "UTC",
-        isDemo: true,
-      })
-      .returning();
-    if (!shop) throw new Error("shop missing");
+    const shop = await insertShop(pg.db, {
+      name: `At sea race ${suffix}`,
+      slug: `at-sea-race-${suffix}`,
+      timezone: "UTC",
+      isDemo: true,
+    });
     const now = nowDate();
-    const [trip] = await pg.db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: AT_SEA_DAY_TITLE,
-        startsAt: new Date(now.getTime() - 6 * 3_600_000),
-        endsAt: new Date(now.getTime() - 3_600_000),
-        capacity: 10,
-      })
-      .returning();
-    if (!trip) throw new Error("trip missing");
-    const [captain, guide] = await pg.db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Race Captain" },
-        { shopId: shop.id, fullName: "Race Guide" },
-      ])
-      .returning();
-    if (!captain || !guide) throw new Error("crew missing");
-    await pg.db.insert(personRoles).values({ personId: captain.id, role: "captain" });
-    await pg.db.insert(userAccounts).values({
-      personId: captain.id,
+    const trip = await insertTrip(pg.db, shop.id, {
+      title: AT_SEA_DAY_TITLE,
+      startsAt: new Date(now.getTime() - 6 * 3_600_000),
+      endsAt: new Date(now.getTime() - 3_600_000),
+      capacity: 10,
+    });
+    const captain = await insertPerson(pg.db, shop.id, { fullName: "Race Captain", roles: [] });
+    const guide = await insertPerson(pg.db, shop.id, { fullName: "Race Guide" });
+    await insertRoles(pg.db, captain.id, "captain");
+    await insertUserAccount(pg.db, captain.id, {
       email: `captain@${shop.slug}.demo.invalid`,
       hashedPassword: "unused",
     });
-    await pg.db.insert(tripAssignments).values([
-      { shopId: shop.id, tripId: trip.id, personId: captain.id, tripRole: "captain" },
-      { shopId: shop.id, tripId: trip.id, personId: guide.id },
-    ]);
+    await insertTripAssignment(
+      pg.db,
+      { shopId: shop.id, tripId: trip.id, personId: captain.id },
+      { tripRole: "captain" },
+    );
+    await insertTripAssignment(pg.db, { shopId: shop.id, tripId: trip.id, personId: guide.id });
     const mark = (personId: string, checkpoint: RollCallCheckpoint, hoursAgo: number) => ({
       shopId: shop.id,
       tripId: trip.id,
