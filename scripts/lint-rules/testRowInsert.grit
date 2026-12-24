@@ -16,5 +16,5 @@ language js
     `bookingsTable`,
     `cards`
   },
-  register_diagnostic(span=$table, message="testRowInsert: a test makes this row through its builder in @/test/rows (insertShop, insertPerson, insertRoles, insertStaff, insertUserAccount, insertTrip, insertTripAssignment, insertBooking, insertCard, otherShop), which fills every required column, so a new one is added in one place. Keep a column the test is about as an override.", severity="error")
+  register_diagnostic(span=$table, message="testRowInsert: a test makes this row through its builder in @/test/rows (insertShop, insertPerson, insertRoles, ensureRoles, insertStaff, insertUserAccount, ensureUserAccount, insertTrip, insertTripAssignment, insertBooking, insertCard, otherShop), which fills every required column, so a new one is added in one place. Keep a column the test is about as an override.", severity="error")
 }

@@ -4,7 +4,7 @@ import "@/test/fake-analytics";
 import { reviewCard, unreviewCard } from "@/db/boarding/readiness";
 import { recordSelfDeclaredCards } from "@/db/certifications/self-declared-cards";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved, personRoles } from "@/db/schema";
+import { cards, personRoles } from "@/db/schema";
 import { addAgencyListedCards } from "@/features/certifications/agency-check";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -25,6 +25,7 @@ const ctx = fileScopedShopContext();
 import { refresh } from "next/cache";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
 import { text } from "@/test/narrow";
+import { insertCard, insertPerson } from "@/test/rows";
 import { addAgencyListedCardsAction, agencyCheckAction } from "./agency-check-actions";
 
 const NAUI_PAGE = "Verify Diver Certification\nLena Ortiz\n1990-04-12\nAdvanced Scuba Diver";
@@ -38,11 +39,7 @@ async function context() {
 }
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shopId, { fullName, dateOfBirth: "1990-04-12" });
   return person.id;
 }
 
@@ -52,22 +49,19 @@ async function pendingCard(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [card] = await db
-    .insert(cards)
-    .values(
-      wholeCard({
-        kind: "level",
-        shopId,
-        personId,
-        agency: "naui",
-        level: "advanced_open_water",
-        identifier: `N-${personId.slice(0, 8)}`,
-        status: "pending",
-        ...values,
-      }),
-    )
-    .returning();
-  if (!card) throw new Error("failed to insert a card");
+  const card = await insertCard(
+    db,
+    wholeCard({
+      kind: "level",
+      shopId,
+      personId,
+      agency: "naui",
+      level: "advanced_open_water",
+      identifier: `N-${personId.slice(0, 8)}`,
+      status: "pending",
+      ...values,
+    }),
+  );
   return card;
 }
 
@@ -565,13 +559,12 @@ describe("addAgencyListedCardsAction", () => {
 
   it("never offers or files a card the diver already holds", async () => {
     const { db, shop, personId } = await context();
-    await db.insert(cards).values({
+    await insertCard(db, {
       reviewedAt: nowDate(),
       reviewedByPersonId: personId,
       kind: "nitrox",
       shopId: shop.id,
       personId,
-      agency: "padi",
       identifier: "P-777",
       status: "verified",
     });
@@ -664,17 +657,14 @@ describe("addAgencyListedCardsAction", () => {
   /** D6: a diver's own unsighted nitrox tick is a claim, which the agency's card replaces. */
   it("offers nitrox over an unsighted self-declaration, and retires the claim when it is added", async () => {
     const { db, shop, owner, personId } = await context();
-    const [claim] = await db
-      .insert(cards)
-      .values({
-        kind: "nitrox",
-        shopId: shop.id,
-        personId,
-        agency: "other",
-        status: "pending",
-        selfDeclaredAt: new Date("2026-09-01T00:00:00Z"),
-      })
-      .returning();
+    const claim = await insertCard(db, {
+      kind: "nitrox",
+      shopId: shop.id,
+      personId,
+      agency: "other",
+      status: "pending",
+      selfDeclaredAt: new Date("2026-09-01T00:00:00Z"),
+    });
     const card = await pendingCard(db, shop.id, personId);
     const result = await agencyCheckAction(personId, null, check(card.id, LISTING));
     expect(result).toMatchObject({ offers: [{ kind: "nitrox" }, { kind: "deep" }] });

@@ -46,6 +46,14 @@ export async function insertRoles(db: DbExecutor, personId: string, ...roles: Ro
   await db.insert(personRoles).values(roles.map((role) => ({ personId, role })));
 }
 
+/** For a person who may already hold the role: the seeded crew, mostly. */
+export async function ensureRoles(db: DbExecutor, personId: string, ...roles: Role[]) {
+  await db
+    .insert(personRoles)
+    .values(roles.map((role) => ({ personId, role })))
+    .onConflictDoNothing();
+}
+
 /** A person as a product door leaves one: a named origin and, unless told otherwise, a diver. */
 export async function insertPerson(
   db: DbExecutor,
@@ -73,6 +81,18 @@ export async function insertUserAccount(
       .values({ email: `${randomUUID()}@example.com`, hashedPassword: "x", ...over, personId })
       .returning(),
   );
+}
+
+/** For a person who may already be able to sign in. */
+export async function ensureUserAccount(
+  db: DbExecutor,
+  personId: string,
+  over: Over<typeof userAccounts> & { email: string },
+) {
+  await db
+    .insert(userAccounts)
+    .values({ hashedPassword: "x", ...over, personId })
+    .onConflictDoNothing();
 }
 
 /** A staff member who can sign in. `account: null` leaves them on the roster without one. */

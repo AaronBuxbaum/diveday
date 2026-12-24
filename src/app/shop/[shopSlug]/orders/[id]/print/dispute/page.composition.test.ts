@@ -41,6 +41,7 @@ vi.mock("@/features/money/dispute-sheet", async (importOriginal) => {
 import { getDisputeSheet, recordDisputeSheetOpened } from "@/features/money/dispute-sheet";
 import { anElement } from "@/test/element-of";
 import { signInAsPerson } from "@/test/harness";
+import { insertRoles } from "@/test/rows";
 import DisputeSheetPage from "./page";
 import { DisputeSheetPageBody } from "./page-body";
 
@@ -133,7 +134,7 @@ async function openAs(role: (typeof STAFF_ROLES)[number], claimed: (typeof STAFF
   const orderId = await seatOrder();
   const viewer = await seededStaffPersonId(ctx.db, ctx.shop.id, SEEDED_OWNER_EMAIL);
   await ctx.db.delete(personRoles).where(eq(personRoles.personId, viewer));
-  await ctx.db.insert(personRoles).values({ personId: viewer, role });
+  await insertRoles(ctx.db, viewer, role);
   await signInAsPerson(viewer, { claims: { roles: [claimed] } });
   steps.log = [];
   vi.mocked(recordDisputeSheetOpened).mockClear();

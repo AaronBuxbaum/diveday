@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { activityEvents, peopleWithRemoved, waiverRecords } from "@/db/schema";
+import { activityEvents, waiverRecords } from "@/db/schema";
 import { getCurrentWaiverTemplate } from "@/db/waivers/waivers";
 import { emptyMedicalAnswers, RSTC_QUESTIONNAIRE } from "@/lib/waivers/medical";
 import { fileScopedShopContext } from "@/test/db";
@@ -34,6 +34,7 @@ vi.mock("@/lib/records/export", async (importOriginal) => {
 import { recordMedicalAnswersExported } from "@/db/platform/operations";
 import { ExportResourceLimitError, zipExportBundle } from "@/lib/records/export";
 import { signInAsPerson } from "@/test/harness";
+import { insertPerson } from "@/test/rows";
 import { GET } from "./route";
 
 const ctx = fileScopedShopContext();
@@ -52,10 +53,7 @@ async function signInOwner() {
 
 async function signedRelease(email: string, withAnswers: boolean) {
   const { db, shop } = ctx;
-  const [diver] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId: shop.id, fullName: `Export ${email}`, email })
-    .returning();
+  const diver = await insertPerson(db, shop.id, { fullName: `Export ${email}`, email });
   const template = await getCurrentWaiverTemplate(db, shop.id);
   if (!diver || !template) throw new Error("fixture failed");
   await db.insert(waiverRecords).values({

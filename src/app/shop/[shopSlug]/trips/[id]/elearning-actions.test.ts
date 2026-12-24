@@ -16,6 +16,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertBooking, insertShop, insertTrip } from "@/test/rows";
 import { elearningCheckAction } from "./elearning-actions";
 
 const EMAIL = "lena.ortiz@example.com";
@@ -147,19 +148,16 @@ describe("elearningCheckAction", () => {
       .where(ne(peopleWithRemoved.id, seat.personId))
       .limit(1);
     const { id: _trip, ...sessionFields } = session;
-    const [poolWeekend] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        ...sessionFields,
-        startsAt: new Date(session.startsAt.getTime() - 14 * 86_400_000),
-        endsAt: new Date(session.endsAt.getTime() - 14 * 86_400_000),
-      })
-      .returning({ id: tripsWithDeleted.id });
+    const poolWeekend = await insertTrip(db, session.shopId, {
+      ...sessionFields,
+      startsAt: new Date(session.startsAt.getTime() - 14 * 86_400_000),
+      endsAt: new Date(session.endsAt.getTime() - 14 * 86_400_000),
+    });
     const { id: _seat, ...seatFields } = seat;
     const earlier = new Date("2026-10-01T09:00:00Z");
-    await db.insert(bookings).values({
+    await insertBooking(db, {
       ...seatFields,
-      tripId: poolWeekend?.id ?? "",
+      tripId: poolWeekend.id,
       courseMaterialsDoneAt: earlier,
       courseMaterialsDoneByPersonId: other?.id ?? null,
     });
@@ -261,11 +259,7 @@ describe("elearningCheckAction", () => {
   it("refuses a booking from another shop", async () => {
     const { db, tripId, bookingId, staffId } = await context();
     const otherShopSlug = "elearning-other-tenant";
-    const [otherShop] = await db
-      .insert(shops)
-      .values({ name: "Other tenant", slug: otherShopSlug, timezone: "UTC" })
-      .returning({ id: shops.id, slug: shops.slug });
-    if (!otherShop) throw new Error("other tenant insert returned no row");
+    const otherShop = await insertShop(db, { name: "Other tenant", slug: otherShopSlug });
     await signInAsPerson(staffId, { claims: { shop: otherShop } });
 
     const result = await elearningCheckAction(tripId, null, check(bookingId, PAGE));

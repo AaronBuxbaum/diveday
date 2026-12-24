@@ -21,6 +21,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertTrip, insertTripAssignment } from "@/test/rows";
 import { duplicateDepartureAction } from "./actions";
 
 async function context() {
@@ -130,9 +131,7 @@ describe("copying a departure with its crew", () => {
     const { db, shop, owner, captain } = await context();
     const trip = await emptyFutureTrip(db, shop.id);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: captain });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: captain });
     await signInAsPerson(owner);
 
     const kept = await copyAWeekOn(shop, db, trip, true);
@@ -152,25 +151,16 @@ describe("copying a departure with its crew", () => {
     const { db, shop, owner, captain } = await context();
     const trip = await emptyFutureTrip(db, shop.id);
     await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: trip.id, personId: captain });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: captain });
     // The captain already crews a boat at the copy's very hour.
     const weekOn = new Date(trip.startsAt.getTime() + LATER_MS);
-    const [busy] = await db
-      .insert(tripsWithDeleted)
-      .values({
-        shopId: shop.id,
-        title: "Already crewed",
-        startsAt: weekOn,
-        endsAt: new Date(weekOn.getTime() + 4 * 60 * 60 * 1000),
-        capacity: 6,
-      })
-      .returning({ id: tripsWithDeleted.id });
-    if (!busy) throw new Error("trip insert failed");
-    await db
-      .insert(tripAssignments)
-      .values({ shopId: shop.id, tripId: busy.id, personId: captain });
+    const busy = await insertTrip(db, shop.id, {
+      title: "Already crewed",
+      startsAt: weekOn,
+      endsAt: new Date(weekOn.getTime() + 4 * 60 * 60 * 1000),
+      capacity: 6,
+    });
+    await insertTripAssignment(db, { shopId: shop.id, tripId: busy.id, personId: captain });
     await signInAsPerson(owner);
 
     const { to, copyId } = await copyAWeekOn(shop, db, trip, true);
@@ -183,7 +173,7 @@ it("keeps the new departure but warns instead of copying off-shift crew", async 
   const { db, shop, owner, captain } = await context();
   const trip = await emptyFutureTrip(db, shop.id);
   await db.delete(tripAssignments).where(eq(tripAssignments.tripId, trip.id));
-  await db.insert(tripAssignments).values({ shopId: shop.id, tripId: trip.id, personId: captain });
+  await insertTripAssignment(db, { shopId: shop.id, tripId: trip.id, personId: captain });
   await signInAsPerson(owner);
   const copied = await copyAWeekOn(shop, db, trip, true, false);
   expect(copied.to).toContain("copied-no-crew");

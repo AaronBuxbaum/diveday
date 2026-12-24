@@ -2,11 +2,12 @@ import { and, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { countUnansweredMessages } from "@/db/messages/inbound-messages";
-import { bookings, inboundMessages, shops } from "@/db/schema";
+import { bookings, inboundMessages } from "@/db/schema";
 import { messageSeats } from "@/features/boarding/running-late";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { NotFound, signInAsPerson } from "@/test/harness";
+import { insertShop } from "@/test/rows";
 import {
   redirectedTo,
   SEEDED_CAPTAIN_EMAIL,
@@ -212,11 +213,7 @@ describe("marking a message done, and taking it back", () => {
 
   it("answers another shop's real message with gone, and leaves it alone", async () => {
     const { db, shop, owner } = await context();
-    const [rival] = await db
-      .insert(shops)
-      .values({ name: "Rival Reef", slug: "rival-reef-inbox-done", timezone: "UTC" })
-      .returning();
-    if (!rival) throw new Error("rival shop insert failed");
+    const rival = await insertShop(db, { name: "Rival Reef", slug: "rival-reef-inbox-done" });
     const [theirs] = await db
       .insert(inboundMessages)
       .values({

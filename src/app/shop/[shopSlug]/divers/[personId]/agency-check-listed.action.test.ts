@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved } from "@/db/schema";
+import { cards } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -17,6 +17,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertCard, insertPerson } from "@/test/rows";
 import { agencyCheckAction } from "./agency-check-actions";
 
 const _NAUI_PAGE = "Verify Diver Certification\nLena Ortiz\n1990-04-12\nAdvanced Scuba Diver";
@@ -30,11 +31,7 @@ async function context() {
 }
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shopId, { fullName, dateOfBirth: "1990-04-12" });
   return person.id;
 }
 
@@ -44,20 +41,16 @@ async function pendingCard(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [card] = await db
-    .insert(cards)
-    .values({
-      kind: "level",
-      shopId,
-      personId,
-      agency: "naui",
-      level: "advanced_open_water",
-      identifier: `N-${personId.slice(0, 8)}`,
-      status: "pending",
-      ...values,
-    })
-    .returning();
-  if (!card) throw new Error("failed to insert a card");
+  const card = await insertCard(db, {
+    kind: "level",
+    shopId,
+    personId,
+    agency: "naui",
+    level: "advanced_open_water",
+    identifier: `N-${personId.slice(0, 8)}`,
+    status: "pending",
+    ...values,
+  });
   return card;
 }
 
@@ -98,27 +91,26 @@ describe("agencyCheckAction on a nitrox or specialty card", () => {
     personId: string,
     values: Partial<typeof cards.$inferInsert> = {},
   ) {
-    const [card] = await db
-      .insert(cards)
-      .values({ kind: "nitrox", shopId, personId, agency: "naui", identifier: "N-777", ...values })
-      .returning();
-    if (!card) throw new Error("failed to insert a nitrox card");
+    const card = await insertCard(db, {
+      kind: "nitrox",
+      shopId,
+      personId,
+      agency: "naui",
+      identifier: "N-777",
+      ...values,
+    });
     return card;
   }
 
   async function deepCard(db: AppDb, shopId: string, personId: string) {
-    const [card] = await db
-      .insert(cards)
-      .values({
-        kind: "specialty",
-        shopId,
-        personId,
-        agency: "naui",
-        specialty: "deep",
-        identifier: "N-777",
-      })
-      .returning();
-    if (!card) throw new Error("failed to insert a specialty card");
+    const card = await insertCard(db, {
+      kind: "specialty",
+      shopId,
+      personId,
+      agency: "naui",
+      specialty: "deep",
+      identifier: "N-777",
+    });
     return card;
   }
 

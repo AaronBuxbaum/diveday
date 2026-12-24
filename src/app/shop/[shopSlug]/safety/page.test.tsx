@@ -19,6 +19,7 @@ import { SAFETY_LIST_IDS, SafetyLists } from "./_components/SafetyLists";
 import type { ComponentProps } from "react";
 import { PeriodNav } from "@/components/PeriodNav";
 import { elementOf } from "@/test/element-of";
+import { insertRoles } from "@/test/rows";
 import { MonthFigures } from "../reports/_components/MonthFigures";
 import SafetyReportPage from "./page";
 
@@ -95,7 +96,7 @@ async function renderTree(viewerRoles: Role[], searchParams: { year?: string } =
   if (!shop) throw new Error("demo shop missing");
   const viewer = await seededStaffPersonId(db, shop.id, SEEDED_OWNER_EMAIL);
   await db.delete(personRoles).where(eq(personRoles.personId, viewer));
-  await db.insert(personRoles).values(viewerRoles.map((role) => ({ personId: viewer, role })));
+  await insertRoles(db, viewer, ...viewerRoles);
   vi.mocked(getDb).mockResolvedValue(db);
   await signInAsPerson(viewer, { db, shop, claims: { roles: viewerRoles } });
   return SafetyReportPage({

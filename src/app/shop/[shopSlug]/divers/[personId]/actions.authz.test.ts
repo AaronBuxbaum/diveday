@@ -53,6 +53,7 @@ const ctx = fileScopedShopContext();
 
 import { mergeDiverRecords } from "@/db/people/diver-merge";
 import { afterTheSessionGate, signInAsPerson } from "@/test/harness";
+import { insertPerson, insertUserAccount } from "@/test/rows";
 import { replyToDiverAction, savePersonAction } from "./details-actions";
 import {
   deletePersonAction,
@@ -86,16 +87,13 @@ async function seededDiverId(db: AppDb, shopId: string): Promise<string> {
 
 /** A manager who is *not* an owner — the role that separates "remove" from "erase". */
 async function makeManager(db: AppDb, shopId: string): Promise<string> {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName: "Morgan Manager", email: "morgan.manager@demo.invalid" })
-    .returning();
-  if (!person) throw new Error("failed to insert manager");
-  await db.insert(personRoles).values({ personId: person.id, role: "manager" });
-  await db.insert(userAccounts).values({
-    personId: person.id,
+  const person = await insertPerson(db, shopId, {
+    fullName: "Morgan Manager",
     email: "morgan.manager@demo.invalid",
-    hashedPassword: "x",
+    roles: ["manager"],
+  });
+  await insertUserAccount(db, person.id, {
+    email: "morgan.manager@demo.invalid",
     status: "active",
   });
   return person.id;
@@ -489,15 +487,12 @@ describe("merging two diver records", () => {
   /** A live staffer in a role that may run the boats but not merge records. */
   async function makeStaffer(db: AppDb, shopId: string, role: "divemaster" | "instructor") {
     const email = `${role}.merge@demo.invalid`;
-    const [person] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId, fullName: `Merge ${role}`, email })
-      .returning();
-    if (!person) throw new Error(`failed to insert ${role}`);
-    await db.insert(personRoles).values({ personId: person.id, role });
-    await db
-      .insert(userAccounts)
-      .values({ personId: person.id, email, hashedPassword: "x", status: "active" });
+    const person = await insertPerson(db, shopId, {
+      fullName: `Merge ${role}`,
+      email,
+      roles: [role],
+    });
+    await insertUserAccount(db, person.id, { email, status: "active" });
     return person.id;
   }
 
@@ -506,12 +501,10 @@ describe("merging two diver records", () => {
       const { db, shop, diver, captain } = await context();
       const actor = role === "captain" ? captain : await makeStaffer(db, shop.id, role);
       const before = await personRow(db, diver);
-      const [twin] = await db
-        .insert(peopleWithRemoved)
-        .values({ shopId: shop.id, fullName: before.fullName, phone: before.phone })
-        .returning();
-      if (!twin) throw new Error("twin insert failed");
-      await db.insert(personRoles).values({ personId: twin.id, role: "diver" });
+      const twin = await insertPerson(db, shop.id, {
+        fullName: before.fullName,
+        phone: before.phone,
+      });
       await signInAsPerson(actor);
       const formData = new FormData();
       formData.set("survivorId", twin.id);
@@ -531,18 +524,9 @@ describe("a form posted on a record merged away while it was open", () => {
   it("saves nothing and sends the staffer to the kept record", async () => {
     const { db, shop, owner } = await context();
     // Two fresh records with nothing that would make the merge pause.
-    const [gone, kept] = await db
-      .insert(peopleWithRemoved)
-      .values([
-        { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
-        { shopId: shop.id, fullName: "Iris Lund", phone: "+1 305 555 0177" },
-      ])
-      .returning();
-    if (!gone || !kept) throw new Error("insert failed");
-    await db.insert(personRoles).values([
-      { personId: gone.id, role: "diver" },
-      { personId: kept.id, role: "diver" },
-    ]);
+    const iris = { fullName: "Iris Lund", phone: "+1 305 555 0177" };
+    const gone = await insertPerson(db, shop.id, iris);
+    const kept = await insertPerson(db, shop.id, iris);
     const diver = gone.id;
     const before = gone;
     const merged = await mergeDiverRecords({

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import "@/test/fake-analytics";
 import type { AppDb } from "@/db/client";
-import { cards, peopleWithRemoved, shops } from "@/db/schema";
+import { cards, shops } from "@/db/schema";
 import { fileScopedShopContext } from "@/test/db";
 import { SEEDED_OWNER_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 
@@ -16,6 +16,7 @@ const ctx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertCard, insertPerson } from "@/test/rows";
 import { agencyCheckAction } from "./agency-check-actions";
 
 async function context() {
@@ -27,11 +28,7 @@ async function context() {
 }
 
 async function diver(db: AppDb, shopId: string, fullName: string) {
-  const [person] = await db
-    .insert(peopleWithRemoved)
-    .values({ shopId, fullName, dateOfBirth: "1990-04-12" })
-    .returning();
-  if (!person) throw new Error("failed to insert a diver");
+  const person = await insertPerson(db, shopId, { fullName, dateOfBirth: "1990-04-12" });
   return person.id;
 }
 
@@ -41,20 +38,16 @@ async function pendingCard(
   personId: string,
   values: Partial<typeof cards.$inferInsert> = {},
 ) {
-  const [card] = await db
-    .insert(cards)
-    .values({
-      kind: "level",
-      shopId,
-      personId,
-      agency: "naui",
-      level: "advanced_open_water",
-      identifier: `N-${personId.slice(0, 8)}`,
-      status: "pending",
-      ...values,
-    })
-    .returning();
-  if (!card) throw new Error("failed to insert a card");
+  const card = await insertCard(db, {
+    kind: "level",
+    shopId,
+    personId,
+    agency: "naui",
+    level: "advanced_open_water",
+    identifier: `N-${personId.slice(0, 8)}`,
+    status: "pending",
+    ...values,
+  });
   return card;
 }
 
@@ -204,11 +197,7 @@ describe("agencyCheckAction with PADI DiveChek", () => {
 
   it("refuses a PADI card on a diver with no birth date, which DiveChek cannot be searched without", async () => {
     const { db, shop } = await context();
-    const [undated] = await db
-      .insert(peopleWithRemoved)
-      .values({ shopId: shop.id, fullName: "Lena Ortiz" })
-      .returning();
-    if (!undated) throw new Error("failed to insert a diver");
+    const undated = await insertPerson(db, shop.id, { fullName: "Lena Ortiz" });
     const card = await pendingCard(db, shop.id, undated.id, {
       agency: "padi",
       level: "open_water",

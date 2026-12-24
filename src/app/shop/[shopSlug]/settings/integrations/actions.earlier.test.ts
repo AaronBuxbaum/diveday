@@ -6,7 +6,6 @@ import {
   checkoutsOfEitherPurpose,
   integrationDeliveries,
   shopIntegrations,
-  shops,
 } from "@/db/schema";
 import { nowDate } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
@@ -28,6 +27,7 @@ const fileCtx = fileScopedShopContext();
  */
 
 import { signInAsPerson } from "@/test/harness";
+import { insertShop } from "@/test/rows";
 import { sendEarlierCheckoutsAction } from "./actions";
 
 const PATH = "/shop/blue-mantis/settings/integrations";
@@ -158,11 +158,11 @@ describe("sendEarlierCheckoutsAction", () => {
   it("refuses an integration that belongs to another shop", async () => {
     const { db, owner, signIn } = await context();
     await signIn(owner);
-    const [other] = await db
-      .insert(shops)
-      .values({ name: "Other Reef", slug: "other-reef-earlier", timezone: "America/New_York" })
-      .returning();
-    if (!other) throw new Error("other shop insert failed");
+    const other = await insertShop(db, {
+      name: "Other Reef",
+      slug: "other-reef-earlier",
+      timezone: "America/New_York",
+    });
     const [theirs] = await db
       .insert(shopIntegrations)
       .values({

@@ -1,11 +1,12 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { requestCrewAssignment } from "@/db/crew-and-boats/crew-requests";
-import { personRoles, shops, staffShifts, tripAssignments } from "@/db/schema";
+import { shops, staffShifts, tripAssignments } from "@/db/schema";
 import { createTrip, getTripCrewAssignments, setTripCrew } from "@/db/trips/trips";
 import { HOUR_MS, nowMs } from "@/lib/time/clock";
 import { fileScopedShopContext } from "@/test/db";
 import { redirectedTo, type SeededStaffRole, signInAs } from "@/test/harness";
+import { ensureRoles } from "@/test/rows";
 import { SEEDED_CAPTAIN_EMAIL, seededStaffPersonId } from "@/test/staff-session";
 import { askForCoverAction } from "../actions";
 import { decideCrewRequestAction } from "./actions";
@@ -27,7 +28,7 @@ async function rosteredWithARequest() {
   if (!trip) throw new Error("trip not created");
   const leaving = await seededStaffPersonId(db, shop.id, SEEDED_CAPTAIN_EMAIL);
   const joining = await seededStaffPersonId(db, shop.id, "marcus@demo.invalid");
-  await db.insert(personRoles).values({ personId: joining, role: "captain" }).onConflictDoNothing();
+  await ensureRoles(db, joining, "captain");
   expect(await setTripCrew(db, shop.id, trip.id, [leaving])).toBe(true);
   await db.insert(staffShifts).values({ shopId: shop.id, personId: joining, startsAt, endsAt });
   const asked = await requestCrewAssignment(db, {
