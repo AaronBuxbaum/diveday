@@ -23,7 +23,10 @@ export const departureDeskFacts = {
     },
   },
   boardingObservations: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "Each row is the desk seeing a diver at the dock, and what became of it (the seat taken back, or why not). It is the same evidence as a desk arrival, and a physical boarding observation is never lost. Its person references are actors, kept on erasure like the other desk trails.",
+    },
     export: {
       excluded: "a dock tap waiting for its seat; the outcome is the seat and its activity line",
     },

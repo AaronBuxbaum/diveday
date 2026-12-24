@@ -3,7 +3,10 @@ import type { TableFactsOf } from "./table-facts";
 
 export const tripCreditFacts = {
   tripCreditEntries: {
-    retention: "unbounded",
+    retention: {
+      unbounded:
+        "These entries are the promotional balance itself; pruning a grant, debit, or restoration changes spendable value. Requested erasure anonymizes the beneficiary, not the economic journal. ADR 20261116-promotional-trip-credit-ledger.",
+    },
     export: "file",
     people: {
       personId: {
