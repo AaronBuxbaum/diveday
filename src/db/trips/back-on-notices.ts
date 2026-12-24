@@ -1,4 +1,4 @@
-import { and, eq, getViewSelectedFields, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, getViewSelectedFields, isNull, lt, or, sql } from "drizzle-orm";
 import { bookingAddress } from "@/db/bookings/booking-address";
 import type { AppDb } from "@/db/client";
 import { heldQueuedOfKind, heldSendValues } from "@/db/messages/held-send-rows";
@@ -31,6 +31,7 @@ export type BackOnNoticeOutcome = { told: number; failed: number };
 
 /** H-20261224-back-on-notices */
 async function heldSeats(db: AppDb, shopId: string, tripId: string, backOnAt: Date) {
+  const aboardBy = new Date(backOnAt.getTime() + SEED_ROW_SPACING_MS);
   const rows = await db
     .select({
       bookingId: bookings.id,
@@ -52,7 +53,8 @@ async function heldSeats(db: AppDb, shopId: string, tripId: string, backOnAt: Da
         eq(bookings.shopId, shopId),
         eq(bookings.tripId, tripId),
         seatHeld,
-        lt(bookings.createdAt, new Date(backOnAt.getTime() + SEED_ROW_SPACING_MS)),
+        lt(bookings.createdAt, aboardBy),
+        or(isNull(bookings.seatReopenedAt), lt(bookings.seatReopenedAt, aboardBy)),
       ),
     );
   const paidUp = rows.filter((row) => row.paymentStatus !== "refunded");
