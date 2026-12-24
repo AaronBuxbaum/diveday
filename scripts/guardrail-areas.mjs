@@ -61,11 +61,7 @@ const RULE_FILES = [
     "the list of repository checks",
     /^scripts\/(?:rules-registry|exception-tags|coverage-floors|coverage-safety-files|coverage-relevant)\.mjs$/,
   ],
-  [
-    "floors",
-    "a coverage floor or allowance",
-    /^scripts\/(?:coverage-floors|cross-shop-coverage|mutation\/floors)\.json$/,
-  ],
+  ["floors", "a stored allowance", /^scripts\/cross-shop-coverage\.json$/],
   [
     "policy",
     "the setting that makes an uncaught breakage drill block or only warn",
@@ -210,7 +206,7 @@ export const AREAS = [
   {
     id: "rules",
     label: "The rules that judge changes",
-    sentence: "tests, checks, floors, CI settings and the rules agents follow",
+    sentence: "tests, checks, allowances, CI settings and the rules agents follow",
     weighty: false,
     match: (file) => ruleFileKind(file) !== null,
   },

@@ -1,152 +1,93 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-
-import {
-  branchCoverage,
-  compareFloors,
-  FLOORS_PATH,
-  matchedSafetyFiles,
-  nextFloors,
-  SAFETY_FILES,
-  safetyFilesOnDisk,
-} from "./coverage-floors.mjs";
+import { BRANCH_FLOOR, branchesByFile, judgeCoverage, judgeFile } from "./coverage-floors.mjs";
+import { matchedSafetyFiles, SAFETY_FILES, safetyFilesOnDisk } from "./coverage-safety-files.mjs";
 
 const root = path.join(import.meta.dirname, "..");
-const all = (pct) => Object.fromEntries(SAFETY_FILES.map((file) => [file, pct]));
-const summaryEntry = (covered, total) => ({ branches: { covered, total, pct: 0 } });
+const FILE = "src/lib/boarding/readiness/calculate.ts";
+const at = (line) => ({ start: { line, column: 0 }, end: { line, column: 9 } });
+const entry = (branches) => ({
+  branchMap: Object.fromEntries(
+    branches.map(({ line, sides }, id) => [id, { loc: at(line), locations: sides.map(at) }]),
+  ),
+  b: Object.fromEntries(branches.map(({ counts }, id) => [id, counts])),
+});
+const ran = (line) => ({ opens: line, line, ran: true });
+const missed = (line, opens = line) => ({ opens, line, ran: false });
+const tenRan = Array.from({ length: 10 }, (_, i) => ran(i + 1));
 
-describe("coverage-floors", () => {
+describe("a safety file's branches", () => {
+  it("reads each side of a branch by repository path, whatever checkout the shard ran in", () => {
+    const branches = branchesByFile({
+      [`/home/runner/work/diveday/diveday/${FILE}`]: entry([
+        { line: 4, sides: [5, 7], counts: [3, 0] },
+      ]),
+    });
+    expect(branches.get(FILE)).toEqual([
+      { opens: 4, line: 5, ran: true },
+      { opens: 4, line: 7, ran: false },
+    ]);
+  });
+
+  it("puts an else nobody wrote on the line of its if", () => {
+    const report = { [FILE]: entry([{ line: 4, sides: [4, 4], counts: [1, 0] }]) };
+    report[FILE].branchMap[0].locations[1] = { start: {}, end: {} };
+    expect(branchesByFile(report).get(FILE)[1]).toEqual({ opens: 4, line: 4, ran: false });
+  });
+
+  it.each([null, [], "bad"])("refuses a malformed report %j", (report) => {
+    expect(() => branchesByFile(report)).toThrow(/must be an object/);
+  });
+
   it.each([
     {},
-    { covered: 1 },
-    { total: 10 },
-    { covered: null, total: 10 },
-    { covered: "1", total: 10 },
-    { covered: 1, total: "10" },
-    { covered: -1, total: 10 },
-    { covered: 1, total: -10 },
-    { covered: 11, total: 10 },
-    { covered: 0.5, total: 10 },
-    { covered: Number.NaN, total: 10 },
-    { covered: 1, total: Number.POSITIVE_INFINITY },
-    { covered: 1e308, total: 1e308 },
-    { covered: 1, total: 0 },
-  ])("rejects malformed branch counts %j", (branches) => {
-    expect(() => branchCoverage({ "src/lib/boarding/readiness.ts": { branches } })).toThrow(
-      /invalid branch counts/,
-    );
+    { branchMap: {} },
+    { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: {} },
+    { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: [1, 2] } },
+    { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: [-1] } },
+    { branchMap: { 0: { loc: at(1), locations: [at(1)] } }, b: { 0: ["1"] } },
+    { branchMap: { 0: { locations: [at(1)] } }, b: { 0: [1] } },
+  ])("refuses malformed branch data %j", (bad) => {
+    expect(() => branchesByFile({ [FILE]: bad })).toThrow(FILE);
   });
 
-  it.each([null, [], "bad"])("rejects a malformed summary %j", (summary) => {
-    expect(() => branchCoverage(summary)).toThrow(/summary must be an object/);
+  it("refuses an untested branch on a line the change touched", () => {
+    const branches = [...tenRan, missed(20)];
+    const problems = judgeFile({ file: FILE, branches, changed: new Set([20]) });
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("no test takes at line 20");
   });
 
-  it.each([Number.NaN, Number.POSITIVE_INFINITY, -1, 101, "90", null])(
-    "refuses malformed current and saved values in check and write mode: %s",
-    (bad) => {
-      const floors = all(80);
-      const current = { ...all(90), "src/lib/boarding/readiness.ts": bad };
-      const before = { ...floors };
-      expect(compareFloors(floors, current).failures.join(" ")).toContain("invalid current");
-      expect(nextFloors(floors, current, "approved fall").refused.join(" ")).toContain(
-        "invalid current",
-      );
-      const malformed = { ...floors, "src/lib/boarding/readiness.ts": bad };
-      expect(compareFloors(malformed, all(90)).failures.join(" ")).toContain("invalid saved");
-      expect(nextFloors(malformed, all(90), "approved fall").refused.join(" ")).toContain(
-        "invalid saved",
-      );
-      expect(floors).toEqual(before);
-    },
-  );
+  it("refuses a side that opens on a changed line and lands below it", () => {
+    const branches = [...tenRan, missed(24, 20)];
+    expect(judgeFile({ file: FILE, branches, changed: new Set([20]) })).toHaveLength(1);
+  });
 
-  it("keys the summary by repository path, whatever checkout the shard ran in", () => {
-    const current = branchCoverage({
-      total: summaryEntry(1, 2),
-      "/home/runner/work/diveday/diveday/src/lib/boarding/readiness.ts": summaryEntry(166, 171),
-      "/Users/ci/actions-runner/_work/diveday/diveday/src/db/bookings/bookings.ts": summaryEntry(
-        3,
-        4,
-      ),
-      "src/lib/trips/trips.ts": summaryEntry(0, 0),
+  it("leaves alone an untested branch the change did not touch", () => {
+    const branches = [...tenRan, missed(20)];
+    expect(judgeFile({ file: FILE, branches, changed: new Set([3, 21]) })).toEqual([]);
+    expect(judgeFile({ file: FILE, branches })).toEqual([]);
+  });
+
+  it(`holds every file to ${BRANCH_FLOOR}%, changed or not`, () => {
+    const eight = tenRan.slice(0, 8);
+    expect(judgeFile({ file: FILE, branches: [...eight, missed(9), missed(10)] })).toEqual([]);
+    const [problem] = judgeFile({
+      file: FILE,
+      branches: [...eight, missed(9), missed(10), missed(11)],
     });
-    expect(current).toEqual({
-      "src/lib/boarding/readiness.ts": 97.07,
-      "src/db/bookings/bookings.ts": 75,
-      "src/lib/trips/trips.ts": 100,
-    });
+    expect(problem).toContain("8 of its 11 branches (72.7%)");
+    expect(problem).toContain("line 9, 10, 11");
   });
 
-  it("rounds down, so a floor is never above what was measured", () => {
-    expect(branchCoverage({ "src/a.ts": summaryEntry(2, 3) })["src/a.ts"]).toBe(66.66);
+  it("passes a file with no branches and refuses one with no coverage", () => {
+    expect(judgeCoverage({ report: { [FILE]: entry([]) }, files: [FILE] })).toEqual([]);
+    expect(judgeCoverage({ report: {}, files: [FILE] })[0]).toContain("no coverage recorded");
   });
+});
 
-  it("passes at the floor and reports a rise without failing", () => {
-    const floors = all(90);
-    const { failures, rises } = compareFloors(floors, {
-      ...all(90),
-      "src/lib/boarding/readiness/calculate.ts": 95,
-    });
-    expect(failures).toEqual([]);
-    expect(rises).toEqual(["src/lib/boarding/readiness/calculate.ts: 90% → 95%"]);
-  });
-
-  it("fails a fall, a file with no coverage and a safety file with no floor", () => {
-    const floors = { ...all(90) };
-    delete floors["src/db/money/refunds/external.ts"];
-    const current = { ...all(90), "src/lib/waivers/waivers.ts": 89.99 };
-    delete current["src/db/money/checkouts/start.ts"];
-    const { failures } = compareFloors(floors, current);
-    expect(failures).toHaveLength(3);
-    expect(failures.join("\n")).toMatch(/src\/lib\/waivers\/waivers\.ts: branch coverage 89\.99%/);
-    expect(failures.join("\n")).toMatch(
-      /src\/db\/money\/checkouts\/start\.ts: no coverage recorded/,
-    );
-    expect(failures.join("\n")).toMatch(/src\/db\/money\/refunds\/external\.ts: no floor yet/);
-  });
-
-  it("leaves note keys alone", () => {
-    const floors = { "//": "note", "//absorbed": [], ...all(50) };
-    expect(compareFloors(floors, all(50)).failures).toEqual([]);
-  });
-
-  it("--write banks rises and refuses a fall without a reason", () => {
-    const floors = all(80);
-    expect(nextFloors(floors, all(85)).floors["src/lib/accounts/authz.ts"]).toBe(85);
-    const fell = { ...all(85), "src/lib/accounts/authz.ts": 70 };
-    expect(nextFloors(floors, fell).refused).toEqual(["src/lib/accounts/authz.ts: 80% → 70%"]);
-  });
-
-  it("--write --absorb records the fall and its reason", () => {
-    const fell = { ...all(85), "src/lib/accounts/authz.ts": 70 };
-    const { floors } = nextFloors(all(80), fell, "deleted a dead branch's test with the branch");
-    expect(floors["src/lib/accounts/authz.ts"]).toBe(70);
-    expect(floors["//absorbed"]).toEqual([
-      {
-        why: "deleted a dead branch's test with the branch",
-        files: { "src/lib/accounts/authz.ts": "80 -> 70" },
-      },
-    ]);
-  });
-
-  it("refuses to write when a safety file has no coverage at all", () => {
-    const current = all(90);
-    delete current["src/db/money/promo-caps.ts"];
-    expect(nextFloors(all(80), current).refused).toEqual([
-      "src/db/money/promo-caps.ts: no coverage recorded",
-    ]);
-  });
-
-  it("has a floor for every safety file and the files exist", () => {
-    const floors = JSON.parse(readFileSync(path.join(root, FLOORS_PATH), "utf8"));
-    for (const file of SAFETY_FILES) {
-      expect(typeof floors[file], file).toBe("number");
-      expect(() => readFileSync(path.join(root, file)), file).not.toThrow();
-    }
-  });
-
-  it("requires a floor for every non-test substrate and feature file the safety reviewer patterns match", () => {
+describe("which files are safety files", () => {
+  it("measures every non-test substrate and feature file the safety reviewer patterns match", () => {
     const fixture = [
       "src/db/boarding/readiness.ts",
       "src/db/boarding/readiness.test.ts",
@@ -177,22 +118,19 @@ describe("coverage-floors", () => {
     ]);
   });
 
-  it("holds every file on disk the patterns match to a floor", () => {
-    const floors = JSON.parse(readFileSync(path.join(root, FLOORS_PATH), "utf8"));
+  it("is every file on disk the patterns match", () => {
     expect(SAFETY_FILES).toEqual(safetyFilesOnDisk(root));
     for (const file of [
       "src/db/boarding/readiness/load.ts",
       "src/db/boarding/manifests/build.ts",
       "src/db/gear/nitrox.ts",
-    ]) {
+    ])
       expect(SAFETY_FILES).toContain(file);
-      expect(typeof floors[file], file).toBe("number");
-    }
   });
 });
 
 describe("feature safety ownership", () => {
-  it("keeps moved and future feature logic under coverage floors", () => {
+  it("keeps moved and future feature logic measured", () => {
     expect(
       matchedSafetyFiles([
         "src/features/boarding/check-in/store.ts",

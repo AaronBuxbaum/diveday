@@ -115,7 +115,7 @@ describe("the CI result job", () => {
       "pnpm exec vitest run --merge-reports --reporter=dot --coverage.enabled",
     );
     expect(job("coverage-floors")).toContain(
-      "node scripts/coverage-floors.mjs coverage/coverage-summary.json",
+      'node scripts/coverage-floors.mjs --base "${STACK_BASE_SHA:-origin/$BASE_REF}"',
     );
     expect(job("playwright")).toMatch(/^ {8}shard: \[1, 2, 3, 4, 5, 6\]$/mu);
     expect(job("playwright")).toMatch(

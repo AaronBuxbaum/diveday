@@ -1,0 +1,158 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "621d925a-078a-44d7-9c8b-ab44ce679b73",
+  "prevIds": [
+    "5892432b-45b7-444a-879c-0d6aa26531f4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_merged_into_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_merged_into_idx",
+        "n|idx|public.people_merged_into_idx",
+        "e|idx|public.people_merged_into_idx",
+        "n|rel|public.people_merged_into_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.merged_into_person_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "private_person_photo_uploads",
+        "private_person_photo_uploads_person_idx"
+      ],
+      "writes": [
+        "s|idx|public.private_person_photo_uploads_person_idx",
+        "n|idx|public.private_person_photo_uploads_person_idx",
+        "e|idx|public.private_person_photo_uploads_person_idx",
+        "n|rel|public.private_person_photo_uploads_person_idx"
+      ],
+      "reads": [
+        "n|tbl|public.private_person_photo_uploads",
+        "n|sch|public",
+        "n|col|public.private_person_photo_uploads.shop_id",
+        "n|col|public.private_person_photo_uploads.person_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "integration_oauth_states",
+        "integration_oauth_states_person_idx"
+      ],
+      "writes": [
+        "s|idx|public.integration_oauth_states_person_idx",
+        "n|idx|public.integration_oauth_states_person_idx",
+        "e|idx|public.integration_oauth_states_person_idx",
+        "n|rel|public.integration_oauth_states_person_idx"
+      ],
+      "reads": [
+        "n|tbl|public.integration_oauth_states",
+        "n|sch|public",
+        "n|col|public.integration_oauth_states.shop_id",
+        "n|col|public.integration_oauth_states.person_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people",
+        "name": "people_merged_into_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "merged_into_person_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"merged_into_person_id\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "private_person_photo_uploads",
+        "name": "private_person_photo_uploads_person_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "person_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "integration_oauth_states",
+        "name": "integration_oauth_states_person_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "shop_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "person_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

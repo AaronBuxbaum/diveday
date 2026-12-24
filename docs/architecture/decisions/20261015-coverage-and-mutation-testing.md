@@ -2,6 +2,7 @@
 
 - **Status:** Accepted, its mutation half replaced by [20261122-diff-mutation-testing](20261122-diff-mutation-testing.md); the coverage-floor half stands
 - **Date:** 2026-10-15
+- **Amended:** 2026-12-24: no floor is stored. A changed line may not leave a branch untested, and every safety file keeps 80% of its branches tested (`docs/agents/repo-checks/coverage-floors.md`).
 
 ## Context
 
@@ -17,9 +18,8 @@ list of files that decide boarding, permissions and money.
 - **`@vitest/coverage-v8`** (pinned to the installed Vitest version), configured in
   `vitest.config.ts` for eleven safety files only and off unless `--coverage.enabled`. CI's four
   unit shards record it into their blob reports; the `coverage-floors` job merges them with
-  `vitest --merge-reports` (no second test run) and `scripts/coverage-floors.mjs` holds each file
-  to its branch-coverage floor in `scripts/coverage-floors.json`. A floor only rises: `--write`
-  banks a rise and refuses a fall; `--absorb "<why>"` records a fall with its reason.
+  `vitest --merge-reports` (no second test run) and `scripts/coverage-floors.mjs` judges
+  them, as amended above.
 - **`@stryker-mutator/core` and `@stryker-mutator/vitest-runner` 9.6.1**, run by
   `.github/workflows/mutation.yml` (weekly once the blocker below is fixed), one module per leg, starting with `src/lib/boarding/readiness/`
   and `src/lib/bookings/trip-admission.ts`. `scripts/mutation-issues.mjs` files the survivors as one

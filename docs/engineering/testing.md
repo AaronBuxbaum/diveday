@@ -20,7 +20,7 @@ every other section stands.
 | Browser | Playwright, `e2e/*.spec.ts` | the [critical journeys](#critical-journeys) and the flows a change touches: the happy path plus the refusals that protect safety or money; found by role and message key | exact wording, layout, edge cases a rules test can carry |
 | Screenshots | reg-suit + S3, `e2e/visual-*.spec.ts` | a surface's populated and trouble states, per [captures.md](../../.claude/skills/e2e-and-visual/captures.md): light at phone and desktop, dark at desktop only, plus print ([ADR 20260729](../architecture/decisions/20260729-reg-suit-visual-regression.md)) | proving behavior |
 | Repo checks | `pnpm check:repo` (`scripts/check-*.mjs`) and the Vitest `guards` project | every rule that reads source: "every X has Y", no raw colour, one way imports | a single page's markup |
-| Coverage floors | `@vitest/coverage-v8`, ci.yml's `coverage-floors` ([below](#coverage-floors)) | branch coverage of every safety file never falling | a coverage target for the rest of the tree |
+| Coverage floors | `@vitest/coverage-v8`, ci.yml's `coverage-floors` ([below](#coverage-floors)) | every branch a change touches in a safety file, and 80% of each file | a coverage target for the rest of the tree |
 | Risk card | `scripts/risk-card.mjs`, ci.yml's `risk-card` ([guardrails.md](guardrails.md)) | the plain-words verdict on a stack: which areas changed, what protects them, what needs a person | blocking a merge (the jobs it reports on do that) |
 | Breakage drills | `pnpm mutate` (`scripts/mutation/`), ci.yml's `mutation-diff` and weekly `mutation.yml` ([below](#breakage-drills)) | a test going red when a changed money or safety line is broken on purpose | proving a whole file correct; files outside money and safety |
 | Nightly and weekly | `simulate-day.yml`, `persona-bots.yml`, ci.yml's schedule | a whole shop day, persona walks, real Postgres against what other branches merged | blocking a PR |
@@ -361,7 +361,7 @@ coverage report. A behavior change edits its story in the same PR.
 | --- | --- |
 | Before a commit | the guard you touched, `pnpm lint`, `pnpm typecheck`, `pnpm test <file>`; a changed flow's specs; a changed surface's captures in light (the **verify** skill) |
 | Before a push, optional (CI is the gate) | `pnpm verify --push`: regen and a clean tree, check:repo and `guards`, every source-reading test, `vitest related`, and the specs `pnpm verify --plan` names ([verifying.md](../agents/verifying.md#the-pre-push-gate)) |
-| Every pull request | repo checks, lint, typecheck (one job), all unit tests (6 shards) with the coverage floors, the breakage drills when a money or safety file changed, the build, every Playwright spec (6 shards), the light-mode captures `visual-affected` selects (up to 8 shards, 7 for every light capture), the fast lane; real Postgres when `src/db/**`, `src/features/**`, `drizzle/**`, the Postgres test harness or `ci.yml` changed |
+| Every pull request | repo checks, lint, typecheck (one job), all unit tests (6 shards) with the coverage check, the breakage drills when a money or safety file changed, the build, every Playwright spec (6 shards), the light-mode captures `visual-affected` selects (up to 8 shards, 7 for every light capture), the fast lane; real Postgres when `src/db/**`, `src/features/**`, `drizzle/**`, the Postgres test harness or `ci.yml` changed |
 | Push to `main` | all of the above with every capture, light and dark: the next baseline |
 | Nightly | real Postgres (ci.yml's schedule), the one-day simulation, quarantined tests and the flake hunt (`e2e-nightly.yml`), the follow-up scan |
 | Every 6 hours | the public schedule canary (`public-schedule-canary.yml`): the demo shop's schedule draws a trip |
@@ -641,7 +641,7 @@ on without it), `--no-build`, `--keep`, `--out <dir>`.
 
 The unit fleet uses six cost-weighted shards, each keeping the 15-minute job deadline and the
 existing per-file isolation. Every selected test still runs once; the safety coverage job merges
-all six blob reports against the unchanged per-file floors. This adds parallel capacity; it does
+all six blob reports against the coverage rules. This adds parallel capacity; it does
 not establish a speedup until the final commit's complete fleet and coverage merge pass.
 
 Issue #4374's investigation found the committed calibrated profile catalog empty. Calibration
@@ -666,18 +666,14 @@ files: every non-test `src/lib` and `src/db` file the `dive-domain-expert` patte
 `scripts/check-pr-body.mjs` match (minus seed and copy files), plus `trips`, `authz`, `checkouts`,
 `refunds`, `promo-caps` and `account-security` (`scripts/coverage-safety-files.mjs`). CI's six unit shards run with
 `--coverage.enabled --reporter=blob`; the `coverage-floors` job merges the blobs (`vitest run
---merge-reports --coverage.enabled`, no second test run) and runs `node scripts/coverage-floors.mjs`,
-which fails when a file's branch coverage falls below its floor in `scripts/coverage-floors.json`. On a pull request that changed none of the safety files, their tests or the shared harness (`scripts/coverage-relevant.mjs`, the `changes` job's `safety` output) the shards run without coverage and the job is skipped; a push to main always runs both.
-A higher reading prints "can rise" and passes. The merged summary is the `coverage-summary`
-artifact, so a floor can be raised without a local full run. Locally: `pnpm coverage:floors` (a full
-unit run).
-
-Floors only rise: `--write <summary>` banks rises and refuses falls; `--write --absorb "<why>"`
-records a fall with its reason. The first floors for the original eleven (2026-10-15, branch coverage): readiness 97.07%,
-trip-admission 97.61%, lib/waivers 93.39%, roll-call 83.33%, lib/trips and lib/authz 100%, bookings
-86.41%, checkouts 87.29%, refunds 83.15%, promo-caps 75%, account-security 81.81%; the rest were seeded on 2026-11-01 from their measured values. ADR
-[20261015-coverage-and-mutation-testing](../architecture/decisions/20261015-coverage-and-mutation-testing.md);
-Stryker's mutation testing was cut on 2026-11-01 and replaced by the breakage drills below.
+--merge-reports --coverage.enabled`, no second test run) and runs `node scripts/coverage-floors.mjs`.
+It fails when a changed line leaves a branch no test takes, or when a file has fewer than 80% of its
+branches tested ([the check](../agents/repo-checks/coverage-floors.md)). No number is stored and no tag
+excuses a branch. On a pull request that changed none of the safety files, their tests or the shared
+harness (`scripts/coverage-relevant.mjs`, the `changes` job's `safety` output) the shards run without
+coverage and the job is skipped; a push to main always runs both, and holds the 80% alone. The merged
+report is the `coverage-report` artifact. Locally: `pnpm coverage:floors` (a full unit run). ADR
+[20261015-coverage-and-mutation-testing](../architecture/decisions/20261015-coverage-and-mutation-testing.md).
 
 ### Breakage drills
 
@@ -695,20 +691,17 @@ tests named after it, since hundreds of database files per break cannot finish. 
 While `scripts/mutation/policy.json` sets the file's class to `"block"`, a survivor fails the job.
 
 The fix for a survivor is a test that fails when that line is wrong. When a break cannot change
-behavior (an equivalent mutant), mark the line, or the line above it, with
-`// mutation-ok: <why>`; a reason of at least eight characters is required, and every marked line is
-listed in the result. Logging calls, types, imports, SQL templates and object keys are never broken.
+behavior, write the line so the break is impossible: type the value so it cannot be missing, or delete
+the guard nothing reaches. Older lines carry `// mutation-ok: <why>`, which the result lists; a change
+may not add one ([excuses](../agents/repo-checks/excuses.md)). Logging calls, types, imports, SQL templates and object keys are never broken.
 
 Each break runs as its own Vitest process with the broken text handed to Vite by
 `scripts/mutation/vite-plugin.mjs` (`vitest.mutation.config.ts`), so no file on disk changes.
 Before any break, the selected tests run once unbroken; a red baseline stops the run. A run tries
 at most 150 breaks in 20 minutes; past either, `.agent-out/mutation-diff.json` says `capped` or
 `timeBoxed` and how many were not tried. The weekly `mutation.yml` breaks every line of each file in
-`scripts/mutation/floors.json` and holds its score (breaks caught over breaks tried) to the file's
-floor, which only rises: `pnpm mutate --file <path> --write` banks a rise, `--write --absorb "<why>"`
-records a fall. The first floors (2026-11-22, scores rounded down): readiness 93%, trip-admission 86%,
-booking-gates 92%, roll-call-days 79%, nitrox-mod 93%, nitrox-fill 100%, pass-through-fee 95%,
-money 79%, promo-codes 88%. ADR [20261122-diff-mutation-testing](../architecture/decisions/20261122-diff-mutation-testing.md).
+`scripts/mutation/weekly-files.json` and fails a file with any survivor, or with a break it did not get
+to try. ADR [20261122-diff-mutation-testing](../architecture/decisions/20261122-diff-mutation-testing.md).
 
 ### Why `playwright-core` is pinned in devDependencies
 
@@ -1040,7 +1033,7 @@ The source scan cannot prove freedom from mutable imported singletons.
 
 The local numbers above are exploratory evidence, not acceptance. PR #4425's final-head CI
 43161708330 skipped the unit suite. Acceptance remains pending until three shuffled full CI
-trials have complete comparable isolated/shared shard timings and passing coverage floors.
+trials have complete comparable isolated/shared shard timings and a passing coverage check.
 `vitest.db-isolated.config.ts` provides a same-commit baseline changing only `dbShared.isolate`.
 The `Database shared-worker trial` workflow runs three paired seeds over all six unit shards,
 with coverage enabled in both modes and unchanged test/hook/job deadlines. It runs only when

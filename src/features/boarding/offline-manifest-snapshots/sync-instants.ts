@@ -8,7 +8,7 @@ import {
 
 /** Read only committed evidence, including the original instant on an idempotent retry. */
 export async function offlineSyncInstants(db: AppDb, shopId: string, clientEventIds: string[]) {
-  if (clientEventIds.length === 0) return new Map<string, string>();
+  if (clientEventIds.length === 0) return new Map<string | null, string>();
   const groups = await Promise.all([
     db
       .select({
@@ -48,10 +48,6 @@ export async function offlineSyncInstants(db: AppDb, shopId: string, clientEvent
       ),
   ]);
   return new Map(
-    groups.flatMap((rows) =>
-      rows.flatMap((row) =>
-        row.clientEventId ? [[row.clientEventId, row.occurredAt.toISOString()] as const] : [],
-      ),
-    ),
+    groups.flat().map((row) => [row.clientEventId, row.occurredAt.toISOString()] as const),
   );
 }
