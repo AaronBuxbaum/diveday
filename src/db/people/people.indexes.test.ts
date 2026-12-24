@@ -1,18 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { AppDb } from "@/db/client";
 import { peopleWithRemoved } from "@/db/schema";
 import { seededShopContext } from "@/test/db";
-import { thrownViolation, whileViolating } from "@/test/unique-violation";
+import { thrownViolation, whileViolating, withRacingWriter } from "@/test/unique-violation";
 import { findOrCreatePerson } from "./people";
-
-/** Runs between the first read and the insert, which is where a racing writer lands. */
-const race = vi.hoisted(() => ({ run: async () => {} }));
-vi.mock("./person-phone", () => ({
-  storedPhone: async () => {
-    await race.run();
-    return null;
-  },
-}));
 
 const OTHER = "people_shop_id_id_unique";
 const input = (shopId: string) => ({
@@ -30,8 +21,8 @@ async function winner(db: AppDb, shopId: string) {
 describe("findOrCreatePerson and the indexes on people", () => {
   it("converges on the racing writer who took the address", async () => {
     const { db, shop } = await seededShopContext();
-    race.run = () => winner(db, shop.id);
-    expect(await findOrCreatePerson(db, input(shop.id))).toMatchObject({
+    const racing = withRacingWriter(db, 0, () => winner(db, shop.id));
+    expect(await findOrCreatePerson(racing, input(shop.id))).toMatchObject({
       created: false,
       nameMatches: true,
     });
@@ -39,7 +30,6 @@ describe("findOrCreatePerson and the indexes on people", () => {
 
   it("throws any other index", async () => {
     const { db, shop } = await seededShopContext();
-    race.run = async () => {};
     await expect(
       whileViolating(db, "people", OTHER, () => findOrCreatePerson(db, input(shop.id))),
     ).rejects.toMatchObject(thrownViolation(OTHER));

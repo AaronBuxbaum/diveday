@@ -32,3 +32,32 @@ export async function whileViolating<T>(
 export const thrownViolation = (indexName: string) => ({
   cause: expect.objectContaining({ code: "23505", constraint: indexName }),
 });
+
+/**
+ * `db`, with `arrive` run just before the first transaction opened `depth` levels down: where a
+ * racing writer lands between a writer's read and its insert.
+ */
+export function withRacingWriter<T extends DbExecutor>(
+  db: T,
+  depth: number,
+  arrive: (executor: DbExecutor) => Promise<void>,
+): T {
+  let arrived = false;
+  const wrap = <E extends DbExecutor>(executor: E, left: number): E =>
+    new Proxy(executor, {
+      get(target, property) {
+        if (property === "transaction") {
+          return async <R>(run: (tx: DbExecutor) => Promise<R>) => {
+            if (left === 0 && !arrived) {
+              arrived = true;
+              await arrive(target);
+            }
+            return target.transaction((tx) => run(left > 0 ? wrap(tx, left - 1) : tx));
+          };
+        }
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  return wrap(db, depth);
+}
